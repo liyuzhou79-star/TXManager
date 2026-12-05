@@ -47,11 +47,20 @@ private fun manEditWriteUtf16Length(raf: RandomAccessFile, value: Int, widthByte
 }
 
 /**
- * Rewrite one pool string in place inside [file]. The slot described
- * by [info] (from [ManifestFile.poolStringInfo]) keeps its
- * length-field widths; the new value must fit in the old payload,
- * otherwise [ManifestEditTooLongException] is thrown and the file is
- * untouched. After writing, the file is re-opened and the string
+ * Rewrite one pool string inside [file]. The slot described by
+ * [info] (from [ManifestFile.poolStringInfo]) keeps its
+ * length-field widths when the new value fits in the old payload —
+ * that is the old in-place path (v0.1.8), untouched.
+ *
+ * When the new value is longer than the old slot (v0.1.14), the
+ * whole string pool is rebuilt instead of failing: every string is
+ * re-encoded, the offsets table, chunk size and file size are
+ * recomputed, and the rest of the file is copied verbatim. Only a
+ * value the length fields cannot express at all (a UTF-8 pool
+ * string over 32767 chars / 32767 bytes) still throws
+ * [ManifestEditTooLongException], with the file left untouched.
+ *
+ * After writing either way, the file is re-opened and the string
  * re-read: the edit only counts as done when the value read back
  * equals [newValue]. Same rules as the arsc editor (ArscEditor.kt);
  * the MUTF-8 encoder is shared with it.
@@ -63,20 +72,25 @@ fun editManifestPoolString(file: File, info: ManifestPoolStringInfo, newValue: S
     if (info.isUtf8) {
         payload = arscEncodeMutf8(newValue)
         newByteLength = payload.size
-        if (newByteLength > info.oldByteLength ||
-            !manEditLengthFits(newCharLength, info.firstLengthWidth, false) ||
-            !manEditLengthFits(newByteLength, info.secondLengthWidth, false)
-        ) {
-            throw ManifestEditTooLongException()
-        }
     } else {
         payload = newValue.toByteArray(Charsets.UTF_16LE)
         newByteLength = payload.size
-        if (newByteLength > info.oldByteLength ||
-            !manEditLengthFits(newCharLength, info.firstLengthWidth, true)
-        ) {
-            throw ManifestEditTooLongException()
+    }
+    val fitsInPlace = if (info.isUtf8) {
+        newByteLength <= info.oldByteLength &&
+            manEditLengthFits(newCharLength, info.firstLengthWidth, false) &&
+            manEditLengthFits(newByteLength, info.secondLengthWidth, false)
+    } else {
+        newByteLength <= info.oldByteLength &&
+            manEditLengthFits(newCharLength, info.firstLengthWidth, true)
+    }
+    if (!fitsInPlace) {
+        rebuildManifestPoolString(file, info.index, newValue)
+        val readBack = ManifestFile.open(file).poolStringInfo(info.index).value
+        if (readBack != newValue) {
+            throw ManifestEditException("verify failed after write")
         }
+        return
     }
     RandomAccessFile(file, "rw").use { raf ->
         raf.seek(info.dataPos)
@@ -101,6 +115,25 @@ fun editManifestPoolString(file: File, info: ManifestPoolStringInfo, newValue: S
     if (readBack != newValue) {
         throw ManifestEditException("verify failed after write")
     }
+}
+
+/**
+ * Rebuild the string pool of [file] with pool string [index]
+ * replaced by [newValue] (v0.1.14). The rebuilt bytes are written
+ * over the file only after the rebuild succeeds; a value the pool
+ * cannot express is reported as [ManifestEditTooLongException] and
+ * the file is left untouched.
+ */
+fun rebuildManifestPoolString(file: File, index: Int, newValue: String) {
+    // ManifestFile parses from bytes in memory and holds no open
+    // handle, so there is nothing to close here.
+    val poolStart = ManifestFile.open(file).poolChunkStart
+    val rebuilt = try {
+        rebuildPoolString(file.readBytes(), poolStart, index, newValue)
+    } catch (e: PoolRebuildException) {
+        throw ManifestEditTooLongException()
+    }
+    file.writeBytes(rebuilt)
 }
 
 /** Range check for a numeric attribute before it is written:

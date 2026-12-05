@@ -142,18 +142,35 @@ class ArscEditorTest {
     }
 
     @Test
-    fun editUtf8_tooLong_leavesFileUntouched() {
+    fun editUtf8_longerRebuildsPool() {
+        // v0.1.14: a longer value rebuilds the pool instead of being
+        // rejected. "hello" (5 bytes) becomes "hello!" (6 bytes).
+        val file = writeArsc(poolOnlyArsc(listOf("hello", "world"), true))
+        val beforeSize = file.length()
+        ArscFile.open(file).use { arsc ->
+            editArscPoolString(file, arsc.poolStringInfo(0), "hello!")
+        }
+        assertEquals("hello!", readValue(file, 0))
+        assertEquals("world", readValue(file, 1))
+        assertTrue("rebuilt file must be longer", file.length() > beforeSize)
+    }
+
+    @Test
+    fun editUtf8_absurdlyLongStillRejected() {
+        // Only a value the length fields cannot express at all is
+        // still rejected: 40000 chars tops out the 2-byte UTF-8
+        // pool length (max 32767). The file is left untouched.
         val file = writeArsc(poolOnlyArsc(listOf("hello", "world"), true))
         val before = file.readBytes()
         var threw = false
         try {
             ArscFile.open(file).use { arsc ->
-                editArscPoolString(file, arsc.poolStringInfo(0), "hello!")
+                editArscPoolString(file, arsc.poolStringInfo(0), "a".repeat(40000))
             }
         } catch (e: ArscEditTooLongException) {
             threw = true
         }
-        assertTrue("longer value must be rejected", threw)
+        assertTrue("40000 chars must be rejected", threw)
         assertArrayEquals("file must not change on rejection", before, file.readBytes())
         assertEquals("hello", readValue(file, 0))
     }
@@ -171,34 +188,27 @@ class ArscEditorTest {
             editArscPoolString(file, info, "a".repeat(150))
         }
         assertEquals("a".repeat(150), readValue(file, 0))
-        var threw = false
-        try {
-            ArscFile.open(file).use { arsc ->
-                editArscPoolString(file, arsc.poolStringInfo(0), "a".repeat(201))
-            }
-        } catch (e: ArscEditTooLongException) {
-            threw = true
+        // v0.1.14: growing back past the old slot rebuilds the pool.
+        ArscFile.open(file).use { arsc ->
+            editArscPoolString(file, arsc.poolStringInfo(0), "a".repeat(201))
         }
-        assertTrue("201 bytes must not fit in a 150-byte slot", threw)
+        assertEquals("a".repeat(201), readValue(file, 0))
     }
 
     @Test
-    fun editUtf16_shorterAndTooLong() {
+    fun editUtf16_shorterAndLonger() {
         val file = writeArsc(poolOnlyArsc(listOf("你好", "a"), false))
         ArscFile.open(file).use { arsc ->
             editArscPoolString(file, arsc.poolStringInfo(0), "你")
         }
         assertEquals("你", readValue(file, 0))
         assertEquals("a", readValue(file, 1))
-        var threw = false
-        try {
-            ArscFile.open(file).use { arsc ->
-                editArscPoolString(file, arsc.poolStringInfo(1), "ab")
-            }
-        } catch (e: ArscEditTooLongException) {
-            threw = true
+        // v0.1.14: 2 chars in a 1-char UTF-16 slot rebuilds the pool.
+        ArscFile.open(file).use { arsc ->
+            editArscPoolString(file, arsc.poolStringInfo(1), "ab")
         }
-        assertTrue("2 chars must not fit in a 1-char UTF-16 slot", threw)
+        assertEquals("ab", readValue(file, 1))
+        assertEquals("你", readValue(file, 0))
     }
 
     @Test
@@ -288,5 +298,64 @@ class ArscEditorTest {
         })
         assertTrue(restoreArscBackup(arscFile))
         assertEquals("TX管理器", readValue(arscFile, index))
+    }
+
+    @Test
+    fun editRealSelfApkResourcesLonger() {
+        // v0.1.14: the app name grows longer than its slot. The
+        // rebuilt table must re-parse fully, with every other pool
+        // string byte-identical to before.
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val arscFile = tempFolder.newFile("resources-long.arsc")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("resources.arsc")
+            assertNotNull("APK has no resources.arsc", entry)
+            zip.getInputStream(entry).use { input ->
+                arscFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val index = ArscFile.open(arscFile).use { arsc ->
+            val hit = arsc.searchEntries("TX管理器", 200)
+                .firstOrNull { it.value == "TX管理器" }
+            assertNotNull("app name TX管理器 not found in real arsc", hit)
+            hit!!.valueIndex
+        }
+        val beforeValues = ArscFile.open(arscFile).use { arsc ->
+            (0 until arsc.stringPoolCount).map { arsc.poolStringInfo(it).value }
+        }
+        val beforeSize = arscFile.length()
+        val longer = "TX管理器加长版"
+        backupArscFile(arscFile)
+        ArscFile.open(arscFile).use { arsc ->
+            editArscPoolString(arscFile, arsc.poolStringInfo(index), longer)
+        }
+        assertEquals(longer, readValue(arscFile, index))
+        assertTrue("rebuilt file must be longer", arscFile.length() > beforeSize)
+        val afterValues = ArscFile.open(arscFile).use { arsc ->
+            assertEquals(
+                "pool count must not change",
+                beforeValues.size, arsc.stringPoolCount
+            )
+            assertTrue(
+                "rebuilt file must still parse as a table",
+                arsc.packages.any { p -> p.name == "com.tuxunmanager.android" }
+            )
+            assertTrue(
+                "edited value must be searchable",
+                arsc.searchEntries("加长版", 200).any { it.value == longer }
+            )
+            (0 until arsc.stringPoolCount).map { arsc.poolStringInfo(it).value }
+        }
+        for (i in beforeValues.indices) {
+            if (i == index) continue
+            assertEquals("pool string #$i must be unchanged", beforeValues[i], afterValues[i])
+        }
+        assertEquals(longer, afterValues[index])
+        assertTrue(restoreArscBackup(arscFile))
+        val restoredValues = ArscFile.open(arscFile).use { arsc ->
+            (0 until arsc.stringPoolCount).map { arsc.poolStringInfo(it).value }
+        }
+        assertEquals(beforeValues, restoredValues)
     }
 }

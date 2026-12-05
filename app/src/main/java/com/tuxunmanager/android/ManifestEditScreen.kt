@@ -191,6 +191,17 @@ fun ManifestEditScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
                 )
+                // A longer value rebuilds the whole pool on save
+                // (v0.1.14) instead of being rejected: say so before
+                // the user presses save.
+                if (arscEncodedByteLength(text, loadedInfo.isUtf8) > loadedInfo.oldByteLength) {
+                    Text(
+                        text = stringResource(R.string.pool_rebuild_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
             val error = errorMessage
             if (error != null) {

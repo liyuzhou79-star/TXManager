@@ -288,6 +288,9 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
     val packages: List<ArscPackageInfo>
     val stringPoolCount: Int
     val stringEntryCount: Int
+    /** Absolute file offset of the global string pool chunk, for
+     *  pool rebuilds (v0.1.14): the pool follows the table header. */
+    val poolChunkStart: Int
 
     private val fileLength: Long
     private val globalPool: ArscStringPool
@@ -300,6 +303,7 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
         val topType = arscReadU16(raf)
         if (topType != CHUNK_TABLE) throw ArscParseException("not a resources table")
         val topHeaderSize = arscReadU16(raf)
+        poolChunkStart = topHeaderSize
         val topSize = arscReadU32(raf).toLong() and 0xFFFFFFFFL
         if (topHeaderSize < 12 || topSize < 12 || topSize > fileLength) {
             throw ArscParseException("bad resources table header")

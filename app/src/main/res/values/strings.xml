@@ -146,6 +146,7 @@
     <string name="arsc_edit_pool_index">池子编号 #%1$d</string>
     <string name="arsc_edit_lengths">原来 %1$d 个字（%2$d 字节），现在 %3$d 个字（%4$d 字节）</string>
     <string name="arsc_edit_too_long">新值太长了，池子里装不下，换个短一点的</string>
+    <string name="pool_rebuild_note">新值比原来长，保存时会重建字符串池</string>
     <string name="arsc_edit_failed">没保存上，再试一次</string>
     <string name="arsc_edit_restore">恢复原文件</string>
     <string name="arsc_edit_restore_confirm">恢复会把改过的字符串全部改回原来的样子</string>

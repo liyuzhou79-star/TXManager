@@ -110,7 +110,10 @@ data class ManifestPoolStringInfo(
  *  never modified. */
 class ManifestFile private constructor(
     val data: ManifestData,
-    private val pool: ManStringPool
+    private val pool: ManStringPool,
+    /** Absolute file offset of the string pool chunk, for pool
+     *  rebuilds (v0.1.14): the pool follows the 8-byte file header. */
+    val poolChunkStart: Int
 ) {
 
     /** Slot info for pool string [index], for in-place editing. */
@@ -211,8 +214,8 @@ class ManifestFile private constructor(
         }
 
         fun parse(bytes: ByteArray): ManifestFile {
-            val (data, pool) = manParseManifest(bytes)
-            return ManifestFile(data, pool)
+            val (data, pool, poolStart) = manParseManifest(bytes)
+            return ManifestFile(data, pool, poolStart)
         }
     }
 }
@@ -506,8 +509,9 @@ private class ManComponentBuilder(
     val filterCategories = HashSet<String>()
 }
 
-/** Walk the binary XML and collect the structured result. */
-private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool> {
+/** Walk the binary XML and collect the structured result. Returns
+ *  the data, the string pool, and the pool chunk's file offset. */
+private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPool, Int> {
     if (bytes.size < 8) throw ManifestParseException("file too small to be a manifest")
     if (manU16(bytes, 0) != MAN_CHUNK_XML) {
         throw ManifestParseException("not a binary AndroidManifest.xml")
@@ -521,6 +525,7 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
     // The string pool follows the 8-byte file header.
     var pos = 8
     if (pos + 8 > end) throw ManifestParseException("manifest ends before string pool")
+    val poolStart = pos
     val pool = ManStringPool(bytes, pos)
     pos += pool.chunkSize()
 
@@ -791,5 +796,5 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
     )
     val permissionList = permissions.entries.sortedBy { it.key }
         .map { ManifestPermission(it.key, it.value) }
-    return ManifestData(basic, permissionList, groups) to pool
+    return Triple(ManifestData(basic, permissionList, groups), pool, poolStart)
 }

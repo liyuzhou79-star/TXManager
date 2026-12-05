@@ -146,6 +146,7 @@
     <string name="arsc_edit_pool_index">Pool entry #%1$d</string>
     <string name="arsc_edit_lengths">Was %1$d chars (%2$d bytes), now %3$d chars (%4$d bytes)</string>
     <string name="arsc_edit_too_long">The new value is too long to fit, try a shorter one</string>
+    <string name="pool_rebuild_note">The new value is longer; saving will rebuild the string pool</string>
     <string name="arsc_edit_failed">Could not save, try again</string>
     <string name="arsc_edit_restore">Restore original</string>
     <string name="arsc_edit_restore_confirm">Restoring changes all edited strings back to the original</string>

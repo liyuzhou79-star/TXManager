@@ -84,13 +84,22 @@ private fun arscWriteUtf16Length(raf: RandomAccessFile, value: Int, widthBytes: 
 }
 
 /**
- * Rewrite one pool string in place inside [file]. The slot described
- * by [info] (from [ArscFile.poolStringInfo]) keeps its length-field
- * widths; the new value must fit in the old payload, otherwise
- * [ArscEditTooLongException] is thrown and the file is untouched.
- * After writing, the file is re-opened and the string re-read: the
- * edit only counts as done when the value read back equals
- * [newValue].
+ * Rewrite one pool string inside [file]. The slot described by
+ * [info] (from [ArscFile.poolStringInfo]) keeps its length-field
+ * widths when the new value fits in the old payload — that is the
+ * old in-place path (v0.1.7), untouched.
+ *
+ * When the new value is longer than the old slot (v0.1.14), the
+ * whole string pool is rebuilt instead of failing: every string is
+ * re-encoded, the offsets table, chunk size and file size are
+ * recomputed, and the rest of the file is copied verbatim. Only a
+ * value the length fields cannot express at all (a UTF-8 pool
+ * string over 32767 chars / 32767 bytes) still throws
+ * [ArscEditTooLongException], with the file left untouched.
+ *
+ * After writing either way, the file is re-opened and the string
+ * re-read: the edit only counts as done when the value read back
+ * equals [newValue].
  */
 fun editArscPoolString(file: File, info: ArscPoolStringInfo, newValue: String) {
     val payload: ByteArray
@@ -99,20 +108,27 @@ fun editArscPoolString(file: File, info: ArscPoolStringInfo, newValue: String) {
     if (info.isUtf8) {
         payload = arscEncodeMutf8(newValue)
         newByteLength = payload.size
-        if (newByteLength > info.oldByteLength ||
-            !arscLengthFits(newCharLength, info.firstLengthWidth, false) ||
-            !arscLengthFits(newByteLength, info.secondLengthWidth, false)
-        ) {
-            throw ArscEditTooLongException()
-        }
     } else {
         payload = newValue.toByteArray(Charsets.UTF_16LE)
         newByteLength = payload.size
-        if (newByteLength > info.oldByteLength ||
-            !arscLengthFits(newCharLength, info.firstLengthWidth, true)
-        ) {
-            throw ArscEditTooLongException()
+    }
+    val fitsInPlace = if (info.isUtf8) {
+        newByteLength <= info.oldByteLength &&
+            arscLengthFits(newCharLength, info.firstLengthWidth, false) &&
+            arscLengthFits(newByteLength, info.secondLengthWidth, false)
+    } else {
+        newByteLength <= info.oldByteLength &&
+            arscLengthFits(newCharLength, info.firstLengthWidth, true)
+    }
+    if (!fitsInPlace) {
+        rebuildArscPoolString(file, info.index, newValue)
+        ArscFile.open(file).use { arsc ->
+            val readBack = arsc.poolStringInfo(info.index).value
+            if (readBack != newValue) {
+                throw ArscEditException("verify failed after write")
+            }
         }
+        return
     }
     RandomAccessFile(file, "rw").use { raf ->
         raf.seek(info.dataPos)
@@ -139,6 +155,23 @@ fun editArscPoolString(file: File, info: ArscPoolStringInfo, newValue: String) {
             throw ArscEditException("verify failed after write")
         }
     }
+}
+
+/**
+ * Rebuild the global string pool of [file] with pool string [index]
+ * replaced by [newValue] (v0.1.14). The rebuilt bytes are written
+ * over the file only after the rebuild succeeds; a value the pool
+ * cannot express is reported as [ArscEditTooLongException] and the
+ * file is left untouched.
+ */
+fun rebuildArscPoolString(file: File, index: Int, newValue: String) {
+    val poolStart = ArscFile.open(file).use { it.poolChunkStart }
+    val rebuilt = try {
+        rebuildPoolString(file.readBytes(), poolStart, index, newValue)
+    } catch (e: PoolRebuildException) {
+        throw ArscEditTooLongException()
+    }
+    file.writeBytes(rebuilt)
 }
 
 /** The backup file next to an arsc working copy. */

@@ -325,18 +325,40 @@ class ManifestEditorTest {
     }
 
     @Test
-    fun editUtf8_tooLong_leavesFileUntouched() {
+    fun editUtf8_longerRebuildsPool() {
+        // v0.1.14: a longer value rebuilds the pool instead of being
+        // rejected. "Test App" (8 bytes) becomes "Test App Plus".
+        val file = writeManifest(buildManifest(utf8 = true))
+        val beforeSize = file.length()
+        ManifestFile.open(file).let { parsed ->
+            editManifestPoolString(file, parsed.poolStringInfo(9), "Test App Plus")
+        }
+        assertEquals("Test App Plus", readValue(file, 9))
+        assertEquals("1.2.3", readValue(file, 6))
+        assertTrue("rebuilt file must be longer", file.length() > beforeSize)
+        // The edited file still parses as a manifest.
+        val data = ManifestFile.open(file).data
+        assertEquals("Test App Plus", data.basic.appLabel)
+        assertEquals("1.2.3", data.basic.versionName)
+        assertEquals("com.example.test", data.basic.packageName)
+    }
+
+    @Test
+    fun editUtf8_absurdlyLongStillRejected() {
+        // Only a value the length fields cannot express at all is
+        // still rejected: 40000 chars tops out the 2-byte UTF-8
+        // pool length (max 32767). The file is left untouched.
         val file = writeManifest(buildManifest(utf8 = true))
         val before = file.readBytes()
         var threw = false
         try {
             ManifestFile.open(file).let { parsed ->
-                editManifestPoolString(file, parsed.poolStringInfo(9), "Test App Plus")
+                editManifestPoolString(file, parsed.poolStringInfo(9), "a".repeat(40000))
             }
         } catch (e: ManifestEditTooLongException) {
             threw = true
         }
-        assertTrue("longer value must be rejected", threw)
+        assertTrue("40000 chars must be rejected", threw)
         assertArrayEquals("file must not change on rejection", before, file.readBytes())
         assertEquals("Test App", readValue(file, 9))
     }
@@ -354,34 +376,27 @@ class ManifestEditorTest {
             editManifestPoolString(file, info, "a".repeat(150))
         }
         assertEquals("a".repeat(150), readValue(file, 9))
-        var threw = false
-        try {
-            ManifestFile.open(file).let { parsed ->
-                editManifestPoolString(file, parsed.poolStringInfo(9), "a".repeat(201))
-            }
-        } catch (e: ManifestEditTooLongException) {
-            threw = true
+        // v0.1.14: growing back past the old slot rebuilds the pool.
+        ManifestFile.open(file).let { parsed ->
+            editManifestPoolString(file, parsed.poolStringInfo(9), "a".repeat(201))
         }
-        assertTrue("201 bytes must not fit in a 150-byte slot", threw)
+        assertEquals("a".repeat(201), readValue(file, 9))
     }
 
     @Test
-    fun editUtf16_shorterAndTooLong() {
+    fun editUtf16_shorterAndLonger() {
         val file = writeManifest(buildManifest(utf8 = false))
         ManifestFile.open(file).let { parsed ->
             editManifestPoolString(file, parsed.poolStringInfo(9), "Test")
         }
         assertEquals("Test", readValue(file, 9))
         assertEquals("1.2.3", readValue(file, 6))
-        var threw = false
-        try {
-            ManifestFile.open(file).let { parsed ->
-                editManifestPoolString(file, parsed.poolStringInfo(6), "1.2.3.4")
-            }
-        } catch (e: ManifestEditTooLongException) {
-            threw = true
+        // v0.1.14: 7 chars in a 5-char UTF-16 slot rebuilds the pool.
+        ManifestFile.open(file).let { parsed ->
+            editManifestPoolString(file, parsed.poolStringInfo(6), "1.2.3.4")
         }
-        assertTrue("7 chars must not fit in a 5-char UTF-16 slot", threw)
+        assertEquals("1.2.3.4", readValue(file, 6))
+        assertEquals("Test", readValue(file, 9))
     }
 
     // ---- v0.1.9: fixed-size typed attributes ----
@@ -640,20 +655,16 @@ class ManifestEditorTest {
         assertEquals("com.example.test", edited.basic.packageName)
         assertEquals("1.2.3", edited.basic.versionName)
         assertEquals("Test App", edited.basic.appLabel)
-        // A longer component name is rejected and the file is untouched.
-        val before = file.readBytes()
-        var threw = false
-        try {
-            ManifestFile.open(file).let { open ->
-                editManifestPoolString(
-                    file, open.poolStringInfo(compIndex), ".MainActivityX"
-                )
-            }
-        } catch (e: ManifestEditTooLongException) {
-            threw = true
+        // v0.1.14: a longer component name rebuilds the pool.
+        ManifestFile.open(file).let { open ->
+            editManifestPoolString(
+                file, open.poolStringInfo(compIndex), ".MainActivityX"
+            )
         }
-        assertTrue("longer component name must be rejected", threw)
-        assertArrayEquals("file must not change on rejection", before, file.readBytes())
+        assertEquals(
+            ".MainActivityX",
+            ManifestFile.open(file).data.groups[0].components[0].name
+        )
     }
 
     @Test
@@ -702,5 +713,52 @@ class ManifestEditorTest {
             restored.groups.flatMap { it.components }.any { it.name == origComp }
         )
         assertTrue(restored.permissions.any { it.name == origPerm })
+    }
+
+    @Test
+    fun editRealSelfApkManifestLonger() {
+        // v0.1.14: the version name grows longer than its slot. The
+        // rebuilt manifest must re-parse fully, with everything
+        // else byte-identical to before.
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest-long.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals("com.tuxunmanager.android", parsed.data.basic.packageName)
+        val originalVersion = parsed.data.basic.versionName
+        assertTrue("version name must be present", originalVersion.isNotEmpty())
+        val index = parsed.data.basic.versionNamePoolIndex
+        assertNotNull("versionName must be a pool string in a real manifest", index)
+        val beforeData = parsed.data
+        val beforeSize = manifestFile.length()
+        val longer = originalVersion + "加长版"
+        backupManifestFile(manifestFile)
+        assertTrue("backup must exist after backup", manifestBackupFile(manifestFile).exists())
+        ManifestFile.open(manifestFile).let { open ->
+            editManifestPoolString(manifestFile, open.poolStringInfo(index!!), longer)
+        }
+        assertEquals(longer, readValue(manifestFile, index!!))
+        assertTrue("rebuilt file must be longer", manifestFile.length() > beforeSize)
+        val edited = ManifestFile.open(manifestFile).data
+        assertEquals(longer, edited.basic.versionName)
+        assertEquals(beforeData.basic.packageName, edited.basic.packageName)
+        assertEquals(beforeData.basic.versionCode, edited.basic.versionCode)
+        assertEquals(beforeData.basic.minSdkVersion, edited.basic.minSdkVersion)
+        assertEquals(beforeData.basic.targetSdkVersion, edited.basic.targetSdkVersion)
+        assertEquals(beforeData.basic.compileSdkVersion, edited.basic.compileSdkVersion)
+        assertEquals(beforeData.basic.appLabel, edited.basic.appLabel)
+        assertEquals(beforeData.permissions, edited.permissions)
+        assertEquals(beforeData.groups, edited.groups)
+        assertTrue(restoreManifestBackup(manifestFile))
+        val restored = ManifestFile.open(manifestFile).data
+        assertEquals(originalVersion, restored.basic.versionName)
+        assertEquals(beforeData, restored)
     }
 }
