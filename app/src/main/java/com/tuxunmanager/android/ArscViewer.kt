@@ -1,6 +1,6 @@
 package com.tuxunmanager.android
 
-import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +48,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.zip.ZipFile
 
 private const val PAGE_SIZE = 100
 private const val SEARCH_LIMIT = 200
@@ -57,28 +56,6 @@ private sealed interface ArscLoadState {
     data object Loading : ArscLoadState
     data class Ready(val arsc: ArscFile, val file: File, val hasBackup: Boolean) : ArscLoadState
     data object Failed : ArscLoadState
-}
-
-/** Pull resources.arsc out of the APK into the cache and open it.
- *  The extracted copy is the working copy: once extracted it is kept
- *  per APK (path + size + mtime), so edits made in v0.1.7 survive
- *  leaving the page and coming back instead of being overwritten by
- *  a fresh extract. A different APK gets its own copy. */
-private fun resolveArscFile(context: Context, apkFile: File): File {
-    val dir = File(context.cacheDir, "arsc-view").apply { mkdirs() }
-    val key = (apkFile.absolutePath + "|" + apkFile.length() + "|" + apkFile.lastModified())
-        .hashCode().toLong() and 0xFFFFFFFFL
-    val out = File(dir, "resources-%08x.arsc".format(key))
-    if (!out.exists()) {
-        ZipFile(apkFile).use { zip ->
-            val entry = zip.getEntry("resources.arsc")
-                ?: throw ArscParseException("resources.arsc not found in archive")
-            zip.getInputStream(entry).use { input ->
-                out.outputStream().use { output -> input.copyTo(output) }
-            }
-        }
-    }
-    return out
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,7 +78,7 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
         var opened: ArscFile? = null
         value = withContext(Dispatchers.IO) {
             try {
-                val file = resolveArscFile(context, apkFile)
+                val file = resolveArscWorkingCopy(context.cacheDir, apkFile)
                 opened = ArscFile.open(file)
                 ArscLoadState.Ready(opened!!, file, arscBackupFile(file).exists())
             } catch (_: Exception) {
@@ -191,7 +168,14 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                     showRestore = false
                     noticeScope.launch(Dispatchers.IO) {
                         val ok = try {
-                            restoreArscBackup(ready.file)
+                            val restored = restoreArscBackup(ready.file)
+                            if (restored) {
+                                // Restore undoes every edit, so the
+                                // change journal for this file goes
+                                // too (v0.1.11).
+                                clearRepackChanges(arscChangesFile(ready.file))
+                            }
+                            restored
                         } catch (_: Exception) {
                             false
                         }

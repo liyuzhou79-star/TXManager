@@ -1,0 +1,305 @@
+package com.tuxunmanager.android
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.FileInputStream
+import java.security.MessageDigest
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+class RepackTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    // ---- test APK / keystore lookup (same pattern as ArscEditorTest) ----
+
+    private fun findSelfApk(): File? {
+        val prop = System.getProperty("txmanager.selfApk", "")
+        if (prop.isNotEmpty()) {
+            val f = File(prop)
+            if (f.isFile) return f
+        }
+        val dirs = listOf(
+            File("../../release-staging"),
+            File("../../../release-staging"),
+            File(
+                (System.getenv("HOME") ?: System.getProperty("user.home")) +
+                    "/workspace/manager-project/release-staging"
+            )
+        )
+        val apks = dirs.filter { it.isDirectory }
+            .flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+            .filter { it.isFile && it.name.startsWith("TXManager-v") && it.name.endsWith(".apk") }
+        if (apks.isEmpty()) return null
+        fun versionKey(name: String): String {
+            val v = name.removePrefix("TXManager-v").removeSuffix(".apk")
+            return v.split(".", "-")
+                .joinToString(".") { (it.toIntOrNull() ?: 0).toString().padStart(6, '0') }
+        }
+        return apks.maxByOrNull { versionKey(it.name) }
+    }
+
+    private fun findTestKeystore(): File? {
+        val prop = System.getProperty("txmanager.keystore", "")
+        if (prop.isNotEmpty()) {
+            val f = File(prop)
+            if (f.isFile) return f
+        }
+        val candidates = listOf(
+            File("../../tools/test-signing.keystore"),
+            File("../../../tools/test-signing.keystore"),
+            File(
+                (System.getenv("HOME") ?: System.getProperty("user.home")) +
+                    "/workspace/manager-project/repo/tools/test-signing.keystore"
+            )
+        )
+        return candidates.firstOrNull { it.isFile }
+    }
+
+    private fun loadTestKey(): RepackSigningKey? {
+        val keystore = findTestKeystore() ?: return null
+        return FileInputStream(keystore).use { input ->
+            loadRepackSigningKey(input, "tuxunqr".toCharArray())
+        }
+    }
+
+    // ---- change journal ----
+
+    @Test
+    fun journalRecordReadCollapseClear() {
+        val journal = tempFolder.newFile("changes.txt")
+        recordRepackChange(
+            journal,
+            RepackChange(RepackFile.ARSC, "pool:12", "app_name", "TX管理器", "TX管理")
+        )
+        // Same item edited again: old stays the first one, new takes
+        // the latest.
+        recordRepackChange(
+            journal,
+            RepackChange(RepackFile.ARSC, "pool:12", "app_name", "TX管理", "TX")
+        )
+        recordRepackChange(
+            journal,
+            RepackChange(
+                RepackFile.MANIFEST, "field:targetSdk", "目标 SDK", "35", "34"
+            )
+        )
+        // Values with characters the escaping must survive.
+        recordRepackChange(
+            journal,
+            RepackChange(
+                RepackFile.ARSC, "pool:3", "key\twith\ttabs",
+                "old\nline\\one", "new\rline\\two"
+            )
+        )
+        val changes = readRepackChanges(journal)
+        assertEquals(3, changes.size)
+        val arsc = changes.first { it.itemKey == "pool:12" }
+        assertEquals("TX管理器", arsc.oldValue)
+        assertEquals("TX", arsc.newValue)
+        assertEquals("app_name", arsc.label)
+        val tricky = changes.first { it.itemKey == "pool:3" }
+        assertEquals("key\twith\ttabs", tricky.label)
+        assertEquals("old\nline\\one", tricky.oldValue)
+        assertEquals("new\rline\\two", tricky.newValue)
+        clearRepackChanges(journal)
+        assertTrue(readRepackChanges(journal).isEmpty())
+        assertTrue(readRepackChanges(tempFolder.newFile("missing.txt")).isEmpty())
+    }
+
+    @Test
+    fun hasChangesFlag() {
+        val cacheDir = tempFolder.newFolder("cache")
+        val apk = tempFolder.newFile("Some.apk")
+        apk.writeBytes(ByteArray(10))
+        assertFalse(hasRepackChanges(cacheDir, apk))
+        val copy = arscWorkingCopyFile(cacheDir, apk)
+        copy.writeBytes(ByteArray(4))
+        recordRepackChange(
+            arscChangesFile(copy),
+            RepackChange(RepackFile.ARSC, "pool:0", "k", "a", "b")
+        )
+        assertTrue(hasRepackChanges(cacheDir, apk))
+        assertNotNull(repackModifiedArsc(cacheDir, apk))
+        assertEquals(null, repackModifiedManifest(cacheDir, apk))
+    }
+
+    @Test
+    fun outputAndBackupNames() {
+        val apk = File("/sdcard/Download/Foo.apk")
+        assertEquals("Foo-repacked.apk", repackOutputFile(apk).name)
+        assertEquals("Foo.apk.txorig", repackBackupFile(apk).name)
+    }
+
+    // ---- synthetic APK ----
+
+    private fun storedEntry(out: ZipOutputStream, name: String, bytes: ByteArray) {
+        val entry = ZipEntry(name)
+        entry.method = ZipEntry.STORED
+        val crc = CRC32()
+        crc.update(bytes)
+        entry.size = bytes.size.toLong()
+        entry.compressedSize = bytes.size.toLong()
+        entry.crc = crc.value
+        out.putNextEntry(entry)
+        out.write(bytes)
+        out.closeEntry()
+    }
+
+    /** A small APK-shaped zip: old META-INF signatures, one STORED
+     *  .so, one DEFLATED text file, arsc + manifest entries. */
+    private fun buildSyntheticApk(file: File) {
+        ZipOutputStream(file.outputStream()).use { out ->
+            val manifestMf = ZipEntry("META-INF/MANIFEST.MF")
+            out.putNextEntry(manifestMf)
+            out.write("Manifest-Version: 1.0\n".toByteArray())
+            out.closeEntry()
+            val sf = ZipEntry("META-INF/CERT.SF")
+            out.putNextEntry(sf)
+            out.write("Signature-Version: 1.0\n".toByteArray())
+            out.closeEntry()
+            val rsa = ZipEntry("META-INF/CERT.RSA")
+            out.putNextEntry(rsa)
+            out.write(ByteArray(16) { it.toByte() })
+            out.closeEntry()
+            storedEntry(out, "resources.arsc", "ORIG-ARSC-CONTENT".toByteArray())
+            val manifest = ZipEntry("AndroidManifest.xml")
+            out.putNextEntry(manifest)
+            out.write("ORIG-MANIFEST-CONTENT".toByteArray())
+            out.closeEntry()
+            val text = ZipEntry("assets/hello.txt")
+            out.putNextEntry(text)
+            out.write("hello world".toByteArray())
+            out.closeEntry()
+            val so = ByteArray(100_000) { (it % 251).toByte() }
+            storedEntry(out, "lib/arm64-v8a/libx.so", so)
+        }
+    }
+
+    private fun readEntryBytes(zipFile: File, name: String): ByteArray {
+        ZipFile(zipFile).use { zip ->
+            val entry = zip.getEntry(name)
+                ?: throw AssertionError("missing entry $name")
+            return zip.getInputStream(entry).readBytes()
+        }
+    }
+
+    @Test
+    fun rebuildDropsOldSignaturesAndReplaces() {
+        val original = tempFolder.newFile("orig.apk")
+        buildSyntheticApk(original)
+        val arsc = tempFolder.newFile("new.arsc")
+        arsc.writeBytes("NEW-ARSC!!".toByteArray())
+        val manifest = tempFolder.newFile("new.xml")
+        manifest.writeBytes("NEW-MANIFEST!!".toByteArray())
+        val unsigned = tempFolder.newFile("unsigned.apk")
+        rebuildRepackZip(original, arsc, manifest, unsigned)
+        ZipFile(unsigned).use { zip ->
+            val names = zip.entries().toList().map { it.name }
+            assertEquals(
+                listOf(
+                    "resources.arsc", "AndroidManifest.xml",
+                    "assets/hello.txt", "lib/arm64-v8a/libx.so"
+                ),
+                names
+            )
+            assertEquals(null, zip.getEntry("META-INF/MANIFEST.MF"))
+        }
+        assertArrayEquals("NEW-ARSC!!".toByteArray(), readEntryBytes(unsigned, "resources.arsc"))
+        assertArrayEquals(
+            "NEW-MANIFEST!!".toByteArray(),
+            readEntryBytes(unsigned, "AndroidManifest.xml")
+        )
+        assertArrayEquals("hello world".toByteArray(), readEntryBytes(unsigned, "assets/hello.txt"))
+        val so = ByteArray(100_000) { (it % 251).toByte() }
+        assertArrayEquals(so, readEntryBytes(unsigned, "lib/arm64-v8a/libx.so"))
+    }
+
+    @Test
+    fun signAndVerifyRoundTrip() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val original = tempFolder.newFile("orig.apk")
+        buildSyntheticApk(original)
+        val arsc = tempFolder.newFile("new.arsc")
+        arsc.writeBytes("NEW-ARSC!!".toByteArray())
+        val manifest = tempFolder.newFile("new.xml")
+        manifest.writeBytes("NEW-MANIFEST!!".toByteArray())
+        val unsigned = tempFolder.newFile("unsigned.apk")
+        rebuildRepackZip(original, arsc, manifest, unsigned)
+        val signed = tempFolder.newFile("signed.apk")
+        signRepackApk(unsigned, signed, key!!)
+        // No exception means: digest recomputed and matched, RSA
+        // signature verified with the certificate's public key.
+        verifyRepackApk(signed)
+        assertArrayEquals("NEW-ARSC!!".toByteArray(), readEntryBytes(signed, "resources.arsc"))
+        assertArrayEquals(
+            "NEW-MANIFEST!!".toByteArray(),
+            readEntryBytes(signed, "AndroidManifest.xml")
+        )
+        // Keep a copy where the shell can run apksigner over it.
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-test-signed.apk")
+        signed.copyTo(keep, overwrite = true)
+        println("REPACK_TEST_SIGNED_APK=" + keep.absolutePath)
+    }
+
+    @Test
+    fun repackLeavesOriginalUntouched() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val original = tempFolder.newFile("orig.apk")
+        buildSyntheticApk(original)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val arsc = tempFolder.newFile("new.arsc")
+        arsc.writeBytes("NEW-ARSC!!".toByteArray())
+        val output = File(tempFolder.root, "orig-repacked.apk")
+        val first = repackApkWithBackup(original, arsc, null, output, key!!)
+        assertTrue(first.isFile)
+        assertArrayEquals(beforeHash, MessageDigest.getInstance("SHA-256").digest(original.readBytes()))
+        val backup = repackBackupFile(original)
+        assertTrue(backup.isFile)
+        assertArrayEquals(beforeHash, MessageDigest.getInstance("SHA-256").digest(backup.readBytes()))
+        // Second repack must not overwrite the first backup.
+        backup.writeBytes("SENTINEL".toByteArray())
+        repackApkWithBackup(original, arsc, null, output, key)
+        assertEquals("SENTINEL", backup.readText())
+        assertArrayEquals(beforeHash, MessageDigest.getInstance("SHA-256").digest(original.readBytes()))
+    }
+
+    // ---- real APK regression (same lookup as ArscEditorTest) ----
+
+    @Test
+    fun digestMatchesStoredInRealApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val info = parseRepackV2Block(apk!!)
+        val digest = computeRepackContentDigest(
+            apk,
+            beforeCdLength = info.cdOffset - info.blockSize,
+            cdOffset = info.cdOffset,
+            eocdOffset = info.eocdOffset,
+            eocdCdOffset = info.cdOffset - info.blockSize
+        )
+        assertArrayEquals(info.storedDigest, digest)
+    }
+
+    @Test
+    fun verifyRealApkSignature() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        // The release APK was signed by apksigner in CI: our digest
+        // recomputation and RSA check must accept it.
+        verifyRepackApk(apk!!)
+    }
+}

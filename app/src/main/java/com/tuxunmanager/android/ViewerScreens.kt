@@ -70,6 +70,31 @@ sealed class ViewerTarget {
     data class Hex(val file: File) : ViewerTarget()
     data class Arsc(val file: File) : ViewerTarget()
     data class Manifest(val file: File) : ViewerTarget()
+    data class Repack(val file: File) : ViewerTarget()
+}
+
+/** Hand an APK to the system installer: without the
+ *  install-unknown-apps permission, open the settings page for it
+ *  first; the user confirms the install themselves, the app never
+ *  installs silently. */
+fun launchApkInstall(context: android.content.Context, file: File) {
+    if (!context.packageManager.canRequestPackageInstalls()) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:" + context.packageName)
+        )
+        context.startActivity(intent)
+    } else {
+        val uri = FileProvider.getUriForFile(
+            context, context.packageName + ".fileprovider", file
+        )
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,15 +105,19 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
     var dexTarget by remember { mutableStateOf<ViewerTarget.Dex?>(null) }
     var arscTarget by remember { mutableStateOf<ViewerTarget.Arsc?>(null) }
     var manifestTarget by remember { mutableStateOf<ViewerTarget.Manifest?>(null) }
+    var repackTarget by remember { mutableStateOf<ViewerTarget.Repack?>(null) }
     val subDex = dexTarget
     val subArsc = arscTarget
     val subManifest = manifestTarget
+    val subRepack = repackTarget
     if (subDex != null) {
         DexViewer(source = subDex.source, onBack = { dexTarget = null })
     } else if (subArsc != null) {
         ArscViewer(apkFile = subArsc.file, onBack = { arscTarget = null })
     } else if (subManifest != null) {
         ManifestViewer(apkFile = subManifest.file, onBack = { manifestTarget = null })
+    } else if (subRepack != null) {
+        RepackScreen(apkFile = subRepack.file, onBack = { repackTarget = null })
     } else {
         when (target) {
             is ViewerTarget.Text -> TextViewer(target.file, onBack)
@@ -97,7 +126,8 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
                 target.file, onBack,
                 onOpenDex = { dexTarget = it },
                 onOpenArsc = { arscTarget = it },
-                onOpenManifest = { manifestTarget = it }
+                onOpenManifest = { manifestTarget = it },
+                onOpenRepack = { repackTarget = it }
             )
             is ViewerTarget.Zip -> ZipViewer(
                 target.file, onBack,
@@ -271,7 +301,8 @@ private fun ApkViewer(
     onBack: () -> Unit,
     onOpenDex: (ViewerTarget.Dex) -> Unit,
     onOpenArsc: (ViewerTarget.Arsc) -> Unit,
-    onOpenManifest: (ViewerTarget.Manifest) -> Unit
+    onOpenManifest: (ViewerTarget.Manifest) -> Unit,
+    onOpenRepack: (ViewerTarget.Repack) -> Unit
 ) {
     val context = LocalContext.current
     val info by produceState<ApkInfo?>(initialValue = null, key1 = file) {
@@ -301,6 +332,17 @@ private fun ApkViewer(
         value = withContext(Dispatchers.IO) {
             try {
                 zipHasEntry(file, "AndroidManifest.xml")
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+    // Re-read on every return to this page: the repack entry only
+    // shows once an edit has been recorded (v0.1.11).
+    val showRepack by produceState(initialValue = false, key1 = file) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                hasRepackChanges(context.cacheDir, file)
             } catch (_: Exception) {
                 false
             }
@@ -361,25 +403,7 @@ private fun ApkViewer(
                 )
                 Text(stringResource(R.string.file_size) + ": " + formatSize(apk.fileSize))
                 Spacer(Modifier.height(16.dp))
-                OutlinedButton(onClick = {
-                    if (!context.packageManager.canRequestPackageInstalls()) {
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:" + context.packageName)
-                        )
-                        context.startActivity(intent)
-                    } else {
-                        val uri = FileProvider.getUriForFile(
-                            context, context.packageName + ".fileprovider", file
-                        )
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        context.startActivity(intent)
-                    }
-                }) {
+                OutlinedButton(onClick = { launchApkInstall(context, file) }) {
                     Text(stringResource(R.string.apk_install))
                 }
                 Text(
@@ -474,6 +498,26 @@ private fun ApkViewer(
                             .clickable { onOpenManifest(ViewerTarget.Manifest(file)) }
                             .padding(vertical = 8.dp)
                     )
+                }
+            }
+            if (showRepack) {
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.repack_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                item {
+                    Text(
+                        text = stringResource(R.string.repack_entry_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                    )
+                    OutlinedButton(onClick = { onOpenRepack(ViewerTarget.Repack(file)) }) {
+                        Text(stringResource(R.string.repack_title))
+                    }
                 }
             }
         }

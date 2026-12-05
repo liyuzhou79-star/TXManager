@@ -1,6 +1,6 @@
 package com.tuxunmanager.android
 
-import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +49,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.zip.ZipFile
 
 private const val PAGE_SIZE = 100
 private const val SEARCH_LIMIT = 200
@@ -84,28 +83,6 @@ private data class ManifestNumericEditTarget(
     val dataPos: Long
 )
 
-/** Pull AndroidManifest.xml out of the APK into the cache and open it.
- *  The extracted copy is the working copy: once extracted it is kept
- *  per APK (path + size + mtime), so edits made in v0.1.8 survive
- *  leaving the page and coming back instead of being overwritten by
- *  a fresh extract. A different APK gets its own copy. */
-private fun resolveManifestFile(context: Context, apkFile: File): File {
-    val dir = File(context.cacheDir, "manifest-view").apply { mkdirs() }
-    val key = (apkFile.absolutePath + "|" + apkFile.length() + "|" + apkFile.lastModified())
-        .hashCode().toLong() and 0xFFFFFFFFL
-    val out = File(dir, "AndroidManifest-%08x.xml".format(key))
-    if (!out.exists()) {
-        ZipFile(apkFile).use { zip ->
-            val entry = zip.getEntry("AndroidManifest.xml")
-                ?: throw ManifestParseException("AndroidManifest.xml not found in archive")
-            zip.getInputStream(entry).use { input ->
-                out.outputStream().use { output -> input.copyTo(output) }
-            }
-        }
-    }
-    return out
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
@@ -126,7 +103,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     ) {
         value = withContext(Dispatchers.IO) {
             try {
-                val file = resolveManifestFile(context, apkFile)
+                val file = resolveManifestWorkingCopy(context.cacheDir, apkFile)
                 ManifestLoadState.Ready(
                     ManifestFile.open(file), file, manifestBackupFile(file).exists()
                 )
@@ -236,7 +213,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     showRestore = false
                     noticeScope.launch(Dispatchers.IO) {
                         val ok = try {
-                            restoreManifestBackup(ready.file)
+                            val restored = restoreManifestBackup(ready.file)
+                            if (restored) {
+                                // Restore undoes every edit, so the
+                                // change journal for this file goes
+                                // too (v0.1.11).
+                                clearRepackChanges(manifestChangesFile(ready.file))
+                            }
+                            restored
                         } catch (_: Exception) {
                             false
                         }

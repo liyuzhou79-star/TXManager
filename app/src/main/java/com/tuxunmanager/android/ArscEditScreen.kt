@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,7 @@ fun ArscEditScreen(
     var saving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<Int?>(null) }
     var showDiscard by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val saveScope = rememberCoroutineScope()
     val changed = text != row.value
 
@@ -99,6 +101,25 @@ fun ArscEditScreen(
                                 try {
                                     backupArscFile(arscFile)
                                     editArscPoolString(arscFile, currentInfo, newValue)
+                                    // Record the edit for the repack
+                                    // change list (v0.1.11). Recording
+                                    // must never fail the save itself.
+                                    try {
+                                        recordRepackChange(
+                                            arscChangesFile(arscFile),
+                                            RepackChange(
+                                                RepackFile.ARSC,
+                                                "pool:${row.valueIndex}",
+                                                row.key ?: context.getString(
+                                                    R.string.arsc_edit_pool_index,
+                                                    row.valueIndex
+                                                ),
+                                                row.value,
+                                                newValue
+                                            )
+                                        )
+                                    } catch (_: Exception) {
+                                    }
                                     withContext(Dispatchers.Main) { onSaved() }
                                 } catch (e: ArscEditTooLongException) {
                                     withContext(Dispatchers.Main) {

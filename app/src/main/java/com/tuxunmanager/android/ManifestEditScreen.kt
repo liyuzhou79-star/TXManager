@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,7 @@ fun ManifestEditScreen(
     var saving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<Int?>(null) }
     var showDiscard by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val saveScope = rememberCoroutineScope()
     val changed = text != originalValue
 
@@ -101,6 +103,22 @@ fun ManifestEditScreen(
                                 try {
                                     backupManifestFile(manifestFile)
                                     editManifestPoolString(manifestFile, currentInfo, newValue)
+                                    // Record the edit for the repack
+                                    // change list (v0.1.11). Recording
+                                    // must never fail the save itself.
+                                    try {
+                                        recordRepackChange(
+                                            manifestChangesFile(manifestFile),
+                                            RepackChange(
+                                                RepackFile.MANIFEST,
+                                                "pool:$poolIndex",
+                                                context.getString(labelRes),
+                                                originalValue,
+                                                newValue
+                                            )
+                                        )
+                                    } catch (_: Exception) {
+                                    }
                                     withContext(Dispatchers.Main) { onSaved() }
                                 } catch (e: ManifestEditTooLongException) {
                                     withContext(Dispatchers.Main) {

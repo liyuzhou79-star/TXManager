@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,7 @@ fun ManifestNumericEditScreen(
     var saving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<Int?>(null) }
     var showDiscard by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val saveScope = rememberCoroutineScope()
 
     val parsedValue = text.toIntOrNull()
@@ -111,6 +113,38 @@ fun ManifestNumericEditScreen(
                         "debuggable" -> data.basic.debuggable == (newValue != 0)
                         else -> false
                     }
+                }
+                // Record the edit for the repack change list
+                // (v0.1.11). Recording must never fail the save
+                // itself.
+                try {
+                    val displayOld = if (isBoolean) {
+                        context.getString(
+                            if (originalValue != 0) R.string.manifest_yes
+                            else R.string.manifest_no
+                        )
+                    } else {
+                        originalValue.toString()
+                    }
+                    val displayNew = if (isBoolean) {
+                        context.getString(
+                            if (newValue != 0) R.string.manifest_yes
+                            else R.string.manifest_no
+                        )
+                    } else {
+                        newValue.toString()
+                    }
+                    recordRepackChange(
+                        manifestChangesFile(manifestFile),
+                        RepackChange(
+                            RepackFile.MANIFEST,
+                            "field:$field",
+                            context.getString(labelRes),
+                            displayOld,
+                            displayNew
+                        )
+                    )
+                } catch (_: Exception) {
                 }
                 withContext(Dispatchers.Main) { onSaved() }
             } catch (_: Exception) {
