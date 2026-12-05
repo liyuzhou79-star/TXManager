@@ -180,6 +180,23 @@ fun editManifestTypedInt(
     }
 }
 
+/**
+ * Find one component's exported value in freshly parsed [data],
+ * by component name (v0.1.33): component names never repeat in a
+ * manifest (adding a duplicate is rejected, v0.1.32), so the name
+ * alone identifies the component. Null when the component is not
+ * there, or when it does not declare exported as a boolean. The
+ * verify closure for the exported switch uses this.
+ */
+fun exportedOfComponent(data: ManifestData, name: String): Boolean? {
+    for (group in data.groups) {
+        for (component in group.components) {
+            if (component.name == name) return component.exported
+        }
+    }
+    return null
+}
+
 /** The backup file next to a manifest working copy. */
 fun manifestBackupFile(file: File): File = File(file.absolutePath + ".bak")
 

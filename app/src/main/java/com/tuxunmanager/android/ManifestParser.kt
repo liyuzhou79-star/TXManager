@@ -23,11 +23,26 @@ data class ManifestComponent(
      *  in right before [endPos]. -1 when the chunk was not seen
      *  (truncated file). */
     val startPos: Int = -1,
-    val endPos: Int = -1
+    val endPos: Int = -1,
+    /** The android:exported attribute when it is present as a
+     *  boolean (0x12): aapt2 writes true as 0xFFFFFFFF and false
+     *  as 0, and any non-zero counts as true. Null when the
+     *  component does not declare exported, or declares it in
+     *  another type (v0.1.33). */
+    val exported: Boolean? = null,
+    /** Absolute file offset of the exported attribute's 4-byte
+     *  data field, only when [exported] is not null. The switch
+     *  in the detail block writes here in place (v0.1.9's
+     *  editManifestTypedInt). */
+    val exportedDataPos: Long? = null
 ) {
     /** True when both chunks were seen, so the structure editor
      *  can add a filter inside this component. */
     val isEditable: Boolean get() = startPos >= 0 && endPos >= 0
+    /** True when the exported switch can be shown and flipped:
+     *  the attribute exists as a boolean with a recorded file
+     *  position (v0.1.33). */
+    val isExportedEditable: Boolean get() = exported != null && exportedDataPos != null
 }
 
 /** One attribute of a data element (v0.1.24): its name, its
@@ -722,6 +737,10 @@ private class ManComponentBuilder(
     val namePoolIndex: Int? = null
 ) {
     var isLauncher = false
+    /** The android:exported attribute when present as a boolean
+     *  (v0.1.33), and the file offset of its 4-byte data field. */
+    var exported: Boolean? = null
+    var exportedDataPos: Long? = null
     /** The intent-filter currently being read, or null when the
      *  parser is not inside one. */
     var currentFilter: ManFilterBuilder? = null
@@ -1004,12 +1023,24 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                     in MAN_COMPONENT_TYPES -> {
                         if (parent == "application") {
                             val componentName = manAttrs.values["android:name"] ?: ""
-                            componentStack.addLast(
-                                ManComponentBuilder(
-                                    pos, name, componentName,
-                                    manAttrs.stringAttrs["android:name"]
-                                )
+                            val builder = ManComponentBuilder(
+                                pos, name, componentName,
+                                manAttrs.stringAttrs["android:name"]
                             )
+                            // exported (v0.1.33): only a boolean
+                            // (0x12) attribute can be flipped in
+                            // place; aapt2 writes true as
+                            // 0xFFFFFFFF, false as 0, any non-zero
+                            // counts as true. A missing attribute
+                            // or another type leaves both null, and
+                            // the detail block shows no switch.
+                            manAttrs.typedAttrs["android:exported"]?.let { typed ->
+                                if (typed.dataType == MAN_TYPE_INT_BOOLEAN) {
+                                    builder.exported = typed.value != 0
+                                    builder.exportedDataPos = typed.dataPos
+                                }
+                            }
+                            componentStack.addLast(builder)
                         }
                     }
                     "intent-filter" -> {
@@ -1176,7 +1207,9 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                                     builder.intentFilters,
                                     builder.metaData,
                                     builder.startPos,
-                                    pos
+                                    pos,
+                                    exported = builder.exported,
+                                    exportedDataPos = builder.exportedDataPos
                                 )
                             )
                     }
@@ -1211,7 +1244,9 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                     builder.namePoolIndex,
                     builder.intentFilters,
                     builder.metaData,
-                    builder.startPos
+                    builder.startPos,
+                    exported = builder.exported,
+                    exportedDataPos = builder.exportedDataPos
                 )
             )
     }

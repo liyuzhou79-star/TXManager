@@ -915,6 +915,95 @@ class RepackTest {
         println("REPACK_ADD_COMPONENT_TEST_APK=" + keep.absolutePath)
     }
 
+    /** End to end (v0.1.33): flip MainActivity's exported switch
+     *  true -> false in the self APK's manifest working copy,
+     *  record the change with the componentExported key, repack
+     *  and re-sign, and confirm the repacked APK verifies and
+     *  carries exported=false — while the original APK is
+     *  untouched. */
+    @Test
+    fun repackAfterExportedFlip() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val original = File(tempFolder.root, "copy.apk")
+        apk!!.copyTo(original, overwrite = true)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        val mainActivity = parsed.data.groups
+            .flatMap { it.components }
+            .single { it.name.endsWith("MainActivity") }
+        assertEquals(true, mainActivity.exported)
+        assertNotNull(mainActivity.exportedDataPos)
+        backupManifestFile(workingCopy)
+        editManifestTypedInt(
+            workingCopy, mainActivity.exportedDataPos!!, 0
+        ) {
+            exportedOfComponent(it, "com.tuxunmanager.android.MainActivity") == false
+        }
+        assertEquals(
+            false,
+            exportedOfComponent(
+                ManifestFile.open(workingCopy).data,
+                "com.tuxunmanager.android.MainActivity"
+            )
+        )
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST,
+                "componentExported:com.tuxunmanager.android.MainActivity",
+                "MainActivity · Exported",
+                "Yes", "No"
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "componentExported:com.tuxunmanager.android.MainActivity"
+            }
+        )
+        val output = File(tempFolder.root, "copy-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        verifyRepackApk(output)
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val repacked = ManifestFile.open(repackedManifest)
+        assertEquals(
+            false,
+            exportedOfComponent(
+                repacked.data, "com.tuxunmanager.android.MainActivity"
+            )
+        )
+        // The other three components are untouched.
+        assertEquals(
+            false,
+            exportedOfComponent(repacked.data, "androidx.core.content.FileProvider")
+        )
+        assertEquals(
+            true,
+            exportedOfComponent(
+                repacked.data, "androidx.profileinstaller.ProfileInstallReceiver"
+            )
+        )
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-exported-flip-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_EXPORTED_FLIP_TEST_APK=" + keep.absolutePath)
+    }
+
     /** End to end (v0.1.29): delete one top-level meta-data entry
      *  in the topmeta.apk fixture's manifest working copy, record
      *  the change, repack and re-sign, and confirm the repacked

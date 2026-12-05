@@ -197,7 +197,7 @@
     <string name="manifest_empty">Nothing in this APK\'s manifest</string>
     <string name="manifest_summary">Permissions: %1$d · Components: %2$d</string>
     <string name="manifest_entry_count">%1$d entries</string>
-    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries; you can add a new meta-data entry to the application, manifest or any component, and expand a component to add a new intent-filter to it; you can also add a new component below the component list</string>
+    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries; you can add a new meta-data entry to the application, manifest or any component, and expand a component to add a new intent-filter to it; you can also add a new component below the component list; expanding a component also lets you flip its exported switch</string>
     <string name="manifest_component_name">Component name</string>
     <string name="manifest_component_add">Add component</string>
     <string name="manifest_component_type">Type</string>

@@ -385,6 +385,61 @@ class ManifestParserTest {
         assertFalse(provider.metaData[0].isBooleanValue)
     }
 
+    /** exported recording (v0.1.33): the activity declares
+     *  exported=true as a boolean (0x12, data written as 1 by the
+     *  synthetic builder), the other three components do not
+     *  declare it at all — only the activity gets a switch. */
+    @Test
+    fun exportedAttributeRecorded() {
+        val data = ManifestFile.parse(
+            buildManifest(utf8 = true, withResourceMap = false)
+        ).data
+        val activity = data.groups[0].components[0]
+        assertEquals(".MainActivity", activity.name)
+        assertEquals(true, activity.exported)
+        assertNotNull(activity.exportedDataPos)
+        assertTrue(activity.isExportedEditable)
+        for (group in data.groups.subList(1, data.groups.size)) {
+            val component = group.components[0]
+            assertNull("${component.name} has no exported attribute", component.exported)
+            assertNull(component.exportedDataPos)
+            assertFalse(component.isExportedEditable)
+        }
+    }
+
+    /** exported in another type is not a boolean (v0.1.33): a
+     *  string-typed exported attribute records nothing, so no
+     *  switch shows up for that component. */
+    @Test
+    fun exportedStringTypeNotRecorded() {
+        val poolStrings = strings + listOf("true")
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, true))
+        startNamespace(body, 1, 0)
+        startElement(body, 2, listOf(Attr(-1, 3, 0x03, 4)))
+        startElement(body, 12, emptyList())
+        // Activity with a string-typed exported="true".
+        startElement(
+            body, 20, listOf(
+                strAttr(17, 21), Attr(0, 22, 0x03, poolStrings.size - 1)
+            )
+        )
+        endElement(body, 20)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        val activity = ManifestFile.parse(out.toByteArray()).data
+            .groups.single().components.single()
+        assertEquals(".MainActivity", activity.name)
+        assertNull(activity.exported)
+        assertNull(activity.exportedDataPos)
+        assertFalse(activity.isExportedEditable)
+    }
+
     /** Meta-data values of every kind on one activity (v0.1.23):
      *  a string, a decimal integer, a boolean and a float. Only the
      *  first three can be edited in place; the float is display-only. */

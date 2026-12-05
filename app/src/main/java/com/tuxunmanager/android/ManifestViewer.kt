@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -422,6 +423,64 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             }
                         }
                     },
+                    onExportedChange = { target, recordLabel, newValue, onDone ->
+                        // Flipping a component's exported switch
+                        // (v0.1.33): the same in-place 4-byte write
+                        // as the debuggable switch (v0.1.9) — true
+                        // is 0xFFFFFFFF, false is 0 — done right
+                        // here like the filter add/delete above.
+                        // The switch stays disabled until onDone
+                        // runs, on success and on failure alike.
+                        noticeScope.launch(Dispatchers.IO) {
+                            try {
+                                val file = readyState.file
+                                val data = readyState.manifest.data
+                                val oldValue =
+                                    exportedOfComponent(data, target.componentName)
+                                val dataPos = data.groups
+                                    .flatMap { it.components }
+                                    .firstOrNull { it.name == target.componentName }
+                                    ?.exportedDataPos
+                                    ?: throw ManifestEditException("no exported position")
+                                backupManifestFile(file)
+                                editManifestTypedInt(
+                                    file, dataPos,
+                                    if (newValue) 0xFFFFFFFF.toInt() else 0
+                                ) { fresh ->
+                                    exportedOfComponent(fresh, target.componentName) == newValue
+                                }
+                                try {
+                                    recordRepackChange(
+                                        manifestChangesFile(file),
+                                        RepackChange(
+                                            RepackFile.MANIFEST,
+                                            "componentExported:${target.componentName}",
+                                            recordLabel,
+                                            context.getString(
+                                                if (oldValue == true) R.string.manifest_yes
+                                                else R.string.manifest_no
+                                            ),
+                                            context.getString(
+                                                if (newValue) R.string.manifest_yes
+                                                else R.string.manifest_no
+                                            )
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                                withContext(Dispatchers.Main) {
+                                    reloadToken += 1
+                                    notice = R.string.saved
+                                    onDone()
+                                }
+                            } catch (_: Exception) {
+                                withContext(Dispatchers.Main) {
+                                    notice = R.string.manifest_edit_failed
+                                    onDone()
+                                }
+                            }
+                        }
+                    },
                     onDeleteMetaData = { target, metaName, metaValue ->
                         // Deleting a meta-data entry needs no input
                         // either, only the confirm dialog (v0.1.29):
@@ -526,6 +585,7 @@ private fun ManifestContent(
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
+    onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
     onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit,
     onAddComponent: () -> Unit
@@ -742,6 +802,7 @@ private fun ManifestContent(
                         onAddFilter = onAddFilter,
                         onDeleteFilter = onDeleteFilter,
                         onDeleteComponent = onDeleteComponent,
+                        onExportedChange = onExportedChange,
                         onDeleteMetaData = onDeleteMetaData,
                         onAddMetaData = onAddMetaData
                     )
@@ -1087,6 +1148,7 @@ private fun ManifestGroupRow(
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
+    onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
     onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
@@ -1117,6 +1179,7 @@ private fun ManifestGroupRow(
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
                 onDeleteComponent = onDeleteComponent,
+                onExportedChange = onExportedChange,
                 onDeleteMetaData = onDeleteMetaData,
                 onAddMetaData = onAddMetaData
             )
@@ -1145,6 +1208,7 @@ private fun ManifestComponentRow(
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
+    onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
     onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
@@ -1213,6 +1277,7 @@ private fun ManifestComponentRow(
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
                 onDeleteComponent = onDeleteComponent,
+                onExportedChange = onExportedChange,
                 onDeleteMetaData = onDeleteMetaData,
                 onAddMetaData = onAddMetaData
             )
@@ -1241,6 +1306,7 @@ private fun ManifestComponentDetail(
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
+    onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
     onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
@@ -1248,11 +1314,61 @@ private fun ManifestComponentDetail(
     var deleteFilterIndex by remember { mutableStateOf<Int?>(null) }
     // Whether this whole component's delete dialog is open (v0.1.31).
     var showDeleteComponent by remember { mutableStateOf(false) }
+    // Whether an exported flip is being written (v0.1.33): the
+    // switch stays disabled until the write finishes, on success
+    // and on failure alike.
+    var exportedSaving by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
             .padding(start = 24.dp, end = 12.dp, bottom = 8.dp)
     ) {
+        // The exported switch (v0.1.33): the first row in the
+        // detail block, only when the component declares exported
+        // as a boolean with a recorded file position. Flipping it
+        // writes in place right away (no edit page, no confirm —
+        // the switch itself is the edit). A component without the
+        // attribute shows no row at all.
+        if (component.isExportedEditable) {
+            // stringResource is a @Composable call: it must run
+            // here, not inside the callback below (that lambda is
+            // plain code).
+            val recordLabel = "${component.name.substringAfterLast('.')} · " +
+                stringResource(R.string.manifest_component_exported)
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.manifest_component_exported),
+                    fontSize = 15.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = stringResource(
+                        if (component.exported == true) R.string.manifest_yes
+                        else R.string.manifest_no
+                    ),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
+                Switch(
+                    checked = component.exported == true,
+                    onCheckedChange = { newValue ->
+                        if (!exportedSaving) {
+                            exportedSaving = true
+                            onExportedChange(
+                                ManifestComponentTarget(groupType, component.name),
+                                recordLabel,
+                                newValue
+                            ) { exportedSaving = false }
+                        }
+                    },
+                    enabled = !exportedSaving
+                )
+            }
+        }
         component.intentFilters.forEachIndexed { index, filter ->
             val header = if (component.intentFilters.size == 1) {
                 stringResource(R.string.manifest_intent_filter)

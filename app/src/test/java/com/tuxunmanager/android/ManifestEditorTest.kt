@@ -1154,6 +1154,182 @@ class ManifestEditorTest {
         assertEquals(basic.minSdkVersion, restored.minSdkVersion)
     }
 
+    // ---- v0.1.33: exported switch ----
+
+    /** Manifest with one exported activity and one service
+     *  without the attribute (v0.1.33). Extra pool indices:
+     *  activity 10, .MainActivity 11, name 12, exported 13,
+     *  service 14, .SyncService 15. */
+    private fun buildManifestWithExported(utf8: Boolean): ByteArray {
+        val poolStrings = strings + listOf(
+            "activity", ".MainActivity", "name", "exported",
+            "service", ".SyncService"
+        )
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                strAttr(5, 6)
+            )
+        )
+        startElement(body, 7, listOf(strAttr(8, 9)))
+        startElement(
+            body, 10, listOf(strAttr(12, 11), boolAttr(13, true))
+        )
+        endElement(body, 10)
+        startElement(body, 14, listOf(strAttr(12, 15)))
+        endElement(body, 14)
+        endElement(body, 7)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    @Test
+    fun editComponentExportedSynthetic() {
+        val original = buildManifestWithExported(utf8 = true)
+        val file = writeManifest(original)
+        val parsed = ManifestFile.open(file)
+        val activity = parsed.data.groups.single { it.type == "Activity" }
+            .components.single()
+        assertEquals(".MainActivity", activity.name)
+        assertEquals(true, activity.exported)
+        assertNotNull(activity.exportedDataPos)
+        assertTrue(activity.isExportedEditable)
+        val service = parsed.data.groups.single { it.type == "Service" }
+            .components.single()
+        assertNull(exportedOfComponent(parsed.data, ".SyncService"))
+        assertFalse(service.isExportedEditable)
+        assertNull(exportedOfComponent(parsed.data, ".NoSuchComponent"))
+        // Flip true -> false, then back: aapt2 writes true as
+        // 0xFFFFFFFF, false as 0.
+        backupManifestFile(file)
+        val dataPos = activity.exportedDataPos!!
+        editManifestTypedInt(file, dataPos, 0) {
+            exportedOfComponent(it, ".MainActivity") == false
+        }
+        assertEquals(
+            false,
+            exportedOfComponent(ManifestFile.open(file).data, ".MainActivity")
+        )
+        editManifestTypedInt(file, dataPos, 0xFFFFFFFF.toInt()) {
+            exportedOfComponent(it, ".MainActivity") == true
+        }
+        assertEquals(
+            true,
+            exportedOfComponent(ManifestFile.open(file).data, ".MainActivity")
+        )
+        // In-place write: the file size never moves, and the
+        // structure still walks cleanly.
+        assertEquals(original.size, file.readBytes().size)
+        verifyManifestStructure(file.readBytes())
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+        assertEquals(
+            true,
+            exportedOfComponent(ManifestFile.open(file).data, ".MainActivity")
+        )
+    }
+
+    @Test
+    fun editRealSelfApkComponentExported() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = ManifestFile.open(manifestFile).data
+        assertEquals("com.tuxunmanager.android", data.basic.packageName)
+        // aapt2 writes exported as a boolean (0x12): true is
+        // 0xFFFFFFFF, false is 0. All four components declare it.
+        val all = data.groups.flatMap { it.components }
+        assertEquals(4, all.size)
+        for (component in all) {
+            assertNotNull(
+                "${component.name} must declare exported",
+                component.exportedDataPos
+            )
+            assertTrue(component.isExportedEditable)
+        }
+        assertEquals(
+            true,
+            exportedOfComponent(data, "com.tuxunmanager.android.MainActivity")
+        )
+        assertEquals(
+            false,
+            exportedOfComponent(data, "androidx.core.content.FileProvider")
+        )
+        backupManifestFile(manifestFile)
+        val mainPos = all.single { it.name.endsWith("MainActivity") }.exportedDataPos!!
+        val providerPos = all.single { it.name.endsWith("FileProvider") }.exportedDataPos!!
+        editManifestTypedInt(manifestFile, mainPos, 0) {
+            exportedOfComponent(it, "com.tuxunmanager.android.MainActivity") == false
+        }
+        assertEquals(
+            false,
+            exportedOfComponent(
+                ManifestFile.open(manifestFile).data,
+                "com.tuxunmanager.android.MainActivity"
+            )
+        )
+        editManifestTypedInt(manifestFile, providerPos, 0xFFFFFFFF.toInt()) {
+            exportedOfComponent(it, "androidx.core.content.FileProvider") == true
+        }
+        assertEquals(
+            true,
+            exportedOfComponent(
+                ManifestFile.open(manifestFile).data,
+                "androidx.core.content.FileProvider"
+            )
+        )
+        // The other two components are untouched, and the file
+        // size never moves (in-place 4-byte writes).
+        assertEquals(
+            false,
+            exportedOfComponent(
+                ManifestFile.open(manifestFile).data,
+                "androidx.startup.InitializationProvider"
+            )
+        )
+        assertEquals(
+            true,
+            exportedOfComponent(
+                ManifestFile.open(manifestFile).data,
+                "androidx.profileinstaller.ProfileInstallReceiver"
+            )
+        )
+        assertEquals(original.size, manifestFile.readBytes().size)
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        assertEquals(
+            true,
+            exportedOfComponent(
+                ManifestFile.open(manifestFile).data,
+                "com.tuxunmanager.android.MainActivity"
+            )
+        )
+        assertEquals(
+            false,
+            exportedOfComponent(
+                ManifestFile.open(manifestFile).data,
+                "androidx.core.content.FileProvider"
+            )
+        )
+    }
+
     // ---- v0.1.10: component and permission names ----
 
     @Test
@@ -1295,12 +1471,14 @@ class ManifestEditorTest {
         assertEquals(beforeData.permissions, edited.permissions)
         // Chunk positions move when the pool grows: compare the
         // groups with positions stripped (v0.1.24 records filter /
-        // child positions, v0.1.25 the component's own positions).
+        // child positions, v0.1.25 the component's own positions,
+        // v0.1.33 the exported attribute's data position).
         fun stripPositions(groups: List<ManifestGroup>): List<ManifestGroup> =
             groups.map { group ->
                 group.copy(components = group.components.map { component ->
                     component.copy(
                         startPos = -1, endPos = -1,
+                        exportedDataPos = null,
                         intentFilters = component.intentFilters.map { filter ->
                             filter.copy(
                                 startPos = -1, endPos = -1,
