@@ -26,7 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Audiotrack
@@ -622,7 +622,7 @@ fun BrowserScreen(
                             onClick = { vm.goBack(activePane) },
                             enabled = active.back.isNotEmpty()
                         ) {
-                            Icon(Icons.Filled.ArrowBack, stringResource(R.string.back_history))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
                         }
                         IconButton(
                             onClick = { vm.goForward(activePane) },

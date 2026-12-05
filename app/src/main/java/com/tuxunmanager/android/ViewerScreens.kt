@@ -20,7 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -105,7 +105,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                 title = { Text(file.name) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, stringResource(R.string.back_history))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
                     }
                 },
                 actions = {
@@ -198,7 +198,7 @@ private fun ImageViewer(file: File, onBack: () -> Unit) {
                 title = { Text(file.name) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, stringResource(R.string.back_history))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
                     }
                 }
             )
@@ -240,7 +240,7 @@ private fun ApkViewer(file: File, onBack: () -> Unit) {
                 title = { Text(file.name) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, stringResource(R.string.back_history))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
                     }
                 }
             )
@@ -381,7 +381,7 @@ private fun ZipViewer(file: File, onBack: () -> Unit) {
                 title = { Text(file.name) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Filled.ArrowBack, stringResource(R.string.back_history))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
                     }
                 }
             )
