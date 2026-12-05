@@ -582,12 +582,17 @@ private fun ManifestContent(
                 // seen; a truncated file leaves the row off.
                 if (data.isMetaDataAddable("application")) {
                     item {
+                        // stringResource is a @Composable call: it
+                        // must run here, not inside the click
+                        // callback below (that lambda is plain code).
+                        val parentLabel =
+                            stringResource(R.string.manifest_app_meta_data)
                         MtTextButton(
                             text = stringResource(R.string.manifest_meta_data_add)
                         ) {
                             onAddMetaData(
                                 ManifestMetaDataParentTarget("application"),
-                                stringResource(R.string.manifest_app_meta_data)
+                                parentLabel
                             )
                         }
                     }
@@ -622,12 +627,17 @@ private fun ManifestContent(
                 // application group above, for the manifest layer.
                 if (data.isMetaDataAddable("manifest")) {
                     item {
+                        // stringResource is a @Composable call: it
+                        // must run here, not inside the click
+                        // callback below (that lambda is plain code).
+                        val parentLabel =
+                            stringResource(R.string.manifest_manifest_meta_data)
                         MtTextButton(
                             text = stringResource(R.string.manifest_meta_data_add)
                         ) {
                             onAddMetaData(
                                 ManifestMetaDataParentTarget("manifest"),
-                                stringResource(R.string.manifest_manifest_meta_data)
+                                parentLabel
                             )
                         }
                     }
@@ -1327,6 +1337,11 @@ private fun ManifestComponentDetail(
         // chunks were recorded — even when it has no meta-data
         // yet, this row is the only way in.
         if (component.isEditable) {
+            // stringResource is a @Composable call: it must run
+            // here, not inside the click callback below (that
+            // lambda is plain code).
+            val parentLabel = "${component.name.substringAfterLast('.')} · " +
+                stringResource(R.string.manifest_meta_data)
             MtTextButton(
                 text = stringResource(R.string.manifest_meta_data_add)
             ) {
@@ -1334,8 +1349,7 @@ private fun ManifestComponentDetail(
                     ManifestMetaDataParentTarget(
                         "component", groupType, component.name
                     ),
-                    "${component.name.substringAfterLast('.')} · " +
-                        stringResource(R.string.manifest_meta_data)
+                    parentLabel
                 )
             }
         }
