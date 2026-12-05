@@ -93,4 +93,8 @@
     <string name="file_path">路径</string>
     <string name="is_folder">文件夹</string>
     <string name="is_file">文件</string>
+    <string name="crash_log">上次崩溃记录</string>
+    <string name="crash_log_hint">App 闪退后，这里会留下那次闪退的记录，点开能看全文、复制或分享出来。</string>
+    <string name="crash_log_none">暂无崩溃记录</string>
+    <string name="crash_log_share">分享崩溃记录</string>
 </resources>

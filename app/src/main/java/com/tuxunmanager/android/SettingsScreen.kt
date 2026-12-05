@@ -3,18 +3,24 @@ package com.tuxunmanager.android
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
@@ -26,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 
 @Composable
 private fun OptionRow(
@@ -72,6 +80,11 @@ fun SettingsScreen(
 ) {
     var language by remember { mutableStateOf(prefs.language) }
     var theme by remember { mutableStateOf(prefs.theme) }
+    val context = LocalContext.current
+    // Read once: the log only changes when the app crashes, and a
+    // crash always restarts the app, so it cannot change under us.
+    val crashLog = remember { CrashLog.read(context) }
+    var crashDetail by remember { mutableStateOf<String?>(null) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -151,6 +164,107 @@ fun SettingsScreen(
                     theme = Prefs.THEME_DARK
                     prefs.theme = Prefs.THEME_DARK
                     onThemeChanged(Prefs.THEME_DARK)
+                }
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.crash_log),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp)
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.crash_log_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+            item {
+                val crash = crashLog
+                if (crash == null) {
+                    Text(
+                        text = stringResource(R.string.crash_log_none),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 16.dp)
+                    )
+                } else {
+                    val summary = CrashLog.parseSummary(crash)
+                        ?: (crash.lines().firstOrNull { it.isNotBlank() }.orEmpty() to "")
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .clickable { crashDetail = crash }
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(
+                                text = summary.first,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = summary.second,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    crashDetail?.let { text ->
+        Dialog(onDismissRequest = { crashDetail = null }) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.crash_log),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 400.dp)
+                            .verticalScroll(rememberScrollState())
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                as ClipboardManager
+                            cm.setPrimaryClip(
+                                ClipData.newPlainText("crash-log", text)
+                            )
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.copied),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }) { Text(stringResource(R.string.copy)) }
+                        TextButton(onClick = {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }
+                            context.startActivity(
+                                Intent.createChooser(
+                                    send,
+                                    context.getString(R.string.crash_log_share)
+                                )
+                            )
+                        }) { Text(stringResource(R.string.crash_log_share)) }
+                        TextButton(onClick = { crashDetail = null }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    }
                 }
             }
         }

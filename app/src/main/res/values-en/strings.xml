@@ -93,4 +93,8 @@
     <string name="file_path">Path</string>
     <string name="is_folder">Folder</string>
     <string name="is_file">File</string>
+    <string name="crash_log">Last crash log</string>
+    <string name="crash_log_hint">If the app crashes, the record of that crash is kept here. Tap it to read the full text, copy it, or share it.</string>
+    <string name="crash_log_none">No crash recorded yet</string>
+    <string name="crash_log_share">Share crash log</string>
 </resources>

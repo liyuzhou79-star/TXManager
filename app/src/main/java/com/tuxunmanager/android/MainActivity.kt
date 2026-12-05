@@ -34,6 +34,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // First thing: a crash anywhere after this point leaves a
+        // readable log behind (v0.1.1).
+        CrashLog.install(this)
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)
         themeCode = prefs.theme
