@@ -87,6 +87,22 @@ private data class ManifestNumericEditTarget(
     val itemKey: String? = null
 )
 
+/** One intent-filter edit in progress (v0.1.24): which filter,
+ *  which kind of child, and which one ([ordinal] is null when
+ *  adding). [currentName] is the value being renamed, [currentDataAttrs]
+ *  the attributes being rewritten; [existingValues] holds the
+ *  same-kind values (or data lines) already in the filter, for the
+ *  duplicate check — the edited entry itself is excluded. */
+private data class ManifestFilterEditTarget(
+    val target: ManifestFilterTarget,
+    val kind: String,
+    val ordinal: Int?,
+    val currentName: String?,
+    val currentDataAttrs: List<ManifestDataAttr>?,
+    val existingValues: List<String>,
+    val componentLabel: String
+)
+
 @Composable
 fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -95,6 +111,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var reloadToken by remember { mutableStateOf(0) }
     var editTarget by remember { mutableStateOf<ManifestEditTarget?>(null) }
     var numericEditTarget by remember { mutableStateOf<ManifestNumericEditTarget?>(null) }
+    var filterEditTarget by remember { mutableStateOf<ManifestFilterEditTarget?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -159,6 +176,52 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
         )
         return
     }
+    val filterEditing = filterEditTarget
+    if (filterEditing != null && state is ManifestLoadState.Ready) {
+        if (filterEditing.kind == "data") {
+            ManifestFilterDataEditScreen(
+                manifestFile = state.file,
+                target = filterEditing.target,
+                ordinal = filterEditing.ordinal,
+                currentAttrs = filterEditing.currentDataAttrs ?: emptyList(),
+                existingLines = filterEditing.existingValues,
+                componentLabel = filterEditing.componentLabel,
+                onBack = { filterEditTarget = null },
+                onSaved = {
+                    filterEditTarget = null
+                    reloadToken += 1
+                    notice = R.string.saved
+                },
+                onDeleted = {
+                    filterEditTarget = null
+                    reloadToken += 1
+                    notice = R.string.manifest_filter_deleted
+                }
+            )
+        } else {
+            ManifestFilterNameEditScreen(
+                manifestFile = state.file,
+                target = filterEditing.target,
+                kind = filterEditing.kind,
+                ordinal = filterEditing.ordinal,
+                currentValue = filterEditing.currentName,
+                existingValues = filterEditing.existingValues,
+                componentLabel = filterEditing.componentLabel,
+                onBack = { filterEditTarget = null },
+                onSaved = {
+                    filterEditTarget = null
+                    reloadToken += 1
+                    notice = R.string.saved
+                },
+                onDeleted = {
+                    filterEditTarget = null
+                    reloadToken += 1
+                    notice = R.string.manifest_filter_deleted
+                }
+            )
+        }
+        return
+    }
     val noticeRes = notice
     if (noticeRes != null) {
         LaunchedEffect(noticeRes, reloadToken) {
@@ -218,7 +281,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     manifest = readyState.manifest,
                     modifier = Modifier.weight(1f),
                     onEdit = { editTarget = it },
-                    onNumericEdit = { numericEditTarget = it }
+                    onNumericEdit = { numericEditTarget = it },
+                    onFilterEdit = { filterEditTarget = it }
                 )
                 MtSnackbar(snack = snack, onDismiss = { snack = null })
             }
@@ -273,7 +337,8 @@ private fun ManifestContent(
     manifest: ManifestFile,
     modifier: Modifier = Modifier,
     onEdit: (ManifestEditTarget) -> Unit,
-    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit,
+    onFilterEdit: (ManifestFilterEditTarget) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
@@ -383,7 +448,8 @@ private fun ManifestContent(
                         shownCounts = shownCounts,
                         detailExpanded = detailExpanded,
                         onEdit = onEdit,
-                        onNumericEdit = onNumericEdit
+                        onNumericEdit = onNumericEdit,
+                        onFilterEdit = onFilterEdit
                     )
                 }
             }
@@ -612,7 +678,8 @@ private fun ManifestGroupRow(
     shownCounts: MutableMap<String, Int>,
     detailExpanded: MutableMap<String, Boolean>,
     onEdit: (ManifestEditTarget) -> Unit,
-    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit,
+    onFilterEdit: (ManifestFilterEditTarget) -> Unit
 ) {
     val key = "component:${group.type}"
     val expanded = expandedGroups[key] == true
@@ -630,12 +697,14 @@ private fun ManifestGroupRow(
             val detailKey = "$key:${component.name}"
             ManifestComponentRow(
                 component = component,
+                groupType = group.type,
                 detailOpen = detailExpanded[detailKey] == true,
                 onToggleDetail = {
                     detailExpanded[detailKey] = detailExpanded[detailKey] != true
                 },
                 onEdit = onEdit,
-                onNumericEdit = onNumericEdit
+                onNumericEdit = onNumericEdit,
+                onFilterEdit = onFilterEdit
             )
         }
         if (group.components.size > shown) {
@@ -653,10 +722,12 @@ private fun ManifestGroupRow(
 @Composable
 private fun ManifestComponentRow(
     component: ManifestComponent,
+    groupType: String,
     detailOpen: Boolean,
     onToggleDetail: () -> Unit,
     onEdit: (ManifestEditTarget) -> Unit,
-    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit,
+    onFilterEdit: (ManifestFilterEditTarget) -> Unit
 ) {
     val poolIndex = component.poolIndex
     // A component has a detail block when it has at least one
@@ -718,8 +789,10 @@ private fun ManifestComponentRow(
         if (detailOpen && hasDetail) {
             ManifestComponentDetail(
                 component = component,
+                groupType = groupType,
                 onEdit = onEdit,
-                onNumericEdit = onNumericEdit
+                onNumericEdit = onNumericEdit,
+                onFilterEdit = onFilterEdit
             )
         }
     }
@@ -730,12 +803,18 @@ private fun ManifestComponentRow(
  *  clickable when its value can be edited in place (v0.1.23): a
  *  pool string opens the string edit page, a decimal integer or a
  *  boolean opens the numeric edit page; a resource reference, a
- *  float or a hex value stays plain text. */
+ *  float or a hex value stays plain text. An intent-filter row is
+ *  clickable when its element can be edited structurally
+ *  (v0.1.24): an action / category opens the name edit page, a
+ *  data element opens the data edit page; each filter also gets
+ *  three "add" rows underneath. */
 @Composable
 private fun ManifestComponentDetail(
     component: ManifestComponent,
+    groupType: String,
     onEdit: (ManifestEditTarget) -> Unit,
-    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit,
+    onFilterEdit: (ManifestFilterEditTarget) -> Unit
 ) {
     Column(
         Modifier
@@ -750,26 +829,114 @@ private fun ManifestComponentDetail(
                     R.string.manifest_intent_filter_numbered, index + 1
                 )
             }
+            val shortName = component.name.substringAfterLast('.')
+            val componentLabel = "$shortName · $header"
             Text(
                 text = header,
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp)
             )
-            for (action in filter.actions) {
+            // Children in manifest order, not grouped: the order
+            // in the file is the order on screen.
+            var actionOrdinal = 0
+            var categoryOrdinal = 0
+            var dataOrdinal = 0
+            for (child in filter.children) {
+                val labelRes = when (child.kind) {
+                    "action" -> R.string.manifest_filter_action
+                    "category" -> R.string.manifest_filter_category
+                    else -> R.string.manifest_filter_data
+                }
+                val ordinal = when (child.kind) {
+                    "action" -> actionOrdinal++
+                    "category" -> categoryOrdinal++
+                    else -> dataOrdinal++
+                }
+                // A row is clickable when the filter and the child
+                // both have recorded chunk positions; an action /
+                // category also needs its name to be a pool string
+                // (a reference-typed name cannot be renamed).
+                val editable = filter.isEditable &&
+                    child.startPos >= 0 && child.endPos >= 0 &&
+                    (child.kind == "data" ||
+                        (child.namePoolIndex != null && child.nameDataPos != null))
                 ManifestFilterLine(
-                    labelRes = R.string.manifest_filter_action, value = action
+                    labelRes = labelRes, value = child.value,
+                    onClick = if (editable) {
+                        {
+                            val target = ManifestFilterTarget(
+                                groupType, component.name, index
+                            )
+                            if (child.kind == "data") {
+                                onFilterEdit(
+                                    ManifestFilterEditTarget(
+                                        target, "data", ordinal, null,
+                                        child.dataAttrs,
+                                        filter.data.filterIndexed { i, _ ->
+                                            i != ordinal
+                                        },
+                                        componentLabel
+                                    )
+                                )
+                            } else {
+                                val siblings = when (child.kind) {
+                                    "action" -> filter.actions.filterIndexed { i, _ ->
+                                        i != ordinal
+                                    }
+                                    else -> filter.categories.filterIndexed { i, _ ->
+                                        i != ordinal
+                                    }
+                                }
+                                onFilterEdit(
+                                    ManifestFilterEditTarget(
+                                        target, child.kind, ordinal, child.value,
+                                        null, siblings, componentLabel
+                                    )
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    }
                 )
             }
-            for (category in filter.categories) {
-                ManifestFilterLine(
-                    labelRes = R.string.manifest_filter_category, value = category
+            if (filter.isEditable) {
+                val target = ManifestFilterTarget(
+                    groupType, component.name, index
                 )
-            }
-            for (data in filter.data) {
-                ManifestFilterLine(
-                    labelRes = R.string.manifest_filter_data, value = data
-                )
+                Row(Modifier.fillMaxWidth()) {
+                    MtTextButton(
+                        text = stringResource(R.string.manifest_filter_add_action)
+                    ) {
+                        onFilterEdit(
+                            ManifestFilterEditTarget(
+                                target, "action", null, null, null,
+                                filter.actions, componentLabel
+                            )
+                        )
+                    }
+                    MtTextButton(
+                        text = stringResource(R.string.manifest_filter_add_category)
+                    ) {
+                        onFilterEdit(
+                            ManifestFilterEditTarget(
+                                target, "category", null, null, null,
+                                filter.categories, componentLabel
+                            )
+                        )
+                    }
+                    MtTextButton(
+                        text = stringResource(R.string.manifest_filter_add_data)
+                    ) {
+                        onFilterEdit(
+                            ManifestFilterEditTarget(
+                                target, "data", null, null, emptyList(),
+                                filter.data, componentLabel
+                            )
+                        )
+                    }
+                }
             }
         }
         if (component.metaData.isNotEmpty()) {
@@ -864,13 +1031,24 @@ private fun metaDataValueIn(
 }
 
 /** One "label: value" line inside a filter block. The value wraps;
- *  the label stays on the first line. */
+ *  the label stays on the first line. [onClick] opens the edit
+ *  page when the row is editable (v0.1.24); null leaves it plain. */
 @Composable
-private fun ManifestFilterLine(labelRes: Int, value: String) {
+private fun ManifestFilterLine(
+    labelRes: Int,
+    value: String,
+    onClick: (() -> Unit)? = null
+) {
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .padding(top = 2.dp)
+    val clickableModifier = if (onClick != null) {
+        rowModifier.clickable { onClick() }
+    } else {
+        rowModifier
+    }
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp),
+        clickableModifier,
         verticalAlignment = Alignment.Top
     ) {
         Text(

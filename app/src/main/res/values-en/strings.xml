@@ -197,7 +197,7 @@
     <string name="manifest_empty">Nothing in this APK\'s manifest</string>
     <string name="manifest_summary">Permissions: %1$d · Components: %2$d</string>
     <string name="manifest_entry_count">%1$d entries</string>
-    <string name="manifest_edit_hint">Tap a basic info, permission, component or meta-data row to edit its value</string>
+    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries</string>
     <string name="manifest_component_name">Component name</string>
     <string name="manifest_permission_name">Permission name</string>
     <string name="manifest_meta_data_value">meta-data value</string>
@@ -208,6 +208,17 @@
     <string name="manifest_filter_action">action</string>
     <string name="manifest_filter_category">category</string>
     <string name="manifest_filter_data">data</string>
+    <string name="manifest_filter_add_action">Add action</string>
+    <string name="manifest_filter_add_category">Add category</string>
+    <string name="manifest_filter_add_data">Add data</string>
+    <string name="manifest_filter_delete">Delete this entry</string>
+    <string name="manifest_filter_delete_title">Delete this %1$s?</string>
+    <string name="manifest_filter_delete_text">It will be gone. Use Restore in the top right to undo.</string>
+    <string name="manifest_filter_deleted">Deleted</string>
+    <string name="manifest_filter_duplicate">This one is already there</string>
+    <string name="manifest_filter_data_empty">Fill in at least one attribute</string>
+    <string name="manifest_change_none">(none)</string>
+    <string name="manifest_change_deleted">(deleted)</string>
     <string name="manifest_edit_title">Edit attribute</string>
     <string name="manifest_edit_original">Original value</string>
     <string name="manifest_edit_new_value">New value</string>

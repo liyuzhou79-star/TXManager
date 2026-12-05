@@ -197,7 +197,7 @@
     <string name="manifest_empty">这个 APK 的 Manifest 里什么都没有</string>
     <string name="manifest_summary">权限：%1$d 个 · 组件：%2$d 个</string>
     <string name="manifest_entry_count">共 %1$d 个</string>
-    <string name="manifest_edit_hint">点基本信息、权限、组件、meta-data 里的一条可以改它的值</string>
+    <string name="manifest_edit_hint">点基本信息、权限、组件、meta-data、intent-filter 里的一条可以改它，也可以添加或删除</string>
     <string name="manifest_component_name">组件名</string>
     <string name="manifest_permission_name">权限名</string>
     <string name="manifest_meta_data_value">meta-data 值</string>
@@ -208,6 +208,17 @@
     <string name="manifest_filter_action">action</string>
     <string name="manifest_filter_category">category</string>
     <string name="manifest_filter_data">data</string>
+    <string name="manifest_filter_add_action">添加 action</string>
+    <string name="manifest_filter_add_category">添加 category</string>
+    <string name="manifest_filter_add_data">添加 data</string>
+    <string name="manifest_filter_delete">删除这一项</string>
+    <string name="manifest_filter_delete_title">删掉这个 %1$s？</string>
+    <string name="manifest_filter_delete_text">删了就没了，恢复要靠右上角的恢复原文件</string>
+    <string name="manifest_filter_deleted">已删除</string>
+    <string name="manifest_filter_duplicate">这个已经有了</string>
+    <string name="manifest_filter_data_empty">至少填一个属性</string>
+    <string name="manifest_change_none">（无）</string>
+    <string name="manifest_change_deleted">（已删除）</string>
     <string name="manifest_edit_title">编辑属性</string>
     <string name="manifest_edit_original">原来的值</string>
     <string name="manifest_edit_new_value">新的值</string>

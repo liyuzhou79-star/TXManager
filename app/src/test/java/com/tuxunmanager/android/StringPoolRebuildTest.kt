@@ -436,4 +436,40 @@ class StringPoolRebuildTest {
             assertEquals(12, arsc.poolChunkStart)
         }
     }
+
+    // ---- appendPoolStrings (v0.1.24) ----
+
+    @Test
+    fun appendNewStringsUtf8() {
+        val original = poolOnlyArsc(listOf("hello", "world", "foo"), true)
+        val (rebuilt, indices) = appendPoolStrings(original, 12, listOf("bar", "world"))
+        assertEquals(listOf(3, 1), indices)
+        assertEquals(listOf("hello", "world", "foo", "bar"), poolValues(rebuilt, 12))
+        assertEquals(0, rebuilt.size % 4)
+    }
+
+    @Test
+    fun appendNewStringsUtf16() {
+        val original = poolOnlyArsc(listOf("hello", "world"), false)
+        val (rebuilt, indices) = appendPoolStrings(original, 12, listOf("world", "new"))
+        assertEquals(listOf(1, 2), indices)
+        assertEquals(listOf("hello", "world", "new"), poolValues(rebuilt, 12))
+        assertEquals(0, rebuilt.size % 4)
+    }
+
+    @Test
+    fun appendAllExistingReturnsSameBytes() {
+        val original = poolOnlyArsc(listOf("hello", "world"), true)
+        val (rebuilt, indices) = appendPoolStrings(original, 12, listOf("world", "hello"))
+        assertArrayEquals(original, rebuilt)
+        assertEquals(listOf(1, 0), indices)
+    }
+
+    @Test
+    fun appendEmptyReturnsSameBytes() {
+        val original = poolOnlyArsc(listOf("hello"), false)
+        val (rebuilt, indices) = appendPoolStrings(original, 12, emptyList())
+        assertArrayEquals(original, rebuilt)
+        assertTrue(indices.isEmpty())
+    }
 }

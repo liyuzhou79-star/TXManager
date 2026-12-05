@@ -1,0 +1,819 @@
+package com.tuxunmanager.android
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+/** Structural intent-filter edits (v0.1.24): the synthetic
+ *  manifest builder is a trimmed copy of ManifestParserTest's,
+ *  with the same string table plus the data-attribute names and
+ *  values the filter tests need. */
+class ManifestStructureEditorTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    // ---- little-endian writers (same shapes as ManifestParserTest) ----
+
+    private fun putU8(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+    }
+
+    private fun putU16(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+        out.write((v shr 8) and 0xFF)
+    }
+
+    private fun putU32(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+        out.write((v shr 8) and 0xFF)
+        out.write((v shr 16) and 0xFF)
+        out.write((v shr 24) and 0xFF)
+    }
+
+    private fun chunkHeader(out: ByteArrayOutputStream, type: Int, headerSize: Int, size: Int) {
+        putU16(out, type)
+        putU16(out, headerSize)
+        putU32(out, size)
+    }
+
+    private fun stringPoolChunk(strings: List<String>, utf8: Boolean): ByteArray {
+        val out = ByteArrayOutputStream()
+        val data = ByteArrayOutputStream()
+        val offsets = ArrayList<Int>()
+        var dataOff = 0
+        for (s in strings) {
+            offsets.add(dataOff)
+            if (utf8) {
+                val bytes = s.toByteArray(Charsets.UTF_8)
+                putU8(data, s.length)
+                putU8(data, bytes.size)
+                data.write(bytes)
+                data.write(0)
+                dataOff += 2 + bytes.size + 1
+            } else {
+                val bytes = s.toByteArray(Charsets.UTF_16LE)
+                putU16(data, s.length)
+                data.write(bytes)
+                putU16(data, 0)
+                dataOff += 2 + bytes.size + 2
+            }
+        }
+        val stringsStart = 28 + strings.size * 4
+        val size = stringsStart + data.size()
+        chunkHeader(out, 0x0001, 28, size)
+        putU32(out, strings.size)
+        putU32(out, 0) // styleCount
+        putU32(out, if (utf8) 0x100 else 0) // flags: UTF8_FLAG
+        putU32(out, stringsStart)
+        putU32(out, 0) // stylesStart
+        for (off in offsets) putU32(out, off)
+        out.write(data.toByteArray())
+        return out.toByteArray()
+    }
+
+    /** One attribute: (namespace index or -1, name index, data type, data). */
+    private data class Attr(val ns: Int, val name: Int, val type: Int, val data: Int)
+
+    private fun startElement(out: ByteArrayOutputStream, name: Int, attrs: List<Attr>) {
+        val size = 36 + attrs.size * 20
+        chunkHeader(out, 0x0102, 16, size)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, 0xFFFFFFFF.toInt()) // ns
+        putU32(out, name)
+        putU16(out, 20) // attributeStart: from end of the 16-byte node header
+        putU16(out, 20) // attributeSize
+        putU16(out, attrs.size)
+        putU16(out, 0) // idIndex
+        putU16(out, 0) // classIndex
+        putU16(out, 0) // styleIndex
+        for (attr in attrs) {
+            putU32(out, attr.ns)
+            putU32(out, attr.name)
+            putU32(out, 0xFFFFFFFF.toInt()) // rawValue: none
+            putU16(out, 8) // value size
+            putU8(out, 0) // res0
+            putU8(out, attr.type)
+            putU32(out, attr.data)
+        }
+    }
+
+    private fun endElement(out: ByteArrayOutputStream, name: Int) {
+        chunkHeader(out, 0x0103, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, 0xFFFFFFFF.toInt()) // ns
+        putU32(out, name)
+    }
+
+    private fun startNamespace(out: ByteArrayOutputStream, prefix: Int, uri: Int) {
+        chunkHeader(out, 0x0100, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, prefix)
+        putU32(out, uri)
+    }
+
+    private fun endNamespace(out: ByteArrayOutputStream, prefix: Int, uri: Int) {
+        chunkHeader(out, 0x0101, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, prefix)
+        putU32(out, uri)
+    }
+
+    private fun strAttr(name: Int, valueIndex: Int, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x03, valueIndex)
+    }
+
+    private fun boolAttr(name: Int, value: Boolean, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x12, if (value) 1 else 0)
+    }
+
+    /** Same table as ManifestParserTest, plus the data-attribute
+     *  names / values and extra actions the filter tests need. */
+    private val strings = listOf(
+        "http://schemas.android.com/apk/res/android", // 0
+        "android", // 1
+        "manifest", // 2
+        "package", // 3
+        "com.example.test", // 4
+        "versionCode", // 5
+        "versionName", // 6
+        "1.2.3", // 7
+        "compileSdkVersion", // 8
+        "uses-sdk", // 9
+        "minSdkVersion", // 10
+        "targetSdkVersion", // 11
+        "application", // 12
+        "label", // 13
+        "Test App", // 14
+        "debuggable", // 15
+        "uses-permission", // 16
+        "name", // 17
+        "android.permission.INTERNET", // 18
+        "android.permission.CAMERA", // 19
+        "activity", // 20
+        ".MainActivity", // 21
+        "exported", // 22
+        "intent-filter", // 23
+        "action", // 24
+        "android.intent.action.MAIN", // 25
+        "category", // 26
+        "android.intent.category.LAUNCHER", // 27
+        "service", // 28
+        ".SyncService", // 29
+        "receiver", // 30
+        ".BootReceiver", // 31
+        "provider", // 32
+        ".DataProvider", // 33
+        "meta-data", // 34
+        "com.example.KEY", // 35
+        "hello", // 36
+        "value", // 37
+        "resource", // 38
+        "data", // 39
+        "scheme", // 40
+        "https", // 41
+        "host", // 42
+        "example.com", // 43
+        "mimeType", // 44
+        "text/plain", // 45
+        "android.intent.action.SYNC", // 46
+        "android.intent.action.VIEW", // 47
+        "com.example.META2", // 48
+        "port", // 49
+        "8080", // 50
+        "path", // 51
+        "/a/b", // 52
+        "pathPrefix", // 53
+        "pathPattern", // 54
+        "android.intent.action.EDIT", // 55
+        "android.intent.category.DEFAULT", // 56
+        "android.intent.action.SEND" // 57
+    )
+
+    private fun buildManifest(utf8: Boolean): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 20, listOf(strAttr(17, 21), boolAttr(22, true)))
+        // Filter 0: MAIN + LAUNCHER.
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 25)))
+        endElement(body, 24)
+        startElement(body, 26, listOf(strAttr(17, 27)))
+        endElement(body, 26)
+        endElement(body, 23)
+        // Filter 1: VIEW + a data element (scheme + host).
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 47)))
+        endElement(body, 24)
+        startElement(
+            body, 39, listOf(strAttr(40, 41), strAttr(42, 43))
+        )
+        endElement(body, 39)
+        endElement(body, 23)
+        endElement(body, 20)
+        startElement(body, 28, listOf(strAttr(17, 29)))
+        // The service has one filter: SYNC + a data element that
+        // only carries a mimeType.
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 46)))
+        endElement(body, 24)
+        startElement(body, 39, listOf(strAttr(44, 45)))
+        endElement(body, 39)
+        endElement(body, 23)
+        endElement(body, 28)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    // ---- helpers ----
+
+    private fun u16(bytes: ByteArray, pos: Int): Int {
+        return (bytes[pos].toInt() and 0xFF) or
+            ((bytes[pos + 1].toInt() and 0xFF) shl 8)
+    }
+
+    private fun u32(bytes: ByteArray, pos: Int): Long {
+        return (bytes[pos].toLong() and 0xFF) or
+            ((bytes[pos + 1].toLong() and 0xFF) shl 8) or
+            ((bytes[pos + 2].toLong() and 0xFF) shl 16) or
+            ((bytes[pos + 3].toLong() and 0xFF) shl 24)
+    }
+
+    private fun parse(bytes: ByteArray): ManifestFile = ManifestFile.parse(bytes)
+
+    private fun activity(bytes: ByteArray): ManifestComponent {
+        return parse(bytes).data.groups
+            .single { it.type == "Activity" }.components
+            .single { it.name == ".MainActivity" }
+    }
+
+    private fun service(bytes: ByteArray): ManifestComponent {
+        return parse(bytes).data.groups
+            .single { it.type == "Service" }.components
+            .single { it.name == ".SyncService" }
+    }
+
+    private val activityFilter0 = ManifestFilterTarget("Activity", ".MainActivity", 0)
+    private val activityFilter1 = ManifestFilterTarget("Activity", ".MainActivity", 1)
+    private val serviceFilter0 = ManifestFilterTarget("Service", ".SyncService", 0)
+
+    // ---- parser positions (the editor's ground truth) ----
+
+    @Test
+    fun filterAndChildPositionsRecorded() {
+        for (utf8 in listOf(false, true)) {
+            val bytes = buildManifest(utf8)
+            val act = activity(bytes)
+            assertEquals(2, act.intentFilters.size)
+            val f0 = act.intentFilters[0]
+            assertTrue("filter start must be recorded", f0.startPos >= 0)
+            assertTrue("filter end must be recorded", f0.endPos > f0.startPos)
+            assertEquals(0x0102, u16(bytes, f0.startPos))
+            assertEquals(0x0103, u16(bytes, f0.endPos))
+            assertEquals(listOf("android.intent.action.MAIN"), f0.actions)
+            assertEquals(
+                listOf("android.intent.category.LAUNCHER"), f0.categories
+            )
+            assertTrue(f0.data.isEmpty())
+            val action = f0.children.single { it.kind == "action" }
+            assertEquals(0x0102, u16(bytes, action.startPos))
+            assertEquals(0x0103, u16(bytes, action.endPos))
+            assertEquals(25, action.namePoolIndex)
+            assertTrue(action.nameDataPos != null && action.nameDataPos > 0)
+            // The data field of the action's name attribute holds
+            // the pool index of its value, at the recorded offset.
+            assertEquals(25L, u32(bytes, action.nameDataPos!!.toInt()))
+            // Filter 1's data child carries scheme + host.
+            val f1 = act.intentFilters[1]
+            val dataChild = f1.children.single { it.kind == "data" }
+            assertEquals(2, dataChild.dataAttrs.size)
+            assertEquals("scheme", dataChild.dataAttrs[0].name)
+            assertEquals("https", dataChild.dataAttrs[0].value)
+            assertEquals("host", dataChild.dataAttrs[1].name)
+            assertEquals("example.com", dataChild.dataAttrs[1].value)
+            assertEquals("scheme=https, host=example.com", f1.data.single())
+            // The service filter's data child only has a mimeType.
+            val svc = service(bytes)
+            val svcData = svc.intentFilters[0].children.single { it.kind == "data" }
+            assertEquals(1, svcData.dataAttrs.size)
+            assertEquals("mimeType", svcData.dataAttrs[0].name)
+            assertEquals("text/plain", svcData.dataAttrs[0].value)
+        }
+    }
+
+    // ---- add ----
+
+    @Test
+    fun addActionNewString() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            val after = applyManifestFilterEdit(
+                before, activityFilter0,
+                ManifestFilterOp.AddAction("android.intent.action.EDIT")
+            )
+            assertTrue("file must grow", after.size > before.size)
+            val f0 = activity(after).intentFilters[0]
+            assertEquals(
+                listOf(
+                    "android.intent.action.MAIN",
+                    "android.intent.action.EDIT"
+                ),
+                f0.actions
+            )
+            // The other filter and the service are untouched.
+            assertEquals(
+                listOf("android.intent.action.VIEW"),
+                activity(after).intentFilters[1].actions
+            )
+            assertEquals(
+                listOf("android.intent.action.SYNC"),
+                service(after).intentFilters[0].actions
+            )
+            assertEquals("com.example.test", parse(after).data.basic.packageName)
+            assertEquals("Test App", parse(after).data.basic.appLabel)
+        }
+    }
+
+    @Test
+    fun addActionExistingStringDoesNotGrowPool() {
+        // VIEW is already in the pool: the file grows by exactly
+        // the two new chunks (56 + 24), nothing is appended.
+        val before = buildManifest(false)
+        val after = applyManifestFilterEdit(
+            before, activityFilter0,
+            ManifestFilterOp.AddAction("android.intent.action.VIEW")
+        )
+        assertEquals(80, after.size - before.size)
+        assertTrue(
+            activity(after).intentFilters[0].actions.contains(
+                "android.intent.action.VIEW"
+            )
+        )
+    }
+
+    @Test
+    fun addCategoryAndData() {
+        val before = buildManifest(false)
+        var after = applyManifestFilterEdit(
+            before, activityFilter0,
+            ManifestFilterOp.AddCategory("android.intent.category.DEFAULT")
+        )
+        assertEquals(
+            listOf(
+                "android.intent.category.LAUNCHER",
+                "android.intent.category.DEFAULT"
+            ),
+            activity(after).intentFilters[0].categories
+        )
+        // Data attrs are given out of canonical order on purpose:
+        // the written element must come out in canonical order.
+        after = applyManifestFilterEdit(
+            after, activityFilter0,
+            ManifestFilterOp.AddData(
+                listOf(
+                    "mimeType" to "text/plain",
+                    "host" to "example.com",
+                    "scheme" to "https",
+                    "port" to "8080",
+                    "path" to "/a/b"
+                )
+            )
+        )
+        assertEquals(
+            listOf(
+                "scheme=https, host=example.com, port=8080, path=/a/b, " +
+                    "mimeType=text/plain"
+            ),
+            activity(after).intentFilters[0].data
+        )
+    }
+
+    @Test
+    fun addDuplicateRejected() {
+        val before = buildManifest(false)
+        try {
+            applyManifestFilterEdit(
+                before, activityFilter0,
+                ManifestFilterOp.AddAction("android.intent.action.MAIN")
+            )
+            fail("duplicate add must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // A rejected edit leaves the input bytes untouched.
+        assertEquals(
+            listOf("android.intent.action.MAIN"),
+            activity(before).intentFilters[0].actions
+        )
+    }
+
+    // ---- rename ----
+
+    @Test
+    fun renameAction() {
+        val before = buildManifest(false)
+        // New string: appended to the pool.
+        val after = applyManifestFilterEdit(
+            before, activityFilter0,
+            ManifestFilterOp.Rename("action", 0, "android.intent.action.SEND")
+        )
+        assertEquals(
+            listOf("android.intent.action.SEND"),
+            activity(after).intentFilters[0].actions
+        )
+        // The category in the same filter is untouched.
+        assertEquals(
+            listOf("android.intent.category.LAUNCHER"),
+            activity(after).intentFilters[0].categories
+        )
+        // Rename to a string that is already in the pool: the pool
+        // does not grow, so the file size stays the same.
+        val renamed2 = applyManifestFilterEdit(
+            before, activityFilter0,
+            ManifestFilterOp.Rename("action", 0, "android.intent.action.VIEW")
+        )
+        assertEquals(before.size, renamed2.size)
+        assertEquals(
+            listOf("android.intent.action.VIEW"),
+            activity(renamed2).intentFilters[0].actions
+        )
+    }
+
+    @Test
+    fun renameDuplicateRejected() {
+        // Filter 1 gets a second action, then renaming it to the
+        // first one's value must be refused.
+        var bytes = buildManifest(false)
+        bytes = applyManifestFilterEdit(
+            bytes, activityFilter1,
+            ManifestFilterOp.AddAction("android.intent.action.SEND")
+        )
+        try {
+            applyManifestFilterEdit(
+                bytes, activityFilter1,
+                ManifestFilterOp.Rename("action", 1, "android.intent.action.VIEW")
+            )
+            fail("duplicate rename must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+    }
+
+    // ---- rewrite data ----
+
+    @Test
+    fun rewriteDataDropAddChange() {
+        val before = buildManifest(false)
+        // Filter 1 data is scheme=https, host=example.com.
+        // Drop the host, change the scheme, add a mimeType.
+        val after = applyManifestFilterEdit(
+            before, activityFilter1,
+            ManifestFilterOp.RewriteData(
+                0, listOf(
+                    ManifestDataEdit("scheme", "http", 0x03, 41),
+                    ManifestDataEdit("mimeType", "text/plain", 0x03, 45)
+                )
+            )
+        )
+        assertEquals(
+            listOf("scheme=http, mimeType=text/plain"),
+            activity(after).intentFilters[1].data
+        )
+        // The action in the same filter is untouched.
+        assertEquals(
+            listOf("android.intent.action.VIEW"),
+            activity(after).intentFilters[1].actions
+        )
+    }
+
+    @Test
+    fun rewriteDataEmptyRejected() {
+        val before = buildManifest(false)
+        try {
+            applyManifestFilterEdit(
+                before, activityFilter1,
+                ManifestFilterOp.RewriteData(0, emptyList())
+            )
+            fail("empty rewrite must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+    }
+
+    // ---- delete ----
+
+    @Test
+    fun deleteEachKind() {
+        val before = buildManifest(false)
+        // Delete the action: the filter keeps its category.
+        var after = applyManifestFilterEdit(
+            before, activityFilter0,
+            ManifestFilterOp.Delete("action", 0)
+        )
+        assertTrue(activity(after).intentFilters[0].actions.isEmpty())
+        assertEquals(
+            listOf("android.intent.category.LAUNCHER"),
+            activity(after).intentFilters[0].categories
+        )
+        assertEquals(before.size - 80, after.size)
+        // Delete the category: the filter is now empty, but the
+        // file still parses and the filter is still there.
+        after = applyManifestFilterEdit(
+            after, activityFilter0,
+            ManifestFilterOp.Delete("category", 0)
+        )
+        val f0 = activity(after).intentFilters[0]
+        assertTrue(f0.actions.isEmpty())
+        assertTrue(f0.categories.isEmpty())
+        assertTrue(f0.children.isEmpty())
+        assertTrue(f0.isEditable)
+        // Delete the data element of filter 1.
+        after = applyManifestFilterEdit(
+            after, activityFilter1,
+            ManifestFilterOp.Delete("data", 0)
+        )
+        assertTrue(activity(after).intentFilters[1].data.isEmpty())
+        assertEquals(
+            listOf("android.intent.action.VIEW"),
+            activity(after).intentFilters[1].actions
+        )
+        // The service filter is untouched throughout.
+        assertEquals(
+            listOf("android.intent.action.SYNC"),
+            service(after).intentFilters[0].actions
+        )
+        assertEquals(
+            listOf("mimeType=text/plain"),
+            service(after).intentFilters[0].data
+        )
+    }
+
+    // ---- structure verification ----
+
+    @Test
+    fun structureVerifyRejectsBadFiles() {
+        val good = buildManifest(false)
+        verifyManifestStructure(good)
+        // Truncated file.
+        try {
+            verifyManifestStructure(good.copyOfRange(0, good.size - 10))
+            fail("truncated file must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // Header size lying about the file length.
+        val badSize = good.copyOf()
+        badSize[4] = (good.size + 100).toByte()
+        badSize[5] = ((good.size + 100) shr 8).toByte()
+        badSize[6] = ((good.size + 100) shr 16).toByte()
+        badSize[7] = ((good.size + 100) shr 24).toByte()
+        try {
+            verifyManifestStructure(badSize)
+            fail("wrong header size must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // A chunk claiming a size past the end of the file.
+        val badChunk = good.copyOf()
+        // The pool chunk starts at offset 8; its size field is at +4.
+        val poolSize = (badChunk[12].toInt() and 0xFF) or
+            ((badChunk[13].toInt() and 0xFF) shl 8)
+        badChunk[12] = (poolSize + 10000).toByte()
+        badChunk[13] = ((poolSize + 10000) shr 8).toByte()
+        try {
+            verifyManifestStructure(badChunk)
+            fail("oversized chunk must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+    }
+
+    // ---- real-package regression (same lookup as ManifestEditorTest) ----
+
+    private fun findSelfApk(): File? {
+        val prop = System.getProperty("txmanager.selfApk", "")
+        if (prop.isNotEmpty()) {
+            val f = File(prop)
+            if (f.isFile) return f
+        }
+        val dirs = listOf(
+            File("../../release-staging"),
+            File("../../../release-staging"),
+            File(
+                (System.getenv("HOME") ?: System.getProperty("user.home")) +
+                    "/workspace/manager-project/release-staging"
+            )
+        )
+        val apks = dirs.filter { it.isDirectory }
+            .flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+            .filter { it.isFile && it.name.startsWith("TXManager-v") && it.name.endsWith(".apk") }
+        if (apks.isEmpty()) return null
+        fun versionKey(name: String): String {
+            val v = name.removePrefix("TXManager-v").removeSuffix(".apk")
+            return v.split(".", "-")
+                .joinToString(".") { (it.toIntOrNull() ?: 0).toString().padStart(6, '0') }
+        }
+        return apks.maxByOrNull { versionKey(it.name) }
+    }
+
+    private fun extractManifest(apk: File, out: File): File {
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                out.outputStream().use { o -> input.copyTo(o) }
+            }
+        }
+        return out
+    }
+
+    private fun mainActivity(file: ManifestFile): ManifestComponent {
+        return file.data.groups.flatMap { it.components }
+            .single { it.name.endsWith("MainActivity") }
+    }
+
+    private fun mainActivityTarget(file: ManifestFile): ManifestFilterTarget {
+        val group = file.data.groups.single {
+            it.components.any { c -> c.name.endsWith("MainActivity") }
+        }
+        val component = group.components.single { it.name.endsWith("MainActivity") }
+        return ManifestFilterTarget(group.type, component.name, 0)
+    }
+
+    @Test
+    fun editRealSelfApkIntentFilter() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals("com.tuxunmanager.android", parsed.data.basic.packageName)
+        val activity = mainActivity(parsed)
+        assertTrue("MainActivity must have a filter", activity.intentFilters.isNotEmpty())
+        val target = mainActivityTarget(parsed)
+        val f0 = activity.intentFilters[0]
+        assertTrue("real filter must be editable", f0.isEditable)
+        assertTrue(
+            "real filter must have at least one action",
+            f0.actions.isNotEmpty()
+        )
+        val originalActions = f0.actions
+        val originalData = f0.data
+
+        // Add a VIEW action, re-read, confirm it is there.
+        var bytes = applyManifestFilterEdit(
+            original, target, ManifestFilterOp.AddAction("android.intent.action.VIEW")
+        )
+        var re = ManifestFile.parse(bytes)
+        assertTrue(
+            mainActivity(re).intentFilters[0].actions.contains(
+                "android.intent.action.VIEW"
+            )
+        )
+        // Rename the added action to SEND.
+        val viewOrdinal = mainActivity(re).intentFilters[0].actions
+            .indexOf("android.intent.action.VIEW")
+        bytes = applyManifestFilterEdit(
+            bytes, target,
+            ManifestFilterOp.Rename("action", viewOrdinal, "android.intent.action.SEND")
+        )
+        re = ManifestFile.parse(bytes)
+        assertTrue(
+            mainActivity(re).intentFilters[0].actions.contains(
+                "android.intent.action.SEND"
+            )
+        )
+        assertFalse(
+            mainActivity(re).intentFilters[0].actions.contains(
+                "android.intent.action.VIEW"
+            )
+        )
+        // Delete the added action again.
+        val sendOrdinal = mainActivity(re).intentFilters[0].actions
+            .indexOf("android.intent.action.SEND")
+        bytes = applyManifestFilterEdit(
+            bytes, target, ManifestFilterOp.Delete("action", sendOrdinal)
+        )
+        re = ManifestFile.parse(bytes)
+        assertEquals(originalActions, mainActivity(re).intentFilters[0].actions)
+
+        // Add a data element (scheme + host + mimeType), re-read.
+        bytes = applyManifestFilterEdit(
+            bytes, target,
+            ManifestFilterOp.AddData(
+                listOf(
+                    "scheme" to "https",
+                    "host" to "example.com",
+                    "mimeType" to "text/plain"
+                )
+            )
+        )
+        re = ManifestFile.parse(bytes)
+        assertEquals(
+            listOf("scheme=https, host=example.com, mimeType=text/plain"),
+            mainActivity(re).intentFilters[0].data
+        )
+        // Rewrite it: drop the host, change the scheme.
+        val dataAttrs = mainActivity(re).intentFilters[0].children
+            .single { it.kind == "data" }.dataAttrs
+        bytes = applyManifestFilterEdit(
+            bytes, target,
+            ManifestFilterOp.RewriteData(
+                0,
+                dataAttrs.filter { it.name != "host" }.map {
+                    ManifestDataEdit(
+                        it.name,
+                        if (it.name == "scheme") "http" else it.value,
+                        it.dataType, it.data
+                    )
+                }
+            )
+        )
+        re = ManifestFile.parse(bytes)
+        assertEquals(
+            listOf("scheme=http, mimeType=text/plain"),
+            mainActivity(re).intentFilters[0].data
+        )
+        // Delete the data element.
+        bytes = applyManifestFilterEdit(
+            bytes, target, ManifestFilterOp.Delete("data", 0)
+        )
+        re = ManifestFile.parse(bytes)
+        assertEquals(originalData, mainActivity(re).intentFilters[0].data)
+
+        // The content is back to the original: same actions and
+        // data on the filter. The bytes are NOT identical: the pool
+        // is append-only, so strings added along the way (VIEW,
+        // SEND, scheme/host/mimeType...) stay in the pool even
+        // after the elements that used them are deleted. A real
+        // restore uses the .bak file, covered by
+        // editManifestFilterFileRoundTrip below.
+        val finalParsed = ManifestFile.parse(bytes)
+        assertEquals(
+            originalActions, mainActivity(finalParsed).intentFilters[0].actions
+        )
+        assertEquals(
+            originalData, mainActivity(finalParsed).intentFilters[0].data
+        )
+        verifyManifestStructure(bytes)
+        println("REAL_PACKAGE_INTENT_FILTER_OK")
+    }
+
+    @Test
+    fun editManifestFilterFileRoundTrip() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val target = mainActivityTarget(ManifestFile.open(manifestFile))
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestFilter(
+            manifestFile, target,
+            ManifestFilterOp.AddAction("android.intent.action.VIEW")
+        )
+        val after = ManifestFile.open(manifestFile)
+        assertTrue(
+            mainActivity(after).intentFilters[0].actions.contains(
+                "android.intent.action.VIEW"
+            )
+        )
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(originalHash, MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes()))
+        println("FILE_ROUND_TRIP_OK")
+    }
+}

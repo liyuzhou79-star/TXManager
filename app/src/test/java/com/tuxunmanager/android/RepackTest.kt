@@ -384,4 +384,80 @@ class RepackTest {
         output.copyTo(keep, overwrite = true)
         println("REPACK_META_TEST_APK=" + keep.absolutePath)
     }
+
+    /** End to end (v0.1.24): add an action to MainActivity's first
+     *  intent-filter in the self APK's manifest working copy, record
+     *  the change, repack and re-sign, and confirm the repacked APK
+     *  verifies and carries the new action — while the original APK
+     *  is untouched. */
+    @Test
+    fun repackAfterIntentFilterEdit() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val original = File(tempFolder.root, "copy.apk")
+        apk!!.copyTo(original, overwrite = true)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        val group = parsed.data.groups.single {
+            it.components.any { c -> c.name.endsWith("MainActivity") }
+        }
+        val activity = group.components.single { it.name.endsWith("MainActivity") }
+        val target = ManifestFilterTarget(group.type, activity.name, 0)
+        val newAction = "android.intent.action.VIEW"
+        assertFalse(
+            activity.intentFilters[0].actions.contains(newAction)
+        )
+        backupManifestFile(workingCopy)
+        editManifestFilter(workingCopy, target, ManifestFilterOp.AddAction(newAction))
+        assertTrue(
+            ManifestFile.open(workingCopy).data.groups
+                .flatMap { it.components }
+                .single { it.name.endsWith("MainActivity") }
+                .intentFilters[0].actions.contains(newAction)
+        )
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST,
+                "intentFilter:${activity.name}:0:action:$newAction",
+                "MainActivity · intent-filter 1 · action",
+                "(none)", newAction
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "intentFilter:${activity.name}:0:action:$newAction" &&
+                    it.newValue == newAction
+            }
+        )
+        val output = File(tempFolder.root, "copy-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        verifyRepackApk(output)
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        assertTrue(
+            ManifestFile.open(repackedManifest).data.groups
+                .flatMap { it.components }
+                .single { it.name.endsWith("MainActivity") }
+                .intentFilters[0].actions.contains(newAction)
+        )
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-filter-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_FILTER_TEST_APK=" + keep.absolutePath)
+    }
 }

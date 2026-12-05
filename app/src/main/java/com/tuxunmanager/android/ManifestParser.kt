@@ -20,16 +20,66 @@ data class ManifestComponent(
     val metaData: List<ManifestMetaData> = emptyList()
 )
 
-/** One intent-filter of a component (v0.1.22): its actions,
- *  categories and data elements, in manifest order. A data element
- *  is rendered as one line holding the attributes it actually has,
- *  e.g. "scheme=https, host=example.com, mimeType=text/plain";
- *  attributes the element does not have are not written. */
-data class ManifestIntentFilter(
-    val actions: List<String>,
-    val categories: List<String>,
-    val data: List<String>
+/** One attribute of a data element (v0.1.24): its name, its
+ *  display value, the typed-value data type and raw data (kept
+ *  verbatim for types the editor cannot rewrite, e.g. a float),
+ *  and the pool index of the attribute name string. aapt2 writes
+ *  all seven data attributes as strings (0x03), port included, so
+ *  in practice [dataType] is always 0x03 and [data] is the value's
+ *  pool index. */
+data class ManifestDataAttr(
+    val name: String,
+    val value: String,
+    val dataType: Int,
+    val data: Int,
+    val namePoolIndex: Int
 )
+
+/** One child element of an intent-filter (v0.1.24): an action, a
+ *  category or a data element. [startPos] / [endPos] are the file
+ *  offsets of its start-element and end-element chunks — what the
+ *  structure editor splices. Action/category children also carry
+ *  the pool index and the file offset of the android:name value's
+ *  data field, so renaming one is a 4-byte write of a new pool
+ *  index (the pool string itself is shared and must not be
+ *  rewritten in place). Data children carry their attributes. */
+data class ManifestFilterChild(
+    val kind: String,
+    val value: String,
+    val startPos: Int,
+    val endPos: Int,
+    val namePoolIndex: Int? = null,
+    val nameDataPos: Long? = null,
+    val dataAttrs: List<ManifestDataAttr> = emptyList()
+)
+
+/** One intent-filter of a component (v0.1.22): its children in
+ *  manifest order. A data element is rendered as one line holding
+ *  the attributes it actually has, e.g.
+ *  "scheme=https, host=example.com, mimeType=text/plain";
+ *  attributes the element does not have are not written.
+ *  [startPos] / [endPos] are the file offsets of the filter's own
+ *  start-element and end-element chunks: a new child is inserted
+ *  right before [endPos]. [actions] / [categories] / [data] are
+ *  the display lists, computed from [children] so existing call
+ *  sites keep working. */
+data class ManifestIntentFilter(
+    val children: List<ManifestFilterChild>,
+    val startPos: Int = -1,
+    val endPos: Int = -1
+) {
+    val actions: List<String>
+        get() = children.filter { it.kind == "action" }.map { it.value }.distinct()
+    val categories: List<String>
+        get() = children.filter { it.kind == "category" }.map { it.value }.distinct()
+    val data: List<String>
+        get() = children.filter { it.kind == "data" }.map { it.value }
+
+    /** True when the filter's chunks were both seen, so the
+     *  structure editor can work on it. A truncated file may leave
+     *  a filter without an end chunk; that filter is display-only. */
+    val isEditable: Boolean get() = startPos >= 0 && endPos >= 0
+}
 
 /** One meta-data entry of a component (v0.1.22): its android:name
  *  and its android:value — or its android:resource when there is
@@ -579,13 +629,56 @@ private class ManComponentBuilder(
     val metaData = ArrayList<ManifestMetaData>()
 }
 
-/** One intent-filter being read: actions, categories and data
- *  elements in manifest order. */
-private class ManFilterBuilder {
-    val actions = ArrayList<String>()
-    val categories = ArrayList<String>()
-    val data = ArrayList<String>()
+/** One intent-filter being read: its start chunk offset and its
+ *  children in manifest order. */
+private class ManFilterBuilder(val startPos: Int) {
+    val children = ArrayList<ManifestFilterChild>()
+    /** The child element currently being read (its end chunk has
+     *  not come yet), or null when the parser is between children. */
+    var openChild: ManChildBuilder? = null
+
+    fun build(endPos: Int): ManifestIntentFilter {
+        // A child whose end tag never came still counts, with an
+        // unknown end position — the editor leaves it alone.
+        openChild?.let { children.add(it.build(-1)) }
+        openChild = null
+        // Repeated children (same kind, same value) display once,
+        // keeping the first occurrence's positions.
+        val seen = HashSet<Pair<String, String>>()
+        val unique = children.filter { seen.add(it.kind to it.value) }
+        return ManifestIntentFilter(unique, startPos, endPos)
+    }
 }
+
+/** One child element being read: everything except the end chunk
+ *  offset is known at its start chunk. */
+private class ManChildBuilder(
+    val kind: String,
+    val value: String,
+    val startPos: Int,
+    val namePoolIndex: Int? = null,
+    val nameDataPos: Long? = null,
+    val dataAttrs: List<ManifestDataAttr> = emptyList()
+) {
+    fun build(endPos: Int): ManifestFilterChild =
+        ManifestFilterChild(
+            kind, value, startPos, endPos,
+            namePoolIndex, nameDataPos, dataAttrs
+        )
+}
+
+/** Everything readAttributes records about one start element:
+ *  attribute values by full name, pool indexes of string values,
+ *  typed-value info of non-string values, pool indexes of
+ *  attribute names, and the file offset of every attribute's
+ *  4-byte data field. */
+private data class ManAttrs(
+    val values: Map<String, String>,
+    val stringAttrs: Map<String, Int>,
+    val typedAttrs: Map<String, ManifestTypedValueInfo>,
+    val namePoolIndices: Map<String, Int>,
+    val dataPositions: Map<String, Long>
+)
 
 /** Walk the binary XML and collect the structured result. Returns
  *  the data, the string pool, and the pool chunk's file offset. */
@@ -641,16 +734,14 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
         }
     }
 
-    /** Read one start-element's attributes into (fullName -> value),
-     *  plus (fullName -> pool index) for attributes whose value is a
-     *  pool string, plus (fullName -> typed value info) for
-     *  attributes whose value is a fixed-size typed value (the data
-     *  field offset is what the v0.1.9 editor writes to). The pool
-     *  index is what the string editor needs: only a string-typed
-     *  attribute can be rewritten in place. */
-    fun readAttributes(chunkStart: Int): Triple<
-        Map<String, String>, Map<String, Int>, Map<String, ManifestTypedValueInfo>
-    > {
+    /** Read one start-element's attributes: values by full name,
+     *  pool indexes of string values, typed-value info of
+     *  non-string values, pool indexes of attribute names, and the
+     *  file offset of every attribute's 4-byte data field (what
+     *  the structure editor writes to). The pool index is what the
+     *  string editor needs: only a string-typed attribute can be
+     *  rewritten in place. */
+    fun readAttributes(chunkStart: Int): ManAttrs {
         val attrStart = manU16(bytes, chunkStart + 24)
         val attrSize = manU16(bytes, chunkStart + 26)
         val attrCount = manU16(bytes, chunkStart + 28)
@@ -662,6 +753,8 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
         val out = LinkedHashMap<String, String>()
         val stringAttrs = LinkedHashMap<String, Int>()
         val typedAttrs = LinkedHashMap<String, ManifestTypedValueInfo>()
+        val namePoolIndices = LinkedHashMap<String, Int>()
+        val dataPositions = LinkedHashMap<String, Long>()
         for (i in 0 until attrCount) {
             val ap = attrsPos + i * attrSize
             if (ap + 20 > chunkStart + manU32(bytes, chunkStart + 4).toInt()) {
@@ -679,6 +772,8 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
             } else {
                 name
             }
+            namePoolIndices[fullName] = nameIndex
+            dataPositions[fullName] = (ap + 16).toLong()
             val value = if (dataType == MAN_TYPE_STRING) {
                 stringAttrs[fullName] = data
                 poolString(data) ?: ""
@@ -690,7 +785,7 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
             }
             out[fullName] = value
         }
-        return Triple(out, stringAttrs, typedAttrs)
+        return ManAttrs(out, stringAttrs, typedAttrs, namePoolIndices, dataPositions)
     }
 
     while (pos + 8 <= end) {
@@ -714,90 +809,118 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                 val name = poolString(nameIndex)
                     ?: throw ManifestParseException("element name out of range")
                 val parent = elements.lastOrNull()
-                val (attrs, stringAttrs, typedAttrs) = readAttributes(pos)
+                val manAttrs = readAttributes(pos)
                 elements.addLast(name)
                 when (name) {
                     "manifest" -> {
-                        packageName = attrs["package"] ?: packageName
-                        packagePoolIndex = stringAttrs["package"]
-                        attrs["android:versionCode"]?.toIntOrNull()?.let { versionCode = it }
-                        versionName = attrs["android:versionName"] ?: versionName
-                        versionNamePoolIndex = stringAttrs["android:versionName"]
-                        attrs["android:compileSdkVersion"]?.let { compileSdkVersion = it }
-                        attrs["android:compileSdkVersionCodename"]?.let {
+                        packageName = manAttrs.values["package"] ?: packageName
+                        packagePoolIndex = manAttrs.stringAttrs["package"]
+                        manAttrs.values["android:versionCode"]?.toIntOrNull()?.let { versionCode = it }
+                        versionName = manAttrs.values["android:versionName"] ?: versionName
+                        versionNamePoolIndex = manAttrs.stringAttrs["android:versionName"]
+                        manAttrs.values["android:compileSdkVersion"]?.let { compileSdkVersion = it }
+                        manAttrs.values["android:compileSdkVersionCodename"]?.let {
                             if (compileSdkVersion == null) compileSdkVersion = it
                         }
                         // Fixed-size typed values (v0.1.9): only an
                         // INT_DEC value has a writable 4-byte data
                         // field; a codename string or hex value does not.
-                        typedAttrs["android:versionCode"]
+                        manAttrs.typedAttrs["android:versionCode"]
                             ?.takeIf { it.dataType == MAN_TYPE_INT_DEC }
                             ?.let { versionCodeDataPos = it.dataPos }
-                        typedAttrs["android:compileSdkVersion"]
+                        manAttrs.typedAttrs["android:compileSdkVersion"]
                             ?.takeIf { it.dataType == MAN_TYPE_INT_DEC }
                             ?.let { compileSdkDataPos = it.dataPos }
                     }
                     "uses-sdk" -> {
-                        attrs["android:minSdkVersion"]?.toIntOrNull()?.let { minSdkVersion = it }
-                        attrs["android:targetSdkVersion"]?.toIntOrNull()?.let { targetSdkVersion = it }
-                        typedAttrs["android:minSdkVersion"]
+                        manAttrs.values["android:minSdkVersion"]?.toIntOrNull()?.let { minSdkVersion = it }
+                        manAttrs.values["android:targetSdkVersion"]?.toIntOrNull()?.let { targetSdkVersion = it }
+                        manAttrs.typedAttrs["android:minSdkVersion"]
                             ?.takeIf { it.dataType == MAN_TYPE_INT_DEC }
                             ?.let { minSdkDataPos = it.dataPos }
-                        typedAttrs["android:targetSdkVersion"]
+                        manAttrs.typedAttrs["android:targetSdkVersion"]
                             ?.takeIf { it.dataType == MAN_TYPE_INT_DEC }
                             ?.let { targetSdkDataPos = it.dataPos }
                     }
                     "application" -> {
-                        attrs["android:label"]?.let { appLabel = it }
-                        appLabelPoolIndex = stringAttrs["android:label"]
-                        attrs["android:debuggable"]?.let {
+                        manAttrs.values["android:label"]?.let { appLabel = it }
+                        appLabelPoolIndex = manAttrs.stringAttrs["android:label"]
+                        manAttrs.values["android:debuggable"]?.let {
                             debuggable = it == "true"
                         }
-                        typedAttrs["android:debuggable"]
+                        manAttrs.typedAttrs["android:debuggable"]
                             ?.takeIf { it.dataType == MAN_TYPE_INT_BOOLEAN }
                             ?.let { debuggableDataPos = it.dataPos }
                     }
                     "uses-permission", "uses-permission-sdk-23" -> {
-                        attrs["android:name"]?.let { permissionName ->
+                        manAttrs.values["android:name"]?.let { permissionName ->
                             permissions.putIfAbsent(
-                                permissionName, stringAttrs["android:name"]
+                                permissionName, manAttrs.stringAttrs["android:name"]
                             )
                         }
                     }
                     in MAN_COMPONENT_TYPES -> {
                         if (parent == "application") {
-                            val componentName = attrs["android:name"] ?: ""
+                            val componentName = manAttrs.values["android:name"] ?: ""
                             componentStack.addLast(
                                 ManComponentBuilder(
                                     name, componentName,
-                                    stringAttrs["android:name"]
+                                    manAttrs.stringAttrs["android:name"]
                                 )
                             )
                         }
                     }
                     "intent-filter" -> {
                         componentStack.lastOrNull()?.let { builder ->
-                            builder.currentFilter = ManFilterBuilder()
+                            builder.currentFilter = ManFilterBuilder(pos)
                         }
                     }
                     "action" -> {
                         componentStack.lastOrNull()?.currentFilter?.let { filter ->
-                            attrs["android:name"]?.let { filter.actions.add(it) }
+                            manAttrs.values["android:name"]?.let { actionName ->
+                                filter.openChild = ManChildBuilder(
+                                    "action", actionName, pos,
+                                    namePoolIndex = manAttrs.stringAttrs["android:name"],
+                                    nameDataPos = manAttrs.dataPositions["android:name"]
+                                )
+                            }
                         }
                     }
                     "category" -> {
                         componentStack.lastOrNull()?.currentFilter?.let { filter ->
-                            attrs["android:name"]?.let { filter.categories.add(it) }
+                            manAttrs.values["android:name"]?.let { categoryName ->
+                                filter.openChild = ManChildBuilder(
+                                    "category", categoryName, pos,
+                                    namePoolIndex = manAttrs.stringAttrs["android:name"],
+                                    nameDataPos = manAttrs.dataPositions["android:name"]
+                                )
+                            }
                         }
                     }
                     "data" -> {
                         componentStack.lastOrNull()?.currentFilter?.let { filter ->
                             val parts = ArrayList<String>()
+                            val dataAttrs = ArrayList<ManifestDataAttr>()
                             for (key in MAN_DATA_ATTRS) {
-                                attrs["android:$key"]?.let { parts.add("$key=$it") }
+                                val fullName = "android:$key"
+                                val value = manAttrs.values[fullName] ?: continue
+                                parts.add("$key=$value")
+                                val typed = manAttrs.typedAttrs[fullName]
+                                dataAttrs.add(
+                                    ManifestDataAttr(
+                                        key, value,
+                                        dataType = typed?.dataType ?: MAN_TYPE_STRING,
+                                        data = typed?.value
+                                            ?: manAttrs.stringAttrs[fullName] ?: -1,
+                                        namePoolIndex = manAttrs.namePoolIndices[fullName] ?: -1
+                                    )
+                                )
                             }
                             if (parts.isNotEmpty()) {
-                                filter.data.add(parts.joinToString(", "))
+                                filter.openChild = ManChildBuilder(
+                                    "data", parts.joinToString(", "), pos,
+                                    dataAttrs = dataAttrs
+                                )
                             }
                         }
                     }
@@ -807,20 +930,20 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                         // meta-data is out of scope for this version.
                         if (parent != null && parent in MAN_COMPONENT_TYPES) {
                             componentStack.lastOrNull()?.let { builder ->
-                                val metaName = attrs["android:name"] ?: ""
-                                val metaValue = attrs["android:value"]
-                                    ?: attrs["android:resource"] ?: ""
+                                val metaName = manAttrs.values["android:name"] ?: ""
+                                val metaValue = manAttrs.values["android:value"]
+                                    ?: manAttrs.values["android:resource"] ?: ""
                                 // Where the value lives, for in-place
                                 // editing (v0.1.23): a pool string,
                                 // or a fixed-size typed value with a
                                 // file position. A resource reference
                                 // has neither and cannot be edited.
-                                val typedValue = typedAttrs["android:value"]
+                                val typedValue = manAttrs.typedAttrs["android:value"]
                                 if (metaName.isNotEmpty() || metaValue.isNotEmpty()) {
                                     builder.metaData.add(
                                         ManifestMetaData(
                                             metaName, metaValue,
-                                            valuePoolIndex = stringAttrs["android:value"],
+                                            valuePoolIndex = manAttrs.stringAttrs["android:value"],
                                             valueDataPos = typedValue?.dataPos,
                                             valueDataType = typedValue?.dataType
                                         )
@@ -840,19 +963,24 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                     componentStack.lastOrNull()?.let { builder ->
                         val filter = builder.currentFilter
                         if (filter != null) {
-                            builder.intentFilters.add(
-                                ManifestIntentFilter(
-                                    filter.actions.distinct(),
-                                    filter.categories.distinct(),
-                                    filter.data
-                                )
-                            )
-                            if (filter.actions.contains(MAN_ACTION_MAIN) &&
-                                filter.categories.contains(MAN_CATEGORY_LAUNCHER)
+                            val built = filter.build(pos)
+                            builder.intentFilters.add(built)
+                            if (built.actions.contains(MAN_ACTION_MAIN) &&
+                                built.categories.contains(MAN_CATEGORY_LAUNCHER)
                             ) {
                                 builder.isLauncher = true
                             }
                             builder.currentFilter = null
+                        }
+                    }
+                } else if (name == "action" || name == "category" || name == "data") {
+                    // Close the child element being read: its end
+                    // chunk offset is what the editor splices to.
+                    componentStack.lastOrNull()?.currentFilter?.let { filter ->
+                        val open = filter.openChild
+                        if (open != null && open.kind == name) {
+                            filter.children.add(open.build(pos))
+                            filter.openChild = null
                         }
                     }
                 } else if (name != null && name in MAN_COMPONENT_TYPES) {
@@ -885,13 +1013,7 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
     while (componentStack.isNotEmpty()) {
         val builder = componentStack.removeLast()
         builder.currentFilter?.let { filter ->
-            builder.intentFilters.add(
-                ManifestIntentFilter(
-                    filter.actions.distinct(),
-                    filter.categories.distinct(),
-                    filter.data
-                )
-            )
+            builder.intentFilters.add(filter.build(-1))
             builder.currentFilter = null
         }
         componentsByType.getOrPut(builder.type) { ArrayList() }

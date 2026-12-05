@@ -1,0 +1,618 @@
+package com.tuxunmanager.android
+
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+/**
+ * Structural edits to intent-filters (v0.1.24): add / delete /
+ * rename action / category / data child elements inside a
+ * component's intent-filter.
+ *
+ * Unlike the value editors (v0.1.7–v0.1.10, v0.1.23), these change
+ * the file's chunk layout — new chunks are spliced in, old chunks
+ * are cut out — so the work is done on byte arrays in memory
+ * first: [applyManifestFilterEdit] returns new bytes, and the
+ * file is only written after the new bytes parse back and verify.
+ * A failure leaves the file untouched.
+ *
+ * Why a splice is enough (verified against real packages): the
+ * file holds no absolute chunk offsets anywhere — only the file
+ * header's total size (offset 4) and the pool's internal offsets
+ * — so inserting or deleting element chunks only needs the
+ * file-size field fixed. The string pool grows only by appending
+ * (see [appendPoolStrings]), so existing pool indexes and the
+ * resource map chunk keep their meaning.
+ */
+open class ManifestStructureException(message: String) : ManifestEditException(message)
+
+/** Which filter: the component's group label ("Activity", ...),
+ *  the component name, and the filter's index within that
+ *  component, in manifest order. */
+data class ManifestFilterTarget(
+    val groupType: String,
+    val componentName: String,
+    val filterIndex: Int
+)
+
+/** One attribute of a rewritten data element: the attribute name,
+ *  the new display value, and the typed-value data type and raw
+ *  data it was read with. String attributes (the usual case —
+ *  aapt2 writes all seven data attributes as strings, port
+ *  included) are written back from [value]; INT_DEC / INT_BOOLEAN
+ *  are written back from [value] parsed as an integer; anything
+ *  else is copied verbatim ([data] kept, [value] ignored) so the
+ *  editor never corrupts a value type it does not understand. */
+data class ManifestDataEdit(
+    val name: String,
+    val value: String,
+    val dataType: Int,
+    val data: Int
+)
+
+/** One structural operation on a filter. */
+sealed interface ManifestFilterOp {
+    data class AddAction(val name: String) : ManifestFilterOp
+    data class AddCategory(val name: String) : ManifestFilterOp
+    data class AddData(val attrs: List<Pair<String, String>>) : ManifestFilterOp
+    data class Rename(val kind: String, val ordinal: Int, val newName: String) : ManifestFilterOp
+    data class RewriteData(val ordinal: Int, val attrs: List<ManifestDataEdit>) : ManifestFilterOp
+    data class Delete(val kind: String, val ordinal: Int) : ManifestFilterOp
+}
+
+private const val ST_CHUNK_STRING_POOL = 0x0001
+private const val ST_CHUNK_START_ELEMENT = 0x0102
+private const val ST_CHUNK_END_ELEMENT = 0x0103
+private const val ST_TYPE_STRING = 0x03
+private const val ST_TYPE_INT_DEC = 0x10
+private const val ST_TYPE_INT_BOOLEAN = 0x12
+private const val ST_NS_ANDROID = "http://schemas.android.com/apk/res/android"
+
+/** Data-element attributes, in the order they are written and
+ *  displayed (same order as the parser's MAN_DATA_ATTRS). Shared
+ *  with the data edit screen. */
+val manifestFilterDataAttrNames = listOf(
+    "scheme", "host", "port", "path", "pathPrefix", "pathPattern", "mimeType"
+)
+
+private fun stU16(bytes: ByteArray, pos: Int): Int {
+    if (pos < 0 || pos + 2 > bytes.size) {
+        throw ManifestStructureException("read past end of file at $pos")
+    }
+    return (bytes[pos].toInt() and 0xFF) or
+        ((bytes[pos + 1].toInt() and 0xFF) shl 8)
+}
+
+private fun stU32(bytes: ByteArray, pos: Int): Int {
+    if (pos < 0 || pos + 4 > bytes.size) {
+        throw ManifestStructureException("read past end of file at $pos")
+    }
+    return (bytes[pos].toInt() and 0xFF) or
+        ((bytes[pos + 1].toInt() and 0xFF) shl 8) or
+        ((bytes[pos + 2].toInt() and 0xFF) shl 16) or
+        ((bytes[pos + 3].toInt() and 0xFF) shl 24)
+}
+
+private fun stSetU16(bytes: ByteArray, pos: Int, v: Int) {
+    bytes[pos] = (v and 0xFF).toByte()
+    bytes[pos + 1] = ((v shr 8) and 0xFF).toByte()
+}
+
+private fun stSetU32(bytes: ByteArray, pos: Int, v: Int) {
+    bytes[pos] = (v and 0xFF).toByte()
+    bytes[pos + 1] = ((v shr 8) and 0xFF).toByte()
+    bytes[pos + 2] = ((v shr 16) and 0xFF).toByte()
+    bytes[pos + 3] = ((v shr 24) and 0xFF).toByte()
+}
+
+private fun stPutU16(out: ByteArrayOutputStream, v: Int) {
+    out.write(v and 0xFF)
+    out.write((v shr 8) and 0xFF)
+}
+
+private fun stPutU32(out: ByteArrayOutputStream, v: Int) {
+    out.write(v and 0xFF)
+    out.write((v shr 8) and 0xFF)
+    out.write((v shr 16) and 0xFF)
+    out.write((v shr 24) and 0xFF)
+}
+
+/** One 20-byte attribute entry inside a start-element chunk. */
+private data class StAttr(
+    val ns: Int,
+    val name: Int,
+    val rawValue: Int,
+    val dataType: Int,
+    val data: Int
+)
+
+private fun stSplice(
+    bytes: ByteArray,
+    start: Int,
+    endExclusive: Int,
+    replacement: ByteArray
+): ByteArray {
+    if (start < 0 || endExclusive < start || endExclusive > bytes.size) {
+        throw ManifestStructureException("splice out of bounds: $start..$endExclusive")
+    }
+    val out = ByteArrayOutputStream(
+        bytes.size - (endExclusive - start) + replacement.size
+    )
+    out.write(bytes, 0, start)
+    out.write(replacement)
+    out.write(bytes, endExclusive, bytes.size - endExclusive)
+    return out.toByteArray()
+}
+
+private fun stPatchFileSize(bytes: ByteArray): ByteArray {
+    stSetU32(bytes, 4, bytes.size)
+    return bytes
+}
+
+private fun stBuildStartElementChunk(
+    namePoolIndex: Int,
+    lineNumber: Int,
+    idIndex: Int,
+    classIndex: Int,
+    styleIndex: Int,
+    attrs: List<StAttr>
+): ByteArray {
+    val out = ByteArrayOutputStream()
+    stPutU16(out, ST_CHUNK_START_ELEMENT)
+    stPutU16(out, 16)
+    stPutU32(out, 36 + attrs.size * 20)
+    stPutU32(out, lineNumber)
+    stPutU32(out, -1) // comment: none
+    stPutU32(out, -1) // ns: none
+    stPutU32(out, namePoolIndex)
+    stPutU16(out, 20) // attributeStart
+    stPutU16(out, 20) // attributeSize
+    stPutU16(out, attrs.size)
+    stPutU16(out, idIndex)
+    stPutU16(out, classIndex)
+    stPutU16(out, styleIndex)
+    for (a in attrs) {
+        stPutU32(out, a.ns)
+        stPutU32(out, a.name)
+        stPutU32(out, a.rawValue)
+        stPutU16(out, 8) // value size
+        out.write(0) // res0
+        out.write(a.dataType)
+        stPutU32(out, a.data)
+    }
+    return out.toByteArray()
+}
+
+private fun stBuildEndElementChunk(namePoolIndex: Int, lineNumber: Int): ByteArray {
+    val out = ByteArrayOutputStream()
+    stPutU16(out, ST_CHUNK_END_ELEMENT)
+    stPutU16(out, 16)
+    stPutU32(out, 24)
+    stPutU32(out, lineNumber)
+    stPutU32(out, -1) // comment: none
+    stPutU32(out, -1) // ns: none
+    stPutU32(out, namePoolIndex)
+    return out.toByteArray()
+}
+
+/**
+ * Walk a manifest's chunks and check the structure holds: the
+ * header's total size equals the file length, the first chunk is
+ * the string pool, and every chunk's size stays in bounds with
+ * the walk ending exactly at the end of the file. Used after
+ * every structural edit and by the tests.
+ */
+fun verifyManifestStructure(bytes: ByteArray) {
+    if (bytes.size < 8) {
+        throw ManifestStructureException("file too small to be a manifest")
+    }
+    if (stU16(bytes, 0) != 0x0003) {
+        throw ManifestStructureException("not a binary AndroidManifest.xml")
+    }
+    if (stU32(bytes, 4) != bytes.size) {
+        throw ManifestStructureException("header size does not match file size")
+    }
+    if (stU16(bytes, 8) != ST_CHUNK_STRING_POOL) {
+        throw ManifestStructureException("expected string pool chunk")
+    }
+    var pos = 8
+    while (pos + 8 <= bytes.size) {
+        val size = stU32(bytes, pos + 4)
+        if (size < 8 || pos + size > bytes.size) {
+            throw ManifestStructureException("chunk out of bounds at $pos")
+        }
+        pos += size
+    }
+    if (pos != bytes.size) {
+        throw ManifestStructureException("trailing bytes after last chunk")
+    }
+}
+
+private fun stFindFilter(
+    parsed: ManifestFile,
+    target: ManifestFilterTarget
+): ManifestIntentFilter {
+    val component = parsed.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException(
+            "component not found: ${target.componentName}"
+        )
+    if (target.filterIndex < 0 || target.filterIndex >= component.intentFilters.size) {
+        throw ManifestStructureException("filter not found")
+    }
+    val filter = component.intentFilters[target.filterIndex]
+    if (!filter.isEditable) {
+        throw ManifestStructureException("filter has no recorded positions")
+    }
+    return filter
+}
+
+private fun stChildrenOfKind(
+    filter: ManifestIntentFilter,
+    kind: String
+): List<ManifestFilterChild> = filter.children.filter { it.kind == kind }
+
+private fun stChildAt(
+    filter: ManifestIntentFilter,
+    kind: String,
+    ordinal: Int
+): ManifestFilterChild {
+    val list = stChildrenOfKind(filter, kind)
+    if (ordinal < 0 || ordinal >= list.size) {
+        throw ManifestStructureException("child not found: $kind #$ordinal")
+    }
+    return list[ordinal]
+}
+
+private fun stDataDisplayLine(attrs: List<Pair<String, String>>): String {
+    return manifestFilterDataAttrNames.mapNotNull { key ->
+        attrs.find { it.first == key }
+    }.joinToString(", ") { "${it.first}=${it.second}" }
+}
+
+/**
+ * Apply one structural operation to a manifest's bytes and return
+ * the new bytes. The input bytes are never modified. Steps: parse
+ * and locate the filter, validate the operation, append any pool
+ * strings the operation needs, re-parse (the pool may have moved
+ * every chunk after it), splice, verify the structure, re-parse
+ * and check the expected outcome. Throws
+ * [ManifestStructureException] (or [ManifestParseException] for a
+ * file that is not a manifest at all) and returns nothing usable
+ * on failure — the caller's file is untouched.
+ */
+fun applyManifestFilterEdit(
+    bytes: ByteArray,
+    target: ManifestFilterTarget,
+    op: ManifestFilterOp
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    val filter = stFindFilter(parsed, target)
+
+    // ---- validate the operation against the current filter ----
+    val neededStrings = ArrayList<String>()
+    when (op) {
+        is ManifestFilterOp.AddAction -> {
+            if (op.name.isBlank()) {
+                throw ManifestStructureException("action name must not be empty")
+            }
+            if (stChildrenOfKind(filter, "action").any { it.value == op.name }) {
+                throw ManifestStructureException("action already exists: ${op.name}")
+            }
+            neededStrings.addAll(listOf("action", ST_NS_ANDROID, "name", op.name))
+        }
+        is ManifestFilterOp.AddCategory -> {
+            if (op.name.isBlank()) {
+                throw ManifestStructureException("category name must not be empty")
+            }
+            if (stChildrenOfKind(filter, "category").any { it.value == op.name }) {
+                throw ManifestStructureException("category already exists: ${op.name}")
+            }
+            neededStrings.addAll(listOf("category", ST_NS_ANDROID, "name", op.name))
+        }
+        is ManifestFilterOp.AddData -> {
+            if (op.attrs.isEmpty()) {
+                throw ManifestStructureException("data needs at least one attribute")
+            }
+            val names = op.attrs.map { it.first }
+            if (names.any { it !in manifestFilterDataAttrNames }) {
+                throw ManifestStructureException("unknown data attribute")
+            }
+            if (names.size != names.toSet().size) {
+                throw ManifestStructureException("duplicate data attribute")
+            }
+            if (op.attrs.any { it.second.isEmpty() }) {
+                throw ManifestStructureException("data attribute value must not be empty")
+            }
+            val line = stDataDisplayLine(op.attrs)
+            if (stChildrenOfKind(filter, "data").any { it.value == line }) {
+                throw ManifestStructureException("data already exists: $line")
+            }
+            neededStrings.add("data")
+            neededStrings.add(ST_NS_ANDROID)
+            for ((attrName, attrValue) in op.attrs) {
+                neededStrings.add(attrName)
+                neededStrings.add(attrValue)
+            }
+        }
+        is ManifestFilterOp.Rename -> {
+            if (op.kind != "action" && op.kind != "category") {
+                throw ManifestStructureException("only action and category can be renamed")
+            }
+            if (op.newName.isBlank()) {
+                throw ManifestStructureException("name must not be empty")
+            }
+            val child = stChildAt(filter, op.kind, op.ordinal)
+            if (child.namePoolIndex == null || child.nameDataPos == null) {
+                throw ManifestStructureException("this entry has no editable name")
+            }
+            val siblings = stChildrenOfKind(filter, op.kind)
+                .filterIndexed { index, _ -> index != op.ordinal }
+            if (siblings.any { it.value == op.newName }) {
+                throw ManifestStructureException("name already exists: ${op.newName}")
+            }
+            neededStrings.add(op.newName)
+        }
+        is ManifestFilterOp.RewriteData -> {
+            stChildAt(filter, "data", op.ordinal)
+            if (op.attrs.isEmpty()) {
+                throw ManifestStructureException("data needs at least one attribute")
+            }
+            // Rewriting builds a new start chunk, so the android
+            // namespace string must be resolvable below.
+            neededStrings.add(ST_NS_ANDROID)
+            val names = op.attrs.map { it.name }
+            if (names.any { it !in manifestFilterDataAttrNames }) {
+                throw ManifestStructureException("unknown data attribute")
+            }
+            if (names.size != names.toSet().size) {
+                throw ManifestStructureException("duplicate data attribute")
+            }
+            for (attr in op.attrs) {
+                when (attr.dataType) {
+                    ST_TYPE_STRING -> {
+                        if (attr.value.isEmpty()) {
+                            throw ManifestStructureException(
+                                "data attribute value must not be empty"
+                            )
+                        }
+                        neededStrings.add(attr.name)
+                        neededStrings.add(attr.value)
+                    }
+                    ST_TYPE_INT_DEC -> {
+                        if (attr.value.toIntOrNull() == null) {
+                            throw ManifestStructureException(
+                                "not a number: ${attr.value}"
+                            )
+                        }
+                        neededStrings.add(attr.name)
+                    }
+                    ST_TYPE_INT_BOOLEAN -> {
+                        if (attr.value != "true" && attr.value != "false") {
+                            throw ManifestStructureException(
+                                "not true or false: ${attr.value}"
+                            )
+                        }
+                        neededStrings.add(attr.name)
+                    }
+                    else -> neededStrings.add(attr.name)
+                }
+            }
+        }
+        is ManifestFilterOp.Delete -> {
+            if (op.kind != "action" && op.kind != "category" && op.kind != "data") {
+                throw ManifestStructureException("unknown child kind: ${op.kind}")
+            }
+            stChildAt(filter, op.kind, op.ordinal)
+        }
+    }
+
+    // ---- append any pool strings the operation needs, then
+    // re-parse: the pool may have moved every chunk after it, so
+    // the positions recorded before the append are stale. ----
+    val poolStart = parsed.poolChunkStart
+    val (withPool, poolIndices) = try {
+        appendPoolStrings(bytes, poolStart, neededStrings)
+    } catch (e: PoolRebuildException) {
+        throw ManifestStructureException(e.message ?: "pool rebuild failed")
+    }
+    val poolIndexOf = neededStrings.zip(poolIndices).toMap()
+    val reparsed = ManifestFile.parse(withPool)
+    val freshFilter = stFindFilter(reparsed, target)
+
+    // The new element copies the filter's own line number and
+    // id/class/style fields (aapt2 writes 0 for those three).
+    val filterStart = freshFilter.startPos
+    if (stU16(withPool, filterStart) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("filter start chunk is not a start element")
+    }
+    val lineNumber = stU32(withPool, filterStart + 8)
+    val idIndex = stU16(withPool, filterStart + 30)
+    val classIndex = stU16(withPool, filterStart + 32)
+    val styleIndex = stU16(withPool, filterStart + 34)
+    // The android namespace index is only needed by operations
+    // that build a new start-element chunk (add / rewrite data):
+    // a rename or a delete never touches it, so it is resolved
+    // lazily instead of failing those operations up front.
+    val nsIndex: Int by lazy {
+        poolIndexOf[ST_NS_ANDROID]
+            ?: throw ManifestStructureException("android namespace missing from pool")
+    }
+
+    val result: ByteArray
+    val expectedCheck: (ManifestIntentFilter) -> Boolean
+    when (op) {
+        is ManifestFilterOp.AddAction, is ManifestFilterOp.AddCategory -> {
+            val (kind, name) = if (op is ManifestFilterOp.AddAction) {
+                "action" to op.name
+            } else {
+                "category" to (op as ManifestFilterOp.AddCategory).name
+            }
+            val elementNameIndex = poolIndexOf[kind]
+                ?: throw ManifestStructureException("element name missing from pool")
+            val attrNameIndex = poolIndexOf["name"]
+                ?: throw ManifestStructureException("attribute name missing from pool")
+            val valueIndex = poolIndexOf[name]
+                ?: throw ManifestStructureException("value missing from pool")
+            val startChunk = stBuildStartElementChunk(
+                elementNameIndex, lineNumber, idIndex, classIndex, styleIndex,
+                listOf(
+                    StAttr(nsIndex, attrNameIndex, valueIndex, ST_TYPE_STRING, valueIndex)
+                )
+            )
+            val endChunk = stBuildEndElementChunk(elementNameIndex, lineNumber)
+            val newChunks = startChunk + endChunk
+            // A new child goes last inside the filter, right before
+            // its end-element chunk. The order of children inside a
+            // filter means nothing to Android.
+            result = stPatchFileSize(
+                stSplice(withPool, freshFilter.endPos, freshFilter.endPos, newChunks)
+            )
+            expectedCheck = { f ->
+                stChildrenOfKind(f, kind).any { it.value == name }
+            }
+        }
+        is ManifestFilterOp.AddData -> {
+            val elementNameIndex = poolIndexOf["data"]
+                ?: throw ManifestStructureException("element name missing from pool")
+            val ordered = manifestFilterDataAttrNames.mapNotNull { key ->
+                op.attrs.find { it.first == key }
+            }
+            val attrs = ordered.map { (attrName, attrValue) ->
+                val nameIndex = poolIndexOf[attrName]
+                    ?: throw ManifestStructureException("attribute name missing from pool")
+                val valueIndex = poolIndexOf[attrValue]
+                    ?: throw ManifestStructureException("value missing from pool")
+                StAttr(nsIndex, nameIndex, valueIndex, ST_TYPE_STRING, valueIndex)
+            }
+            val startChunk = stBuildStartElementChunk(
+                elementNameIndex, lineNumber, idIndex, classIndex, styleIndex, attrs
+            )
+            val endChunk = stBuildEndElementChunk(elementNameIndex, lineNumber)
+            result = stPatchFileSize(
+                stSplice(
+                    withPool, freshFilter.endPos, freshFilter.endPos,
+                    startChunk + endChunk
+                )
+            )
+            val line = stDataDisplayLine(op.attrs)
+            expectedCheck = { f ->
+                stChildrenOfKind(f, "data").any { it.value == line }
+            }
+        }
+        is ManifestFilterOp.Rename -> {
+            val child = stChildAt(freshFilter, op.kind, op.ordinal)
+            val newIndex = poolIndexOf[op.newName]
+                ?: throw ManifestStructureException("value missing from pool")
+            val dataPos = child.nameDataPos
+                ?: throw ManifestStructureException("this entry has no editable name")
+            // Only the attribute's pool index changes (4 bytes);
+            // the pool string itself is shared and stays untouched.
+            val out = withPool.copyOf()
+            stSetU32(out, dataPos.toInt(), newIndex)
+            result = out
+            expectedCheck = { f ->
+                stChildrenOfKind(f, op.kind).getOrNull(op.ordinal)?.value == op.newName
+            }
+        }
+        is ManifestFilterOp.RewriteData -> {
+            val child = stChildAt(freshFilter, "data", op.ordinal)
+            val oldStart = child.startPos
+            val oldChunkSize = stU32(withPool, oldStart + 4)
+            if (oldChunkSize < 36 || oldStart + oldChunkSize > withPool.size) {
+                throw ManifestStructureException("data start chunk out of bounds")
+            }
+            if (stU16(withPool, oldStart) != ST_CHUNK_START_ELEMENT) {
+                throw ManifestStructureException("data start chunk is not a start element")
+            }
+            val ordered = manifestFilterDataAttrNames.mapNotNull { key ->
+                op.attrs.find { it.name == key }
+            }
+            val attrs = ordered.map { attr ->
+                val nameIndex = poolIndexOf[attr.name]
+                    ?: throw ManifestStructureException("attribute name missing from pool")
+                when (attr.dataType) {
+                    ST_TYPE_STRING -> {
+                        val valueIndex = poolIndexOf[attr.value]
+                            ?: throw ManifestStructureException("value missing from pool")
+                        StAttr(nsIndex, nameIndex, valueIndex, ST_TYPE_STRING, valueIndex)
+                    }
+                    ST_TYPE_INT_DEC -> {
+                        val number = attr.value.toIntOrNull()
+                            ?: throw ManifestStructureException("not a number: ${attr.value}")
+                        StAttr(nsIndex, nameIndex, -1, ST_TYPE_INT_DEC, number)
+                    }
+                    ST_TYPE_INT_BOOLEAN -> {
+                        val bool = if (attr.value == "true") 1 else 0
+                        StAttr(nsIndex, nameIndex, -1, ST_TYPE_INT_BOOLEAN, bool)
+                    }
+                    else -> StAttr(nsIndex, nameIndex, -1, attr.dataType, attr.data)
+                }
+            }
+            // The new start chunk keeps the old header (line number,
+            // comment, ns, name, id/class/style) and only the size,
+            // the attribute count and the attributes change.
+            val header = withPool.copyOfRange(oldStart, oldStart + 36)
+            stSetU32(header, 4, 36 + attrs.size * 20)
+            stSetU16(header, 28, attrs.size)
+            val chunkOut = ByteArrayOutputStream()
+            chunkOut.write(header)
+            for (a in attrs) {
+                stPutU32(chunkOut, a.ns)
+                stPutU32(chunkOut, a.name)
+                stPutU32(chunkOut, a.rawValue)
+                stPutU16(chunkOut, 8)
+                chunkOut.write(0)
+                chunkOut.write(a.dataType)
+                stPutU32(chunkOut, a.data)
+            }
+            result = stPatchFileSize(
+                stSplice(withPool, oldStart, oldStart + oldChunkSize, chunkOut.toByteArray())
+            )
+            val line = manifestFilterDataAttrNames.mapNotNull { key ->
+                op.attrs.find { it.name == key }
+            }.joinToString(", ") { "${it.name}=${it.value}" }
+            expectedCheck = { f ->
+                stChildrenOfKind(f, "data").getOrNull(op.ordinal)?.value == line
+            }
+        }
+        is ManifestFilterOp.Delete -> {
+            val child = stChildAt(freshFilter, op.kind, op.ordinal)
+            if (stU16(withPool, child.endPos) != ST_CHUNK_END_ELEMENT) {
+                throw ManifestStructureException("child end chunk is not an end element")
+            }
+            val endChunkSize = stU32(withPool, child.endPos + 4)
+            if (endChunkSize < 24) {
+                throw ManifestStructureException("child end chunk too small")
+            }
+            val before = stChildrenOfKind(freshFilter, op.kind).size
+            result = stPatchFileSize(
+                stSplice(withPool, child.startPos, child.endPos + endChunkSize, byteArrayOf())
+            )
+            expectedCheck = { f ->
+                stChildrenOfKind(f, op.kind).size == before - 1
+            }
+        }
+    }
+
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val checkedFilter = stFindFilter(checked, target)
+    if (!expectedCheck(checkedFilter)) {
+        throw ManifestStructureException("verify failed after write")
+    }
+    return result
+}
+
+/**
+ * Apply one structural operation to the manifest working copy
+ * [file] and write it back. The file is only written after
+ * [applyManifestFilterEdit] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestFilter(file: File, target: ManifestFilterTarget, op: ManifestFilterOp) {
+    val edited = applyManifestFilterEdit(file.readBytes(), target, op)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}

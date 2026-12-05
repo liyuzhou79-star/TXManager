@@ -998,7 +998,27 @@ class ManifestEditorTest {
         assertEquals(beforeData.basic.compileSdkVersion, edited.basic.compileSdkVersion)
         assertEquals(beforeData.basic.appLabel, edited.basic.appLabel)
         assertEquals(beforeData.permissions, edited.permissions)
-        assertEquals(beforeData.groups, edited.groups)
+        // Chunk positions move when the pool grows: compare the
+        // groups with positions stripped (v0.1.24 records them).
+        fun stripPositions(groups: List<ManifestGroup>): List<ManifestGroup> =
+            groups.map { group ->
+                group.copy(components = group.components.map { component ->
+                    component.copy(
+                        intentFilters = component.intentFilters.map { filter ->
+                            filter.copy(
+                                startPos = -1, endPos = -1,
+                                children = filter.children.map { child ->
+                                    child.copy(startPos = -1, endPos = -1, nameDataPos = null)
+                                }
+                            )
+                        },
+                        metaData = component.metaData.map { meta ->
+                            meta.copy(valueDataPos = null)
+                        }
+                    )
+                })
+            }
+        assertEquals(stripPositions(beforeData.groups), stripPositions(edited.groups))
         assertTrue(restoreManifestBackup(manifestFile))
         val restored = ManifestFile.open(manifestFile).data
         assertEquals(originalVersion, restored.basic.versionName)
