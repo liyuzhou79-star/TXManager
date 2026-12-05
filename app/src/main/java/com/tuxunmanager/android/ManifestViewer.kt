@@ -866,21 +866,23 @@ private fun ManifestTopMetaDataRow(
     var showDelete by remember { mutableStateOf(false) }
     val stringTarget = topMetaDataStringTarget(meta)
     val numericTarget = topMetaDataNumericTarget(meta, layer)
-    val textModifier = when {
-        stringTarget != null -> Modifier
-            .weight(1f)
-            .clickable { onEdit(stringTarget) }
-        numericTarget != null -> Modifier
-            .weight(1f)
-            .clickable { onNumericEdit(numericTarget) }
-        else -> Modifier.weight(1f)
-    }
     Row(
         Modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Modifier.weight only resolves inside the Row's scope, so
+        // the text modifier is built here, not before the Row.
+        val textModifier = when {
+            stringTarget != null -> Modifier
+                .weight(1f)
+                .clickable { onEdit(stringTarget) }
+            numericTarget != null -> Modifier
+                .weight(1f)
+                .clickable { onNumericEdit(numericTarget) }
+            else -> Modifier.weight(1f)
+        }
         Text(
             text = meta.name + " = " + meta.value,
             fontSize = 13.sp,
@@ -1404,17 +1406,19 @@ private fun ManifestComponentMetaDataRow(
         else -> null
     }
     val textClick = onTextClick
-    val textModifier = if (textClick != null) {
-        Modifier.weight(1f).clickable { textClick() }
-    } else {
-        Modifier.weight(1f)
-    }
     Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Modifier.weight only resolves inside the Row's scope, so
+        // the text modifier is built here, not before the Row.
+        val textModifier = if (textClick != null) {
+            Modifier.weight(1f).clickable { textClick() }
+        } else {
+            Modifier.weight(1f)
+        }
         Text(
             text = meta.name + " = " + meta.value,
             fontSize = 13.sp,
