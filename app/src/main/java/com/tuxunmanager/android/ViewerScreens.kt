@@ -137,6 +137,7 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
             is ViewerTarget.Hex -> HexViewer(file = target.file, onBack = onBack)
             is ViewerTarget.Arsc -> ArscViewer(apkFile = target.file, onBack = onBack)
             is ViewerTarget.Manifest -> ManifestViewer(apkFile = target.file, onBack = onBack)
+            is ViewerTarget.Repack -> RepackScreen(apkFile = target.file, onBack = onBack)
         }
     }
 }
