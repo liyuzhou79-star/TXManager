@@ -54,12 +54,14 @@ class FileModelTest {
 
     @Test
     fun `formatSize uses B KB MB GB`() {
-        assertEquals("0 B", formatSize(0))
-        assertEquals("512 B", formatSize(512))
-        assertEquals("1.0 KB", formatSize(1024))
-        assertEquals("1.5 KB", formatSize(1536))
-        assertEquals("2.0 MB", formatSize(2 * 1024 * 1024))
-        assertEquals("1.50 GB", formatSize(1610612736))
+        // Long literals: Kotlin never converts Int to Long implicitly,
+        // and formatSize takes Long.
+        assertEquals("0 B", formatSize(0L))
+        assertEquals("512 B", formatSize(512L))
+        assertEquals("1.0 KB", formatSize(1024L))
+        assertEquals("1.5 KB", formatSize(1536L))
+        assertEquals("2.0 MB", formatSize(2L * 1024 * 1024))
+        assertEquals("1.50 GB", formatSize(1610612736L))
     }
 
     @Test
