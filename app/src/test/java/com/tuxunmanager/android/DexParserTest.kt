@@ -3,17 +3,20 @@ package com.tuxunmanager.android
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipFile
 
 private data class TestField(
     val name: String,
     val type: String,
     val accessFlags: Int = 1, // public
-    val isStatic: Boolean = false
+    val isStatic: Boolean = false,
+    val annotations: List<TestAnnotation> = emptyList()
 )
 
 private data class TestMethod(
@@ -22,15 +25,35 @@ private data class TestMethod(
     val params: List<String> = emptyList(),
     val codeInsns: IntArray? = null,
     val debugInfo: ByteArray? = null,
-    val registers: Int = 1
+    val registers: Int = 1,
+    val annotations: List<TestAnnotation> = emptyList()
 )
 
 private data class TestClass(
     val descriptor: String,
     val methods: List<TestMethod> = emptyList(),
     val fields: List<TestField> = emptyList(),
-    val superDescriptor: String = "Ljava/lang/Object;"
+    val superDescriptor: String = "Ljava/lang/Object;",
+    val classAnnotations: List<TestAnnotation> = emptyList()
 )
+
+/** One annotation on a test class, field or method. */
+private data class TestAnnotation(
+    val type: String,
+    val visibility: Int = 1, // runtime
+    val members: List<Pair<String, TestEncodedValue>> = emptyList()
+)
+
+/** Values inside a synthetic encoded annotation. */
+private sealed interface TestEncodedValue
+private data class TestStr(val value: String) : TestEncodedValue
+private data class TestInt(val value: Int) : TestEncodedValue
+private data class TestBool(val value: Boolean) : TestEncodedValue
+private data class TestType(val desc: String) : TestEncodedValue
+private object TestNull : TestEncodedValue
+private data class TestArray(val items: List<TestEncodedValue>) : TestEncodedValue
+private data class TestNested(val annotation: TestAnnotation) : TestEncodedValue
+private data class TestEnumField(val fieldIndex: Int) : TestEncodedValue
 
 /** Values inside a synthetic call_site encoded array. */
 private sealed interface CallSiteValue
@@ -44,6 +67,23 @@ private data class ResolvedHandle(val index: Int) : ResolvedCallSiteValue
 private data class ResolvedString(val index: Int) : ResolvedCallSiteValue
 private data class ResolvedProto(val index: Int) : ResolvedCallSiteValue
 private data class ResolvedInt(val value: Int) : ResolvedCallSiteValue
+
+/** An annotation with its strings/types already resolved to table indices. */
+private data class ResolvedAnnotation(
+    val typeIdx: Int,
+    val visibility: Int,
+    val members: List<Pair<Int, ResolvedValue>>
+)
+
+private sealed interface ResolvedValue
+private data class ResolvedStr(val index: Int) : ResolvedValue
+private data class ResolvedIntVal(val value: Int) : ResolvedValue
+private data class ResolvedBool(val value: Boolean) : ResolvedValue
+private data class ResolvedType(val index: Int) : ResolvedValue
+private object ResolvedNull : ResolvedValue
+private data class ResolvedArray(val items: List<ResolvedValue>) : ResolvedValue
+private data class ResolvedNested(val annotation: ResolvedAnnotation) : ResolvedValue
+private data class ResolvedEnum(val fieldIndex: Int) : ResolvedValue
 
 /** Little-endian writer for building a synthetic dex file. */
 private class LEWriter {
@@ -132,6 +172,99 @@ private class DexBuilder {
     private val classDefs = ArrayList<ClassDefData>()
     private val callSites = ArrayList<List<ResolvedCallSiteValue>>()
     private val methodHandles = ArrayList<Pair<Int, Int>>() // (kind, field_or_method_idx)
+    private val classAnnotations = ArrayList<List<ResolvedAnnotation>>() // per class def
+    private val fieldAnnotations = HashMap<Int, List<ResolvedAnnotation>>() // by global field idx
+    private val methodAnnotations = HashMap<Int, List<ResolvedAnnotation>>() // by global method idx
+    /** When set, the first class def's annotations_off is garbage, to test the fallback. */
+    var corruptFirstAnnotationsOff = false
+
+    private fun resolveAnnotation(ann: TestAnnotation): ResolvedAnnotation {
+        val typeIdx = type(ann.type)
+        val members = ann.members.map { (name, value) ->
+            Pair(str(name), resolveValue(value))
+        }
+        return ResolvedAnnotation(typeIdx, ann.visibility, members)
+    }
+
+    private fun resolveValue(v: TestEncodedValue): ResolvedValue = when (v) {
+        is TestStr -> ResolvedStr(str(v.value))
+        is TestInt -> ResolvedIntVal(v.value)
+        is TestBool -> ResolvedBool(v.value)
+        is TestType -> ResolvedType(type(v.desc))
+        TestNull -> ResolvedNull
+        is TestArray -> ResolvedArray(v.items.map { resolveValue(it) })
+        is TestNested -> ResolvedNested(resolveAnnotation(v.annotation))
+        is TestEnumField -> ResolvedEnum(v.fieldIndex)
+    }
+
+    /** An encoded-value reference index: fixed-width little-endian,
+     *  value_arg = bytes-1 (NOT uleb128 — the real dex format). */
+    private fun writeRefIndex(data: LEWriter, type: Int, index: Int) {
+        val n = when {
+            index < 256 -> 1
+            index < 65536 -> 2
+            index < 16777216 -> 3
+            else -> 4
+        }
+        data.u8(((n - 1) shl 5) or type)
+        for (b in 0 until n) data.u8((index ushr (b * 8)) and 0xFF)
+    }
+
+    private fun writeEncodedAnnotation(data: LEWriter, ann: ResolvedAnnotation) {
+        data.uleb128(ann.typeIdx)
+        data.uleb128(ann.members.size)
+        for ((nameIdx, value) in ann.members) {
+            data.uleb128(nameIdx)
+            writeEncodedValue(data, value)
+        }
+    }
+
+    private fun writeEncodedValue(data: LEWriter, v: ResolvedValue) {
+        when (v) {
+            is ResolvedStr -> writeRefIndex(data, 0x17, v.index)
+            is ResolvedIntVal -> {
+                val n = when {
+                    v.value in -128..127 -> 1
+                    v.value in -32768..32767 -> 2
+                    v.value in -8388608..8388607 -> 3
+                    else -> 4
+                }
+                data.u8(((n - 1) shl 5) or 0x04)
+                for (b in 0 until n) data.u8((v.value ushr (b * 8)) and 0xFF)
+            }
+            is ResolvedBool -> data.u8((if (v.value) 1 else 0) shl 5 or 0x1f)
+            is ResolvedType -> writeRefIndex(data, 0x18, v.index)
+            ResolvedNull -> data.u8(0x1e)
+            is ResolvedArray -> {
+                data.u8(0x1c)
+                data.uleb128(v.items.size)
+                for (item in v.items) writeEncodedValue(data, item)
+            }
+            is ResolvedNested -> {
+                data.u8(0x1d)
+                writeEncodedAnnotation(data, v.annotation)
+            }
+            is ResolvedEnum -> writeRefIndex(data, 0x1b, v.fieldIndex)
+        }
+    }
+
+    /** Writes one annotation_set_item; returns its relative offset in the data section. */
+    private fun writeAnnotationSet(
+        data: LEWriter,
+        dataOff: Int,
+        anns: List<ResolvedAnnotation>
+    ): Int {
+        val itemRels = anns.map { ann ->
+            val rel = data.size()
+            data.u8(ann.visibility)
+            writeEncodedAnnotation(data, ann)
+            rel
+        }
+        val setRel = data.size()
+        data.u32(anns.size)
+        for (rel in itemRels) data.u32(dataOff + rel)
+        return setRel
+    }
 
     private fun str(s: String): Int =
         stringIndex.getOrPut(s) { strings.add(s); strings.size - 1 }
@@ -159,6 +292,10 @@ private class DexBuilder {
             val typeIdx = type(f.type)
             val nameIdx = str(f.name)
             fields.add(FieldKey(classTypeIdx, typeIdx, nameIdx, f.accessFlags))
+            if (f.annotations.isNotEmpty()) {
+                fieldAnnotations[fields.size - 1] =
+                    f.annotations.map { resolveAnnotation(it) }
+            }
             if (f.isStatic) staticFieldIndices.add(fields.size - 1)
             else instanceFieldIndices.add(fields.size - 1)
         }
@@ -168,11 +305,16 @@ private class DexBuilder {
             val nameIdx = str(m.name)
             methods.add(MethodKey(classTypeIdx, protoIdx, nameIdx))
             methodIndices.add(methods.size - 1)
+            if (m.annotations.isNotEmpty()) {
+                methodAnnotations[methods.size - 1] =
+                    m.annotations.map { resolveAnnotation(it) }
+            }
             methodCode.add(
                 if (m.codeInsns != null) TestCode(m.registers, m.codeInsns, m.debugInfo)
                 else null
             )
         }
+        classAnnotations.add(cls.classAnnotations.map { resolveAnnotation(it) })
         classDefs.add(
             ClassDefData(
                 classTypeIdx, superTypeIdx, methodIndices,
@@ -260,18 +402,9 @@ private class DexBuilder {
             data.uleb128(values.size)
             for (v in values) {
                 when (v) {
-                    is ResolvedHandle -> {
-                        data.u8(0x16)
-                        data.uleb128(v.index)
-                    }
-                    is ResolvedString -> {
-                        data.u8(0x17)
-                        data.uleb128(v.index)
-                    }
-                    is ResolvedProto -> {
-                        data.u8(0x15)
-                        data.uleb128(v.index)
-                    }
+                    is ResolvedHandle -> writeRefIndex(data, 0x16, v.index)
+                    is ResolvedString -> writeRefIndex(data, 0x17, v.index)
+                    is ResolvedProto -> writeRefIndex(data, 0x15, v.index)
                     is ResolvedInt -> {
                         // Minimal signed width, 1-4 bytes.
                         val n = when {
@@ -318,6 +451,63 @@ private class DexBuilder {
                 data.uleb128(1) // public
                 val rel = codeRel[methodIdx]
                 data.uleb128(if (rel < 0) 0 else dataOff + rel)
+            }
+        }
+        // Annotations: one annotations_directory_item per class that
+        // has any, with its annotation sets written just before it.
+        // Field/method entries must be in ascending index order, or
+        // the delta encoding goes negative.
+        val annotationsDirRel = IntArray(classDefs.size) { -1 }
+        if (classAnnotations.any { it.isNotEmpty() } ||
+            fieldAnnotations.isNotEmpty() || methodAnnotations.isNotEmpty()
+        ) {
+            for (i in classDefs.indices) {
+                val def = classDefs[i]
+                val classAnns = classAnnotations[i]
+                val fieldAnns = (def.staticFieldIndices + def.instanceFieldIndices)
+                    .mapNotNull { idx ->
+                        fieldAnnotations[idx]?.let { anns -> Pair(idx, anns) }
+                    }
+                    .sortedBy { it.first }
+                val methodAnns = def.methodIndices
+                    .mapNotNull { idx ->
+                        methodAnnotations[idx]?.let { anns -> Pair(idx, anns) }
+                    }
+                    .sortedBy { it.first }
+                if (classAnns.isEmpty() && fieldAnns.isEmpty() && methodAnns.isEmpty()) {
+                    continue
+                }
+                val classSetRel = if (classAnns.isEmpty()) {
+                    -1
+                } else {
+                    writeAnnotationSet(data, dataOff, classAnns)
+                }
+                val fieldSets = fieldAnns.map { (idx, anns) ->
+                    Pair(idx, writeAnnotationSet(data, dataOff, anns))
+                }
+                val methodSets = methodAnns.map { (idx, anns) ->
+                    Pair(idx, writeAnnotationSet(data, dataOff, anns))
+                }
+                annotationsDirRel[i] = data.size()
+                data.u32(if (classSetRel < 0) 0 else dataOff + classSetRel)
+                data.u32(fieldSets.size)
+                data.u32(methodSets.size)
+                data.u32(0) // parameters_size
+                var prev = 0
+                for ((idx, setRel) in fieldSets) {
+                    // NOTE: the delta here is a fixed 4-byte uint,
+                    // not uleb128 (class_data uses uleb128 deltas;
+                    // this table does not).
+                    data.u32(idx - prev)
+                    prev = idx
+                    data.u32(dataOff + setRel)
+                }
+                prev = 0
+                for ((idx, setRel) in methodSets) {
+                    data.u32(idx - prev)
+                    prev = idx
+                    data.u32(dataOff + setRel)
+                }
             }
         }
         var callSiteIdsRel = -1
@@ -410,7 +600,11 @@ private class DexBuilder {
             out.u32(def.superTypeIdx)
             out.u32(0) // interfaces_off
             out.u32(0) // source_file_idx
-            out.u32(0) // annotations_off
+            val annRel = annotationsDirRel[i]
+            out.u32(
+                if (corruptFirstAnnotationsOff && i == 0) 0x7FFFFFFF
+                else if (annRel < 0) 0 else dataOff + annRel
+            )
             val rel = classDataRel[i]
             out.u32(if (rel < 0) 0 else dataOff + rel)
             out.u32(0) // static_values_off
@@ -728,6 +922,254 @@ class DexParserTest {
         DexFile.open(writeDex(sampleDex())).use { dex ->
             assertThrows(DexParseException::class.java) { dex.callSiteAt(0) }
             assertThrows(DexParseException::class.java) { dex.methodHandleAt(0) }
+        }
+    }
+
+    // ---- annotations ----
+
+    @Test
+    fun `class field and method annotations render with visibility and values`() {
+        val dex = buildDex(
+            listOf(
+                TestClass(
+                    "Lcom/example/Foo;",
+                    methods = listOf(
+                        TestMethod(
+                            "run", "V",
+                            annotations = listOf(
+                                TestAnnotation(
+                                    "Ljava/lang/Deprecated;", 0,
+                                    listOf(
+                                        "since" to TestStr("1.0"),
+                                        "forRemoval" to TestBool(true)
+                                    )
+                                )
+                            )
+                        )
+                    ),
+                    fields = listOf(
+                        TestField(
+                            "MAX", "I", 0x19, true,
+                            annotations = listOf(
+                                TestAnnotation(
+                                    "Lcom/example/Tag;", 1,
+                                    listOf(
+                                        "label" to TestStr("fast"),
+                                        "count" to TestInt(3),
+                                        "kind" to TestType("Ljava/lang/String;"),
+                                        "tags" to TestArray(
+                                            listOf(TestInt(1), TestInt(2))
+                                        ),
+                                        "nested" to TestNested(
+                                            TestAnnotation(
+                                                "Lcom/example/Inner;", 1,
+                                                listOf("x" to TestStr("y"))
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        ),
+                        TestField("plain", "I", 0x02)
+                    ),
+                    classAnnotations = listOf(
+                        TestAnnotation("Landroid/annotation/Keep;", 1)
+                    )
+                )
+            )
+        )
+        DexFile.open(writeDex(dex)).use { file ->
+            val annotations = file.annotationsOfClass("Lcom/example/Foo;")
+            assertEquals(
+                listOf("[运行时] @Landroid/annotation/Keep;{}"),
+                annotations.classAnnotations.map { it.render() }
+            )
+            val fields = file.fieldsOfClass("Lcom/example/Foo;")
+            assertEquals(
+                listOf(
+                    "[运行时] @Lcom/example/Tag;{label=\"fast\", count=0x3, " +
+                        "kind=Ljava/lang/String;, tags={0x1, 0x2}, " +
+                        "nested=@Lcom/example/Inner;{x=\"y\"}}"
+                ),
+                annotations.fieldAnnotations[fields[0].fieldIndex]
+                    ?.map { it.render() }
+            )
+            assertTrue(
+                annotations.fieldAnnotations[fields[1].fieldIndex].isNullOrEmpty()
+            )
+            val methods = file.methodsWithCode("Lcom/example/Foo;")
+            assertEquals(
+                listOf(
+                    "[构建时] @Ljava/lang/Deprecated;{since=\"1.0\", forRemoval=true}"
+                ),
+                annotations.methodAnnotations[methods[0].methodIndex]
+                    ?.map { it.render() }
+            )
+        }
+    }
+
+    @Test
+    fun `class without annotations returns empty lists`() {
+        DexFile.open(writeDex(sampleDex())).use { dex ->
+            val annotations = dex.annotationsOfClass("Lcom/example/Foo;")
+            assertTrue(annotations.classAnnotations.isEmpty())
+            assertTrue(annotations.fieldAnnotations.isEmpty())
+            assertTrue(annotations.methodAnnotations.isEmpty())
+            assertTrue(
+                dex.annotationsOfClass("Lcom/example/Nope;").classAnnotations.isEmpty()
+            )
+        }
+    }
+
+    @Test
+    fun `broken annotations directory returns empty instead of throwing`() {
+        val builder = DexBuilder()
+        builder.corruptFirstAnnotationsOff = true
+        builder.addClass(
+            TestClass(
+                "Lcom/example/Foo;",
+                classAnnotations = listOf(
+                    TestAnnotation("Landroid/annotation/Keep;", 1)
+                )
+            )
+        )
+        DexFile.open(writeDex(builder.build())).use { dex ->
+            val annotations = dex.annotationsOfClass("Lcom/example/Foo;")
+            assertTrue(annotations.classAnnotations.isEmpty())
+            assertTrue(annotations.fieldAnnotations.isEmpty())
+            assertTrue(annotations.methodAnnotations.isEmpty())
+        }
+    }
+
+    @Test
+    fun `long annotation array shows first values and total count`() {
+        val dex = buildDex(
+            listOf(
+                TestClass(
+                    "Lcom/example/Foo;",
+                    fields = listOf(
+                        TestField(
+                            "data", "[I", 0x02,
+                            annotations = listOf(
+                                TestAnnotation(
+                                    "Lcom/example/Big;", 1,
+                                    listOf(
+                                        "values" to TestArray(
+                                            (1..10).map { TestInt(it) }
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        DexFile.open(writeDex(dex)).use { file ->
+            val fields = file.fieldsOfClass("Lcom/example/Foo;")
+            val rendered = file.annotationsOfClass("Lcom/example/Foo;")
+                .fieldAnnotations[fields[0].fieldIndex]!!.single().render()
+            assertEquals(
+                "[运行时] @Lcom/example/Big;{values={0x1, 0x2, 0x3, 0x4, " +
+                    "0x5, 0x6, 0x7, 0x8, …（共 10 个）}}",
+                rendered
+            )
+        }
+    }
+
+    @Test
+    fun `system visibility and enum member render`() {
+        val dex = buildDex(
+            listOf(
+                TestClass(
+                    "Lcom/example/Foo;",
+                    methods = listOf(
+                        TestMethod(
+                            "run", "V",
+                            annotations = listOf(
+                                TestAnnotation(
+                                    "Ldalvik/annotation/TestTarget;", 2,
+                                    listOf("value" to TestEnumField(0))
+                                )
+                            )
+                        )
+                    ),
+                    fields = listOf(TestField("MAX", "I", 0x19, true))
+                )
+            )
+        )
+        DexFile.open(writeDex(dex)).use { file ->
+            val methods = file.methodsWithCode("Lcom/example/Foo;")
+            assertEquals(
+                listOf(
+                    "[系统] @Ldalvik/annotation/TestTarget;" +
+                        "{value=Lcom/example/Foo;->MAX:I}"
+                ),
+                file.annotationsOfClass("Lcom/example/Foo;")
+                    .methodAnnotations[methods[0].methodIndex]?.map { it.render() }
+            )
+        }
+    }
+
+    // ---- real dex regression (local only, skipped in CI) ----
+
+    /** Same self-APK lookup as the other real-table regression tests. */
+    private fun findSelfApk(): File? {
+        val prop = System.getProperty("txmanager.selfApk", "")
+        if (prop.isNotEmpty()) {
+            val f = File(prop)
+            if (f.isFile) return f
+        }
+        val dirs = listOf(
+            File("../../release-staging"),
+            File("../../../release-staging"),
+            File(
+                (System.getenv("HOME") ?: System.getProperty("user.home")) +
+                    "/workspace/manager-project/release-staging"
+            )
+        )
+        val apks = dirs.filter { it.isDirectory }
+            .flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+            .filter { it.isFile && it.name.startsWith("TXManager-v") && it.name.endsWith(".apk") }
+        if (apks.isEmpty()) return null
+        fun versionKey(name: String): String {
+            val v = name.removePrefix("TXManager-v").removeSuffix(".apk")
+            return v.split(".", "-")
+                .joinToString(".") { (it.toIntOrNull() ?: 0).toString().padStart(6, '0') }
+        }
+        return apks.maxByOrNull { versionKey(it.name) }
+    }
+
+    @Test
+    fun `whole self dex annotations read without errors`() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val dexFile = temp.newFile("classes.dex")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("classes.dex")
+            assertTrue("APK has no classes.dex", entry != null)
+            zip.getInputStream(entry).use { input ->
+                dexFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        DexFile.open(dexFile).use { dex ->
+            var classesWithAnnotations = 0
+            var fieldAnnotations = 0
+            var methodAnnotations = 0
+            for (descriptor in dex.classDescriptors()) {
+                val annotations = dex.annotationsOfClass(descriptor)
+                if (annotations.classAnnotations.isNotEmpty() ||
+                    annotations.fieldAnnotations.isNotEmpty() ||
+                    annotations.methodAnnotations.isNotEmpty()
+                ) classesWithAnnotations++
+                fieldAnnotations += annotations.fieldAnnotations.values.sumOf { it.size }
+                methodAnnotations += annotations.methodAnnotations.values.sumOf { it.size }
+            }
+            // Every Kotlin class carries a @Metadata class annotation,
+            // so a real app dex is never annotation-free.
+            assertTrue(classesWithAnnotations > 0)
+            assertTrue(fieldAnnotations > 0)
+            assertTrue(methodAnnotations > 0)
         }
     }
 }

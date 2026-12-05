@@ -129,7 +129,8 @@
     <string name="dex_fields_title">字段（%1$d）</string>
     <string name="dex_methods_title">方法（%1$d）</string>
     <string name="dex_field_descriptor">描述符：%1$s</string>
-    <string name="dex_field_annotations_pending">注解：下一版再做</string>
+    <string name="dex_annotations_title">注解（%1$d）</string>
+    <string name="dex_no_annotations">没有注解</string>
     <string name="dex_files">Dex 文件</string>
     <string name="smali_no_code">无代码</string>
     <string name="smali_search_hint">搜指令</string>

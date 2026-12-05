@@ -45,7 +45,12 @@ private sealed interface SmaliLoadState {
 private val smaliMatchYellow = Color(0xFFFFF9C4)
 
 @Composable
-fun SmaliViewer(dex: DexFile, method: DexMethodEntry, onBack: () -> Unit) {
+fun SmaliViewer(
+    dex: DexFile,
+    method: DexMethodEntry,
+    annotations: List<DexAnnotation> = emptyList(),
+    onBack: () -> Unit
+) {
     val title = remember(method) { method.sig.name }
     val loadState by produceState<SmaliLoadState>(
         initialValue = SmaliLoadState.Loading,
@@ -90,7 +95,8 @@ fun SmaliViewer(dex: DexFile, method: DexMethodEntry, onBack: () -> Unit) {
             }
             is SmaliLoadState.Ready -> SmaliText(
                 result = state.result,
-                methodSig = method.sig.render()
+                methodSig = method.sig.render(),
+                annotations = annotations
             )
         }
     }
@@ -100,6 +106,7 @@ fun SmaliViewer(dex: DexFile, method: DexMethodEntry, onBack: () -> Unit) {
 private fun SmaliText(
     result: SmaliDecodeResult,
     methodSig: String,
+    annotations: List<DexAnnotation> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
@@ -124,6 +131,26 @@ private fun SmaliText(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         )
+        if (annotations.isNotEmpty()) {
+            Text(
+                text = stringResource(
+                    R.string.dex_annotations_title,
+                    annotations.size
+                ),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 12.dp, top = 4.dp)
+            )
+            for (annotation in annotations) {
+                Text(
+                    text = annotation.render(),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 12.dp, top = 2.dp)
+                )
+            }
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()

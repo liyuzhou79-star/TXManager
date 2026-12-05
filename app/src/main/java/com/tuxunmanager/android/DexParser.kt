@@ -15,8 +15,9 @@ data class DexMethodSig(
 }
 
 /** One method with its code offset (0 when the method has no code:
- *  abstract or native). */
-data class DexMethodEntry(val sig: DexMethodSig, val codeOff: Long)
+ *  abstract or native) and its index in the method_ids table, used
+ *  to look up its annotations. */
+data class DexMethodEntry(val sig: DexMethodSig, val codeOff: Long, val methodIndex: Int)
 
 /** One method body: registers, the instruction stream, try ranges,
  *  and the source line for each instruction address (from
@@ -28,19 +29,38 @@ data class DexCodeItem(
     val lineByPc: Map<Int, Int> = emptyMap()
 )
 
-/** One field of a class: Java-style type, raw descriptor, modifiers. */
+/** One field of a class: Java-style type, raw descriptor, modifiers,
+ *  and its index in the field_ids table, used to look up its
+ *  annotations. */
 data class DexFieldEntry(
     val name: String,
     val type: String,
     val descriptor: String,
     val accessFlags: Int,
-    val isStatic: Boolean
+    val isStatic: Boolean,
+    val fieldIndex: Int
 ) {
     fun render(): String {
         val mods = accessFlagsText(accessFlags)
         return if (mods.isEmpty()) "$type $name" else "$mods $type $name"
     }
 }
+
+/** One annotation on a class, field or method: its visibility
+ *  ("构建时" / "运行时" / "系统") and its rendered text
+ *  ("@Ltype;{name=value, ...}"). */
+data class DexAnnotation(val visibility: String, val text: String) {
+    /** One display line: "[运行时] @Ltype;{...}". */
+    fun render(): String = "[$visibility] $text"
+}
+
+/** All annotations of one class: its own annotations, plus one list
+ *  per field and per method, keyed by the dex field/method index. */
+data class DexClassAnnotations(
+    val classAnnotations: List<DexAnnotation>,
+    val fieldAnnotations: Map<Int, List<DexAnnotation>>,
+    val methodAnnotations: Map<Int, List<DexAnnotation>>
+)
 
 /** Dex access flags (field / method) as words, in spec order. */
 fun accessFlagsText(flags: Int): String {
@@ -275,6 +295,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     private val methodNameIndices: IntArray
     private val classDefTypeIndices: IntArray
     private val classDefDataOffsets: IntArray
+    private val classDefAnnotationsOffsets: IntArray
 
     /** call_site_ids / method_handle_ids from the map list (0 when absent). */
     private val callSiteOff: Long
@@ -376,6 +397,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
 
         classDefTypeIndices = IntArray(classDefsSize)
         classDefDataOffsets = IntArray(classDefsSize)
+        classDefAnnotationsOffsets = IntArray(classDefsSize)
         if (classDefsSize > 0) {
             raf.seek(classDefsOff)
             for (i in 0 until classDefsSize) {
@@ -384,7 +406,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 readU32(raf) // superclass_idx
                 readU32(raf) // interfaces_off
                 readU32(raf) // source_file_idx
-                readU32(raf) // annotations_off
+                classDefAnnotationsOffsets[i] = readU32(raf)
                 classDefDataOffsets[i] = readU32(raf)
                 readU32(raf) // static_values_off
             }
@@ -551,7 +573,18 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         return "{" + values.joinToString(", ") + "}"
     }
 
-    /** One encoded_value from a call-site array (or a nested array). */
+    /** One encoded_value from a call-site array (or a nested array).
+     *
+     *  Reference payloads (string / type / field / method / enum /
+     *  method type / method handle) are a FIXED-WIDTH little-endian
+     *  index of value_arg+1 bytes, NOT uleb128 — the uleb128 reading
+     *  is only for encoded_annotation bodies (type_idx / size /
+     *  name_idx) and array counts. Reading a string index as uleb128
+     *  lands on a plausible-looking wrong string ("Filled.Menu"
+     *  instead of the real "Landroidx/compose/ui/node/
+     *  ModifierNodeElement;"), and the stream then desyncs into
+     *  bogus value types, so a whole annotation set is lost.
+     */
     private fun decodeEncodedValue(cursor: ByteCursor): String {
         val first = cursor.u8()
         val valueArg = (first ushr 5) and 0x7
@@ -567,35 +600,85 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
             0x06 -> formatDexLit(cursor.signed(valueArg + 1)) // long
             0x10 -> Float.fromBits(cursor.unsigned(valueArg + 1).toInt()).toString() + "f"
             0x11 -> Double.fromBits(cursor.signed(valueArg + 1)).toString()
-            0x15 -> protoAt(cursor.uleb128()) // method type
-            0x16 -> methodHandleAt(cursor.uleb128()) // method handle
-            0x17 -> "\"" + escapeDexString(stringAt(cursor.uleb128())) + "\""
-            0x18 -> typeAt(cursor.uleb128())
-            0x19 -> fieldAt(cursor.uleb128())
-            0x1a -> methodAt(cursor.uleb128())
-            0x1b -> fieldAt(cursor.uleb128()) // enum: a field reference
+            0x15 -> protoAt(cursor.unsigned(valueArg + 1).toInt()) // method type
+            0x16 -> methodHandleAt(cursor.unsigned(valueArg + 1).toInt()) // method handle
+            0x17 -> "\"" + escapeDexString(
+                stringAt(cursor.unsigned(valueArg + 1).toInt())
+            ) + "\""
+            0x18 -> typeAt(cursor.unsigned(valueArg + 1).toInt())
+            0x19 -> fieldAt(cursor.unsigned(valueArg + 1).toInt())
+            0x1a -> methodAt(cursor.unsigned(valueArg + 1).toInt())
+            0x1b -> fieldAt(cursor.unsigned(valueArg + 1).toInt()) // enum: a field reference
             0x1c -> { // array: count, then that many values
                 val count = cursor.uleb128()
                 if (count < 0 || count > 10_000) {
                     throw DexParseException("bad encoded array size")
                 }
-                "{" + (0 until count).joinToString(", ") { decodeEncodedValue(cursor) } + "}"
+                // A long array (like @Metadata's d1/d2) would blow
+                // one display line up: show the first few, then the
+                // total. The rest still has to be decoded, or the
+                // cursor would land in the middle of the array.
+                val shown = minOf(count, 8)
+                val values = (0 until shown).map { decodeEncodedValue(cursor) }
+                repeat(count - shown) { decodeEncodedValue(cursor) }
+                val tail = if (count > shown) ", …（共 $count 个）" else ""
+                "{" + values.joinToString(", ") + tail + "}"
             }
-            0x1d -> { // annotation: type, count, (name, value) pairs
-                val typeIdx = cursor.uleb128()
-                val count = cursor.uleb128()
-                if (count < 0 || count > 10_000) {
-                    throw DexParseException("bad encoded annotation size")
-                }
-                val parts = (0 until count).map {
-                    val nameIdx = cursor.uleb128()
-                    stringAt(nameIdx) + "=" + decodeEncodedValue(cursor)
-                }
-                "@" + typeAt(typeIdx) + "{" + parts.joinToString(", ") + "}"
-            }
+            0x1d -> decodeEncodedAnnotation(cursor) // annotation: type, count, (name, value) pairs
             0x1e -> "null"
             0x1f -> if (valueArg != 0) "true" else "false"
             else -> throw DexParseException("bad encoded value type: $valueType")
+        }
+    }
+
+    /** One encoded_annotation body: type, count, (name, value) pairs. */
+    private fun decodeEncodedAnnotation(cursor: ByteCursor): String {
+        val typeIdx = cursor.uleb128()
+        val count = cursor.uleb128()
+        if (count < 0 || count > 10_000) {
+            throw DexParseException("bad encoded annotation size")
+        }
+        val parts = (0 until count).map {
+            val nameIdx = cursor.uleb128()
+            stringAt(nameIdx) + "=" + decodeEncodedValue(cursor)
+        }
+        return "@" + typeAt(typeIdx) + "{" + parts.joinToString(", ") + "}"
+    }
+
+    /** One annotation_set_item: every annotation in it, rendered. */
+    private fun readAnnotationSet(off: Long): List<DexAnnotation> {
+        if (off <= 0 || off + 4 > fileLength) {
+            throw DexParseException("annotation set offset out of bounds")
+        }
+        raf.seek(off)
+        val size = readU32(raf)
+        if (size < 0 || size > 10_000 || off + 4 + size.toLong() * 4 > fileLength) {
+            throw DexParseException("bad annotation set size")
+        }
+        val annotationOffs = IntArray(size)
+        for (i in 0 until size) annotationOffs[i] = readU32(raf)
+        return annotationOffs.map { annotationOff ->
+            val aOff = annotationOff.toLong() and 0xFFFFFFFFL
+            if (aOff <= 0 || aOff >= fileLength) {
+                throw DexParseException("annotation offset out of bounds")
+            }
+            // An annotation_item is small (a visibility byte plus an
+            // encoded annotation); cap the read so a corrupt offset
+            // cannot eat memory.
+            val cap = minOf(fileLength - aOff, 65536L).toInt()
+            val bytes = ByteArray(cap)
+            raf.seek(aOff)
+            raf.readFully(bytes)
+            val cursor = ByteCursor(bytes)
+            val visibility = when (cursor.u8()) {
+                0 -> "构建时"
+                1 -> "运行时"
+                2 -> "系统"
+                else -> throw DexParseException("bad annotation visibility")
+            }
+            var text = decodeEncodedAnnotation(cursor)
+            if (text.length > 1000) text = text.take(1000) + "…"
+            DexAnnotation(visibility, text)
         }
     }
 
@@ -690,7 +773,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
      */
     fun methodsWithCode(descriptor: String): List<DexMethodEntry> {
         return methodEntriesOfClass(descriptor).map { (methodIdx, _, codeOff) ->
-            DexMethodEntry(methodSig(methodIdx), codeOff)
+            DexMethodEntry(methodSig(methodIdx), codeOff, methodIdx)
         }
     }
 
@@ -760,9 +843,88 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 type = descriptorToJava(typeDesc),
                 descriptor = typeDesc,
                 accessFlags = flags,
-                isStatic = isStatic
+                isStatic = isStatic,
+                fieldIndex = fieldIdx
             )
         }
+    }
+
+    /**
+     * The annotations of one class: its own annotations, plus one
+     * list per field and per method, keyed by the dex field/method
+     * index. Parameter annotations are not read (that table is
+     * skipped). Annotations are garnish like debug_info: a missing
+     * or broken annotations directory yields empty lists, never an
+     * exception, so one bad class cannot take the class view down.
+     */
+    fun annotationsOfClass(descriptor: String): DexClassAnnotations {
+        return runCatching { readAnnotationsOfClass(descriptor) }
+            .getOrDefault(
+                DexClassAnnotations(emptyList(), emptyMap(), emptyMap())
+            )
+    }
+
+    private fun readAnnotationsOfClass(descriptor: String): DexClassAnnotations {
+        val defIndex = classDescriptors().indexOf(descriptor)
+        if (defIndex < 0) {
+            return DexClassAnnotations(emptyList(), emptyMap(), emptyMap())
+        }
+        val dirOff = classDefAnnotationsOffsets[defIndex].toLong() and 0xFFFFFFFFL
+        if (dirOff == 0L) {
+            return DexClassAnnotations(emptyList(), emptyMap(), emptyMap())
+        }
+        if (dirOff < 0 || dirOff + 16 > fileLength) {
+            throw DexParseException("annotations directory offset out of bounds")
+        }
+        raf.seek(dirOff)
+        val classAnnotationsOff = readU32(raf).toLong() and 0xFFFFFFFFL
+        val fieldsSize = readU32(raf)
+        val methodsSize = readU32(raf)
+        val parametersSize = readU32(raf)
+        if (fieldsSize < 0 || fieldsSize > 10_000 ||
+            methodsSize < 0 || methodsSize > 10_000 ||
+            parametersSize < 0 || parametersSize > 10_000
+        ) {
+            throw DexParseException("bad annotations directory size")
+        }
+        // Read the whole directory first: readAnnotationSet seeks the
+        // file around, so the sets are resolved only afterwards.
+        // NOTE: the index deltas here are fixed 4-byte uints, NOT
+        // uleb128 (class_data uses uleb128 deltas; this table does
+        // not). Reading them as uleb128 misaligns the set offsets
+        // by three bytes and every set read fails.
+        val fieldEntries = ArrayList<Pair<Int, Long>>()
+        var fieldIdx = 0
+        repeat(fieldsSize) {
+            fieldIdx += readU32(raf)
+            val setOff = readU32(raf).toLong() and 0xFFFFFFFFL
+            fieldEntries.add(Pair(fieldIdx, setOff))
+        }
+        val methodEntries = ArrayList<Pair<Int, Long>>()
+        var methodIdx = 0
+        repeat(methodsSize) {
+            methodIdx += readU32(raf)
+            val setOff = readU32(raf).toLong() and 0xFFFFFFFFL
+            methodEntries.add(Pair(methodIdx, setOff))
+        }
+        repeat(parametersSize) {
+            readU32(raf) // method_idx_delta, not read
+            readU32(raf) // annotation_set_ref_list_off, not read
+        }
+        val classAnnotations = if (classAnnotationsOff == 0L) {
+            emptyList()
+        } else {
+            readAnnotationSet(classAnnotationsOff)
+        }
+        val fieldAnnotations = HashMap<Int, List<DexAnnotation>>()
+        for ((idx, setOff) in fieldEntries) {
+            if (setOff != 0L) fieldAnnotations[idx] = readAnnotationSet(setOff)
+        }
+        val methodAnnotations = HashMap<Int, List<DexAnnotation>>()
+        for ((idx, setOff) in methodEntries) {
+            if (setOff != 0L) methodAnnotations[idx] = readAnnotationSet(setOff)
+        }
+        return DexClassAnnotations(classAnnotations, fieldAnnotations, methodAnnotations)
     }
 
     /** (method_idx, access_flags, code_off) for one class, in dex order. */

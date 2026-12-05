@@ -156,11 +156,15 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             }
             is DexLoadState.Ready -> {
                 var smaliMethod by remember { mutableStateOf<DexMethodEntry?>(null) }
+                var smaliAnnotations by remember {
+                    mutableStateOf<List<DexAnnotation>>(emptyList())
+                }
                 val method = smaliMethod
                 if (method != null) {
                     SmaliViewer(
                         dex = state.dex,
                         method = method,
+                        annotations = smaliAnnotations,
                         onBack = { smaliMethod = null }
                     )
                 } else {
@@ -174,7 +178,10 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                     )
                     DexClassList(
                         dex = state.dex,
-                        onOpenSmali = { smaliMethod = it }
+                        onOpenSmali = { entry, annotations ->
+                            smaliMethod = entry
+                            smaliAnnotations = annotations
+                        }
                     )
                 }
             }
@@ -186,7 +193,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
 private fun DexClassList(
     dex: DexFile,
     modifier: Modifier = Modifier,
-    onOpenSmali: (DexMethodEntry) -> Unit
+    onOpenSmali: (DexMethodEntry, List<DexAnnotation>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var expandedClass by remember { mutableStateOf<String?>(null) }
@@ -313,7 +320,7 @@ private fun ClassRow(
     dex: DexFile,
     expanded: Boolean,
     onToggle: () -> Unit,
-    onOpenSmali: (DexMethodEntry) -> Unit
+    onOpenSmali: (DexMethodEntry, List<DexAnnotation>) -> Unit
 ) {
     val shortName = remember(descriptor) { shortClassName(descriptor) }
     var expandedField by remember { mutableStateOf<Int?>(null) }
@@ -329,7 +336,8 @@ private fun ClassRow(
                 runCatching {
                     DexClassDetail(
                         fields = dex.fieldsOfClass(descriptor),
-                        methods = dex.methodsWithCode(descriptor)
+                        methods = dex.methodsWithCode(descriptor),
+                        annotations = dex.annotationsOfClass(descriptor)
                     )
                 }.getOrNull()
             }
@@ -364,6 +372,29 @@ private fun ClassRow(
                 )
             } else {
                 val fields = loaded.fields
+                val classAnnotations = loaded.annotations.classAnnotations
+                if (classAnnotations.isNotEmpty()) {
+                    Text(
+                        text = stringResource(
+                            R.string.dex_annotations_title,
+                            classAnnotations.size
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 32.dp, top = 8.dp)
+                    )
+                    for (annotation in classAnnotations) {
+                        Text(
+                            text = annotation.render(),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(
+                                start = 32.dp, top = 2.dp, bottom = 2.dp
+                            )
+                        )
+                    }
+                }
                 if (fields.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.dex_fields_title, fields.size),
@@ -395,12 +426,29 @@ private fun ClassRow(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 8.dp, top = 2.dp)
                                 )
-                                Text(
-                                    text = stringResource(R.string.dex_field_annotations_pending),
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
+                                val fieldAnnotations =
+                                    loaded.annotations.fieldAnnotations[field.fieldIndex]
+                                        ?: emptyList()
+                                if (fieldAnnotations.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.dex_no_annotations),
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                } else {
+                                    for (annotation in fieldAnnotations) {
+                                        Text(
+                                            text = annotation.render(),
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 12.sp,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(
+                                                start = 8.dp, top = 2.dp
+                                            )
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -426,7 +474,13 @@ private fun ClassRow(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = hasCode) { onOpenSmali(method) }
+                                .clickable(enabled = hasCode) {
+                                    onOpenSmali(
+                                        method,
+                                        loaded.annotations.methodAnnotations[method.methodIndex]
+                                            ?: emptyList()
+                                    )
+                                }
                                 .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
                         ) {
                             Text(
@@ -464,8 +518,9 @@ private fun ClassRow(
     }
 }
 
-/** One class's fields and methods, loaded together when it expands. */
+/** One class's fields, methods and annotations, loaded together when it expands. */
 private data class DexClassDetail(
     val fields: List<DexFieldEntry>,
-    val methods: List<DexMethodEntry>
+    val methods: List<DexMethodEntry>,
+    val annotations: DexClassAnnotations
 )
