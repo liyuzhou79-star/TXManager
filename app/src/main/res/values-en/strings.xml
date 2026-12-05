@@ -136,7 +136,7 @@
     <string name="manifest_launcher">Launcher</string>
     <string name="manifest_search_hint">Search permissions, components or basic info</string>
     <string name="manifest_parse_failed">This file is not a valid AndroidManifest.xml, or it is broken</string>
-    <string name="manifest_empty">Nothing in this APK's manifest</string>
+    <string name="manifest_empty">Nothing in this APK\'s manifest</string>
     <string name="manifest_summary">Permissions: %1$d · Components: %2$d</string>
     <string name="manifest_entry_count">%1$d entries</string>
 </resources>
