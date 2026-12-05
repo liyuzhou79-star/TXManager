@@ -54,21 +54,42 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+sealed class DexSource {
+    data class File(val file: File) : DexSource()
+    data class ZipEntry(val zipFile: File, val entryName: String) : DexSource()
+}
+
 sealed class ViewerTarget {
     data class Text(val file: File) : ViewerTarget()
     data class Image(val file: File) : ViewerTarget()
     data class Apk(val file: File) : ViewerTarget()
     data class Zip(val file: File) : ViewerTarget()
+    data class Dex(val source: DexSource) : ViewerTarget()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
-    when (target) {
-        is ViewerTarget.Text -> TextViewer(target.file, onBack)
-        is ViewerTarget.Image -> ImageViewer(target.file, onBack)
-        is ViewerTarget.Apk -> ApkViewer(target.file, onBack)
-        is ViewerTarget.Zip -> ZipViewer(target.file, onBack)
+    // A dex opened from inside the APK / zip viewer is a sub-page:
+    // back returns to the APK / zip page, not to the file browser.
+    var dexTarget by remember { mutableStateOf<ViewerTarget.Dex?>(null) }
+    val subDex = dexTarget
+    if (subDex != null) {
+        DexViewer(source = subDex.source, onBack = { dexTarget = null })
+    } else {
+        when (target) {
+            is ViewerTarget.Text -> TextViewer(target.file, onBack)
+            is ViewerTarget.Image -> ImageViewer(target.file, onBack)
+            is ViewerTarget.Apk -> ApkViewer(
+                target.file, onBack,
+                onOpenDex = { dexTarget = it }
+            )
+            is ViewerTarget.Zip -> ZipViewer(
+                target.file, onBack,
+                onOpenDex = { dexTarget = it }
+            )
+            is ViewerTarget.Dex -> DexViewer(source = target.source, onBack = onBack)
+        }
     }
 }
 
@@ -227,11 +248,24 @@ private fun ImageViewer(file: File, onBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ApkViewer(file: File, onBack: () -> Unit) {
+private fun ApkViewer(
+    file: File,
+    onBack: () -> Unit,
+    onOpenDex: (ViewerTarget.Dex) -> Unit
+) {
     val context = LocalContext.current
     val info by produceState<ApkInfo?>(initialValue = null, key1 = file) {
         value = withContext(Dispatchers.IO) {
             loadApkInfo(context.packageManager, file)
+        }
+    }
+    val dexEntries by produceState<List<String>>(initialValue = emptyList(), key1 = file) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                listDexEntries(file)
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
     }
     Scaffold(
@@ -338,13 +372,43 @@ private fun ApkViewer(file: File, onBack: () -> Unit) {
                     )
                 }
             }
+            if (dexEntries.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.dex_files),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                items(dexEntries) { entryName ->
+                    Text(
+                        text = entryName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onOpenDex(
+                                    ViewerTarget.Dex(
+                                        DexSource.ZipEntry(file, entryName)
+                                    )
+                                )
+                            }
+                            .padding(vertical = 8.dp)
+                    )
+                }
+            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ZipViewer(file: File, onBack: () -> Unit) {
+private fun ZipViewer(
+    file: File,
+    onBack: () -> Unit,
+    onOpenDex: (ViewerTarget.Dex) -> Unit
+) {
     val entries by produceState<List<ZipEntryInfo>>(initialValue = emptyList(), key1 = file) {
         value = withContext(Dispatchers.IO) {
             try {
@@ -404,7 +468,17 @@ private fun ZipViewer(file: File, onBack: () -> Unit) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { openEntry = entry }
+                        .clickable {
+                            if (entry.name.lowercase().endsWith(".dex")) {
+                                onOpenDex(
+                                    ViewerTarget.Dex(
+                                        DexSource.ZipEntry(file, entry.name)
+                                    )
+                                )
+                            } else {
+                                openEntry = entry
+                            }
+                        }
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(

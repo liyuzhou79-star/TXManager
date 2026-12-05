@@ -18,6 +18,15 @@ fun listZipEntries(zipFile: File): List<ZipEntryInfo> {
     }
 }
 
+/** Names of dex files inside an apk/zip (classes.dex, classes2.dex, ...). */
+fun listDexEntries(zipFile: File): List<String> {
+    ZipFile(zipFile).use { zip ->
+        return zip.entries().toList()
+            .filter { !it.isDirectory && it.name.matches(Regex("classes\\d*\\.dex")) }
+            .map { it.name }
+    }
+}
+
 /** Read a small text entry from a zip. Null when it is not text or
  *  is too big to show. */
 fun readZipTextEntry(zipFile: File, entryName: String, maxBytes: Long = 200_000L): String? {

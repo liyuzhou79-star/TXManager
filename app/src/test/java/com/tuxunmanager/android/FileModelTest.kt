@@ -67,6 +67,7 @@ class FileModelTest {
     @Test
     fun `file types come from the extension`() {
         assertEquals(FileType.APK, fileTypeOf(File("x.apk")))
+        assertEquals(FileType.DEX, fileTypeOf(File("x.dex")))
         assertEquals(FileType.ZIP, fileTypeOf(File("x.zip")))
         assertEquals(FileType.IMAGE, fileTypeOf(File("x.JPG")))
         assertEquals(FileType.VIDEO, fileTypeOf(File("x.mp4")))

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -138,6 +139,11 @@ private fun FileTypeIcon(type: FileType, modifier: Modifier = Modifier) {
             painter = painterResource(R.drawable.ic_apk),
             contentDescription = null,
             tint = Color.Unspecified,
+            modifier = modifier.size(40.dp)
+        )
+        FileType.DEX -> Icon(
+            Icons.Filled.Code, null,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = modifier.size(40.dp)
         )
         FileType.IMAGE -> Icon(
@@ -406,6 +412,7 @@ fun BrowserScreen(
             FileType.IMAGE -> onOpenViewer(ViewerTarget.Image(item.file))
             FileType.APK -> onOpenViewer(ViewerTarget.Apk(item.file))
             FileType.ZIP -> onOpenViewer(ViewerTarget.Zip(item.file))
+            FileType.DEX -> onOpenViewer(ViewerTarget.Dex(DexSource.File(item.file)))
             else -> {
                 if (!openFileExternally(context, item.file)) {
                     scope.launch {

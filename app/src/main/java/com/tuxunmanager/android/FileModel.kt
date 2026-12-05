@@ -7,7 +7,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class FileType { FOLDER, APK, TEXT, IMAGE, VIDEO, AUDIO, ZIP, OTHER }
+enum class FileType { FOLDER, APK, TEXT, IMAGE, VIDEO, AUDIO, ZIP, DEX, OTHER }
 
 data class FileItem(
     val file: File,
@@ -29,6 +29,7 @@ fun fileTypeOf(file: File): FileType {
     if (file.isDirectory) return FileType.FOLDER
     return when (file.extension.lowercase(Locale.US)) {
         "apk" -> FileType.APK
+        "dex" -> FileType.DEX
         in TEXT_EXTS -> FileType.TEXT
         in IMAGE_EXTS -> FileType.IMAGE
         in VIDEO_EXTS -> FileType.VIDEO
