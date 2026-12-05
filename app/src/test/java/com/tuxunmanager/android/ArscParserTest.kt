@@ -1,13 +1,16 @@
 package com.tuxunmanager.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipFile
 
 class ArscParserTest {
 
@@ -38,7 +41,12 @@ class ArscParserTest {
         putU32(out, size)
     }
 
-    /** One string pool chunk (UTF-8 when [utf8] is true, UTF-16 otherwise). */
+    /** One string pool chunk (UTF-8 when [utf8] is true, UTF-16 otherwise).
+     *  NOTE: the offsets in the table are relative to the string data
+     *  area (stringsStart), which is the real AOSP format — verified
+     *  against a real APK. (An earlier version of this builder wrote
+     *  them relative to the chunk start instead, matching the old buggy
+     *  parser; do not copy that.) */
     private fun stringPoolChunk(strings: List<String>, utf8: Boolean): ByteArray {
         val out = ByteArrayOutputStream()
         val data = ByteArrayOutputStream()
@@ -70,27 +78,30 @@ class ArscParserTest {
         putU32(out, if (utf8) 0x100 else 0) // flags: UTF8_FLAG
         putU32(out, stringsStart)
         putU32(out, 0) // stylesStart
-        for (off in offsets) putU32(out, stringsStart + off)
+        for (off in offsets) putU32(out, off)
         out.write(data.toByteArray())
         return out.toByteArray()
     }
 
-    /** One type chunk: [entries] are (keyIndex, dataType, data) triples. */
+    /** One type chunk: [entries] are (keyIndex, dataType, data) triples.
+     *  Written in the real aapt/aapt2 layout: 20-byte type header +
+     *  64-byte config (headerSize 84), then the entry-offsets array,
+     *  then the entries. entriesStart points past the offsets array to
+     *  the entry data, and offsets are relative to entriesStart. */
     private fun typeChunk(typeId: Int, entries: List<Triple<Int, Int, Int>>): ByteArray {
         val out = ByteArrayOutputStream()
         val entryCount = entries.size
-        val entriesStart = 20 + 64 // header (20) + config (64)
-        val tableSize = entryCount * 4
+        val entriesStart = 84 + entryCount * 4
         val entriesSize = entryCount * 16
-        val size = entriesStart + tableSize + entriesSize
-        chunkHeader(out, 0x0201, 20, size)
+        val size = entriesStart + entriesSize
+        chunkHeader(out, 0x0201, 84, size)
         putU8(out, typeId)
         putU8(out, 0) // flags
         putU16(out, 0) // reserved
         putU32(out, entryCount)
         putU32(out, entriesStart)
         repeat(64) { out.write(0) } // config, all zeros
-        for (i in entries.indices) putU32(out, tableSize + i * 16)
+        for (i in entries.indices) putU32(out, i * 16)
         for ((keyIndex, dataType, data) in entries) {
             putU16(out, 8) // entry size
             putU16(out, 0) // entry flags: simple
@@ -267,5 +278,63 @@ class ArscParserTest {
         chunkHeader(out, 0x0002, 12, 12)
         putU32(out, 0)
         ArscFile.open(writeArsc(out.toByteArray()))
+    }
+
+    // ---- real-table regression test (v0.1.6) ----
+
+    /** The app's own APK, for the real-table regression test. Looks in
+     *  the workspace release-staging dir (present on the dev machine,
+     *  absent in CI — the test then skips) and picks the newest
+     *  TXManager-v*.apk. A system property can point at one file. */
+    private fun findSelfApk(): File? {
+        val prop = System.getProperty("txmanager.selfApk", "")
+        if (prop.isNotEmpty()) {
+            val f = File(prop)
+            if (f.isFile) return f
+        }
+        val dirs = listOf(
+            File("../../release-staging"),
+            File("../../../release-staging"),
+            File(
+                (System.getenv("HOME") ?: System.getProperty("user.home")) +
+                    "/workspace/manager-project/release-staging"
+            )
+        )
+        val apks = dirs.filter { it.isDirectory }
+            .flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+            .filter { it.isFile && it.name.startsWith("TXManager-v") && it.name.endsWith(".apk") }
+        if (apks.isEmpty()) return null
+        fun versionKey(name: String): String {
+            val v = name.removePrefix("TXManager-v").removeSuffix(".apk")
+            return v.split(".", "-")
+                .joinToString(".") { (it.toIntOrNull() ?: 0).toString().padStart(6, '0') }
+        }
+        return apks.maxByOrNull { versionKey(it.name) }
+    }
+
+    @Test
+    fun parseRealSelfApkResources() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val arscFile = tempFolder.newFile("resources.arsc")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("resources.arsc")
+            assertNotNull("APK has no resources.arsc", entry)
+            zip.getInputStream(entry).use { input ->
+                arscFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        ArscFile.open(arscFile).use { arsc ->
+            assertTrue(
+                "self package not found: ${arsc.packages}",
+                arsc.packages.any { it.name == "com.tuxunmanager.android" }
+            )
+            assertTrue("string pool is empty", arsc.stringPoolCount > 0)
+            val hits = arsc.searchEntries("TX管理器", 200)
+            assertTrue(
+                "app name TX管理器 not readable from real arsc",
+                hits.any { it.value == "TX管理器" }
+            )
+        }
     }
 }

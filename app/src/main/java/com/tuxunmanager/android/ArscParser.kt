@@ -116,6 +116,7 @@ private class ArscStringPool(
     val isUtf8: Boolean
 
     private val offsets: IntArray
+    private val stringsStart: Long
     private val cache = HashMap<Int, String>()
 
     init {
@@ -131,7 +132,7 @@ private class ArscStringPool(
         arscReadU32(raf) // styleCount, not needed
         val flags = arscReadU32(raf)
         isUtf8 = flags and 0x100 != 0
-        val stringsStart = arscReadU32(raf).toLong() and 0xFFFFFFFFL
+        stringsStart = arscReadU32(raf).toLong() and 0xFFFFFFFFL
         arscReadU32(raf) // stylesStart, not needed
         if (count < 0 || count > 1_000_000) {
             throw ArscParseException("bad string pool count: $count")
@@ -155,7 +156,10 @@ private class ArscStringPool(
         }
         cache[index]?.let { return it }
         val off = offsets[index].toLong() and 0xFFFFFFFFL
-        val pos = chunkStart + off
+        // Pool offsets are relative to the string data area
+        // (stringsStart), not to the chunk start — v0.1.6 fix: the old
+        // code read chunkStart + off and decoded garbage on real tables.
+        val pos = chunkStart + stringsStart + off
         if (pos < chunkStart || pos >= fileLength) {
             throw ArscParseException("string offset out of bounds")
         }
@@ -374,6 +378,8 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
         onTypedEntry: () -> Unit
     ) {
         if (chunkEnd - chunkStart < 20) throw ArscParseException("type chunk too small")
+        raf.seek(chunkStart + 2)
+        val typeHeaderSize = arscReadU16(raf)
         raf.seek(chunkStart + 8)
         val typeId = arscReadU8(raf)
         arscReadU8(raf) // flags
@@ -383,8 +389,17 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
         if (entryCount < 0 || entryCount > 1_000_000) {
             throw ArscParseException("bad type entry count: $entryCount")
         }
-        val tableStart = chunkStart + entriesStart
-        if (tableStart + entryCount.toLong() * 4 > chunkEnd) {
+        // Real (aapt/aapt2) tables, v0.1.6 fix: the entry-offsets array
+        // follows the config, at chunkStart + headerSize, and
+        // entriesStart points past it to the entry data. Entry offsets
+        // are relative to entriesStart. The old code read the offsets
+        // at entriesStart, which only matches synthetic tables written
+        // the same wrong way — on real tables it threw "type entries
+        // table out of bounds" (verified on this app's own v0.1.5 APK).
+        if (typeHeaderSize < 20) throw ArscParseException("bad type header size")
+        val tableStart = chunkStart + typeHeaderSize
+        val entriesBase = chunkStart + entriesStart
+        if (tableStart + entryCount.toLong() * 4 > entriesBase || entriesBase > chunkEnd) {
             throw ArscParseException("type entries table out of bounds")
         }
         if (typeId < 1 || typeId > typePool.count) return
@@ -397,7 +412,7 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
         for (i in 0 until entryCount) {
             val entryOff = offsets[i].toLong() and 0xFFFFFFFFL
             if (entryOff == 0xFFFFFFFFL) continue
-            val entryPos = tableStart + entryOff
+            val entryPos = entriesBase + entryOff
             if (entryPos + 16 > chunkEnd) continue
             raf.seek(entryPos)
             val entrySize = arscReadU16(raf)
