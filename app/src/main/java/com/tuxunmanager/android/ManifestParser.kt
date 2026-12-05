@@ -159,14 +159,24 @@ data class ManifestBasic(
 data class ManifestData(
     val basic: ManifestBasic,
     val permissions: List<ManifestPermission>,
-    val groups: List<ManifestGroup>
+    val groups: List<ManifestGroup>,
+    /** The application element's own meta-data entries, in
+     *  manifest order (v0.1.27). Empty when the application has
+     *  none. */
+    val applicationMetaData: List<ManifestMetaData> = emptyList(),
+    /** The manifest element's own meta-data entries, in manifest
+     *  order (v0.1.27). Empty when the manifest has none. */
+    val manifestMetaData: List<ManifestMetaData> = emptyList()
 )
 
-/** One search hit. [kind] is "basic", "permission" or "component";
+/** One search hit. [kind] is "basic", "permission", "component",
+ *  "appMetaData" (a meta-data entry of the application element) or
+ *  "manifestMetaData" (a meta-data entry of the manifest element);
  *  [detail] is the field name for basic rows ("package", "version",
  *  "versionCode", "minSdk", "targetSdk", "compileSdk", "label",
  *  "debuggable"), the group type for component rows, or "" for
- *  permission rows. The viewer maps these to localized labels. */
+ *  permission and top-level meta-data rows. The viewer maps these
+ *  to localized labels. */
 data class ManifestSearchRow(
     val kind: String,
     val detail: String,
@@ -278,6 +288,34 @@ class ManifestFile private constructor(
                     ManifestSearchRow(
                         "permission", "", permission.name,
                         poolIndex = permission.poolIndex
+                    )
+                )
+                if (out.size >= limit) return out
+            }
+        }
+        // Top-level meta-data (v0.1.27): the application and
+        // manifest elements' own entries, matched on name or value.
+        // They are display-only, so the rows carry no pool index
+        // and the viewer does not make them clickable.
+        for (meta in data.applicationMetaData) {
+            if (meta.name.lowercase().contains(q) ||
+                meta.value.lowercase().contains(q)
+            ) {
+                out.add(
+                    ManifestSearchRow(
+                        "appMetaData", "", meta.name + " = " + meta.value
+                    )
+                )
+                if (out.size >= limit) return out
+            }
+        }
+        for (meta in data.manifestMetaData) {
+            if (meta.name.lowercase().contains(q) ||
+                meta.value.lowercase().contains(q)
+            ) {
+                out.add(
+                    ManifestSearchRow(
+                        "manifestMetaData", "", meta.name + " = " + meta.value
                     )
                 )
                 if (out.size >= limit) return out
@@ -719,6 +757,11 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
     // attribute (null when the name is not a pool string). A name
     // listed twice keeps the first pool index.
     val permissions = LinkedHashMap<String, Int?>()
+    // The application and manifest elements' own meta-data entries,
+    // in manifest order (v0.1.27). Component meta-data still lives
+    // on the component builders below.
+    val applicationMetaData = ArrayList<ManifestMetaData>()
+    val manifestMetaData = ArrayList<ManifestMetaData>()
 
     var packageName = ""
     var versionName = ""
@@ -936,29 +979,36 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                         }
                     }
                     "meta-data" -> {
-                        // Only a component's own meta-data is kept
-                        // (v0.1.22): application/manifest-level
-                        // meta-data is out of scope for this version.
-                        if (parent != null && parent in MAN_COMPONENT_TYPES) {
-                            componentStack.lastOrNull()?.let { builder ->
-                                val metaName = manAttrs.values["android:name"] ?: ""
-                                val metaValue = manAttrs.values["android:value"]
-                                    ?: manAttrs.values["android:resource"] ?: ""
-                                // Where the value lives, for in-place
-                                // editing (v0.1.23): a pool string,
-                                // or a fixed-size typed value with a
-                                // file position. A resource reference
-                                // has neither and cannot be edited.
-                                val typedValue = manAttrs.typedAttrs["android:value"]
-                                if (metaName.isNotEmpty() || metaValue.isNotEmpty()) {
-                                    builder.metaData.add(
-                                        ManifestMetaData(
-                                            metaName, metaValue,
-                                            valuePoolIndex = manAttrs.stringAttrs["android:value"],
-                                            valueDataPos = typedValue?.dataPos,
-                                            valueDataType = typedValue?.dataType
-                                        )
-                                    )
+                        // Which element this meta-data belongs to is
+                        // its parent element (v0.1.27): a component's
+                        // own meta-data stays on the component
+                        // (v0.1.22), the application element's goes
+                        // to applicationMetaData, the manifest
+                        // element's to manifestMetaData. Anything
+                        // else is not kept.
+                        val metaName = manAttrs.values["android:name"] ?: ""
+                        val metaValue = manAttrs.values["android:value"]
+                            ?: manAttrs.values["android:resource"] ?: ""
+                        // Where the value lives, for in-place
+                        // editing (v0.1.23): a pool string, or a
+                        // fixed-size typed value with a file
+                        // position. A resource reference has
+                        // neither and cannot be edited. Recorded
+                        // for the top levels too, so the next
+                        // version can reuse it for editing.
+                        val typedValue = manAttrs.typedAttrs["android:value"]
+                        if (metaName.isNotEmpty() || metaValue.isNotEmpty()) {
+                            val entry = ManifestMetaData(
+                                metaName, metaValue,
+                                valuePoolIndex = manAttrs.stringAttrs["android:value"],
+                                valueDataPos = typedValue?.dataPos,
+                                valueDataType = typedValue?.dataType
+                            )
+                            when (parent) {
+                                "application" -> applicationMetaData.add(entry)
+                                "manifest" -> manifestMetaData.add(entry)
+                                in MAN_COMPONENT_TYPES -> {
+                                    componentStack.lastOrNull()?.metaData?.add(entry)
                                 }
                             }
                         }
@@ -1068,5 +1118,11 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
     )
     val permissionList = permissions.entries.sortedBy { it.key }
         .map { ManifestPermission(it.key, it.value) }
-    return Triple(ManifestData(basic, permissionList, groups), pool, poolStart)
+    return Triple(
+        ManifestData(
+            basic, permissionList, groups,
+            applicationMetaData, manifestMetaData
+        ),
+        pool, poolStart
+    )
 }

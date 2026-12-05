@@ -197,7 +197,13 @@ class ManifestParserTest {
         "text/plain", // 45
         "android.intent.action.SYNC", // 46
         "android.intent.action.VIEW", // 47
-        "com.example.META2" // 48
+        "com.example.META2", // 48
+        "com.example.APP_KEY", // 49
+        "app-value", // 50
+        "com.example.MANIFEST_KEY", // 51
+        "manifest-value", // 52
+        "com.example.APP_INT", // 53
+        "com.example.APP_REF" // 54
     )
 
     private fun buildManifest(utf8: Boolean, withResourceMap: Boolean): ByteArray {
@@ -299,6 +305,11 @@ class ManifestParserTest {
         assertEquals(18, data.permissions[1].poolIndex)
         assertEquals(4, data.groups.size)
         assertEquals("Activity", data.groups[0].type)
+        // Top-level meta-data (v0.1.27): this manifest has none at
+        // either level — the component entries below must not leak
+        // up here.
+        assertTrue(data.applicationMetaData.isEmpty())
+        assertTrue(data.manifestMetaData.isEmpty())
         assertEquals(".MainActivity", data.groups[0].components[0].name)
         assertTrue(data.groups[0].components[0].isLauncher)
         assertEquals(21, data.groups[0].components[0].poolIndex)
@@ -390,13 +401,13 @@ class ManifestParserTest {
         startElement(body, 20, listOf(strAttr(17, 21)))
         startElement(body, 34, listOf(strAttr(17, 35), strAttr(37, 36)))
         endElement(body, 34)
-        startElement(body, 34, listOf(strAttr(17, 49), intAttr(37, 42)))
+        startElement(body, 34, listOf(strAttr(17, 55), intAttr(37, 42)))
         endElement(body, 34)
-        startElement(body, 34, listOf(strAttr(17, 50), boolAttr(37, true)))
+        startElement(body, 34, listOf(strAttr(17, 56), boolAttr(37, true)))
         endElement(body, 34)
         startElement(
             body, 34, listOf(
-                strAttr(17, 51),
+                strAttr(17, 57),
                 Attr(0, 37, 0x04, java.lang.Float.floatToRawIntBits(1.5f))
             )
         )
@@ -442,6 +453,88 @@ class ManifestParserTest {
         assertFalse(floatMeta.isStringValue)
         assertFalse(floatMeta.isNumericValue)
         assertFalse(floatMeta.isBooleanValue)
+    }
+
+    /** Top-level meta-data (v0.1.27): one string entry on the
+     *  manifest element, and a string, an integer and a resource
+     *  reference on the application element. The component's own
+     *  meta-data must stay on the component and not leak up. */
+    @Test
+    fun topLevelMetaDataParsedAndSearchable() {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, false))
+        startNamespace(body, 1, 0)
+        startElement(body, 2, listOf(Attr(-1, 3, 0x03, 4)))
+        startElement(body, 34, listOf(strAttr(17, 51), strAttr(37, 52)))
+        endElement(body, 34)
+        startElement(body, 12, emptyList())
+        startElement(body, 34, listOf(strAttr(17, 49), strAttr(37, 50)))
+        endElement(body, 34)
+        startElement(body, 34, listOf(strAttr(17, 53), intAttr(37, 7)))
+        endElement(body, 34)
+        startElement(
+            body, 34, listOf(
+                strAttr(17, 54), Attr(0, 38, 0x01, 0x7F0C0001)
+            )
+        )
+        endElement(body, 34)
+        startElement(body, 20, listOf(strAttr(17, 21)))
+        startElement(body, 34, listOf(strAttr(17, 35), strAttr(37, 36)))
+        endElement(body, 34)
+        endElement(body, 20)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        chunkHeader(out, 0x0003, 8, 8 + body.size())
+        out.write(body.toByteArray())
+        val file = ManifestFile.parse(out.toByteArray())
+        val data = file.data
+        assertEquals(1, data.manifestMetaData.size)
+        assertEquals("com.example.MANIFEST_KEY", data.manifestMetaData[0].name)
+        assertEquals("manifest-value", data.manifestMetaData[0].value)
+        assertEquals(52, data.manifestMetaData[0].valuePoolIndex)
+        assertTrue(data.manifestMetaData[0].isStringValue)
+        assertEquals(3, data.applicationMetaData.size)
+        assertEquals("com.example.APP_KEY", data.applicationMetaData[0].name)
+        assertEquals("app-value", data.applicationMetaData[0].value)
+        assertEquals(50, data.applicationMetaData[0].valuePoolIndex)
+        assertTrue(data.applicationMetaData[0].isStringValue)
+        val intMeta = data.applicationMetaData[1]
+        assertEquals("com.example.APP_INT", intMeta.name)
+        assertEquals("7", intMeta.value)
+        assertNull(intMeta.valuePoolIndex)
+        assertNotNull(intMeta.valueDataPos)
+        assertEquals(0x10, intMeta.valueDataType)
+        assertTrue(intMeta.isNumericValue)
+        val refMeta = data.applicationMetaData[2]
+        assertEquals("com.example.APP_REF", refMeta.name)
+        assertEquals("@0x7f0c0001", refMeta.value)
+        assertNull(refMeta.valuePoolIndex)
+        assertNull(refMeta.valueDataPos)
+        assertNull(refMeta.valueDataType)
+        // The component entry stays on the component.
+        val main = data.groups[0].components[0]
+        assertEquals(1, main.metaData.size)
+        assertEquals("com.example.KEY", main.metaData[0].name)
+        assertEquals("hello", main.metaData[0].value)
+        // Search finds the top levels by name and by value, and
+        // the rows are display-only (no pool index, no click).
+        val byAppValue = file.searchEntries("app-value", 200)
+        assertEquals(1, byAppValue.size)
+        assertEquals("appMetaData", byAppValue[0].kind)
+        assertEquals("com.example.APP_KEY = app-value", byAppValue[0].text)
+        assertNull(byAppValue[0].poolIndex)
+        val byManifestName = file.searchEntries("manifest_key", 200)
+        assertEquals(1, byManifestName.size)
+        assertEquals("manifestMetaData", byManifestName[0].kind)
+        assertEquals(
+            "com.example.MANIFEST_KEY = manifest-value",
+            byManifestName[0].text
+        )
+        val byAppInt = file.searchEntries("app_int", 200)
+        assertEquals(1, byAppInt.size)
+        assertEquals("appMetaData", byAppInt[0].kind)
     }
 
     @Test
@@ -665,6 +758,11 @@ class ManifestParserTest {
         val all = data.groups.flatMap { it.components }
         assertEquals(5, all.sumOf { it.intentFilters.size })
         assertEquals(4, all.sumOf { it.metaData.size })
+        // Top-level meta-data (v0.1.27): this APK has none at
+        // either level — aapt2 dump xmltree shows no meta-data
+        // directly under <application> or <manifest>.
+        assertTrue(data.applicationMetaData.isEmpty())
+        assertTrue(data.manifestMetaData.isEmpty())
         val main = all.single { it.name.endsWith("MainActivity") }
         assertEquals(1, main.intentFilters.size)
         assertEquals(

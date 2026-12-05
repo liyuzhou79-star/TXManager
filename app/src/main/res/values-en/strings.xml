@@ -205,6 +205,9 @@
     <string name="manifest_intent_filter">intent-filter</string>
     <string name="manifest_intent_filter_numbered">intent-filter %1$d</string>
     <string name="manifest_meta_data">meta-data</string>
+    <string name="manifest_app_meta_data">application meta-data</string>
+    <string name="manifest_manifest_meta_data">manifest meta-data</string>
+    <string name="manifest_no_meta_data">No meta-data</string>
     <string name="manifest_filter_action">action</string>
     <string name="manifest_filter_category">category</string>
     <string name="manifest_filter_data">data</string>

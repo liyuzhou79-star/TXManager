@@ -432,7 +432,8 @@ private fun ManifestContent(
         manifestBasicRows(data.basic, debuggableText)
     }
     val isEmpty = data.permissions.isEmpty() && groups.isEmpty() &&
-        data.basic.packageName.isEmpty() && data.basic.versionName.isEmpty()
+        data.basic.packageName.isEmpty() && data.basic.versionName.isEmpty() &&
+        data.applicationMetaData.isEmpty() && data.manifestMetaData.isEmpty()
     Column(modifier.fillMaxSize()) {
         MtSearchField(
             value = query,
@@ -472,6 +473,57 @@ private fun ManifestContent(
                             row = row, onEdit = onEdit,
                             onNumericEdit = onNumericEdit
                         )
+                    }
+                }
+                // Top-level meta-data (v0.1.27): the application and
+                // manifest elements' own entries, right below basic
+                // info and above permissions, in manifest order.
+                // Display only — the rows are not clickable and the
+                // hint line above does not mention them.
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.manifest_app_meta_data),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+                if (data.applicationMetaData.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.manifest_no_meta_data),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                } else {
+                    items(data.applicationMetaData.size, key = { it }) { index ->
+                        ManifestTopMetaDataRow(data.applicationMetaData[index])
+                    }
+                }
+                item {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.manifest_manifest_meta_data),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+                if (data.manifestMetaData.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.manifest_no_meta_data),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                } else {
+                    items(data.manifestMetaData.size, key = { it }) { index ->
+                        ManifestTopMetaDataRow(data.manifestMetaData[index])
                     }
                 }
                 item {
@@ -738,6 +790,20 @@ private fun ManifestPermissionRow(
         text = permission.name,
         fontSize = 13.sp,
         modifier = clickableModifier
+    )
+}
+
+/** One top-level meta-data row (v0.1.27): "name = value", the
+ *  same wording as the meta-data rows inside a component detail
+ *  block. Display only — no click, no edit page. */
+@Composable
+private fun ManifestTopMetaDataRow(meta: ManifestMetaData) {
+    Text(
+        text = meta.name + " = " + meta.value,
+        fontSize = 13.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
     )
 }
 
@@ -1318,6 +1384,8 @@ private fun ManifestSearchRowView(
                 else -> row.detail
             }
             "permission" -> stringResource(R.string.apk_permissions)
+            "appMetaData" -> stringResource(R.string.manifest_app_meta_data)
+            "manifestMetaData" -> stringResource(R.string.manifest_manifest_meta_data)
             else -> row.detail + if (row.isLauncher) {
                 " · " + stringResource(R.string.manifest_launcher)
             } else {
