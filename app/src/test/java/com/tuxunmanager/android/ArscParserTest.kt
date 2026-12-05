@@ -203,8 +203,8 @@ class ArscParserTest {
             assertTrue(!stringGroup.isOther)
             assertEquals(
                 listOf(
-                    ArscStringRow("app_name", "hello"),
-                    ArscStringRow("title", "world")
+                    ArscStringRow("app_name", "hello", 0),
+                    ArscStringRow("title", "world", 1)
                 ),
                 arsc.entriesInGroup(stringGroup, 0, 100)
             )
@@ -212,7 +212,7 @@ class ArscParserTest {
             val otherGroup = groups[1]
             assertTrue(otherGroup.isOther)
             assertEquals(
-                listOf(ArscStringRow(null, "app_name")),
+                listOf(ArscStringRow(null, "app_name", 2)),
                 arsc.entriesInGroup(otherGroup, 0, 100)
             )
         }
@@ -223,7 +223,7 @@ class ArscParserTest {
         ArscFile.open(writeArsc(syntheticArsc())).use { arsc ->
             val group = arsc.groups()[0]
             assertEquals(
-                listOf(ArscStringRow("title", "world")),
+                listOf(ArscStringRow("title", "world", 1)),
                 arsc.entriesInGroup(group, 1, 1)
             )
             assertEquals(emptyList<ArscStringRow>(), arsc.entriesInGroup(group, 5, 10))
@@ -236,7 +236,7 @@ class ArscParserTest {
         ArscFile.open(writeArsc(syntheticArsc())).use { arsc ->
             assertEquals(2, arsc.searchEntries("app", 200).size)
             assertEquals(
-                listOf(ArscStringRow("title", "world")),
+                listOf(ArscStringRow("title", "world", 1)),
                 arsc.searchEntries("WORLD", 200)
             )
             assertEquals(emptyList<ArscStringRow>(), arsc.searchEntries("zzz", 200))
@@ -253,7 +253,7 @@ class ArscParserTest {
             assertEquals(1, groups.size)
             assertTrue(groups[0].isOther)
             assertEquals(
-                listOf(ArscStringRow(null, "你好"), ArscStringRow(null, "a")),
+                listOf(ArscStringRow(null, "你好", 0), ArscStringRow(null, "a", 1)),
                 arsc.entriesInGroup(groups[0], 0, 100)
             )
         }

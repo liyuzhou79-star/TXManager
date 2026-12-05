@@ -22,7 +22,24 @@ data class ArscGroup(
     val entries: List<ArscEntryRef>
 )
 
-data class ArscStringRow(val key: String?, val value: String)
+data class ArscStringRow(val key: String?, val value: String, val valueIndex: Int)
+
+/** Where one pool string lives in the file, for in-place editing
+ *  (v0.1.7). [dataPos] is the absolute offset of the length prefix;
+ *  [firstLengthWidth]/[secondLengthWidth] are the widths, in bytes,
+ *  of the length fields as written in the file (UTF-8 has two: the
+ *  UTF-16 length, then the byte length; UTF-16 has one, 2 or 4
+ *  bytes). A rewrite must keep both widths. */
+data class ArscPoolStringInfo(
+    val index: Int,
+    val isUtf8: Boolean,
+    val oldCharLength: Int,
+    val oldByteLength: Int,
+    val dataPos: Long,
+    val firstLengthWidth: Int,
+    val secondLengthWidth: Int,
+    val value: String
+)
 
 /** Little-endian readers. Names are prefixed on purpose: DexParser.kt
  *  defines same-shaped private helpers, and a slip of the `private`
@@ -205,6 +222,43 @@ private class ArscStringPool(
             ((first and 0x7FFF) shl 16) or second
         } else {
             first
+        }
+    }
+
+    /** Locate one pool string for in-place editing (v0.1.7): where its
+     *  length prefix sits, how long the old value is, and how wide
+     *  the length fields are written. Does not change the file. */
+    fun infoAt(index: Int): ArscPoolStringInfo {
+        if (index < 0 || index >= count) {
+            throw ArscParseException("string index out of range: $index")
+        }
+        val off = offsets[index].toLong() and 0xFFFFFFFFL
+        // Pool offsets are relative to the string data area
+        // (stringsStart), not to the chunk start (v0.1.6 fix).
+        val pos = chunkStart + stringsStart + off
+        if (pos < chunkStart || pos >= fileLength) {
+            throw ArscParseException("string offset out of bounds")
+        }
+        raf.seek(pos)
+        return if (isUtf8) {
+            val firstStart = raf.filePointer
+            val charLen = arscReadUtf8Length(raf)
+            val firstWidth = (raf.filePointer - firstStart).toInt()
+            val secondStart = raf.filePointer
+            val byteLen = arscReadUtf8Length(raf)
+            val secondWidth = (raf.filePointer - secondStart).toInt()
+            ArscPoolStringInfo(
+                index, true, charLen, byteLen, pos,
+                firstWidth, secondWidth, stringAt(index)
+            )
+        } else {
+            val start = raf.filePointer
+            val charLen = arscReadUtf16Length(raf)
+            val width = (raf.filePointer - start).toInt()
+            ArscPoolStringInfo(
+                index, false, charLen, charLen * 2, pos,
+                width, 0, stringAt(index)
+            )
         }
     }
 }
@@ -446,13 +500,16 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
     /** Groups in first-seen order, with the unreferenced group last. */
     fun groups(): List<ArscGroup> = groupsCache
 
+    /** Where one pool string lives in the file, for in-place editing. */
+    fun poolStringInfo(index: Int): ArscPoolStringInfo = globalPool.infoAt(index)
+
     /** One page of rows from a group, values decoded on demand. */
     fun entriesInGroup(group: ArscGroup, offset: Int, limit: Int): List<ArscStringRow> {
         if (offset < 0 || limit <= 0) return emptyList()
         if (offset >= group.entries.size) return emptyList()
         val end = minOf(offset + limit, group.entries.size)
         return group.entries.subList(offset, end).map { ref ->
-            ArscStringRow(ref.keyName, globalPool.stringAt(ref.valueIndex))
+            ArscStringRow(ref.keyName, globalPool.stringAt(ref.valueIndex), ref.valueIndex)
         }
     }
 
@@ -467,7 +524,7 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
                 if ((key != null && key.lowercase().contains(q)) ||
                     value.lowercase().contains(q)
                 ) {
-                    out.add(ArscStringRow(key, value))
+                    out.add(ArscStringRow(key, value, ref.valueIndex))
                     if (out.size >= limit) return out
                 }
             }

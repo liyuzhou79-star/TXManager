@@ -15,7 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -23,14 +25,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipFile
@@ -47,19 +55,27 @@ private const val SEARCH_LIMIT = 200
 
 private sealed interface ArscLoadState {
     data object Loading : ArscLoadState
-    data class Ready(val arsc: ArscFile) : ArscLoadState
+    data class Ready(val arsc: ArscFile, val file: File, val hasBackup: Boolean) : ArscLoadState
     data object Failed : ArscLoadState
 }
 
-/** Pull resources.arsc out of the APK into the cache and open it. */
+/** Pull resources.arsc out of the APK into the cache and open it.
+ *  The extracted copy is the working copy: once extracted it is kept
+ *  per APK (path + size + mtime), so edits made in v0.1.7 survive
+ *  leaving the page and coming back instead of being overwritten by
+ *  a fresh extract. A different APK gets its own copy. */
 private fun resolveArscFile(context: Context, apkFile: File): File {
     val dir = File(context.cacheDir, "arsc-view").apply { mkdirs() }
-    val out = File(dir, "resources.arsc")
-    ZipFile(apkFile).use { zip ->
-        val entry = zip.getEntry("resources.arsc")
-            ?: throw ArscParseException("resources.arsc not found in archive")
-        zip.getInputStream(entry).use { input ->
-            out.outputStream().use { output -> input.copyTo(output) }
+    val key = (apkFile.absolutePath + "|" + apkFile.length() + "|" + apkFile.lastModified())
+        .hashCode().toLong() and 0xFFFFFFFFL
+    val out = File(dir, "resources-%08x.arsc".format(key))
+    if (!out.exists()) {
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("resources.arsc")
+                ?: throw ArscParseException("resources.arsc not found in archive")
+            zip.getInputStream(entry).use { input ->
+                out.outputStream().use { output -> input.copyTo(output) }
+            }
         }
     }
     return out
@@ -69,23 +85,55 @@ private fun resolveArscFile(context: Context, apkFile: File): File {
 @Composable
 fun ArscViewer(apkFile: File, onBack: () -> Unit) {
     val context = LocalContext.current
+    // Bumped after a save or a restore so the list re-opens the file
+    // and shows the new values.
+    var reloadToken by remember { mutableStateOf(0) }
+    var editRow by remember { mutableStateOf<ArscStringRow?>(null) }
+    var showRestore by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Int?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val noticeScope = rememberCoroutineScope()
     val loadState by produceState<ArscLoadState>(
         initialValue = ArscLoadState.Loading,
-        key1 = apkFile
+        key1 = apkFile,
+        key2 = reloadToken
     ) {
         var opened: ArscFile? = null
         value = withContext(Dispatchers.IO) {
             try {
                 val file = resolveArscFile(context, apkFile)
                 opened = ArscFile.open(file)
-                ArscLoadState.Ready(opened!!)
+                ArscLoadState.Ready(opened!!, file, arscBackupFile(file).exists())
             } catch (_: Exception) {
                 ArscLoadState.Failed
             }
         }
         awaitDispose { opened?.close() }
     }
+    val state = loadState
+    val editing = editRow
+    if (editing != null && state is ArscLoadState.Ready) {
+        ArscEditScreen(
+            arscFile = state.file,
+            row = editing,
+            onBack = { editRow = null },
+            onSaved = {
+                editRow = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val noticeRes = notice
+    if (noticeRes != null) {
+        LaunchedEffect(noticeRes, reloadToken) {
+            snackbarHostState.showSnackbar(context.getString(noticeRes))
+            notice = null
+        }
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.arsc_resources)) },
@@ -93,11 +141,18 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
                     }
+                },
+                actions = {
+                    if (state is ArscLoadState.Ready && state.hasBackup) {
+                        IconButton(onClick = { showRestore = true }) {
+                            Icon(Icons.Filled.Restore, stringResource(R.string.arsc_edit_restore))
+                        }
+                    }
                 }
             )
         }
     ) { padding ->
-        when (val state = loadState) {
+        when (state) {
             ArscLoadState.Loading -> Box(
                 Modifier
                     .fillMaxSize()
@@ -120,14 +175,54 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
             }
             is ArscLoadState.Ready -> ArscStringList(
                 arsc = state.arsc,
-                modifier = Modifier.padding(padding)
+                modifier = Modifier.padding(padding),
+                onEdit = { editRow = it }
             )
         }
+    }
+    if (showRestore && state is ArscLoadState.Ready) {
+        val ready = state
+        AlertDialog(
+            onDismissRequest = { showRestore = false },
+            title = { Text(stringResource(R.string.arsc_edit_restore)) },
+            text = { Text(stringResource(R.string.arsc_edit_restore_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRestore = false
+                    noticeScope.launch(Dispatchers.IO) {
+                        val ok = try {
+                            restoreArscBackup(ready.file)
+                        } catch (_: Exception) {
+                            false
+                        }
+                        withContext(Dispatchers.Main) {
+                            if (ok) {
+                                reloadToken += 1
+                                notice = R.string.arsc_edit_restored
+                            } else {
+                                notice = R.string.arsc_edit_restore_failed
+                            }
+                        }
+                    }
+                }) {
+                    Text(stringResource(R.string.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestore = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
 @Composable
-private fun ArscStringList(arsc: ArscFile, modifier: Modifier = Modifier) {
+private fun ArscStringList(
+    arsc: ArscFile,
+    modifier: Modifier = Modifier,
+    onEdit: (ArscStringRow) -> Unit
+) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
     val shownCounts = remember { mutableStateMapOf<String, Int>() }
@@ -164,6 +259,12 @@ private fun ArscStringList(arsc: ArscFile, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
+        Text(
+            text = stringResource(R.string.arsc_edit_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+        )
         if (arsc.stringPoolCount == 0) {
             Box(
                 Modifier.fillMaxSize(),
@@ -180,13 +281,14 @@ private fun ArscStringList(arsc: ArscFile, modifier: Modifier = Modifier) {
                 groups = groups,
                 expandedGroups = expandedGroups,
                 shownCounts = shownCounts,
-                groupKey = ::groupKey
+                groupKey = ::groupKey,
+                onEdit = onEdit
             )
         } else {
             val results = searchResults
             LazyColumn(Modifier.fillMaxSize()) {
                 items(results.size, key = { it }) { index ->
-                    ArscEntryRow(row = results[index])
+                    ArscEntryRow(row = results[index], onClick = { onEdit(results[index]) })
                 }
                 if (results.isEmpty()) {
                     item {
@@ -218,7 +320,8 @@ private fun ArscGroupList(
     groups: List<ArscGroup>,
     expandedGroups: MutableMap<String, Boolean>,
     shownCounts: MutableMap<String, Int>,
-    groupKey: (ArscGroup) -> String
+    groupKey: (ArscGroup) -> String,
+    onEdit: (ArscStringRow) -> Unit
 ) {
     LazyColumn(Modifier.fillMaxSize()) {
         items(groups, key = { groupKey(it) }) { group ->
@@ -255,7 +358,7 @@ private fun ArscGroupList(
             if (expanded) {
                 val shown = shownCounts[key] ?: PAGE_SIZE
                 for (row in arsc.entriesInGroup(group, 0, shown)) {
-                    ArscEntryRow(row = row)
+                    ArscEntryRow(row = row, onClick = { onEdit(row) })
                 }
                 if (group.entries.size > shown) {
                     Box(
@@ -280,12 +383,16 @@ private fun ArscGroupList(
 }
 
 @Composable
-private fun ArscEntryRow(row: ArscStringRow) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 32.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-    ) {
+private fun ArscEntryRow(row: ArscStringRow, onClick: (() -> Unit)? = null) {
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 32.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+    val clickableModifier = if (onClick != null) {
+        rowModifier.clickable(onClick = onClick)
+    } else {
+        rowModifier
+    }
+    Column(clickableModifier) {
         val key = row.key
         if (key != null) {
             Text(
