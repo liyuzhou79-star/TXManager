@@ -55,11 +55,14 @@ data class DexAnnotation(val visibility: String, val text: String) {
 }
 
 /** All annotations of one class: its own annotations, plus one list
- *  per field and per method, keyed by the dex field/method index. */
+ *  per field and per method, keyed by the dex field/method index,
+ *  plus one map per method of its parameter annotations, keyed by
+ *  method index then parameter number. */
 data class DexClassAnnotations(
     val classAnnotations: List<DexAnnotation>,
     val fieldAnnotations: Map<Int, List<DexAnnotation>>,
-    val methodAnnotations: Map<Int, List<DexAnnotation>>
+    val methodAnnotations: Map<Int, List<DexAnnotation>>,
+    val paramAnnotations: Map<Int, Map<Int, List<DexAnnotation>>>
 )
 
 /** Dex access flags (field / method) as words, in spec order. */
@@ -852,26 +855,27 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     /**
      * The annotations of one class: its own annotations, plus one
      * list per field and per method, keyed by the dex field/method
-     * index. Parameter annotations are not read (that table is
-     * skipped). Annotations are garnish like debug_info: a missing
-     * or broken annotations directory yields empty lists, never an
-     * exception, so one bad class cannot take the class view down.
+     * index, plus one map per method of its parameter annotations
+     * (method index -> parameter number -> annotations).
+     * Annotations are garnish like debug_info: a missing or broken
+     * annotations directory yields empty lists, never an exception,
+     * so one bad class cannot take the class view down.
      */
     fun annotationsOfClass(descriptor: String): DexClassAnnotations {
         return runCatching { readAnnotationsOfClass(descriptor) }
             .getOrDefault(
-                DexClassAnnotations(emptyList(), emptyMap(), emptyMap())
+                DexClassAnnotations(emptyList(), emptyMap(), emptyMap(), emptyMap())
             )
     }
 
     private fun readAnnotationsOfClass(descriptor: String): DexClassAnnotations {
         val defIndex = classDescriptors().indexOf(descriptor)
         if (defIndex < 0) {
-            return DexClassAnnotations(emptyList(), emptyMap(), emptyMap())
+            return DexClassAnnotations(emptyList(), emptyMap(), emptyMap(), emptyMap())
         }
         val dirOff = classDefAnnotationsOffsets[defIndex].toLong() and 0xFFFFFFFFL
         if (dirOff == 0L) {
-            return DexClassAnnotations(emptyList(), emptyMap(), emptyMap())
+            return DexClassAnnotations(emptyList(), emptyMap(), emptyMap(), emptyMap())
         }
         if (dirOff < 0 || dirOff + 16 > fileLength) {
             throw DexParseException("annotations directory offset out of bounds")
@@ -889,27 +893,32 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
         // Read the whole directory first: readAnnotationSet seeks the
         // file around, so the sets are resolved only afterwards.
-        // NOTE: the index deltas here are fixed 4-byte uints, NOT
+        // NOTE: the index here is a fixed 4-byte uint ABSOLUTE
+        // index into field_ids/method_ids, NOT a delta and NOT
         // uleb128 (class_data uses uleb128 deltas; this table does
-        // not). Reading them as uleb128 misaligns the set offsets
-        // by three bytes and every set read fails.
+        // not). Reading it as a cumulative delta misattributes
+        // every annotation past the first entry in a table.
         val fieldEntries = ArrayList<Pair<Int, Long>>()
-        var fieldIdx = 0
         repeat(fieldsSize) {
-            fieldIdx += readU32(raf)
+            val fieldIdx = readU32(raf)
             val setOff = readU32(raf).toLong() and 0xFFFFFFFFL
             fieldEntries.add(Pair(fieldIdx, setOff))
         }
         val methodEntries = ArrayList<Pair<Int, Long>>()
-        var methodIdx = 0
         repeat(methodsSize) {
-            methodIdx += readU32(raf)
+            val methodIdx = readU32(raf)
             val setOff = readU32(raf).toLong() and 0xFFFFFFFFL
             methodEntries.add(Pair(methodIdx, setOff))
         }
+        // The parameter table follows the same shape as the field
+        // and method tables: a fixed 4-byte uint absolute method
+        // index plus an annotation_set_ref_list_off (NOT a delta,
+        // NOT uleb128).
+        val paramEntries = ArrayList<Pair<Int, Long>>()
         repeat(parametersSize) {
-            readU32(raf) // method_idx_delta, not read
-            readU32(raf) // annotation_set_ref_list_off, not read
+            val paramMethodIdx = readU32(raf)
+            val refListOff = readU32(raf).toLong() and 0xFFFFFFFFL
+            paramEntries.add(Pair(paramMethodIdx, refListOff))
         }
         val classAnnotations = if (classAnnotationsOff == 0L) {
             emptyList()
@@ -924,7 +933,40 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         for ((idx, setOff) in methodEntries) {
             if (setOff != 0L) methodAnnotations[idx] = readAnnotationSet(setOff)
         }
-        return DexClassAnnotations(classAnnotations, fieldAnnotations, methodAnnotations)
+        val paramAnnotations = HashMap<Int, Map<Int, List<DexAnnotation>>>()
+        for ((idx, refListOff) in paramEntries) {
+            if (refListOff == 0L) continue
+            val byParam = readAnnotationSetRefList(refListOff)
+            if (byParam.isNotEmpty()) paramAnnotations[idx] = byParam
+        }
+        return DexClassAnnotations(
+            classAnnotations, fieldAnnotations, methodAnnotations, paramAnnotations
+        )
+    }
+
+    /**
+     * One annotation_set_ref_list: a u32 parameter count, then one
+     * u32 annotation_set_off per parameter (0 = no annotations on
+     * that parameter). The parameter number is the position in the
+     * list. Returns only the parameters that have annotations.
+     */
+    private fun readAnnotationSetRefList(off: Long): Map<Int, List<DexAnnotation>> {
+        if (off <= 0 || off + 4 > fileLength) {
+            throw DexParseException("annotation set ref list offset out of bounds")
+        }
+        raf.seek(off)
+        val size = readU32(raf)
+        if (size < 0 || size > 10_000 || off + 4 + size.toLong() * 4 > fileLength) {
+            throw DexParseException("bad annotation set ref list size")
+        }
+        val setOffs = IntArray(size)
+        for (i in 0 until size) setOffs[i] = readU32(raf)
+        val result = HashMap<Int, List<DexAnnotation>>()
+        for (i in setOffs.indices) {
+            val setOff = setOffs[i].toLong() and 0xFFFFFFFFL
+            if (setOff != 0L) result[i] = readAnnotationSet(setOff)
+        }
+        return result
     }
 
     /** (method_idx, access_flags, code_off) for one class, in dex order. */

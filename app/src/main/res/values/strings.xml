@@ -132,6 +132,7 @@
     <string name="dex_field_descriptor">描述符：%1$s</string>
     <string name="dex_annotations_title">注解（%1$d）</string>
     <string name="dex_no_annotations">没有注解</string>
+    <string name="dex_param_title">参数 %1$d</string>
     <string name="dex_files">Dex 文件</string>
     <string name="smali_no_code">无代码</string>
     <string name="smali_search_hint">搜指令</string>

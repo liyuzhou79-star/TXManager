@@ -161,12 +161,16 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                 var smaliAnnotations by remember {
                     mutableStateOf<List<DexAnnotation>>(emptyList())
                 }
+                var smaliParamAnnotations by remember {
+                    mutableStateOf<Map<Int, List<DexAnnotation>>>(emptyMap())
+                }
                 val method = smaliMethod
                 if (method != null) {
                     SmaliViewer(
                         dex = state.dex,
                         method = method,
                         annotations = smaliAnnotations,
+                        paramAnnotations = smaliParamAnnotations,
                         onBack = { smaliMethod = null }
                     )
                 } else {
@@ -180,9 +184,10 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                     )
                     DexClassList(
                         dex = state.dex,
-                        onOpenSmali = { entry, annotations ->
+                        onOpenSmali = { entry, annotations, paramAnnotations ->
                             smaliMethod = entry
                             smaliAnnotations = annotations
+                            smaliParamAnnotations = paramAnnotations
                         }
                     )
                 }
@@ -195,7 +200,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
 private fun DexClassList(
     dex: DexFile,
     modifier: Modifier = Modifier,
-    onOpenSmali: (DexMethodEntry, List<DexAnnotation>) -> Unit
+    onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var expandedClass by remember { mutableStateOf<String?>(null) }
@@ -322,7 +327,7 @@ private fun ClassRow(
     dex: DexFile,
     expanded: Boolean,
     onToggle: () -> Unit,
-    onOpenSmali: (DexMethodEntry, List<DexAnnotation>) -> Unit
+    onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     val shortName = remember(descriptor) { shortClassName(descriptor) }
     var expandedField by remember { mutableStateOf<Int?>(null) }
@@ -492,7 +497,9 @@ private fun ClassRow(
                                         onOpenSmali(
                                             method,
                                             detail.annotations.methodAnnotations[method.methodIndex]
-                                                ?: emptyList()
+                                                ?: emptyList(),
+                                            detail.annotations.paramAnnotations[method.methodIndex]
+                                                ?: emptyMap()
                                         )
                                     }
                                     .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)

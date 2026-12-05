@@ -48,6 +48,7 @@ fun SmaliViewer(
     dex: DexFile,
     method: DexMethodEntry,
     annotations: List<DexAnnotation> = emptyList(),
+    paramAnnotations: Map<Int, List<DexAnnotation>> = emptyMap(),
     onBack: () -> Unit
 ) {
     val title = remember(method) { method.sig.name }
@@ -93,7 +94,8 @@ fun SmaliViewer(
             is SmaliLoadState.Ready -> SmaliText(
                 result = state.result,
                 methodSig = method.sig.render(),
-                annotations = annotations
+                annotations = annotations,
+                paramAnnotations = paramAnnotations
             )
         }
     }
@@ -104,6 +106,7 @@ private fun SmaliText(
     result: SmaliDecodeResult,
     methodSig: String,
     annotations: List<DexAnnotation> = emptyList(),
+    paramAnnotations: Map<Int, List<DexAnnotation>> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
@@ -146,6 +149,27 @@ private fun SmaliText(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp)
                 )
+            }
+        }
+        // Parameter annotations, grouped by parameter number in
+        // order. A method with none shows nothing here.
+        if (paramAnnotations.isNotEmpty()) {
+            for ((paramIndex, paramAnns) in paramAnnotations.entries.sortedBy { it.key }) {
+                Text(
+                    text = stringResource(R.string.dex_param_title, paramIndex),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp)
+                )
+                for (annotation in paramAnns) {
+                    Text(
+                        text = annotation.render(),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp)
+                    )
+                }
             }
         }
         Row(
