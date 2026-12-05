@@ -16,9 +16,7 @@ import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellati
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,7 +64,6 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
@@ -75,12 +72,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -123,21 +115,11 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-
-/** MT's plain blue text, used for every dialog / bar button instead
- *  of the big rounded capsule buttons. */
-private val MtBlue = Color(0xFF1E88E5)
-
-/** MT's dark top bar colour. */
-private val MtTopBar = Color(0xFF212121)
-private val MtTopBarSub = Color(0xFFBDBDBD)
-
-/** MT's selected-row blue (sampled from frame_020: #66C1DE). */
-private val MtSelected = Color(0xFF66C1DE)
 
 /**
  * Swipe-to-select gesture (MT): a horizontal swipe on a row selects it.
@@ -324,7 +306,13 @@ private fun FileRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = formatDate(item.lastModified),
+                // MT: date and size share the second line; folders
+                // show the date only.
+                text = if (item.type == FileType.FOLDER) {
+                    formatDate(item.lastModified)
+                } else {
+                    formatDate(item.lastModified) + "  " + formatSize(item.size)
+                },
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -337,13 +325,6 @@ private fun FileRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.width(8.dp))
-        }
-        if (item.type != FileType.FOLDER) {
-            Text(
-                text = formatSize(item.size),
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
@@ -371,7 +352,6 @@ private fun ParentRow(onClick: () -> Unit) {
 @Composable
 private fun PaneColumn(
     pane: PaneState,
-    isActive: Boolean,
     listing: DirList?,
     listState: LazyListState,
     onActivate: () -> Unit,
@@ -387,31 +367,8 @@ private fun PaneColumn(
             .fillMaxHeight()
             .clickable(onClick = onActivate)
     ) {
-        val headerColor = if (isActive) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(headerColor)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = pane.current.name.ifEmpty { "/" },
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = (listing?.items?.size ?: 0).toString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        // MT has no header strip above the panes: the dark top bar
+        // already shows the active pane's path and counts.
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             // No ".." at the filesystem root: there is no parent.
             // Hidden while searching: the list is filtered then.
@@ -496,58 +453,6 @@ private fun PaneColumn(
                             onSwipeSelect(index, true)
                         }
                     )
-                }
-            }
-        }
-    }
-}
-
-/** MT-style plain blue text button: no background, no border,
- *  no capsule. */
-@Composable
-private fun MtTextButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.textButtonColors(contentColor = MtBlue),
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-    ) {
-        Text(text)
-    }
-}
-
-/** MT-style dialog: white card, square corners + thin outline,
- *  blue-underline input, plain blue text buttons (cancel on the left,
- *  actions on the right). No rounded corners, no animation. */
-@Composable
-private fun MtDialog(
-    onDismiss: () -> Unit,
-    title: String,
-    leftButton: @Composable RowScope.() -> Unit,
-    rightButtons: @Composable RowScope.() -> Unit,
-    content: @Composable () -> Unit
-) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RectangleShape,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            color = MaterialTheme.colorScheme.surface
-        ) {
-            Column(Modifier.padding(20.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(Modifier.height(12.dp))
-                content()
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row { leftButton() }
-                    Row { rightButtons() }
                 }
             }
         }
@@ -779,7 +684,15 @@ fun BrowserScreen(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val snackbarHostState = remember { SnackbarHostState() }
+    var snack by remember { mutableStateOf<MtSnack?>(null) }
+
+    // A prompt bar clears itself: plain messages after 3s, one with
+    // an action ("撤销") after 5s.
+    LaunchedEffect(snack) {
+        val current = snack ?: return@LaunchedEffect
+        delay(current.durationMs)
+        snack = null
+    }
 
     val left by vm.left.collectAsState()
     val right by vm.right.collectAsState()
@@ -869,21 +782,21 @@ fun BrowserScreen(
                             context.getString(event.resId, event.arg)
                         else -> context.getString(event.resId)
                     }
-                    snackbarHostState.showSnackbar(text)
+                    snack = MtSnack(text)
                 }
                 is BrowserEvent.Deleted -> {
-                    val result = snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.deleted),
-                        actionLabel = context.getString(R.string.undo),
-                        duration = SnackbarDuration.Long
+                    snack = MtSnack(
+                        text = context.getString(R.string.deleted),
+                        actionText = context.getString(R.string.undo),
+                        durationMs = 5000L,
+                        onAction = {
+                            vm.restoreTrash(event.mapping)
+                            snack = MtSnack(context.getString(R.string.restored))
+                        }
                     )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        vm.restoreTrash(event.mapping)
-                        snackbarHostState.showSnackbar(context.getString(R.string.restored))
-                    }
                 }
                 is BrowserEvent.ClipboardReady -> {
-                    snackbarHostState.showSnackbar(context.getString(R.string.copied_to_clipboard))
+                    snack = MtSnack(context.getString(R.string.copied_to_clipboard))
                 }
             }
         }
@@ -956,18 +869,14 @@ fun BrowserScreen(
             FileType.DEX -> onOpenViewer(ViewerTarget.Dex(DexSource.File(item.file)))
             else -> {
                 if (!openFileExternally(context, item.file)) {
-                    scope.launch {
-                        snackbarHostState.showSnackbar(context.getString(R.string.no_app_to_open))
-                    }
+                    showSnackbar(R.string.no_app_to_open)
                 }
             }
         }
     }
 
     fun showSnackbar(resId: Int) {
-        scope.launch {
-            snackbarHostState.showSnackbar(context.getString(resId))
-        }
+        snack = MtSnack(context.getString(resId))
     }
 
     fun createNew(isFolder: Boolean) {
@@ -1011,7 +920,7 @@ fun BrowserScreen(
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet {
+            ModalDrawerSheet(drawerShape = RectangleShape) {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState())
                 ) {
@@ -1134,14 +1043,13 @@ fun BrowserScreen(
     ) {
         Scaffold(
             topBar = {
-                // MT's dark top bar, 48dp: hamburger, path + counts,
-                // search + more. No M3 large top bar.
+                // MT's dark top bar, 84dp: path + counts. No M3 large top bar.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MtTopBar)
                         .statusBarsPadding()
-                        .height(48.dp),
+                        .height(84.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // MT keeps the path + counts visible in multi-select
@@ -1419,7 +1327,6 @@ fun BrowserScreen(
                     }
                 }
             },
-            snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { padding ->
             Column(
                 modifier = Modifier
@@ -1427,16 +1334,23 @@ fun BrowserScreen(
                     .padding(padding)
             ) {
                 if (busy != null) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    val progress = busyProgress
+                    MtSquareProgress(
+                        fraction = if (progress != null && progress.second > 0) {
+                            progress.first.toFloat() / progress.second.toFloat()
+                        } else {
+                            null
+                        }
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = stringResource(busy!!),
-                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 12.sp,
                             modifier = Modifier.weight(1f)
                         )
                         if (busyProgress != null) {
@@ -1445,30 +1359,18 @@ fun BrowserScreen(
                                     R.string.batch_progress,
                                     busyProgress!!.first, busyProgress!!.second
                                 ),
-                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
                 if (searching) {
-                    OutlinedTextField(
+                    MtSearchField(
                         value = active.query,
                         onValueChange = { vm.setQuery(activePane, it) },
-                        placeholder = { Text(stringResource(R.string.search_hint)) },
-                        singleLine = true,
-                        leadingIcon = { Icon(Icons.Filled.Search, null) },
-                        trailingIcon = {
-                            IconButton(onClick = {
-                                vm.setQuery(activePane, "")
-                                searching = false
-                            }) {
-                                Icon(Icons.Filled.Close, stringResource(R.string.cancel))
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                        hint = stringResource(R.string.search_hint),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 if (!hasAccess) {
@@ -1479,12 +1381,12 @@ fun BrowserScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.no_permission_title),
-                            style = MaterialTheme.typography.titleMedium
+                            fontSize = 15.sp
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = stringResource(R.string.no_permission_body),
-                            style = MaterialTheme.typography.bodyMedium
+                            fontSize = 13.sp
                         )
                         Spacer(Modifier.height(8.dp))
                         MtTextButton(stringResource(R.string.go_to_settings)) {
@@ -1496,7 +1398,6 @@ fun BrowserScreen(
                     Box(Modifier.weight(1f)) {
                         PaneColumn(
                             pane = left,
-                            isActive = activePane == 0,
                             listing = leftItems,
                             listState = leftListState,
                             onActivate = { vm.setActive(0) },
@@ -1532,7 +1433,6 @@ fun BrowserScreen(
                     Box(Modifier.weight(1f)) {
                         PaneColumn(
                             pane = right,
-                            isActive = activePane == 1,
                             listing = rightItems,
                             listState = rightListState,
                             onActivate = { vm.setActive(1) },
@@ -1558,6 +1458,7 @@ fun BrowserScreen(
                         )
                     }
                 }
+                MtSnackbar(snack = snack, onDismiss = { snack = null })
             }
         }
     }

@@ -5,9 +5,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,18 +21,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,11 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 
 @Composable
 private fun OptionRow(
@@ -56,19 +52,18 @@ private fun OptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected = selected, onClick = onClick)
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyLarge,
+            fontSize = 15.sp,
             modifier = Modifier.padding(start = 8.dp)
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     prefs: Prefs,
@@ -83,28 +78,18 @@ fun SettingsScreen(
     // crash always restarts the app, so it cannot change under us.
     val crashLog = remember { CrashLog.read(context) }
     var crashDetail by remember { mutableStateOf<String?>(null) }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarOneLine(
+            title = stringResource(R.string.settings),
+            onBack = onBack
+        )
+        LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Text(
                     text = stringResource(R.string.language),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp)
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp, 12.dp, 12.dp, 4.dp)
                 )
             }
             item {
@@ -131,16 +116,17 @@ fun SettingsScreen(
             item {
                 Text(
                     text = stringResource(R.string.language_changed),
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
             item {
                 Text(
                     text = stringResource(R.string.theme),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp)
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp, 12.dp, 12.dp, 4.dp)
                 )
             }
             item {
@@ -167,16 +153,17 @@ fun SettingsScreen(
             item {
                 Text(
                     text = stringResource(R.string.crash_log),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp)
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(12.dp, 12.dp, 12.dp, 4.dp)
                 )
             }
             item {
                 Text(
                     text = stringResource(R.string.crash_log_hint),
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
             item {
@@ -184,27 +171,32 @@ fun SettingsScreen(
                 if (crash == null) {
                     Text(
                         text = stringResource(R.string.crash_log_none),
-                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 16.dp)
+                        modifier = Modifier.padding(12.dp, 8.dp, 12.dp, 12.dp)
                     )
                 } else {
                     val summary = CrashLog.parseSummary(crash)
                         ?: (crash.lines().firstOrNull { it.isNotBlank() }.orEmpty() to "")
-                    Card(
+                    Surface(
+                        shape = RectangleShape,
+                        border = BorderStroke(
+                            1.dp, MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                             .clickable { crashDetail = crash }
                     ) {
-                        Column(Modifier.padding(16.dp)) {
+                        Column(Modifier.padding(12.dp)) {
                             Text(
                                 text = summary.first,
-                                style = MaterialTheme.typography.bodyMedium
+                                fontSize = 14.sp
                             )
                             Text(
                                 text = summary.second,
-                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -214,83 +206,64 @@ fun SettingsScreen(
         }
     }
     crashDetail?.let { text ->
-        Dialog(onDismissRequest = { crashDetail = null }) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(
-                        text = stringResource(R.string.crash_log),
-                        style = MaterialTheme.typography.titleMedium
+        MtDialog(
+            onDismiss = { crashDetail = null },
+            title = stringResource(R.string.crash_log),
+            leftButton = {
+                MtTextButton(stringResource(R.string.cancel)) { crashDetail = null }
+            },
+            rightButtons = {
+                MtTextButton(stringResource(R.string.copy)) {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                        as ClipboardManager
+                    cm.setPrimaryClip(
+                        ClipData.newPlainText("crash-log", text)
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 400.dp)
-                            .verticalScroll(rememberScrollState())
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = {
-                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE)
-                                as ClipboardManager
-                            cm.setPrimaryClip(
-                                ClipData.newPlainText("crash-log", text)
-                            )
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.copied),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }) { Text(stringResource(R.string.copy)) }
-                        TextButton(onClick = {
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, text)
-                            }
-                            context.startActivity(
-                                Intent.createChooser(
-                                    send,
-                                    context.getString(R.string.crash_log_share)
-                                )
-                            )
-                        }) { Text(stringResource(R.string.crash_log_share)) }
-                        TextButton(onClick = { crashDetail = null }) {
-                            Text(stringResource(R.string.cancel))
-                        }
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.copied),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                MtTextButton(stringResource(R.string.crash_log_share)) {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
                     }
+                    context.startActivity(
+                        Intent.createChooser(
+                            send,
+                            context.getString(R.string.crash_log_share)
+                        )
+                    )
                 }
             }
+        ) {
+            Text(
+                text = text,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp)
+                    .verticalScroll(rememberScrollState())
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.about)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarOneLine(
+            title = stringResource(R.string.about),
+            onBack = onBack
+        )
         LazyColumn(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 12.dp)
         ) {
             item {
                 // In-app icon: the drawable copy, NOT the mipmap icon.
@@ -300,48 +273,58 @@ fun AboutScreen(onBack: () -> Unit) {
                     painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
                     modifier = Modifier
-                        .size(96.dp)
+                        .size(64.dp)
+                        .padding(top = 12.dp)
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineSmall
+                    fontSize = 18.sp
                 )
                 Text(
                     text = stringResource(R.string.version) + ": " + BuildConfig.VERSION_NAME,
-                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.about_intro),
-                    style = MaterialTheme.typography.bodyMedium
+                    fontSize = 14.sp
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.about_icon_note),
-                    style = MaterialTheme.typography.bodyMedium
+                    fontSize = 14.sp
                 )
-                Spacer(Modifier.height(16.dp))
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    shape = RectangleShape,
+                    border = BorderStroke(
+                        1.dp, MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(12.dp)) {
                         Text(
                             text = stringResource(R.string.license),
-                            style = MaterialTheme.typography.titleMedium
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = stringResource(R.string.license_gplv3),
-                            style = MaterialTheme.typography.bodyMedium
+                            fontSize = 14.sp
                         )
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = stringResource(R.string.repo_address),
-                            style = MaterialTheme.typography.titleMedium
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = "github.com/liyuzhou79-star/TXManager",
-                                style = MaterialTheme.typography.bodyMedium,
+                                fontSize = 14.sp,
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(onClick = {
@@ -361,7 +344,7 @@ fun AboutScreen(onBack: () -> Unit) {
                         if (copied) {
                             Text(
                                 text = stringResource(R.string.copied),
-                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,19 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -37,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -111,7 +105,6 @@ private fun buildRows(
     return rows
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DexViewer(source: DexSource, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -135,38 +128,31 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
         }
         awaitDispose { opened?.close() }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    Column(Modifier.fillMaxSize()) {
         when (val state = loadState) {
-            DexLoadState.Loading -> Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
+            DexLoadState.Loading -> {
+                MtTopBarOneLine(title = title, onBack = onBack)
+                Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
             }
-            DexLoadState.Failed -> Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.dex_parse_failed),
-                    style = MaterialTheme.typography.bodyLarge
-                )
+            DexLoadState.Failed -> {
+                MtTopBarOneLine(title = title, onBack = onBack)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.dex_parse_failed),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             is DexLoadState.Ready -> {
                 var smaliMethod by remember { mutableStateOf<DexMethodEntry?>(null) }
@@ -178,9 +164,16 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         onBack = { smaliMethod = null }
                     )
                 } else {
+                    MtTopBarTwoLine(
+                        title = title,
+                        subtitle = stringResource(
+                            R.string.dex_classes_methods,
+                            state.dex.classCount, state.dex.methodCount
+                        ),
+                        onBack = onBack
+                    )
                     DexClassList(
                         dex = state.dex,
-                        modifier = Modifier.padding(padding),
                         onOpenSmali = { smaliMethod = it }
                     )
                 }
@@ -208,24 +201,14 @@ private fun DexClassList(
         else dex.searchClasses(query.trim(), SEARCH_LIMIT)
     }
     Column(modifier.fillMaxSize()) {
-        OutlinedTextField(
+        MtSearchField(
             value = query,
             onValueChange = {
                 query = it
                 expandedClass = null
             },
-            label = { Text(stringResource(R.string.dex_search_hint)) },
-            leadingIcon = { Icon(Icons.Filled.Search, null) },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
-        )
-        Text(
-            text = stringResource(R.string.dex_classes_methods, dex.classCount, dex.methodCount),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            hint = stringResource(R.string.dex_search_hint),
+            modifier = Modifier.fillMaxWidth()
         )
         if (dex.classCount == 0) {
             Box(
@@ -234,7 +217,8 @@ private fun DexClassList(
             ) {
                 Text(
                     text = stringResource(R.string.dex_empty),
-                    style = MaterialTheme.typography.bodyLarge
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else if (query.isBlank()) {
@@ -245,39 +229,21 @@ private fun DexClassList(
                         is DexRow.PackageHeader -> {
                             val pkg = row.pkg
                             val expanded = expandedPackages[pkg.name] == true
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        expandedPackages[pkg.name] = !expanded
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (expanded) Icons.Filled.KeyboardArrowDown
-                                    else Icons.Filled.KeyboardArrowRight,
-                                    null
-                                )
-                                Text(
-                                    text = if (pkg.name.isEmpty()) {
-                                        stringResource(R.string.dex_package_default)
-                                    } else {
-                                        pkg.name
-                                    },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(start = 4.dp)
-                                )
-                                Spacer(Modifier.weight(1f))
-                                Text(
-                                    text = stringResource(
-                                        R.string.dex_class_count,
-                                        pkg.classes.size
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            MtGroupHeader(
+                                title = if (pkg.name.isEmpty()) {
+                                    stringResource(R.string.dex_package_default)
+                                } else {
+                                    pkg.name
+                                },
+                                countText = stringResource(
+                                    R.string.dex_class_count,
+                                    pkg.classes.size
+                                ),
+                                expanded = expanded,
+                                onClick = {
+                                    expandedPackages[pkg.name] = !expanded
+                                }
+                            )
                         }
                         is DexRow.ClassRow -> ClassRow(
                             descriptor = row.descriptor,
@@ -291,22 +257,13 @@ private fun DexClassList(
                         )
                         is DexRow.LoadMore -> {
                             val pkg = row.pkg
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        shownCounts[pkg.name] =
-                                            (shownCounts[pkg.name] ?: PAGE_SIZE) + PAGE_SIZE
-                                    }
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.dex_load_more),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                            MtLoadMore(
+                                text = stringResource(R.string.dex_load_more),
+                                onClick = {
+                                    shownCounts[pkg.name] =
+                                        (shownCounts[pkg.name] ?: PAGE_SIZE) + PAGE_SIZE
+                                }
+                            )
                         }
                     }
                 }
@@ -330,18 +287,18 @@ private fun DexClassList(
                     item {
                         Text(
                             text = stringResource(R.string.search_empty),
-                            style = MaterialTheme.typography.bodyLarge,
+                            fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 } else if (results.size >= SEARCH_LIMIT) {
                     item {
                         Text(
                             text = stringResource(R.string.dex_too_many),
-                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -382,7 +339,7 @@ private fun ClassRow(
         Modifier
             .fillMaxWidth()
             .clickable { onToggle() }
-            .padding(start = 32.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+            .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -393,7 +350,7 @@ private fun ClassRow(
             )
             Text(
                 text = shortName,
-                style = MaterialTheme.typography.bodyLarge,
+                fontSize = 14.sp,
                 modifier = Modifier.padding(start = 4.dp)
             )
         }
@@ -412,7 +369,7 @@ private fun ClassRow(
                         text = stringResource(R.string.dex_fields_title, fields.size),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 40.dp, top = 8.dp)
+                        modifier = Modifier.padding(start = 32.dp, top = 8.dp)
                     )
                     for ((index, field) in fields.withIndex()) {
                         val open = expandedField == index
@@ -420,11 +377,12 @@ private fun ClassRow(
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { expandedField = if (open) null else index }
-                                .padding(start = 40.dp, top = 2.dp, bottom = 2.dp)
+                                .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
                         ) {
                             Text(
                                 text = field.render(),
-                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             if (open) {
@@ -433,13 +391,13 @@ private fun ClassRow(
                                         R.string.dex_field_descriptor,
                                         field.descriptor
                                     ),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 8.dp, top = 2.dp)
                                 )
                                 Text(
                                     text = stringResource(R.string.dex_field_annotations_pending),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 8.dp)
                                 )
@@ -452,14 +410,14 @@ private fun ClassRow(
                     text = stringResource(R.string.dex_methods_title, list.size),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 40.dp, top = 8.dp)
+                    modifier = Modifier.padding(start = 32.dp, top = 8.dp)
                 )
                 if (list.isEmpty()) {
                     Text(
                         text = stringResource(R.string.dex_no_methods),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 40.dp, top = 4.dp)
+                        modifier = Modifier.padding(start = 32.dp, top = 4.dp)
                     )
                 } else {
                     for (method in list.take(METHOD_LIMIT)) {
@@ -469,11 +427,12 @@ private fun ClassRow(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(enabled = hasCode) { onOpenSmali(method) }
-                                .padding(start = 40.dp, top = 2.dp, bottom = 2.dp)
+                                .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
                         ) {
                             Text(
                                 text = method.sig.render(),
-                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 13.sp,
                                 color = if (hasCode) {
                                     MaterialTheme.colorScheme.onSurface
                                 } else {
@@ -484,7 +443,7 @@ private fun ClassRow(
                             if (!hasCode) {
                                 Text(
                                     text = stringResource(R.string.smali_no_code),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 8.dp)
                                 )
@@ -496,7 +455,7 @@ private fun ClassRow(
                             text = stringResource(R.string.dex_too_many),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 40.dp, top = 4.dp)
+                            modifier = Modifier.padding(start = 32.dp, top = 4.dp)
                         )
                     }
                 }

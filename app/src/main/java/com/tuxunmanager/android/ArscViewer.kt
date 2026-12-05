@@ -1,35 +1,20 @@
 package com.tuxunmanager.android
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,14 +22,16 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -58,7 +45,6 @@ private sealed interface ArscLoadState {
     data object Failed : ArscLoadState
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArscViewer(apkFile: File, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -68,8 +54,13 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
     var editRow by remember { mutableStateOf<ArscStringRow?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
+    var snack by remember { mutableStateOf<MtSnack?>(null) }
     val noticeScope = rememberCoroutineScope()
+    LaunchedEffect(snack) {
+        val current = snack ?: return@LaunchedEffect
+        delay(current.durationMs)
+        snack = null
+    }
     val loadState by produceState<ArscLoadState>(
         initialValue = ArscLoadState.Loading,
         key1 = apkFile,
@@ -105,66 +96,81 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
     val noticeRes = notice
     if (noticeRes != null) {
         LaunchedEffect(noticeRes, reloadToken) {
-            snackbarHostState.showSnackbar(context.getString(noticeRes))
+            snack = MtSnack(context.getString(noticeRes))
             notice = null
         }
     }
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.arsc_resources)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                },
-                actions = {
-                    if (state is ArscLoadState.Ready && state.hasBackup) {
-                        IconButton(onClick = { showRestore = true }) {
-                            Icon(Icons.Filled.Restore, stringResource(R.string.arsc_edit_restore))
+    Column(Modifier.fillMaxSize()) {
+        when (state) {
+            ArscLoadState.Loading -> {
+                MtTopBarOneLine(
+                    title = stringResource(R.string.arsc_resources),
+                    onBack = onBack
+                )
+                Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+            ArscLoadState.Failed -> {
+                MtTopBarOneLine(
+                    title = stringResource(R.string.arsc_resources),
+                    onBack = onBack
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.arsc_parse_failed),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            is ArscLoadState.Ready -> {
+                MtTopBarTwoLine(
+                    title = stringResource(R.string.arsc_resources),
+                    subtitle = stringResource(
+                        R.string.arsc_summary,
+                        state.arsc.stringPoolCount, state.arsc.stringEntryCount
+                    ),
+                    onBack = onBack,
+                    actions = {
+                        if (state.hasBackup) {
+                            IconButton(onClick = { showRestore = true }) {
+                                Icon(
+                                    Icons.Filled.Restore,
+                                    stringResource(R.string.arsc_edit_restore),
+                                    tint = Color.White
+                                )
+                            }
                         }
                     }
-                }
-            )
-        }
-    ) { padding ->
-        when (state) {
-            ArscLoadState.Loading -> Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-            ArscLoadState.Failed -> Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.arsc_parse_failed),
-                    style = MaterialTheme.typography.bodyLarge
                 )
+                ArscStringList(
+                    arsc = state.arsc,
+                    modifier = Modifier.weight(1f),
+                    onEdit = { editRow = it }
+                )
+                MtSnackbar(snack = snack, onDismiss = { snack = null })
             }
-            is ArscLoadState.Ready -> ArscStringList(
-                arsc = state.arsc,
-                modifier = Modifier.padding(padding),
-                onEdit = { editRow = it }
-            )
         }
     }
     if (showRestore && state is ArscLoadState.Ready) {
         val ready = state
-        AlertDialog(
-            onDismissRequest = { showRestore = false },
-            title = { Text(stringResource(R.string.arsc_edit_restore)) },
-            text = { Text(stringResource(R.string.arsc_edit_restore_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
+        MtDialog(
+            onDismiss = { showRestore = false },
+            title = stringResource(R.string.arsc_edit_restore),
+            leftButton = {
+                MtTextButton(stringResource(R.string.cancel)) { showRestore = false }
+            },
+            rightButtons = {
+                MtTextButton(stringResource(R.string.confirm)) {
                     showRestore = false
                     noticeScope.launch(Dispatchers.IO) {
                         val ok = try {
@@ -188,16 +194,14 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                             }
                         }
                     }
-                }) {
-                    Text(stringResource(R.string.confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRestore = false }) {
-                    Text(stringResource(R.string.cancel))
                 }
             }
-        )
+        ) {
+            Text(
+                text = stringResource(R.string.arsc_edit_restore_confirm),
+                fontSize = 14.sp
+            )
+        }
     }
 }
 
@@ -224,30 +228,14 @@ private fun ArscStringList(
         return if (group.isOther) "other" else "type:${group.name}"
     }
     Column(modifier.fillMaxSize()) {
-        OutlinedTextField(
+        MtSearchField(
             value = query,
             onValueChange = { query = it },
-            label = { Text(stringResource(R.string.arsc_search_hint)) },
-            leadingIcon = { Icon(Icons.Filled.Search, null) },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+            hint = stringResource(R.string.arsc_search_hint),
+            modifier = Modifier.fillMaxWidth()
         )
-        Text(
-            text = stringResource(
-                R.string.arsc_summary,
-                arsc.stringPoolCount, arsc.stringEntryCount
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
-        Text(
-            text = stringResource(R.string.arsc_edit_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+        MtSummaryLine(
+            text = stringResource(R.string.arsc_edit_hint)
         )
         if (arsc.stringPoolCount == 0) {
             Box(
@@ -256,7 +244,8 @@ private fun ArscStringList(
             ) {
                 Text(
                     text = stringResource(R.string.arsc_empty),
-                    style = MaterialTheme.typography.bodyLarge
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else if (query.isBlank()) {
@@ -278,18 +267,18 @@ private fun ArscStringList(
                     item {
                         Text(
                             text = stringResource(R.string.search_empty),
-                            style = MaterialTheme.typography.bodyLarge,
+                            fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 } else if (results.size >= SEARCH_LIMIT) {
                     item {
                         Text(
                             text = stringResource(R.string.dex_too_many),
-                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(12.dp)
                         )
                     }
                 }
@@ -311,55 +300,31 @@ private fun ArscGroupList(
         items(groups, key = { groupKey(it) }) { group ->
             val key = groupKey(group)
             val expanded = expandedGroups[key] == true
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { expandedGroups[key] = !expanded }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    if (expanded) Icons.Filled.KeyboardArrowDown
-                    else Icons.Filled.KeyboardArrowRight,
-                    null
-                )
-                Text(
-                    text = if (group.isOther) {
-                        stringResource(R.string.arsc_other_strings)
-                    } else {
-                        group.name
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = stringResource(R.string.arsc_entry_count, group.entries.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            MtGroupHeader(
+                title = if (group.isOther) {
+                    stringResource(R.string.arsc_other_strings)
+                } else {
+                    group.name
+                },
+                countText = stringResource(
+                    R.string.arsc_entry_count, group.entries.size
+                ),
+                expanded = expanded,
+                onClick = { expandedGroups[key] = !expanded }
+            )
             if (expanded) {
                 val shown = shownCounts[key] ?: PAGE_SIZE
                 for (row in arsc.entriesInGroup(group, 0, shown)) {
                     ArscEntryRow(row = row, onClick = { onEdit(row) })
                 }
                 if (group.entries.size > shown) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                shownCounts[key] = (shownCounts[key] ?: PAGE_SIZE) + PAGE_SIZE
-                            }
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.dex_load_more),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    MtLoadMore(
+                        text = stringResource(R.string.dex_load_more),
+                        onClick = {
+                            shownCounts[key] =
+                                (shownCounts[key] ?: PAGE_SIZE) + PAGE_SIZE
+                        }
+                    )
                 }
             }
         }
@@ -370,7 +335,7 @@ private fun ArscGroupList(
 private fun ArscEntryRow(row: ArscStringRow, onClick: (() -> Unit)? = null) {
     val rowModifier = Modifier
         .fillMaxWidth()
-        .padding(start = 32.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+        .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
     val clickableModifier = if (onClick != null) {
         rowModifier.clickable(onClick = onClick)
     } else {
@@ -381,12 +346,12 @@ private fun ArscEntryRow(row: ArscStringRow, onClick: (() -> Unit)? = null) {
         if (key != null) {
             Text(
                 text = key,
-                style = MaterialTheme.typography.bodyLarge
+                fontSize = 14.sp
             )
         }
         Text(
             text = row.value,
-            style = MaterialTheme.typography.bodySmall,
+            fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp)
         )

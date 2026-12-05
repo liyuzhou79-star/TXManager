@@ -7,14 +7,15 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// Material 3 official colour scheme (expressive purple, like the
-// rest of the Tuxun apps). Only official M3 components are used;
-// nothing here is hand-drawn to look like M3.
+// Material 3 official colour scheme; the primary is MT's blue
+// (v0.1.18: the whole app is redone in MT's visual language).
+// Only official M3 components are used; nothing here is hand-drawn
+// to look like M3.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF6750A4),
+    primary = Color(0xFF1E88E5),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFEADDFF),
-    onPrimaryContainer = Color(0xFF21005D),
+    primaryContainer = Color(0xFFE3F2FD),
+    onPrimaryContainer = Color(0xFF0D47A1),
     secondary = Color(0xFF625B71),
     secondaryContainer = Color(0xFFE8DEF8),
     surface = Color(0xFFFEF7FF),
@@ -25,10 +26,10 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFD0BCFF),
-    onPrimary = Color(0xFF381E72),
-    primaryContainer = Color(0xFF4F378B),
-    onPrimaryContainer = Color(0xFFEADDFF),
+    primary = Color(0xFF90CAF9),
+    onPrimary = Color(0xFF0D47A1),
+    primaryContainer = Color(0xFF1565C0),
+    onPrimaryContainer = Color(0xFFE3F2FD),
     secondary = Color(0xFFCCC2DC),
     secondaryContainer = Color(0xFF4A4458),
     surface = Color(0xFF141218),

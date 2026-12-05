@@ -1,8 +1,10 @@
 package com.tuxunmanager.android
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,18 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,7 +65,6 @@ private fun errorStringRes(error: Exception): Int {
  *  files back into the APK, re-sign it with the test key, and offer
  *  to install the new package with the system installer. The
  *  original APK is never written; any failure leaves it untouched. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepackScreen(apkFile: File, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -136,23 +129,15 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.repack_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = !packing) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarTwoLine(
+            title = stringResource(R.string.repack_title),
+            subtitle = apkFile.name,
+            onBack = onBack
+        )
         when (val current = phase) {
             RepackPhase.Loading -> Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
@@ -162,23 +147,25 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                 LazyColumn(
                     Modifier
                         .fillMaxSize()
-                        .padding(padding)
-                        .padding(16.dp)
+                        .padding(horizontal = 12.dp)
                 ) {
                     if (list.isEmpty()) {
                         item {
                             Text(
                                 text = stringResource(R.string.repack_no_changes),
-                                style = MaterialTheme.typography.bodyLarge
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 12.dp)
                             )
                         }
                     } else {
                         item {
                             Text(
                                 text = stringResource(R.string.repack_changes),
-                                style = MaterialTheme.typography.titleMedium
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                             )
-                            Spacer(Modifier.height(8.dp))
                         }
                         val arscChanges = list.filter { it.file == RepackFile.ARSC }
                         val manifestChanges = list.filter { it.file == RepackFile.MANIFEST }
@@ -186,8 +173,9 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                             item {
                                 Text(
                                     text = "resources.arsc",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 8.dp)
                                 )
                             }
                             items(arscChanges, key = { "arsc:${it.itemKey}" }) { change ->
@@ -199,7 +187,7 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                                 Spacer(Modifier.height(12.dp))
                                 Text(
                                     text = "AndroidManifest.xml",
-                                    style = MaterialTheme.typography.titleSmall,
+                                    fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -211,42 +199,42 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 text = stringResource(R.string.repack_note_backup),
-                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 text = stringResource(R.string.repack_note_output),
-                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 text = stringResource(R.string.repack_note_signature),
-                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
                                 text = stringResource(R.string.repack_old_edits_note),
-                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.height(16.dp))
-                            Button(
-                                onClick = { startPacking() },
-                                modifier = Modifier.fillMaxWidth()
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(stringResource(R.string.repack_start))
+                                MtTextButton(stringResource(R.string.back_history)) { onBack() }
+                                MtTextButton(stringResource(R.string.repack_start)) { startPacking() }
                             }
                         }
                     }
                 }
             }
             is RepackPhase.Packing -> Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -254,7 +242,7 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                     Spacer(Modifier.height(16.dp))
                     Text(
                         text = stringResource(current.stepRes),
-                        style = MaterialTheme.typography.bodyLarge
+                        fontSize = 14.sp
                     )
                 }
             }
@@ -263,51 +251,50 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                 LazyColumn(
                     Modifier
                         .fillMaxSize()
-                        .padding(padding)
-                        .padding(16.dp)
+                        .padding(horizontal = 12.dp)
                 ) {
                     item {
                         Text(
                             text = stringResource(R.string.repack_done),
-                            style = MaterialTheme.typography.headlineSmall
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(top = 12.dp)
                         )
                         Spacer(Modifier.height(16.dp))
                         Text(
                             text = stringResource(R.string.repack_output),
-                            style = MaterialTheme.typography.titleMedium
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = done.output.absolutePath,
-                            style = MaterialTheme.typography.bodyMedium
+                            fontSize = 14.sp
                         )
                         Spacer(Modifier.height(12.dp))
                         Text(
                             text = stringResource(R.string.repack_backup),
-                            style = MaterialTheme.typography.titleMedium
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = done.backup.absolutePath,
-                            style = MaterialTheme.typography.bodyMedium
+                            fontSize = 14.sp
                         )
                         Spacer(Modifier.height(16.dp))
                         Text(
                             text = stringResource(R.string.repack_note_signature),
-                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(16.dp))
-                        Button(
-                            onClick = { launchApkInstall(context, done.output) },
-                            modifier = Modifier.fillMaxWidth()
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(stringResource(R.string.repack_install))
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedButton(
-                            onClick = onBack,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.repack_finish))
+                            MtTextButton(stringResource(R.string.repack_finish)) { onBack() }
+                            MtTextButton(stringResource(R.string.repack_install)) {
+                                launchApkInstall(context, done.output)
+                            }
                         }
                     }
                 }
@@ -315,30 +302,30 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
             is RepackPhase.Failed -> Box(
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp),
+                    .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = stringResource(R.string.repack_failed),
-                        style = MaterialTheme.typography.headlineSmall
+                        fontSize = 18.sp
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = stringResource(current.errorRes),
-                        style = MaterialTheme.typography.bodyLarge,
+                        fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.error
                     )
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = {
-                        phase = RepackPhase.Review(loadedChanges ?: emptyList())
-                    }) {
-                        Text(stringResource(R.string.repack_retry))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = onBack) {
-                        Text(stringResource(R.string.back_history))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MtTextButton(stringResource(R.string.back_history)) { onBack() }
+                        MtTextButton(stringResource(R.string.repack_retry)) {
+                            phase = RepackPhase.Review(loadedChanges ?: emptyList())
+                        }
                     }
                 }
             }
@@ -351,15 +338,15 @@ private fun RepackChangeRow(change: RepackChange) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
     ) {
         Text(
             text = change.label,
-            style = MaterialTheme.typography.bodyLarge
+            fontSize = 14.sp
         )
         Text(
             text = change.oldValue + " → " + change.newValue,
-            style = MaterialTheme.typography.bodySmall,
+            fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp)
         )

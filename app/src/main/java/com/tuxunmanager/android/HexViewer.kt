@@ -14,21 +14,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +35,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +82,6 @@ private fun hexRowText(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HexViewer(file: File, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -165,45 +153,30 @@ fun HexViewer(file: File, onBack: () -> Unit) {
         runSearch(needle, from)
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(file.name) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            OutlinedTextField(
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarTwoLine(
+            title = file.name,
+            subtitle = formatSize(reader.length),
+            onBack = onBack
+        )
+        Column(Modifier.fillMaxSize()) {
+            MtSearchField(
                 value = query,
                 onValueChange = {
                     query = it
                     match = null
                     searchState = HexSearchState.Idle
                 },
-                label = { Text(stringResource(R.string.hex_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { searchFromStart() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                hint = stringResource(R.string.hex_search_hint),
+                modifier = Modifier.fillMaxWidth(),
+                onSearch = { searchFromStart() }
             )
             val state = searchState
             if (state != HexSearchState.Idle) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 2.dp),
+                        .padding(horizontal = 12.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     when (state) {
@@ -211,7 +184,7 @@ fun HexViewer(file: File, onBack: () -> Unit) {
                             CircularProgressIndicator(Modifier.size(20.dp))
                             Text(
                                 text = stringResource(R.string.hex_searching),
-                                style = MaterialTheme.typography.bodyMedium,
+                                fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 8.dp)
                             )
@@ -222,18 +195,18 @@ fun HexViewer(file: File, onBack: () -> Unit) {
                                     R.string.hex_found_at,
                                     "%08X".format(state.offset)
                                 ),
-                                style = MaterialTheme.typography.bodyMedium,
+                                fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = { searchNext() }) {
-                                Text(stringResource(R.string.hex_next_match))
+                            MtTextButton(stringResource(R.string.hex_next_match)) {
+                                searchNext()
                             }
                         }
                         HexSearchState.NotFound -> {
                             Text(
                                 text = stringResource(R.string.hex_not_found),
-                                style = MaterialTheme.typography.bodyMedium,
+                                fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -244,29 +217,25 @@ fun HexViewer(file: File, onBack: () -> Unit) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    onClick = { page-- },
+                MtTextButton(
+                    stringResource(R.string.hex_prev_page),
                     enabled = page > 0
-                ) {
-                    Text(stringResource(R.string.hex_prev_page))
-                }
+                ) { page-- }
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = stringResource(R.string.hex_page, page + 1, pageCount) +
                         " · " + formatSize(reader.length),
-                    style = MaterialTheme.typography.bodyMedium,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.weight(1f))
-                TextButton(
-                    onClick = { page++ },
+                MtTextButton(
+                    stringResource(R.string.hex_next_page),
                     enabled = page < pageCount - 1
-                ) {
-                    Text(stringResource(R.string.hex_next_page))
-                }
+                ) { page++ }
             }
             when (val ps = pageState) {
                 HexPageState.Loading -> Box(

@@ -12,19 +12,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,7 +43,6 @@ private sealed interface SmaliLoadState {
 
 private val smaliMatchYellow = Color(0xFFFFF9C4)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SmaliViewer(dex: DexFile, method: DexMethodEntry, onBack: () -> Unit) {
     val title = remember(method) { method.sig.name }
@@ -74,23 +66,11 @@ fun SmaliViewer(dex: DexFile, method: DexMethodEntry, onBack: () -> Unit) {
             }
         }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarOneLine(title = title, onBack = onBack)
         when (val state = loadState) {
             SmaliLoadState.Loading -> Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
@@ -98,19 +78,18 @@ fun SmaliViewer(dex: DexFile, method: DexMethodEntry, onBack: () -> Unit) {
             SmaliLoadState.Failed -> Box(
                 Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp),
+                    .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = stringResource(R.string.smali_decode_failed),
-                    style = MaterialTheme.typography.bodyLarge
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             is SmaliLoadState.Ready -> SmaliText(
                 result = state.result,
-                methodSig = method.sig.render(),
-                modifier = Modifier.padding(padding)
+                methodSig = method.sig.render()
             )
         }
     }
@@ -140,22 +119,18 @@ private fun SmaliText(
     Column(modifier.fillMaxSize()) {
         Text(
             text = methodSig,
-            style = MaterialTheme.typography.bodySmall,
+            fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+            modifier = Modifier.fillMaxWidth()
         ) {
-            OutlinedTextField(
+            MtSearchField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text(stringResource(R.string.smali_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, null) },
-                singleLine = true,
+                hint = stringResource(R.string.smali_search_hint),
                 modifier = Modifier.weight(1f)
             )
             if (query.isNotBlank()) {
@@ -169,7 +144,7 @@ private fun SmaliText(
                 }
                 Text(
                     text = countText,
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp)
                 )
@@ -198,9 +173,9 @@ private fun SmaliText(
         }
         Text(
             text = stringResource(R.string.smali_instructions, result.instructionCount),
-            style = MaterialTheme.typography.bodySmall,
+            fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
         )
         LazyColumn(
             state = listState,

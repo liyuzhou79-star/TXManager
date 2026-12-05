@@ -36,21 +36,15 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -134,7 +128,6 @@ fun launchApkInstall(context: android.content.Context, file: File) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
     // A dex opened from inside the APK / zip viewer is a sub-page:
@@ -641,12 +634,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = { showDiscard = false }) {
-                            Text(stringResource(R.string.cancel))
-                        }
-                        TextButton(onClick = { showDiscard = false; onBack() }) {
-                            Text(stringResource(R.string.arsc_edit_discard))
-                        }
+                        MtTextButton(stringResource(R.string.cancel)) { showDiscard = false }
+                        MtTextButton(stringResource(R.string.arsc_edit_discard)) { showDiscard = false; onBack() }
                     }
                 }
             }
@@ -654,7 +643,6 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ImageViewer(file: File, onBack: () -> Unit) {
     // Downsample to at most 2048px on the long side: a full-resolution
@@ -674,23 +662,12 @@ private fun ImageViewer(file: File, onBack: () -> Unit) {
             }
         }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(file.name) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarOneLine(title = file.name, onBack = onBack)
         val scroll = rememberScrollState()
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(scroll),
             contentAlignment = Alignment.TopCenter
         ) {
@@ -707,7 +684,6 @@ private fun ImageViewer(file: File, onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ApkViewer(
     file: File,
@@ -761,40 +737,37 @@ private fun ApkViewer(
             }
         }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(file.name) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        val apk = info
+    val apk = info
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarTwoLine(
+            title = apk?.label ?: file.name,
+            subtitle = apk?.let {
+                it.packageName + "  " + it.versionName + " (" + it.versionCode + ")"
+            } ?: "",
+            onBack = onBack
+        )
         if (apk == null) {
             Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Text(stringResource(R.string.apk_parse_failed))
+                Text(
+                    text = stringResource(R.string.apk_parse_failed),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            return@Scaffold
+            return@Column
         }
         LazyColumn(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
+                .padding(horizontal = 12.dp)
         ) {
             item {
                 val iconBitmap = remember(apk) {
                     try {
-                        apk.icon?.toBitmap(96, 96)
+                        apk.icon?.toBitmap(64, 64)
                     } catch (_: Exception) {
                         null
                     }
@@ -803,63 +776,81 @@ private fun ApkViewer(
                     Image(
                         bitmap = iconBitmap.asImageBitmap(),
                         contentDescription = null,
-                        modifier = Modifier.size(96.dp)
+                        modifier = Modifier
+                            .size(64.dp)
+                            .padding(top = 12.dp)
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
-                Text(apk.label, style = MaterialTheme.typography.headlineSmall)
+                Text(apk.label, fontSize = 15.sp)
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.apk_package) + ": " + apk.packageName)
                 Text(
-                    stringResource(R.string.apk_version) + ": " + apk.versionName +
-                        " (" + apk.versionCode + ")"
+                    text = stringResource(R.string.apk_package) + ": " + apk.packageName,
+                    fontSize = 14.sp
                 )
-                Text(stringResource(R.string.file_size) + ": " + formatSize(apk.fileSize))
-                Spacer(Modifier.height(16.dp))
-                OutlinedButton(onClick = { launchApkInstall(context, file) }) {
-                    Text(stringResource(R.string.apk_install))
-                }
+                Text(
+                    text = stringResource(R.string.apk_version) + ": " + apk.versionName +
+                        " (" + apk.versionCode + ")",
+                    fontSize = 14.sp
+                )
+                Text(
+                    text = stringResource(R.string.file_size) + ": " + formatSize(apk.fileSize),
+                    fontSize = 14.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.apk_install),
+                    fontSize = 15.sp,
+                    color = MtBlue,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { launchApkInstall(context, file) }
+                        .padding(vertical = 12.dp)
+                )
                 Text(
                     text = stringResource(R.string.apk_install_hint),
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.apk_permissions),
-                    style = MaterialTheme.typography.titleMedium
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (apk.permissions.isEmpty()) {
                 item {
                     Text(
                         text = stringResource(R.string.apk_no_permissions),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 4.dp)
                     )
                 }
             } else {
                 items(apk.permissions) { permission ->
                     Text(
                         text = permission,
-                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 2.dp)
                     )
                 }
             }
             if (dexEntries.isNotEmpty()) {
                 item {
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.dex_files),
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 items(dexEntries) { entryName ->
                     Text(
                         text = entryName,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 14.sp,
+                        color = MtBlue,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -869,75 +860,83 @@ private fun ApkViewer(
                                     )
                                 )
                             }
-                            .padding(vertical = 8.dp)
+                            .padding(vertical = 10.dp)
                     )
                 }
             }
             if (hasArsc) {
                 item {
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.arsc_resources),
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 item {
                     Text(
                         text = "resources.arsc",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 14.sp,
+                        color = MtBlue,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenArsc(ViewerTarget.Arsc(file)) }
-                            .padding(vertical = 8.dp)
+                            .padding(vertical = 10.dp)
                     )
                 }
             }
             if (hasManifest) {
                 item {
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.manifest_title),
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 item {
                     Text(
                         text = "AndroidManifest.xml",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 14.sp,
+                        color = MtBlue,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenManifest(ViewerTarget.Manifest(file)) }
-                            .padding(vertical = 8.dp)
+                            .padding(vertical = 10.dp)
                     )
                 }
             }
             if (showRepack) {
                 item {
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.repack_title),
-                        style = MaterialTheme.typography.titleMedium
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 item {
                     Text(
                         text = stringResource(R.string.repack_entry_hint),
-                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+                        modifier = Modifier.padding(top = 4.dp)
                     )
-                    OutlinedButton(onClick = { onOpenRepack(ViewerTarget.Repack(file)) }) {
-                        Text(stringResource(R.string.repack_title))
-                    }
+                    Text(
+                        text = stringResource(R.string.repack_title),
+                        fontSize = 15.sp,
+                        color = MtBlue,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenRepack(ViewerTarget.Repack(file)) }
+                            .padding(vertical = 12.dp)
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ZipViewer(
     file: File,
@@ -974,31 +973,13 @@ private fun ZipViewer(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(file.name) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            item {
-                Text(
-                    text = stringResource(R.string.zip_entries, entries.size),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarTwoLine(
+            title = file.name,
+            subtitle = stringResource(R.string.zip_entries, entries.size),
+            onBack = onBack
+        )
+        LazyColumn(Modifier.fillMaxSize()) {
             items(entries, key = { it.name }) { entry ->
                 Column(
                     Modifier
@@ -1014,16 +995,16 @@ private fun ZipViewer(
                                 openEntry = entry
                             }
                         }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
                     Text(
                         text = entry.name,
-                        style = MaterialTheme.typography.bodyLarge,
+                        fontSize = 14.sp,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
                         text = formatSize(entry.size),
-                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -1033,28 +1014,34 @@ private fun ZipViewer(
 
     if (openEntry != null) {
         val entry = openEntry!!
-        AlertDialog(
-            onDismissRequest = { openEntry = null },
-            title = { Text(entry.name) },
-            text = {
-                val scroll = rememberScrollState()
-                Column(Modifier.verticalScroll(scroll)) {
-                    Text(stringResource(R.string.file_size) + ": " + formatSize(entry.size))
-                    val content = entryText
-                    if (content != null) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(content, style = MaterialTheme.typography.bodySmall)
-                    } else if (!entry.isDirectory) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.zip_entry_text))
-                    }
-                }
+        MtDialog(
+            onDismiss = { openEntry = null },
+            title = entry.name,
+            leftButton = {
+                MtTextButton(stringResource(R.string.cancel)) { openEntry = null }
             },
-            confirmButton = {
-                TextButton(onClick = { openEntry = null }) {
-                    Text(stringResource(R.string.confirm))
+            rightButtons = {
+                MtTextButton(stringResource(R.string.confirm)) { openEntry = null }
+            }
+        ) {
+            val scroll = rememberScrollState()
+            Column(Modifier.verticalScroll(scroll)) {
+                Text(
+                    text = stringResource(R.string.file_size) + ": " + formatSize(entry.size),
+                    fontSize = 14.sp
+                )
+                val content = entryText
+                if (content != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(content, fontSize = 13.sp)
+                } else if (!entry.isDirectory) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.zip_entry_text),
+                        fontSize = 13.sp
+                    )
                 }
             }
-        )
+        }
     }
 }
