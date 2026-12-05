@@ -128,6 +128,78 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         setActive(index)
     }
 
+    /** Jump to a typed path (the "go to" dialog). False when the path
+     *  is not an existing directory; nothing moves in that case. */
+    fun navigateToPath(index: Int, path: String): Boolean {
+        val dir = File(path.trim())
+        if (!dir.isDirectory) return false
+        navigate(index, dir)
+        return true
+    }
+
+    /** Select exactly this one item, clearing any other selection. */
+    fun selectOnly(index: Int, path: String) {
+        paneFlow(index).update { it.copy(selected = setOf(path)) }
+        setActive(index)
+    }
+
+    /** Zip the current selection into the current folder. */
+    fun compressSelection(index: Int) {
+        val state = paneFlow(index).value
+        val selected = state.selected
+        if (selected.isEmpty()) return
+        viewModelScope.launch {
+            _busy.value = R.string.compressing
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val sources = selected.map { File(it) }.filter { it.exists() }
+                    if (sources.isEmpty()) return@runCatching false
+                    val base = sources.first().nameWithoutExtension.ifEmpty { "archive" } + ".zip"
+                    val dest = uniqueName(state.current, base)
+                    zipFiles(sources, dest)
+                    true
+                }
+            }
+            _busy.value = null
+            result.onSuccess { ok ->
+                if (ok) {
+                    refresh()
+                    _events.emit(BrowserEvent.Message(R.string.op_done))
+                } else {
+                    _events.emit(BrowserEvent.Message(R.string.compress_failed))
+                }
+            }.onFailure { error ->
+                _events.emit(BrowserEvent.Message(R.string.op_failed, error.message))
+            }
+        }
+    }
+
+    /** Extract one selected zip into a folder of the same name,
+     *  next to the zip. */
+    fun unzipSelection(index: Int) {
+        val state = paneFlow(index).value
+        val selected = state.selected
+        if (selected.size != 1) return
+        val zip = File(selected.first())
+        if (!zip.isFile) return
+        viewModelScope.launch {
+            _busy.value = R.string.extracting
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dest = uniqueName(state.current, zip.nameWithoutExtension.ifEmpty { "extracted" })
+                    unzipTo(zip, dest)
+                }
+            }
+            _busy.value = null
+            result.onSuccess {
+                refresh()
+                _events.emit(BrowserEvent.Message(R.string.op_done))
+            }.onFailure { error ->
+                _events.emit(BrowserEvent.Message(R.string.op_failed, error.message))
+            }
+        }
+    }
+
     fun goUp(index: Int) {
         val current = paneFlow(index).value.current
         val parent = current.parentFile ?: return

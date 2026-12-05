@@ -18,7 +18,52 @@ fun listZipEntries(zipFile: File): List<ZipEntryInfo> {
     }
 }
 
-/** Whether a zip contains an entry with this exact name. */
+/** Zip several files/folders into one archive. Each source becomes a
+ *  top-level entry named after itself; folders are walked recursively.
+ *  Overwrites the destination when it already exists. */
+fun zipFiles(sources: List<File>, dest: File) {
+    java.util.zip.ZipOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(dest))).use { out ->
+        sources.forEach { source -> addToZip(source, source.name, out) }
+    }
+}
+
+private fun addToZip(file: File, entryName: String, out: java.util.zip.ZipOutputStream) {
+    if (file.isDirectory) {
+        out.putNextEntry(java.util.zip.ZipEntry("$entryName/"))
+        out.closeEntry()
+        file.listFiles()?.sortedBy { it.name }?.forEach { child ->
+            addToZip(child, "$entryName/${child.name}", out)
+        }
+    } else {
+        out.putNextEntry(java.util.zip.ZipEntry(entryName))
+        file.inputStream().use { input -> input.copyTo(out) }
+        out.closeEntry()
+    }
+}
+
+/** Extract a zip into a directory. Entries that would escape the
+ *  destination (zip-slip) are skipped, never written. */
+fun unzipTo(zipFile: File, destDir: File) {
+    val destRoot = destDir.canonicalFile
+    destRoot.mkdirs()
+    ZipFile(zipFile).use { zip ->
+        zip.entries().toList().forEach { entry ->
+            val target = File(destRoot, entry.name).canonicalFile
+            if (!target.path.startsWith(destRoot.path + File.separator) && target != destRoot) {
+                return@forEach
+            }
+            if (entry.isDirectory) {
+                target.mkdirs()
+            } else {
+                if (target == destRoot) return@forEach
+                target.parentFile?.mkdirs()
+                zip.getInputStream(entry).use { input ->
+                    java.io.FileOutputStream(target).use { output -> input.copyTo(output) }
+                }
+            }
+        }
+    }
+}
 fun zipHasEntry(zipFile: File, entryName: String): Boolean {
     ZipFile(zipFile).use { zip ->
         return zip.getEntry(entryName) != null

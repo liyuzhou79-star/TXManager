@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
     private var hasAccess by mutableStateOf(false)
     private var themeCode by mutableStateOf(Prefs.THEME_SYSTEM)
+    private var lastBackPressMs = 0L
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(wrapContextWithLanguage(newBase))
@@ -71,8 +72,29 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = viewer == null && screen != AppScreen.BROWSER) {
                     screen = AppScreen.BROWSER
                 }
-                BackHandler(enabled = viewer == null && screen == AppScreen.BROWSER && active.back.isNotEmpty()) {
-                    vm.goBack(activePane)
+                // MT: back goes up one level; at the filesystem root it
+                // asks once, then exits on the second press.
+                BackHandler(
+                    enabled = viewer == null && screen == AppScreen.BROWSER &&
+                        active.current.parentFile != null
+                ) {
+                    vm.goUp(activePane)
+                }
+                BackHandler(
+                    enabled = viewer == null && screen == AppScreen.BROWSER &&
+                        active.current.parentFile == null
+                ) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastBackPressMs < 2000) {
+                        finish()
+                    } else {
+                        lastBackPressMs = now
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.press_back_again),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
 
                 when (val target = viewer) {

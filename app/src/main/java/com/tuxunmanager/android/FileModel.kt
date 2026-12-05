@@ -13,7 +13,9 @@ data class FileItem(
     val file: File,
     val type: FileType,
     val size: Long,
-    val lastModified: Long
+    val lastModified: Long,
+    /** Where this entry points when it is a symbolic link, else null. */
+    val linkTarget: String? = null
 )
 
 private val TEXT_EXTS = setOf(
@@ -69,7 +71,24 @@ fun listDir(dir: File, sortMode: String, ascending: Boolean, query: String): Lis
         }
     }
     return sorted.map { f ->
-        FileItem(f, fileTypeOf(f), if (f.isDirectory) 0L else f.length(), f.lastModified())
+        FileItem(
+            f, fileTypeOf(f), if (f.isDirectory) 0L else f.length(),
+            f.lastModified(), symlinkTarget(f)
+        )
+    }
+}
+
+/** Where a symbolic link points, or null when this is not a link. */
+fun symlinkTarget(file: File): String? {
+    return try {
+        val path = file.toPath()
+        if (java.nio.file.Files.isSymbolicLink(path)) {
+            java.nio.file.Files.readSymbolicLink(path).toString()
+        } else {
+            null
+        }
+    } catch (_: Exception) {
+        null
     }
 }
 
@@ -93,14 +112,56 @@ fun formatDate(millis: Long): String {
     }
 }
 
-/** Total / available bytes of the shared storage, or null if unknown. */
-fun storageStats(): Pair<Long, Long>? {
+/** Total / available bytes of the volume holding this directory, or null if unknown. */
+fun storageStatsFor(dir: File): Pair<Long, Long>? {
     return try {
-        val stat = StatFs(Environment.getExternalStorageDirectory().path)
+        val stat = StatFs(dir.path)
         val blockSize = stat.blockSizeLong
         Pair(stat.blockCountLong * blockSize, stat.availableBlocksLong * blockSize)
     } catch (_: Exception) {
         null
+    }
+}
+
+/** Total / available bytes of the shared storage, or null if unknown. */
+fun storageStats(): Pair<Long, Long>? = storageStatsFor(Environment.getExternalStorageDirectory())
+
+fun formatDateTime(millis: Long): String {
+    // A fresh formatter per call: SimpleDateFormat is not thread-safe.
+    return try {
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(millis))
+    } catch (_: Exception) {
+        ""
+    }
+}
+
+/** Unix-style permission bits, e.g. "rwxr-xr-x". Falls back to the
+ *  owner's three bits when the filesystem has no POSIX view. */
+fun permissionString(file: File): String {
+    try {
+        val perms = java.nio.file.Files.getPosixFilePermissions(file.toPath())
+        fun bit(read: String, write: String, exec: String): String {
+            return (if (perms.contains(java.nio.file.attribute.PosixFilePermission.valueOf(read))) "r" else "-") +
+                (if (perms.contains(java.nio.file.attribute.PosixFilePermission.valueOf(write))) "w" else "-") +
+                (if (perms.contains(java.nio.file.attribute.PosixFilePermission.valueOf(exec))) "x" else "-")
+        }
+        return bit("OWNER_READ", "OWNER_WRITE", "OWNER_EXECUTE") +
+            bit("GROUP_READ", "GROUP_WRITE", "GROUP_EXECUTE") +
+            bit("OTHERS_READ", "OTHERS_WRITE", "OTHERS_EXECUTE")
+    } catch (_: Exception) {
+        val owner = (if (file.canRead()) "r" else "-") +
+            (if (file.canWrite()) "w" else "-") +
+            (if (file.canExecute()) "x" else "-")
+        return owner + "------"
+    }
+}
+
+/** Direct child count of a directory, or -1 when it cannot be listed. */
+fun countChildren(dir: File): Int {
+    return try {
+        dir.listFiles()?.size ?: -1
+    } catch (_: Exception) {
+        -1
     }
 }
 
