@@ -117,4 +117,11 @@
     <string name="hex_prev_page">Previous page</string>
     <string name="hex_next_page">Next page</string>
     <string name="hex_empty">Empty file</string>
+    <string name="arsc_resources">Resources</string>
+    <string name="arsc_summary">String pool: %1$d · Named strings: %2$d</string>
+    <string name="arsc_search_hint">Search names or values</string>
+    <string name="arsc_parse_failed">This file is not a valid resources.arsc, or it is broken</string>
+    <string name="arsc_empty">No string resources in this APK</string>
+    <string name="arsc_other_strings">Other strings</string>
+    <string name="arsc_entry_count">%1$d entries</string>
 </resources>

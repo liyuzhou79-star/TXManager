@@ -117,4 +117,11 @@
     <string name="hex_prev_page">上一页</string>
     <string name="hex_next_page">下一页</string>
     <string name="hex_empty">空文件，什么都没有</string>
+    <string name="arsc_resources">资源</string>
+    <string name="arsc_summary">字符串池：%1$d 个 · 有名字的字符串：%2$d 条</string>
+    <string name="arsc_search_hint">搜名字或内容</string>
+    <string name="arsc_parse_failed">这个文件不是 resources.arsc，或者坏了，打不开</string>
+    <string name="arsc_empty">这个 APK 里没有字符串资源</string>
+    <string name="arsc_other_strings">其他字符串</string>
+    <string name="arsc_entry_count">共 %1$d 条</string>
 </resources>

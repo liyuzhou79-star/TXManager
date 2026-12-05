@@ -68,6 +68,7 @@ sealed class ViewerTarget {
     data class Zip(val file: File) : ViewerTarget()
     data class Dex(val source: DexSource) : ViewerTarget()
     data class Hex(val file: File) : ViewerTarget()
+    data class Arsc(val file: File) : ViewerTarget()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,16 +77,21 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
     // A dex opened from inside the APK / zip viewer is a sub-page:
     // back returns to the APK / zip page, not to the file browser.
     var dexTarget by remember { mutableStateOf<ViewerTarget.Dex?>(null) }
+    var arscTarget by remember { mutableStateOf<ViewerTarget.Arsc?>(null) }
     val subDex = dexTarget
+    val subArsc = arscTarget
     if (subDex != null) {
         DexViewer(source = subDex.source, onBack = { dexTarget = null })
+    } else if (subArsc != null) {
+        ArscViewer(apkFile = subArsc.file, onBack = { arscTarget = null })
     } else {
         when (target) {
             is ViewerTarget.Text -> TextViewer(target.file, onBack)
             is ViewerTarget.Image -> ImageViewer(target.file, onBack)
             is ViewerTarget.Apk -> ApkViewer(
                 target.file, onBack,
-                onOpenDex = { dexTarget = it }
+                onOpenDex = { dexTarget = it },
+                onOpenArsc = { arscTarget = it }
             )
             is ViewerTarget.Zip -> ZipViewer(
                 target.file, onBack,
@@ -93,6 +99,7 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
             )
             is ViewerTarget.Dex -> DexViewer(source = target.source, onBack = onBack)
             is ViewerTarget.Hex -> HexViewer(file = target.file, onBack = onBack)
+            is ViewerTarget.Arsc -> ArscViewer(apkFile = target.file, onBack = onBack)
         }
     }
 }
@@ -255,7 +262,8 @@ private fun ImageViewer(file: File, onBack: () -> Unit) {
 private fun ApkViewer(
     file: File,
     onBack: () -> Unit,
-    onOpenDex: (ViewerTarget.Dex) -> Unit
+    onOpenDex: (ViewerTarget.Dex) -> Unit,
+    onOpenArsc: (ViewerTarget.Arsc) -> Unit
 ) {
     val context = LocalContext.current
     val info by produceState<ApkInfo?>(initialValue = null, key1 = file) {
@@ -269,6 +277,15 @@ private fun ApkViewer(
                 listDexEntries(file)
             } catch (_: Exception) {
                 emptyList()
+            }
+        }
+    }
+    val hasArsc by produceState(initialValue = false, key1 = file) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                zipHasEntry(file, "resources.arsc")
+            } catch (_: Exception) {
+                false
             }
         }
     }
@@ -398,6 +415,26 @@ private fun ApkViewer(
                                     )
                                 )
                             }
+                            .padding(vertical = 8.dp)
+                    )
+                }
+            }
+            if (hasArsc) {
+                item {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.arsc_resources),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                item {
+                    Text(
+                        text = "resources.arsc",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenArsc(ViewerTarget.Arsc(file)) }
                             .padding(vertical = 8.dp)
                     )
                 }

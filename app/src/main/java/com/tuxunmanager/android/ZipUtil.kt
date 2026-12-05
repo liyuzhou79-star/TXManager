@@ -18,6 +18,13 @@ fun listZipEntries(zipFile: File): List<ZipEntryInfo> {
     }
 }
 
+/** Whether a zip contains an entry with this exact name. */
+fun zipHasEntry(zipFile: File, entryName: String): Boolean {
+    ZipFile(zipFile).use { zip ->
+        return zip.getEntry(entryName) != null
+    }
+}
+
 /** Names of dex files inside an apk/zip (classes.dex, classes2.dex, ...). */
 fun listDexEntries(zipFile: File): List<String> {
     ZipFile(zipFile).use { zip ->
