@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original pushpin outline icon drawn for TX Manager: the same
+     thumbtack shape as ic_pushpin, drawn as an outline. Used for the
+     unpinned state of the editor pin button. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:pathData="M7,3 h10 a2,2 0 0 1 2,2 v2 a2,2 0 0 1 -2,2 h-2 v3 h-1 l-2,9 -2,-9 h-1 v-3 h-2 a2,2 0 0 1 -2,-2 v-2 a2,2 0 0 1 2,-2 z" />
+</vector>

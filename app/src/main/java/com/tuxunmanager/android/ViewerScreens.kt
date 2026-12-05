@@ -35,9 +35,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pushpin
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.outlined.Pushpin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -67,11 +65,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
@@ -201,6 +201,23 @@ private fun EditorBarIcon(
     val tint = tintOverride ?: if (enabled) Color.White else Color.White.copy(alpha = 0.38f)
     IconButton(onClick = onClick, enabled = enabled) {
         Icon(icon, description, tint = tint, modifier = Modifier.size(24.dp))
+    }
+}
+
+/** Same as [EditorBarIcon], but for a self-drawn drawable (the pin:
+ *  the Material icon library has no Pushpin, so it lives in
+ *  res/drawable as ic_pushpin / ic_pushpin_outline). */
+@Composable
+private fun EditorBarIconPainter(
+    painter: Painter,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    tintOverride: Color? = null
+) {
+    val tint = tintOverride ?: if (enabled) Color.White else Color.White.copy(alpha = 0.38f)
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(painter, description, tint = tint, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -373,8 +390,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                 true,
                 onClick = { requestBack() }
             )
-            EditorBarIcon(
-                if (pinned) Icons.Filled.Pushpin else Icons.Outlined.Pushpin,
+            EditorBarIconPainter(
+                painterResource(if (pinned) R.drawable.ic_pushpin else R.drawable.ic_pushpin_outline),
                 stringResource(
                     if (pinned) R.string.text_editor_unpin else R.string.text_editor_pin
                 ),

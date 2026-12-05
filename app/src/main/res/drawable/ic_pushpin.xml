@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original pushpin icon drawn for TX Manager: a thumbtack (wide
+     rounded head on top, point below). The Material icon library
+     shipped with this app has no Pushpin icon, so this one is drawn
+     here; tinted white on the dark editor bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M7,3 h10 a2,2 0 0 1 2,2 v2 a2,2 0 0 1 -2,2 h-2 v3 h-1 l-2,9 -2,-9 h-1 v-3 h-2 a2,2 0 0 1 -2,-2 v-2 a2,2 0 0 1 2,-2 z" />
+</vector>
