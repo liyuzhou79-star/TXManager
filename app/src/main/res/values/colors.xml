@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive-icon background: same dark tone as the final icon's
+         own background, so the foreground's transparent corners
+         never show a black frame. -->
+    <color name="ic_launcher_background">#1B1B23</color>

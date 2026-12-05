@@ -1,0 +1,43 @@
+package com.tuxunmanager.android
+
+import android.content.Context
+
+/** Small SharedPreferences store: language, theme and list sort. */
+class Prefs(context: Context) {
+    private val sp = context.getSharedPreferences("txmanager", Context.MODE_PRIVATE)
+
+    var language: String
+        get() = sp.getString(KEY_LANGUAGE, LANGUAGE_SYSTEM) ?: LANGUAGE_SYSTEM
+        set(value) { sp.edit().putString(KEY_LANGUAGE, value).apply() }
+
+    var theme: String
+        get() = sp.getString(KEY_THEME, THEME_SYSTEM) ?: THEME_SYSTEM
+        set(value) { sp.edit().putString(KEY_THEME, value).apply() }
+
+    var sortMode: String
+        get() = sp.getString(KEY_SORT, SORT_NAME) ?: SORT_NAME
+        set(value) { sp.edit().putString(KEY_SORT, value).apply() }
+
+    var sortAscending: Boolean
+        get() = sp.getBoolean(KEY_SORT_ASC, true)
+        set(value) { sp.edit().putBoolean(KEY_SORT_ASC, value).apply() }
+
+    companion object {
+        const val LANGUAGE_SYSTEM = "system"
+        const val LANGUAGE_ZH = "zh"
+        const val LANGUAGE_EN = "en"
+
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
+
+        const val SORT_NAME = "name"
+        const val SORT_DATE = "date"
+        const val SORT_SIZE = "size"
+
+        private const val KEY_LANGUAGE = "language"
+        private const val KEY_THEME = "theme"
+        private const val KEY_SORT = "sort"
+        private const val KEY_SORT_ASC = "sort_asc"
+    }
+}
