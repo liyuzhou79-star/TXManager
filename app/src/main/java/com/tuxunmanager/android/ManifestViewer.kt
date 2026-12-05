@@ -373,6 +373,40 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             }
                         }
                     },
+                    onDeleteComponent = { target, componentLabel ->
+                        // Deleting a whole component needs no input
+                        // either, only the confirm dialog (v0.1.31):
+                        // the dialog lives in the detail block, the
+                        // write happens here like the filter delete.
+                        noticeScope.launch(Dispatchers.IO) {
+                            try {
+                                val file = readyState.file
+                                backupManifestFile(file)
+                                editManifestDeleteComponent(file, target)
+                                try {
+                                    recordRepackChange(
+                                        manifestChangesFile(file),
+                                        RepackChange(
+                                            RepackFile.MANIFEST,
+                                            "component:${target.componentName}",
+                                            componentLabel,
+                                            target.componentName,
+                                            context.getString(R.string.manifest_change_deleted)
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                                withContext(Dispatchers.Main) {
+                                    reloadToken += 1
+                                    notice = R.string.manifest_filter_deleted
+                                }
+                            } catch (_: Exception) {
+                                withContext(Dispatchers.Main) {
+                                    notice = R.string.manifest_edit_failed
+                                }
+                            }
+                        }
+                    },
                     onDeleteMetaData = { target, metaName, metaValue ->
                         // Deleting a meta-data entry needs no input
                         // either, only the confirm dialog (v0.1.29):
@@ -475,6 +509,7 @@ private fun ManifestContent(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
     onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
@@ -689,6 +724,7 @@ private fun ManifestContent(
                         onFilterEdit = onFilterEdit,
                         onAddFilter = onAddFilter,
                         onDeleteFilter = onDeleteFilter,
+                        onDeleteComponent = onDeleteComponent,
                         onDeleteMetaData = onDeleteMetaData,
                         onAddMetaData = onAddMetaData
                     )
@@ -1020,6 +1056,7 @@ private fun ManifestGroupRow(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
     onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
@@ -1049,6 +1086,7 @@ private fun ManifestGroupRow(
                 onFilterEdit = onFilterEdit,
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
+                onDeleteComponent = onDeleteComponent,
                 onDeleteMetaData = onDeleteMetaData,
                 onAddMetaData = onAddMetaData
             )
@@ -1076,6 +1114,7 @@ private fun ManifestComponentRow(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
     onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
@@ -1143,6 +1182,7 @@ private fun ManifestComponentRow(
                 onFilterEdit = onFilterEdit,
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
+                onDeleteComponent = onDeleteComponent,
                 onDeleteMetaData = onDeleteMetaData,
                 onAddMetaData = onAddMetaData
             )
@@ -1170,11 +1210,14 @@ private fun ManifestComponentDetail(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
     onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
     // Which filter's delete dialog is open, if any (v0.1.26).
     var deleteFilterIndex by remember { mutableStateOf<Int?>(null) }
+    // Whether this whole component's delete dialog is open (v0.1.31).
+    var showDeleteComponent by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -1411,6 +1454,47 @@ private fun ManifestComponentDetail(
                             ),
                             deleteLabel,
                             deleteIndex
+                        )
+                    }
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.manifest_filter_delete_text),
+                    fontSize = 14.sp
+                )
+            }
+        }
+        // Delete the whole component (v0.1.31): the row lives here,
+        // the dialog lives here, the write happens in the caller.
+        // Only when the component's own chunks were recorded; a
+        // truncated file leaves the row off.
+        if (component.isEditable) {
+            MtTextButton(
+                text = stringResource(R.string.manifest_component_delete)
+            ) { showDeleteComponent = true }
+        }
+        if (showDeleteComponent) {
+            // stringResource is a @Composable call: it must run
+            // here, not inside the click callback below (that
+            // lambda is plain code).
+            val componentLabel = component.name.substringAfterLast('.')
+            MtDialog(
+                onDismiss = { showDeleteComponent = false },
+                title = stringResource(
+                    R.string.manifest_filter_delete_title,
+                    stringResource(R.string.manifest_component)
+                ),
+                leftButton = {
+                    MtTextButton(stringResource(R.string.cancel)) {
+                        showDeleteComponent = false
+                    }
+                },
+                rightButtons = {
+                    MtTextButton(stringResource(R.string.manifest_filter_delete)) {
+                        showDeleteComponent = false
+                        onDeleteComponent(
+                            ManifestComponentTarget(groupType, component.name),
+                            componentLabel
                         )
                     }
                 }

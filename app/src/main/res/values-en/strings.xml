@@ -222,6 +222,8 @@
     <string name="manifest_filter_add_data">Add data</string>
     <string name="manifest_filter_add_filter">Add intent-filter</string>
     <string name="manifest_filter_delete_filter">Delete this intent-filter</string>
+    <string name="manifest_component_delete">Delete this component</string>
+    <string name="manifest_component">component</string>
     <string name="manifest_filter_added">Added</string>
     <string name="manifest_filter_delete">Delete this entry</string>
     <string name="manifest_filter_delete_title">Delete this %1$s?</string>

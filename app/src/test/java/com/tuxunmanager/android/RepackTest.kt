@@ -737,6 +737,98 @@ class RepackTest {
         println("REPACK_DELETE_FILTER_TEST_APK=" + keep.absolutePath)
     }
 
+    /** End to end (v0.1.31): delete ProfileInstallReceiver — four
+     *  intent-filters go with it — in the self APK's manifest
+     *  working copy, record the change, repack and re-sign, and
+     *  confirm the repacked APK verifies and no longer carries the
+     *  receiver, while the other components are intact and the
+     *  original APK is untouched. */
+    @Test
+    fun repackAfterDeleteComponent() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val original = File(tempFolder.root, "copy.apk")
+        apk!!.copyTo(original, overwrite = true)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        val receiverName = "androidx.profileinstaller.ProfileInstallReceiver"
+        val group = parsed.data.groups.single {
+            it.components.any { c -> c.name == receiverName }
+        }
+        val receiver = group.components.single { it.name == receiverName }
+        assertEquals(4, receiver.intentFilters.size)
+        backupManifestFile(workingCopy)
+        editManifestDeleteComponent(
+            workingCopy,
+            ManifestComponentTarget(group.type, receiverName)
+        )
+        val afterDelete = ManifestFile.open(workingCopy)
+        assertTrue(
+            afterDelete.data.groups.flatMap { it.components }
+                .none { it.name == receiverName }
+        )
+        assertEquals(
+            1,
+            afterDelete.data.groups.flatMap { it.components }
+                .single { it.name.endsWith("MainActivity") }
+                .intentFilters.size
+        )
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST,
+                "component:$receiverName",
+                "ProfileInstallReceiver",
+                receiverName, "(deleted)"
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "component:$receiverName"
+            }
+        )
+        val output = File(tempFolder.root, "copy-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        verifyRepackApk(output)
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val repacked = ManifestFile.open(repackedManifest)
+        assertTrue(
+            repacked.data.groups.flatMap { it.components }
+                .none { it.name == receiverName }
+        )
+        assertEquals(
+            1,
+            repacked.data.groups
+                .flatMap { it.components }
+                .sumOf { it.intentFilters.size }
+        )
+        assertEquals(
+            4,
+            repacked.data.groups
+                .flatMap { it.components }
+                .sumOf { it.metaData.size }
+        )
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-delete-component-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_DELETE_COMPONENT_TEST_APK=" + keep.absolutePath)
+    }
+
     /** End to end (v0.1.29): delete one top-level meta-data entry
      *  in the topmeta.apk fixture's manifest working copy, record
      *  the change, repack and re-sign, and confirm the repacked

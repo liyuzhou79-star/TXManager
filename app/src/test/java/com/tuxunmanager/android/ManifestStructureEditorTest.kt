@@ -4,6 +4,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -960,6 +961,139 @@ class ManifestStructureEditorTest {
         }
     }
 
+    // ---- delete a whole component (v0.1.31) ----
+
+    private val activityComponent =
+        ManifestComponentTarget("Activity", ".MainActivity")
+    private val serviceComponent =
+        ManifestComponentTarget("Service", ".SyncService")
+    private val receiverComponent =
+        ManifestComponentTarget("Receiver", ".BootReceiver")
+
+    private fun componentNamed(bytes: ByteArray, name: String): ManifestComponent? {
+        return parse(bytes).data.groups.flatMap { it.components }
+            .find { it.name == name }
+    }
+
+    @Test
+    fun deleteComponentWithFilters() {
+        for (utf8 in listOf(false, true)) {
+            // The activity carries two filters: both go with it.
+            val before = buildManifest(utf8)
+            val act = activity(before)
+            assertEquals(2, act.intentFilters.size)
+            val span = act.endPos + 24 - act.startPos
+            val after = deleteManifestComponent(before, activityComponent)
+            assertEquals(before.size - span, after.size)
+            assertNull(componentNamed(after, ".MainActivity"))
+            verifyManifestStructure(after)
+            parse(after)
+            // The service's one filter and the receiver are untouched.
+            assertEquals(1, service(after).intentFilters.size)
+            assertNotNull(componentNamed(after, ".BootReceiver"))
+            assertEquals(2, parse(after).data.groups.flatMap { it.components }.size)
+        }
+    }
+
+    @Test
+    fun deleteComponentWithMetaData() {
+        // The meta manifest's activity carries three meta-data
+        // entries: all three go with it, the two top layers keep
+        // theirs.
+        val before = buildMetaManifest(false)
+        assertEquals(3, activity(before).metaData.size)
+        assertEquals(3, parse(before).data.applicationMetaData.size)
+        assertEquals(4, parse(before).data.manifestMetaData.size)
+        val after = deleteManifestComponent(before, activityComponent)
+        assertNull(componentNamed(after, ".MainActivity"))
+        verifyManifestStructure(after)
+        val re = parse(after)
+        assertEquals(3, re.data.applicationMetaData.size)
+        assertEquals(4, re.data.manifestMetaData.size)
+        assertEquals(0, re.data.groups.flatMap { it.components }.size)
+    }
+
+    @Test
+    fun deleteComponentWithoutChildren() {
+        for (utf8 in listOf(false, true)) {
+            // The receiver has no filter and no meta-data: deleting
+            // it only cuts its own two chunks.
+            val before = buildManifest(utf8)
+            val rec = receiver(before)
+            assertTrue(rec.intentFilters.isEmpty())
+            assertTrue(rec.metaData.isEmpty())
+            val span = rec.endPos + 24 - rec.startPos
+            val after = deleteManifestComponent(before, receiverComponent)
+            assertEquals(before.size - span, after.size)
+            assertNull(componentNamed(after, ".BootReceiver"))
+            verifyManifestStructure(after)
+            assertEquals(2, activity(after).intentFilters.size)
+            assertEquals(1, service(after).intentFilters.size)
+        }
+    }
+
+    @Test
+    fun deleteUnknownComponentRejected() {
+        val before = buildManifest(false)
+        val copy = before.copyOf()
+        try {
+            deleteManifestComponent(
+                before, ManifestComponentTarget("Activity", ".NoSuchActivity")
+            )
+            fail("unknown component must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        try {
+            deleteManifestComponent(
+                before, ManifestComponentTarget("Widget", ".MainActivity")
+            )
+            fail("unknown group must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // A failed delete leaves the input bytes untouched.
+        assertArrayEquals(copy, before)
+    }
+
+    @Test
+    fun deleteUnclosedComponentRejected() {
+        // A file cut off inside a component: the parser still lists
+        // the component, but with endPos -1, so the editor must
+        // refuse it instead of cutting at a bogus offset. Same
+        // truncated file as deleteUnclosedFilterRejected.
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, false))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 20, listOf(strAttr(17, 21), boolAttr(22, true)))
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 25)))
+        endElement(body, 24)
+        // The file ends here: no filter end, no component end.
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        val bytes = out.toByteArray()
+        verifyManifestStructure(bytes)
+        val act = activity(bytes)
+        assertFalse(act.isEditable)
+        try {
+            deleteManifestComponent(bytes, activityComponent)
+            fail("unclosed component must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+    }
+
     // ---- delete meta-data (v0.1.29) ----
 
     @Test
@@ -1641,6 +1775,126 @@ class ManifestStructureEditorTest {
         re = ManifestFile.open(manifestFile)
         assertTrue(fileProvider(re).intentFilters.isEmpty())
         println("REAL_PACKAGE_DELETE_FILTER_OK")
+    }
+
+    /** Real package (v0.1.31): delete ProfileInstallReceiver — it
+     *  carries four intent-filters, all four go with it; the other
+     *  components are untouched; restore from the .bak and the
+     *  bytes are identical to the original. */
+    @Test
+    fun deleteComponentFromRealSelfApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val parsed = ManifestFile.open(manifestFile)
+        val receiverName = "androidx.profileinstaller.ProfileInstallReceiver"
+        val receiver = parsed.data.groups.flatMap { it.components }
+            .single { it.name == receiverName }
+        assertEquals(4, receiver.intentFilters.size)
+        assertTrue("real component must be editable", receiver.isEditable)
+        val groupType = parsed.data.groups.single {
+            it.components.any { c -> c.name == receiverName }
+        }.type
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestDeleteComponent(
+            manifestFile, ManifestComponentTarget(groupType, receiverName)
+        )
+        var re = ManifestFile.open(manifestFile)
+        assertNull(
+            re.data.groups.flatMap { it.components }
+                .find { it.name == receiverName }
+        )
+        // MainActivity's one filter and the providers' four
+        // meta-data entries are untouched.
+        assertEquals(1, mainActivity(re).intentFilters.size)
+        assertEquals(1, fileProvider(re).metaData.size)
+        assertEquals(
+            3,
+            re.data.groups.flatMap { it.components }
+                .single { it.name == "androidx.startup.InitializationProvider" }
+                .metaData.size
+        )
+        assertEquals(0, re.data.applicationMetaData.size)
+        assertEquals(0, re.data.manifestMetaData.size)
+        verifyManifestStructure(manifestFile.readBytes())
+
+        // Restore: the receiver is back, bytes identical.
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(
+            4,
+            re.data.groups.flatMap { it.components }
+                .single { it.name == receiverName }.intentFilters.size
+        )
+        println("REAL_PACKAGE_DELETE_COMPONENT_OK")
+    }
+
+    /** Real package (v0.1.31): delete FileProvider — it carries one
+     *  meta-data entry, which goes with it; the other components
+     *  are untouched; restore from the .bak and the bytes are
+     *  identical to the original. */
+    @Test
+    fun deleteComponentWithMetaDataFromRealSelfApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val parsed = ManifestFile.open(manifestFile)
+        val provider = fileProvider(parsed)
+        assertEquals(1, provider.metaData.size)
+        assertTrue("real component must be editable", provider.isEditable)
+        val groupType = parsed.data.groups.single {
+            it.components.any { c -> c.name == provider.name }
+        }.type
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestDeleteComponent(
+            manifestFile, ManifestComponentTarget(groupType, provider.name)
+        )
+        var re = ManifestFile.open(manifestFile)
+        assertNull(
+            re.data.groups.flatMap { it.components }
+                .find { it.name == provider.name }
+        )
+        // MainActivity's one filter, the receiver's four filters and
+        // InitializationProvider's three meta-data entries untouched.
+        assertEquals(1, mainActivity(re).intentFilters.size)
+        assertEquals(
+            4,
+            re.data.groups.flatMap { it.components }
+                .single {
+                    it.name == "androidx.profileinstaller.ProfileInstallReceiver"
+                }.intentFilters.size
+        )
+        assertEquals(
+            3,
+            re.data.groups.flatMap { it.components }
+                .single { it.name == "androidx.startup.InitializationProvider" }
+                .metaData.size
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+
+        // Restore: the provider is back, bytes identical.
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(1, fileProvider(re).metaData.size)
+        println("REAL_PACKAGE_DELETE_COMPONENT_META_OK")
     }
 
     @Test

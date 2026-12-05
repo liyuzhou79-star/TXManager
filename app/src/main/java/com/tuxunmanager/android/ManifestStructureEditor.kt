@@ -803,6 +803,113 @@ fun editManifestDeleteFilter(file: File, target: ManifestFilterTarget) {
     ManifestFile.open(file)
 }
 
+/** How many intent-filters and meta-data entries every component
+ *  holds, so the verify step can prove a cut touched only its own
+ *  target. */
+private fun stComponentCounts(parsed: ManifestFile): Map<String, Pair<Int, Int>> {
+    val counts = LinkedHashMap<String, Pair<Int, Int>>()
+    for (group in parsed.data.groups) {
+        for (component in group.components) {
+            counts["component:${group.type}:${component.name}"] =
+                component.intentFilters.size to component.metaData.size
+        }
+    }
+    return counts
+}
+
+/**
+ * Delete one whole component from a manifest and return the new
+ * bytes (v0.1.31). The input bytes are never modified. Steps:
+ * parse and locate the component — a missing component and one
+ * without recorded positions are rejected — then cut
+ * [component.startPos, component.endPos + end chunk size]: both
+ * chunks are checked (start element 0x0102, end element 0x0103 of
+ * at least 24 bytes), the same check the filter delete uses. Every
+ * intent-filter and meta-data entry under the component sits
+ * inside that span, so they go with it; nothing is deleted one by
+ * one. Pool strings are left alone (unused strings are harmless,
+ * aapt2 still reads the file); no pool append happens, so the
+ * recorded positions are valid as parsed and no re-parse dance is
+ * needed. The application element itself is never touched — only
+ * the component under it. Fix the file-size field, verify the
+ * structure, re-parse and check the component is gone, every
+ * other component kept its filter and meta-data counts, and the
+ * top-level meta-data counts are unchanged. Throws
+ * [ManifestStructureException] (or [ManifestParseException] for a
+ * file that is not a manifest at all) and returns nothing usable
+ * on failure — the caller's file is untouched.
+ */
+fun deleteManifestComponent(
+    bytes: ByteArray,
+    target: ManifestComponentTarget
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    val component = parsed.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException(
+            "component not found: ${target.componentName}"
+        )
+    if (!component.isEditable) {
+        throw ManifestStructureException("component has no recorded positions")
+    }
+    // Counts of everything else, so the verify step below can prove
+    // the cut did not touch them.
+    val countsBefore = stComponentCounts(parsed)
+    val topMetaBefore =
+        parsed.data.applicationMetaData.size to parsed.data.manifestMetaData.size
+    if (stU16(bytes, component.startPos) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("component start chunk is not a start element")
+    }
+    if (stU16(bytes, component.endPos) != ST_CHUNK_END_ELEMENT) {
+        throw ManifestStructureException("component end chunk is not an end element")
+    }
+    val endChunkSize = stU32(bytes, component.endPos + 4)
+    if (endChunkSize < 24) {
+        throw ManifestStructureException("component end chunk too small")
+    }
+    val result = stPatchFileSize(
+        stSplice(bytes, component.startPos, component.endPos + endChunkSize, byteArrayOf())
+    )
+
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val targetKey = "component:${target.groupType}:${target.componentName}"
+    val countsAfter = stComponentCounts(checked)
+    if (countsAfter.containsKey(targetKey)) {
+        throw ManifestStructureException("component still present after write")
+    }
+    for ((key, before) in countsBefore) {
+        if (key == targetKey) continue
+        val after = countsAfter[key]
+            ?: throw ManifestStructureException(
+                "component missing after write: $key"
+            )
+        if (after != before) {
+            throw ManifestStructureException("another component changed after write")
+        }
+    }
+    val topMetaAfter =
+        checked.data.applicationMetaData.size to checked.data.manifestMetaData.size
+    if (topMetaAfter != topMetaBefore) {
+        throw ManifestStructureException("top-level meta-data changed after write")
+    }
+    return result
+}
+
+/**
+ * Delete one whole component from the manifest working copy [file]
+ * and write it back. The file is only written after
+ * [deleteManifestComponent] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestDeleteComponent(file: File, target: ManifestComponentTarget) {
+    val edited = deleteManifestComponent(file.readBytes(), target)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}
+
 /** Which meta-data entry (v0.1.29): the layer it lives on
  *  ("application", "manifest" or "component") and its index
  *  within that layer's list, in manifest order. A component entry
