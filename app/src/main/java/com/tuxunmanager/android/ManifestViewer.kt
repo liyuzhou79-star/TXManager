@@ -315,6 +315,40 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 }
                             }
                         }
+                    },
+                    onDeleteFilter = { target, componentLabel, filterIndex ->
+                        // Deleting a whole filter needs no input
+                        // either, only the confirm dialog (v0.1.26):
+                        // the dialog lives in the detail block, the
+                        // write happens here like the add above.
+                        noticeScope.launch(Dispatchers.IO) {
+                            try {
+                                val file = readyState.file
+                                backupManifestFile(file)
+                                editManifestDeleteFilter(file, target)
+                                try {
+                                    recordRepackChange(
+                                        manifestChangesFile(file),
+                                        RepackChange(
+                                            RepackFile.MANIFEST,
+                                            "intentFilter:${target.componentName}:$filterIndex:intent-filter",
+                                            componentLabel,
+                                            context.getString(R.string.manifest_intent_filter),
+                                            context.getString(R.string.manifest_change_deleted)
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                                withContext(Dispatchers.Main) {
+                                    reloadToken += 1
+                                    notice = R.string.manifest_filter_deleted
+                                }
+                            } catch (_: Exception) {
+                                withContext(Dispatchers.Main) {
+                                    notice = R.string.manifest_edit_failed
+                                }
+                            }
+                        }
                     }
                 )
                 MtSnackbar(snack = snack, onDismiss = { snack = null })
@@ -372,7 +406,8 @@ private fun ManifestContent(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
-    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit
+    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
+    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
@@ -484,7 +519,8 @@ private fun ManifestContent(
                         onEdit = onEdit,
                         onNumericEdit = onNumericEdit,
                         onFilterEdit = onFilterEdit,
-                        onAddFilter = onAddFilter
+                        onAddFilter = onAddFilter,
+                        onDeleteFilter = onDeleteFilter
                     )
                 }
             }
@@ -715,7 +751,8 @@ private fun ManifestGroupRow(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
-    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit
+    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
+    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit
 ) {
     val key = "component:${group.type}"
     val expanded = expandedGroups[key] == true
@@ -741,7 +778,8 @@ private fun ManifestGroupRow(
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
-                onAddFilter = onAddFilter
+                onAddFilter = onAddFilter,
+                onDeleteFilter = onDeleteFilter
             )
         }
         if (group.components.size > shown) {
@@ -765,7 +803,8 @@ private fun ManifestComponentRow(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
-    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit
+    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
+    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit
 ) {
     val poolIndex = component.poolIndex
     // Every component row shows the expand arrow (v0.1.25): the
@@ -829,7 +868,8 @@ private fun ManifestComponentRow(
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
-                onAddFilter = onAddFilter
+                onAddFilter = onAddFilter,
+                onDeleteFilter = onDeleteFilter
             )
         }
     }
@@ -853,8 +893,11 @@ private fun ManifestComponentDetail(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
-    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit
+    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
+    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit
 ) {
+    // Which filter's delete dialog is open, if any (v0.1.26).
+    var deleteFilterIndex by remember { mutableStateOf<Int?>(null) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -870,12 +913,27 @@ private fun ManifestComponentDetail(
             }
             val shortName = component.name.substringAfterLast('.')
             val componentLabel = "$shortName · $header"
-            Text(
-                text = header,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp)
-            )
+            // Group header on the left, "delete this intent-filter"
+            // in blue on the right (v0.1.26). Only when the filter
+            // is editable (a truncated file leaves the row off).
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = header,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 4.dp)
+                )
+                if (filter.isEditable) {
+                    MtTextButton(
+                        text = stringResource(R.string.manifest_filter_delete_filter)
+                    ) { deleteFilterIndex = index }
+                }
+            }
             // Children in manifest order, not grouped: the order
             // in the file is the order on screen.
             var actionOrdinal = 0
@@ -1074,6 +1132,50 @@ private fun ManifestComponentDetail(
                     ManifestComponentTarget(groupType, component.name),
                     "$shortName · $header",
                     newIndex
+                )
+            }
+        }
+        // Delete a whole intent-filter (v0.1.26): same wording and
+        // buttons as deleting one action (v0.1.24) — the dialog
+        // lives here, the write happens in the caller.
+        val deleteIndex = deleteFilterIndex
+        if (deleteIndex != null && deleteIndex < component.intentFilters.size) {
+            val deleteHeader = if (component.intentFilters.size == 1) {
+                stringResource(R.string.manifest_intent_filter)
+            } else {
+                stringResource(
+                    R.string.manifest_intent_filter_numbered, deleteIndex + 1
+                )
+            }
+            val deleteLabel =
+                "${component.name.substringAfterLast('.')} · $deleteHeader"
+            MtDialog(
+                onDismiss = { deleteFilterIndex = null },
+                title = stringResource(
+                    R.string.manifest_filter_delete_title,
+                    stringResource(R.string.manifest_intent_filter)
+                ),
+                leftButton = {
+                    MtTextButton(stringResource(R.string.cancel)) {
+                        deleteFilterIndex = null
+                    }
+                },
+                rightButtons = {
+                    MtTextButton(stringResource(R.string.manifest_filter_delete)) {
+                        deleteFilterIndex = null
+                        onDeleteFilter(
+                            ManifestFilterTarget(
+                                groupType, component.name, deleteIndex
+                            ),
+                            deleteLabel,
+                            deleteIndex
+                        )
+                    }
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.manifest_filter_delete_text),
+                    fontSize = 14.sp
                 )
             }
         }

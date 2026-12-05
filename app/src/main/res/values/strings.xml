@@ -212,6 +212,7 @@
     <string name="manifest_filter_add_category">添加 category</string>
     <string name="manifest_filter_add_data">添加 data</string>
     <string name="manifest_filter_add_filter">添加 intent-filter</string>
+    <string name="manifest_filter_delete_filter">删除这个 intent-filter</string>
     <string name="manifest_filter_added">已添加</string>
     <string name="manifest_filter_delete">删除这一项</string>
     <string name="manifest_filter_delete_title">删掉这个 %1$s？</string>

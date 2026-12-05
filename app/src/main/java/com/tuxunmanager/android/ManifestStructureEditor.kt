@@ -720,3 +720,85 @@ fun editManifestAddFilter(file: File, target: ManifestComponentTarget) {
     file.writeBytes(edited)
     ManifestFile.open(file)
 }
+
+/**
+ * Delete one whole intent-filter from a component and return the
+ * new bytes (v0.1.26). The input bytes are never modified. Steps:
+ * parse and locate the filter — [stFindFilter] rejects a missing
+ * filter and one without recorded positions — then cut
+ * [filter.startPos, filter.endPos + end chunk size]: the end
+ * chunk is checked to be an end-element chunk of at least 24
+ * bytes, the same check the child delete uses. Pool strings are
+ * left alone (unused strings are harmless, aapt2 still reads the
+ * file); no pool append happens, so the recorded positions are
+ * valid as parsed and no re-parse dance is needed. Fix the
+ * file-size field, verify the structure, re-parse and check the
+ * component lost exactly one filter and every other component
+ * kept its filter count. Throws [ManifestStructureException] (or
+ * [ManifestParseException] for a file that is not a manifest at
+ * all) and returns nothing usable on failure — the caller's file
+ * is untouched.
+ */
+fun deleteManifestIntentFilter(
+    bytes: ByteArray,
+    target: ManifestFilterTarget
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    val filter = stFindFilter(parsed, target)
+    val component = parsed.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException(
+            "component not found: ${target.componentName}"
+        )
+    val beforeCount = component.intentFilters.size
+    // Filter counts of every other component, so the verify step
+    // below can prove the cut did not touch them.
+    val otherCountsBefore = parsed.data.groups.flatMap { group ->
+        group.components
+            .filter { it.name != target.componentName }
+            .map { "${group.type}:${it.name}" to it.intentFilters.size }
+    }.toMap()
+    if (stU16(bytes, filter.endPos) != ST_CHUNK_END_ELEMENT) {
+        throw ManifestStructureException("filter end chunk is not an end element")
+    }
+    val endChunkSize = stU32(bytes, filter.endPos + 4)
+    if (endChunkSize < 24) {
+        throw ManifestStructureException("filter end chunk too small")
+    }
+    val result = stPatchFileSize(
+        stSplice(bytes, filter.startPos, filter.endPos + endChunkSize, byteArrayOf())
+    )
+
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val checkedComponent = checked.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException("component not found after write")
+    if (checkedComponent.intentFilters.size != beforeCount - 1) {
+        throw ManifestStructureException("verify failed after write")
+    }
+    val otherCountsAfter = checked.data.groups.flatMap { group ->
+        group.components
+            .filter { it.name != target.componentName }
+            .map { "${group.type}:${it.name}" to it.intentFilters.size }
+    }.toMap()
+    if (otherCountsAfter != otherCountsBefore) {
+        throw ManifestStructureException("another component changed after write")
+    }
+    return result
+}
+
+/**
+ * Delete one whole intent-filter from the manifest working copy
+ * [file] and write it back. The file is only written after
+ * [deleteManifestIntentFilter] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestDeleteFilter(file: File, target: ManifestFilterTarget) {
+    val edited = deleteManifestIntentFilter(file.readBytes(), target)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}

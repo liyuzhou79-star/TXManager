@@ -736,6 +736,156 @@ class ManifestStructureEditorTest {
         )
     }
 
+    // ---- delete a whole intent-filter (v0.1.26) ----
+
+    @Test
+    fun deleteOnlyFilter() {
+        for (utf8 in listOf(false, true)) {
+            // The service has exactly one filter: delete it and
+            // the service is back to zero filters.
+            val before = buildManifest(utf8)
+            assertEquals(1, service(before).intentFilters.size)
+            val svc = service(before).intentFilters[0]
+            val span = svc.endPos + 24 - svc.startPos
+            val after = deleteManifestIntentFilter(before, serviceFilter0)
+            assertEquals(before.size - span, after.size)
+            assertTrue(service(after).intentFilters.isEmpty())
+            verifyManifestStructure(after)
+            parse(after)
+            // The activity's two filters are untouched.
+            assertEquals(2, activity(after).intentFilters.size)
+            assertEquals(
+                listOf("android.intent.action.MAIN"),
+                activity(after).intentFilters[0].actions
+            )
+            assertEquals(
+                listOf("android.intent.action.VIEW"),
+                activity(after).intentFilters[1].actions
+            )
+        }
+    }
+
+    @Test
+    fun deleteOneOfMany() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            // Delete filter 0 (MAIN + LAUNCHER): filter 1 survives
+            // with its action and data element, in order.
+            val f0 = activity(before).intentFilters[0]
+            val span = f0.endPos + 24 - f0.startPos
+            val after = deleteManifestIntentFilter(before, activityFilter0)
+            assertEquals(before.size - span, after.size)
+            val remaining = activity(after).intentFilters
+            assertEquals(1, remaining.size)
+            assertEquals(
+                listOf("android.intent.action.VIEW"), remaining[0].actions
+            )
+            assertEquals(
+                listOf("scheme=https, host=example.com"), remaining[0].data
+            )
+            assertTrue(remaining[0].isEditable)
+            verifyManifestStructure(after)
+            // The service filter is untouched.
+            assertEquals(1, service(after).intentFilters.size)
+            // Deleting the other one instead leaves filter 0.
+            val after2 = deleteManifestIntentFilter(before, activityFilter1)
+            assertEquals(1, activity(after2).intentFilters.size)
+            assertEquals(
+                listOf("android.intent.action.MAIN"),
+                activity(after2).intentFilters[0].actions
+            )
+            assertEquals(
+                listOf("android.intent.category.LAUNCHER"),
+                activity(after2).intentFilters[0].categories
+            )
+        }
+    }
+
+    @Test
+    fun deleteEmptyFilter() {
+        // Delete the children of filter 0 first (deleteEachKind
+        // leaves the filter itself), then delete the empty filter.
+        val before = buildManifest(false)
+        var bytes = applyManifestFilterEdit(
+            before, activityFilter0, ManifestFilterOp.Delete("action", 0)
+        )
+        bytes = applyManifestFilterEdit(
+            bytes, activityFilter0, ManifestFilterOp.Delete("category", 0)
+        )
+        val empty = activity(bytes).intentFilters[0]
+        assertTrue(empty.children.isEmpty())
+        assertTrue(empty.isEditable)
+        val after = deleteManifestIntentFilter(bytes, activityFilter0)
+        assertEquals(1, activity(after).intentFilters.size)
+        assertEquals(
+            listOf("android.intent.action.VIEW"),
+            activity(after).intentFilters[0].actions
+        )
+        verifyManifestStructure(after)
+    }
+
+    @Test
+    fun deleteUnknownFilterRejected() {
+        val before = buildManifest(false)
+        val copy = before.copyOf()
+        try {
+            deleteManifestIntentFilter(
+                before, ManifestFilterTarget("Activity", ".MainActivity", 2)
+            )
+            fail("filter index out of range must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        try {
+            deleteManifestIntentFilter(
+                before, ManifestFilterTarget("Activity", ".NoSuchActivity", 0)
+            )
+            fail("unknown component must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // A failed delete leaves the input bytes untouched.
+        assertArrayEquals(copy, before)
+    }
+
+    @Test
+    fun deleteUnclosedFilterRejected() {
+        // A file cut off inside a filter: the parser still lists
+        // the filter, but with endPos -1, so the editor must
+        // refuse it instead of cutting at a bogus offset.
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, false))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 20, listOf(strAttr(17, 21), boolAttr(22, true)))
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 25)))
+        endElement(body, 24)
+        // The file ends here: no filter end, no component end.
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        val bytes = out.toByteArray()
+        verifyManifestStructure(bytes)
+        val act = activity(bytes)
+        assertEquals(1, act.intentFilters.size)
+        assertFalse(act.intentFilters[0].isEditable)
+        try {
+            deleteManifestIntentFilter(bytes, activityFilter0)
+            fail("unclosed filter must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+    }
+
     // ---- structure verification ----
 
     @Test
@@ -1009,6 +1159,62 @@ class ManifestStructureEditorTest {
         re = ManifestFile.open(manifestFile)
         assertTrue(fileProvider(re).intentFilters.isEmpty())
         println("REAL_PACKAGE_ADD_FILTER_OK")
+    }
+
+    /** Real package (v0.1.26): FileProvider has no intent-filter.
+     *  Add an empty one, add a VIEW action into it (v0.1.25 flow),
+     *  then delete the whole filter — it is gone, the other
+     *  components are untouched; restore from the .bak and the
+     *  bytes are identical to the original. */
+    @Test
+    fun deleteFilterFromRealSelfApkFileProvider() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val parsed = ManifestFile.open(manifestFile)
+        val provider = fileProvider(parsed)
+        assertTrue(
+            "FileProvider must start with no filters",
+            provider.intentFilters.isEmpty()
+        )
+        val target = ManifestComponentTarget("Provider", provider.name)
+        val filterTarget = ManifestFilterTarget("Provider", provider.name, 0)
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestAddFilter(manifestFile, target)
+        editManifestFilter(
+            manifestFile, filterTarget,
+            ManifestFilterOp.AddAction("android.intent.action.VIEW")
+        )
+        var re = ManifestFile.open(manifestFile)
+        assertEquals(1, fileProvider(re).intentFilters.size)
+        assertTrue(
+            fileProvider(re).intentFilters[0].actions.contains(
+                "android.intent.action.VIEW"
+            )
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+
+        // Delete the whole filter: gone, MainActivity untouched.
+        editManifestDeleteFilter(manifestFile, filterTarget)
+        re = ManifestFile.open(manifestFile)
+        assertTrue(fileProvider(re).intentFilters.isEmpty())
+        assertEquals(1, mainActivity(re).intentFilters.size)
+        verifyManifestStructure(manifestFile.readBytes())
+
+        // Restore: the filter is gone again, bytes identical.
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertTrue(fileProvider(re).intentFilters.isEmpty())
+        println("REAL_PACKAGE_DELETE_FILTER_OK")
     }
 
     @Test
