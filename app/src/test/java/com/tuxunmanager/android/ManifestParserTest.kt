@@ -519,12 +519,17 @@ class ManifestParserTest {
         assertEquals("com.example.KEY", main.metaData[0].name)
         assertEquals("hello", main.metaData[0].value)
         // Search finds the top levels by name and by value, and
-        // the rows are display-only (no pool index, no click).
+        // the rows carry the entry and its layer (v0.1.28), so the
+        // viewer can open the same edit pages as the list rows.
         val byAppValue = file.searchEntries("app-value", 200)
         assertEquals(1, byAppValue.size)
         assertEquals("appMetaData", byAppValue[0].kind)
         assertEquals("com.example.APP_KEY = app-value", byAppValue[0].text)
-        assertNull(byAppValue[0].poolIndex)
+        assertEquals(50, byAppValue[0].poolIndex)
+        assertEquals("application", byAppValue[0].metaLayer)
+        assertEquals("com.example.APP_KEY", byAppValue[0].metaEntry?.name)
+        assertEquals("app-value", byAppValue[0].metaEntry?.value)
+        assertTrue(byAppValue[0].metaEntry?.isStringValue == true)
         val byManifestName = file.searchEntries("manifest_key", 200)
         assertEquals(1, byManifestName.size)
         assertEquals("manifestMetaData", byManifestName[0].kind)
@@ -532,9 +537,15 @@ class ManifestParserTest {
             "com.example.MANIFEST_KEY = manifest-value",
             byManifestName[0].text
         )
+        assertEquals(52, byManifestName[0].poolIndex)
+        assertEquals("manifest", byManifestName[0].metaLayer)
+        assertEquals("com.example.MANIFEST_KEY", byManifestName[0].metaEntry?.name)
         val byAppInt = file.searchEntries("app_int", 200)
         assertEquals(1, byAppInt.size)
         assertEquals("appMetaData", byAppInt[0].kind)
+        assertNotNull(byAppInt[0].dataPos)
+        assertEquals("application", byAppInt[0].metaLayer)
+        assertTrue(byAppInt[0].metaEntry?.isNumericValue == true)
     }
 
     @Test

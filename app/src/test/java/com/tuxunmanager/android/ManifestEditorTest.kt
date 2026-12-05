@@ -329,6 +329,78 @@ class ManifestEditorTest {
             ?.value
     }
 
+    /** The current value of one top-level meta-data entry, or null
+     *  when the layer or the entry is not there (v0.1.28). */
+    private fun topMetaValue(
+        data: ManifestData,
+        layer: String,
+        metaName: String
+    ): String? {
+        val list = when (layer) {
+            "application" -> data.applicationMetaData
+            "manifest" -> data.manifestMetaData
+            else -> return null
+        }
+        return list.find { it.name == metaName }?.value
+    }
+
+    /** Manifest with top-level meta-data (v0.1.28): the manifest
+     *  element carries a string, an integer, a boolean and a
+     *  "com.example.SHARED" integer (200); the application element
+     *  carries a string, an integer, a boolean, a resource
+     *  reference and a "com.example.SHARED" integer (100). Pool
+     *  indices 10-23 are the appended names. */
+    private fun buildManifestWithTopMetaData(utf8: Boolean): ByteArray {
+        val poolStrings = strings + listOf(
+            "meta-data", "name", "value",
+            "com.example.APP_STR", "app-hello",
+            "com.example.APP_INT", "com.example.APP_BOOL",
+            "com.example.MANIFEST_STR", "top-hello",
+            "com.example.MANIFEST_INT", "com.example.MANIFEST_BOOL",
+            "com.example.APP_REF", "resource", "com.example.SHARED"
+        )
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                strAttr(5, 6)
+            )
+        )
+        startElement(body, 10, listOf(strAttr(11, 17), strAttr(12, 18)))
+        endElement(body, 10)
+        startElement(body, 10, listOf(strAttr(11, 19), intAttr(12, 43)))
+        endElement(body, 10)
+        startElement(body, 10, listOf(strAttr(11, 20), boolAttr(12, false)))
+        endElement(body, 10)
+        startElement(body, 10, listOf(strAttr(11, 23), intAttr(12, 200)))
+        endElement(body, 10)
+        startElement(body, 7, listOf(strAttr(8, 9)))
+        startElement(body, 10, listOf(strAttr(11, 13), strAttr(12, 14)))
+        endElement(body, 10)
+        startElement(body, 10, listOf(strAttr(11, 15), intAttr(12, 44)))
+        endElement(body, 10)
+        startElement(body, 10, listOf(strAttr(11, 16), boolAttr(12, true)))
+        endElement(body, 10)
+        startElement(
+            body, 10, listOf(
+                strAttr(11, 21), Attr(0, 22, 0x01, 0x7F0C0001)
+            )
+        )
+        endElement(body, 10)
+        startElement(body, 10, listOf(strAttr(11, 23), intAttr(12, 100)))
+        endElement(body, 10)
+        endElement(body, 7)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
     @Test
     fun poolIndicesRecordedForStringAttributes() {
         val parsed = ManifestFile.parse(buildManifest(utf8 = true)).data.basic
@@ -715,6 +787,229 @@ class ManifestEditorTest {
         assertEquals("42", metaValue(restored, ".MainActivity", "com.example.INT_VALUE"))
         assertEquals("true", metaValue(restored, ".MainActivity", "com.example.BOOL_VALUE"))
         assertEquals("hello", metaValue(restored, ".MainActivity", "com.example.STR_VALUE"))
+    }
+
+    /** Top-level meta-data editing (v0.1.28): every value on both
+     *  layers, through the same edit functions the screens call.
+     *  The resource reference has no editable position. */
+    @Test
+    fun editTopLevelMetaDataValues() {
+        val file = writeManifest(buildManifestWithTopMetaData(utf8 = true))
+        val parsed = ManifestFile.open(file).data
+        assertEquals("com.example.test", parsed.basic.packageName)
+        assertEquals(5, parsed.applicationMetaData.size)
+        assertEquals(4, parsed.manifestMetaData.size)
+        val appStr = parsed.applicationMetaData[0]
+        assertEquals("com.example.APP_STR", appStr.name)
+        assertEquals("app-hello", appStr.value)
+        assertEquals(14, appStr.valuePoolIndex)
+        assertTrue(appStr.isStringValue)
+        val appInt = parsed.applicationMetaData[1]
+        assertEquals("44", appInt.value)
+        assertNotNull(appInt.valueDataPos)
+        assertEquals(0x10, appInt.valueDataType)
+        assertTrue(appInt.isNumericValue)
+        val appBool = parsed.applicationMetaData[2]
+        assertEquals("true", appBool.value)
+        assertNotNull(appBool.valueDataPos)
+        assertEquals(0x12, appBool.valueDataType)
+        assertTrue(appBool.isBooleanValue)
+        val appRef = parsed.applicationMetaData[3]
+        assertEquals("@0x7f0c0001", appRef.value)
+        assertNull(appRef.valuePoolIndex)
+        assertNull(appRef.valueDataPos)
+        assertNull(appRef.valueDataType)
+        // Same name in both layers, different values: editing one
+        // must not touch the other.
+        assertEquals(
+            "100", topMetaValue(parsed, "application", "com.example.SHARED")
+        )
+        assertEquals(
+            "200", topMetaValue(parsed, "manifest", "com.example.SHARED")
+        )
+        backupManifestFile(file)
+        assertTrue("backup must exist after backup", manifestBackupFile(file).exists())
+        // Fixed-size values first: the long string edit below
+        // rebuilds the pool and moves every recorded position.
+        editManifestTypedInt(file, appInt.valueDataPos!!, 45) {
+            topMetaValue(it, "application", "com.example.APP_INT") == "45"
+        }
+        editManifestTypedInt(file, appBool.valueDataPos!!, 0) {
+            topMetaValue(it, "application", "com.example.APP_BOOL") == "false"
+        }
+        val manInt = parsed.manifestMetaData[1]
+        editManifestTypedInt(file, manInt.valueDataPos!!, 42) {
+            topMetaValue(it, "manifest", "com.example.MANIFEST_INT") == "42"
+        }
+        val manBool = parsed.manifestMetaData[2]
+        editManifestTypedInt(file, manBool.valueDataPos!!, 1) {
+            topMetaValue(it, "manifest", "com.example.MANIFEST_BOOL") == "true"
+        }
+        // Same name, different layer: only the application one moves.
+        val appShared = parsed.applicationMetaData[4]
+        editManifestTypedInt(file, appShared.valueDataPos!!, 101) {
+            topMetaValue(it, "application", "com.example.SHARED") == "101"
+        }
+        assertEquals(
+            "200",
+            topMetaValue(
+                ManifestFile.open(file).data, "manifest", "com.example.SHARED"
+            )
+        )
+        // Strings: one shorter (in place), one longer (pool rebuild).
+        ManifestFile.open(file).let { open ->
+            editManifestPoolString(file, open.poolStringInfo(14), "app-hi")
+        }
+        ManifestFile.open(file).let { open ->
+            editManifestPoolString(file, open.poolStringInfo(18), "top-hello-longer!")
+        }
+        val edited = ManifestFile.open(file).data
+        assertEquals("app-hi", topMetaValue(edited, "application", "com.example.APP_STR"))
+        assertEquals("45", topMetaValue(edited, "application", "com.example.APP_INT"))
+        assertEquals("false", topMetaValue(edited, "application", "com.example.APP_BOOL"))
+        assertEquals(
+            "@0x7f0c0001", topMetaValue(edited, "application", "com.example.APP_REF")
+        )
+        assertEquals("101", topMetaValue(edited, "application", "com.example.SHARED"))
+        assertEquals(
+            "top-hello-longer!",
+            topMetaValue(edited, "manifest", "com.example.MANIFEST_STR")
+        )
+        assertEquals("42", topMetaValue(edited, "manifest", "com.example.MANIFEST_INT"))
+        assertEquals("true", topMetaValue(edited, "manifest", "com.example.MANIFEST_BOOL"))
+        assertEquals("200", topMetaValue(edited, "manifest", "com.example.SHARED"))
+        assertTrue(restoreManifestBackup(file))
+        val restored = ManifestFile.open(file).data
+        assertEquals(
+            "app-hello", topMetaValue(restored, "application", "com.example.APP_STR")
+        )
+        assertEquals("44", topMetaValue(restored, "application", "com.example.APP_INT"))
+        assertEquals("true", topMetaValue(restored, "application", "com.example.APP_BOOL"))
+        assertEquals(
+            "100", topMetaValue(restored, "application", "com.example.SHARED")
+        )
+        assertEquals(
+            "top-hello", topMetaValue(restored, "manifest", "com.example.MANIFEST_STR")
+        )
+        assertEquals("43", topMetaValue(restored, "manifest", "com.example.MANIFEST_INT"))
+        assertEquals(
+            "false", topMetaValue(restored, "manifest", "com.example.MANIFEST_BOOL")
+        )
+        assertEquals("200", topMetaValue(restored, "manifest", "com.example.SHARED"))
+    }
+
+    /** The aapt2-built fixture (topmeta.apk, built with aapt2 link
+     *  from a text manifest): three meta-data entries on each of
+     *  the application and manifest elements (a string, an integer
+     *  and a boolean), plus a resource reference on the manifest
+     *  element. A real binary manifest, not a synthetic builder. */
+    @Test
+    fun editTopMetaApkMetaDataValues() {
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("topmeta.apk")?.readBytes()
+        assumeTrue("topmeta.apk fixture not present", bytes != null)
+        val apkFile = tempFolder.newFile("topmeta.apk")
+        apkFile.writeBytes(bytes!!)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals("com.example.topmeta", parsed.data.basic.packageName)
+        assertEquals(4, parsed.data.manifestMetaData.size)
+        assertEquals(3, parsed.data.applicationMetaData.size)
+        val manStr = parsed.data.manifestMetaData[0]
+        assertEquals("com.example.MANIFEST_STR", manStr.name)
+        assertEquals("top-hello", manStr.value)
+        assertNotNull(manStr.valuePoolIndex)
+        assertTrue(manStr.isStringValue)
+        val manInt = parsed.data.manifestMetaData[1]
+        assertEquals("com.example.MANIFEST_INT", manInt.name)
+        assertEquals("43", manInt.value)
+        assertNull(manInt.valuePoolIndex)
+        assertNotNull(manInt.valueDataPos)
+        assertEquals(0x10, manInt.valueDataType)
+        assertTrue(manInt.isNumericValue)
+        val manBool = parsed.data.manifestMetaData[2]
+        assertEquals("com.example.MANIFEST_BOOL", manBool.name)
+        assertEquals("false", manBool.value)
+        assertNull(manBool.valuePoolIndex)
+        assertNotNull(manBool.valueDataPos)
+        assertEquals(0x12, manBool.valueDataType)
+        assertTrue(manBool.isBooleanValue)
+        val manRef = parsed.data.manifestMetaData[3]
+        assertEquals("com.example.MANIFEST_REF", manRef.name)
+        assertEquals("@0x0106000b", manRef.value)
+        assertNull(manRef.valuePoolIndex)
+        assertNull(manRef.valueDataPos)
+        assertNull(manRef.valueDataType)
+        val appStr = parsed.data.applicationMetaData[0]
+        assertEquals("com.example.APP_STR", appStr.name)
+        assertEquals("app-hello", appStr.value)
+        assertNotNull(appStr.valuePoolIndex)
+        assertTrue(appStr.isStringValue)
+        val appInt = parsed.data.applicationMetaData[1]
+        assertEquals("com.example.APP_INT", appInt.name)
+        assertEquals("44", appInt.value)
+        assertTrue(appInt.isNumericValue)
+        val appBool = parsed.data.applicationMetaData[2]
+        assertEquals("com.example.APP_BOOL", appBool.name)
+        assertEquals("true", appBool.value)
+        assertTrue(appBool.isBooleanValue)
+        backupManifestFile(manifestFile)
+        assertTrue("backup must exist after backup", manifestBackupFile(manifestFile).exists())
+        editManifestTypedInt(manifestFile, manInt.valueDataPos!!, 42) {
+            topMetaValue(it, "manifest", "com.example.MANIFEST_INT") == "42"
+        }
+        editManifestTypedInt(manifestFile, manBool.valueDataPos!!, 1) {
+            topMetaValue(it, "manifest", "com.example.MANIFEST_BOOL") == "true"
+        }
+        editManifestTypedInt(manifestFile, appInt.valueDataPos!!, 45) {
+            topMetaValue(it, "application", "com.example.APP_INT") == "45"
+        }
+        editManifestTypedInt(manifestFile, appBool.valueDataPos!!, 0) {
+            topMetaValue(it, "application", "com.example.APP_BOOL") == "false"
+        }
+        ManifestFile.open(manifestFile).let { open ->
+            editManifestPoolString(
+                manifestFile, open.poolStringInfo(appStr.valuePoolIndex!!), "app-hi"
+            )
+        }
+        ManifestFile.open(manifestFile).let { open ->
+            editManifestPoolString(
+                manifestFile, open.poolStringInfo(manStr.valuePoolIndex!!), "top-hello!"
+            )
+        }
+        val edited = ManifestFile.open(manifestFile).data
+        assertEquals(
+            "top-hello!", topMetaValue(edited, "manifest", "com.example.MANIFEST_STR")
+        )
+        assertEquals("42", topMetaValue(edited, "manifest", "com.example.MANIFEST_INT"))
+        assertEquals("true", topMetaValue(edited, "manifest", "com.example.MANIFEST_BOOL"))
+        assertEquals(
+            "@0x0106000b", topMetaValue(edited, "manifest", "com.example.MANIFEST_REF")
+        )
+        assertEquals("app-hi", topMetaValue(edited, "application", "com.example.APP_STR"))
+        assertEquals("45", topMetaValue(edited, "application", "com.example.APP_INT"))
+        assertEquals("false", topMetaValue(edited, "application", "com.example.APP_BOOL"))
+        assertTrue(restoreManifestBackup(manifestFile))
+        val restored = ManifestFile.open(manifestFile).data
+        assertEquals(
+            "top-hello", topMetaValue(restored, "manifest", "com.example.MANIFEST_STR")
+        )
+        assertEquals("43", topMetaValue(restored, "manifest", "com.example.MANIFEST_INT"))
+        assertEquals(
+            "false", topMetaValue(restored, "manifest", "com.example.MANIFEST_BOOL")
+        )
+        assertEquals(
+            "app-hello", topMetaValue(restored, "application", "com.example.APP_STR")
+        )
+        assertEquals("44", topMetaValue(restored, "application", "com.example.APP_INT"))
+        assertEquals("true", topMetaValue(restored, "application", "com.example.APP_BOOL"))
     }
 
     @Test

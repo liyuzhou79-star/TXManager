@@ -186,7 +186,13 @@ data class ManifestSearchRow(
     val poolIndex: Int? = null,
     /** Absolute file offset of the 4-byte data field when this row
      *  is an editable fixed-size typed attribute (v0.1.9). */
-    val dataPos: Long? = null
+    val dataPos: Long? = null,
+    /** The meta-data entry behind a top-level meta-data row
+     *  (v0.1.28), and which layer it lives on ("application" or
+     *  "manifest"). The viewer uses these to open the same edit
+     *  pages as the list rows; every other row leaves both null. */
+    val metaEntry: ManifestMetaData? = null,
+    val metaLayer: String? = null
 )
 
 /** Location of one fixed-size typed attribute value inside the
@@ -295,15 +301,20 @@ class ManifestFile private constructor(
         }
         // Top-level meta-data (v0.1.27): the application and
         // manifest elements' own entries, matched on name or value.
-        // They are display-only, so the rows carry no pool index
-        // and the viewer does not make them clickable.
+        // The rows carry the entry, its layer and its edit
+        // positions (v0.1.28), so the viewer can open the same
+        // edit pages as the list rows.
         for (meta in data.applicationMetaData) {
             if (meta.name.lowercase().contains(q) ||
                 meta.value.lowercase().contains(q)
             ) {
                 out.add(
                     ManifestSearchRow(
-                        "appMetaData", "", meta.name + " = " + meta.value
+                        "appMetaData", "", meta.name + " = " + meta.value,
+                        poolIndex = meta.valuePoolIndex,
+                        dataPos = meta.valueDataPos,
+                        metaEntry = meta,
+                        metaLayer = "application"
                     )
                 )
                 if (out.size >= limit) return out
@@ -315,7 +326,11 @@ class ManifestFile private constructor(
             ) {
                 out.add(
                     ManifestSearchRow(
-                        "manifestMetaData", "", meta.name + " = " + meta.value
+                        "manifestMetaData", "", meta.name + " = " + meta.value,
+                        poolIndex = meta.valuePoolIndex,
+                        dataPos = meta.valueDataPos,
+                        metaEntry = meta,
+                        metaLayer = "manifest"
                     )
                 )
                 if (out.size >= limit) return out

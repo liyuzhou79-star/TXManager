@@ -478,8 +478,9 @@ private fun ManifestContent(
                 // Top-level meta-data (v0.1.27): the application and
                 // manifest elements' own entries, right below basic
                 // info and above permissions, in manifest order.
-                // Display only — the rows are not clickable and the
-                // hint line above does not mention them.
+                // The rows are clickable when the value can be
+                // edited in place (v0.1.28), same as the meta-data
+                // rows inside a component detail block.
                 item {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -500,7 +501,10 @@ private fun ManifestContent(
                     }
                 } else {
                     items(data.applicationMetaData.size, key = { it }) { index ->
-                        ManifestTopMetaDataRow(data.applicationMetaData[index])
+                        ManifestTopMetaDataRow(
+                            data.applicationMetaData[index], "application",
+                            onEdit, onNumericEdit
+                        )
                     }
                 }
                 item {
@@ -523,7 +527,10 @@ private fun ManifestContent(
                     }
                 } else {
                     items(data.manifestMetaData.size, key = { it }) { index ->
-                        ManifestTopMetaDataRow(data.manifestMetaData[index])
+                        ManifestTopMetaDataRow(
+                            data.manifestMetaData[index], "manifest",
+                            onEdit, onNumericEdit
+                        )
                     }
                 }
                 item {
@@ -795,15 +802,34 @@ private fun ManifestPermissionRow(
 
 /** One top-level meta-data row (v0.1.27): "name = value", the
  *  same wording as the meta-data rows inside a component detail
- *  block. Display only — no click, no edit page. */
+ *  block. The row is clickable when its value can be edited in
+ *  place (v0.1.28): a pool string opens the string edit page, a
+ *  decimal integer or a boolean opens the numeric edit page; a
+ *  resource reference, a float or a hex value stays plain text.
+ *  [layer] is "application" or "manifest": the verify closure
+ *  looks the entry up in that layer, so two layers with the same
+ *  name never mix. */
 @Composable
-private fun ManifestTopMetaDataRow(meta: ManifestMetaData) {
+private fun ManifestTopMetaDataRow(
+    meta: ManifestMetaData,
+    layer: String,
+    onEdit: (ManifestEditTarget) -> Unit,
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+) {
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+    val stringTarget = topMetaDataStringTarget(meta)
+    val numericTarget = topMetaDataNumericTarget(meta, layer)
+    val clickableModifier = when {
+        stringTarget != null -> rowModifier.clickable { onEdit(stringTarget) }
+        numericTarget != null -> rowModifier.clickable { onNumericEdit(numericTarget) }
+        else -> rowModifier
+    }
     Text(
         text = meta.name + " = " + meta.value,
         fontSize = 13.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+        modifier = clickableModifier
     )
 }
 
@@ -1261,6 +1287,71 @@ private fun metaDataValueIn(
         ?.value
 }
 
+/** The current value of one top-level meta-data entry, or null
+ *  when the layer or the entry is not there (v0.1.28). [layer] is
+ *  "application" or "manifest": the lookup stays inside that
+ *  layer, so two layers with the same name never mix. */
+private fun topMetaDataValueIn(
+    data: ManifestData,
+    layer: String,
+    metaName: String
+): String? {
+    val list = when (layer) {
+        "application" -> data.applicationMetaData
+        "manifest" -> data.manifestMetaData
+        else -> return null
+    }
+    return list.find { it.name == metaName }?.value
+}
+
+/** The string edit target for one top-level meta-data entry
+ *  (v0.1.28), or null when its value is not a pool string. The
+ *  edit page shows the entry's own name (labelText) and the
+ *  change journal records it the same way. */
+private fun topMetaDataStringTarget(meta: ManifestMetaData): ManifestEditTarget? {
+    val poolIndex = meta.valuePoolIndex ?: return null
+    return ManifestEditTarget(
+        R.string.manifest_meta_data_value, poolIndex, meta.value,
+        labelText = meta.name
+    )
+}
+
+/** The numeric edit target for one top-level meta-data entry
+ *  (v0.1.28), or null when its value is not an integer or a
+ *  boolean. The journal key carries the layer
+ *  ("field:metaData:application:<name>" /
+ *  "field:metaData:manifest:<name>"), so each entry is recorded
+ *  on its own; the verify closure looks the entry up in the same
+ *  layer after the write. */
+private fun topMetaDataNumericTarget(
+    meta: ManifestMetaData,
+    layer: String
+): ManifestNumericEditTarget? {
+    return when {
+        meta.isNumericValue -> ManifestNumericEditTarget(
+            R.string.manifest_meta_data_value, "metaData",
+            meta.value.toIntOrNull() ?: 0, meta.valueDataPos!!,
+            labelText = meta.name,
+            itemKey = "field:metaData:$layer:${meta.name}",
+            verifyValue = { newValue, data ->
+                topMetaDataValueIn(data, layer, meta.name) == newValue.toString()
+            }
+        )
+        meta.isBooleanValue -> ManifestNumericEditTarget(
+            R.string.manifest_meta_data_value, "metaDataBoolean",
+            if (meta.value == "true") 1 else 0, meta.valueDataPos!!,
+            labelText = meta.name,
+            isBoolean = true,
+            itemKey = "field:metaData:$layer:${meta.name}",
+            verifyValue = { newValue, data ->
+                topMetaDataValueIn(data, layer, meta.name) ==
+                    if (newValue != 0) "true" else "false"
+            }
+        )
+        else -> null
+    }
+}
+
 /** One "label: value" line inside a filter block. The value wraps;
  *  the label stays on the first line. [onClick] opens the edit
  *  page when the row is editable (v0.1.24); null leaves it plain. */
@@ -1356,6 +1447,20 @@ private fun ManifestSearchRowView(
     } else {
         null
     }
+    // Top-level meta-data rows (v0.1.28): the row IS the entry, so
+    // it opens the same edit pages as the list rows. The entry and
+    // its layer ride on the row (ManifestSearchRow.metaEntry /
+    // metaLayer); a resource reference or a float has no target
+    // and stays plain text, like in the list.
+    val topMetaEntry = row.metaEntry
+    val topMetaLayer = row.metaLayer
+    val topMetaEditTarget = topMetaEntry?.let { topMetaDataStringTarget(it) }
+    val topMetaNumericEditTarget =
+        if (topMetaEntry != null && topMetaLayer != null) {
+            topMetaDataNumericTarget(topMetaEntry, topMetaLayer)
+        } else {
+            null
+        }
     val columnModifier = Modifier
         .fillMaxWidth()
         .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
@@ -1363,6 +1468,10 @@ private fun ManifestSearchRowView(
         columnModifier.clickable { onEdit(editTarget) }
     } else if (numericEditTarget != null) {
         columnModifier.clickable { onNumericEdit(numericEditTarget) }
+    } else if (topMetaEditTarget != null) {
+        columnModifier.clickable { onEdit(topMetaEditTarget) }
+    } else if (topMetaNumericEditTarget != null) {
+        columnModifier.clickable { onNumericEdit(topMetaNumericEditTarget) }
     } else {
         columnModifier
     }
