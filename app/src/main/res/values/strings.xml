@@ -197,8 +197,13 @@
     <string name="manifest_empty">这个 APK 的 Manifest 里什么都没有</string>
     <string name="manifest_summary">权限：%1$d 个 · 组件：%2$d 个</string>
     <string name="manifest_entry_count">共 %1$d 个</string>
-    <string name="manifest_edit_hint">点基本信息、权限、组件、meta-data、intent-filter 里的一条可以改它，也可以添加或删除；application、manifest 和组件里都能新建一条 meta-data，点组件的箭头展开还能给它新建一个 intent-filter</string>
+    <string name="manifest_edit_hint">点基本信息、权限、组件、meta-data、intent-filter 里的一条可以改它，也可以添加或删除；application、manifest 和组件里都能新建一条 meta-data，点组件的箭头展开还能给它新建一个 intent-filter；清单下面还能添加一个组件</string>
     <string name="manifest_component_name">组件名</string>
+    <string name="manifest_component_add">添加组件</string>
+    <string name="manifest_component_type">类型</string>
+    <string name="manifest_component_exported">可导出</string>
+    <string name="manifest_component_name_exists">已经有同名组件了，换个名字</string>
+    <string name="manifest_app_components">application 的组件</string>
     <string name="manifest_permission_name">权限名</string>
     <string name="manifest_meta_data_value">meta-data 值</string>
     <string name="manifest_meta_data_add">添加 meta-data</string>

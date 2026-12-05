@@ -1283,3 +1283,173 @@ fun editManifestAddMetaData(
     file.writeBytes(edited)
     ManifestFile.open(file)
 }
+
+/** The four component kinds a new component can be (v0.1.32):
+ *  element names as they appear in the binary manifest, in the
+ *  parser's fixed group order. activity-alias is not offered:
+ *  it is a reference to another activity, not a component of its
+ *  own. */
+val manifestComponentElementNames = listOf(
+    "activity", "service", "receiver", "provider"
+)
+
+/**
+ * Add one whole component to the application element and return
+ * the new bytes (v0.1.32). The input bytes are never modified.
+ * Steps: parse and check the application element's end chunk was
+ * seen, validate the kind and the name (a duplicate name is
+ * rejected — deletes and edits locate a component by name, so a
+ * second component with the same name would be edited or deleted
+ * by mistake), append the pool strings the new element needs
+ * (the element name, the android namespace, the attribute names
+ * "name" and "exported", the component name), re-parse (the pool
+ * may have moved every chunk after it), splice a start-element
+ * chunk (76 bytes, two attributes) plus an end-element chunk (24
+ * bytes) right before the application element's own end-element
+ * chunk, fix the file-size field, verify the structure, re-parse
+ * and check only the new kind's group gained one component and
+ * that the new last component has the new name, no intent-filter,
+ * no meta-data, and recorded positions. The attributes are
+ * written the way aapt2 writes them (checked byte by byte
+ * against the self APK): the name attribute's rawValue is the
+ * component name's pool index (type 0x03, data the pool index);
+ * the exported attribute's rawValue is -1 (type 0x12, data
+ * 0xFFFFFFFF for true, 0 for false). The new component is the
+ * application's last child; a kind with no group yet grows a new
+ * group in the parser's fixed order. Throws
+ * [ManifestStructureException] (or [ManifestParseException] for a
+ * file that is not a manifest at all) and returns nothing usable
+ * on failure — the caller's file is untouched.
+ */
+fun addManifestComponent(
+    bytes: ByteArray,
+    elementName: String,
+    name: String,
+    exported: Boolean
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    if (elementName !in manifestComponentElementNames) {
+        throw ManifestStructureException("unknown component kind: $elementName")
+    }
+    if (name.isBlank()) {
+        throw ManifestStructureException("component name must not be empty")
+    }
+    if (parsed.data.applicationEndPos < 0) {
+        throw ManifestStructureException("application element has no recorded positions")
+    }
+    if (parsed.data.groups.flatMap { it.components }.any { it.name == name }) {
+        throw ManifestStructureException("component already exists: $name")
+    }
+    val groupLabel = when (elementName) {
+        "activity" -> "Activity"
+        "service" -> "Service"
+        "receiver" -> "Receiver"
+        else -> "Provider"
+    }
+    val countsBefore = parsed.data.groups.associate { it.type to it.components.size }
+
+    // ---- append any pool strings the new element needs, then
+    // re-parse: the pool may have moved every chunk after it, so
+    // the positions recorded before the append are stale. ----
+    val neededStrings = listOf(
+        elementName, ST_NS_ANDROID, "name", "exported", name
+    )
+    val poolStart = parsed.poolChunkStart
+    val (withPool, poolIndices) = try {
+        appendPoolStrings(bytes, poolStart, neededStrings)
+    } catch (e: PoolRebuildException) {
+        throw ManifestStructureException(e.message ?: "pool rebuild failed")
+    }
+    val poolIndexOf = neededStrings.zip(poolIndices).toMap()
+    val reparsed = ManifestFile.parse(withPool)
+    val appStart = reparsed.data.applicationStartPos
+    val appEnd = reparsed.data.applicationEndPos
+    if (appStart < 0 || appEnd < 0) {
+        throw ManifestStructureException("application element has no recorded positions")
+    }
+    if (stU16(withPool, appStart) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("application start chunk is not a start element")
+    }
+    val lineNumber = stU32(withPool, appStart + 8)
+    val idIndex = stU16(withPool, appStart + 30)
+    val classIndex = stU16(withPool, appStart + 32)
+    val styleIndex = stU16(withPool, appStart + 34)
+    val nsIndex = poolIndexOf[ST_NS_ANDROID]
+        ?: throw ManifestStructureException("android namespace missing from pool")
+    val elementNameIndex = poolIndexOf[elementName]
+        ?: throw ManifestStructureException("element name missing from pool")
+    val nameAttrIndex = poolIndexOf["name"]
+        ?: throw ManifestStructureException("attribute name missing from pool")
+    val exportedAttrIndex = poolIndexOf["exported"]
+        ?: throw ManifestStructureException("attribute exported missing from pool")
+    val componentNameIndex = poolIndexOf[name]
+        ?: throw ManifestStructureException("component name missing from pool")
+    val startChunk = stBuildStartElementChunk(
+        elementNameIndex, lineNumber, idIndex, classIndex, styleIndex,
+        listOf(
+            StAttr(nsIndex, nameAttrIndex, componentNameIndex, ST_TYPE_STRING, componentNameIndex),
+            StAttr(
+                nsIndex, exportedAttrIndex, -1, ST_TYPE_INT_BOOLEAN,
+                if (exported) 0xFFFFFFFF.toInt() else 0
+            )
+        )
+    )
+    val endChunk = stBuildEndElementChunk(elementNameIndex, lineNumber)
+    // A new component goes last inside the application element,
+    // right before its end-element chunk. The order of children
+    // inside a parent means nothing to Android.
+    val result = stPatchFileSize(
+        stSplice(withPool, appEnd, appEnd, startChunk + endChunk)
+    )
+
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val countsAfter = checked.data.groups.associate { it.type to it.components.size }
+    for ((label, before) in countsBefore) {
+        val after = countsAfter[label]
+            ?: throw ManifestStructureException(
+                "component group missing after write: $label"
+            )
+        val expected = if (label == groupLabel) before + 1 else before
+        if (after != expected) {
+            throw ManifestStructureException("verify failed after write")
+        }
+    }
+    val newGroup = checked.data.groups.find { it.type == groupLabel }
+        ?: throw ManifestStructureException("component group missing after write")
+    if (newGroup.components.size != (countsBefore[groupLabel] ?: 0) + 1) {
+        throw ManifestStructureException("verify failed after write")
+    }
+    val newComponent = newGroup.components.last()
+    if (newComponent.name != name || !newComponent.isEditable ||
+        newComponent.intentFilters.isNotEmpty() || newComponent.metaData.isNotEmpty()
+    ) {
+        throw ManifestStructureException("verify failed after write")
+    }
+    val topMetaAfter =
+        checked.data.applicationMetaData.size to checked.data.manifestMetaData.size
+    val topMetaBefore =
+        parsed.data.applicationMetaData.size to parsed.data.manifestMetaData.size
+    if (topMetaAfter != topMetaBefore) {
+        throw ManifestStructureException("top-level meta-data changed after write")
+    }
+    return result
+}
+
+/**
+ * Add one whole component to the manifest working copy [file]
+ * and write it back. The file is only written after
+ * [addManifestComponent] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestAddComponent(
+    file: File,
+    elementName: String,
+    name: String,
+    exported: Boolean
+) {
+    val edited = addManifestComponent(file.readBytes(), elementName, name, exported)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}

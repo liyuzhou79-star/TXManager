@@ -4,6 +4,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -827,6 +828,91 @@ class RepackTest {
         val keep = File(System.getProperty("java.io.tmpdir"), "repack-delete-component-test.apk")
         output.copyTo(keep, overwrite = true)
         println("REPACK_DELETE_COMPONENT_TEST_APK=" + keep.absolutePath)
+    }
+
+    /** End to end (v0.1.32): add one Service to the self APK's
+     *  manifest working copy (the self APK has no Service group,
+     *  so the group is new), record the change, repack and
+     *  re-sign, and confirm the repacked APK verifies and carries
+     *  the new service — while the original APK is untouched. */
+    @Test
+    fun repackAfterAddComponent() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val original = File(tempFolder.root, "copy.apk")
+        apk!!.copyTo(original, overwrite = true)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        assertNull(parsed.data.groups.find { it.type == "Service" })
+        backupManifestFile(workingCopy)
+        editManifestAddComponent(
+            workingCopy, "service", "com.example.TestService", true
+        )
+        val afterAdd = ManifestFile.open(workingCopy)
+        val service = afterAdd.data.groups.single { it.type == "Service" }
+            .components.single()
+        assertEquals("com.example.TestService", service.name)
+        assertTrue(service.isEditable)
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST,
+                "component:com.example.TestService",
+                "TestService",
+                "(none)", "com.example.TestService"
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "component:com.example.TestService"
+            }
+        )
+        val output = File(tempFolder.root, "copy-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        verifyRepackApk(output)
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val repacked = ManifestFile.open(repackedManifest)
+        val repackedService = repacked.data.groups
+            .single { it.type == "Service" }.components.single()
+        assertEquals("com.example.TestService", repackedService.name)
+        assertEquals(
+            1,
+            repacked.data.groups
+                .flatMap { it.components }
+                .single { it.name.endsWith("MainActivity") }
+                .intentFilters.size
+        )
+        assertEquals(
+            5,
+            repacked.data.groups
+                .flatMap { it.components }
+                .sumOf { it.intentFilters.size }
+        )
+        assertEquals(
+            4,
+            repacked.data.groups
+                .flatMap { it.components }
+                .sumOf { it.metaData.size }
+        )
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-add-component-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_ADD_COMPONENT_TEST_APK=" + keep.absolutePath)
     }
 
     /** End to end (v0.1.29): delete one top-level meta-data entry

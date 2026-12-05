@@ -2302,4 +2302,234 @@ class ManifestStructureEditorTest {
         assertEquals(1, fileProvider(re).metaData.size)
         println("REAL_PACKAGE_ADD_META_OK")
     }
+
+    // ---- add a whole component (v0.1.32) ----
+
+    /** One raw attribute of a component's start-element chunk:
+     *  (rawValue, data type, data). Reads the bytes directly so
+     *  the test checks the exported flag the way aapt2 writes it,
+     *  not just what the parser shows (the parser does not record
+     *  exported at all). */
+    private fun componentAttr(
+        bytes: ByteArray,
+        component: ManifestComponent,
+        index: Int
+    ): Triple<Int, Int, Int> {
+        val base = component.startPos + 36 + index * 20
+        val raw = (bytes[base + 8].toInt() and 0xFF) or
+            ((bytes[base + 9].toInt() and 0xFF) shl 8) or
+            ((bytes[base + 10].toInt() and 0xFF) shl 16) or
+            ((bytes[base + 11].toInt() and 0xFF) shl 24)
+        val type = bytes[base + 15].toInt() and 0xFF
+        val data = (bytes[base + 16].toInt() and 0xFF) or
+            ((bytes[base + 17].toInt() and 0xFF) shl 8) or
+            ((bytes[base + 18].toInt() and 0xFF) shl 16) or
+            ((bytes[base + 19].toInt() and 0xFF) shl 24)
+        return Triple(raw, type, data)
+    }
+
+    private fun groupSizes(parsed: ManifestFile): Map<String, Int> {
+        return parsed.data.groups.associate { it.type to it.components.size }
+    }
+
+    @Test
+    fun addComponentActivity() {
+        val before = buildManifest(true)
+        val copy = before.copyOf()
+        val parsed = ManifestFile.parse(before)
+        assertEquals(
+            mapOf("Activity" to 1, "Service" to 1, "Receiver" to 1),
+            groupSizes(parsed)
+        )
+        assertTrue(parsed.data.isComponentAddable())
+        val after = addManifestComponent(before, "activity", ".NewActivity", true)
+        verifyManifestStructure(after)
+        val re = ManifestFile.parse(after)
+        assertEquals(
+            mapOf("Activity" to 2, "Service" to 1, "Receiver" to 1),
+            groupSizes(re)
+        )
+        val activity = re.data.groups.single { it.type == "Activity" }
+            .components.last()
+        assertEquals(".NewActivity", activity.name)
+        assertTrue(activity.isEditable)
+        assertTrue(activity.intentFilters.isEmpty())
+        assertTrue(activity.metaData.isEmpty())
+        // The attributes, read off the raw bytes: name is a pool
+        // string (rawValue is its pool index), exported is a
+        // boolean written the way aapt2 writes it (0xFFFFFFFF).
+        val (nameRaw, nameType, nameData) = componentAttr(after, activity, 0)
+        assertEquals(0x03, nameType)
+        assertEquals(nameRaw, nameData)
+        val (exportedRaw, exportedType, exportedData) =
+            componentAttr(after, activity, 1)
+        assertEquals(-1, exportedRaw)
+        assertEquals(0x12, exportedType)
+        assertEquals(0xFFFFFFFF.toInt(), exportedData)
+        assertEquals(0, re.data.applicationMetaData.size)
+        assertEquals(0, re.data.manifestMetaData.size)
+        // The input bytes are untouched.
+        assertArrayEquals(copy, before)
+        println("ADD_COMPONENT_ACTIVITY_OK")
+    }
+
+    @Test
+    fun addComponentNewGroupProvider() {
+        val before = buildManifest(false)
+        val parsed = ManifestFile.parse(before)
+        assertNull(parsed.data.groups.find { it.type == "Provider" })
+        val after = addManifestComponent(before, "provider", ".DataProvider", false)
+        verifyManifestStructure(after)
+        val re = ManifestFile.parse(after)
+        // The new group appears, in the parser's fixed order:
+        // Activity, Service, Receiver, Provider.
+        assertEquals(
+            listOf("Activity", "Service", "Receiver", "Provider"),
+            re.data.groups.map { it.type }
+        )
+        val provider = re.data.groups.single { it.type == "Provider" }
+            .components.single()
+        assertEquals(".DataProvider", provider.name)
+        assertTrue(provider.isEditable)
+        val (_, exportedType, exportedData) = componentAttr(after, provider, 1)
+        assertEquals(0x12, exportedType)
+        assertEquals(0, exportedData)
+        println("ADD_COMPONENT_NEW_GROUP_OK")
+    }
+
+    @Test
+    fun addComponentAllKinds() {
+        var bytes = buildManifest(true)
+        for ((kind, name, exported) in listOf(
+            Triple("service", ".SyncService2", true),
+            Triple("receiver", ".BootReceiver2", false),
+            Triple("provider", ".DataProvider2", true),
+            Triple("activity", ".SecondActivity", false)
+        )) {
+            bytes = addManifestComponent(bytes, kind, name, exported)
+            verifyManifestStructure(bytes)
+        }
+        val re = ManifestFile.parse(bytes)
+        assertEquals(
+            mapOf(
+                "Activity" to 2, "Service" to 2,
+                "Receiver" to 2, "Provider" to 1
+            ),
+            groupSizes(re)
+        )
+        for (name in listOf(
+            ".SyncService2", ".BootReceiver2",
+            ".DataProvider2", ".SecondActivity"
+        )) {
+            val component = re.data.groups.flatMap { it.components }
+                .single { it.name == name }
+            assertTrue(component.isEditable)
+            assertTrue(component.intentFilters.isEmpty())
+            assertTrue(component.metaData.isEmpty())
+        }
+        println("ADD_COMPONENT_ALL_KINDS_OK")
+    }
+
+    @Test
+    fun addComponentValidationRejected() {
+        val before = buildManifest(true)
+        val copy = before.copyOf()
+        for ((kind, name, exported) in listOf(
+            Triple("activity", "", false),
+            Triple("activity", "   ", false),
+            Triple("activity", ".MainActivity", false),
+            Triple("service", ".SyncService", true),
+            Triple("activity-alias", ".AliasActivity", false),
+            Triple("widget", ".Widget", false)
+        )) {
+            try {
+                addManifestComponent(before, kind, name, exported)
+                fail("add must throw for $kind/$name")
+            } catch (e: ManifestStructureException) {
+                // expected
+            }
+        }
+        // A failed add leaves the input bytes untouched.
+        assertArrayEquals(copy, before)
+        println("ADD_COMPONENT_VALIDATION_OK")
+    }
+
+    /** Real package (v0.1.32): one of each kind — a Service (the
+     *  self APK has no Service group, so the group is new), an
+     *  Activity, a Receiver and a Provider; exported on for the
+     *  service and the provider, off for the activity and the
+     *  receiver. Re-read confirms all four are there, everything
+     *  else is untouched; restore from the .bak and the bytes are
+     *  identical to the original. */
+    @Test
+    fun addComponentToRealSelfApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals(4, parsed.data.groups.flatMap { it.components }.size)
+        assertEquals(1, mainActivity(parsed).intentFilters.size)
+        assertNull(parsed.data.groups.find { it.type == "Service" })
+        assertTrue(parsed.data.isComponentAddable())
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestAddComponent(
+            manifestFile, "service", "com.example.TestService", true
+        )
+        editManifestAddComponent(
+            manifestFile, "activity", "com.example.TestActivity", false
+        )
+        editManifestAddComponent(
+            manifestFile, "receiver", "com.example.TestReceiver", false
+        )
+        editManifestAddComponent(
+            manifestFile, "provider", "com.example.TestProvider", true
+        )
+        var re = ManifestFile.open(manifestFile)
+        assertEquals(8, re.data.groups.flatMap { it.components }.size)
+        assertEquals(
+            listOf("Activity", "Service", "Receiver", "Provider"),
+            re.data.groups.map { it.type }
+        )
+        for (name in listOf(
+            "com.example.TestService", "com.example.TestActivity",
+            "com.example.TestReceiver", "com.example.TestProvider"
+        )) {
+            val component = re.data.groups.flatMap { it.components }
+                .single { it.name == name }
+            assertTrue(component.isEditable)
+            assertTrue(component.intentFilters.isEmpty())
+            assertTrue(component.metaData.isEmpty())
+        }
+        val service = re.data.groups.single { it.type == "Service" }
+            .components.single()
+        val (_, _, serviceExported) =
+            componentAttr(manifestFile.readBytes(), service, 1)
+        assertEquals(0xFFFFFFFF.toInt(), serviceExported)
+        val activity = re.data.groups.single { it.type == "Activity" }
+            .components.single { it.name == "com.example.TestActivity" }
+        val (_, _, activityExported) =
+            componentAttr(manifestFile.readBytes(), activity, 1)
+        assertEquals(0, activityExported)
+        // The old components are untouched.
+        assertEquals(1, mainActivity(re).intentFilters.size)
+        assertEquals(1, fileProvider(re).metaData.size)
+        assertEquals(5, re.data.groups.flatMap { it.components }.sumOf { it.intentFilters.size })
+        assertEquals(4, re.data.groups.flatMap { it.components }.sumOf { it.metaData.size })
+        assertEquals(0, re.data.applicationMetaData.size)
+        assertEquals(0, re.data.manifestMetaData.size)
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(4, re.data.groups.flatMap { it.components }.size)
+        assertNull(re.data.groups.find { it.type == "Service" })
+        println("REAL_PACKAGE_ADD_COMPONENT_OK")
+    }
 }

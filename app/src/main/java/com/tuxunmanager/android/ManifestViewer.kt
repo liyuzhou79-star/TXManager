@@ -120,6 +120,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var numericEditTarget by remember { mutableStateOf<ManifestNumericEditTarget?>(null) }
     var filterEditTarget by remember { mutableStateOf<ManifestFilterEditTarget?>(null) }
     var metaDataAddTarget by remember { mutableStateOf<ManifestMetaDataAddTarget?>(null) }
+    var componentAdding by remember { mutableStateOf(false) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -239,6 +240,20 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
             onBack = { metaDataAddTarget = null },
             onSaved = {
                 metaDataAddTarget = null
+                reloadToken += 1
+                notice = R.string.manifest_filter_added
+            }
+        )
+        return
+    }
+    if (componentAdding && state is ManifestLoadState.Ready) {
+        ManifestComponentAddScreen(
+            manifestFile = state.file,
+            existingNames = state.manifest.data.groups
+                .flatMap { it.components }.map { it.name }.toSet(),
+            onBack = { componentAdding = false },
+            onSaved = {
+                componentAdding = false
                 reloadToken += 1
                 notice = R.string.manifest_filter_added
             }
@@ -450,7 +465,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     onAddMetaData = { parent, parentLabel ->
                         metaDataAddTarget =
                             ManifestMetaDataAddTarget(parent, parentLabel)
-                    }
+                    },
+                    onAddComponent = { componentAdding = true }
                 )
                 MtSnackbar(snack = snack, onDismiss = { snack = null })
             }
@@ -511,7 +527,8 @@ private fun ManifestContent(
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
-    onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
+    onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit,
+    onAddComponent: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
@@ -728,6 +745,19 @@ private fun ManifestContent(
                         onDeleteMetaData = onDeleteMetaData,
                         onAddMetaData = onAddMetaData
                     )
+                }
+                // Add a whole new component (v0.1.32): one blue row
+                // under the component groups, only when the
+                // application element's end chunk was seen; a
+                // truncated file leaves the row off.
+                if (data.isComponentAddable()) {
+                    item {
+                        MtTextButton(
+                            text = stringResource(R.string.manifest_component_add)
+                        ) {
+                            onAddComponent()
+                        }
+                    }
                 }
             }
         } else {

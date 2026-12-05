@@ -188,15 +188,21 @@ data class ManifestData(
     val manifestStartPos: Int = -1,
     val manifestEndPos: Int = -1
 ) {
-    /** True when a new meta-data entry can be added to [layer]:
-     *  the parent element's end chunk was seen. The component
-     *  layer is judged by the component's own [ManifestComponent]
+    /** True when a new meta-data entry can be added to [layer]: the
+     *  parent element's end chunk was seen. The component layer
+     *  is judged by the component's own [ManifestComponent]
      *  .isEditable instead. */
     fun isMetaDataAddable(layer: String): Boolean = when (layer) {
         "application" -> applicationEndPos >= 0
         "manifest" -> manifestEndPos >= 0
         else -> false
     }
+
+    /** True when a new component can be added under the
+     *  application element (v0.1.32): its end chunk was seen, so
+     *  the new component's chunks can be spliced in right before
+     *  it. A truncated file leaves the "add component" row off. */
+    fun isComponentAddable(): Boolean = applicationEndPos >= 0
 }
 
 /** One search hit. [kind] is "basic", "permission", "component",
