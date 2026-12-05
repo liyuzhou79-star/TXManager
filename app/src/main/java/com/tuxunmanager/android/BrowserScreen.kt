@@ -480,6 +480,13 @@ fun BrowserScreen(
                             }
                             if (active.selected.size == 1) {
                                 IconButton(onClick = {
+                                    onOpenViewer(
+                                        ViewerTarget.Hex(File(active.selected.first()))
+                                    )
+                                }) {
+                                    Icon(Icons.Filled.Code, stringResource(R.string.hex_view))
+                                }
+                                IconButton(onClick = {
                                     val target = File(active.selected.first())
                                     renameTarget = target
                                     renameName = target.name

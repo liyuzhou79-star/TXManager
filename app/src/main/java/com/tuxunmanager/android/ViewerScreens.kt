@@ -67,6 +67,7 @@ sealed class ViewerTarget {
     data class Apk(val file: File) : ViewerTarget()
     data class Zip(val file: File) : ViewerTarget()
     data class Dex(val source: DexSource) : ViewerTarget()
+    data class Hex(val file: File) : ViewerTarget()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,6 +92,7 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
                 onOpenDex = { dexTarget = it }
             )
             is ViewerTarget.Dex -> DexViewer(source = target.source, onBack = onBack)
+            is ViewerTarget.Hex -> HexViewer(file = target.file, onBack = onBack)
         }
     }
 }
