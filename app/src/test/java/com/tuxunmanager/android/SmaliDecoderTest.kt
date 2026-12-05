@@ -23,6 +23,10 @@ private class FakeResolver : SmaliResolver {
     override fun fieldAt(index: Int): String = "Lcom/Foo;->bar:I"
     override fun methodAt(index: Int): String = "Ljava/lang/String;->length()I"
     override fun protoAt(index: Int): String = "(I)Ljava/lang/String;"
+    override fun callSiteAt(index: Int): String =
+        "{invoke-static Ljava/lang/String;->length()I, \"run\", ()V}"
+    override fun methodHandleAt(index: Int): String =
+        "invoke-static Ljava/lang/String;->length()I"
 }
 
 class SmaliDecoderTest {
@@ -32,8 +36,9 @@ class SmaliDecoderTest {
     private fun decode(
         registers: Int,
         insns: IntArray,
-        tries: List<SmaliTry> = emptyList()
-    ): SmaliDecodeResult = SmaliDecoder.decode(registers, insns, tries, resolver)
+        tries: List<SmaliTry> = emptyList(),
+        lineByPc: Map<Int, Int> = emptyMap()
+    ): SmaliDecodeResult = SmaliDecoder.decode(registers, insns, tries, resolver, lineByPc)
 
     @Test
     fun `move const and return decode`() {
@@ -331,12 +336,69 @@ class SmaliDecoderTest {
     }
 
     @Test
-    fun `invoke-custom renders call site index`() {
+    fun `invoke-custom renders the expanded call site`() {
         val result = decode(1, intArrayOf(0x01f2, 0, 0x0000))
         assertEquals(
             listOf(
                 ".registers 1",
-                "    invoke-custom {v0}, call_site@0"
+                "    invoke-custom {v0}, " +
+                    "{invoke-static Ljava/lang/String;->length()I, \"run\", ()V}"
+            ),
+            result.lines
+        )
+    }
+
+    @Test
+    fun `const-method-handle renders the expanded handle`() {
+        val result = decode(1, intArrayOf(0x00f4, 0))
+        assertEquals(
+            listOf(
+                ".registers 1",
+                "    const-method-handle v0, invoke-static Ljava/lang/String;->length()I"
+            ),
+            result.lines
+        )
+    }
+
+    @Test
+    fun `line directives appear when the source line changes`() {
+        val result = decode(
+            1,
+            intArrayOf(0x000e, 0x000e, 0x000e),
+            lineByPc = mapOf(0 to 10, 1 to 10, 2 to 12)
+        )
+        assertEquals(
+            listOf(
+                ".registers 1",
+                ".line 10",
+                "    return-void",
+                "    return-void",
+                ".line 12",
+                "    return-void"
+            ),
+            result.lines
+        )
+    }
+
+    @Test
+    fun `no line directives without debug info`() {
+        val result = decode(1, intArrayOf(0x000e, 0x000e))
+        assertTrue(result.lines.none { it.startsWith(".line ") })
+    }
+
+    @Test
+    fun `line directives are skipped for instructions before the first position`() {
+        val result = decode(
+            1,
+            intArrayOf(0x000e, 0x000e),
+            lineByPc = mapOf(1 to 7)
+        )
+        assertEquals(
+            listOf(
+                ".registers 1",
+                "    return-void",
+                ".line 7",
+                "    return-void"
             ),
             result.lines
         )
@@ -392,22 +454,52 @@ class SmaliDecoderTest {
             var unknowns = 0
             var hasInvoke = false
             var hasBranch = false
+            var methodsWithLines = 0
+            var lineDirectives = 0
             for (descriptor in dex.classDescriptors()) {
                 for (entry in dex.methodsWithCode(descriptor)) {
                     if (entry.codeOff == 0L) continue
                     methods++
                     val code = dex.readCode(entry.codeOff)
+                    if (code.lineByPc.isNotEmpty()) methodsWithLines++
                     val decoded = SmaliDecoder.decode(
-                        code.registers, code.insns, code.tries, dex
+                        code.registers, code.insns, code.tries, dex, code.lineByPc
                     )
                     instructions += decoded.instructionCount
                     unknowns += decoded.unknownCount
+                    lineDirectives += decoded.lines.count { it.startsWith(".line ") }
                     // A wrong instruction width anywhere would either
                     // throw (truncated stream) or desync into unknown
                     // opcodes, so a clean full-dex walk is the check.
+                    // Match the comment at the start of a line: the
+                    // literal string "# unknown opcode 0x" also shows
+                    // up as a const-string inside renderInsn itself.
                     assertTrue(
                         "unknown-opcode line in ${entry.sig.render()}",
-                        decoded.lines.none { it.contains("# unknown opcode") }
+                        decoded.lines.none {
+                            it.trimStart().startsWith("# unknown opcode")
+                        }
+                    )
+                    // Call sites and method handles must come out
+                    // expanded now, never as a bare index. Only the
+                    // two instructions that can carry them are
+                    // checked: the literal strings "call_site@" and
+                    // "method_handle@" also show up as const-string
+                    // operands inside resolveRef itself (v0.1.17).
+                    assertTrue(
+                        "unexpanded call_site in ${entry.sig.render()}",
+                        decoded.lines.none {
+                            val t = it.trimStart()
+                            t.startsWith("invoke-custom") && t.contains("call_site@")
+                        }
+                    )
+                    assertTrue(
+                        "unexpanded method_handle in ${entry.sig.render()}",
+                        decoded.lines.none {
+                            val t = it.trimStart()
+                            t.startsWith("const-method-handle") &&
+                                t.contains("method_handle@")
+                        }
                     )
                     if (decoded.lines.any { it.contains("invoke-") }) hasInvoke = true
                     if (decoded.lines.any { it.contains(":cond_") }) hasBranch = true
@@ -418,6 +510,8 @@ class SmaliDecoderTest {
             assertEquals("unknown opcodes in self dex", 0, unknowns)
             assertTrue("no invoke found in self dex", hasInvoke)
             assertTrue("no branch found in self dex", hasBranch)
+            assertTrue("no method has debug line info", methodsWithLines > 0)
+            assertTrue("no .line directives emitted", lineDirectives > 0)
         }
     }
 }

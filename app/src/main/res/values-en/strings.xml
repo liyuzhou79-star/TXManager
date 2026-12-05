@@ -126,6 +126,10 @@
     <string name="dex_package_default">Default package</string>
     <string name="dex_too_many">Too many results, showing the first 200</string>
     <string name="dex_no_methods">No methods</string>
+    <string name="dex_fields_title">Fields (%1$d)</string>
+    <string name="dex_methods_title">Methods (%1$d)</string>
+    <string name="dex_field_descriptor">Descriptor: %1$s</string>
+    <string name="dex_field_annotations_pending">Annotations: coming in a later version</string>
     <string name="dex_files">Dex files</string>
     <string name="smali_no_code">No code</string>
     <string name="smali_search_hint">Search instructions</string>

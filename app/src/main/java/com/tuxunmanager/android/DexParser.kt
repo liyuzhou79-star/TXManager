@@ -18,12 +18,103 @@ data class DexMethodSig(
  *  abstract or native). */
 data class DexMethodEntry(val sig: DexMethodSig, val codeOff: Long)
 
-/** One method body: registers, the instruction stream, try ranges. */
+/** One method body: registers, the instruction stream, try ranges,
+ *  and the source line for each instruction address (from
+ *  debug_info; empty when the method has no debug info). */
 data class DexCodeItem(
     val registers: Int,
     val insns: IntArray,
-    val tries: List<SmaliTry>
+    val tries: List<SmaliTry>,
+    val lineByPc: Map<Int, Int> = emptyMap()
 )
+
+/** One field of a class: Java-style type, raw descriptor, modifiers. */
+data class DexFieldEntry(
+    val name: String,
+    val type: String,
+    val descriptor: String,
+    val accessFlags: Int,
+    val isStatic: Boolean
+) {
+    fun render(): String {
+        val mods = accessFlagsText(accessFlags)
+        return if (mods.isEmpty()) "$type $name" else "$mods $type $name"
+    }
+}
+
+/** Dex access flags (field / method) as words, in spec order. */
+fun accessFlagsText(flags: Int): String {
+    val parts = ArrayList<String>()
+    if (flags and 0x0001 != 0) parts.add("public")
+    if (flags and 0x0002 != 0) parts.add("private")
+    if (flags and 0x0004 != 0) parts.add("protected")
+    if (flags and 0x0008 != 0) parts.add("static")
+    if (flags and 0x0010 != 0) parts.add("final")
+    if (flags and 0x0020 != 0) parts.add("synchronized")
+    if (flags and 0x0040 != 0) parts.add("volatile")
+    if (flags and 0x0080 != 0) parts.add("transient")
+    if (flags and 0x0100 != 0) parts.add("native")
+    if (flags and 0x0200 != 0) parts.add("interface")
+    if (flags and 0x0400 != 0) parts.add("abstract")
+    if (flags and 0x0800 != 0) parts.add("strict")
+    if (flags and 0x1000 != 0) parts.add("synthetic")
+    if (flags and 0x2000 != 0) parts.add("annotation")
+    if (flags and 0x4000 != 0) parts.add("enum")
+    if (flags and 0x10000 != 0) parts.add("constructor")
+    if (flags and 0x20000 != 0) parts.add("declared_synchronized")
+    return parts.joinToString(" ")
+}
+
+/** Byte cursor over an in-memory slice, for encoded values and debug_info. */
+private class ByteCursor(private val bytes: ByteArray) {
+    var pos: Int = 0
+
+    fun u8(): Int {
+        if (pos >= bytes.size) throw DexParseException("unexpected end of data")
+        return bytes[pos++].toInt() and 0xFF
+    }
+
+    fun uleb128(): Int {
+        var result = 0
+        var shift = 0
+        while (true) {
+            val b = u8()
+            result = result or ((b and 0x7F) shl shift)
+            if (b and 0x80 == 0) return result
+            shift += 7
+            if (shift > 28) throw DexParseException("uleb128 too long")
+        }
+    }
+
+    fun sleb128(): Int {
+        var result = 0
+        var shift = 0
+        while (true) {
+            val b = u8()
+            result = result or ((b and 0x7F) shl shift)
+            shift += 7
+            if (b and 0x80 == 0) {
+                if (shift < 32 && b and 0x40 != 0) result = result or (-1 shl shift)
+                return result
+            }
+            if (shift > 28) throw DexParseException("sleb128 too long")
+        }
+    }
+
+    /** Read [count] little-endian bytes as an unsigned long. */
+    fun unsigned(count: Int): Long {
+        var v = 0L
+        for (i in 0 until count) v = v or (u8().toLong() shl (i * 8))
+        return v
+    }
+
+    /** Read [count] little-endian bytes, sign-extended to a long. */
+    fun signed(count: Int): Long {
+        val v = unsigned(count)
+        val bits = count * 8
+        return if (bits < 64 && v and (1L shl (bits - 1)) != 0L) v - (1L shl bits) else v
+    }
+}
 
 data class DexPackage(val name: String, val classes: List<String>)
 
@@ -185,6 +276,12 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     private val classDefTypeIndices: IntArray
     private val classDefDataOffsets: IntArray
 
+    /** call_site_ids / method_handle_ids from the map list (0 when absent). */
+    private val callSiteOff: Long
+    private val callSiteCount: Int
+    private val methodHandleOff: Long
+    private val methodHandleCount: Int
+
     private val stringCache = HashMap<Int, String>()
     private var classDescriptorsCache: List<String>? = null
     private var packagesCache: List<DexPackage>? = null
@@ -210,6 +307,8 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         if (headerSize < 112) throw DexParseException("bad dex header size")
         val endianTag = readU32(raf)
         if (endianTag != 0x12345678) throw DexParseException("bad dex endian tag")
+        raf.seek(52)
+        val mapOff = readU32(raf).toLong() and 0xFFFFFFFFL
         raf.seek(56)
         val stringIdsSize = readU32(raf)
         val stringIdsOff = readU32(raf).toLong() and 0xFFFFFFFFL
@@ -290,6 +389,41 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 readU32(raf) // static_values_off
             }
         }
+
+        // The map list (header offset 52) is the only place that
+        // points at call_site_ids (type 0x0007) and
+        // method_handle_ids (type 0x0008): neither table is in the
+        // 112-byte header. Old dex files have no map at all.
+        var callSiteOffValue = 0L
+        var callSiteCountValue = 0
+        var methodHandleOffValue = 0L
+        var methodHandleCountValue = 0
+        if (mapOff != 0L && mapOff + 4 <= fileLength) {
+            raf.seek(mapOff)
+            val mapSize = readU32(raf)
+            if (mapSize in 0..10_000 && mapOff + 4 + mapSize.toLong() * 12 <= fileLength) {
+                repeat(mapSize) {
+                    val type = readU16(raf)
+                    readU16(raf) // unused
+                    val size = readU32(raf)
+                    val off = readU32(raf).toLong() and 0xFFFFFFFFL
+                    when (type) {
+                        0x0007 -> {
+                            callSiteOffValue = off
+                            callSiteCountValue = size
+                        }
+                        0x0008 -> {
+                            methodHandleOffValue = off
+                            methodHandleCountValue = size
+                        }
+                    }
+                }
+            }
+        }
+        callSiteOff = callSiteOffValue
+        callSiteCount = callSiteCountValue
+        methodHandleOff = methodHandleOffValue
+        methodHandleCount = methodHandleCountValue
     }
 
     private fun checkTable(offset: Long, count: Int, recordSize: Int) {
@@ -359,6 +493,135 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         val params = protoParamsRaw(index).joinToString("")
         return "($params)" + typeDescriptor(protoReturnTypeIndices[index])
     }
+
+    /** One method handle: "<kind> <field or method reference>". */
+    override fun methodHandleAt(index: Int): String {
+        if (index < 0 || index >= methodHandleCount) {
+            throw DexParseException("method handle index out of range: $index")
+        }
+        val off = methodHandleOff + index.toLong() * 8
+        if (off < 0 || off + 8 > fileLength) {
+            throw DexParseException("method handle offset out of bounds")
+        }
+        raf.seek(off)
+        val kind = readU16(raf)
+        readU16(raf) // unused
+        val id = readU16(raf)
+        readU16(raf) // unused
+        return when (kind) {
+            0x00 -> "static-put " + fieldAt(id)
+            0x01 -> "static-get " + fieldAt(id)
+            0x02 -> "instance-put " + fieldAt(id)
+            0x03 -> "instance-get " + fieldAt(id)
+            0x04 -> "invoke-static " + methodAt(id)
+            0x05 -> "invoke-instance " + methodAt(id)
+            0x06 -> "invoke-constructor " + methodAt(id)
+            0x07 -> "invoke-direct " + methodAt(id)
+            0x08 -> "invoke-interface " + methodAt(id)
+            else -> throw DexParseException("bad method handle type: $kind")
+        }
+    }
+
+    /** One call site as "{bootstrap handle, name, proto}". */
+    override fun callSiteAt(index: Int): String {
+        if (index < 0 || index >= callSiteCount) {
+            throw DexParseException("call site index out of range: $index")
+        }
+        val off = callSiteOff + index.toLong() * 4
+        if (off < 0 || off + 4 > fileLength) {
+            throw DexParseException("call site offset out of bounds")
+        }
+        raf.seek(off)
+        val arrayOff = readU32(raf).toLong() and 0xFFFFFFFFL
+        if (arrayOff == 0L || arrayOff >= fileLength) {
+            throw DexParseException("call site array offset out of bounds")
+        }
+        // The encoded array is small (a bootstrap handle, a name, a
+        // proto); cap the read so a corrupt offset cannot eat memory.
+        val cap = minOf(fileLength - arrayOff, 65536L).toInt()
+        val bytes = ByteArray(cap)
+        raf.seek(arrayOff)
+        raf.readFully(bytes)
+        val cursor = ByteCursor(bytes)
+        val size = cursor.uleb128()
+        if (size < 0 || size > 10_000) {
+            throw DexParseException("bad call site size")
+        }
+        val values = (0 until size).map { decodeEncodedValue(cursor) }
+        return "{" + values.joinToString(", ") + "}"
+    }
+
+    /** One encoded_value from a call-site array (or a nested array). */
+    private fun decodeEncodedValue(cursor: ByteCursor): String {
+        val first = cursor.u8()
+        val valueArg = (first ushr 5) and 0x7
+        val valueType = first and 0x1F
+        return when (valueType) {
+            0x00 -> formatDexLit(cursor.signed(valueArg + 1)) // byte
+            0x02 -> formatDexLit(cursor.signed(valueArg + 1)) // short
+            0x03 -> { // char
+                val c = cursor.unsigned(valueArg + 1).toInt().toChar()
+                "'$c'"
+            }
+            0x04 -> formatDexLit(cursor.signed(valueArg + 1)) // int
+            0x06 -> formatDexLit(cursor.signed(valueArg + 1)) // long
+            0x10 -> Float.fromBits(cursor.unsigned(valueArg + 1).toInt()).toString() + "f"
+            0x11 -> Double.fromBits(cursor.signed(valueArg + 1)).toString()
+            0x15 -> protoAt(cursor.uleb128()) // method type
+            0x16 -> methodHandleAt(cursor.uleb128()) // method handle
+            0x17 -> "\"" + escapeDexString(stringAt(cursor.uleb128())) + "\""
+            0x18 -> typeAt(cursor.uleb128())
+            0x19 -> fieldAt(cursor.uleb128())
+            0x1a -> methodAt(cursor.uleb128())
+            0x1b -> fieldAt(cursor.uleb128()) // enum: a field reference
+            0x1c -> { // array: count, then that many values
+                val count = cursor.uleb128()
+                if (count < 0 || count > 10_000) {
+                    throw DexParseException("bad encoded array size")
+                }
+                "{" + (0 until count).joinToString(", ") { decodeEncodedValue(cursor) } + "}"
+            }
+            0x1d -> { // annotation: type, count, (name, value) pairs
+                val typeIdx = cursor.uleb128()
+                val count = cursor.uleb128()
+                if (count < 0 || count > 10_000) {
+                    throw DexParseException("bad encoded annotation size")
+                }
+                val parts = (0 until count).map {
+                    val nameIdx = cursor.uleb128()
+                    stringAt(nameIdx) + "=" + decodeEncodedValue(cursor)
+                }
+                "@" + typeAt(typeIdx) + "{" + parts.joinToString(", ") + "}"
+            }
+            0x1e -> "null"
+            0x1f -> if (valueArg != 0) "true" else "false"
+            else -> throw DexParseException("bad encoded value type: $valueType")
+        }
+    }
+
+    private fun escapeDexString(s: String): String {
+        val sb = StringBuilder()
+        for (ch in s) {
+            when (ch) {
+                '"' -> sb.append("\\\"")
+                '\\' -> sb.append("\\\\")
+                '\n' -> sb.append("\\n")
+                '\r' -> sb.append("\\r")
+                '\t' -> sb.append("\\t")
+                else -> if (ch.code < 0x20 || ch.code == 0x7F) {
+                    sb.append("\\u")
+                    sb.append(ch.code.toString(16).padStart(4, '0'))
+                } else {
+                    sb.append(ch)
+                }
+            }
+        }
+        return sb.toString()
+    }
+
+    /** Hex like baksmali: non-negative as 0x.., negative as -0x... */
+    private fun formatDexLit(value: Long): String =
+        if (value < 0) "-0x${(-value).toString(16)}" else "0x${value.toString(16)}"
 
     /** All class descriptors in the dex, in class-def order. */
     fun classDescriptors(): List<String> {
@@ -431,12 +694,20 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
     }
 
-    /** (method_idx, access_flags, code_off) for one class, in dex order. */
-    private fun methodEntriesOfClass(descriptor: String): List<Triple<Int, Int, Long>> {
+    /** (field_idx, access_flags, isStatic) and (method_idx, access_flags, code_off)
+     *  for one class, in dex order. Field indices restart at 0 for the
+     *  static section and again for the instance section; method indices
+     *  do the same for direct and virtual methods. */
+    private data class ClassDataParts(
+        val fields: List<Triple<Int, Int, Boolean>>,
+        val methods: List<Triple<Int, Int, Long>>
+    )
+
+    private fun classDataParts(descriptor: String): ClassDataParts? {
         val defIndex = classDescriptors().indexOf(descriptor)
-        if (defIndex < 0) return emptyList()
+        if (defIndex < 0) return null
         val dataOff = classDefDataOffsets[defIndex].toLong() and 0xFFFFFFFFL
-        if (dataOff == 0L) return emptyList()
+        if (dataOff == 0L) return ClassDataParts(emptyList(), emptyList())
         if (dataOff < 0 || dataOff >= fileLength) {
             throw DexParseException("class data offset out of bounds")
         }
@@ -445,27 +716,58 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         val instanceFields = readUleb128(raf)
         val directMethods = readUleb128(raf)
         val virtualMethods = readUleb128(raf)
-        // Skip fields: field_idx_diff + access_flags each.
-        repeat(staticFields + instanceFields) {
-            readUleb128(raf)
-            readUleb128(raf)
+        val fields = ArrayList<Triple<Int, Int, Boolean>>(staticFields + instanceFields)
+        var fieldIdx = 0
+        repeat(staticFields) {
+            fieldIdx += readUleb128(raf)
+            val accessFlags = readUleb128(raf)
+            fields.add(Triple(fieldIdx, accessFlags, true))
         }
-        val entries = ArrayList<Triple<Int, Int, Long>>(directMethods + virtualMethods)
+        fieldIdx = 0
+        repeat(instanceFields) {
+            fieldIdx += readUleb128(raf)
+            val accessFlags = readUleb128(raf)
+            fields.add(Triple(fieldIdx, accessFlags, false))
+        }
+        val methods = ArrayList<Triple<Int, Int, Long>>(directMethods + virtualMethods)
         var methodIdx = 0
         repeat(directMethods) {
             methodIdx += readUleb128(raf)
             val accessFlags = readUleb128(raf)
             val codeOff = readUleb128(raf).toLong() and 0xFFFFFFFFL
-            entries.add(Triple(methodIdx, accessFlags, codeOff))
+            methods.add(Triple(methodIdx, accessFlags, codeOff))
         }
         methodIdx = 0
         repeat(virtualMethods) {
             methodIdx += readUleb128(raf)
             val accessFlags = readUleb128(raf)
             val codeOff = readUleb128(raf).toLong() and 0xFFFFFFFFL
-            entries.add(Triple(methodIdx, accessFlags, codeOff))
+            methods.add(Triple(methodIdx, accessFlags, codeOff))
         }
-        return entries
+        return ClassDataParts(fields, methods)
+    }
+
+    /** The fields of one class, static first then instance, in dex order. */
+    fun fieldsOfClass(descriptor: String): List<DexFieldEntry> {
+        val parts = classDataParts(descriptor) ?: return emptyList()
+        return parts.fields.map { (fieldIdx, flags, isStatic) ->
+            if (fieldIdx < 0 || fieldIdx >= fieldClassIndices.size) {
+                throw DexParseException("field index out of range: $fieldIdx")
+            }
+            val typeDesc = typeDescriptor(fieldTypeIndices[fieldIdx])
+            DexFieldEntry(
+                name = stringAt(fieldNameIndices[fieldIdx]),
+                type = descriptorToJava(typeDesc),
+                descriptor = typeDesc,
+                accessFlags = flags,
+                isStatic = isStatic
+            )
+        }
+    }
+
+    /** (method_idx, access_flags, code_off) for one class, in dex order. */
+    private fun methodEntriesOfClass(descriptor: String): List<Triple<Int, Int, Long>> {
+        return classDataParts(descriptor)?.methods ?: emptyList()
     }
 
     /**
@@ -481,7 +783,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         readU16(raf) // ins_size
         readU16(raf) // outs_size
         val triesSize = readU16(raf)
-        readU32(raf) // debug_info_off
+        val debugInfoOff = readU32(raf).toLong() and 0xFFFFFFFFL
         val insnsSize = readU32(raf)
         if (insnsSize < 0 || insnsSize > 1_000_000 ||
             codeOff + 16 + insnsSize.toLong() * 2 > fileLength
@@ -511,7 +813,83 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 tries.add(SmaliTry(start, start + count, handlers))
             }
         }
-        return DexCodeItem(registers, insns, tries)
+        // Debug info is garnish: a broken debug_info_off must not take
+        // the whole method down with it, so parse failures yield no
+        // line numbers instead of an exception.
+        val lineByPc = if (debugInfoOff == 0L) {
+            emptyMap()
+        } else {
+            runCatching { debugLineMap(debugInfoOff, insnsSize) }
+                .getOrDefault(emptyMap())
+        }
+        return DexCodeItem(registers, insns, tries, lineByPc)
+    }
+
+    /**
+     * Source line per instruction address, from a method's debug_info.
+     * Layout: line_start (uleb128), parameter count (uleb128), one
+     * name index per parameter (uleb128), then debug opcodes until
+     * 0x00: 0x01 advance address, 0x02 advance line, 0x03/0x04 start
+     * local (skip 3/4 uleb128), 0x05/0x06 end/restart local (skip 1),
+     * 0x07/0x08 prologue/epilogue (no payload), 0x09 set file (skip
+     * 1), 0x0A-0xFF special opcode: address += (op-0x0A)/15 and line
+     * += (op-0x0A)%15, and that (address, line) is a position. Each
+     * instruction takes the last position at or before its address.
+     */
+    private fun debugLineMap(off: Long, insnsSize: Int): Map<Int, Int> {
+        if (off <= 0 || off >= fileLength) return emptyMap()
+        val cap = minOf(fileLength - off, 1_000_000L).toInt()
+        val bytes = ByteArray(cap)
+        raf.seek(off)
+        raf.readFully(bytes)
+        val cursor = ByteCursor(bytes)
+        var line = cursor.uleb128()
+        val paramCount = cursor.uleb128()
+        if (paramCount < 0 || paramCount > 10_000) return emptyMap()
+        repeat(paramCount) { cursor.uleb128() }
+        val positions = ArrayList<Pair<Int, Int>>()
+        var address = 0
+        var steps = 0
+        while (steps++ < 1_000_000) {
+            val op = cursor.u8()
+            when (op) {
+                0x00 -> break
+                0x01 -> address += cursor.uleb128()
+                0x02 -> line += cursor.sleb128()
+                0x03 -> {
+                    cursor.uleb128()
+                    cursor.uleb128()
+                    cursor.uleb128()
+                }
+                0x04 -> {
+                    cursor.uleb128()
+                    cursor.uleb128()
+                    cursor.uleb128()
+                    cursor.uleb128()
+                }
+                0x05 -> cursor.uleb128()
+                0x06 -> cursor.uleb128()
+                0x07, 0x08 -> Unit
+                0x09 -> cursor.uleb128()
+                else -> {
+                    val adj = op - 0x0A
+                    address += adj / 15
+                    line += adj % 15
+                    positions.add(Pair(address, line))
+                }
+            }
+        }
+        val out = HashMap<Int, Int>()
+        var posIdx = 0
+        var current: Int? = null
+        for (pc in 0 until insnsSize) {
+            while (posIdx < positions.size && positions[posIdx].first <= pc) {
+                current = positions[posIdx].second
+                posIdx++
+            }
+            if (current != null) out[pc] = current
+        }
+        return out
     }
 
     /** One encoded catch handler: (type, address) pairs, then maybe a catch-all. */

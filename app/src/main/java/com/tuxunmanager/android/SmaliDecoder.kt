@@ -48,6 +48,10 @@ interface SmaliResolver {
     fun fieldAt(index: Int): String
     fun methodAt(index: Int): String
     fun protoAt(index: Int): String
+    /** One call site as "{handle, name, proto}"; index into call_site_ids. */
+    fun callSiteAt(index: Int): String
+    /** One method handle, e.g. "invoke-static LClass;->name(params)ret". */
+    fun methodHandleAt(index: Int): String
 }
 
 data class SmaliDecodeResult(
@@ -352,6 +356,10 @@ object SmaliDecoder {
      * @param insns the instruction stream as u16 values
      * @param tries try ranges with their catch handlers
      * @param resolver turns string/type/field/method/proto indices into text
+     * @param lineByPc source line per instruction address, from
+     * debug_info (empty when the method has no debug info); a
+     * ".line N" directive is emitted before an instruction whenever
+     * its line differs from the previous instruction's line
      * @throws DexParseException when the stream is truncated or a
      * reference index is out of range
      */
@@ -359,7 +367,8 @@ object SmaliDecoder {
         registers: Int,
         insns: IntArray,
         tries: List<SmaliTry>,
-        resolver: SmaliResolver
+        resolver: SmaliResolver,
+        lineByPc: Map<Int, Int> = emptyMap()
     ): SmaliDecodeResult {
         val parsed = ArrayList<ParsedInsn>()
         val payloads = ArrayList<ParsedPayload>()
@@ -518,6 +527,7 @@ object SmaliDecoder {
         val insnByPc = parsed.associateBy { it.pc }
         val payloadByPc = payloads.associateBy { it.pc }
         var addr = 0
+        var lastSrcLine: Int? = null
         while (addr < insns.size) {
             val labels = orderedLabelAt[addr]
             if (labels != null) {
@@ -534,6 +544,11 @@ object SmaliDecoder {
             }
             val insn = insnByPc[addr]
             if (insn != null) {
+                val srcLine = lineByPc[insn.pc]
+                if (srcLine != null && srcLine != lastSrcLine) {
+                    lines.add(".line $srcLine")
+                    lastSrcLine = srcLine
+                }
                 lines.add("    " + renderInsn(insn, orderedLabelAt, payloadLabelByAddr, payloadRefKind))
                 addr += insn.width
                 continue
@@ -799,8 +814,8 @@ object SmaliDecoder {
             SmaliRef.FIELD -> resolver.fieldAt(index)
             SmaliRef.METHOD -> resolver.methodAt(index)
             SmaliRef.PROTO -> resolver.protoAt(index)
-            SmaliRef.CALL_SITE -> "call_site@$index"
-            SmaliRef.METHOD_HANDLE -> "method_handle@$index"
+            SmaliRef.CALL_SITE -> resolver.callSiteAt(index)
+            SmaliRef.METHOD_HANDLE -> resolver.methodHandleAt(index)
             SmaliRef.INLINE -> "inline@$index"
         }
     }

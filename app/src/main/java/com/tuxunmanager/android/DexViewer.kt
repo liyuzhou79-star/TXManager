@@ -359,7 +359,8 @@ private fun ClassRow(
     onOpenSmali: (DexMethodEntry) -> Unit
 ) {
     val shortName = remember(descriptor) { shortClassName(descriptor) }
-    val methods by produceState<List<DexMethodEntry>?>(
+    var expandedField by remember { mutableStateOf<Int?>(null) }
+    val detail by produceState<DexClassDetail?>(
         initialValue = null,
         key1 = descriptor,
         key2 = expanded
@@ -368,7 +369,12 @@ private fun ClassRow(
             null
         } else {
             withContext(Dispatchers.IO) {
-                runCatching { dex.methodsWithCode(descriptor) }.getOrNull() ?: emptyList()
+                runCatching {
+                    DexClassDetail(
+                        fields = dex.fieldsOfClass(descriptor),
+                        methods = dex.methodsWithCode(descriptor)
+                    )
+                }.getOrNull()
             }
         }
     }
@@ -392,59 +398,115 @@ private fun ClassRow(
             )
         }
         if (expanded) {
-            val list = methods
-            if (list == null) {
+            val loaded = detail
+            if (loaded == null) {
                 CircularProgressIndicator(
                     Modifier
                         .padding(start = 40.dp, top = 8.dp)
                         .size(20.dp)
                 )
-            } else if (list.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.dex_no_methods),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 40.dp, top = 4.dp)
-                )
             } else {
-                for (method in list.take(METHOD_LIMIT)) {
-                    val hasCode = method.codeOff != 0L
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = hasCode) { onOpenSmali(method) }
-                            .padding(start = 40.dp, top = 2.dp, bottom = 2.dp)
-                    ) {
-                        Text(
-                            text = method.sig.render(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (hasCode) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (!hasCode) {
+                val fields = loaded.fields
+                if (fields.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.dex_fields_title, fields.size),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 40.dp, top = 8.dp)
+                    )
+                    for ((index, field) in fields.withIndex()) {
+                        val open = expandedField == index
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { expandedField = if (open) null else index }
+                                .padding(start = 40.dp, top = 2.dp, bottom = 2.dp)
+                        ) {
                             Text(
-                                text = stringResource(R.string.smali_no_code),
+                                text = field.render(),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 8.dp)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
+                            if (open) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.dex_field_descriptor,
+                                        field.descriptor
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.dex_field_annotations_pending),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
+                            }
                         }
                     }
                 }
-                if (list.size > METHOD_LIMIT) {
+                val list = loaded.methods
+                Text(
+                    text = stringResource(R.string.dex_methods_title, list.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 40.dp, top = 8.dp)
+                )
+                if (list.isEmpty()) {
                     Text(
-                        text = stringResource(R.string.dex_too_many),
+                        text = stringResource(R.string.dex_no_methods),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 40.dp, top = 4.dp)
                     )
+                } else {
+                    for (method in list.take(METHOD_LIMIT)) {
+                        val hasCode = method.codeOff != 0L
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = hasCode) { onOpenSmali(method) }
+                                .padding(start = 40.dp, top = 2.dp, bottom = 2.dp)
+                        ) {
+                            Text(
+                                text = method.sig.render(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (hasCode) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (!hasCode) {
+                                Text(
+                                    text = stringResource(R.string.smali_no_code),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                    if (list.size > METHOD_LIMIT) {
+                        Text(
+                            text = stringResource(R.string.dex_too_many),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 40.dp, top = 4.dp)
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** One class's fields and methods, loaded together when it expands. */
+private data class DexClassDetail(
+    val fields: List<DexFieldEntry>,
+    val methods: List<DexMethodEntry>
+)

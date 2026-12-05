@@ -65,7 +65,7 @@ fun SmaliViewer(dex: DexFile, method: DexMethodEntry, onBack: () -> Unit) {
                 } else {
                     val code = dex.readCode(method.codeOff)
                     val decoded = SmaliDecoder.decode(
-                        code.registers, code.insns, code.tries, dex
+                        code.registers, code.insns, code.tries, dex, code.lineByPc
                     )
                     SmaliLoadState.Ready(decoded)
                 }
