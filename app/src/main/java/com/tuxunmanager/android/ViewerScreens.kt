@@ -55,8 +55,10 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 sealed class DexSource {
-    data class File(val file: File) : DexSource()
-    data class ZipEntry(val zipFile: File, val entryName: String) : DexSource()
+    // Fully qualified: a nested class named File would shadow
+    // java.io.File inside this class body and break the types.
+    data class File(val file: java.io.File) : DexSource()
+    data class ZipEntry(val zipFile: java.io.File, val entryName: String) : DexSource()
 }
 
 sealed class ViewerTarget {
