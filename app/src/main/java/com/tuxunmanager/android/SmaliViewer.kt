@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,12 +74,10 @@ fun SmaliViewer(
     Column(Modifier.fillMaxSize()) {
         MtTopBarOneLine(title = title, onBack = onBack)
         when (val state = loadState) {
-            SmaliLoadState.Loading -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
+            SmaliLoadState.Loading -> MtSquareProgress(
+                null,
+                Modifier.padding(top = 8.dp)
+            )
             SmaliLoadState.Failed -> Box(
                 Modifier
                     .fillMaxSize()

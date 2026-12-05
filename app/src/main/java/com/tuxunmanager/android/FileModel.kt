@@ -177,6 +177,19 @@ fun countChildren(dir: File): Int {
 
 fun externalRoot(): File = Environment.getExternalStorageDirectory()
 
+/** Resolve a directory to its canonical path (symlinks resolved),
+ *  falling back to the absolute path when canonicalization fails.
+ *  Navigation always stores canonical dirs, so ".." walks the real
+ *  directory chain: /sdcard is /storage/emulated/0, and its parent
+ *  is /storage/emulated — not /. */
+fun canonicalDir(dir: File): File {
+    return try {
+        dir.canonicalFile
+    } catch (_: Exception) {
+        dir.absoluteFile
+    }
+}
+
 fun isTextType(type: FileType): Boolean = type == FileType.TEXT
 
 fun mimeFor(file: File): String {

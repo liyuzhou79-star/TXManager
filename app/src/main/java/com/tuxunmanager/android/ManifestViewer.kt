@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -154,12 +153,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     title = stringResource(R.string.manifest_title),
                     onBack = onBack
                 )
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                MtSquareProgress(null, Modifier.padding(top = 8.dp))
             }
             ManifestLoadState.Failed -> {
                 MtTopBarOneLine(
@@ -655,7 +649,7 @@ private fun ManifestComponentRow(
             Text(
                 text = stringResource(R.string.manifest_launcher),
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 8.dp)
             )
         }

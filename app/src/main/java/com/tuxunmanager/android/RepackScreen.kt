@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -136,12 +135,10 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
             onBack = onBack
         )
         when (val current = phase) {
-            RepackPhase.Loading -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
+            RepackPhase.Loading -> MtSquareProgress(
+                null,
+                Modifier.padding(top = 8.dp)
+            )
             is RepackPhase.Review -> {
                 val list = current.changes
                 LazyColumn(
@@ -174,7 +171,7 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                                 Text(
                                     text = "resources.arsc",
                                     fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(top = 8.dp)
                                 )
                             }
@@ -188,7 +185,7 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                                 Text(
                                     text = "AndroidManifest.xml",
                                     fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             items(manifestChanges, key = { "manifest:${it.itemKey}" }) { change ->
@@ -233,18 +230,17 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                     }
                 }
             }
-            is RepackPhase.Packing -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+            is RepackPhase.Packing -> Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = 8.dp, start = 12.dp, end = 12.dp)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = stringResource(current.stepRes),
-                        fontSize = 14.sp
-                    )
-                }
+                MtSquareProgress(null)
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stringResource(current.stepRes),
+                    fontSize = 14.sp
+                )
             }
             is RepackPhase.Done -> {
                 val done = current

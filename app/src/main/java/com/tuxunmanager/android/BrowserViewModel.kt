@@ -140,8 +140,9 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
     /** Permission state flipped (user just granted access in system
      *  settings): point both panes at the new root. */
     fun resetRoots(dir: File) {
-        _left.value = PaneState(dir)
-        _right.value = PaneState(dir)
+        val root = canonicalDir(dir)
+        _left.value = PaneState(root)
+        _right.value = PaneState(root)
         _clipboard.value = null
         refresh()
     }
@@ -162,54 +163,23 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         // and entering it is still fine — listDir then reports it as
         // unreadable and ".." leads back out.
         if (!dir.exists()) return
-        recordHistory(dir)
-        paneFlow(index).update { state ->
-            state.copy(
-                back = state.back + state.current,
-                forward = emptyList(),
-                current = dir,
-                selected = emptySet(),
-                query = "",
-                anchor = null,
-                scrollTarget = null
-            )
-        }
+        val target = canonicalDir(dir)
+        recordHistory(target)
+        paneFlow(index).update { it.navigateTo(target) }
         setActive(index)
     }
 
     fun goBack(index: Int) {
         val prev = paneFlow(index).value.back.lastOrNull()
         if (prev != null) recordHistory(prev)
-        paneFlow(index).update { state ->
-            val p = state.back.lastOrNull() ?: return@update state
-            state.copy(
-                back = state.back.dropLast(1),
-                forward = listOf(state.current) + state.forward,
-                current = p,
-                selected = emptySet(),
-                query = "",
-                anchor = null,
-                scrollTarget = null
-            )
-        }
+        paneFlow(index).update { it.stepBack() }
         setActive(index)
     }
 
     fun goForward(index: Int) {
         val next = paneFlow(index).value.forward.firstOrNull()
         if (next != null) recordHistory(next)
-        paneFlow(index).update { state ->
-            val n = state.forward.firstOrNull() ?: return@update state
-            state.copy(
-                back = state.back + state.current,
-                forward = state.forward.drop(1),
-                current = n,
-                selected = emptySet(),
-                query = "",
-                anchor = null,
-                scrollTarget = null
-            )
-        }
+        paneFlow(index).update { it.stepForward() }
         setActive(index)
     }
 
@@ -306,8 +276,7 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
     }
 
     fun goUp(index: Int) {
-        val current = paneFlow(index).value.current
-        val parent = current.parentFile ?: return
+        val parent = paneFlow(index).value.parentDir() ?: return
         navigate(index, parent)
     }
 

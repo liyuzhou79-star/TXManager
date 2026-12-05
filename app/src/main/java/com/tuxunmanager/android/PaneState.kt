@@ -39,3 +39,53 @@ fun PaneState.copyDirFrom(source: PaneState, scroll: PaneScroll): PaneState {
 
 /** Clear a consumed scroll target. */
 fun PaneState.consumeScrollTarget(): PaneState = copy(scrollTarget = null)
+
+/** Enter [dir]: push the current dir on the back stack, drop the
+ *  forward stack, clear selection. The dir is canonicalized on
+ *  entry, so a symlinked spelling (/sdcard) becomes the real path
+ *  (/storage/emulated/0) and ".." walks the real chain. Pure — the
+ *  ViewModel only wraps it in a StateFlow update. */
+fun PaneState.navigateTo(dir: File): PaneState {
+    return copy(
+        back = back + current,
+        forward = emptyList(),
+        current = canonicalDir(dir),
+        selected = emptySet(),
+        query = "",
+        anchor = null,
+        scrollTarget = null
+    )
+}
+
+/** One step back in this pane's own history, or this state unchanged
+ *  when there is nothing to go back to. */
+fun PaneState.stepBack(): PaneState {
+    val prev = back.lastOrNull() ?: return this
+    return copy(
+        back = back.dropLast(1),
+        forward = listOf(current) + forward,
+        current = prev,
+        selected = emptySet(),
+        query = "",
+        anchor = null,
+        scrollTarget = null
+    )
+}
+
+/** One step forward in this pane's own history, or unchanged. */
+fun PaneState.stepForward(): PaneState {
+    val next = forward.firstOrNull() ?: return this
+    return copy(
+        back = back + current,
+        forward = forward.drop(1),
+        current = next,
+        selected = emptySet(),
+        query = "",
+        anchor = null,
+        scrollTarget = null
+    )
+}
+
+/** The parent of the current directory (canonical), or null at the
+ *  filesystem root. */
+fun PaneState.parentDir(): File? = canonicalDir(current).parentFile

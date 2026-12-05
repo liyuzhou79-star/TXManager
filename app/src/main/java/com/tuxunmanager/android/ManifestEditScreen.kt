@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -211,7 +210,7 @@ fun ManifestEditScreen(
                 )
             }
             if (saving) {
-                CircularProgressIndicator(modifier = Modifier.padding(top = 16.dp))
+                MtSquareProgress(null, Modifier.padding(top = 16.dp))
             }
         }
     }

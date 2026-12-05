@@ -37,9 +37,6 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +61,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -74,9 +72,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
@@ -222,6 +223,9 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     val view = LocalView.current
     var loaded by remember { mutableStateOf<String?>(null) }
+    // Read failed (not an empty file): show a failure page instead of
+    // a blank editor — saving from a blank editor would wipe the file.
+    var loadFailed by remember { mutableStateOf(false) }
     var truncated by remember { mutableStateOf(false) }
     var fieldValue by remember { mutableStateOf(TextFieldValue("")) }
     var editing by remember { mutableStateOf(false) }
@@ -345,13 +349,17 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                 val shown = if (truncated) bytes.copyOf(MAX_TEXT_BYTES.toInt()) else bytes
                 String(shown, Charsets.UTF_8)
             } catch (_: Exception) {
-                ""
+                null
             }
         }
-        loaded = content
-        fieldValue = TextFieldValue(content)
-        history.clear()
-        refreshHistoryCounts()
+        if (content == null) {
+            loadFailed = true
+        } else {
+            loaded = content
+            fieldValue = TextFieldValue(content)
+            history.clear()
+            refreshHistoryCounts()
+        }
     }
 
     LaunchedEffect(findOpen) {
@@ -426,15 +434,46 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                     true,
                     onClick = { menuOpen = true }
                 )
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.text_editor_find)) },
-                        onClick = { menuOpen = false; findOpen = true }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.text_editor_copy_all)) },
-                        onClick = { menuOpen = false; copyAll() }
-                    )
+                // Plain Popup, same as the browser top-bar menu: no M3
+                // dropdown expand animation, square card, thin border.
+                if (menuOpen) {
+                    val density = LocalDensity.current
+                    Popup(
+                        alignment = Alignment.TopEnd,
+                        offset = with(density) {
+                            IntOffset(0, 52.dp.roundToPx())
+                        },
+                        onDismissRequest = { menuOpen = false },
+                        properties = PopupProperties(focusable = true)
+                    ) {
+                        Surface(
+                            shape = RectangleShape,
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            color = MaterialTheme.colorScheme.surface
+                        ) {
+                            Column(Modifier.padding(vertical = 4.dp)) {
+                                Text(
+                                    text = stringResource(R.string.text_editor_find),
+                                    fontSize = 15.sp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { menuOpen = false; findOpen = true }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.text_editor_copy_all),
+                                    fontSize = 15.sp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { menuOpen = false; copyAll() }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -532,8 +571,16 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                 .background(editorBodyYellow)
         ) {
             if (loaded == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                if (loadFailed) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(R.string.cannot_open),
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+                } else {
+                    MtSquareProgress(null, Modifier.padding(top = 8.dp))
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
@@ -550,7 +597,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         Text(
                             text = stringResource(note),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -647,6 +694,10 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
 private fun ImageViewer(file: File, onBack: () -> Unit) {
     // Downsample to at most 2048px on the long side: a full-resolution
     // phone photo would otherwise blow the heap (NDPlayer lesson).
+    // decodeFailed is separate from bitmap == null: null alone cannot
+    // tell "still loading" from "decode failed", and a failed decode
+    // used to spin forever.
+    var decodeFailed by remember { mutableStateOf(false) }
     val bitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = file) {
         value = withContext(Dispatchers.IO) {
             try {
@@ -656,8 +707,11 @@ private fun ImageViewer(file: File, onBack: () -> Unit) {
                 val longest = maxOf(bounds.outWidth, bounds.outHeight)
                 while (longest / sample > 2048) sample *= 2
                 val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                BitmapFactory.decodeFile(file.absolutePath, opts)
+                val decoded = BitmapFactory.decodeFile(file.absolutePath, opts)
+                if (decoded == null) decodeFailed = true
+                decoded
             } catch (_: Exception) {
+                decodeFailed = true
                 null
             }
         }
@@ -671,14 +725,22 @@ private fun ImageViewer(file: File, onBack: () -> Unit) {
                 .verticalScroll(scroll),
             contentAlignment = Alignment.TopCenter
         ) {
-            if (bitmap == null) {
-                CircularProgressIndicator(Modifier.padding(32.dp))
-            } else {
+            if (bitmap != null) {
                 Image(
                     bitmap = bitmap!!.asImageBitmap(),
                     contentDescription = file.name,
                     modifier = Modifier.fillMaxWidth()
                 )
+            } else if (decodeFailed) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(R.string.cannot_open),
+                        fontSize = 14.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            } else {
+                MtSquareProgress(null, Modifier.padding(top = 8.dp))
             }
         }
     }
@@ -801,7 +863,7 @@ private fun ApkViewer(
                 Text(
                     text = stringResource(R.string.apk_install),
                     fontSize = 15.sp,
-                    color = MtBlue,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { launchApkInstall(context, file) }
@@ -850,7 +912,7 @@ private fun ApkViewer(
                     Text(
                         text = entryName,
                         fontSize = 14.sp,
-                        color = MtBlue,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -877,7 +939,7 @@ private fun ApkViewer(
                     Text(
                         text = "resources.arsc",
                         fontSize = 14.sp,
-                        color = MtBlue,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenArsc(ViewerTarget.Arsc(file)) }
@@ -898,7 +960,7 @@ private fun ApkViewer(
                     Text(
                         text = "AndroidManifest.xml",
                         fontSize = 14.sp,
-                        color = MtBlue,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenManifest(ViewerTarget.Manifest(file)) }
@@ -925,7 +987,7 @@ private fun ApkViewer(
                     Text(
                         text = stringResource(R.string.repack_title),
                         fontSize = 15.sp,
-                        color = MtBlue,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenRepack(ViewerTarget.Repack(file)) }
@@ -943,7 +1005,10 @@ private fun ZipViewer(
     onBack: () -> Unit,
     onOpenDex: (ViewerTarget.Dex) -> Unit
 ) {
-    val entries by produceState<List<ZipEntryInfo>>(initialValue = emptyList(), key1 = file) {
+    // Null = still loading; empty = an empty (or unreadable) archive.
+    // The two must not share one state, or an empty zip shows a blank
+    // page with no explanation.
+    val entries by produceState<List<ZipEntryInfo>?>(initialValue = null, key1 = file) {
         value = withContext(Dispatchers.IO) {
             try {
                 listZipEntries(file)
@@ -976,37 +1041,50 @@ private fun ZipViewer(
     Column(Modifier.fillMaxSize()) {
         MtTopBarTwoLine(
             title = file.name,
-            subtitle = stringResource(R.string.zip_entries, entries.size),
+            subtitle = stringResource(R.string.zip_entries, entries?.size ?: 0),
             onBack = onBack
         )
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(entries, key = { it.name }) { entry ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (entry.name.lowercase().endsWith(".dex")) {
-                                onOpenDex(
-                                    ViewerTarget.Dex(
-                                        DexSource.ZipEntry(file, entry.name)
+        val entryList = entries
+        if (entryList == null) {
+            MtSquareProgress(null, Modifier.padding(top = 8.dp))
+        } else if (entryList.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.zip_empty),
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+        } else {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(entryList, key = { it.name }) { entry ->
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (entry.name.lowercase().endsWith(".dex")) {
+                                    onOpenDex(
+                                        ViewerTarget.Dex(
+                                            DexSource.ZipEntry(file, entry.name)
+                                        )
                                     )
-                                )
-                            } else {
-                                openEntry = entry
+                                } else {
+                                    openEntry = entry
+                                }
                             }
-                        }
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = entry.name,
-                        fontSize = 14.sp,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = formatSize(entry.size),
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = entry.name,
+                            fontSize = 14.sp,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = formatSize(entry.size),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

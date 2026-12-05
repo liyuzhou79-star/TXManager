@@ -91,6 +91,7 @@
     <string name="apk_install_hint">点安装会走系统安装器，要先允许本 App 安装应用</string>
     <string name="apk_parse_failed">读不出这个 APK 的信息，文件可能坏了</string>
     <string name="zip_entries">共 %1$d 个条目</string>
+    <string name="zip_empty">这个压缩包里没有文件</string>
     <string name="zip_entry_text">点一下看里面的文字</string>
     <string name="language">语言</string>
     <string name="language_system">跟随系统</string>

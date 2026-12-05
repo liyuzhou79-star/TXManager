@@ -345,7 +345,7 @@ fun AboutScreen(onBack: () -> Unit) {
                             Text(
                                 text = stringResource(R.string.copied),
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

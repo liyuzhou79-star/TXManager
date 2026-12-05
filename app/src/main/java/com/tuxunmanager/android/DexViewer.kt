@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,6 +44,14 @@ private sealed interface DexLoadState {
     data object Loading : DexLoadState
     data class Ready(val dex: DexFile) : DexLoadState
     data object Failed : DexLoadState
+}
+
+/** One expanded class's detail: Loading is distinct from Failed, so
+ *  a failed load shows an error instead of spinning forever. */
+private sealed interface DexDetailState {
+    data object Loading : DexDetailState
+    data class Ready(val detail: DexClassDetail) : DexDetailState
+    data object Failed : DexDetailState
 }
 
 private sealed interface DexRow {
@@ -132,12 +139,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
         when (val state = loadState) {
             DexLoadState.Loading -> {
                 MtTopBarOneLine(title = title, onBack = onBack)
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                MtSquareProgress(null, Modifier.padding(top = 8.dp))
             }
             DexLoadState.Failed -> {
                 MtTopBarOneLine(title = title, onBack = onBack)
@@ -324,13 +326,13 @@ private fun ClassRow(
 ) {
     val shortName = remember(descriptor) { shortClassName(descriptor) }
     var expandedField by remember { mutableStateOf<Int?>(null) }
-    val detail by produceState<DexClassDetail?>(
-        initialValue = null,
+    val detail by produceState<DexDetailState>(
+        initialValue = DexDetailState.Loading,
         key1 = descriptor,
         key2 = expanded
     ) {
         value = if (!expanded) {
-            null
+            DexDetailState.Loading
         } else {
             withContext(Dispatchers.IO) {
                 runCatching {
@@ -339,7 +341,10 @@ private fun ClassRow(
                         methods = dex.methodsWithCode(descriptor),
                         annotations = dex.annotationsOfClass(descriptor)
                     )
-                }.getOrNull()
+                }.fold(
+                    onSuccess = { DexDetailState.Ready(it) },
+                    onFailure = { DexDetailState.Failed }
+                )
             }
         }
     }
@@ -363,154 +368,164 @@ private fun ClassRow(
             )
         }
         if (expanded) {
-            val loaded = detail
-            if (loaded == null) {
-                CircularProgressIndicator(
-                    Modifier
-                        .padding(start = 40.dp, top = 8.dp)
-                        .size(20.dp)
-                )
-            } else {
-                val fields = loaded.fields
-                val classAnnotations = loaded.annotations.classAnnotations
-                if (classAnnotations.isNotEmpty()) {
-                    Text(
-                        text = stringResource(
-                            R.string.dex_annotations_title,
-                            classAnnotations.size
-                        ),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 32.dp, top = 8.dp)
+            when (val loaded = detail) {
+                DexDetailState.Loading -> {
+                    MtSquareProgress(
+                        null,
+                        Modifier.padding(start = 40.dp, top = 8.dp)
                     )
-                    for (annotation in classAnnotations) {
-                        Text(
-                            text = annotation.render(),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(
-                                start = 32.dp, top = 2.dp, bottom = 2.dp
-                            )
-                        )
-                    }
                 }
-                if (fields.isNotEmpty()) {
+                DexDetailState.Failed -> {
                     Text(
-                        text = stringResource(R.string.dex_fields_title, fields.size),
-                        style = MaterialTheme.typography.titleSmall,
+                        text = stringResource(R.string.cannot_open),
+                        fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 32.dp, top = 8.dp)
+                        modifier = Modifier.padding(start = 40.dp, top = 8.dp)
                     )
-                    for ((index, field) in fields.withIndex()) {
-                        val open = expandedField == index
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { expandedField = if (open) null else index }
-                                .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
-                        ) {
+                }
+                is DexDetailState.Ready -> {
+                    val detail = loaded.detail
+                    val fields = detail.fields
+                    val classAnnotations = detail.annotations.classAnnotations
+                    if (classAnnotations.isNotEmpty()) {
+                        Text(
+                            text = stringResource(
+                                R.string.dex_annotations_title,
+                                classAnnotations.size
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 32.dp, top = 8.dp)
+                        )
+                        for (annotation in classAnnotations) {
                             Text(
-                                text = field.render(),
+                                text = annotation.render(),
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            if (open) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.dex_field_descriptor,
-                                        field.descriptor
-                                    ),
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 8.dp, top = 2.dp)
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(
+                                    start = 32.dp, top = 2.dp, bottom = 2.dp
                                 )
-                                val fieldAnnotations =
-                                    loaded.annotations.fieldAnnotations[field.fieldIndex]
-                                        ?: emptyList()
-                                if (fieldAnnotations.isEmpty()) {
+                            )
+                        }
+                    }
+                    if (fields.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.dex_fields_title, fields.size),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 32.dp, top = 8.dp)
+                        )
+                        for ((index, field) in fields.withIndex()) {
+                            val open = expandedField == index
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { expandedField = if (open) null else index }
+                                    .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
+                            ) {
+                                Text(
+                                    text = field.render(),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (open) {
                                     Text(
-                                        text = stringResource(R.string.dex_no_annotations),
+                                        text = stringResource(
+                                            R.string.dex_field_descriptor,
+                                            field.descriptor
+                                        ),
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 8.dp)
+                                        modifier = Modifier.padding(start = 8.dp, top = 2.dp)
                                     )
-                                } else {
-                                    for (annotation in fieldAnnotations) {
+                                    val fieldAnnotations =
+                                        detail.annotations.fieldAnnotations[field.fieldIndex]
+                                            ?: emptyList()
+                                    if (fieldAnnotations.isEmpty()) {
                                         Text(
-                                            text = annotation.render(),
-                                            fontFamily = FontFamily.Monospace,
+                                            text = stringResource(R.string.dex_no_annotations),
                                             fontSize = 12.sp,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.padding(
-                                                start = 8.dp, top = 2.dp
-                                            )
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 8.dp)
                                         )
+                                    } else {
+                                        for (annotation in fieldAnnotations) {
+                                            Text(
+                                                text = annotation.render(),
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(
+                                                    start = 8.dp, top = 2.dp
+                                                )
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                val list = loaded.methods
-                Text(
-                    text = stringResource(R.string.dex_methods_title, list.size),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 32.dp, top = 8.dp)
-                )
-                if (list.isEmpty()) {
+                    val list = detail.methods
                     Text(
-                        text = stringResource(R.string.dex_no_methods),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = stringResource(R.string.dex_methods_title, list.size),
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 32.dp, top = 4.dp)
+                        modifier = Modifier.padding(start = 32.dp, top = 8.dp)
                     )
-                } else {
-                    for (method in list.take(METHOD_LIMIT)) {
-                        val hasCode = method.codeOff != 0L
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = hasCode) {
-                                    onOpenSmali(
-                                        method,
-                                        loaded.annotations.methodAnnotations[method.methodIndex]
-                                            ?: emptyList()
-                                    )
-                                }
-                                .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
-                        ) {
-                            Text(
-                                text = method.sig.render(),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp,
-                                color = if (hasCode) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (!hasCode) {
-                                Text(
-                                    text = stringResource(R.string.smali_no_code),
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
-                            }
-                        }
-                    }
-                    if (list.size > METHOD_LIMIT) {
+                    if (list.isEmpty()) {
                         Text(
-                            text = stringResource(R.string.dex_too_many),
+                            text = stringResource(R.string.dex_no_methods),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 32.dp, top = 4.dp)
                         )
+                    } else {
+                        for (method in list.take(METHOD_LIMIT)) {
+                            val hasCode = method.codeOff != 0L
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = hasCode) {
+                                        onOpenSmali(
+                                            method,
+                                            detail.annotations.methodAnnotations[method.methodIndex]
+                                                ?: emptyList()
+                                        )
+                                    }
+                                    .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
+                            ) {
+                                Text(
+                                    text = method.sig.render(),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    color = if (hasCode) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (!hasCode) {
+                                    Text(
+                                        text = stringResource(R.string.smali_no_code),
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                        if (list.size > METHOD_LIMIT) {
+                            Text(
+                                text = stringResource(R.string.dex_too_many),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 32.dp, top = 4.dp)
+                            )
+                        }
                     }
                 }
             }

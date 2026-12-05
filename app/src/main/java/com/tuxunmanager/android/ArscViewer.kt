@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -108,12 +107,7 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                     title = stringResource(R.string.arsc_resources),
                     onBack = onBack
                 )
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                MtSquareProgress(null, Modifier.padding(top = 8.dp))
             }
             ArscLoadState.Failed -> {
                 MtTopBarOneLine(

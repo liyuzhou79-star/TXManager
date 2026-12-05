@@ -68,7 +68,6 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -246,22 +245,22 @@ internal fun FileTypeIcon(type: FileType, modifier: Modifier = Modifier) {
         )
         FileType.DEX -> Icon(
             Icons.Filled.Code, null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = modifier.size(27.dp)
         )
         FileType.IMAGE -> Icon(
             Icons.Filled.Image, null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = modifier.size(27.dp)
         )
         FileType.VIDEO -> Icon(
             Icons.Filled.Videocam, null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = modifier.size(27.dp)
         )
         FileType.AUDIO -> Icon(
             Icons.Filled.Audiotrack, null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = modifier.size(27.dp)
         )
         FileType.OTHER -> Icon(
@@ -574,15 +573,12 @@ private fun DrawerLocalRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(4.dp))
-                LinearProgressIndicator(
-                    progress = if (stats.first > 0) {
+                MtSquareProgress(
+                    fraction = if (stats.first > 0) {
                         used.toFloat() / stats.first.toFloat()
                     } else {
                         0f
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
+                    }
                 )
             } else {
                 Text(
@@ -1104,7 +1100,11 @@ fun BrowserScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    if (selecting && active.selected.size == 1) {
+                    // Hex view only makes sense for a file: opening it
+                    // on a folder showed a misleading "empty file" page.
+                    if (selecting && active.selected.size == 1 &&
+                        File(active.selected.first()).isFile
+                    ) {
                         IconButton(onClick = {
                             onOpenViewer(
                                 ViewerTarget.Hex(File(active.selected.first()))
@@ -1146,8 +1146,7 @@ fun BrowserScreen(
                                         1.dp,
                                         MaterialTheme.colorScheme.outlineVariant
                                     ),
-                                    color = MaterialTheme.colorScheme.surface,
-                                    tonalElevation = 8.dp
+                                    color = MaterialTheme.colorScheme.surface
                                 ) {
                                     Column(Modifier.padding(vertical = 4.dp)) {
                                         PopupMenuRow(
@@ -1476,8 +1475,7 @@ fun BrowserScreen(
             Surface(
                 shape = RectangleShape,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
+                color = MaterialTheme.colorScheme.surface
             ) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
