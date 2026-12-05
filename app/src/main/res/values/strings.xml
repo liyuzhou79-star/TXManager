@@ -197,9 +197,11 @@
     <string name="manifest_empty">这个 APK 的 Manifest 里什么都没有</string>
     <string name="manifest_summary">权限：%1$d 个 · 组件：%2$d 个</string>
     <string name="manifest_entry_count">共 %1$d 个</string>
-    <string name="manifest_edit_hint">点基本信息、权限、组件里的一条可以改它的值</string>
+    <string name="manifest_edit_hint">点基本信息、权限、组件、meta-data 里的一条可以改它的值</string>
     <string name="manifest_component_name">组件名</string>
     <string name="manifest_permission_name">权限名</string>
+    <string name="manifest_meta_data_value">meta-data 值</string>
+    <string name="manifest_numeric_edit_range_meta_data">填一个整数，正负都可以</string>
     <string name="manifest_intent_filter">intent-filter</string>
     <string name="manifest_intent_filter_numbered">intent-filter %1$d</string>
     <string name="manifest_meta_data">meta-data</string>

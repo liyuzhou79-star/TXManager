@@ -302,4 +302,86 @@ class RepackTest {
         // recomputation and RSA check must accept it.
         verifyRepackApk(apk!!)
     }
+
+    /** End to end (v0.1.23): edit one meta-data string value in the
+     *  self APK's manifest working copy, record the change, repack
+     *  and re-sign, and confirm the repacked APK verifies and
+     *  carries the new value — while the original APK is untouched. */
+    @Test
+    fun repackAfterMetaDataEdit() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        // Work on a copy: the original APK must stay byte-identical.
+        val original = File(tempFolder.root, "copy.apk")
+        apk!!.copyTo(original, overwrite = true)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        val startup = parsed.data.groups.flatMap { it.components }
+            .single { it.name.endsWith("InitializationProvider") }
+        val meta = startup.metaData.first { it.value == "androidx.startup" }
+        val poolIndex = meta.valuePoolIndex
+        assertNotNull("meta-data value must be a pool string", poolIndex)
+        val newValue = "androidx.startu"
+        backupManifestFile(workingCopy)
+        ManifestFile.open(workingCopy).let { open ->
+            editManifestPoolString(workingCopy, open.poolStringInfo(poolIndex!!), newValue)
+        }
+        assertEquals(
+            newValue,
+            ManifestFile.open(workingCopy).data.groups
+                .flatMap { it.components }
+                .single { it.name.endsWith("InitializationProvider") }
+                .metaData.first { it.name == meta.name }.value
+        )
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST, "pool:$poolIndex", meta.name,
+                "androidx.startup", newValue
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "pool:$poolIndex" && it.newValue == newValue
+            }
+        )
+        val output = File(tempFolder.root, "copy-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        // In-process v2 verification: digest recomputed and matched,
+        // RSA signature verified with the certificate's public key.
+        verifyRepackApk(output)
+        // The repacked APK's manifest carries the edited value.
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val repackedStartup = ManifestFile.open(repackedManifest).data.groups
+            .flatMap { it.components }
+            .single { it.name.endsWith("InitializationProvider") }
+        assertTrue(repackedStartup.metaData.any { it.value == newValue })
+        // The original APK and its backup are untouched.
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        val backup = repackBackupFile(original)
+        assertTrue(backup.isFile)
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(backup.readBytes())
+        )
+        // Keep a copy where the shell can run apksigner over it.
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-meta-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_META_TEST_APK=" + keep.absolutePath)
+    }
 }

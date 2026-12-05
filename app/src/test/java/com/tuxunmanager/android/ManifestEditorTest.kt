@@ -278,6 +278,57 @@ class ManifestEditorTest {
         return ManifestFile.open(file).poolStringInfo(index).value
     }
 
+    /** Manifest with one activity carrying three meta-data entries
+     *  (v0.1.23): a string value "hello" (pool 16), an integer 42
+     *  and a boolean true. Pool indices 10-18 are the appended
+     *  names. */
+    private fun buildManifestWithMetaData(utf8: Boolean): ByteArray {
+        val poolStrings = strings + listOf(
+            "activity", ".MainActivity", "meta-data", "name",
+            "com.example.KEY", "value", "hello",
+            "com.example.INT", "com.example.BOOL"
+        )
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                strAttr(5, 6)
+            )
+        )
+        startElement(body, 7, listOf(strAttr(8, 9)))
+        startElement(body, 10, listOf(strAttr(13, 11)))
+        startElement(body, 12, listOf(strAttr(13, 14), strAttr(15, 16)))
+        endElement(body, 12)
+        startElement(body, 12, listOf(strAttr(13, 17), intAttr(15, 42)))
+        endElement(body, 12)
+        startElement(body, 12, listOf(strAttr(13, 18), boolAttr(15, true)))
+        endElement(body, 12)
+        endElement(body, 10)
+        endElement(body, 7)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    /** The current value of one meta-data entry, or null when the
+     *  component or the entry is not there. */
+    private fun metaValue(
+        data: ManifestData,
+        componentName: String,
+        metaName: String
+    ): String? {
+        return data.groups.flatMap { it.components }
+            .find { it.name == componentName }
+            ?.metaData?.find { it.name == metaName }
+            ?.value
+    }
+
     @Test
     fun poolIndicesRecordedForStringAttributes() {
         val parsed = ManifestFile.parse(buildManifest(utf8 = true)).data.basic
@@ -472,6 +523,198 @@ class ManifestEditorTest {
         assertTrue(manifestNumericValid("compileSdk", 35))
         assertFalse(manifestNumericValid("debuggable", 1))
         assertFalse(manifestNumericValid("package", 1))
+        // A meta-data integer has no lower bound (v0.1.23): any
+        // integer is a legal meta-data value, negative included.
+        assertTrue(manifestNumericValid("metaData", 0))
+        assertTrue(manifestNumericValid("metaData", 42))
+        assertTrue(manifestNumericValid("metaData", -5))
+    }
+
+    // ---- v0.1.23: meta-data values ----
+
+    @Test
+    fun editMetaDataStringValue() {
+        val file = writeManifest(buildManifestWithMetaData(utf8 = true))
+        val parsed = ManifestFile.open(file)
+        val meta = parsed.data.groups[0].components[0].metaData[0]
+        assertEquals("com.example.KEY", meta.name)
+        assertEquals("hello", meta.value)
+        assertEquals(16, meta.valuePoolIndex)
+        assertTrue(meta.isStringValue)
+        editManifestPoolString(file, parsed.poolStringInfo(16), "hi")
+        val edited = ManifestFile.open(file).data
+        assertEquals("hi", metaValue(edited, ".MainActivity", "com.example.KEY"))
+        // The other meta-data entries are untouched.
+        assertEquals("42", metaValue(edited, ".MainActivity", "com.example.INT"))
+        assertEquals("true", metaValue(edited, ".MainActivity", "com.example.BOOL"))
+        // v0.1.14: a longer value rebuilds the pool.
+        ManifestFile.open(file).let { open ->
+            editManifestPoolString(file, open.poolStringInfo(16), "hello world plus")
+        }
+        val grown = ManifestFile.open(file).data
+        assertEquals(
+            "hello world plus",
+            metaValue(grown, ".MainActivity", "com.example.KEY")
+        )
+        assertEquals("42", metaValue(grown, ".MainActivity", "com.example.INT"))
+        assertEquals("true", metaValue(grown, ".MainActivity", "com.example.BOOL"))
+        assertEquals("com.example.test", grown.basic.packageName)
+        assertEquals("1.2.3", grown.basic.versionName)
+    }
+
+    @Test
+    fun editMetaDataNumericValues() {
+        val file = writeManifest(buildManifestWithMetaData(utf8 = true))
+        val parsed = ManifestFile.open(file)
+        val metas = parsed.data.groups[0].components[0].metaData
+        assertEquals(3, metas.size)
+        val intMeta = metas[1]
+        val boolMeta = metas[2]
+        assertEquals("com.example.INT", intMeta.name)
+        assertEquals("42", intMeta.value)
+        assertNotNull(intMeta.valueDataPos)
+        assertEquals(0x10, intMeta.valueDataType)
+        assertTrue(intMeta.isNumericValue)
+        assertEquals("com.example.BOOL", boolMeta.name)
+        assertEquals("true", boolMeta.value)
+        assertNotNull(boolMeta.valueDataPos)
+        assertEquals(0x12, boolMeta.valueDataType)
+        assertTrue(boolMeta.isBooleanValue)
+        backupManifestFile(file)
+        editManifestTypedInt(file, intMeta.valueDataPos!!, 43) {
+            metaValue(it, ".MainActivity", "com.example.INT") == "43"
+        }
+        editManifestTypedInt(file, boolMeta.valueDataPos!!, 0) {
+            metaValue(it, ".MainActivity", "com.example.BOOL") == "false"
+        }
+        val edited = ManifestFile.open(file).data
+        assertEquals("43", metaValue(edited, ".MainActivity", "com.example.INT"))
+        assertEquals("false", metaValue(edited, ".MainActivity", "com.example.BOOL"))
+        assertEquals("hello", metaValue(edited, ".MainActivity", "com.example.KEY"))
+        assertTrue(restoreManifestBackup(file))
+        val restored = ManifestFile.open(file).data
+        assertEquals("42", metaValue(restored, ".MainActivity", "com.example.INT"))
+        assertEquals("true", metaValue(restored, ".MainActivity", "com.example.BOOL"))
+        assertEquals("hello", metaValue(restored, ".MainActivity", "com.example.KEY"))
+    }
+
+    @Test
+    fun editRealSelfApkMetaDataString() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals("com.tuxunmanager.android", parsed.data.basic.packageName)
+        val startup = parsed.data.groups.flatMap { it.components }
+            .single { it.name.endsWith("InitializationProvider") }
+        assertEquals(3, startup.metaData.size)
+        assertTrue(startup.metaData.all { it.value == "androidx.startup" })
+        val editedIndex = startup.metaData[0].valuePoolIndex
+        assertNotNull("meta-data value must be a pool string", editedIndex)
+        // Entries sharing the edited entry's pool string change
+        // together: that is how a string pool works, not a bug.
+        val sharedCount = startup.metaData.count { it.valuePoolIndex == editedIndex }
+        assertTrue("at least the edited entry shares its pool string", sharedCount >= 1)
+        backupManifestFile(manifestFile)
+        assertTrue("backup must exist after backup", manifestBackupFile(manifestFile).exists())
+        val shorter = "androidx.startu"
+        ManifestFile.open(manifestFile).let { open ->
+            editManifestPoolString(manifestFile, open.poolStringInfo(editedIndex!!), shorter)
+        }
+        val edited = ManifestFile.open(manifestFile).data
+        val startupEdited = edited.groups.flatMap { it.components }
+            .single { it.name.endsWith("InitializationProvider") }
+        assertEquals(
+            sharedCount,
+            startupEdited.metaData.count { it.value == shorter }
+        )
+        assertEquals(
+            3 - sharedCount,
+            startupEdited.metaData.count { it.value == "androidx.startup" }
+        )
+        // The resource-reference meta-data is untouched.
+        val fileProvider = edited.groups.flatMap { it.components }
+            .single { it.name.endsWith("FileProvider") }
+        assertEquals("@0x7f0c0000", fileProvider.metaData[0].value)
+        assertTrue(restoreManifestBackup(manifestFile))
+        val restored = ManifestFile.open(manifestFile).data
+        val startupRestored = restored.groups.flatMap { it.components }
+            .single { it.name.endsWith("InitializationProvider") }
+        assertTrue(startupRestored.metaData.all { it.value == "androidx.startup" })
+    }
+
+    /** The aapt2-built fixture (metatest.apk, built with aapt2 link
+     *  from a text manifest): one activity with an integer meta-data
+     *  (42), a boolean meta-data (true) and a string meta-data
+     *  ("hello"). A real binary manifest, not a synthetic builder. */
+    @Test
+    fun editMetaTestApkMetaDataValues() {
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("metatest.apk")?.readBytes()
+        assumeTrue("metatest.apk fixture not present", bytes != null)
+        val apkFile = tempFolder.newFile("metatest.apk")
+        apkFile.writeBytes(bytes!!)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals("com.example.metatest", parsed.data.basic.packageName)
+        val activity = parsed.data.groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        assertEquals(3, activity.metaData.size)
+        val intMeta = activity.metaData[0]
+        assertEquals("com.example.INT_VALUE", intMeta.name)
+        assertEquals("42", intMeta.value)
+        assertNull(intMeta.valuePoolIndex)
+        assertNotNull(intMeta.valueDataPos)
+        assertEquals(0x10, intMeta.valueDataType)
+        assertTrue(intMeta.isNumericValue)
+        val boolMeta = activity.metaData[1]
+        assertEquals("com.example.BOOL_VALUE", boolMeta.name)
+        assertEquals("true", boolMeta.value)
+        assertNull(boolMeta.valuePoolIndex)
+        assertNotNull(boolMeta.valueDataPos)
+        assertEquals(0x12, boolMeta.valueDataType)
+        assertTrue(boolMeta.isBooleanValue)
+        val strMeta = activity.metaData[2]
+        assertEquals("com.example.STR_VALUE", strMeta.name)
+        assertEquals("hello", strMeta.value)
+        assertNotNull(strMeta.valuePoolIndex)
+        assertTrue(strMeta.isStringValue)
+        backupManifestFile(manifestFile)
+        assertTrue("backup must exist after backup", manifestBackupFile(manifestFile).exists())
+        editManifestTypedInt(manifestFile, intMeta.valueDataPos!!, 43) {
+            metaValue(it, ".MainActivity", "com.example.INT_VALUE") == "43"
+        }
+        editManifestTypedInt(manifestFile, boolMeta.valueDataPos!!, 0) {
+            metaValue(it, ".MainActivity", "com.example.BOOL_VALUE") == "false"
+        }
+        ManifestFile.open(manifestFile).let { open ->
+            editManifestPoolString(
+                manifestFile, open.poolStringInfo(strMeta.valuePoolIndex!!), "hi"
+            )
+        }
+        val edited = ManifestFile.open(manifestFile).data
+        assertEquals("43", metaValue(edited, ".MainActivity", "com.example.INT_VALUE"))
+        assertEquals("false", metaValue(edited, ".MainActivity", "com.example.BOOL_VALUE"))
+        assertEquals("hi", metaValue(edited, ".MainActivity", "com.example.STR_VALUE"))
+        assertTrue(restoreManifestBackup(manifestFile))
+        val restored = ManifestFile.open(manifestFile).data
+        assertEquals("42", metaValue(restored, ".MainActivity", "com.example.INT_VALUE"))
+        assertEquals("true", metaValue(restored, ".MainActivity", "com.example.BOOL_VALUE"))
+        assertEquals("hello", metaValue(restored, ".MainActivity", "com.example.STR_VALUE"))
     }
 
     @Test

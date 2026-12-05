@@ -140,11 +140,13 @@ fun rebuildManifestPoolString(file: File, index: Int, newValue: String) {
  *  versionCode must not be negative, SDK values must be at least 1.
  *  An invalid value is rejected with a prompt and the file is left
  *  untouched. "debuggable" is a switch, not a number, so it has no
- *  range here. */
+ *  range here. A meta-data integer (v0.1.23, "metaData") has no
+ *  lower bound: any integer is a legal meta-data value. */
 fun manifestNumericValid(field: String, value: Int): Boolean {
     return when (field) {
         "versionCode" -> value >= 0
         "minSdk", "targetSdk", "compileSdk" -> value >= 1
+        "metaData" -> true
         else -> false
     }
 }

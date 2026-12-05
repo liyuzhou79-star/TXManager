@@ -34,8 +34,28 @@ data class ManifestIntentFilter(
 /** One meta-data entry of a component (v0.1.22): its android:name
  *  and its android:value — or its android:resource when there is
  *  no value, shown as @0x... (the arsc lookup is still a later
- *  version, same as v0.1.5). */
-data class ManifestMetaData(val name: String, val value: String)
+ *  version, same as v0.1.5).
+ *
+ *  Where the value lives, for in-place editing (v0.1.23):
+ *  [valuePoolIndex] when the value is a pool string, [valueDataPos]
+ *  + [valueDataType] when it is a fixed-size typed value. A
+ *  resource reference has neither and cannot be edited. */
+data class ManifestMetaData(
+    val name: String,
+    val value: String,
+    val valuePoolIndex: Int? = null,
+    val valueDataPos: Long? = null,
+    val valueDataType: Int? = null
+) {
+    /** True when the value is a pool string (v0.1.8 path). */
+    val isStringValue: Boolean get() = valuePoolIndex != null
+    /** True when the value is a decimal integer (v0.1.9 path). */
+    val isNumericValue: Boolean
+        get() = valueDataPos != null && valueDataType == MAN_TYPE_INT_DEC
+    /** True when the value is a boolean (v0.1.9 path, switch). */
+    val isBooleanValue: Boolean
+        get() = valueDataPos != null && valueDataType == MAN_TYPE_INT_BOOLEAN
+}
 
 /** One uses-permission entry: the permission name and the pool
  *  index of its android:name string attribute, or null when the
@@ -790,9 +810,20 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                                 val metaName = attrs["android:name"] ?: ""
                                 val metaValue = attrs["android:value"]
                                     ?: attrs["android:resource"] ?: ""
+                                // Where the value lives, for in-place
+                                // editing (v0.1.23): a pool string,
+                                // or a fixed-size typed value with a
+                                // file position. A resource reference
+                                // has neither and cannot be edited.
+                                val typedValue = typedAttrs["android:value"]
                                 if (metaName.isNotEmpty() || metaValue.isNotEmpty()) {
                                     builder.metaData.add(
-                                        ManifestMetaData(metaName, metaValue)
+                                        ManifestMetaData(
+                                            metaName, metaValue,
+                                            valuePoolIndex = stringAttrs["android:value"],
+                                            valueDataPos = typedValue?.dataPos,
+                                            valueDataType = typedValue?.dataType
+                                        )
                                     )
                                 }
                             }

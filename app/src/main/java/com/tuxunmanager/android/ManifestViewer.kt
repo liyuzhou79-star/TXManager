@@ -57,22 +57,34 @@ private sealed interface ManifestLoadState {
 
 /** One editable basic-info row: which field, which pool entry, and
  *  the value to edit (for the version row this is just the version
- *  name, not the "name (code)" display text). */
+ *  name, not the "name (code)" display text). [labelText] (v0.1.23)
+ *  is the display name shown on the edit page and in the change
+ *  journal instead of [labelRes]: meta-data entries carry their own
+ *  name. Null means "use [labelRes]". */
 private data class ManifestEditTarget(
     val labelRes: Int,
     val poolIndex: Int,
-    val value: String
+    val value: String,
+    val labelText: String? = null
 )
 
 /** One editable fixed-size typed row (v0.1.9): which field
  *  ("versionCode", "minSdk", "targetSdk", "compileSdk" or
  *  "debuggable"), the current integer value (0/1 for the switch),
- *  and the absolute file offset of its 4-byte data field. */
+ *  and the absolute file offset of its 4-byte data field.
+ *  Meta-data values (v0.1.23) reuse this target: [field] is
+ *  "metaData" (integer) or "metaDataBoolean" (a switch, [isBoolean]
+ *  true), [verifyValue] checks the new value landed on the right
+ *  entry, and [itemKey] is the journal key for the entry. */
 private data class ManifestNumericEditTarget(
     val labelRes: Int,
     val field: String,
     val value: Int,
-    val dataPos: Long
+    val dataPos: Long,
+    val labelText: String? = null,
+    val isBoolean: Boolean = false,
+    val verifyValue: ((Int, ManifestData) -> Boolean)? = null,
+    val itemKey: String? = null
 )
 
 @Composable
@@ -121,7 +133,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 editTarget = null
                 reloadToken += 1
                 notice = R.string.saved
-            }
+            },
+            labelText = editing.labelText
         )
         return
     }
@@ -138,7 +151,11 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 numericEditTarget = null
                 reloadToken += 1
                 notice = R.string.saved
-            }
+            },
+            labelText = numericEditing.labelText,
+            isBooleanValue = numericEditing.isBoolean,
+            verifyValue = numericEditing.verifyValue,
+            itemKey = numericEditing.itemKey
         )
         return
     }
@@ -365,7 +382,8 @@ private fun ManifestContent(
                         expandedGroups = expandedGroups,
                         shownCounts = shownCounts,
                         detailExpanded = detailExpanded,
-                        onEdit = onEdit
+                        onEdit = onEdit,
+                        onNumericEdit = onNumericEdit
                     )
                 }
             }
@@ -593,7 +611,8 @@ private fun ManifestGroupRow(
     expandedGroups: MutableMap<String, Boolean>,
     shownCounts: MutableMap<String, Int>,
     detailExpanded: MutableMap<String, Boolean>,
-    onEdit: (ManifestEditTarget) -> Unit
+    onEdit: (ManifestEditTarget) -> Unit,
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit
 ) {
     val key = "component:${group.type}"
     val expanded = expandedGroups[key] == true
@@ -615,7 +634,8 @@ private fun ManifestGroupRow(
                 onToggleDetail = {
                     detailExpanded[detailKey] = detailExpanded[detailKey] != true
                 },
-                onEdit = onEdit
+                onEdit = onEdit,
+                onNumericEdit = onNumericEdit
             )
         }
         if (group.components.size > shown) {
@@ -635,7 +655,8 @@ private fun ManifestComponentRow(
     component: ManifestComponent,
     detailOpen: Boolean,
     onToggleDetail: () -> Unit,
-    onEdit: (ManifestEditTarget) -> Unit
+    onEdit: (ManifestEditTarget) -> Unit,
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit
 ) {
     val poolIndex = component.poolIndex
     // A component has a detail block when it has at least one
@@ -695,16 +716,27 @@ private fun ManifestComponentRow(
             }
         }
         if (detailOpen && hasDetail) {
-            ManifestComponentDetail(component = component)
+            ManifestComponentDetail(
+                component = component,
+                onEdit = onEdit,
+                onNumericEdit = onNumericEdit
+            )
         }
     }
 }
 
 /** The intent-filter / meta-data block under one component
- *  (v0.1.22): filters first, then meta-data. Plain text, wraps,
- *  nothing is editable here. */
+ *  (v0.1.22): filters first, then meta-data. A meta-data row is
+ *  clickable when its value can be edited in place (v0.1.23): a
+ *  pool string opens the string edit page, a decimal integer or a
+ *  boolean opens the numeric edit page; a resource reference, a
+ *  float or a hex value stays plain text. */
 @Composable
-private fun ManifestComponentDetail(component: ManifestComponent) {
+private fun ManifestComponentDetail(
+    component: ManifestComponent,
+    onEdit: (ManifestEditTarget) -> Unit,
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -748,16 +780,87 @@ private fun ManifestComponentDetail(component: ManifestComponent) {
                 modifier = Modifier.padding(top = 4.dp)
             )
             for (meta in component.metaData) {
+                val rowModifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp)
+                // Which edit page this row opens, if any. The
+                // verify closure finds the same component (by name)
+                // and the same meta-data entry (by name) in the
+                // freshly parsed manifest and compares its value.
+                val clickableModifier = when {
+                    meta.valuePoolIndex != null -> {
+                        rowModifier.clickable {
+                            onEdit(
+                                ManifestEditTarget(
+                                    R.string.manifest_meta_data_value,
+                                    meta.valuePoolIndex!!, meta.value,
+                                    labelText = meta.name
+                                )
+                            )
+                        }
+                    }
+                    meta.isNumericValue -> {
+                        rowModifier.clickable {
+                            onNumericEdit(
+                                ManifestNumericEditTarget(
+                                    R.string.manifest_meta_data_value,
+                                    "metaData",
+                                    meta.value.toIntOrNull() ?: 0,
+                                    meta.valueDataPos!!,
+                                    labelText = meta.name,
+                                    itemKey = "field:metaData:${component.name}:${meta.name}",
+                                    verifyValue = { newValue, data ->
+                                        metaDataValueIn(
+                                            data, component.name, meta.name
+                                        ) == newValue.toString()
+                                    }
+                                )
+                            )
+                        }
+                    }
+                    meta.isBooleanValue -> {
+                        rowModifier.clickable {
+                            onNumericEdit(
+                                ManifestNumericEditTarget(
+                                    R.string.manifest_meta_data_value,
+                                    "metaDataBoolean",
+                                    if (meta.value == "true") 1 else 0,
+                                    meta.valueDataPos!!,
+                                    labelText = meta.name,
+                                    isBoolean = true,
+                                    itemKey = "field:metaData:${component.name}:${meta.name}",
+                                    verifyValue = { newValue, data ->
+                                        metaDataValueIn(
+                                            data, component.name, meta.name
+                                        ) == if (newValue != 0) "true" else "false"
+                                    }
+                                )
+                            )
+                        }
+                    }
+                    else -> rowModifier
+                }
                 Text(
                     text = meta.name + " = " + meta.value,
                     fontSize = 13.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp)
+                    modifier = clickableModifier
                 )
             }
         }
     }
+}
+
+/** The current value of one meta-data entry, or null when the
+ *  component or the entry is not there. */
+private fun metaDataValueIn(
+    data: ManifestData,
+    componentName: String,
+    metaName: String
+): String? {
+    return data.groups.flatMap { it.components }
+        .find { it.name == componentName }
+        ?.metaData?.find { it.name == metaName }
+        ?.value
 }
 
 /** One "label: value" line inside a filter block. The value wraps;

@@ -336,6 +336,14 @@ class ManifestParserTest {
         assertEquals(1, main.metaData.size)
         assertEquals("com.example.KEY", main.metaData[0].name)
         assertEquals("hello", main.metaData[0].value)
+        // Value positions for in-place editing (v0.1.23): the string
+        // value lives at pool index 36 ("hello").
+        assertEquals(36, main.metaData[0].valuePoolIndex)
+        assertNull(main.metaData[0].valueDataPos)
+        assertNull(main.metaData[0].valueDataType)
+        assertTrue(main.metaData[0].isStringValue)
+        assertFalse(main.metaData[0].isNumericValue)
+        assertFalse(main.metaData[0].isBooleanValue)
         val service = data.groups[1].components[0]
         assertEquals(1, service.intentFilters.size)
         assertEquals(
@@ -356,6 +364,84 @@ class ManifestParserTest {
         assertEquals(1, provider.metaData.size)
         assertEquals("com.example.META2", provider.metaData[0].name)
         assertEquals("@0x7f0c0000", provider.metaData[0].value)
+        // A resource reference has no editable position (v0.1.23):
+        // the value is a reference, not a pool string or a number.
+        assertNull(provider.metaData[0].valuePoolIndex)
+        assertNull(provider.metaData[0].valueDataPos)
+        assertNull(provider.metaData[0].valueDataType)
+        assertFalse(provider.metaData[0].isStringValue)
+        assertFalse(provider.metaData[0].isNumericValue)
+        assertFalse(provider.metaData[0].isBooleanValue)
+    }
+
+    /** Meta-data values of every kind on one activity (v0.1.23):
+     *  a string, a decimal integer, a boolean and a float. Only the
+     *  first three can be edited in place; the float is display-only. */
+    @Test
+    fun metaDataValuePositionsRecorded() {
+        val poolStrings = strings + listOf(
+            "com.example.INT", "com.example.BOOL", "com.example.FLOAT"
+        )
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, false))
+        startNamespace(body, 1, 0)
+        startElement(body, 2, listOf(Attr(-1, 3, 0x03, 4)))
+        startElement(body, 12, emptyList())
+        startElement(body, 20, listOf(strAttr(17, 21)))
+        startElement(body, 34, listOf(strAttr(17, 35), strAttr(37, 36)))
+        endElement(body, 34)
+        startElement(body, 34, listOf(strAttr(17, 49), intAttr(37, 42)))
+        endElement(body, 34)
+        startElement(body, 34, listOf(strAttr(17, 50), boolAttr(37, true)))
+        endElement(body, 34)
+        startElement(
+            body, 34, listOf(
+                strAttr(17, 51),
+                Attr(0, 37, 0x04, java.lang.Float.floatToRawIntBits(1.5f))
+            )
+        )
+        endElement(body, 34)
+        endElement(body, 20)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        chunkHeader(out, 0x0003, 8, 8 + body.size())
+        out.write(body.toByteArray())
+        val main = ManifestFile.parse(out.toByteArray()).data
+            .groups[0].components[0]
+        assertEquals(4, main.metaData.size)
+        val stringMeta = main.metaData[0]
+        assertEquals("com.example.KEY", stringMeta.name)
+        assertEquals("hello", stringMeta.value)
+        assertEquals(36, stringMeta.valuePoolIndex)
+        assertNull(stringMeta.valueDataPos)
+        assertTrue(stringMeta.isStringValue)
+        val intMeta = main.metaData[1]
+        assertEquals("com.example.INT", intMeta.name)
+        assertEquals("42", intMeta.value)
+        assertNull(intMeta.valuePoolIndex)
+        assertNotNull(intMeta.valueDataPos)
+        assertEquals(0x10, intMeta.valueDataType)
+        assertTrue(intMeta.isNumericValue)
+        assertFalse(intMeta.isBooleanValue)
+        val boolMeta = main.metaData[2]
+        assertEquals("com.example.BOOL", boolMeta.name)
+        assertEquals("true", boolMeta.value)
+        assertNull(boolMeta.valuePoolIndex)
+        assertNotNull(boolMeta.valueDataPos)
+        assertEquals(0x12, boolMeta.valueDataType)
+        assertTrue(boolMeta.isBooleanValue)
+        assertFalse(boolMeta.isNumericValue)
+        val floatMeta = main.metaData[3]
+        assertEquals("com.example.FLOAT", floatMeta.name)
+        assertEquals("1.5", floatMeta.value)
+        assertNull(floatMeta.valuePoolIndex)
+        assertNotNull(floatMeta.valueDataPos)
+        assertEquals(0x04, floatMeta.valueDataType)
+        assertFalse(floatMeta.isStringValue)
+        assertFalse(floatMeta.isNumericValue)
+        assertFalse(floatMeta.isBooleanValue)
     }
 
     @Test
@@ -599,6 +685,10 @@ class ManifestParserTest {
             fileProvider.metaData[0].name
         )
         assertEquals("@0x7f0c0000", fileProvider.metaData[0].value)
+        // A resource reference has no editable position (v0.1.23).
+        assertNull(fileProvider.metaData[0].valuePoolIndex)
+        assertNull(fileProvider.metaData[0].valueDataPos)
+        assertNull(fileProvider.metaData[0].valueDataType)
         val startup = all.single { it.name.endsWith("InitializationProvider") }
         assertTrue(startup.intentFilters.isEmpty())
         assertEquals(3, startup.metaData.size)
@@ -611,6 +701,10 @@ class ManifestParserTest {
             startup.metaData.map { it.name }
         )
         assertTrue(startup.metaData.all { it.value == "androidx.startup" })
+        // The three string values are all pool strings (v0.1.23):
+        // every one of them can be edited in place.
+        assertTrue(startup.metaData.all { it.valuePoolIndex != null })
+        assertTrue(startup.metaData.all { it.isStringValue })
         val receiver = all.single { it.name.endsWith("ProfileInstallReceiver") }
         assertEquals(4, receiver.intentFilters.size)
         assertEquals(

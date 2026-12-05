@@ -46,7 +46,17 @@ import java.io.File
  *  the attribute's 4-byte data field; the edit is written in place,
  *  verified by re-reading, and the caller reloads its list when
  *  [onSaved] fires. Same shape as the string edit screen
- *  (ManifestEditScreen.kt). */
+ *  (ManifestEditScreen.kt).
+ *
+ *  Meta-data values (v0.1.23) reuse this page: [field] is
+ *  "metaData" (integer, any value) or "metaDataBoolean" (a switch,
+ *  [isBooleanValue] true). [labelText] is the meta-data name shown
+ *  on the page and in the change journal; [verifyValue] is the
+ *  caller's check that the new value landed on the right entry
+ *  (component name + meta-data name), used instead of the built-in
+ *  basic-info check; [itemKey] is the journal key for the entry.
+ *  All four default to the basic-info behaviour, so old callers
+ *  do not change. */
 @Composable
 fun ManifestNumericEditScreen(
     manifestFile: File,
@@ -55,9 +65,13 @@ fun ManifestNumericEditScreen(
     dataPos: Long,
     originalValue: Int,
     onBack: () -> Unit,
-    onSaved: () -> Unit
+    onSaved: () -> Unit,
+    labelText: String? = null,
+    isBooleanValue: Boolean = false,
+    verifyValue: ((Int, ManifestData) -> Boolean)? = null,
+    itemKey: String? = null
 ) {
-    val isBoolean = field == "debuggable"
+    val isBoolean = field == "debuggable" || isBooleanValue
     var text by remember { mutableStateOf(originalValue.toString()) }
     var switched by remember { mutableStateOf(originalValue != 0) }
     var saving by remember { mutableStateOf(false) }
@@ -99,14 +113,19 @@ fun ManifestNumericEditScreen(
             try {
                 backupManifestFile(manifestFile)
                 editManifestTypedInt(manifestFile, dataPos, newValue) { data ->
-                    when (field) {
-                        "versionCode" -> data.basic.versionCode == newValue
-                        "minSdk" -> data.basic.minSdkVersion == newValue
-                        "targetSdk" -> data.basic.targetSdkVersion == newValue
-                        "compileSdk" ->
-                            data.basic.compileSdkVersion?.toIntOrNull() == newValue
-                        "debuggable" -> data.basic.debuggable == (newValue != 0)
-                        else -> false
+                    val customVerify = verifyValue
+                    if (customVerify != null) {
+                        customVerify(newValue, data)
+                    } else {
+                        when (field) {
+                            "versionCode" -> data.basic.versionCode == newValue
+                            "minSdk" -> data.basic.minSdkVersion == newValue
+                            "targetSdk" -> data.basic.targetSdkVersion == newValue
+                            "compileSdk" ->
+                                data.basic.compileSdkVersion?.toIntOrNull() == newValue
+                            "debuggable" -> data.basic.debuggable == (newValue != 0)
+                            else -> false
+                        }
                     }
                 }
                 // Record the edit for the repack change list
@@ -133,8 +152,8 @@ fun ManifestNumericEditScreen(
                         manifestChangesFile(manifestFile),
                         RepackChange(
                             RepackFile.MANIFEST,
-                            "field:$field",
-                            context.getString(labelRes),
+                            itemKey ?: "field:$field",
+                            labelText ?: context.getString(labelRes),
                             displayOld,
                             displayNew
                         )
@@ -175,7 +194,7 @@ fun ManifestNumericEditScreen(
                 .padding(12.dp)
         ) {
             Text(
-                text = stringResource(labelRes),
+                text = labelText ?: stringResource(labelRes),
                 fontSize = 15.sp
             )
             Spacer(Modifier.height(16.dp))
@@ -203,7 +222,7 @@ fun ManifestNumericEditScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(labelRes),
+                        text = labelText ?: stringResource(labelRes),
                         fontSize = 15.sp,
                         modifier = Modifier.weight(1f)
                     )
@@ -238,10 +257,16 @@ fun ManifestNumericEditScreen(
                 )
                 Text(
                     text = stringResource(
-                        if (field == "versionCode") {
-                            R.string.manifest_numeric_edit_range_version_code
-                        } else {
-                            R.string.manifest_numeric_edit_range_sdk
+                        when (field) {
+                            "versionCode" -> {
+                                R.string.manifest_numeric_edit_range_version_code
+                            }
+                            "metaData" -> {
+                                R.string.manifest_numeric_edit_range_meta_data
+                            }
+                            else -> {
+                                R.string.manifest_numeric_edit_range_sdk
+                            }
                         }
                     ),
                     fontSize = 12.sp,

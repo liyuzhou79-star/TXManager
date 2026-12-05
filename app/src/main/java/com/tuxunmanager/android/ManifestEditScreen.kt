@@ -40,7 +40,12 @@ import java.io.File
  *  entry the attribute's value points at; the edit is written in
  *  place into the file, verified by re-reading, and the caller
  *  reloads its list when [onSaved] fires. Same shape as the arsc
- *  edit screen (ArscEditScreen.kt). */
+ *  edit screen (ArscEditScreen.kt).
+ *
+ *  [labelText] (v0.1.23) is the display name shown on the page and
+ *  recorded in the change journal instead of [labelRes]: meta-data
+ *  entries carry their own name, which no string resource can
+ *  express. Null means "use [labelRes]". */
 @Composable
 fun ManifestEditScreen(
     manifestFile: File,
@@ -48,7 +53,8 @@ fun ManifestEditScreen(
     poolIndex: Int,
     originalValue: String,
     onBack: () -> Unit,
-    onSaved: () -> Unit
+    onSaved: () -> Unit,
+    labelText: String? = null
 ) {
     var text by remember { mutableStateOf(originalValue) }
     var saving by remember { mutableStateOf(false) }
@@ -102,7 +108,7 @@ fun ManifestEditScreen(
                                             RepackChange(
                                                 RepackFile.MANIFEST,
                                                 "pool:$poolIndex",
-                                                context.getString(labelRes),
+                                                labelText ?: context.getString(labelRes),
                                                 originalValue,
                                                 newValue
                                             )
@@ -140,7 +146,7 @@ fun ManifestEditScreen(
                 .padding(12.dp)
         ) {
             Text(
-                text = stringResource(labelRes),
+                text = labelText ?: stringResource(labelRes),
                 fontSize = 15.sp
             )
             Text(
