@@ -1668,4 +1668,384 @@ class ManifestStructureEditorTest {
         assertArrayEquals(originalHash, MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes()))
         println("FILE_ROUND_TRIP_OK")
     }
+
+    // ---- add one meta-data entry (v0.1.30) ----
+
+    @Test
+    fun parentPositionsRecorded() {
+        val parsed = parse(buildMetaManifest(false))
+        val data = parsed.data
+        assertTrue(data.applicationStartPos >= 0)
+        assertTrue(data.applicationEndPos > data.applicationStartPos)
+        assertTrue(data.manifestStartPos >= 0)
+        assertTrue(data.manifestEndPos > data.manifestStartPos)
+        assertTrue(data.isMetaDataAddable("application"))
+        assertTrue(data.isMetaDataAddable("manifest"))
+        assertFalse(data.isMetaDataAddable("bogus"))
+        // The application element ends before the manifest element.
+        assertTrue(data.applicationEndPos < data.manifestEndPos)
+        // A component's own positions are what its meta-data add uses.
+        assertTrue(activity(buildMetaManifest(false)).isEditable)
+    }
+
+    @Test
+    fun addMetaDataStringToAllLayers() {
+        val before = buildMetaManifest(false)
+        assertEquals(3, parse(before).data.applicationMetaData.size)
+        assertEquals(4, parse(before).data.manifestMetaData.size)
+        assertEquals(3, activity(before).metaData.size)
+        var bytes = addManifestMetaData(
+            before, ManifestMetaDataParentTarget("application"),
+            "com.example.NEW_APP", "string", "new-app"
+        )
+        var re = parse(bytes)
+        assertEquals(4, re.data.applicationMetaData.size)
+        assertEquals("com.example.NEW_APP", re.data.applicationMetaData.last().name)
+        assertEquals("new-app", re.data.applicationMetaData.last().value)
+        assertEquals(4, re.data.manifestMetaData.size)
+        assertEquals(3, activity(bytes).metaData.size)
+        verifyManifestStructure(bytes)
+        bytes = addManifestMetaData(
+            bytes, ManifestMetaDataParentTarget("manifest"),
+            "com.example.NEW_TOP", "string", "new-top"
+        )
+        re = parse(bytes)
+        assertEquals(5, re.data.manifestMetaData.size)
+        assertEquals("new-top", re.data.manifestMetaData.last().value)
+        assertEquals(4, re.data.applicationMetaData.size)
+        bytes = addManifestMetaData(
+            bytes,
+            ManifestMetaDataParentTarget("component", "Activity", ".MainActivity"),
+            "com.example.NEW_COMP", "string", "new-comp"
+        )
+        re = parse(bytes)
+        assertEquals(4, activity(bytes).metaData.size)
+        assertEquals("new-comp", activity(bytes).metaData.last().value)
+        assertEquals(4, re.data.applicationMetaData.size)
+        assertEquals(5, re.data.manifestMetaData.size)
+        verifyManifestStructure(bytes)
+    }
+
+    @Test
+    fun addMetaDataAllValueKinds() {
+        val before = buildMetaManifest(false)
+        // Integer, negative, and a leading zero (reads back canonical).
+        var bytes = addManifestMetaData(
+            before, ManifestMetaDataParentTarget("application"),
+            "com.example.NEG", "int", "-7"
+        )
+        var re = parse(bytes)
+        assertEquals("-7", re.data.applicationMetaData.last().value)
+        bytes = addManifestMetaData(
+            bytes, ManifestMetaDataParentTarget("application"),
+            "com.example.ZERO", "int", "042"
+        )
+        re = parse(bytes)
+        assertEquals("42", re.data.applicationMetaData.last().value)
+        // Boolean true and false.
+        bytes = addManifestMetaData(
+            bytes, ManifestMetaDataParentTarget("manifest"),
+            "com.example.FLAG", "bool", "true"
+        )
+        re = parse(bytes)
+        assertEquals("true", re.data.manifestMetaData.last().value)
+        bytes = addManifestMetaData(
+            bytes, ManifestMetaDataParentTarget("manifest"),
+            "com.example.FLAG_OFF", "bool", "false"
+        )
+        re = parse(bytes)
+        assertEquals("false", re.data.manifestMetaData.last().value)
+        verifyManifestStructure(bytes)
+        // The raw bytes of the new entries: an integer's and a
+        // boolean's value attribute carry rawValue -1 (aapt2's
+        // convention, checked byte by byte against topmeta.apk),
+        // while a string value's rawValue is its pool index.
+        val intEntry = re.data.applicationMetaData.last()
+        assertEquals(0xFFFFFFFFL, u32(bytes, intEntry.startPos + 36 + 20 + 8))
+        assertEquals(0x10, bytes[intEntry.startPos + 36 + 20 + 15].toInt() and 0xFF)
+        assertEquals(42L, u32(bytes, intEntry.startPos + 36 + 20 + 16))
+        val boolEntry = re.data.manifestMetaData.last()
+        assertEquals(0xFFFFFFFFL, u32(bytes, boolEntry.startPos + 36 + 20 + 8))
+        assertEquals(0x12, bytes[boolEntry.startPos + 36 + 20 + 15].toInt() and 0xFF)
+        assertEquals(0L, u32(bytes, boolEntry.startPos + 36 + 20 + 16))
+        // A newly added string entry: its rawValue is the value's
+        // pool index (the parser records it as valuePoolIndex).
+        // The synthetic builder writes rawValue -1 for its own
+        // entries, so the original entries cannot be used here.
+        bytes = addManifestMetaData(
+            bytes, ManifestMetaDataParentTarget("application"),
+            "com.example.STR", "string", "str-val"
+        )
+        re = parse(bytes)
+        val stringEntry = re.data.applicationMetaData.last()
+        assertEquals("str-val", stringEntry.value)
+        assertEquals(
+            stringEntry.valuePoolIndex!!.toLong(),
+            u32(bytes, stringEntry.startPos + 36 + 20 + 8)
+        )
+        assertEquals(0x03, bytes[stringEntry.startPos + 36 + 20 + 15].toInt() and 0xFF)
+    }
+
+    @Test
+    fun addMetaDataValidationRejected() {
+        val before = buildMetaManifest(false)
+        val copy = before.copyOf()
+        val parent = ManifestMetaDataParentTarget("application")
+        for ((name, kind, value) in listOf(
+            Triple("", "string", "x"),
+            Triple("   ", "string", "x"),
+            Triple("com.example.K", "string", ""),
+            Triple("com.example.K", "int", "12x"),
+            Triple("com.example.K", "int", ""),
+            Triple("com.example.K", "bool", "yes"),
+            Triple("com.example.K", "bool", "1"),
+            Triple("com.example.K", "bogus", "x")
+        )) {
+            try {
+                addManifestMetaData(before, parent, name, kind, value)
+                fail("add must throw for $name/$kind/$value")
+            } catch (e: ManifestStructureException) {
+                // expected
+            }
+        }
+        try {
+            addManifestMetaData(
+                before, ManifestMetaDataParentTarget("bogus"),
+                "k", "string", "v"
+            )
+            fail("unknown layer must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        try {
+            addManifestMetaData(
+                before,
+                ManifestMetaDataParentTarget("component", "Activity", ".NoSuch"),
+                "k", "string", "v"
+            )
+            fail("unknown component must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // A failed add leaves the input bytes untouched.
+        assertArrayEquals(copy, before)
+    }
+
+    @Test
+    fun addMetaDataUnclosedParentRejected() {
+        // The same truncated file as
+        // deleteUnclosedMetaDataRejected: the application element
+        // never closes, so there is no end chunk to splice before.
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, false))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 34, listOf(strAttr(17, 58), strAttr(37, 59)))
+        // The file ends here: no meta-data end, no application end.
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        val bytes = out.toByteArray()
+        verifyManifestStructure(bytes)
+        val parsed = parse(bytes)
+        assertFalse(parsed.data.isMetaDataAddable("application"))
+        try {
+            addManifestMetaData(
+                bytes, ManifestMetaDataParentTarget("application"),
+                "k", "string", "v"
+            )
+            fail("unclosed parent must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+    }
+
+    @Test
+    fun addMetaDataAppendsElementNameToPool() {
+        // A manifest whose pool has no "meta-data" and no "value":
+        // the add must append them (and the entry name and value),
+        // and the strings that were already there keep their
+        // indexes. UTF-8 pool, so the padding to a 4-byte boundary
+        // is exercised too (v0.1.14 lesson).
+        val poolStrings = listOf(
+            "http://schemas.android.com/apk/res/android", // 0
+            "android", // 1
+            "manifest", // 2
+            "package", // 3
+            "com.example.test", // 4
+            "application", // 5
+            "activity", // 6
+            ".MainActivity", // 7
+            "name" // 8
+        )
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, true))
+        startNamespace(body, 1, 0)
+        startElement(body, 2, listOf(Attr(-1, 3, 0x03, 4)))
+        startElement(body, 5, emptyList())
+        startElement(body, 6, listOf(strAttr(8, 7)))
+        endElement(body, 6)
+        endElement(body, 5)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        val before = out.toByteArray()
+        val parsed = parse(before)
+        assertEquals(0, parsed.data.applicationMetaData.size)
+        assertTrue(parsed.data.isMetaDataAddable("application"))
+        val bytes = addManifestMetaData(
+            before,
+            ManifestMetaDataParentTarget("component", "Activity", ".MainActivity"),
+            "com.example.NEW", "string", "new-value"
+        )
+        val re = parse(bytes)
+        assertEquals(1, activity(bytes).metaData.size)
+        assertEquals("com.example.NEW", activity(bytes).metaData[0].name)
+        assertEquals("new-value", activity(bytes).metaData[0].value)
+        // Strings that were already there kept their meaning.
+        assertEquals("com.example.test", re.data.basic.packageName)
+        assertEquals(".MainActivity", activity(bytes).name)
+        // The rebuilt pool chunk is 4-byte aligned.
+        assertEquals(0L, u32(bytes, 8 + 4) % 4)
+        verifyManifestStructure(bytes)
+    }
+
+    /** Real package (v0.1.30): the topmeta.apk fixture has three
+     *  meta-data entries on the application element and four on
+     *  the manifest element. Add one of each kind through the file
+     *  API (backup first, like the UI does), confirm the other
+     *  layer is untouched, then restore from the .bak — the bytes
+     *  are identical to the original. */
+    @Test
+    fun addTopMetaApkMetaData() {
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("topmeta.apk")?.readBytes()
+        assumeTrue("topmeta.apk fixture not present", bytes != null)
+        val apkFile = tempFolder.newFile("topmeta.apk")
+        apkFile.writeBytes(bytes!!)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals(3, parsed.data.applicationMetaData.size)
+        assertEquals(4, parsed.data.manifestMetaData.size)
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestAddMetaData(
+            manifestFile, ManifestMetaDataParentTarget("application"),
+            "com.example.NEW_APP", "string", "new-app"
+        )
+        editManifestAddMetaData(
+            manifestFile, ManifestMetaDataParentTarget("manifest"),
+            "com.example.NEW_INT", "int", "-5"
+        )
+        editManifestAddMetaData(
+            manifestFile, ManifestMetaDataParentTarget("manifest"),
+            "com.example.NEW_BOOL", "bool", "true"
+        )
+        var re = ManifestFile.open(manifestFile)
+        assertEquals(4, re.data.applicationMetaData.size)
+        assertEquals("new-app", re.data.applicationMetaData.last().value)
+        assertEquals(6, re.data.manifestMetaData.size)
+        assertEquals(
+            "-5",
+            re.data.manifestMetaData
+                .single { it.name == "com.example.NEW_INT" }.value
+        )
+        assertEquals(
+            "true",
+            re.data.manifestMetaData
+                .single { it.name == "com.example.NEW_BOOL" }.value
+        )
+        assertEquals(
+            "top-hello",
+            re.data.manifestMetaData
+                .single { it.name == "com.example.MANIFEST_STR" }.value
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(3, re.data.applicationMetaData.size)
+        assertEquals(4, re.data.manifestMetaData.size)
+        println("REAL_PACKAGE_ADD_TOP_META_OK")
+    }
+
+    /** Real package (v0.1.30): the self APK has no meta-data on
+     *  the application or the manifest element, and FileProvider
+     *  has one resource-reference entry. Add one entry to each of
+     *  the three layers — a string, an integer and a boolean —
+     *  then restore from the .bak and the bytes are identical to
+     *  the original. */
+    @Test
+    fun addMetaDataToRealSelfApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals(0, parsed.data.applicationMetaData.size)
+        assertEquals(0, parsed.data.manifestMetaData.size)
+        val provider = fileProvider(parsed)
+        assertEquals(1, provider.metaData.size)
+        assertTrue(provider.isEditable)
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestAddMetaData(
+            manifestFile, ManifestMetaDataParentTarget("application"),
+            "com.example.APP_KEY", "string", "app-hello"
+        )
+        editManifestAddMetaData(
+            manifestFile, ManifestMetaDataParentTarget("manifest"),
+            "com.example.MANIFEST_INT", "int", "42"
+        )
+        editManifestAddMetaData(
+            manifestFile,
+            ManifestMetaDataParentTarget(
+                "component", "Provider", provider.name
+            ),
+            "com.example.PROVIDER_FLAG", "bool", "true"
+        )
+        var re = ManifestFile.open(manifestFile)
+        assertEquals(1, re.data.applicationMetaData.size)
+        assertEquals("app-hello", re.data.applicationMetaData.last().value)
+        assertEquals(1, re.data.manifestMetaData.size)
+        assertEquals("42", re.data.manifestMetaData.last().value)
+        assertEquals(2, fileProvider(re).metaData.size)
+        assertEquals("true", fileProvider(re).metaData.last().value)
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(0, re.data.applicationMetaData.size)
+        assertEquals(0, re.data.manifestMetaData.size)
+        assertEquals(1, fileProvider(re).metaData.size)
+        println("REAL_PACKAGE_ADD_META_OK")
+    }
 }

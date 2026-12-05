@@ -946,3 +946,233 @@ fun editManifestDeleteMetaData(file: File, target: ManifestMetaDataTarget) {
     file.writeBytes(edited)
     ManifestFile.open(file)
 }
+
+/** Which parent a new meta-data entry goes into (v0.1.30): the
+ *  layer it lives on ("application", "manifest" or "component").
+ *  A component entry also needs its group label and component
+ *  name. The new entry has no index yet, so [ManifestMetaDataTarget]
+ *  does not fit. */
+data class ManifestMetaDataParentTarget(
+    val layer: String,
+    val groupType: String? = null,
+    val componentName: String? = null
+)
+
+/** The parent element's start-element and end-element chunk
+ *  offsets: the new entry is spliced in right before the end
+ *  chunk, and the start chunk lends its line number and
+ *  id/class/style fields. */
+private fun stFindMetaDataParent(
+    parsed: ManifestFile,
+    parent: ManifestMetaDataParentTarget
+): Pair<Int, Int> {
+    val positions: Pair<Int, Int> = when (parent.layer) {
+        "application" -> parsed.data.applicationStartPos to parsed.data.applicationEndPos
+        "manifest" -> parsed.data.manifestStartPos to parsed.data.manifestEndPos
+        "component" -> {
+            val groupType = parent.groupType
+                ?: throw ManifestStructureException(
+                    "component layer needs a group type"
+                )
+            val componentName = parent.componentName
+                ?: throw ManifestStructureException(
+                    "component layer needs a component name"
+                )
+            val component = parsed.data.groups
+                .find { it.type == groupType }
+                ?.components?.find { it.name == componentName }
+                ?: throw ManifestStructureException(
+                    "component not found: $componentName"
+                )
+            component.startPos to component.endPos
+        }
+        else -> throw ManifestStructureException(
+            "unknown meta-data layer: ${parent.layer}"
+        )
+    }
+    if (positions.first < 0 || positions.second < 0) {
+        throw ManifestStructureException("parent has no recorded positions")
+    }
+    return positions
+}
+
+/**
+ * Add one meta-data entry to a manifest and return the new bytes
+ * (v0.1.30). The input bytes are never modified. Steps: parse and
+ * locate the parent element, validate the name and the value,
+ * append the pool strings the new element needs ("meta-data", the
+ * android namespace, the attribute names "name" and "value", the
+ * entry name, and the value itself when it is a string), re-parse
+ * (the pool may have moved every chunk after it), splice a
+ * start-element chunk (76 bytes, two attributes) plus an
+ * end-element chunk (24 bytes) right before the parent's own
+ * end-element chunk, fix the file-size field, verify the
+ * structure, re-parse and check only the target layer gained one
+ * entry and that the new last entry has the new name and value.
+ * The value is written the way aapt2 writes it (checked byte by
+ * byte against topmeta.apk): a string value's rawValue is its
+ * pool index (type 0x03, data the pool index); an integer's
+ * rawValue is -1 (type 0x10, data the number); a boolean's
+ * rawValue is -1 (type 0x12, data 1 or 0 — the parser reads any
+ * non-zero value as "true", the same as the debuggable switch in
+ * v0.1.9). A duplicate name is allowed: Android reads the first
+ * entry with a name, and deletes are located by index, so the
+ * verify step checks the new last entry, never a lookup by name.
+ * Throws [ManifestStructureException] (or [ManifestParseException]
+ * for a file that is not a manifest at all) and returns nothing
+ * usable on failure — the caller's file is untouched.
+ */
+fun addManifestMetaData(
+    bytes: ByteArray,
+    parent: ManifestMetaDataParentTarget,
+    name: String,
+    kind: String,
+    value: String
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    // Rejects an unknown parent and one without recorded
+    // positions before anything is appended to the pool.
+    stFindMetaDataParent(parsed, parent)
+    val countsBefore = stMetaDataCounts(parsed)
+
+    // ---- validate the name and the value ----
+    if (name.isBlank()) {
+        throw ManifestStructureException("meta-data name must not be empty")
+    }
+    val intValue: Int? = when (kind) {
+        "string" -> {
+            if (value.isEmpty()) {
+                throw ManifestStructureException("meta-data value must not be empty")
+            }
+            null
+        }
+        "int" -> value.toIntOrNull()
+            ?: throw ManifestStructureException("not a number: $value")
+        "bool" -> {
+            if (value != "true" && value != "false") {
+                throw ManifestStructureException("not true or false: $value")
+            }
+            null
+        }
+        else -> throw ManifestStructureException("unknown meta-data kind: $kind")
+    }
+    // The value as the parser will read it back: an integer typed
+    // as "042" comes back "42", so the verify step compares the
+    // canonical form, not the typed text.
+    val expectedValue = when (kind) {
+        "int" -> intValue.toString()
+        else -> value
+    }
+
+    // ---- append any pool strings the new element needs, then
+    // re-parse: the pool may have moved every chunk after it, so
+    // the positions recorded before the append are stale. ----
+    val neededStrings = ArrayList<String>()
+    neededStrings.addAll(listOf("meta-data", ST_NS_ANDROID, "name", "value", name))
+    if (kind == "string") neededStrings.add(value)
+    val poolStart = parsed.poolChunkStart
+    val (withPool, poolIndices) = try {
+        appendPoolStrings(bytes, poolStart, neededStrings)
+    } catch (e: PoolRebuildException) {
+        throw ManifestStructureException(e.message ?: "pool rebuild failed")
+    }
+    val poolIndexOf = neededStrings.zip(poolIndices).toMap()
+    val reparsed = ManifestFile.parse(withPool)
+    val freshPositions = stFindMetaDataParent(reparsed, parent)
+    val parentStart = freshPositions.first
+    if (stU16(withPool, parentStart) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("parent start chunk is not a start element")
+    }
+    val lineNumber = stU32(withPool, parentStart + 8)
+    val idIndex = stU16(withPool, parentStart + 30)
+    val classIndex = stU16(withPool, parentStart + 32)
+    val styleIndex = stU16(withPool, parentStart + 34)
+    val nsIndex = poolIndexOf[ST_NS_ANDROID]
+        ?: throw ManifestStructureException("android namespace missing from pool")
+    val elementNameIndex = poolIndexOf["meta-data"]
+        ?: throw ManifestStructureException("element name missing from pool")
+    val nameAttrIndex = poolIndexOf["name"]
+        ?: throw ManifestStructureException("attribute name missing from pool")
+    val valueAttrIndex = poolIndexOf["value"]
+        ?: throw ManifestStructureException("attribute value missing from pool")
+    val entryNameIndex = poolIndexOf[name]
+        ?: throw ManifestStructureException("entry name missing from pool")
+    val valueAttr = when (kind) {
+        "string" -> {
+            val valueIndex = poolIndexOf[value]
+                ?: throw ManifestStructureException("value missing from pool")
+            StAttr(nsIndex, valueAttrIndex, valueIndex, ST_TYPE_STRING, valueIndex)
+        }
+        "int" -> StAttr(nsIndex, valueAttrIndex, -1, ST_TYPE_INT_DEC, intValue!!)
+        else -> StAttr(
+            nsIndex, valueAttrIndex, -1, ST_TYPE_INT_BOOLEAN,
+            if (value == "true") 1 else 0
+        )
+    }
+    val startChunk = stBuildStartElementChunk(
+        elementNameIndex, lineNumber, idIndex, classIndex, styleIndex,
+        listOf(
+            StAttr(nsIndex, nameAttrIndex, entryNameIndex, ST_TYPE_STRING, entryNameIndex),
+            valueAttr
+        )
+    )
+    val endChunk = stBuildEndElementChunk(elementNameIndex, lineNumber)
+    // A new entry goes last inside the parent, right before its
+    // end-element chunk. The order of children inside a parent
+    // means nothing to Android.
+    val result = stPatchFileSize(
+        stSplice(withPool, freshPositions.second, freshPositions.second, startChunk + endChunk)
+    )
+
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val countsAfter = stMetaDataCounts(checked)
+    val targetKey = when (parent.layer) {
+        "application", "manifest" -> parent.layer
+        else -> "component:${parent.groupType}:${parent.componentName}"
+    }
+    for ((key, before) in countsBefore) {
+        val after = countsAfter[key]
+            ?: throw ManifestStructureException(
+                "meta-data list missing after write: $key"
+            )
+        val expected = if (key == targetKey) before + 1 else before
+        if (after != expected) {
+            throw ManifestStructureException("verify failed after write")
+        }
+    }
+    val targetList: List<ManifestMetaData> = when (parent.layer) {
+        "application" -> checked.data.applicationMetaData
+        "manifest" -> checked.data.manifestMetaData
+        else -> checked.data.groups
+            .find { it.type == parent.groupType }
+            ?.components?.find { it.name == parent.componentName }
+            ?.metaData
+            ?: throw ManifestStructureException("component not found after write")
+    }
+    val newEntry = targetList.lastOrNull()
+        ?: throw ManifestStructureException("verify failed after write")
+    if (newEntry.name != name || newEntry.value != expectedValue) {
+        throw ManifestStructureException("verify failed after write")
+    }
+    return result
+}
+
+/**
+ * Add one meta-data entry to the manifest working copy [file] and
+ * write it back. The file is only written after
+ * [addManifestMetaData] succeeds; a failure leaves it untouched.
+ * The written file is re-opened to confirm it parses.
+ */
+fun editManifestAddMetaData(
+    file: File,
+    parent: ManifestMetaDataParentTarget,
+    name: String,
+    kind: String,
+    value: String
+) {
+    val edited = addManifestMetaData(file.readBytes(), parent, name, kind, value)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}

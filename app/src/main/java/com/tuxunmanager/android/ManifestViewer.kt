@@ -103,6 +103,13 @@ private data class ManifestFilterEditTarget(
     val componentLabel: String
 )
 
+/** One meta-data add in progress (v0.1.30): where the entry goes
+ *  and the parent's display name for the add page. */
+private data class ManifestMetaDataAddTarget(
+    val parent: ManifestMetaDataParentTarget,
+    val parentLabel: String
+)
+
 @Composable
 fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -112,6 +119,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var editTarget by remember { mutableStateOf<ManifestEditTarget?>(null) }
     var numericEditTarget by remember { mutableStateOf<ManifestNumericEditTarget?>(null) }
     var filterEditTarget by remember { mutableStateOf<ManifestFilterEditTarget?>(null) }
+    var metaDataAddTarget by remember { mutableStateOf<ManifestMetaDataAddTarget?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -220,6 +228,21 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 }
             )
         }
+        return
+    }
+    val metaDataAdding = metaDataAddTarget
+    if (metaDataAdding != null && state is ManifestLoadState.Ready) {
+        ManifestMetaDataAddScreen(
+            manifestFile = state.file,
+            parent = metaDataAdding.parent,
+            parentLabel = metaDataAdding.parentLabel,
+            onBack = { metaDataAddTarget = null },
+            onSaved = {
+                metaDataAddTarget = null
+                reloadToken += 1
+                notice = R.string.manifest_filter_added
+            }
+        )
         return
     }
     val noticeRes = notice
@@ -389,6 +412,10 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 }
                             }
                         }
+                    },
+                    onAddMetaData = { parent, parentLabel ->
+                        metaDataAddTarget =
+                            ManifestMetaDataAddTarget(parent, parentLabel)
                     }
                 )
                 MtSnackbar(snack = snack, onDismiss = { snack = null })
@@ -448,7 +475,8 @@ private fun ManifestContent(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
-    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
+    onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
@@ -548,6 +576,22 @@ private fun ManifestContent(
                         )
                     }
                 }
+                // Add a meta-data entry (v0.1.30): one blue row
+                // under the list (or under the "no meta-data" line),
+                // only when the application element's end chunk was
+                // seen; a truncated file leaves the row off.
+                if (data.isMetaDataAddable("application")) {
+                    item {
+                        MtTextButton(
+                            text = stringResource(R.string.manifest_meta_data_add)
+                        ) {
+                            onAddMetaData(
+                                ManifestMetaDataParentTarget("application"),
+                                stringResource(R.string.manifest_app_meta_data)
+                            )
+                        }
+                    }
+                }
                 item {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -572,6 +616,20 @@ private fun ManifestContent(
                             data.manifestMetaData[index], "manifest",
                             index, onEdit, onNumericEdit, onDeleteMetaData
                         )
+                    }
+                }
+                // Add a meta-data entry (v0.1.30): same row as the
+                // application group above, for the manifest layer.
+                if (data.isMetaDataAddable("manifest")) {
+                    item {
+                        MtTextButton(
+                            text = stringResource(R.string.manifest_meta_data_add)
+                        ) {
+                            onAddMetaData(
+                                ManifestMetaDataParentTarget("manifest"),
+                                stringResource(R.string.manifest_manifest_meta_data)
+                            )
+                        }
                     }
                 }
                 item {
@@ -621,7 +679,8 @@ private fun ManifestContent(
                         onFilterEdit = onFilterEdit,
                         onAddFilter = onAddFilter,
                         onDeleteFilter = onDeleteFilter,
-                        onDeleteMetaData = onDeleteMetaData
+                        onDeleteMetaData = onDeleteMetaData,
+                        onAddMetaData = onAddMetaData
                     )
                 }
             }
@@ -951,7 +1010,8 @@ private fun ManifestGroupRow(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
-    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
+    onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
     val key = "component:${group.type}"
     val expanded = expandedGroups[key] == true
@@ -979,7 +1039,8 @@ private fun ManifestGroupRow(
                 onFilterEdit = onFilterEdit,
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
-                onDeleteMetaData = onDeleteMetaData
+                onDeleteMetaData = onDeleteMetaData,
+                onAddMetaData = onAddMetaData
             )
         }
         if (group.components.size > shown) {
@@ -1005,7 +1066,8 @@ private fun ManifestComponentRow(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
-    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
+    onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
     val poolIndex = component.poolIndex
     // Every component row shows the expand arrow (v0.1.25): the
@@ -1071,7 +1133,8 @@ private fun ManifestComponentRow(
                 onFilterEdit = onFilterEdit,
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
-                onDeleteMetaData = onDeleteMetaData
+                onDeleteMetaData = onDeleteMetaData,
+                onAddMetaData = onAddMetaData
             )
         }
     }
@@ -1097,7 +1160,8 @@ private fun ManifestComponentDetail(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
-    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
+    onAddMetaData: (ManifestMetaDataParentTarget, String) -> Unit
 ) {
     // Which filter's delete dialog is open, if any (v0.1.26).
     var deleteFilterIndex by remember { mutableStateOf<Int?>(null) }
@@ -1255,6 +1319,23 @@ private fun ManifestComponentDetail(
                     onEdit = onEdit,
                     onNumericEdit = onNumericEdit,
                     onDeleteMetaData = onDeleteMetaData
+                )
+            }
+        }
+        // Add a meta-data entry (v0.1.30): one blue row under the
+        // meta-data group, shown whenever the component's own
+        // chunks were recorded — even when it has no meta-data
+        // yet, this row is the only way in.
+        if (component.isEditable) {
+            MtTextButton(
+                text = stringResource(R.string.manifest_meta_data_add)
+            ) {
+                onAddMetaData(
+                    ManifestMetaDataParentTarget(
+                        "component", groupType, component.name
+                    ),
+                    "${component.name.substringAfterLast('.')} · " +
+                        stringResource(R.string.manifest_meta_data)
                 )
             }
         }

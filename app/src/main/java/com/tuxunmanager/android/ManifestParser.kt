@@ -177,8 +177,27 @@ data class ManifestData(
     val applicationMetaData: List<ManifestMetaData> = emptyList(),
     /** The manifest element's own meta-data entries, in manifest
      *  order (v0.1.27). Empty when the manifest has none. */
-    val manifestMetaData: List<ManifestMetaData> = emptyList()
-)
+    val manifestMetaData: List<ManifestMetaData> = emptyList(),
+    /** File offsets of the application and manifest elements'
+     *  own start-element and end-element chunks (v0.1.30): a new
+     *  meta-data entry is spliced in right before the parent's
+     *  end-element chunk. -1 when the chunk was not seen
+     *  (truncated file). */
+    val applicationStartPos: Int = -1,
+    val applicationEndPos: Int = -1,
+    val manifestStartPos: Int = -1,
+    val manifestEndPos: Int = -1
+) {
+    /** True when a new meta-data entry can be added to [layer]:
+     *  the parent element's end chunk was seen. The component
+     *  layer is judged by the component's own [ManifestComponent]
+     *  .isEditable instead. */
+    fun isMetaDataAddable(layer: String): Boolean = when (layer) {
+        "application" -> applicationEndPos >= 0
+        "manifest" -> manifestEndPos >= 0
+        else -> false
+    }
+}
 
 /** One search hit. [kind] is "basic", "permission", "component",
  *  "appMetaData" (a meta-data entry of the application element) or
@@ -803,6 +822,14 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
     // on the component builders below.
     val applicationMetaData = ArrayList<ManifestMetaData>()
     val manifestMetaData = ArrayList<ManifestMetaData>()
+    // File offsets of the application and manifest elements'
+    // start-element and end-element chunks (v0.1.30): a new
+    // meta-data entry is spliced in right before the parent's
+    // end chunk. -1 when the chunk was not seen (truncated file).
+    var applicationStartPos = -1
+    var applicationEndPos = -1
+    var manifestStartPos = -1
+    var manifestEndPos = -1
     // The meta-data element currently being read, if any (v0.1.29):
     // meta-data is a leaf, so at most one is open at a time.
     var openMeta: ManMetaBuilder? = null
@@ -920,6 +947,7 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                 elements.addLast(name)
                 when (name) {
                     "manifest" -> {
+                        manifestStartPos = pos
                         packageName = manAttrs.values["package"] ?: packageName
                         packagePoolIndex = manAttrs.stringAttrs["package"]
                         manAttrs.values["android:versionCode"]?.toIntOrNull()?.let { versionCode = it }
@@ -950,6 +978,7 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                             ?.let { targetSdkDataPos = it.dataPos }
                     }
                     "application" -> {
+                        applicationStartPos = pos
                         manAttrs.values["android:label"]?.let { appLabel = it }
                         appLabelPoolIndex = manAttrs.stringAttrs["android:label"]
                         manAttrs.values["android:debuggable"]?.let {
@@ -1120,6 +1149,15 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                     // end chunk offset is what the editor splices to.
                     openMeta?.let { fileMeta(it, pos) }
                     openMeta = null
+                } else if (name == "application") {
+                    // The application element's own end chunk
+                    // (v0.1.30): a new meta-data entry is spliced
+                    // in right before it.
+                    applicationEndPos = pos
+                } else if (name == "manifest") {
+                    // The manifest element's own end chunk
+                    // (v0.1.30): same, for its own meta-data.
+                    manifestEndPos = pos
                 } else if (name != null && name in MAN_COMPONENT_TYPES) {
                     val builder = componentStack.lastOrNull()
                     if (builder != null && builder.type == name) {
@@ -1202,7 +1240,11 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
     return Triple(
         ManifestData(
             basic, permissionList, groups,
-            applicationMetaData, manifestMetaData
+            applicationMetaData, manifestMetaData,
+            applicationStartPos = applicationStartPos,
+            applicationEndPos = applicationEndPos,
+            manifestStartPos = manifestStartPos,
+            manifestEndPos = manifestEndPos
         ),
         pool, poolStart
     )

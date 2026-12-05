@@ -812,4 +812,81 @@ class RepackTest {
         output.copyTo(keep, overwrite = true)
         println("REPACK_META_DELETE_TEST_APK=" + keep.absolutePath)
     }
+
+    /** End to end (v0.1.30): add one meta-data entry to the
+     *  application layer in the topmeta.apk fixture's manifest
+     *  working copy, record the change, repack and re-sign, and
+     *  confirm the repacked APK verifies and carries the new entry
+     *  — while the original fixture is untouched. */
+    @Test
+    fun repackAfterMetaDataAdd() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("topmeta.apk")?.readBytes()
+        assumeTrue("topmeta.apk fixture not present", bytes != null)
+        val original = File(tempFolder.root, "topmeta.apk")
+        original.writeBytes(bytes!!)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        assertEquals(3, parsed.data.applicationMetaData.size)
+        backupManifestFile(workingCopy)
+        editManifestAddMetaData(
+            workingCopy, ManifestMetaDataParentTarget("application"),
+            "com.example.APP_NEW", "string", "app-new"
+        )
+        val edited = ManifestFile.open(workingCopy).data
+        assertEquals(4, edited.applicationMetaData.size)
+        assertEquals("app-new", edited.applicationMetaData.last().value)
+        // The manifest layer is untouched: the add stayed in its
+        // own layer.
+        assertEquals(4, edited.manifestMetaData.size)
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST, "metaData:application:com.example.APP_NEW",
+                "com.example.APP_NEW", "(none)", "app-new"
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "metaData:application:com.example.APP_NEW" &&
+                    it.newValue == "app-new"
+            }
+        )
+        val output = File(tempFolder.root, "topmeta-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        // In-process v2 verification: digest recomputed and matched,
+        // RSA signature verified with the certificate's public key.
+        verifyRepackApk(output)
+        // The repacked APK's manifest carries the new entry.
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val repacked = ManifestFile.open(repackedManifest).data
+        assertEquals(4, repacked.applicationMetaData.size)
+        assertEquals(
+            "app-new",
+            repacked.applicationMetaData
+                .single { it.name == "com.example.APP_NEW" }.value
+        )
+        assertEquals(4, repacked.manifestMetaData.size)
+        // The original fixture is untouched.
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        // Keep a copy where the shell can run apksigner over it.
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-meta-add-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_META_ADD_TEST_APK=" + keep.absolutePath)
+    }
 }
