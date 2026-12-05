@@ -16,7 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -24,14 +26,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipFile
@@ -48,19 +56,40 @@ private const val SEARCH_LIMIT = 200
 
 private sealed interface ManifestLoadState {
     data object Loading : ManifestLoadState
-    data class Ready(val manifest: ManifestFile) : ManifestLoadState
+    data class Ready(
+        val manifest: ManifestFile,
+        val file: File,
+        val hasBackup: Boolean
+    ) : ManifestLoadState
     data object Failed : ManifestLoadState
 }
 
-/** Pull AndroidManifest.xml out of the APK into the cache and open it. */
+/** One editable basic-info row: which field, which pool entry, and
+ *  the value to edit (for the version row this is just the version
+ *  name, not the "name (code)" display text). */
+private data class ManifestEditTarget(
+    val labelRes: Int,
+    val poolIndex: Int,
+    val value: String
+)
+
+/** Pull AndroidManifest.xml out of the APK into the cache and open it.
+ *  The extracted copy is the working copy: once extracted it is kept
+ *  per APK (path + size + mtime), so edits made in v0.1.8 survive
+ *  leaving the page and coming back instead of being overwritten by
+ *  a fresh extract. A different APK gets its own copy. */
 private fun resolveManifestFile(context: Context, apkFile: File): File {
     val dir = File(context.cacheDir, "manifest-view").apply { mkdirs() }
-    val out = File(dir, "AndroidManifest.xml")
-    ZipFile(apkFile).use { zip ->
-        val entry = zip.getEntry("AndroidManifest.xml")
-            ?: throw ManifestParseException("AndroidManifest.xml not found in archive")
-        zip.getInputStream(entry).use { input ->
-            out.outputStream().use { output -> input.copyTo(output) }
+    val key = (apkFile.absolutePath + "|" + apkFile.length() + "|" + apkFile.lastModified())
+        .hashCode().toLong() and 0xFFFFFFFFL
+    val out = File(dir, "AndroidManifest-%08x.xml".format(key))
+    if (!out.exists()) {
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+                ?: throw ManifestParseException("AndroidManifest.xml not found in archive")
+            zip.getInputStream(entry).use { input ->
+                out.outputStream().use { output -> input.copyTo(output) }
+            }
         }
     }
     return out
@@ -70,20 +99,56 @@ private fun resolveManifestFile(context: Context, apkFile: File): File {
 @Composable
 fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     val context = LocalContext.current
+    // Bumped after a save or a restore so the list re-opens the file
+    // and shows the new values.
+    var reloadToken by remember { mutableStateOf(0) }
+    var editTarget by remember { mutableStateOf<ManifestEditTarget?>(null) }
+    var showRestore by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Int?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val noticeScope = rememberCoroutineScope()
     val loadState by produceState<ManifestLoadState>(
         initialValue = ManifestLoadState.Loading,
-        key1 = apkFile
+        key1 = apkFile,
+        key2 = reloadToken
     ) {
         value = withContext(Dispatchers.IO) {
             try {
                 val file = resolveManifestFile(context, apkFile)
-                ManifestLoadState.Ready(ManifestFile.open(file))
+                ManifestLoadState.Ready(
+                    ManifestFile.open(file), file, manifestBackupFile(file).exists()
+                )
             } catch (_: Exception) {
                 ManifestLoadState.Failed
             }
         }
     }
+    val state = loadState
+    val editing = editTarget
+    if (editing != null && state is ManifestLoadState.Ready) {
+        ManifestEditScreen(
+            manifestFile = state.file,
+            labelRes = editing.labelRes,
+            poolIndex = editing.poolIndex,
+            originalValue = editing.value,
+            onBack = { editTarget = null },
+            onSaved = {
+                editTarget = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val noticeRes = notice
+    if (noticeRes != null) {
+        LaunchedEffect(noticeRes, reloadToken) {
+            snackbarHostState.showSnackbar(context.getString(noticeRes))
+            notice = null
+        }
+    }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.manifest_title)) },
@@ -91,11 +156,18 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
                     }
+                },
+                actions = {
+                    if (state is ManifestLoadState.Ready && state.hasBackup) {
+                        IconButton(onClick = { showRestore = true }) {
+                            Icon(Icons.Filled.Restore, stringResource(R.string.manifest_edit_restore))
+                        }
+                    }
                 }
             )
         }
     ) { padding ->
-        when (val state = loadState) {
+        when (val readyState = loadState) {
             ManifestLoadState.Loading -> Box(
                 Modifier
                     .fillMaxSize()
@@ -117,15 +189,55 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 )
             }
             is ManifestLoadState.Ready -> ManifestContent(
-                manifest = state.manifest,
-                modifier = Modifier.padding(padding)
+                manifest = readyState.manifest,
+                modifier = Modifier.padding(padding),
+                onEdit = { editTarget = it }
             )
         }
+    }
+    if (showRestore && state is ManifestLoadState.Ready) {
+        val ready = state
+        AlertDialog(
+            onDismissRequest = { showRestore = false },
+            title = { Text(stringResource(R.string.manifest_edit_restore)) },
+            text = { Text(stringResource(R.string.manifest_edit_restore_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRestore = false
+                    noticeScope.launch(Dispatchers.IO) {
+                        val ok = try {
+                            restoreManifestBackup(ready.file)
+                        } catch (_: Exception) {
+                            false
+                        }
+                        withContext(Dispatchers.Main) {
+                            if (ok) {
+                                reloadToken += 1
+                                notice = R.string.manifest_edit_restored
+                            } else {
+                                notice = R.string.manifest_edit_restore_failed
+                            }
+                        }
+                    }
+                }) {
+                    Text(stringResource(R.string.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestore = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
 @Composable
-private fun ManifestContent(manifest: ManifestFile, modifier: Modifier = Modifier) {
+private fun ManifestContent(
+    manifest: ManifestFile,
+    modifier: Modifier = Modifier,
+    onEdit: (ManifestEditTarget) -> Unit
+) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
     val shownCounts = remember { mutableStateMapOf<String, Int>() }
@@ -167,6 +279,12 @@ private fun ManifestContent(manifest: ManifestFile, modifier: Modifier = Modifie
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
+        Text(
+            text = stringResource(R.string.manifest_edit_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+        )
         if (isEmpty) {
             Box(
                 Modifier.fillMaxSize(),
@@ -188,9 +306,9 @@ private fun ManifestContent(manifest: ManifestFile, modifier: Modifier = Modifie
                         )
                     )
                 }
-                for ((label, value) in basicRows) {
+                for (row in basicRows) {
                     item {
-                        ManifestBasicRow(label = label, value = value)
+                        ManifestBasicRow(row = row, onEdit = onEdit)
                     }
                 }
                 item {
@@ -242,7 +360,7 @@ private fun ManifestContent(manifest: ManifestFile, modifier: Modifier = Modifie
             val results = searchResults
             LazyColumn(Modifier.fillMaxSize()) {
                 items(results.size, key = { it }) { index ->
-                    ManifestSearchRowView(row = results[index])
+                    ManifestSearchRowView(row = results[index], onEdit = onEdit)
                 }
                 if (results.isEmpty()) {
                     item {
@@ -268,18 +386,31 @@ private fun ManifestContent(manifest: ManifestFile, modifier: Modifier = Modifie
     }
 }
 
-/** The basic-info rows to show, as (label resource, value) pairs.
- *  Only fields that actually have a value are shown. Plain function
- *  on purpose: it is called from inside a LazyColumn content block,
+/** One basic-info row. [editValue] is the value the edit page
+ *  starts from (for the version row, just the version name) and
+ *  [poolIndex] is null when the row cannot be edited. Plain data
+ *  on purpose: it is built inside a LazyColumn content block,
  *  which is not a composable context, so it must not call
  *  stringResource itself. */
+private data class ManifestBasicRowData(
+    val labelRes: Int,
+    val display: String,
+    val editValue: String?,
+    val poolIndex: Int?
+)
+
 private fun manifestBasicRows(
     basic: ManifestBasic,
     debuggableText: String?
-): List<Pair<Int, String>> {
-    val rows = ArrayList<Pair<Int, String>>()
+): List<ManifestBasicRowData> {
+    val rows = ArrayList<ManifestBasicRowData>()
     if (basic.packageName.isNotEmpty()) {
-        rows.add(R.string.apk_package to basic.packageName)
+        rows.add(
+            ManifestBasicRowData(
+                R.string.apk_package, basic.packageName,
+                basic.packageName, basic.packagePoolIndex
+            )
+        )
     }
     if (basic.versionName.isNotEmpty() || basic.versionCode != 0) {
         val version = if (basic.versionName.isNotEmpty()) {
@@ -287,31 +418,60 @@ private fun manifestBasicRows(
         } else {
             basic.versionCode.toString()
         }
-        rows.add(R.string.apk_version to version)
+        rows.add(
+            ManifestBasicRowData(
+                R.string.apk_version, version,
+                if (basic.versionName.isNotEmpty()) basic.versionName else null,
+                basic.versionNamePoolIndex
+            )
+        )
     }
-    basic.minSdkVersion?.let { rows.add(R.string.manifest_min_sdk to it.toString()) }
-    basic.targetSdkVersion?.let { rows.add(R.string.manifest_target_sdk to it.toString()) }
-    basic.compileSdkVersion?.let { rows.add(R.string.manifest_compile_sdk to it) }
-    basic.appLabel?.let { rows.add(R.string.apk_label to it) }
-    debuggableText?.let { rows.add(R.string.manifest_debuggable to it) }
+    basic.minSdkVersion?.let {
+        rows.add(ManifestBasicRowData(R.string.manifest_min_sdk, it.toString(), null, null))
+    }
+    basic.targetSdkVersion?.let {
+        rows.add(ManifestBasicRowData(R.string.manifest_target_sdk, it.toString(), null, null))
+    }
+    basic.compileSdkVersion?.let {
+        rows.add(ManifestBasicRowData(R.string.manifest_compile_sdk, it, null, null))
+    }
+    basic.appLabel?.let {
+        rows.add(
+            ManifestBasicRowData(R.string.apk_label, it, it, basic.appLabelPoolIndex)
+        )
+    }
+    debuggableText?.let {
+        rows.add(ManifestBasicRowData(R.string.manifest_debuggable, it, null, null))
+    }
     return rows
 }
 
 @Composable
-private fun ManifestBasicRow(label: Int, value: String) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
-    ) {
+private fun ManifestBasicRow(
+    row: ManifestBasicRowData,
+    onEdit: (ManifestEditTarget) -> Unit
+) {
+    val poolIndex = row.poolIndex
+    val editValue = row.editValue
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
+    val clickableModifier = if (poolIndex != null && editValue != null) {
+        rowModifier.clickable {
+            onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue))
+        }
+    } else {
+        rowModifier
+    }
+    Row(clickableModifier) {
         Text(
-            text = stringResource(label),
+            text = stringResource(row.labelRes),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(end = 8.dp)
         )
         Text(
-            text = value,
+            text = row.display,
             style = MaterialTheme.typography.bodyMedium
         )
     }
@@ -400,12 +560,38 @@ private fun ManifestComponentRow(component: ManifestComponent) {
 }
 
 @Composable
-private fun ManifestSearchRowView(row: ManifestSearchRow) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
-    ) {
+private fun ManifestSearchRowView(
+    row: ManifestSearchRow,
+    onEdit: (ManifestEditTarget) -> Unit
+) {
+    // Basic rows that point at a pool string are editable; the edit
+    // page needs the field label, so map the detail back to it.
+    // The version row edits just the version name, which is the
+    // search row's text; the version-code row has no pool index.
+    val editTarget = if (row.kind == "basic" && row.poolIndex != null) {
+        val labelRes = when (row.detail) {
+            "package" -> R.string.apk_package
+            "version" -> R.string.apk_version
+            "label" -> R.string.apk_label
+            else -> null
+        }
+        if (labelRes != null) {
+            ManifestEditTarget(labelRes, row.poolIndex, row.text)
+        } else {
+            null
+        }
+    } else {
+        null
+    }
+    val columnModifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+    val clickableModifier = if (editTarget != null) {
+        columnModifier.clickable { onEdit(editTarget) }
+    } else {
+        columnModifier
+    }
+    Column(clickableModifier) {
         Text(
             text = row.text,
             style = MaterialTheme.typography.bodyLarge

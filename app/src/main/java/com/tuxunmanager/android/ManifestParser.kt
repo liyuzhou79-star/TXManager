@@ -16,7 +16,13 @@ data class ManifestBasic(
     val targetSdkVersion: Int?,
     val compileSdkVersion: String?,
     val appLabel: String?,
-    val debuggable: Boolean?
+    val debuggable: Boolean?,
+    /** Pool index of the string-typed attribute value, or null when
+     *  the value is not a pool string (e.g. a resource reference).
+     *  Only rows with a pool index can be edited in place. */
+    val packagePoolIndex: Int? = null,
+    val versionNamePoolIndex: Int? = null,
+    val appLabelPoolIndex: Int? = null
 )
 
 data class ManifestData(
@@ -34,7 +40,24 @@ data class ManifestSearchRow(
     val kind: String,
     val detail: String,
     val text: String,
-    val isLauncher: Boolean = false
+    val isLauncher: Boolean = false,
+    /** Pool index when this row is an editable string attribute. */
+    val poolIndex: Int? = null
+)
+
+/** Location of one string inside the manifest's string pool, for
+ *  in-place editing: [dataPos] is the absolute file offset of the
+ *  first length field. Same shape as ArscPoolStringInfo; the pool
+ *  rules are identical (see ManifestEditor.kt). */
+data class ManifestPoolStringInfo(
+    val index: Int,
+    val isUtf8: Boolean,
+    val oldCharLength: Int,
+    val oldByteLength: Int,
+    val dataPos: Long,
+    val firstLengthWidth: Int,
+    val secondLengthWidth: Int,
+    val value: String
 )
 
 /** A parsed binary AndroidManifest.xml. Open with [open] (reads the
@@ -44,7 +67,13 @@ data class ManifestSearchRow(
  *  parsers this one keeps the parsed structure in memory: basic info,
  *  the permission list and the component groups. The file itself is
  *  never modified. */
-class ManifestFile private constructor(val data: ManifestData) {
+class ManifestFile private constructor(
+    val data: ManifestData,
+    private val pool: ManStringPool
+) {
+
+    /** Slot info for pool string [index], for in-place editing. */
+    fun poolStringInfo(index: Int): ManifestPoolStringInfo = pool.infoAt(index)
 
     /** Component groups in fixed order, only non-empty ones. */
     fun groups(): List<ManifestGroup> = data.groups
@@ -68,18 +97,20 @@ class ManifestFile private constructor(val data: ManifestData) {
         val out = ArrayList<ManifestSearchRow>()
         val basic = data.basic
         val basicRows = listOf(
-            "package" to basic.packageName,
-            "version" to basic.versionName,
-            "versionCode" to basic.versionCode.toString(),
-            "minSdk" to (basic.minSdkVersion?.toString() ?: ""),
-            "targetSdk" to (basic.targetSdkVersion?.toString() ?: ""),
-            "compileSdk" to (basic.compileSdkVersion ?: ""),
-            "label" to (basic.appLabel ?: ""),
-            "debuggable" to (basic.debuggable?.toString() ?: "")
+            Triple("package", basic.packageName, basic.packagePoolIndex),
+            Triple("version", basic.versionName, basic.versionNamePoolIndex),
+            Triple("versionCode", basic.versionCode.toString(), null),
+            Triple("minSdk", (basic.minSdkVersion?.toString() ?: ""), null),
+            Triple("targetSdk", (basic.targetSdkVersion?.toString() ?: ""), null),
+            Triple("compileSdk", (basic.compileSdkVersion ?: ""), null),
+            Triple("label", (basic.appLabel ?: ""), basic.appLabelPoolIndex),
+            Triple("debuggable", (basic.debuggable?.toString() ?: ""), null)
         )
-        for ((field, value) in basicRows) {
+        for ((field, value, poolIndex) in basicRows) {
             if (value.isNotEmpty() && value.lowercase().contains(q)) {
-                out.add(ManifestSearchRow("basic", field, value))
+                out.add(
+                    ManifestSearchRow("basic", field, value, poolIndex = poolIndex)
+                )
                 if (out.size >= limit) return out
             }
         }
@@ -122,7 +153,8 @@ class ManifestFile private constructor(val data: ManifestData) {
         }
 
         fun parse(bytes: ByteArray): ManifestFile {
-            return ManifestFile(manParseManifest(bytes))
+            val (data, pool) = manParseManifest(bytes)
+            return ManifestFile(data, pool)
         }
     }
 }
@@ -305,6 +337,38 @@ private class ManStringPool(
         }
     }
 
+    /** Slot info for pool string [index], for in-place editing.
+     *  [ManifestPoolStringInfo.dataPos] is the absolute file offset
+     *  of the first length field; the payload follows the length
+     *  fields. Length widths are measured, never assumed. */
+    fun infoAt(index: Int): ManifestPoolStringInfo {
+        if (index < 0 || index >= count) {
+            throw ManifestParseException("string index out of range: $index")
+        }
+        val off = offsets[index]
+        val pos = chunkStart + stringsStart + off
+        if (pos < chunkStart || pos >= chunkEnd) {
+            throw ManifestParseException("string offset out of bounds")
+        }
+        return if (isUtf8) {
+            val firstEnd = manUtf8LengthEnd(pos)
+            val charLen = manReadUtf8Length(pos)
+            val secondEnd = manUtf8LengthEnd(firstEnd)
+            val byteLen = manReadUtf8Length(firstEnd)
+            ManifestPoolStringInfo(
+                index, true, charLen, byteLen, pos.toLong(),
+                firstEnd - pos, secondEnd - firstEnd, stringAt(index)
+            )
+        } else {
+            val len = manReadUtf16Length(pos)
+            val end = manUtf16LengthEnd(pos)
+            ManifestPoolStringInfo(
+                index, false, len, len * 2, pos.toLong(),
+                end - pos, 0, stringAt(index)
+            )
+        }
+    }
+
     private fun manReadUtf8Length(pos: Int): Int {
         val b0 = bytes[pos].toInt() and 0xFF
         return if (b0 and 0x80 != 0) {
@@ -381,7 +445,7 @@ private class ManComponentBuilder(val type: String, val name: String) {
 }
 
 /** Walk the binary XML and collect the structured result. */
-private fun manParseManifest(bytes: ByteArray): ManifestData {
+private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool> {
     if (bytes.size < 8) throw ManifestParseException("file too small to be a manifest")
     if (manU16(bytes, 0) != MAN_CHUNK_XML) {
         throw ManifestParseException("not a binary AndroidManifest.xml")
@@ -407,6 +471,9 @@ private fun manParseManifest(bytes: ByteArray): ManifestData {
     var packageName = ""
     var versionName = ""
     var versionCode = 0
+    var packagePoolIndex: Int? = null
+    var versionNamePoolIndex: Int? = null
+    var appLabelPoolIndex: Int? = null
     var minSdkVersion: Int? = null
     var targetSdkVersion: Int? = null
     var compileSdkVersion: String? = null
@@ -421,8 +488,11 @@ private fun manParseManifest(bytes: ByteArray): ManifestData {
         }
     }
 
-    /** Read one start-element's attributes into (fullName -> value). */
-    fun readAttributes(chunkStart: Int): Map<String, String> {
+    /** Read one start-element's attributes into (fullName -> value),
+     *  plus (fullName -> pool index) for attributes whose value is a
+     *  pool string. The pool index is what the editor needs: only a
+     *  string-typed attribute can be rewritten in place. */
+    fun readAttributes(chunkStart: Int): Pair<Map<String, String>, Map<String, Int>> {
         val attrStart = manU16(bytes, chunkStart + 24)
         val attrSize = manU16(bytes, chunkStart + 26)
         val attrCount = manU16(bytes, chunkStart + 28)
@@ -432,6 +502,7 @@ private fun manParseManifest(bytes: ByteArray): ManifestData {
         // attributeStart counts from the end of the 16-byte node header.
         val attrsPos = chunkStart + 16 + attrStart
         val out = LinkedHashMap<String, String>()
+        val stringAttrs = LinkedHashMap<String, Int>()
         for (i in 0 until attrCount) {
             val ap = attrsPos + i * attrSize
             if (ap + 20 > chunkStart + manU32(bytes, chunkStart + 4).toInt()) {
@@ -450,13 +521,14 @@ private fun manParseManifest(bytes: ByteArray): ManifestData {
                 name
             }
             val value = if (dataType == MAN_TYPE_STRING) {
+                stringAttrs[fullName] = data
                 poolString(data) ?: ""
             } else {
                 manCoerceValue(dataType, data)
             }
             out[fullName] = value
         }
-        return out
+        return out to stringAttrs
     }
 
     while (pos + 8 <= end) {
@@ -480,13 +552,15 @@ private fun manParseManifest(bytes: ByteArray): ManifestData {
                 val name = poolString(nameIndex)
                     ?: throw ManifestParseException("element name out of range")
                 val parent = elements.lastOrNull()
-                val attrs = readAttributes(pos)
+                val (attrs, stringAttrs) = readAttributes(pos)
                 elements.addLast(name)
                 when (name) {
                     "manifest" -> {
                         packageName = attrs["package"] ?: packageName
+                        packagePoolIndex = stringAttrs["package"]
                         attrs["android:versionCode"]?.toIntOrNull()?.let { versionCode = it }
                         versionName = attrs["android:versionName"] ?: versionName
+                        versionNamePoolIndex = stringAttrs["android:versionName"]
                         attrs["android:compileSdkVersion"]?.let { compileSdkVersion = it }
                         attrs["android:compileSdkVersionCodename"]?.let {
                             if (compileSdkVersion == null) compileSdkVersion = it
@@ -498,6 +572,7 @@ private fun manParseManifest(bytes: ByteArray): ManifestData {
                     }
                     "application" -> {
                         attrs["android:label"]?.let { appLabel = it }
+                        appLabelPoolIndex = stringAttrs["android:label"]
                         attrs["android:debuggable"]?.let {
                             debuggable = it == "true"
                         }
@@ -590,7 +665,10 @@ private fun manParseManifest(bytes: ByteArray): ManifestData {
         targetSdkVersion = targetSdkVersion,
         compileSdkVersion = compileSdkVersion,
         appLabel = appLabel,
-        debuggable = debuggable
+        debuggable = debuggable,
+        packagePoolIndex = packagePoolIndex,
+        versionNamePoolIndex = versionNamePoolIndex,
+        appLabelPoolIndex = appLabelPoolIndex
     )
-    return ManifestData(basic, permissions.sorted(), groups)
+    return ManifestData(basic, permissions.sorted(), groups) to pool
 }

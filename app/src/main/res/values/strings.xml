@@ -154,4 +154,19 @@
     <string name="manifest_empty">这个 APK 的 Manifest 里什么都没有</string>
     <string name="manifest_summary">权限：%1$d 个 · 组件：%2$d 个</string>
     <string name="manifest_entry_count">共 %1$d 个</string>
+    <string name="manifest_edit_hint">点基本信息里的一条可以改它的值</string>
+    <string name="manifest_edit_title">编辑属性</string>
+    <string name="manifest_edit_original">原来的值</string>
+    <string name="manifest_edit_new_value">新的值</string>
+    <string name="manifest_edit_pool_index">池子编号 #%1$d</string>
+    <string name="manifest_edit_lengths">原来 %1$d 个字（%2$d 字节），现在 %3$d 个字（%4$d 字节）</string>
+    <string name="manifest_edit_too_long">新值太长了，池子里装不下，换个短一点的</string>
+    <string name="manifest_edit_failed">没保存上，再试一次</string>
+    <string name="manifest_edit_restore">恢复原文件</string>
+    <string name="manifest_edit_restore_confirm">恢复会把改过的属性全部改回原来的样子</string>
+    <string name="manifest_edit_restored">已恢复到原来的样子</string>
+    <string name="manifest_edit_restore_failed">恢复失败</string>
+    <string name="manifest_edit_discard_title">还没保存</string>
+    <string name="manifest_edit_discard_text">改了还没保存，现在走就丢了</string>
+    <string name="manifest_edit_discard">丢弃</string>
 </resources>

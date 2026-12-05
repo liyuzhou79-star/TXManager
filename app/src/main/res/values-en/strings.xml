@@ -154,4 +154,19 @@
     <string name="manifest_empty">Nothing in this APK\'s manifest</string>
     <string name="manifest_summary">Permissions: %1$d · Components: %2$d</string>
     <string name="manifest_entry_count">%1$d entries</string>
+    <string name="manifest_edit_hint">Tap a basic info row to edit its value</string>
+    <string name="manifest_edit_title">Edit attribute</string>
+    <string name="manifest_edit_original">Original value</string>
+    <string name="manifest_edit_new_value">New value</string>
+    <string name="manifest_edit_pool_index">Pool entry #%1$d</string>
+    <string name="manifest_edit_lengths">Was %1$d chars (%2$d bytes), now %3$d chars (%4$d bytes)</string>
+    <string name="manifest_edit_too_long">The new value is too long to fit, try a shorter one</string>
+    <string name="manifest_edit_failed">Could not save, try again</string>
+    <string name="manifest_edit_restore">Restore original</string>
+    <string name="manifest_edit_restore_confirm">Restoring changes all edited attributes back to the original</string>
+    <string name="manifest_edit_restored">Restored to the original</string>
+    <string name="manifest_edit_restore_failed">Could not restore</string>
+    <string name="manifest_edit_discard_title">Not saved yet</string>
+    <string name="manifest_edit_discard_text">Your changes are not saved yet. Leaving will discard them.</string>
+    <string name="manifest_edit_discard">Discard</string>
 </resources>

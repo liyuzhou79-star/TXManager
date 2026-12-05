@@ -1,0 +1,396 @@
+package com.tuxunmanager.android
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipFile
+
+class ManifestEditorTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    // ---- little-endian writers (same shapes as ManifestParserTest) ----
+
+    private fun putU8(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+    }
+
+    private fun putU16(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+        out.write((v shr 8) and 0xFF)
+    }
+
+    private fun putU32(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+        out.write((v shr 8) and 0xFF)
+        out.write((v shr 16) and 0xFF)
+        out.write((v shr 24) and 0xFF)
+    }
+
+    private fun chunkHeader(out: ByteArrayOutputStream, type: Int, headerSize: Int, size: Int) {
+        putU16(out, type)
+        putU16(out, headerSize)
+        putU32(out, size)
+    }
+
+    // A UTF-8 pool length is one byte under 0x80, two bytes above it.
+    private fun putUtf8Length(out: ByteArrayOutputStream, v: Int) {
+        if (v < 0x80) {
+            putU8(out, v)
+        } else {
+            putU8(out, 0x80 or (v shr 8))
+            putU8(out, v and 0xFF)
+        }
+    }
+
+    /** One string pool chunk. Offsets are relative to the string data
+     *  area (stringsStart), the real AOSP format. */
+    private fun stringPoolChunk(strings: List<String>, utf8: Boolean): ByteArray {
+        val out = ByteArrayOutputStream()
+        val data = ByteArrayOutputStream()
+        val offsets = ArrayList<Int>()
+        var dataOff = 0
+        for (s in strings) {
+            offsets.add(dataOff)
+            if (utf8) {
+                val bytes = s.toByteArray(Charsets.UTF_8)
+                putUtf8Length(data, s.length)
+                putUtf8Length(data, bytes.size)
+                data.write(bytes)
+                data.write(0)
+                dataOff += (if (s.length < 0x80) 1 else 2) +
+                    (if (bytes.size < 0x80) 1 else 2) + bytes.size + 1
+            } else {
+                val bytes = s.toByteArray(Charsets.UTF_16LE)
+                putU16(data, s.length)
+                data.write(bytes)
+                putU16(data, 0)
+                dataOff += 2 + bytes.size + 2
+            }
+        }
+        val stringsStart = 28 + strings.size * 4
+        val size = stringsStart + data.size()
+        chunkHeader(out, 0x0001, 28, size)
+        putU32(out, strings.size)
+        putU32(out, 0) // styleCount
+        putU32(out, if (utf8) 0x100 else 0) // flags: UTF8_FLAG
+        putU32(out, stringsStart)
+        putU32(out, 0) // stylesStart
+        for (off in offsets) putU32(out, off)
+        out.write(data.toByteArray())
+        return out.toByteArray()
+    }
+
+    /** One attribute: (namespace index or -1, name index, data type, data). */
+    private data class Attr(val ns: Int, val name: Int, val type: Int, val data: Int)
+
+    private fun startElement(out: ByteArrayOutputStream, name: Int, attrs: List<Attr>) {
+        val size = 36 + attrs.size * 20
+        chunkHeader(out, 0x0102, 16, size)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, 0xFFFFFFFF.toInt()) // ns
+        putU32(out, name)
+        putU16(out, 20) // attributeStart: from end of the 16-byte node header
+        putU16(out, 20) // attributeSize
+        putU16(out, attrs.size)
+        putU16(out, 0) // idIndex
+        putU16(out, 0) // classIndex
+        putU16(out, 0) // styleIndex
+        for (attr in attrs) {
+            putU32(out, attr.ns)
+            putU32(out, attr.name)
+            putU32(out, 0xFFFFFFFF.toInt()) // rawValue: none
+            putU16(out, 8) // value size
+            putU8(out, 0) // res0
+            putU8(out, attr.type)
+            putU32(out, attr.data)
+        }
+    }
+
+    private fun endElement(out: ByteArrayOutputStream, name: Int) {
+        chunkHeader(out, 0x0103, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, 0xFFFFFFFF.toInt()) // ns
+        putU32(out, name)
+    }
+
+    private fun startNamespace(out: ByteArrayOutputStream, prefix: Int, uri: Int) {
+        chunkHeader(out, 0x0100, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, prefix)
+        putU32(out, uri)
+    }
+
+    private fun endNamespace(out: ByteArrayOutputStream, prefix: Int, uri: Int) {
+        chunkHeader(out, 0x0101, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, prefix)
+        putU32(out, uri)
+    }
+
+    private fun strAttr(name: Int, valueIndex: Int, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x03, valueIndex)
+    }
+
+    /** The shared string table for the synthetic manifests below:
+     *  0 android URI, 1 "android", 2 "manifest", 3 "package",
+     *  4 "com.example.test", 5 "versionName", 6 "1.2.3",
+     *  7 "application", 8 "label", 9 "Test App". */
+    private val strings = listOf(
+        "http://schemas.android.com/apk/res/android",
+        "android",
+        "manifest",
+        "package",
+        "com.example.test",
+        "versionName",
+        "1.2.3",
+        "application",
+        "label",
+        "Test App"
+    )
+
+    /** Minimal manifest: manifest element (package + versionName)
+     *  and application element (label). [labelAttr] defaults to a
+     *  string label; pass a reference attr to test that case. */
+    private fun buildManifest(
+        utf8: Boolean,
+        labelAttr: Attr = strAttr(8, 9),
+        labelValue: String = "Test App"
+    ): ByteArray {
+        val poolStrings = if (labelValue == "Test App") strings else strings.dropLast(1) + labelValue
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                strAttr(5, 6)
+            )
+        )
+        startElement(body, 7, listOf(labelAttr))
+        endElement(body, 7)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    private fun writeManifest(bytes: ByteArray, name: String = "AndroidManifest.xml"): File {
+        val file = tempFolder.newFile(name)
+        file.writeBytes(bytes)
+        return file
+    }
+
+    private fun readValue(file: File, index: Int): String {
+        return ManifestFile.open(file).poolStringInfo(index).value
+    }
+
+    @Test
+    fun poolIndicesRecordedForStringAttributes() {
+        val parsed = ManifestFile.parse(buildManifest(utf8 = true)).data.basic
+        assertEquals(4, parsed.packagePoolIndex)
+        assertEquals(6, parsed.versionNamePoolIndex)
+        assertEquals(9, parsed.appLabelPoolIndex)
+        val parsed16 = ManifestFile.parse(buildManifest(utf8 = false)).data.basic
+        assertEquals(4, parsed16.packagePoolIndex)
+        assertEquals(6, parsed16.versionNamePoolIndex)
+        assertEquals(9, parsed16.appLabelPoolIndex)
+    }
+
+    @Test
+    fun referenceLabelHasNoPoolIndex() {
+        // aapt2 usually writes android:label as a resource reference:
+        // the value shows as @0x... and the row must not be editable.
+        val bytes = buildManifest(
+            utf8 = false,
+            labelAttr = Attr(0, 8, 0x01, 0x7F010000)
+        )
+        val basic = ManifestFile.parse(bytes).data.basic
+        assertEquals("@0x7f010000", basic.appLabel)
+        assertNull(basic.appLabelPoolIndex)
+        assertEquals(4, basic.packagePoolIndex)
+    }
+
+    @Test
+    fun editUtf8_shorterAndSameLength() {
+        val file = writeManifest(buildManifest(utf8 = true))
+        ManifestFile.open(file).let { parsed ->
+            editManifestPoolString(file, parsed.poolStringInfo(9), "Test")
+        }
+        assertEquals("Test", readValue(file, 9))
+        assertEquals("1.2.3", readValue(file, 6))
+        assertEquals("com.example.test", readValue(file, 4))
+        ManifestFile.open(file).let { parsed ->
+            editManifestPoolString(file, parsed.poolStringInfo(6), "1.2.4")
+        }
+        assertEquals("1.2.4", readValue(file, 6))
+        // The edited file still parses as a manifest.
+        val data = ManifestFile.open(file).data
+        assertEquals("Test", data.basic.appLabel)
+        assertEquals("1.2.4", data.basic.versionName)
+        assertEquals("com.example.test", data.basic.packageName)
+    }
+
+    @Test
+    fun editUtf8_tooLong_leavesFileUntouched() {
+        val file = writeManifest(buildManifest(utf8 = true))
+        val before = file.readBytes()
+        var threw = false
+        try {
+            ManifestFile.open(file).let { parsed ->
+                editManifestPoolString(file, parsed.poolStringInfo(9), "Test App Plus")
+            }
+        } catch (e: ManifestEditTooLongException) {
+            threw = true
+        }
+        assertTrue("longer value must be rejected", threw)
+        assertArrayEquals("file must not change on rejection", before, file.readBytes())
+        assertEquals("Test App", readValue(file, 9))
+    }
+
+    @Test
+    fun editUtf8_longStringTwoByteLength() {
+        val long = "a".repeat(200)
+        val file = writeManifest(buildManifest(utf8 = true, labelValue = long))
+        // The 200-byte value uses two-byte length fields; shortening
+        // to 150 must rewrite them in the same width and read back.
+        ManifestFile.open(file).let { parsed ->
+            val info = parsed.poolStringInfo(9)
+            assertEquals(2, info.firstLengthWidth)
+            assertEquals(2, info.secondLengthWidth)
+            editManifestPoolString(file, info, "a".repeat(150))
+        }
+        assertEquals("a".repeat(150), readValue(file, 9))
+        var threw = false
+        try {
+            ManifestFile.open(file).let { parsed ->
+                editManifestPoolString(file, parsed.poolStringInfo(9), "a".repeat(201))
+            }
+        } catch (e: ManifestEditTooLongException) {
+            threw = true
+        }
+        assertTrue("201 bytes must not fit in a 150-byte slot", threw)
+    }
+
+    @Test
+    fun editUtf16_shorterAndTooLong() {
+        val file = writeManifest(buildManifest(utf8 = false))
+        ManifestFile.open(file).let { parsed ->
+            editManifestPoolString(file, parsed.poolStringInfo(9), "Test")
+        }
+        assertEquals("Test", readValue(file, 9))
+        assertEquals("1.2.3", readValue(file, 6))
+        var threw = false
+        try {
+            ManifestFile.open(file).let { parsed ->
+                editManifestPoolString(file, parsed.poolStringInfo(6), "1.2.3.4")
+            }
+        } catch (e: ManifestEditTooLongException) {
+            threw = true
+        }
+        assertTrue("7 chars must not fit in a 5-char UTF-16 slot", threw)
+    }
+
+    @Test
+    fun backupAndRestore() {
+        val file = writeManifest(buildManifest(utf8 = true))
+        val original = file.readBytes()
+        assertFalse("no backup before the first edit", manifestBackupFile(file).exists())
+        backupManifestFile(file)
+        assertArrayEquals(original, manifestBackupFile(file).readBytes())
+        ManifestFile.open(file).let { parsed ->
+            editManifestPoolString(file, parsed.poolStringInfo(9), "Test")
+        }
+        assertEquals("Test", readValue(file, 9))
+        // A second backup keeps the first one: it still holds the
+        // pre-edit original, so restore undoes every edit.
+        backupManifestFile(file)
+        assertArrayEquals(original, manifestBackupFile(file).readBytes())
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+        assertEquals("Test App", readValue(file, 9))
+        assertFalse(restoreManifestBackup(tempFolder.newFile("nobackup.xml")))
+    }
+
+    // ---- real-manifest regression test (same lookup as ArscEditorTest) ----
+
+    private fun findSelfApk(): File? {
+        val prop = System.getProperty("txmanager.selfApk", "")
+        if (prop.isNotEmpty()) {
+            val f = File(prop)
+            if (f.isFile) return f
+        }
+        val dirs = listOf(
+            File("../../release-staging"),
+            File("../../../release-staging"),
+            File(
+                (System.getenv("HOME") ?: System.getProperty("user.home")) +
+                    "/workspace/manager-project/release-staging"
+            )
+        )
+        val apks = dirs.filter { it.isDirectory }
+            .flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+            .filter { it.isFile && it.name.startsWith("TXManager-v") && it.name.endsWith(".apk") }
+        if (apks.isEmpty()) return null
+        fun versionKey(name: String): String {
+            val v = name.removePrefix("TXManager-v").removeSuffix(".apk")
+            return v.split(".", "-")
+                .joinToString(".") { (it.toIntOrNull() ?: 0).toString().padStart(6, '0') }
+        }
+        return apks.maxByOrNull { versionKey(it.name) }
+    }
+
+    @Test
+    fun editRealSelfApkManifest() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals("com.tuxunmanager.android", parsed.data.basic.packageName)
+        val originalVersion = parsed.data.basic.versionName
+        assertTrue("version name must be present", originalVersion.isNotEmpty())
+        assumeTrue("version name too short to shorten", originalVersion.length >= 3)
+        val index = parsed.data.basic.versionNamePoolIndex
+        assertNotNull("versionName must be a pool string in a real manifest", index)
+        val shorter = originalVersion.dropLast(2)
+        backupManifestFile(manifestFile)
+        assertTrue("backup must exist after backup", manifestBackupFile(manifestFile).exists())
+        ManifestFile.open(manifestFile).let { open ->
+            editManifestPoolString(manifestFile, open.poolStringInfo(index!!), shorter)
+        }
+        assertEquals(shorter, readValue(manifestFile, index!!))
+        val edited = ManifestFile.open(manifestFile).data
+        assertEquals("com.tuxunmanager.android", edited.basic.packageName)
+        assertEquals(shorter, edited.basic.versionName)
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertEquals(originalVersion, readValue(manifestFile, index))
+        assertEquals(
+            originalVersion,
+            ManifestFile.open(manifestFile).data.basic.versionName
+        )
+    }
+}
