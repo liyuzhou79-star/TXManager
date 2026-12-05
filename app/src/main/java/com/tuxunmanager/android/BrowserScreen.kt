@@ -860,6 +860,10 @@ fun BrowserScreen(
         value = withContext(Dispatchers.IO) { storageStatsFor(File("/")) }
     }
 
+    fun showSnackbar(resId: Int) {
+        snack = MtSnack(context.getString(resId))
+    }
+
     fun openFile(item: FileItem) {
         when (item.type) {
             FileType.TEXT -> onOpenViewer(ViewerTarget.Text(item.file))
@@ -873,10 +877,6 @@ fun BrowserScreen(
                 }
             }
         }
-    }
-
-    fun showSnackbar(resId: Int) {
-        snack = MtSnack(context.getString(resId))
     }
 
     fun createNew(isFolder: Boolean) {
