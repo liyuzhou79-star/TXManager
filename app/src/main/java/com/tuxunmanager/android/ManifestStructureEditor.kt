@@ -802,3 +802,147 @@ fun editManifestDeleteFilter(file: File, target: ManifestFilterTarget) {
     file.writeBytes(edited)
     ManifestFile.open(file)
 }
+
+/** Which meta-data entry (v0.1.29): the layer it lives on
+ *  ("application", "manifest" or "component") and its index
+ *  within that layer's list, in manifest order. A component entry
+ *  also needs its group label and component name. The index — not
+ *  the name — identifies the entry: one layer may hold several
+ *  entries with the same name (the self APK has three
+ *  "androidx.startup" values), and deleting by name could cut the
+ *  wrong one. */
+data class ManifestMetaDataTarget(
+    val layer: String,
+    val groupType: String? = null,
+    val componentName: String? = null,
+    val index: Int
+)
+
+private fun stFindMetaData(
+    parsed: ManifestFile,
+    target: ManifestMetaDataTarget
+): ManifestMetaData {
+    val list: List<ManifestMetaData> = when (target.layer) {
+        "application" -> parsed.data.applicationMetaData
+        "manifest" -> parsed.data.manifestMetaData
+        "component" -> {
+            val groupType = target.groupType
+                ?: throw ManifestStructureException(
+                    "component layer needs a group type"
+                )
+            val componentName = target.componentName
+                ?: throw ManifestStructureException(
+                    "component layer needs a component name"
+                )
+            parsed.data.groups
+                .find { it.type == groupType }
+                ?.components?.find { it.name == componentName }
+                ?.metaData
+                ?: throw ManifestStructureException(
+                    "component not found: $componentName"
+                )
+        }
+        else -> throw ManifestStructureException(
+            "unknown meta-data layer: ${target.layer}"
+        )
+    }
+    if (target.index < 0 || target.index >= list.size) {
+        throw ManifestStructureException("meta-data not found")
+    }
+    val entry = list[target.index]
+    if (!entry.isEditable) {
+        throw ManifestStructureException("meta-data has no recorded positions")
+    }
+    return entry
+}
+
+/** How many meta-data entries every layer and every component
+ *  holds, so the verify step can prove a cut touched only its own
+ *  target. */
+private fun stMetaDataCounts(parsed: ManifestFile): Map<String, Int> {
+    val counts = LinkedHashMap<String, Int>()
+    counts["application"] = parsed.data.applicationMetaData.size
+    counts["manifest"] = parsed.data.manifestMetaData.size
+    for (group in parsed.data.groups) {
+        for (component in group.components) {
+            counts["component:${group.type}:${component.name}"] =
+                component.metaData.size
+        }
+    }
+    return counts
+}
+
+/**
+ * Delete one meta-data entry from a manifest and return the new
+ * bytes (v0.1.29). The input bytes are never modified. Steps:
+ * parse and locate the entry — [stFindMetaData] rejects a missing
+ * entry and one without recorded positions — then cut
+ * [entry.startPos, entry.endPos + end chunk size]: both chunks
+ * are checked (start element 0x0102, end element 0x0103 of at
+ * least 24 bytes), the same check the filter delete uses. Pool
+ * strings are left alone (unused strings are harmless, aapt2
+ * still reads the file); no pool append happens, so the recorded
+ * positions are valid as parsed and no re-parse dance is needed.
+ * The value's type does not matter — a resource reference
+ * (@0x...) deletes just like a string, because the whole element
+ * is cut, not the value rewritten. Fix the file-size field,
+ * verify the structure, re-parse and check only the target layer
+ * lost one entry and every other layer and component kept its
+ * count. Throws [ManifestStructureException] (or
+ * [ManifestParseException] for a file that is not a manifest at
+ * all) and returns nothing usable on failure — the caller's file
+ * is untouched.
+ */
+fun deleteManifestMetaData(
+    bytes: ByteArray,
+    target: ManifestMetaDataTarget
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    val entry = stFindMetaData(parsed, target)
+    val countsBefore = stMetaDataCounts(parsed)
+    if (stU16(bytes, entry.startPos) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("meta-data start chunk is not a start element")
+    }
+    if (stU16(bytes, entry.endPos) != ST_CHUNK_END_ELEMENT) {
+        throw ManifestStructureException("meta-data end chunk is not an end element")
+    }
+    val endChunkSize = stU32(bytes, entry.endPos + 4)
+    if (endChunkSize < 24) {
+        throw ManifestStructureException("meta-data end chunk too small")
+    }
+    val result = stPatchFileSize(
+        stSplice(bytes, entry.startPos, entry.endPos + endChunkSize, byteArrayOf())
+    )
+
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val countsAfter = stMetaDataCounts(checked)
+    val targetKey = when (target.layer) {
+        "application", "manifest" -> target.layer
+        else -> "component:${target.groupType}:${target.componentName}"
+    }
+    for ((key, before) in countsBefore) {
+        val after = countsAfter[key]
+            ?: throw ManifestStructureException(
+                "meta-data list missing after write: $key"
+            )
+        val expected = if (key == targetKey) before - 1 else before
+        if (after != expected) {
+            throw ManifestStructureException("verify failed after write")
+        }
+    }
+    return result
+}
+
+/**
+ * Delete one meta-data entry from the manifest working copy [file]
+ * and write it back. The file is only written after
+ * [deleteManifestMetaData] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestDeleteMetaData(file: File, target: ManifestMetaDataTarget) {
+    val edited = deleteManifestMetaData(file.readBytes(), target)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}

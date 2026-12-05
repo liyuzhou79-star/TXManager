@@ -202,7 +202,19 @@ class ManifestStructureEditorTest {
         "pathPattern", // 54
         "android.intent.action.EDIT", // 55
         "android.intent.category.DEFAULT", // 56
-        "android.intent.action.SEND" // 57
+        "android.intent.action.SEND", // 57
+        "com.example.APP_KEY", // 58
+        "app-hello", // 59
+        "com.example.APP_INT", // 60
+        "com.example.APP_BOOL", // 61
+        "com.example.MANIFEST_KEY", // 62
+        "top-hello", // 63
+        "com.example.MANIFEST_INT", // 64
+        "com.example.SHARED", // 65
+        "shared-app", // 66
+        "shared-top", // 67
+        "com.example.META_REF", // 68
+        "bye" // 69
     )
 
     private fun buildManifest(utf8: Boolean): ByteArray {
@@ -248,6 +260,68 @@ class ManifestStructureEditorTest {
         // A receiver with no intent-filter at all (v0.1.25).
         startElement(body, 30, listOf(strAttr(17, 31)))
         endElement(body, 30)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    /** A manifest with meta-data on all three layers (v0.1.29):
+     *  manifest layer: a string, an integer, a string with the same
+     *  name as one on the application layer, and a resource
+     *  reference; application layer: a string, a boolean and the
+     *  same-named string; the activity: two entries with the same
+     *  name but different values (ordinal targeting), plus a
+     *  resource reference. */
+    private fun buildMetaManifest(utf8: Boolean): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        // Manifest layer.
+        startElement(body, 34, listOf(strAttr(17, 62), strAttr(37, 63)))
+        endElement(body, 34)
+        startElement(body, 34, listOf(strAttr(17, 64), Attr(0, 37, 0x10, 43)))
+        endElement(body, 34)
+        startElement(body, 34, listOf(strAttr(17, 65), strAttr(37, 67)))
+        endElement(body, 34)
+        startElement(
+            body, 34,
+            listOf(strAttr(17, 68), Attr(0, 38, 0x01, 0x7f0c0000))
+        )
+        endElement(body, 34)
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        // Application layer.
+        startElement(body, 34, listOf(strAttr(17, 58), strAttr(37, 59)))
+        endElement(body, 34)
+        startElement(body, 34, listOf(strAttr(17, 61), boolAttr(37, true)))
+        endElement(body, 34)
+        startElement(body, 34, listOf(strAttr(17, 65), strAttr(37, 66)))
+        endElement(body, 34)
+        startElement(body, 20, listOf(strAttr(17, 21), boolAttr(22, true)))
+        // Component layer: two same-named entries with different
+        // values, then a resource reference.
+        startElement(body, 34, listOf(strAttr(17, 35), strAttr(37, 36)))
+        endElement(body, 34)
+        startElement(body, 34, listOf(strAttr(17, 35), strAttr(37, 69)))
+        endElement(body, 34)
+        startElement(
+            body, 34,
+            listOf(strAttr(17, 68), Attr(0, 38, 0x01, 0x7f0c0000))
+        )
+        endElement(body, 34)
+        endElement(body, 20)
         endElement(body, 12)
         endElement(body, 2)
         endNamespace(body, 1, 0)
@@ -884,6 +958,358 @@ class ManifestStructureEditorTest {
         } catch (e: ManifestStructureException) {
             // expected
         }
+    }
+
+    // ---- delete meta-data (v0.1.29) ----
+
+    @Test
+    fun deleteTopLevelMetaData() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            val parsed = parse(before)
+            assertEquals(4, parsed.data.manifestMetaData.size)
+            assertEquals(3, parsed.data.applicationMetaData.size)
+            // Every entry has recorded positions.
+            for (entry in parsed.data.manifestMetaData +
+                parsed.data.applicationMetaData
+            ) {
+                assertTrue(entry.isEditable)
+            }
+            // Delete the application layer's SHARED entry (index 2):
+            // the manifest layer's same-named entry stays.
+            val appShared = parsed.data.applicationMetaData[2]
+            val span = appShared.endPos + 24 - appShared.startPos
+            val after = deleteManifestMetaData(
+                before, ManifestMetaDataTarget("application", index = 2)
+            )
+            assertEquals(before.size - span, after.size)
+            verifyManifestStructure(after)
+            val re = parse(after)
+            assertEquals(2, re.data.applicationMetaData.size)
+            assertEquals(
+                listOf("com.example.APP_KEY", "com.example.APP_BOOL"),
+                re.data.applicationMetaData.map { it.name }
+            )
+            assertEquals(4, re.data.manifestMetaData.size)
+            assertEquals(
+                "shared-top",
+                re.data.manifestMetaData
+                    .single { it.name == "com.example.SHARED" }.value
+            )
+            // Delete the manifest layer's string entry (index 0).
+            val after2 = deleteManifestMetaData(
+                after, ManifestMetaDataTarget("manifest", index = 0)
+            )
+            val re2 = parse(after2)
+            assertEquals(3, re2.data.manifestMetaData.size)
+            assertEquals(
+                listOf(
+                    "com.example.MANIFEST_INT", "com.example.SHARED",
+                    "com.example.META_REF"
+                ),
+                re2.data.manifestMetaData.map { it.name }
+            )
+            // The component layer is untouched by both cuts.
+            assertEquals(3, activity(after2).metaData.size)
+        }
+    }
+
+    @Test
+    fun deleteComponentMetaDataByIndex() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            val comp = activity(before)
+            assertEquals(
+                listOf(
+                    "com.example.KEY", "com.example.KEY",
+                    "com.example.META_REF"
+                ),
+                comp.metaData.map { it.name }
+            )
+            assertEquals(
+                listOf("hello", "bye", "@0x7f0c0000"),
+                comp.metaData.map { it.value }
+            )
+            // Delete the second same-named entry (index 1, "bye"):
+            // the first ("hello") survives.
+            val after = deleteManifestMetaData(
+                before,
+                ManifestMetaDataTarget(
+                    "component", "Activity", ".MainActivity", 1
+                )
+            )
+            verifyManifestStructure(after)
+            assertEquals(
+                listOf("hello", "@0x7f0c0000"),
+                activity(after).metaData.map { it.value }
+            )
+            // Deleting index 0 instead leaves "bye".
+            val after2 = deleteManifestMetaData(
+                before,
+                ManifestMetaDataTarget(
+                    "component", "Activity", ".MainActivity", 0
+                )
+            )
+            assertEquals(
+                listOf("bye", "@0x7f0c0000"),
+                activity(after2).metaData.map { it.value }
+            )
+            // The top levels are untouched by both cuts.
+            assertEquals(4, parse(after2).data.manifestMetaData.size)
+            assertEquals(3, parse(after2).data.applicationMetaData.size)
+        }
+    }
+
+    @Test
+    fun deleteMetaDataAllValueKinds() {
+        val before = buildMetaManifest(false)
+        // Integer (manifest index 1), boolean (application index 1)
+        // and resource reference (manifest index 3) all delete the
+        // same way: the cut does not care about the value's type.
+        var bytes = deleteManifestMetaData(
+            before, ManifestMetaDataTarget("manifest", index = 1)
+        )
+        var re = parse(bytes)
+        assertEquals(3, re.data.manifestMetaData.size)
+        assertEquals(
+            listOf(
+                "com.example.MANIFEST_KEY", "com.example.SHARED",
+                "com.example.META_REF"
+            ),
+            re.data.manifestMetaData.map { it.name }
+        )
+        bytes = deleteManifestMetaData(
+            bytes, ManifestMetaDataTarget("application", index = 1)
+        )
+        re = parse(bytes)
+        assertEquals(2, re.data.applicationMetaData.size)
+        assertEquals(
+            listOf("com.example.APP_KEY", "com.example.SHARED"),
+            re.data.applicationMetaData.map { it.name }
+        )
+        bytes = deleteManifestMetaData(
+            bytes, ManifestMetaDataTarget("manifest", index = 2)
+        )
+        re = parse(bytes)
+        assertEquals(2, re.data.manifestMetaData.size)
+        assertFalse(
+            re.data.manifestMetaData.any { it.name == "com.example.META_REF" }
+        )
+        verifyManifestStructure(bytes)
+    }
+
+    @Test
+    fun deleteUnknownMetaDataRejected() {
+        val before = buildMetaManifest(false)
+        val copy = before.copyOf()
+        try {
+            deleteManifestMetaData(
+                before, ManifestMetaDataTarget("application", index = 3)
+            )
+            fail("meta-data index out of range must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        try {
+            deleteManifestMetaData(
+                before, ManifestMetaDataTarget("bogus", index = 0)
+            )
+            fail("unknown layer must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        try {
+            deleteManifestMetaData(
+                before,
+                ManifestMetaDataTarget(
+                    "component", "Activity", ".NoSuchActivity", 0
+                )
+            )
+            fail("unknown component must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // A failed delete leaves the input bytes untouched.
+        assertArrayEquals(copy, before)
+    }
+
+    @Test
+    fun deleteUnclosedMetaDataRejected() {
+        // A file cut off inside a meta-data element: the parser
+        // still lists the entry, but with endPos -1, so the editor
+        // must refuse it instead of cutting at a bogus offset.
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, false))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 34, listOf(strAttr(17, 58), strAttr(37, 59)))
+        // The file ends here: no meta-data end, no application end.
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        val bytes = out.toByteArray()
+        verifyManifestStructure(bytes)
+        val parsed = parse(bytes)
+        assertEquals(1, parsed.data.applicationMetaData.size)
+        assertFalse(parsed.data.applicationMetaData[0].isEditable)
+        try {
+            deleteManifestMetaData(
+                bytes, ManifestMetaDataTarget("application", index = 0)
+            )
+            fail("unclosed meta-data must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+    }
+
+    /** Real package (v0.1.29): the topmeta.apk fixture has three
+     *  meta-data entries on the application element and four on
+     *  the manifest element. Delete one from each layer through
+     *  the file API (backup first, like the UI does), confirm the
+     *  other layer is untouched, then restore from the .bak — the
+     *  bytes are identical to the original. */
+    @Test
+    fun deleteTopMetaApkMetaData() {
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("topmeta.apk")?.readBytes()
+        assumeTrue("topmeta.apk fixture not present", bytes != null)
+        val apkFile = tempFolder.newFile("topmeta.apk")
+        apkFile.writeBytes(bytes!!)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals(3, parsed.data.applicationMetaData.size)
+        assertEquals(4, parsed.data.manifestMetaData.size)
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestDeleteMetaData(
+            manifestFile, ManifestMetaDataTarget("application", index = 0)
+        )
+        var re = ManifestFile.open(manifestFile)
+        assertEquals(2, re.data.applicationMetaData.size)
+        assertFalse(
+            re.data.applicationMetaData.any { it.name == "com.example.APP_STR" }
+        )
+        assertEquals(4, re.data.manifestMetaData.size)
+        editManifestDeleteMetaData(
+            manifestFile, ManifestMetaDataTarget("manifest", index = 1)
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(3, re.data.manifestMetaData.size)
+        assertFalse(
+            re.data.manifestMetaData.any { it.name == "com.example.MANIFEST_INT" }
+        )
+        assertEquals(
+            "top-hello",
+            re.data.manifestMetaData
+                .single { it.name == "com.example.MANIFEST_STR" }.value
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(3, re.data.applicationMetaData.size)
+        assertEquals(4, re.data.manifestMetaData.size)
+        println("REAL_PACKAGE_DELETE_TOP_META_OK")
+    }
+
+    /** Real package (v0.1.29): the self APK's
+     *  InitializationProvider has three meta-data entries whose
+     *  value is "androidx.startup" (one per initializer class).
+     *  Delete the first one by index — exactly one goes, the other
+     *  two stay — and the FileProvider's resource-reference entry
+     *  is untouched; restore from the .bak and the bytes are
+     *  identical. */
+    @Test
+    fun deleteComponentMetaDataFromRealSelfApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        val group = parsed.data.groups.single {
+            it.components.any {
+                c -> c.name == "androidx.startup.InitializationProvider"
+            }
+        }
+        val provider = group.components.single {
+            it.name == "androidx.startup.InitializationProvider"
+        }
+        assertEquals(3, provider.metaData.size)
+        assertTrue(provider.metaData.all { it.value == "androidx.startup" })
+        assertEquals(
+            listOf(
+                "androidx.emoji2.text.EmojiCompatInitializer",
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            provider.metaData.map { it.name }
+        )
+        assertTrue(provider.metaData.all { it.isEditable })
+        val fileProvider = parsed.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.core.content.FileProvider" }
+        assertEquals(1, fileProvider.metaData.size)
+        backupManifestFile(manifestFile)
+        editManifestDeleteMetaData(
+            manifestFile,
+            ManifestMetaDataTarget(
+                "component", group.type, provider.name, 0
+            )
+        )
+        var re = ManifestFile.open(manifestFile)
+        val after = re.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.startup.InitializationProvider" }
+        assertEquals(2, after.metaData.size)
+        assertTrue(after.metaData.all { it.value == "androidx.startup" })
+        assertEquals(
+            listOf(
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            after.metaData.map { it.name }
+        )
+        val fileProviderAfter = re.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.core.content.FileProvider" }
+        assertEquals(1, fileProviderAfter.metaData.size)
+        assertEquals(
+            "android.support.FILE_PROVIDER_PATHS",
+            fileProviderAfter.metaData[0].name
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(
+            3,
+            re.data.groups.flatMap { it.components }
+                .single { it.name == "androidx.startup.InitializationProvider" }
+                .metaData.size
+        )
+        println("REAL_PACKAGE_DELETE_COMPONENT_META_OK")
     }
 
     // ---- structure verification ----

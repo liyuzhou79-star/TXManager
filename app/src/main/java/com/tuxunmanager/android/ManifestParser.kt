@@ -99,13 +99,20 @@ data class ManifestIntentFilter(
  *  Where the value lives, for in-place editing (v0.1.23):
  *  [valuePoolIndex] when the value is a pool string, [valueDataPos]
  *  + [valueDataType] when it is a fixed-size typed value. A
- *  resource reference has neither and cannot be edited. */
+ *  resource reference has neither and cannot be edited.
+ *
+ *  [startPos] / [endPos] are the file offsets of the element's own
+ *  start-element and end-element chunks (v0.1.29): deleting the
+ *  entry cuts exactly that span. -1 when the chunk was not seen
+ *  (truncated file). */
 data class ManifestMetaData(
     val name: String,
     val value: String,
     val valuePoolIndex: Int? = null,
     val valueDataPos: Long? = null,
-    val valueDataType: Int? = null
+    val valueDataType: Int? = null,
+    val startPos: Int = -1,
+    val endPos: Int = -1
 ) {
     /** True when the value is a pool string (v0.1.8 path). */
     val isStringValue: Boolean get() = valuePoolIndex != null
@@ -115,6 +122,10 @@ data class ManifestMetaData(
     /** True when the value is a boolean (v0.1.9 path, switch). */
     val isBooleanValue: Boolean
         get() = valueDataPos != null && valueDataType == MAN_TYPE_INT_BOOLEAN
+    /** True when both chunks were seen, so the structure editor
+     *  can cut this entry out. A truncated file may leave an entry
+     *  without an end chunk; that entry is display-only. */
+    val isEditable: Boolean get() = startPos >= 0 && endPos >= 0
 }
 
 /** One uses-permission entry: the permission name and the pool
@@ -731,6 +742,21 @@ private class ManChildBuilder(
         )
 }
 
+/** One meta-data element being read (v0.1.29): meta-data is a leaf
+ *  element, so at most one is open at a time. [target] is the
+ *  parent element ("application", "manifest", or a component
+ *  type); [component] is the owning component builder for a
+ *  component's own meta-data, null for the top levels. The entry
+ *  is only filed once its end chunk arrives, so its end position
+ *  is known — a truncated file flushes it with endPos -1. */
+private class ManMetaBuilder(
+    val target: String,
+    val component: ManComponentBuilder?,
+    val entry: ManifestMetaData
+) {
+    fun build(endPos: Int): ManifestMetaData = entry.copy(endPos = endPos)
+}
+
 /** Everything readAttributes records about one start element:
  *  attribute values by full name, pool indexes of string values,
  *  typed-value info of non-string values, pool indexes of
@@ -777,6 +803,18 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
     // on the component builders below.
     val applicationMetaData = ArrayList<ManifestMetaData>()
     val manifestMetaData = ArrayList<ManifestMetaData>()
+    // The meta-data element currently being read, if any (v0.1.29):
+    // meta-data is a leaf, so at most one is open at a time.
+    var openMeta: ManMetaBuilder? = null
+    /** File a finished meta-data entry into its list. */
+    fun fileMeta(builder: ManMetaBuilder, endPos: Int) {
+        val entry = builder.build(endPos)
+        when (builder.target) {
+            "application" -> applicationMetaData.add(entry)
+            "manifest" -> manifestMetaData.add(entry)
+            else -> builder.component?.metaData?.add(entry)
+        }
+    }
 
     var packageName = ""
     var versionName = ""
@@ -1013,17 +1051,35 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                         // version can reuse it for editing.
                         val typedValue = manAttrs.typedAttrs["android:value"]
                         if (metaName.isNotEmpty() || metaValue.isNotEmpty()) {
-                            val entry = ManifestMetaData(
-                                metaName, metaValue,
-                                valuePoolIndex = manAttrs.stringAttrs["android:value"],
-                                valueDataPos = typedValue?.dataPos,
-                                valueDataType = typedValue?.dataType
-                            )
-                            when (parent) {
-                                "application" -> applicationMetaData.add(entry)
-                                "manifest" -> manifestMetaData.add(entry)
-                                in MAN_COMPONENT_TYPES -> {
-                                    componentStack.lastOrNull()?.metaData?.add(entry)
+                            // The entry is only filed once its end
+                            // chunk arrives (v0.1.29), so the
+                            // recorded end position is real. A
+                            // previous element left open by a
+                            // malformed file is flushed first with
+                            // endPos -1, like an unclosed child.
+                            openMeta?.let { fileMeta(it, -1) }
+                            val target = when (parent) {
+                                "application", "manifest" -> parent
+                                in MAN_COMPONENT_TYPES -> parent
+                                else -> null
+                            }
+                            if (target != null) {
+                                val owner = if (target in MAN_COMPONENT_TYPES) {
+                                    componentStack.lastOrNull()
+                                } else {
+                                    null
+                                }
+                                if (target !in MAN_COMPONENT_TYPES || owner != null) {
+                                    openMeta = ManMetaBuilder(
+                                        target, owner,
+                                        ManifestMetaData(
+                                            metaName, metaValue,
+                                            valuePoolIndex = manAttrs.stringAttrs["android:value"],
+                                            valueDataPos = typedValue?.dataPos,
+                                            valueDataType = typedValue?.dataType,
+                                            startPos = pos
+                                        )
+                                    )
                                 }
                             }
                         }
@@ -1059,6 +1115,11 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                             filter.openChild = null
                         }
                     }
+                } else if (name == "meta-data") {
+                    // Close the meta-data element being read: its
+                    // end chunk offset is what the editor splices to.
+                    openMeta?.let { fileMeta(it, pos) }
+                    openMeta = null
                 } else if (name != null && name in MAN_COMPONENT_TYPES) {
                     val builder = componentStack.lastOrNull()
                     if (builder != null && builder.type == name) {
@@ -1086,6 +1147,11 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
         }
         pos += chunkSize
     }
+
+    // A meta-data element whose end tag never came (truncated
+    // file) still counts, with endPos -1 — display-only.
+    openMeta?.let { fileMeta(it, -1) }
+    openMeta = null
 
     // A component whose end tag never came (truncated file) still counts.
     while (componentStack.isNotEmpty()) {

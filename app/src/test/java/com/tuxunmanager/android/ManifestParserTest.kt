@@ -453,6 +453,16 @@ class ManifestParserTest {
         assertFalse(floatMeta.isStringValue)
         assertFalse(floatMeta.isNumericValue)
         assertFalse(floatMeta.isBooleanValue)
+        // Element positions for structural deletion (v0.1.29):
+        // every entry has a start and an end chunk, in file order.
+        var previousEnd = -1
+        for (entry in main.metaData) {
+            assertTrue(entry.startPos >= 0)
+            assertTrue(entry.endPos > entry.startPos)
+            assertTrue(entry.isEditable)
+            assertTrue(entry.startPos > previousEnd)
+            previousEnd = entry.endPos
+        }
     }
 
     /** Top-level meta-data (v0.1.27): one string entry on the

@@ -349,6 +349,46 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 }
                             }
                         }
+                    },
+                    onDeleteMetaData = { target, metaName, metaValue ->
+                        // Deleting a meta-data entry needs no input
+                        // either, only the confirm dialog (v0.1.29):
+                        // the dialog lives in the row, the write
+                        // happens here like the filter delete.
+                        noticeScope.launch(Dispatchers.IO) {
+                            try {
+                                val file = readyState.file
+                                backupManifestFile(file)
+                                editManifestDeleteMetaData(file, target)
+                                try {
+                                    val scope = target.componentName ?: target.layer
+                                    val label = if (target.layer == "component") {
+                                        "${target.componentName?.substringAfterLast('.')} · $metaName"
+                                    } else {
+                                        metaName
+                                    }
+                                    recordRepackChange(
+                                        manifestChangesFile(file),
+                                        RepackChange(
+                                            RepackFile.MANIFEST,
+                                            "metaData:$scope:$metaName",
+                                            label,
+                                            metaValue,
+                                            context.getString(R.string.manifest_change_deleted)
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                                withContext(Dispatchers.Main) {
+                                    reloadToken += 1
+                                    notice = R.string.manifest_filter_deleted
+                                }
+                            } catch (_: Exception) {
+                                withContext(Dispatchers.Main) {
+                                    notice = R.string.manifest_edit_failed
+                                }
+                            }
+                        }
                     }
                 )
                 MtSnackbar(snack = snack, onDismiss = { snack = null })
@@ -407,7 +447,8 @@ private fun ManifestContent(
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
-    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit
+    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
@@ -503,7 +544,7 @@ private fun ManifestContent(
                     items(data.applicationMetaData.size, key = { it }) { index ->
                         ManifestTopMetaDataRow(
                             data.applicationMetaData[index], "application",
-                            onEdit, onNumericEdit
+                            index, onEdit, onNumericEdit, onDeleteMetaData
                         )
                     }
                 }
@@ -529,7 +570,7 @@ private fun ManifestContent(
                     items(data.manifestMetaData.size, key = { it }) { index ->
                         ManifestTopMetaDataRow(
                             data.manifestMetaData[index], "manifest",
-                            onEdit, onNumericEdit
+                            index, onEdit, onNumericEdit, onDeleteMetaData
                         )
                     }
                 }
@@ -579,7 +620,8 @@ private fun ManifestContent(
                         onNumericEdit = onNumericEdit,
                         onFilterEdit = onFilterEdit,
                         onAddFilter = onAddFilter,
-                        onDeleteFilter = onDeleteFilter
+                        onDeleteFilter = onDeleteFilter,
+                        onDeleteMetaData = onDeleteMetaData
                     )
                 }
             }
@@ -808,29 +850,91 @@ private fun ManifestPermissionRow(
  *  resource reference, a float or a hex value stays plain text.
  *  [layer] is "application" or "manifest": the verify closure
  *  looks the entry up in that layer, so two layers with the same
- *  name never mix. */
+ *  name never mix. The blue "删除" on the right (v0.1.29) deletes
+ *  the whole entry after the same confirm dialog as deleting an
+ *  intent-filter; it only shows when the entry has recorded
+ *  positions. */
 @Composable
 private fun ManifestTopMetaDataRow(
     meta: ManifestMetaData,
     layer: String,
+    index: Int,
     onEdit: (ManifestEditTarget) -> Unit,
-    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit,
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
 ) {
-    val rowModifier = Modifier
-        .fillMaxWidth()
-        .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+    var showDelete by remember { mutableStateOf(false) }
     val stringTarget = topMetaDataStringTarget(meta)
     val numericTarget = topMetaDataNumericTarget(meta, layer)
-    val clickableModifier = when {
-        stringTarget != null -> rowModifier.clickable { onEdit(stringTarget) }
-        numericTarget != null -> rowModifier.clickable { onNumericEdit(numericTarget) }
-        else -> rowModifier
+    val textModifier = when {
+        stringTarget != null -> Modifier
+            .weight(1f)
+            .clickable { onEdit(stringTarget) }
+        numericTarget != null -> Modifier
+            .weight(1f)
+            .clickable { onNumericEdit(numericTarget) }
+        else -> Modifier.weight(1f)
     }
-    Text(
-        text = meta.name + " = " + meta.value,
-        fontSize = 13.sp,
-        modifier = clickableModifier
-    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = meta.name + " = " + meta.value,
+            fontSize = 13.sp,
+            modifier = textModifier
+        )
+        if (meta.isEditable) {
+            MtTextButton(text = stringResource(R.string.delete)) {
+                showDelete = true
+            }
+        }
+    }
+    if (showDelete) {
+        ManifestMetaDataDeleteDialog(
+            onDismiss = { showDelete = false },
+            onConfirm = {
+                showDelete = false
+                onDeleteMetaData(
+                    ManifestMetaDataTarget(layer, index = index),
+                    meta.name, meta.value
+                )
+            }
+        )
+    }
+}
+
+/** The confirm dialog for deleting one meta-data entry (v0.1.29):
+ *  the same wording and buttons as deleting one action or a whole
+ *  intent-filter — the dialog lives in the row, the write happens
+ *  in the caller. */
+@Composable
+private fun ManifestMetaDataDeleteDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    MtDialog(
+        onDismiss = onDismiss,
+        title = stringResource(
+            R.string.manifest_filter_delete_title,
+            stringResource(R.string.manifest_meta_data)
+        ),
+        leftButton = {
+            MtTextButton(stringResource(R.string.cancel)) { onDismiss() }
+        },
+        rightButtons = {
+            MtTextButton(stringResource(R.string.manifest_filter_delete)) {
+                onConfirm()
+            }
+        }
+    ) {
+        Text(
+            text = stringResource(R.string.manifest_filter_delete_text),
+            fontSize = 14.sp
+        )
+    }
 }
 
 @Composable
@@ -844,7 +948,8 @@ private fun ManifestGroupRow(
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
-    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit
+    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
 ) {
     val key = "component:${group.type}"
     val expanded = expandedGroups[key] == true
@@ -871,7 +976,8 @@ private fun ManifestGroupRow(
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
                 onAddFilter = onAddFilter,
-                onDeleteFilter = onDeleteFilter
+                onDeleteFilter = onDeleteFilter,
+                onDeleteMetaData = onDeleteMetaData
             )
         }
         if (group.components.size > shown) {
@@ -896,7 +1002,8 @@ private fun ManifestComponentRow(
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
-    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit
+    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
 ) {
     val poolIndex = component.poolIndex
     // Every component row shows the expand arrow (v0.1.25): the
@@ -961,7 +1068,8 @@ private fun ManifestComponentRow(
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
                 onAddFilter = onAddFilter,
-                onDeleteFilter = onDeleteFilter
+                onDeleteFilter = onDeleteFilter,
+                onDeleteMetaData = onDeleteMetaData
             )
         }
     }
@@ -986,7 +1094,8 @@ private fun ManifestComponentDetail(
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
-    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit
+    onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
 ) {
     // Which filter's delete dialog is open, if any (v0.1.26).
     var deleteFilterIndex by remember { mutableStateOf<Int?>(null) }
@@ -1135,71 +1244,15 @@ private fun ManifestComponentDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp)
             )
-            for (meta in component.metaData) {
-                val rowModifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp)
-                // Which edit page this row opens, if any. The
-                // verify closure finds the same component (by name)
-                // and the same meta-data entry (by name) in the
-                // freshly parsed manifest and compares its value.
-                val clickableModifier = when {
-                    meta.valuePoolIndex != null -> {
-                        rowModifier.clickable {
-                            onEdit(
-                                ManifestEditTarget(
-                                    R.string.manifest_meta_data_value,
-                                    meta.valuePoolIndex!!, meta.value,
-                                    labelText = meta.name
-                                )
-                            )
-                        }
-                    }
-                    meta.isNumericValue -> {
-                        rowModifier.clickable {
-                            onNumericEdit(
-                                ManifestNumericEditTarget(
-                                    R.string.manifest_meta_data_value,
-                                    "metaData",
-                                    meta.value.toIntOrNull() ?: 0,
-                                    meta.valueDataPos!!,
-                                    labelText = meta.name,
-                                    itemKey = "field:metaData:${component.name}:${meta.name}",
-                                    verifyValue = { newValue, data ->
-                                        metaDataValueIn(
-                                            data, component.name, meta.name
-                                        ) == newValue.toString()
-                                    }
-                                )
-                            )
-                        }
-                    }
-                    meta.isBooleanValue -> {
-                        rowModifier.clickable {
-                            onNumericEdit(
-                                ManifestNumericEditTarget(
-                                    R.string.manifest_meta_data_value,
-                                    "metaDataBoolean",
-                                    if (meta.value == "true") 1 else 0,
-                                    meta.valueDataPos!!,
-                                    labelText = meta.name,
-                                    isBoolean = true,
-                                    itemKey = "field:metaData:${component.name}:${meta.name}",
-                                    verifyValue = { newValue, data ->
-                                        metaDataValueIn(
-                                            data, component.name, meta.name
-                                        ) == if (newValue != 0) "true" else "false"
-                                    }
-                                )
-                            )
-                        }
-                    }
-                    else -> rowModifier
-                }
-                Text(
-                    text = meta.name + " = " + meta.value,
-                    fontSize = 13.sp,
-                    modifier = clickableModifier
+            component.metaData.forEachIndexed { index, meta ->
+                ManifestComponentMetaDataRow(
+                    meta = meta,
+                    groupType = groupType,
+                    componentName = component.name,
+                    index = index,
+                    onEdit = onEdit,
+                    onNumericEdit = onNumericEdit,
+                    onDeleteMetaData = onDeleteMetaData
                 )
             }
         }
@@ -1271,6 +1324,121 @@ private fun ManifestComponentDetail(
                 )
             }
         }
+    }
+}
+
+/** One meta-data row inside a component detail block (v0.1.22):
+ *  "name = value". The text is clickable when its value can be
+ *  edited in place (v0.1.23): a pool string opens the string edit
+ *  page, a decimal integer or a boolean opens the numeric edit
+ *  page; a resource reference, a float or a hex value stays plain
+ *  text. The verify closure finds the same component (by name) and
+ *  the same meta-data entry (by name) in the freshly parsed
+ *  manifest and compares its value. The blue "删除" on the right
+ *  (v0.1.29) deletes the whole entry after the same confirm dialog
+ *  as the top-level rows; it only shows when the entry has
+ *  recorded positions. */
+@Composable
+private fun ManifestComponentMetaDataRow(
+    meta: ManifestMetaData,
+    groupType: String,
+    componentName: String,
+    index: Int,
+    onEdit: (ManifestEditTarget) -> Unit,
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit,
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
+) {
+    var showDelete by remember { mutableStateOf(false) }
+    // Which edit page the text opens, if any.
+    val onTextClick: (() -> Unit)? = when {
+        meta.valuePoolIndex != null -> {
+            {
+                onEdit(
+                    ManifestEditTarget(
+                        R.string.manifest_meta_data_value,
+                        meta.valuePoolIndex!!, meta.value,
+                        labelText = meta.name
+                    )
+                )
+            }
+        }
+        meta.isNumericValue -> {
+            {
+                onNumericEdit(
+                    ManifestNumericEditTarget(
+                        R.string.manifest_meta_data_value,
+                        "metaData",
+                        meta.value.toIntOrNull() ?: 0,
+                        meta.valueDataPos!!,
+                        labelText = meta.name,
+                        itemKey = "field:metaData:$componentName:${meta.name}",
+                        verifyValue = { newValue, data ->
+                            metaDataValueIn(
+                                data, componentName, meta.name
+                            ) == newValue.toString()
+                        }
+                    )
+                )
+            }
+        }
+        meta.isBooleanValue -> {
+            {
+                onNumericEdit(
+                    ManifestNumericEditTarget(
+                        R.string.manifest_meta_data_value,
+                        "metaDataBoolean",
+                        if (meta.value == "true") 1 else 0,
+                        meta.valueDataPos!!,
+                        labelText = meta.name,
+                        isBoolean = true,
+                        itemKey = "field:metaData:$componentName:${meta.name}",
+                        verifyValue = { newValue, data ->
+                            metaDataValueIn(
+                                data, componentName, meta.name
+                            ) == if (newValue != 0) "true" else "false"
+                        }
+                    )
+                )
+            }
+        }
+        else -> null
+    }
+    val textClick = onTextClick
+    val textModifier = if (textClick != null) {
+        Modifier.weight(1f).clickable { textClick() }
+    } else {
+        Modifier.weight(1f)
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = meta.name + " = " + meta.value,
+            fontSize = 13.sp,
+            modifier = textModifier
+        )
+        if (meta.isEditable) {
+            MtTextButton(text = stringResource(R.string.delete)) {
+                showDelete = true
+            }
+        }
+    }
+    if (showDelete) {
+        ManifestMetaDataDeleteDialog(
+            onDismiss = { showDelete = false },
+            onConfirm = {
+                showDelete = false
+                onDeleteMetaData(
+                    ManifestMetaDataTarget(
+                        "component", groupType, componentName, index
+                    ),
+                    meta.name, meta.value
+                )
+            }
+        )
     }
 }
 

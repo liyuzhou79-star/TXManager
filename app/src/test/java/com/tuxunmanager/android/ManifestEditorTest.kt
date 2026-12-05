@@ -1310,7 +1310,10 @@ class ManifestEditorTest {
                             )
                         },
                         metaData = component.metaData.map { meta ->
-                            meta.copy(valueDataPos = null)
+                            meta.copy(
+                                valueDataPos = null,
+                                startPos = -1, endPos = -1
+                            )
                         }
                     )
                 })

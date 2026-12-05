@@ -736,4 +736,80 @@ class RepackTest {
         output.copyTo(keep, overwrite = true)
         println("REPACK_DELETE_FILTER_TEST_APK=" + keep.absolutePath)
     }
+
+    /** End to end (v0.1.29): delete one top-level meta-data entry
+     *  in the topmeta.apk fixture's manifest working copy, record
+     *  the change, repack and re-sign, and confirm the repacked
+     *  APK verifies and no longer carries the entry — while the
+     *  original fixture is untouched. */
+    @Test
+    fun repackAfterMetaDataDelete() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("topmeta.apk")?.readBytes()
+        assumeTrue("topmeta.apk fixture not present", bytes != null)
+        val original = File(tempFolder.root, "topmeta.apk")
+        original.writeBytes(bytes!!)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        assertEquals(3, parsed.data.applicationMetaData.size)
+        backupManifestFile(workingCopy)
+        editManifestDeleteMetaData(
+            workingCopy, ManifestMetaDataTarget("application", index = 0)
+        )
+        val edited = ManifestFile.open(workingCopy).data
+        assertEquals(2, edited.applicationMetaData.size)
+        assertFalse(
+            edited.applicationMetaData.any { it.name == "com.example.APP_STR" }
+        )
+        // The manifest layer is untouched: the delete stayed in
+        // its own layer.
+        assertEquals(4, edited.manifestMetaData.size)
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST, "metaData:application:com.example.APP_STR",
+                "com.example.APP_STR", "app-hello", "(deleted)"
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "metaData:application:com.example.APP_STR" &&
+                    it.newValue == "(deleted)"
+            }
+        )
+        val output = File(tempFolder.root, "topmeta-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        // In-process v2 verification: digest recomputed and matched,
+        // RSA signature verified with the certificate's public key.
+        verifyRepackApk(output)
+        // The repacked APK's manifest no longer carries the entry.
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val repacked = ManifestFile.open(repackedManifest).data
+        assertEquals(2, repacked.applicationMetaData.size)
+        assertFalse(
+            repacked.applicationMetaData.any { it.name == "com.example.APP_STR" }
+        )
+        assertEquals(4, repacked.manifestMetaData.size)
+        // The original fixture is untouched.
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        // Keep a copy where the shell can run apksigner over it.
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-meta-delete-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_META_DELETE_TEST_APK=" + keep.absolutePath)
+    }
 }
