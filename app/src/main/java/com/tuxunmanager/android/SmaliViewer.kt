@@ -139,7 +139,7 @@ private fun SmaliText(
                 ),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp, top = 4.dp)
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp)
             )
             for (annotation in annotations) {
                 Text(
@@ -147,7 +147,7 @@ private fun SmaliText(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 12.dp, top = 2.dp)
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp)
                 )
             }
         }
