@@ -363,13 +363,10 @@ private fun ManifestContent(
                         )
                     }
                 } else {
-                    items(data.permissions, key = { it }) { permission ->
-                        Text(
-                            text = permission,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(
-                                start = 16.dp, end = 16.dp, top = 2.dp, bottom = 2.dp
-                            )
+                    items(data.permissions, key = { it.name }) { permission ->
+                        ManifestPermissionRow(
+                            permission = permission,
+                            onEdit = onEdit
                         )
                     }
                 }
@@ -386,7 +383,8 @@ private fun ManifestContent(
                         manifest = manifest,
                         group = group,
                         expandedGroups = expandedGroups,
-                        shownCounts = shownCounts
+                        shownCounts = shownCounts,
+                        onEdit = onEdit
                     )
                 }
             }
@@ -578,11 +576,42 @@ private fun ManifestBasicRow(
 }
 
 @Composable
+private fun ManifestPermissionRow(
+    permission: ManifestPermission,
+    onEdit: (ManifestEditTarget) -> Unit
+) {
+    val poolIndex = permission.poolIndex
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 2.dp)
+    // A permission row is clickable when its name is a pool string
+    // (v0.1.10); otherwise it stays plain text.
+    val clickableModifier = if (poolIndex != null) {
+        rowModifier.clickable {
+            onEdit(
+                ManifestEditTarget(
+                    R.string.manifest_permission_name, poolIndex,
+                    permission.name
+                )
+            )
+        }
+    } else {
+        rowModifier
+    }
+    Text(
+        text = permission.name,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = clickableModifier
+    )
+}
+
+@Composable
 private fun ManifestGroupRow(
     manifest: ManifestFile,
     group: ManifestGroup,
     expandedGroups: MutableMap<String, Boolean>,
-    shownCounts: MutableMap<String, Int>
+    shownCounts: MutableMap<String, Int>,
+    onEdit: (ManifestEditTarget) -> Unit
 ) {
     val key = "component:${group.type}"
     val expanded = expandedGroups[key] == true
@@ -613,7 +642,7 @@ private fun ManifestGroupRow(
     if (expanded) {
         val shown = shownCounts[key] ?: PAGE_SIZE
         for (component in manifest.componentsInGroup(group, 0, shown)) {
-            ManifestComponentRow(component = component)
+            ManifestComponentRow(component = component, onEdit = onEdit)
         }
         if (group.components.size > shown) {
             Box(
@@ -636,11 +665,30 @@ private fun ManifestGroupRow(
 }
 
 @Composable
-private fun ManifestComponentRow(component: ManifestComponent) {
+private fun ManifestComponentRow(
+    component: ManifestComponent,
+    onEdit: (ManifestEditTarget) -> Unit
+) {
+    val poolIndex = component.poolIndex
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 32.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+    // A component row is clickable when its name is a pool string
+    // (v0.1.10); otherwise it stays plain text.
+    val clickableModifier = if (poolIndex != null) {
+        rowModifier.clickable {
+            onEdit(
+                ManifestEditTarget(
+                    R.string.manifest_component_name, poolIndex,
+                    component.name
+                )
+            )
+        }
+    } else {
+        rowModifier
+    }
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 32.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        clickableModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -669,11 +717,18 @@ private fun ManifestSearchRowView(
     // page needs the field label, so map the detail back to it.
     // The version row edits just the version name, which is the
     // search row's text; the version-code row has no pool index.
-    val editTarget = if (row.kind == "basic" && row.poolIndex != null) {
-        val labelRes = when (row.detail) {
-            "package" -> R.string.apk_package
-            "version" -> R.string.apk_version
-            "label" -> R.string.apk_label
+    // Permission and component rows (v0.1.10) open the same edit
+    // page with a generic label: "Permission name" / "Component name".
+    val editTarget = if (row.poolIndex != null) {
+        val labelRes = when (row.kind) {
+            "basic" -> when (row.detail) {
+                "package" -> R.string.apk_package
+                "version" -> R.string.apk_version
+                "label" -> R.string.apk_label
+                else -> null
+            }
+            "permission" -> R.string.manifest_permission_name
+            "component" -> R.string.manifest_component_name
             else -> null
         }
         if (labelRes != null) {

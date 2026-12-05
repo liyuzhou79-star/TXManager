@@ -4,7 +4,24 @@ import java.io.File
 
 class ManifestParseException(message: String) : Exception(message)
 
-data class ManifestComponent(val name: String, val isLauncher: Boolean)
+data class ManifestComponent(
+    val name: String,
+    val isLauncher: Boolean,
+    /** Pool index of the android:name string attribute, or null
+     *  when the name is not a pool string (e.g. a resource
+     *  reference). Only rows with a pool index can be edited in
+     *  place (v0.1.10). */
+    val poolIndex: Int? = null
+)
+
+/** One uses-permission entry: the permission name and the pool
+ *  index of its android:name string attribute, or null when the
+ *  name is not a pool string. Only rows with a pool index can be
+ *  edited in place (v0.1.10). */
+data class ManifestPermission(
+    val name: String,
+    val poolIndex: Int? = null
+)
 
 data class ManifestGroup(val type: String, val components: List<ManifestComponent>)
 
@@ -38,7 +55,7 @@ data class ManifestBasic(
 
 data class ManifestData(
     val basic: ManifestBasic,
-    val permissions: List<String>,
+    val permissions: List<ManifestPermission>,
     val groups: List<ManifestGroup>
 )
 
@@ -150,8 +167,13 @@ class ManifestFile private constructor(
             }
         }
         for (permission in data.permissions) {
-            if (permission.lowercase().contains(q)) {
-                out.add(ManifestSearchRow("permission", "", permission))
+            if (permission.name.lowercase().contains(q)) {
+                out.add(
+                    ManifestSearchRow(
+                        "permission", "", permission.name,
+                        poolIndex = permission.poolIndex
+                    )
+                )
                 if (out.size >= limit) return out
             }
         }
@@ -161,7 +183,8 @@ class ManifestFile private constructor(
                     out.add(
                         ManifestSearchRow(
                             "component", group.type, component.name,
-                            component.isLauncher
+                            component.isLauncher,
+                            poolIndex = component.poolIndex
                         )
                     )
                     if (out.size >= limit) return out
@@ -472,7 +495,11 @@ private fun manCoerceValue(dataType: Int, data: Int): String {
     }
 }
 
-private class ManComponentBuilder(val type: String, val name: String) {
+private class ManComponentBuilder(
+    val type: String,
+    val name: String,
+    val namePoolIndex: Int? = null
+) {
     var isLauncher = false
     var filterActive = false
     val filterActions = HashSet<String>()
@@ -501,7 +528,10 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
     val elements = ArrayDeque<String>()
     val componentStack = ArrayDeque<ManComponentBuilder>()
     val componentsByType = LinkedHashMap<String, ArrayList<ManifestComponent>>()
-    val permissions = LinkedHashSet<String>()
+    // Permission name -> pool index of its android:name string
+    // attribute (null when the name is not a pool string). A name
+    // listed twice keeps the first pool index.
+    val permissions = LinkedHashMap<String, Int?>()
 
     var packageName = ""
     var versionName = ""
@@ -645,13 +675,20 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
                             ?.let { debuggableDataPos = it.dataPos }
                     }
                     "uses-permission", "uses-permission-sdk-23" -> {
-                        attrs["android:name"]?.let { permissions.add(it) }
+                        attrs["android:name"]?.let { permissionName ->
+                            permissions.putIfAbsent(
+                                permissionName, stringAttrs["android:name"]
+                            )
+                        }
                     }
                     in MAN_COMPONENT_TYPES -> {
                         if (parent == "application") {
                             val componentName = attrs["android:name"] ?: ""
                             componentStack.addLast(
-                                ManComponentBuilder(name, componentName)
+                                ManComponentBuilder(
+                                    name, componentName,
+                                    stringAttrs["android:name"]
+                                )
                             )
                         }
                     }
@@ -696,7 +733,12 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
                     if (builder != null && builder.type == name) {
                         componentStack.removeLast()
                         componentsByType.getOrPut(name) { ArrayList() }
-                            .add(ManifestComponent(builder.name, builder.isLauncher))
+                            .add(
+                                ManifestComponent(
+                                    builder.name, builder.isLauncher,
+                                    builder.namePoolIndex
+                                )
+                            )
                     }
                 }
             }
@@ -714,7 +756,12 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
     while (componentStack.isNotEmpty()) {
         val builder = componentStack.removeLast()
         componentsByType.getOrPut(builder.type) { ArrayList() }
-            .add(ManifestComponent(builder.name, builder.isLauncher))
+            .add(
+                ManifestComponent(
+                    builder.name, builder.isLauncher,
+                    builder.namePoolIndex
+                )
+            )
     }
 
     val groups = ArrayList<ManifestGroup>()
@@ -742,5 +789,7 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
         compileSdkDataPos = compileSdkDataPos,
         debuggableDataPos = debuggableDataPos
     )
-    return ManifestData(basic, permissions.sorted(), groups) to pool
+    val permissionList = permissions.entries.sortedBy { it.key }
+        .map { ManifestPermission(it.key, it.value) }
+    return ManifestData(basic, permissionList, groups) to pool
 }

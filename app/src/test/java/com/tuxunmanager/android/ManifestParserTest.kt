@@ -244,19 +244,27 @@ class ManifestParserTest {
         assertEquals(true, basic.debuggable)
         assertEquals(
             listOf("android.permission.CAMERA", "android.permission.INTERNET"),
-            data.permissions
+            data.permissions.map { it.name }
         )
+        // Pool indices recorded for in-place editing (v0.1.10):
+        // CAMERA is pool 19, INTERNET is pool 18 in the table below.
+        assertEquals(19, data.permissions[0].poolIndex)
+        assertEquals(18, data.permissions[1].poolIndex)
         assertEquals(4, data.groups.size)
         assertEquals("Activity", data.groups[0].type)
         assertEquals(".MainActivity", data.groups[0].components[0].name)
         assertTrue(data.groups[0].components[0].isLauncher)
+        assertEquals(21, data.groups[0].components[0].poolIndex)
         assertEquals("Service", data.groups[1].type)
         assertEquals(".SyncService", data.groups[1].components[0].name)
         assertFalse(data.groups[1].components[0].isLauncher)
+        assertEquals(29, data.groups[1].components[0].poolIndex)
         assertEquals("Receiver", data.groups[2].type)
         assertEquals(".BootReceiver", data.groups[2].components[0].name)
+        assertEquals(31, data.groups[2].components[0].poolIndex)
         assertEquals("Provider", data.groups[3].type)
         assertEquals(".DataProvider", data.groups[3].components[0].name)
+        assertEquals(33, data.groups[3].components[0].poolIndex)
     }
 
     @Test
@@ -288,10 +296,12 @@ class ManifestParserTest {
         assertEquals("component", byComponent[0].kind)
         assertEquals(".MainActivity", byComponent[0].text)
         assertTrue(byComponent[0].isLauncher)
+        assertEquals(21, byComponent[0].poolIndex)
         val byPermission = file.searchEntries("camera", 200)
         assertEquals(1, byPermission.size)
         assertEquals("permission", byPermission[0].kind)
         assertEquals("android.permission.CAMERA", byPermission[0].text)
+        assertEquals(19, byPermission[0].poolIndex)
         val byBasic = file.searchEntries("example", 200)
         assertEquals(1, byBasic.size)
         assertEquals("basic", byBasic[0].kind)

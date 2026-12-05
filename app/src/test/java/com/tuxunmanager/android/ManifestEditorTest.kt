@@ -242,6 +242,38 @@ class ManifestEditorTest {
         return file
     }
 
+    /** Manifest with one permission and one component (v0.1.10):
+     *  uses-permission android.permission.INTERNET (pool 12) and
+     *  activity .MainActivity (pool 14). */
+    private fun buildManifestWithEntries(utf8: Boolean): ByteArray {
+        val poolStrings = strings + listOf(
+            "uses-permission", "name", "android.permission.INTERNET",
+            "activity", ".MainActivity"
+        )
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                strAttr(5, 6)
+            )
+        )
+        startElement(body, 10, listOf(strAttr(11, 12)))
+        endElement(body, 10)
+        startElement(body, 7, listOf(strAttr(8, 9)))
+        startElement(body, 13, listOf(strAttr(11, 14)))
+        endElement(body, 13)
+        endElement(body, 7)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
     private fun readValue(file: File, index: Int): String {
         return ManifestFile.open(file).poolStringInfo(index).value
     }
@@ -567,5 +599,108 @@ class ManifestEditorTest {
         assertEquals(origCode, restored.versionCode)
         assertEquals(origTarget, restored.targetSdkVersion)
         assertEquals(basic.minSdkVersion, restored.minSdkVersion)
+    }
+
+    // ---- v0.1.10: component and permission names ----
+
+    @Test
+    fun componentAndPermissionPoolIndicesRecorded() {
+        val data = ManifestFile.parse(buildManifestWithEntries(utf8 = true)).data
+        assertEquals(
+            listOf("android.permission.INTERNET"),
+            data.permissions.map { it.name }
+        )
+        assertEquals(12, data.permissions[0].poolIndex)
+        assertEquals(1, data.groups.size)
+        assertEquals("Activity", data.groups[0].type)
+        assertEquals(".MainActivity", data.groups[0].components[0].name)
+        assertEquals(14, data.groups[0].components[0].poolIndex)
+        val data16 = ManifestFile.parse(buildManifestWithEntries(utf8 = false)).data
+        assertEquals(12, data16.permissions[0].poolIndex)
+        assertEquals(14, data16.groups[0].components[0].poolIndex)
+    }
+
+    @Test
+    fun editComponentAndPermissionNames() {
+        val file = writeManifest(buildManifestWithEntries(utf8 = true))
+        val parsed = ManifestFile.open(file)
+        val permIndex = parsed.data.permissions[0].poolIndex!!
+        val compIndex = parsed.data.groups[0].components[0].poolIndex!!
+        editManifestPoolString(
+            file, parsed.poolStringInfo(permIndex), "android.permission.INTERNE"
+        )
+        editManifestPoolString(file, parsed.poolStringInfo(compIndex), ".MainActivit")
+        val edited = ManifestFile.open(file).data
+        assertEquals(
+            listOf("android.permission.INTERNE"),
+            edited.permissions.map { it.name }
+        )
+        assertEquals(".MainActivit", edited.groups[0].components[0].name)
+        // Basic info is untouched by the component/permission edits.
+        assertEquals("com.example.test", edited.basic.packageName)
+        assertEquals("1.2.3", edited.basic.versionName)
+        assertEquals("Test App", edited.basic.appLabel)
+        // A longer component name is rejected and the file is untouched.
+        val before = file.readBytes()
+        var threw = false
+        try {
+            ManifestFile.open(file).let { open ->
+                editManifestPoolString(
+                    file, open.poolStringInfo(compIndex), ".MainActivityX"
+                )
+            }
+        } catch (e: ManifestEditTooLongException) {
+            threw = true
+        }
+        assertTrue("longer component name must be rejected", threw)
+        assertArrayEquals("file must not change on rejection", before, file.readBytes())
+    }
+
+    @Test
+    fun editRealSelfApkComponentAndPermission() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals("com.tuxunmanager.android", parsed.data.basic.packageName)
+        val component = parsed.data.groups
+            .flatMap { it.components }
+            .firstOrNull { it.poolIndex != null && it.name.length >= 3 }
+        val permission = parsed.data.permissions
+            .firstOrNull { it.poolIndex != null && it.name.length >= 3 }
+        assumeTrue("no editable component in self APK", component != null)
+        assumeTrue("no editable permission in self APK", permission != null)
+        val compIndex = component!!.poolIndex!!
+        val permIndex = permission!!.poolIndex!!
+        val origComp = component.name
+        val origPerm = permission.name
+        val shorterComp = origComp.dropLast(1)
+        val shorterPerm = origPerm.dropLast(1)
+        backupManifestFile(manifestFile)
+        assertTrue("backup must exist after backup", manifestBackupFile(manifestFile).exists())
+        ManifestFile.open(manifestFile).let { open ->
+            editManifestPoolString(manifestFile, open.poolStringInfo(compIndex), shorterComp)
+        }
+        ManifestFile.open(manifestFile).let { open ->
+            editManifestPoolString(manifestFile, open.poolStringInfo(permIndex), shorterPerm)
+        }
+        val edited = ManifestFile.open(manifestFile).data
+        assertTrue(
+            edited.groups.flatMap { it.components }.any { it.name == shorterComp }
+        )
+        assertTrue(edited.permissions.any { it.name == shorterPerm })
+        assertTrue(restoreManifestBackup(manifestFile))
+        val restored = ManifestFile.open(manifestFile).data
+        assertTrue(
+            restored.groups.flatMap { it.components }.any { it.name == origComp }
+        )
+        assertTrue(restored.permissions.any { it.name == origPerm })
     }
 }
