@@ -168,16 +168,33 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyLarge
                 )
             }
-            is DexLoadState.Ready -> DexClassList(
-                dex = state.dex,
-                modifier = Modifier.padding(padding)
-            )
+            is DexLoadState.Ready -> {
+                var smaliMethod by remember { mutableStateOf<DexMethodEntry?>(null) }
+                val method = smaliMethod
+                if (method != null) {
+                    SmaliViewer(
+                        dex = state.dex,
+                        method = method,
+                        onBack = { smaliMethod = null }
+                    )
+                } else {
+                    DexClassList(
+                        dex = state.dex,
+                        modifier = Modifier.padding(padding),
+                        onOpenSmali = { smaliMethod = it }
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun DexClassList(dex: DexFile, modifier: Modifier = Modifier) {
+private fun DexClassList(
+    dex: DexFile,
+    modifier: Modifier = Modifier,
+    onOpenSmali: (DexMethodEntry) -> Unit
+) {
     var query by remember { mutableStateOf("") }
     var expandedClass by remember { mutableStateOf<String?>(null) }
     val expandedPackages = remember { mutableStateMapOf<String, Boolean>() }
@@ -269,7 +286,8 @@ private fun DexClassList(dex: DexFile, modifier: Modifier = Modifier) {
                             onToggle = {
                                 expandedClass =
                                     if (expandedClass == row.descriptor) null else row.descriptor
-                            }
+                            },
+                            onOpenSmali = onOpenSmali
                         )
                         is DexRow.LoadMore -> {
                             val pkg = row.pkg
@@ -304,7 +322,8 @@ private fun DexClassList(dex: DexFile, modifier: Modifier = Modifier) {
                         onToggle = {
                             expandedClass =
                                 if (expandedClass == descriptor) null else descriptor
-                        }
+                        },
+                        onOpenSmali = onOpenSmali
                     )
                 }
                 if (results.isEmpty()) {
@@ -336,10 +355,11 @@ private fun ClassRow(
     descriptor: String,
     dex: DexFile,
     expanded: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    onOpenSmali: (DexMethodEntry) -> Unit
 ) {
     val shortName = remember(descriptor) { shortClassName(descriptor) }
-    val methods by produceState<List<DexMethodSig>?>(
+    val methods by produceState<List<DexMethodEntry>?>(
         initialValue = null,
         key1 = descriptor,
         key2 = expanded
@@ -348,7 +368,7 @@ private fun ClassRow(
             null
         } else {
             withContext(Dispatchers.IO) {
-                runCatching { dex.methodsOfClass(descriptor) }.getOrNull() ?: emptyList()
+                runCatching { dex.methodsWithCode(descriptor) }.getOrNull() ?: emptyList()
             }
         }
     }
@@ -388,12 +408,33 @@ private fun ClassRow(
                 )
             } else {
                 for (method in list.take(METHOD_LIMIT)) {
-                    Text(
-                        text = method.render(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 40.dp, top = 2.dp, bottom = 2.dp)
-                    )
+                    val hasCode = method.codeOff != 0L
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = hasCode) { onOpenSmali(method) }
+                            .padding(start = 40.dp, top = 2.dp, bottom = 2.dp)
+                    ) {
+                        Text(
+                            text = method.sig.render(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (hasCode) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!hasCode) {
+                            Text(
+                                text = stringResource(R.string.smali_no_code),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                        }
+                    }
                 }
                 if (list.size > METHOD_LIMIT) {
                     Text(

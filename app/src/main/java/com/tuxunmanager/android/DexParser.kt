@@ -14,6 +14,17 @@ data class DexMethodSig(
     fun render(): String = "$returnType $name(${paramTypes.joinToString(", ")})"
 }
 
+/** One method with its code offset (0 when the method has no code:
+ *  abstract or native). */
+data class DexMethodEntry(val sig: DexMethodSig, val codeOff: Long)
+
+/** One method body: registers, the instruction stream, try ranges. */
+data class DexCodeItem(
+    val registers: Int,
+    val insns: IntArray,
+    val tries: List<SmaliTry>
+)
+
 data class DexPackage(val name: String, val classes: List<String>)
 
 /** Read one unsigned LEB128 value from the current file position. */
@@ -30,7 +41,22 @@ private fun readUleb128(raf: RandomAccessFile): Int {
     }
 }
 
-/** Read a little-endian u32 from the current file position. */
+/** Read one signed LEB128 value from the current file position. */
+private fun readSleb128(raf: RandomAccessFile): Int {
+    var result = 0
+    var shift = 0
+    while (true) {
+        val b = raf.read()
+        if (b < 0) throw DexParseException("unexpected end of file")
+        result = result or ((b and 0x7F) shl shift)
+        shift += 7
+        if (b and 0x80 == 0) {
+            if (shift < 32 && b and 0x40 != 0) result = result or (-1 shl shift)
+            return result
+        }
+        if (shift > 28) throw DexParseException("sleb128 too long")
+    }
+}
 private fun readU32(raf: RandomAccessFile): Int {
     val b0 = raf.read()
     val b1 = raf.read()
@@ -137,7 +163,8 @@ fun descriptorToJava(desc: String): String {
  * everything up front. The file itself is never read fully into memory:
  * every read seeks to the exact offset it needs.
  */
-class DexFile private constructor(private val raf: RandomAccessFile) : AutoCloseable {
+class DexFile private constructor(private val raf: RandomAccessFile) :
+    AutoCloseable, SmaliResolver {
 
     val stringCount: Int
     val typeCount: Int
@@ -149,6 +176,9 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
     private val typeStringIndices: IntArray
     private val protoReturnTypeIndices: IntArray
     private val protoParamsOffsets: IntArray
+    private val fieldClassIndices: IntArray
+    private val fieldTypeIndices: IntArray
+    private val fieldNameIndices: IntArray
     private val methodClassIndices: IntArray
     private val methodProtoIndices: IntArray
     private val methodNameIndices: IntArray
@@ -187,6 +217,8 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
         val typeIdsOff = readU32(raf).toLong() and 0xFFFFFFFFL
         val protoIdsSize = readU32(raf)
         val protoIdsOff = readU32(raf).toLong() and 0xFFFFFFFFL
+        val fieldIdsSize = readU32(raf)
+        val fieldIdsOff = readU32(raf).toLong() and 0xFFFFFFFFL
         raf.seek(88)
         val methodIdsSize = readU32(raf)
         val methodIdsOff = readU32(raf).toLong() and 0xFFFFFFFFL
@@ -201,6 +233,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
         checkTable(stringIdsOff, stringIdsSize, 4)
         checkTable(typeIdsOff, typeIdsSize, 4)
         checkTable(protoIdsOff, protoIdsSize, 12)
+        checkTable(fieldIdsOff, fieldIdsSize, 8)
         checkTable(methodIdsOff, methodIdsSize, 8)
         checkTable(classDefsOff, classDefsSize, 32)
 
@@ -230,6 +263,18 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
             }
         }
 
+        fieldClassIndices = IntArray(fieldIdsSize)
+        fieldTypeIndices = IntArray(fieldIdsSize)
+        fieldNameIndices = IntArray(fieldIdsSize)
+        if (fieldIdsSize > 0) {
+            raf.seek(fieldIdsOff)
+            for (i in 0 until fieldIdsSize) {
+                fieldClassIndices[i] = readU16(raf)
+                fieldTypeIndices[i] = readU16(raf)
+                fieldNameIndices[i] = readU32(raf)
+            }
+        }
+
         classDefTypeIndices = IntArray(classDefsSize)
         classDefDataOffsets = IntArray(classDefsSize)
         if (classDefsSize > 0) {
@@ -254,7 +299,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
     }
 
     /** Decode one string from the string table (cached). */
-    fun stringAt(index: Int): String {
+    override fun stringAt(index: Int): String {
         if (index < 0 || index >= stringCount) {
             throw DexParseException("string index out of range: $index")
         }
@@ -283,6 +328,36 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
             throw DexParseException("type index out of range: $typeIndex")
         }
         return stringAt(typeStringIndices[typeIndex])
+    }
+
+    override fun typeAt(index: Int): String = typeDescriptor(index)
+
+    /** One field as a smali reference: "LClass;->name:Type". */
+    override fun fieldAt(index: Int): String {
+        if (index < 0 || index >= fieldClassIndices.size) {
+            throw DexParseException("field index out of range: $index")
+        }
+        return typeDescriptor(fieldClassIndices[index]) + "->" +
+            stringAt(fieldNameIndices[index]) + ":" +
+            typeDescriptor(fieldTypeIndices[index])
+    }
+
+    /** One method as a smali reference: "LClass;->name(params)ret". */
+    override fun methodAt(index: Int): String {
+        if (index < 0 || index >= methodCount) {
+            throw DexParseException("method index out of range: $index")
+        }
+        return typeDescriptor(methodClassIndices[index]) + "->" +
+            stringAt(methodNameIndices[index]) + protoAt(methodProtoIndices[index])
+    }
+
+    /** One proto as a smali signature: "(params)ret", raw descriptors. */
+    override fun protoAt(index: Int): String {
+        if (index < 0 || index >= protoReturnTypeIndices.size) {
+            throw DexParseException("proto index out of range: $index")
+        }
+        val params = protoParamsRaw(index).joinToString("")
+        return "($params)" + typeDescriptor(protoReturnTypeIndices[index])
     }
 
     /** All class descriptors in the dex, in class-def order. */
@@ -341,6 +416,23 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
      * then virtual methods). Only this class's class_data is read.
      */
     fun methodsOfClass(descriptor: String): List<DexMethodSig> {
+        return methodEntriesOfClass(descriptor).map { (methodIdx, _, _) ->
+            methodSig(methodIdx)
+        }
+    }
+
+    /**
+     * The methods of one class with their code offsets, in dex order.
+     * code_off is 0 for methods without code (abstract / native).
+     */
+    fun methodsWithCode(descriptor: String): List<DexMethodEntry> {
+        return methodEntriesOfClass(descriptor).map { (methodIdx, _, codeOff) ->
+            DexMethodEntry(methodSig(methodIdx), codeOff)
+        }
+    }
+
+    /** (method_idx, access_flags, code_off) for one class, in dex order. */
+    private fun methodEntriesOfClass(descriptor: String): List<Triple<Int, Int, Long>> {
         val defIndex = classDescriptors().indexOf(descriptor)
         if (defIndex < 0) return emptyList()
         val dataOff = classDefDataOffsets[defIndex].toLong() and 0xFFFFFFFFL
@@ -358,22 +450,92 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
             readUleb128(raf)
             readUleb128(raf)
         }
-        val methodIndices = ArrayList<Int>(directMethods + virtualMethods)
+        val entries = ArrayList<Triple<Int, Int, Long>>(directMethods + virtualMethods)
         var methodIdx = 0
         repeat(directMethods) {
             methodIdx += readUleb128(raf)
-            readUleb128(raf) // access_flags
-            readUleb128(raf) // code_off
-            methodIndices.add(methodIdx)
+            val accessFlags = readUleb128(raf)
+            val codeOff = readUleb128(raf).toLong() and 0xFFFFFFFFL
+            entries.add(Triple(methodIdx, accessFlags, codeOff))
         }
         methodIdx = 0
         repeat(virtualMethods) {
             methodIdx += readUleb128(raf)
-            readUleb128(raf) // access_flags
-            readUleb128(raf) // code_off
-            methodIndices.add(methodIdx)
+            val accessFlags = readUleb128(raf)
+            val codeOff = readUleb128(raf).toLong() and 0xFFFFFFFFL
+            entries.add(Triple(methodIdx, accessFlags, codeOff))
         }
-        return methodIndices.map { idx -> methodSig(idx) }
+        return entries
+    }
+
+    /**
+     * Read one method body (a code_item): registers, the instruction
+     * stream, and the try ranges with their catch handlers.
+     */
+    fun readCode(codeOff: Long): DexCodeItem {
+        if (codeOff <= 0 || codeOff + 16 > fileLength) {
+            throw DexParseException("code offset out of bounds")
+        }
+        raf.seek(codeOff)
+        val registers = readU16(raf)
+        readU16(raf) // ins_size
+        readU16(raf) // outs_size
+        val triesSize = readU16(raf)
+        readU32(raf) // debug_info_off
+        val insnsSize = readU32(raf)
+        if (insnsSize < 0 || insnsSize > 1_000_000 ||
+            codeOff + 16 + insnsSize.toLong() * 2 > fileLength
+        ) {
+            throw DexParseException("bad code size")
+        }
+        val insns = IntArray(insnsSize)
+        for (i in 0 until insnsSize) insns[i] = readU16(raf)
+        val tries = ArrayList<SmaliTry>()
+        if (triesSize > 0) {
+            var triesOff = codeOff + 16 + insnsSize.toLong() * 2
+            if (triesOff % 4 != 0L) triesOff += 4 - (triesOff % 4)
+            if (triesOff + triesSize.toLong() * 8 > fileLength) {
+                throw DexParseException("try items run past end of file")
+            }
+            raf.seek(triesOff)
+            val rawTries = ArrayList<Triple<Int, Int, Int>>()
+            repeat(triesSize) {
+                val start = readU32(raf)
+                val count = readU16(raf)
+                val handlerOff = readU16(raf)
+                rawTries.add(Triple(start, count, handlerOff))
+            }
+            val handlersBase = triesOff + triesSize.toLong() * 8
+            for ((start, count, handlerOff) in rawTries) {
+                val handlers = readCatchHandlers(handlersBase + handlerOff)
+                tries.add(SmaliTry(start, start + count, handlers))
+            }
+        }
+        return DexCodeItem(registers, insns, tries)
+    }
+
+    /** One encoded catch handler: (type, address) pairs, then maybe a catch-all. */
+    private fun readCatchHandlers(off: Long): List<SmaliCatch> {
+        if (off < 0 || off >= fileLength) {
+            throw DexParseException("catch handler offset out of bounds")
+        }
+        raf.seek(off)
+        val size = readSleb128(raf)
+        val pairs = if (size < 0) -size else size
+        if (pairs < 0 || pairs > 10_000) {
+            throw DexParseException("bad catch handler size")
+        }
+        val out = ArrayList<SmaliCatch>()
+        repeat(pairs) {
+            val typeIdx = readUleb128(raf)
+            val addr = readUleb128(raf)
+            out.add(SmaliCatch(typeDescriptor(typeIdx), addr))
+        }
+        if (size < 0) {
+            val addr = readUleb128(raf)
+            out.add(SmaliCatch(null, addr))
+        }
+        return out
     }
 
     private fun methodSig(methodIndex: Int): DexMethodSig {
@@ -404,6 +566,23 @@ class DexFile private constructor(private val raf: RandomAccessFile) : AutoClose
         val indices = IntArray(size)
         for (i in 0 until size) indices[i] = readU16(raf)
         return indices.map { descriptorToJava(typeDescriptor(it)) }
+    }
+
+    /** Proto params as raw descriptors, for smali signatures. */
+    private fun protoParamsRaw(protoIndex: Int): List<String> {
+        val off = protoParamsOffsets[protoIndex].toLong() and 0xFFFFFFFFL
+        if (off == 0L) return emptyList()
+        if (off < 0 || off + 4 > fileLength) {
+            throw DexParseException("type list offset out of bounds")
+        }
+        raf.seek(off)
+        val size = readU32(raf)
+        if (size < 0 || size > 10_000 || off + 4 + size.toLong() * 2 > fileLength) {
+            throw DexParseException("bad type list size")
+        }
+        val indices = IntArray(size)
+        for (i in 0 until size) indices[i] = readU16(raf)
+        return indices.map { typeDescriptor(it) }
     }
 
     override fun close() {

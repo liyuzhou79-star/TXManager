@@ -127,6 +127,14 @@
     <string name="dex_too_many">结果太多，只显示前 200 个</string>
     <string name="dex_no_methods">没有方法</string>
     <string name="dex_files">Dex 文件</string>
+    <string name="smali_no_code">无代码</string>
+    <string name="smali_search_hint">搜指令</string>
+    <string name="smali_match_count">第 %1$d / %2$d 条</string>
+    <string name="smali_not_found">没找到</string>
+    <string name="smali_decode_failed">反编译失败，这个方法打不开</string>
+    <string name="smali_instructions">共 %1$d 条指令</string>
+    <string name="smali_prev_match">上一条</string>
+    <string name="smali_next_match">下一条</string>
     <string name="hex_view">十六进制查看</string>
     <string name="hex_search_hint">搜十六进制（如 48 65）或文字</string>
     <string name="hex_searching">正在搜索…</string>
