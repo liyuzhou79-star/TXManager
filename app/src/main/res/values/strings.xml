@@ -124,4 +124,19 @@
     <string name="arsc_empty">这个 APK 里没有字符串资源</string>
     <string name="arsc_other_strings">其他字符串</string>
     <string name="arsc_entry_count">共 %1$d 条</string>
+    <string name="manifest_title">清单</string>
+    <string name="manifest_basic">基本信息</string>
+    <string name="manifest_min_sdk">最低 SDK</string>
+    <string name="manifest_target_sdk">目标 SDK</string>
+    <string name="manifest_compile_sdk">编译 SDK</string>
+    <string name="manifest_debuggable">可调试</string>
+    <string name="manifest_yes">是</string>
+    <string name="manifest_no">否</string>
+    <string name="manifest_components">组件</string>
+    <string name="manifest_launcher">入口</string>
+    <string name="manifest_search_hint">搜权限、组件或基本信息</string>
+    <string name="manifest_parse_failed">这个文件不是 AndroidManifest.xml，或者坏了，打不开</string>
+    <string name="manifest_empty">这个 APK 的 Manifest 里什么都没有</string>
+    <string name="manifest_summary">权限：%1$d 个 · 组件：%2$d 个</string>
+    <string name="manifest_entry_count">共 %1$d 个</string>
 </resources>

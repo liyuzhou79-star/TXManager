@@ -124,4 +124,19 @@
     <string name="arsc_empty">No string resources in this APK</string>
     <string name="arsc_other_strings">Other strings</string>
     <string name="arsc_entry_count">%1$d entries</string>
+    <string name="manifest_title">Manifest</string>
+    <string name="manifest_basic">Basic info</string>
+    <string name="manifest_min_sdk">Min SDK</string>
+    <string name="manifest_target_sdk">Target SDK</string>
+    <string name="manifest_compile_sdk">Compile SDK</string>
+    <string name="manifest_debuggable">Debuggable</string>
+    <string name="manifest_yes">Yes</string>
+    <string name="manifest_no">No</string>
+    <string name="manifest_components">Components</string>
+    <string name="manifest_launcher">Launcher</string>
+    <string name="manifest_search_hint">Search permissions, components or basic info</string>
+    <string name="manifest_parse_failed">This file is not a valid AndroidManifest.xml, or it is broken</string>
+    <string name="manifest_empty">Nothing in this APK's manifest</string>
+    <string name="manifest_summary">Permissions: %1$d · Components: %2$d</string>
+    <string name="manifest_entry_count">%1$d entries</string>
 </resources>

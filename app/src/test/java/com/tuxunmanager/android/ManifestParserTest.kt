@@ -1,0 +1,401 @@
+package com.tuxunmanager.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.io.File
+
+class ManifestParserTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    // ---- little-endian writers for the synthetic manifest ----
+
+    private fun putU8(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+    }
+
+    private fun putU16(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+        out.write((v shr 8) and 0xFF)
+    }
+
+    private fun putU32(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+        out.write((v shr 8) and 0xFF)
+        out.write((v shr 16) and 0xFF)
+        out.write((v shr 24) and 0xFF)
+    }
+
+    private fun chunkHeader(out: ByteArrayOutputStream, type: Int, headerSize: Int, size: Int) {
+        putU16(out, type)
+        putU16(out, headerSize)
+        putU32(out, size)
+    }
+
+    /**
+     * One string pool chunk (UTF-8 when [utf8] is true, UTF-16
+     * otherwise). NOTE: the offsets in the table are relative to the
+     * string data area (stringsStart), which is the real AOSP format —
+     * verified against a real APK. (ArscParserTest's builder writes
+     * them relative to the chunk start instead; do not copy it.)
+     */
+    private fun stringPoolChunk(strings: List<String>, utf8: Boolean): ByteArray {
+        val out = ByteArrayOutputStream()
+        val data = ByteArrayOutputStream()
+        val offsets = ArrayList<Int>()
+        var dataOff = 0
+        for (s in strings) {
+            offsets.add(dataOff)
+            if (utf8) {
+                val bytes = s.toByteArray(Charsets.UTF_8)
+                putU8(data, s.length)
+                putU8(data, bytes.size)
+                data.write(bytes)
+                data.write(0)
+                dataOff += 2 + bytes.size + 1
+            } else {
+                val bytes = s.toByteArray(Charsets.UTF_16LE)
+                putU16(data, s.length)
+                data.write(bytes)
+                putU16(data, 0)
+                dataOff += 2 + bytes.size + 2
+            }
+        }
+        val stringsStart = 28 + strings.size * 4
+        val size = stringsStart + data.size()
+        chunkHeader(out, 0x0001, 28, size)
+        putU32(out, strings.size)
+        putU32(out, 0) // styleCount
+        putU32(out, if (utf8) 0x100 else 0) // flags: UTF8_FLAG
+        putU32(out, stringsStart)
+        putU32(out, 0) // stylesStart
+        for (off in offsets) putU32(out, off)
+        out.write(data.toByteArray())
+        return out.toByteArray()
+    }
+
+    /** One attribute: (namespace index or -1, name index, data type, data). */
+    private data class Attr(val ns: Int, val name: Int, val type: Int, val data: Int)
+
+    private fun startElement(out: ByteArrayOutputStream, name: Int, attrs: List<Attr>) {
+        val size = 36 + attrs.size * 20
+        chunkHeader(out, 0x0102, 16, size)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, 0xFFFFFFFF.toInt()) // ns
+        putU32(out, name)
+        putU16(out, 20) // attributeStart: from end of the 16-byte node header
+        putU16(out, 20) // attributeSize
+        putU16(out, attrs.size)
+        putU16(out, 0) // idIndex
+        putU16(out, 0) // classIndex
+        putU16(out, 0) // styleIndex
+        for (attr in attrs) {
+            putU32(out, attr.ns)
+            putU32(out, attr.name)
+            putU32(out, 0xFFFFFFFF.toInt()) // rawValue: none
+            putU16(out, 8) // value size
+            putU8(out, 0) // res0
+            putU8(out, attr.type)
+            putU32(out, attr.data)
+        }
+    }
+
+    private fun endElement(out: ByteArrayOutputStream, name: Int) {
+        chunkHeader(out, 0x0103, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, 0xFFFFFFFF.toInt()) // ns
+        putU32(out, name)
+    }
+
+    private fun startNamespace(out: ByteArrayOutputStream, prefix: Int, uri: Int) {
+        chunkHeader(out, 0x0100, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, prefix)
+        putU32(out, uri)
+    }
+
+    private fun endNamespace(out: ByteArrayOutputStream, prefix: Int, uri: Int) {
+        chunkHeader(out, 0x0101, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, prefix)
+        putU32(out, uri)
+    }
+
+    private fun strAttr(name: Int, valueIndex: Int, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x03, valueIndex)
+    }
+
+    private fun intAttr(name: Int, value: Int, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x10, value)
+    }
+
+    private fun boolAttr(name: Int, value: Boolean, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x12, if (value) 1 else 0)
+    }
+
+    /** The shared string table for the synthetic manifests below. */
+    private val strings = listOf(
+        "http://schemas.android.com/apk/res/android", // 0
+        "android", // 1
+        "manifest", // 2
+        "package", // 3
+        "com.example.test", // 4
+        "versionCode", // 5
+        "versionName", // 6
+        "1.2.3", // 7
+        "compileSdkVersion", // 8
+        "uses-sdk", // 9
+        "minSdkVersion", // 10
+        "targetSdkVersion", // 11
+        "application", // 12
+        "label", // 13
+        "Test App", // 14
+        "debuggable", // 15
+        "uses-permission", // 16
+        "name", // 17
+        "android.permission.INTERNET", // 18
+        "android.permission.CAMERA", // 19
+        "activity", // 20
+        ".MainActivity", // 21
+        "exported", // 22
+        "intent-filter", // 23
+        "action", // 24
+        "android.intent.action.MAIN", // 25
+        "category", // 26
+        "android.intent.category.LAUNCHER", // 27
+        "service", // 28
+        ".SyncService", // 29
+        "receiver", // 30
+        ".BootReceiver", // 31
+        "provider", // 32
+        ".DataProvider" // 33
+    )
+
+    private fun buildManifest(utf8: Boolean, withResourceMap: Boolean): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, utf8))
+        if (withResourceMap) {
+            // A resource map chunk (0x0180) the parser must skip.
+            chunkHeader(body, 0x0180, 8, 8 + 4 * 2)
+            putU32(body, 0x01010000)
+            putU32(body, 0x01010001)
+        }
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                intAttr(5, 42),
+                strAttr(6, 7),
+                intAttr(8, 35)
+            )
+        )
+        startElement(body, 9, listOf(intAttr(10, 29), intAttr(11, 35)))
+        endElement(body, 9)
+        startElement(body, 16, listOf(strAttr(17, 18)))
+        endElement(body, 16)
+        startElement(body, 16, listOf(strAttr(17, 19)))
+        endElement(body, 16)
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 20, listOf(strAttr(17, 21), boolAttr(22, true)))
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 25)))
+        endElement(body, 24)
+        startElement(body, 26, listOf(strAttr(17, 27)))
+        endElement(body, 26)
+        endElement(body, 23)
+        endElement(body, 20)
+        startElement(body, 28, listOf(strAttr(17, 29)))
+        endElement(body, 28)
+        startElement(body, 30, listOf(strAttr(17, 31)))
+        endElement(body, 30)
+        startElement(body, 32, listOf(strAttr(17, 33)))
+        endElement(body, 32)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    private fun assertFullManifest(data: ManifestData) {
+        val basic = data.basic
+        assertEquals("com.example.test", basic.packageName)
+        assertEquals("1.2.3", basic.versionName)
+        assertEquals(42, basic.versionCode)
+        assertEquals(29, basic.minSdkVersion)
+        assertEquals(35, basic.targetSdkVersion)
+        assertEquals("35", basic.compileSdkVersion)
+        assertEquals("Test App", basic.appLabel)
+        assertEquals(true, basic.debuggable)
+        assertEquals(
+            listOf("android.permission.CAMERA", "android.permission.INTERNET"),
+            data.permissions
+        )
+        assertEquals(4, data.groups.size)
+        assertEquals("Activity", data.groups[0].type)
+        assertEquals(".MainActivity", data.groups[0].components[0].name)
+        assertTrue(data.groups[0].components[0].isLauncher)
+        assertEquals("Service", data.groups[1].type)
+        assertEquals(".SyncService", data.groups[1].components[0].name)
+        assertFalse(data.groups[1].components[0].isLauncher)
+        assertEquals("Receiver", data.groups[2].type)
+        assertEquals(".BootReceiver", data.groups[2].components[0].name)
+        assertEquals("Provider", data.groups[3].type)
+        assertEquals(".DataProvider", data.groups[3].components[0].name)
+    }
+
+    @Test
+    fun parseUtf16Manifest() {
+        val file = ManifestFile.parse(buildManifest(utf8 = false, withResourceMap = true))
+        assertFullManifest(file.data)
+    }
+
+    @Test
+    fun parseUtf8Manifest() {
+        val file = ManifestFile.parse(buildManifest(utf8 = true, withResourceMap = false))
+        assertFullManifest(file.data)
+    }
+
+    @Test
+    fun openFromFile() {
+        val file = tempFolder.newFile("AndroidManifest.xml")
+        file.writeBytes(buildManifest(utf8 = false, withResourceMap = false))
+        val parsed = ManifestFile.open(file)
+        assertEquals("com.example.test", parsed.data.basic.packageName)
+        assertEquals(42, parsed.data.basic.versionCode)
+    }
+
+    @Test
+    fun searchFindsComponentPermissionAndBasic() {
+        val file = ManifestFile.parse(buildManifest(utf8 = false, withResourceMap = false))
+        val byComponent = file.searchEntries("main", 200)
+        assertEquals(1, byComponent.size)
+        assertEquals("component", byComponent[0].kind)
+        assertEquals(".MainActivity", byComponent[0].text)
+        assertTrue(byComponent[0].isLauncher)
+        val byPermission = file.searchEntries("camera", 200)
+        assertEquals(1, byPermission.size)
+        assertEquals("permission", byPermission[0].kind)
+        assertEquals("android.permission.CAMERA", byPermission[0].text)
+        val byBasic = file.searchEntries("example", 200)
+        assertEquals(1, byBasic.size)
+        assertEquals("basic", byBasic[0].kind)
+        assertEquals("package", byBasic[0].detail)
+        assertTrue(file.searchEntries("nosuchthing", 200).isEmpty())
+    }
+
+    @Test
+    fun componentsPaging() {
+        val file = ManifestFile.parse(buildManifest(utf8 = false, withResourceMap = false))
+        val group = file.groups()[0]
+        assertEquals(1, file.componentsInGroup(group, 0, 100).size)
+        assertTrue(file.componentsInGroup(group, 1, 100).isEmpty())
+        assertTrue(file.componentsInGroup(group, -1, 100).isEmpty())
+    }
+
+    @Test
+    fun referenceAndHexValues() {
+        // Label as a resource reference, versionCode as hex int.
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, false))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(0, 5, 0x11, 0x2A),
+                strAttr(6, 7)
+            )
+        )
+        startElement(
+            body, 12, listOf(
+                Attr(0, 13, 0x01, 0x7F010000),
+                boolAttr(15, false)
+            )
+        )
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        chunkHeader(out, 0x0003, 8, 8 + body.size())
+        out.write(body.toByteArray())
+        val data = ManifestFile.parse(out.toByteArray()).data
+        assertEquals("@0x7f010000", data.basic.appLabel)
+        assertEquals(false, data.basic.debuggable)
+        assertEquals(0, data.basic.versionCode)
+    }
+
+    @Test
+    fun rejectsNonManifest() {
+        try {
+            ManifestFile.parse("hello, not a manifest".toByteArray(Charsets.UTF_8))
+            throw AssertionError("expected ManifestParseException")
+        } catch (e: ManifestParseException) {
+            // Expected.
+        }
+        try {
+            ManifestFile.parse(ByteArray(0))
+            throw AssertionError("expected ManifestParseException")
+        } catch (e: ManifestParseException) {
+            // Expected.
+        }
+        try {
+            ManifestFile.open(tempFolder.newFile("empty.xml"))
+            throw AssertionError("expected ManifestParseException")
+        } catch (e: ManifestParseException) {
+            // Expected.
+        }
+    }
+
+    @Test
+    fun rejectsTruncatedManifest() {
+        val bytes = buildManifest(utf8 = false, withResourceMap = false)
+        try {
+            ManifestFile.parse(bytes.copyOf(bytes.size / 2))
+            throw AssertionError("expected ManifestParseException")
+        } catch (e: ManifestParseException) {
+            // Expected.
+        }
+    }
+
+    @Test
+    fun activityWithoutLauncherFilterIsNotLauncher() {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, false))
+        startNamespace(body, 1, 0)
+        startElement(body, 2, listOf(Attr(-1, 3, 0x03, 4)))
+        startElement(body, 12, emptyList())
+        startElement(body, 20, listOf(strAttr(17, 21)))
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 25)))
+        endElement(body, 24)
+        endElement(body, 23)
+        endElement(body, 20)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        chunkHeader(out, 0x0003, 8, 8 + body.size())
+        out.write(body.toByteArray())
+        val data = ManifestFile.parse(out.toByteArray()).data
+        assertEquals(1, data.groups.size)
+        assertEquals(".MainActivity", data.groups[0].components[0].name)
+        assertFalse(data.groups[0].components[0].isLauncher)
+        assertNull(data.basic.appLabel)
+        assertNull(data.basic.debuggable)
+    }
+}

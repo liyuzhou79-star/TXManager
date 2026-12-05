@@ -1,0 +1,596 @@
+package com.tuxunmanager.android
+
+import java.io.File
+
+class ManifestParseException(message: String) : Exception(message)
+
+data class ManifestComponent(val name: String, val isLauncher: Boolean)
+
+data class ManifestGroup(val type: String, val components: List<ManifestComponent>)
+
+data class ManifestBasic(
+    val packageName: String,
+    val versionName: String,
+    val versionCode: Int,
+    val minSdkVersion: Int?,
+    val targetSdkVersion: Int?,
+    val compileSdkVersion: String?,
+    val appLabel: String?,
+    val debuggable: Boolean?
+)
+
+data class ManifestData(
+    val basic: ManifestBasic,
+    val permissions: List<String>,
+    val groups: List<ManifestGroup>
+)
+
+/** One search hit. [kind] is "basic", "permission" or "component";
+ *  [detail] is the field name for basic rows ("package", "version",
+ *  "versionCode", "minSdk", "targetSdk", "compileSdk", "label",
+ *  "debuggable"), the group type for component rows, or "" for
+ *  permission rows. The viewer maps these to localized labels. */
+data class ManifestSearchRow(
+    val kind: String,
+    val detail: String,
+    val text: String,
+    val isLauncher: Boolean = false
+)
+
+/** A parsed binary AndroidManifest.xml. Open with [open] (reads the
+ *  file, capped at 32 MB) or [parse] (from bytes, used by tests).
+ *
+ *  The whole manifest is small (tens of KB), so unlike the dex/arsc
+ *  parsers this one keeps the parsed structure in memory: basic info,
+ *  the permission list and the component groups. The file itself is
+ *  never modified. */
+class ManifestFile private constructor(val data: ManifestData) {
+
+    /** Component groups in fixed order, only non-empty ones. */
+    fun groups(): List<ManifestGroup> = data.groups
+
+    /** One page of components from a group. */
+    fun componentsInGroup(
+        group: ManifestGroup,
+        offset: Int,
+        limit: Int
+    ): List<ManifestComponent> {
+        if (offset < 0 || limit <= 0) return emptyList()
+        if (offset >= group.components.size) return emptyList()
+        val end = minOf(offset + limit, group.components.size)
+        return group.components.subList(offset, end)
+    }
+
+    /** Rows whose text contains [query] (case-insensitive), at most
+     *  [limit]. Basic info is matched on its values. */
+    fun searchEntries(query: String, limit: Int): List<ManifestSearchRow> {
+        val q = query.lowercase()
+        val out = ArrayList<ManifestSearchRow>()
+        val basic = data.basic
+        val basicRows = listOf(
+            "package" to basic.packageName,
+            "version" to basic.versionName,
+            "versionCode" to basic.versionCode.toString(),
+            "minSdk" to (basic.minSdkVersion?.toString() ?: ""),
+            "targetSdk" to (basic.targetSdkVersion?.toString() ?: ""),
+            "compileSdk" to (basic.compileSdkVersion ?: ""),
+            "label" to (basic.appLabel ?: ""),
+            "debuggable" to (basic.debuggable?.toString() ?: "")
+        )
+        for ((field, value) in basicRows) {
+            if (value.isNotEmpty() && value.lowercase().contains(q)) {
+                out.add(ManifestSearchRow("basic", field, value))
+                if (out.size >= limit) return out
+            }
+        }
+        for (permission in data.permissions) {
+            if (permission.lowercase().contains(q)) {
+                out.add(ManifestSearchRow("permission", "", permission))
+                if (out.size >= limit) return out
+            }
+        }
+        for (group in data.groups) {
+            for (component in group.components) {
+                if (component.name.lowercase().contains(q)) {
+                    out.add(
+                        ManifestSearchRow(
+                            "component", group.type, component.name,
+                            component.isLauncher
+                        )
+                    )
+                    if (out.size >= limit) return out
+                }
+            }
+        }
+        return out
+    }
+
+    companion object {
+        private const val MAX_MANIFEST_BYTES = 32L * 1024 * 1024
+
+        fun open(file: File): ManifestFile {
+            if (!file.exists() || file.length() > MAX_MANIFEST_BYTES) {
+                throw ManifestParseException("manifest too big or missing")
+            }
+            return try {
+                parse(file.readBytes())
+            } catch (e: ManifestParseException) {
+                throw e
+            } catch (e: Exception) {
+                throw ManifestParseException(e.message ?: "cannot read manifest")
+            }
+        }
+
+        fun parse(bytes: ByteArray): ManifestFile {
+            return ManifestFile(manParseManifest(bytes))
+        }
+    }
+}
+
+// ---- chunk types (ResChunk_header.type) ----
+
+private const val MAN_CHUNK_XML = 0x0003
+private const val MAN_CHUNK_STRING_POOL = 0x0001
+private const val MAN_CHUNK_RESOURCE_MAP = 0x0180
+private const val MAN_CHUNK_START_NAMESPACE = 0x0100
+private const val MAN_CHUNK_END_NAMESPACE = 0x0101
+private const val MAN_CHUNK_START_ELEMENT = 0x0102
+private const val MAN_CHUNK_END_ELEMENT = 0x0103
+
+// ---- typed value data types (Res_value.dataType) ----
+
+private const val MAN_TYPE_NULL = 0x00
+private const val MAN_TYPE_REFERENCE = 0x01
+private const val MAN_TYPE_ATTRIBUTE = 0x02
+private const val MAN_TYPE_STRING = 0x03
+private const val MAN_TYPE_FLOAT = 0x04
+private const val MAN_TYPE_DIMENSION = 0x05
+private const val MAN_TYPE_FRACTION = 0x06
+private const val MAN_TYPE_INT_DEC = 0x10
+private const val MAN_TYPE_INT_HEX = 0x11
+private const val MAN_TYPE_INT_BOOLEAN = 0x12
+private const val MAN_TYPE_INT_COLOR_ARGB8 = 0x1C
+
+private const val MAN_NS_ANDROID = "http://schemas.android.com/apk/res/android"
+private const val MAN_ACTION_MAIN = "android.intent.action.MAIN"
+private const val MAN_CATEGORY_LAUNCHER = "android.intent.category.LAUNCHER"
+
+private val MAN_COMPONENT_TYPES = listOf(
+    "activity", "activity-alias", "service", "receiver", "provider"
+)
+private val MAN_COMPONENT_LABELS = mapOf(
+    "activity" to "Activity",
+    "activity-alias" to "Activity-alias",
+    "service" to "Service",
+    "receiver" to "Receiver",
+    "provider" to "Provider"
+)
+
+/** Little-endian readers over a byte array. Names are prefixed on
+ *  purpose: ArscParser.kt / DexParser.kt define same-shaped private
+ *  helpers, and a slip of the `private` keyword would collide across
+ *  files in one package. */
+private fun manU16(bytes: ByteArray, pos: Int): Int {
+    if (pos < 0 || pos + 2 > bytes.size) {
+        throw ManifestParseException("read past end of file at $pos")
+    }
+    return (bytes[pos].toInt() and 0xFF) or
+        ((bytes[pos + 1].toInt() and 0xFF) shl 8)
+}
+
+private fun manU32(bytes: ByteArray, pos: Int): Long {
+    if (pos < 0 || pos + 4 > bytes.size) {
+        throw ManifestParseException("read past end of file at $pos")
+    }
+    return (bytes[pos].toLong() and 0xFF) or
+        ((bytes[pos + 1].toLong() and 0xFF) shl 8) or
+        ((bytes[pos + 2].toLong() and 0xFF) shl 16) or
+        ((bytes[pos + 3].toLong() and 0xFF) shl 24)
+}
+
+/**
+ * Decode MUTF-8 bytes (the string-pool encoding). It is UTF-8 except
+ * that U+0000 is written as the two bytes 0xC0 0x80, which a plain
+ * UTF-8 decoder would reject as overlong.
+ */
+private fun manDecodeMutf8(bytes: ByteArray, start: Int, length: Int): String {
+    val sb = StringBuilder()
+    var i = start
+    val end = start + length
+    while (i < end) {
+        val b0 = bytes[i].toInt() and 0xFF
+        when {
+            b0 < 0x80 -> {
+                sb.append(b0.toChar())
+                i += 1
+            }
+            b0 and 0xE0 == 0xC0 -> {
+                if (i + 1 >= end) throw ManifestParseException("truncated MUTF-8")
+                val b1 = bytes[i + 1].toInt() and 0xFF
+                sb.append(((b0 and 0x1F) shl 6 or (b1 and 0x3F)).toChar())
+                i += 2
+            }
+            b0 and 0xF0 == 0xE0 -> {
+                if (i + 2 >= end) throw ManifestParseException("truncated MUTF-8")
+                val b1 = bytes[i + 1].toInt() and 0xFF
+                val b2 = bytes[i + 2].toInt() and 0xFF
+                sb.append(
+                    ((b0 and 0x0F) shl 12 or ((b1 and 0x3F) shl 6) or (b2 and 0x3F)).toChar()
+                )
+                i += 3
+            }
+            else -> throw ManifestParseException("bad MUTF-8 byte")
+        }
+    }
+    return sb.toString()
+}
+
+/**
+ * One ResStringPool chunk. The offsets table holds offsets relative
+ * to the string data area (stringsStart), not to the chunk start —
+ * verified against a real APK: chunk-relative offsets decode garbage,
+ * stringsStart-relative offsets decode real strings.
+ */
+private class ManStringPool(
+    private val bytes: ByteArray,
+    private val chunkStart: Int
+) {
+    val count: Int
+    val isUtf8: Boolean
+
+    private val offsets: IntArray
+    private val stringsStart: Int
+    private val chunkEnd: Int
+
+    init {
+        if (manU16(bytes, chunkStart) != MAN_CHUNK_STRING_POOL) {
+            throw ManifestParseException("expected string pool chunk")
+        }
+        val size = manU32(bytes, chunkStart + 4).toInt()
+        if (size < 28 || chunkStart + size > bytes.size) {
+            throw ManifestParseException("string pool chunk out of bounds")
+        }
+        chunkEnd = chunkStart + size
+        count = manU32(bytes, chunkStart + 8).toInt()
+        // styleCount at +12, not needed.
+        val flags = manU32(bytes, chunkStart + 16).toInt()
+        isUtf8 = flags and 0x100 != 0
+        stringsStart = manU32(bytes, chunkStart + 20).toInt()
+        // stylesStart at +24, not needed.
+        if (count < 0 || count > 1_000_000) {
+            throw ManifestParseException("bad string pool count: $count")
+        }
+        if (stringsStart < 28 || stringsStart > size) {
+            throw ManifestParseException("bad stringsStart in string pool")
+        }
+        val offsetsOff = chunkStart + 28
+        if (offsetsOff + count.toLong() * 4 > bytes.size) {
+            throw ManifestParseException("string pool offsets out of bounds")
+        }
+        offsets = IntArray(count) { i ->
+            manU32(bytes, offsetsOff + i * 4).toInt()
+        }
+    }
+
+    fun chunkSize(): Int = chunkEnd - chunkStart
+
+    /** Decode one string from the pool. */
+    fun stringAt(index: Int): String {
+        if (index < 0 || index >= count) {
+            throw ManifestParseException("string index out of range: $index")
+        }
+        val off = offsets[index]
+        val pos = chunkStart + stringsStart + off
+        if (pos < chunkStart || pos >= chunkEnd) {
+            throw ManifestParseException("string offset out of bounds")
+        }
+        return if (isUtf8) {
+            // Two lengths: utf16 length first, then utf8 byte length.
+            // The utf16 length is only a hint; skip it and use the
+            // byte length, which is authoritative.
+            val byteLenPos = manUtf8LengthEnd(pos)
+            val byteLen = manReadUtf8Length(byteLenPos)
+            val dataStart = manUtf8LengthEnd(byteLenPos)
+            if (byteLen < 0 || dataStart + byteLen > chunkEnd) {
+                throw ManifestParseException("utf8 string length out of bounds")
+            }
+            manDecodeMutf8(bytes, dataStart, byteLen)
+        } else {
+            val len = manReadUtf16Length(pos)
+            val dataStart = manUtf16LengthEnd(pos)
+            if (len < 0 || dataStart + len * 2 > chunkEnd) {
+                throw ManifestParseException("utf16 string length out of bounds")
+            }
+            String(bytes, dataStart, len * 2, Charsets.UTF_16LE)
+        }
+    }
+
+    private fun manReadUtf8Length(pos: Int): Int {
+        val b0 = bytes[pos].toInt() and 0xFF
+        return if (b0 and 0x80 != 0) {
+            val b1 = bytes[pos + 1].toInt() and 0xFF
+            ((b0 and 0x7F) shl 8) or b1
+        } else {
+            b0
+        }
+    }
+
+    private fun manUtf8LengthEnd(pos: Int): Int {
+        val b0 = bytes[pos].toInt() and 0xFF
+        return if (b0 and 0x80 != 0) pos + 2 else pos + 1
+    }
+
+    private fun manReadUtf16Length(pos: Int): Int {
+        val first = manU16(bytes, pos)
+        return if (first and 0x8000 != 0) {
+            val second = manU16(bytes, pos + 2)
+            ((first and 0x7FFF) shl 16) or second
+        } else {
+            first
+        }
+    }
+
+    private fun manUtf16LengthEnd(pos: Int): Int {
+        val first = manU16(bytes, pos)
+        return if (first and 0x8000 != 0) pos + 4 else pos + 2
+    }
+}
+
+private val MAN_RADIX_MULTS = floatArrayOf(0.00390625f, 0.015625f, 0.0625f, 0.25f)
+private val MAN_DIMENSION_UNITS = arrayOf("px", "dip", "sp", "pt", "in", "mm")
+
+private fun manComplexToFloat(data: Int): Float {
+    return (data and 0xFFFFFF00.toInt()) * MAN_RADIX_MULTS[(data shr 4) and 0x3]
+}
+
+/** Coerce a typed value to display text. String values (0x03) are
+ *  resolved by the caller from the pool; everything else lands here. */
+private fun manCoerceValue(dataType: Int, data: Int): String {
+    return when (dataType) {
+        MAN_TYPE_NULL -> ""
+        MAN_TYPE_REFERENCE -> "@0x" + data.toUInt().toString(16).padStart(8, '0')
+        MAN_TYPE_ATTRIBUTE -> "?0x" + data.toUInt().toString(16).padStart(8, '0')
+        MAN_TYPE_FLOAT -> Float.fromBits(data).toString()
+        MAN_TYPE_DIMENSION -> {
+            val unitIndex = data and 0xF
+            val unit = if (unitIndex in MAN_DIMENSION_UNITS.indices) {
+                MAN_DIMENSION_UNITS[unitIndex]
+            } else {
+                ""
+            }
+            manComplexToFloat(data).toString() + unit
+        }
+        MAN_TYPE_FRACTION -> (manComplexToFloat(data) * 100).toString() + "%"
+        MAN_TYPE_INT_DEC -> data.toString()
+        MAN_TYPE_INT_HEX -> "0x" + data.toUInt().toString(16)
+        MAN_TYPE_INT_BOOLEAN -> if (data != 0) "true" else "false"
+        MAN_TYPE_INT_COLOR_ARGB8,
+        MAN_TYPE_INT_COLOR_ARGB8 + 1,
+        MAN_TYPE_INT_COLOR_ARGB8 + 2,
+        MAN_TYPE_INT_COLOR_ARGB8 + 3 ->
+            "#" + data.toUInt().toString(16).padStart(8, '0')
+        else -> "0x" + data.toUInt().toString(16)
+    }
+}
+
+private class ManComponentBuilder(val type: String, val name: String) {
+    var isLauncher = false
+    var filterActive = false
+    val filterActions = HashSet<String>()
+    val filterCategories = HashSet<String>()
+}
+
+/** Walk the binary XML and collect the structured result. */
+private fun manParseManifest(bytes: ByteArray): ManifestData {
+    if (bytes.size < 8) throw ManifestParseException("file too small to be a manifest")
+    if (manU16(bytes, 0) != MAN_CHUNK_XML) {
+        throw ManifestParseException("not a binary AndroidManifest.xml")
+    }
+    val fileSize = manU32(bytes, 4).toInt()
+    if (fileSize < 8 || fileSize > bytes.size) {
+        throw ManifestParseException("bad manifest header size")
+    }
+    val end = fileSize
+
+    // The string pool follows the 8-byte file header.
+    var pos = 8
+    if (pos + 8 > end) throw ManifestParseException("manifest ends before string pool")
+    val pool = ManStringPool(bytes, pos)
+    pos += pool.chunkSize()
+
+    val namespaces = HashMap<String, String>()
+    val elements = ArrayDeque<String>()
+    val componentStack = ArrayDeque<ManComponentBuilder>()
+    val componentsByType = LinkedHashMap<String, ArrayList<ManifestComponent>>()
+    val permissions = LinkedHashSet<String>()
+
+    var packageName = ""
+    var versionName = ""
+    var versionCode = 0
+    var minSdkVersion: Int? = null
+    var targetSdkVersion: Int? = null
+    var compileSdkVersion: String? = null
+    var appLabel: String? = null
+    var debuggable: Boolean? = null
+
+    fun poolString(index: Int): String? {
+        return try {
+            pool.stringAt(index)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Read one start-element's attributes into (fullName -> value). */
+    fun readAttributes(chunkStart: Int): Map<String, String> {
+        val attrStart = manU16(bytes, chunkStart + 24)
+        val attrSize = manU16(bytes, chunkStart + 26)
+        val attrCount = manU16(bytes, chunkStart + 28)
+        if (attrSize < 20 || attrCount > 10_000) {
+            throw ManifestParseException("bad attribute table")
+        }
+        // attributeStart counts from the end of the 16-byte node header.
+        val attrsPos = chunkStart + 16 + attrStart
+        val out = LinkedHashMap<String, String>()
+        for (i in 0 until attrCount) {
+            val ap = attrsPos + i * attrSize
+            if (ap + 20 > chunkStart + manU32(bytes, chunkStart + 4).toInt()) {
+                throw ManifestParseException("attribute out of bounds")
+            }
+            val nsIndex = manU32(bytes, ap).toInt()
+            val nameIndex = manU32(bytes, ap + 4).toInt()
+            val dataType = bytes[ap + 15].toInt() and 0xFF
+            val data = manU32(bytes, ap + 16).toInt()
+            val name = poolString(nameIndex) ?: continue
+            val fullName = if (nsIndex != -1) {
+                val uri = poolString(nsIndex)
+                val prefix = if (uri != null) namespaces[uri] else null
+                if (prefix != null && prefix.isNotEmpty()) "$prefix:$name" else name
+            } else {
+                name
+            }
+            val value = if (dataType == MAN_TYPE_STRING) {
+                poolString(data) ?: ""
+            } else {
+                manCoerceValue(dataType, data)
+            }
+            out[fullName] = value
+        }
+        return out
+    }
+
+    while (pos + 8 <= end) {
+        val chunkType = manU16(bytes, pos)
+        val chunkSize = manU32(bytes, pos + 4).toInt()
+        if (chunkSize < 8 || pos + chunkSize > end) {
+            throw ManifestParseException("chunk out of bounds at $pos")
+        }
+        when (chunkType) {
+            MAN_CHUNK_START_NAMESPACE -> {
+                if (chunkSize < 24) throw ManifestParseException("namespace chunk too small")
+                val prefixIndex = manU32(bytes, pos + 16).toInt()
+                val uriIndex = manU32(bytes, pos + 20).toInt()
+                val prefix = poolString(prefixIndex)
+                val uri = poolString(uriIndex)
+                if (prefix != null && uri != null) namespaces[uri] = prefix
+            }
+            MAN_CHUNK_START_ELEMENT -> {
+                if (chunkSize < 36) throw ManifestParseException("element chunk too small")
+                val nameIndex = manU32(bytes, pos + 20).toInt()
+                val name = poolString(nameIndex)
+                    ?: throw ManifestParseException("element name out of range")
+                val parent = elements.lastOrNull()
+                val attrs = readAttributes(pos)
+                elements.addLast(name)
+                when (name) {
+                    "manifest" -> {
+                        packageName = attrs["package"] ?: packageName
+                        attrs["android:versionCode"]?.toIntOrNull()?.let { versionCode = it }
+                        versionName = attrs["android:versionName"] ?: versionName
+                        attrs["android:compileSdkVersion"]?.let { compileSdkVersion = it }
+                        attrs["android:compileSdkVersionCodename"]?.let {
+                            if (compileSdkVersion == null) compileSdkVersion = it
+                        }
+                    }
+                    "uses-sdk" -> {
+                        attrs["android:minSdkVersion"]?.toIntOrNull()?.let { minSdkVersion = it }
+                        attrs["android:targetSdkVersion"]?.toIntOrNull()?.let { targetSdkVersion = it }
+                    }
+                    "application" -> {
+                        attrs["android:label"]?.let { appLabel = it }
+                        attrs["android:debuggable"]?.let {
+                            debuggable = it == "true"
+                        }
+                    }
+                    "uses-permission", "uses-permission-sdk-23" -> {
+                        attrs["android:name"]?.let { permissions.add(it) }
+                    }
+                    in MAN_COMPONENT_TYPES -> {
+                        if (parent == "application") {
+                            val componentName = attrs["android:name"] ?: ""
+                            componentStack.addLast(
+                                ManComponentBuilder(name, componentName)
+                            )
+                        }
+                    }
+                    "intent-filter" -> {
+                        componentStack.lastOrNull()?.let { builder ->
+                            builder.filterActive = true
+                            builder.filterActions.clear()
+                            builder.filterCategories.clear()
+                        }
+                    }
+                    "action" -> {
+                        componentStack.lastOrNull()?.let { builder ->
+                            if (builder.filterActive) {
+                                attrs["android:name"]?.let { builder.filterActions.add(it) }
+                            }
+                        }
+                    }
+                    "category" -> {
+                        componentStack.lastOrNull()?.let { builder ->
+                            if (builder.filterActive) {
+                                attrs["android:name"]?.let { builder.filterCategories.add(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            MAN_CHUNK_END_ELEMENT -> {
+                if (chunkSize < 24) throw ManifestParseException("end element chunk too small")
+                val nameIndex = manU32(bytes, pos + 20).toInt()
+                val name = poolString(nameIndex)
+                if (elements.isNotEmpty()) elements.removeLast()
+                if (name == "intent-filter") {
+                    componentStack.lastOrNull()?.let { builder ->
+                        if (builder.filterActive) {
+                            builder.isLauncher = builder.filterActions.contains(MAN_ACTION_MAIN) &&
+                                builder.filterCategories.contains(MAN_CATEGORY_LAUNCHER)
+                            builder.filterActive = false
+                        }
+                    }
+                } else if (name != null && name in MAN_COMPONENT_TYPES) {
+                    val builder = componentStack.lastOrNull()
+                    if (builder != null && builder.type == name) {
+                        componentStack.removeLast()
+                        componentsByType.getOrPut(name) { ArrayList() }
+                            .add(ManifestComponent(builder.name, builder.isLauncher))
+                    }
+                }
+            }
+            MAN_CHUNK_END_NAMESPACE, MAN_CHUNK_RESOURCE_MAP -> {
+                // Nothing to record; skip by size.
+            }
+            else -> {
+                // Text (0x0104), CDATA (0x0105) and anything else: skip.
+            }
+        }
+        pos += chunkSize
+    }
+
+    // A component whose end tag never came (truncated file) still counts.
+    while (componentStack.isNotEmpty()) {
+        val builder = componentStack.removeLast()
+        componentsByType.getOrPut(builder.type) { ArrayList() }
+            .add(ManifestComponent(builder.name, builder.isLauncher))
+    }
+
+    val groups = ArrayList<ManifestGroup>()
+    for (type in MAN_COMPONENT_TYPES) {
+        val list = componentsByType[type]
+        if (!list.isNullOrEmpty()) {
+            groups.add(ManifestGroup(MAN_COMPONENT_LABELS[type] ?: type, list))
+        }
+    }
+    val basic = ManifestBasic(
+        packageName = packageName,
+        versionName = versionName,
+        versionCode = versionCode,
+        minSdkVersion = minSdkVersion,
+        targetSdkVersion = targetSdkVersion,
+        compileSdkVersion = compileSdkVersion,
+        appLabel = appLabel,
+        debuggable = debuggable
+    )
+    return ManifestData(basic, permissions.sorted(), groups)
+}
