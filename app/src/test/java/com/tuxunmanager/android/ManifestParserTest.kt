@@ -2,13 +2,16 @@ package com.tuxunmanager.android
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipFile
 
 class ManifestParserTest {
 
@@ -179,7 +182,22 @@ class ManifestParserTest {
         "receiver", // 30
         ".BootReceiver", // 31
         "provider", // 32
-        ".DataProvider" // 33
+        ".DataProvider", // 33
+        "meta-data", // 34
+        "com.example.KEY", // 35
+        "hello", // 36
+        "value", // 37
+        "resource", // 38
+        "data", // 39
+        "scheme", // 40
+        "https", // 41
+        "host", // 42
+        "example.com", // 43
+        "mimeType", // 44
+        "text/plain", // 45
+        "android.intent.action.SYNC", // 46
+        "android.intent.action.VIEW", // 47
+        "com.example.META2" // 48
     )
 
     private fun buildManifest(utf8: Boolean, withResourceMap: Boolean): ByteArray {
@@ -214,12 +232,41 @@ class ManifestParserTest {
         startElement(body, 26, listOf(strAttr(17, 27)))
         endElement(body, 26)
         endElement(body, 23)
+        // A second filter on the same activity: VIEW + a data
+        // element (scheme + host), no category.
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 47)))
+        endElement(body, 24)
+        startElement(
+            body, 39, listOf(strAttr(40, 41), strAttr(42, 43))
+        )
+        endElement(body, 39)
+        endElement(body, 23)
+        // One meta-data entry with a string value.
+        startElement(body, 34, listOf(strAttr(17, 35), strAttr(37, 36)))
+        endElement(body, 34)
         endElement(body, 20)
         startElement(body, 28, listOf(strAttr(17, 29)))
+        // The service has one filter: SYNC + a data element that
+        // only carries a mimeType.
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 46)))
+        endElement(body, 24)
+        startElement(body, 39, listOf(strAttr(44, 45)))
+        endElement(body, 39)
+        endElement(body, 23)
         endElement(body, 28)
         startElement(body, 30, listOf(strAttr(17, 31)))
         endElement(body, 30)
         startElement(body, 32, listOf(strAttr(17, 33)))
+        // The provider has one meta-data entry whose value is a
+        // resource reference, not a string.
+        startElement(
+            body, 34, listOf(
+                strAttr(17, 48), Attr(0, 38, 0x01, 0x7F0C0000)
+            )
+        )
+        endElement(body, 34)
         endElement(body, 32)
         endElement(body, 12)
         endElement(body, 2)
@@ -265,6 +312,50 @@ class ManifestParserTest {
         assertEquals("Provider", data.groups[3].type)
         assertEquals(".DataProvider", data.groups[3].components[0].name)
         assertEquals(33, data.groups[3].components[0].poolIndex)
+        // Intent-filters and meta-data (v0.1.22).
+        val main = data.groups[0].components[0]
+        assertEquals(2, main.intentFilters.size)
+        assertEquals(
+            listOf("android.intent.action.MAIN"),
+            main.intentFilters[0].actions
+        )
+        assertEquals(
+            listOf("android.intent.category.LAUNCHER"),
+            main.intentFilters[0].categories
+        )
+        assertTrue(main.intentFilters[0].data.isEmpty())
+        assertEquals(
+            listOf("android.intent.action.VIEW"),
+            main.intentFilters[1].actions
+        )
+        assertTrue(main.intentFilters[1].categories.isEmpty())
+        assertEquals(
+            listOf("scheme=https, host=example.com"),
+            main.intentFilters[1].data
+        )
+        assertEquals(1, main.metaData.size)
+        assertEquals("com.example.KEY", main.metaData[0].name)
+        assertEquals("hello", main.metaData[0].value)
+        val service = data.groups[1].components[0]
+        assertEquals(1, service.intentFilters.size)
+        assertEquals(
+            listOf("android.intent.action.SYNC"),
+            service.intentFilters[0].actions
+        )
+        assertTrue(service.intentFilters[0].categories.isEmpty())
+        assertEquals(
+            listOf("mimeType=text/plain"),
+            service.intentFilters[0].data
+        )
+        assertTrue(service.metaData.isEmpty())
+        val receiver = data.groups[2].components[0]
+        assertTrue(receiver.intentFilters.isEmpty())
+        assertTrue(receiver.metaData.isEmpty())
+        val provider = data.groups[3].components[0]
+        assertTrue(provider.intentFilters.isEmpty())
+        assertEquals(1, provider.metaData.size)
+        assertEquals("com.example.META2", provider.metaData[0].name)
+        assertEquals("@0x7f0c0000", provider.metaData[0].value)
     }
 
     @Test
@@ -303,9 +394,17 @@ class ManifestParserTest {
         assertEquals("android.permission.CAMERA", byPermission[0].text)
         assertEquals(19, byPermission[0].poolIndex)
         val byBasic = file.searchEntries("example", 200)
-        assertEquals(1, byBasic.size)
+        // "example" now also hits the meta-data names on
+        // .MainActivity (com.example.KEY) and .DataProvider
+        // (com.example.META2), so the package row is joined by two
+        // component rows (v0.1.22: search covers filter/meta-data).
+        assertEquals(3, byBasic.size)
         assertEquals("basic", byBasic[0].kind)
         assertEquals("package", byBasic[0].detail)
+        assertEquals("component", byBasic[1].kind)
+        assertEquals(".MainActivity", byBasic[1].text)
+        assertEquals("component", byBasic[2].kind)
+        assertEquals(".DataProvider", byBasic[2].text)
         assertTrue(file.searchEntries("nosuchthing", 200).isEmpty())
     }
 
@@ -407,5 +506,124 @@ class ManifestParserTest {
         assertFalse(data.groups[0].components[0].isLauncher)
         assertNull(data.basic.appLabel)
         assertNull(data.basic.debuggable)
+    }
+
+    @Test
+    fun searchFindsFilterAndMetaDataText() {
+        val file = ManifestFile.parse(buildManifest(utf8 = false, withResourceMap = false))
+        // An action name finds its component.
+        val byAction = file.searchEntries("sync", 200)
+        assertEquals(1, byAction.size)
+        assertEquals("component", byAction[0].kind)
+        assertEquals(".SyncService", byAction[0].text)
+        // A data value finds its component.
+        val byData = file.searchEntries("example.com", 200)
+        assertEquals(1, byData.size)
+        assertEquals(".MainActivity", byData[0].text)
+        // A meta-data name finds its component.
+        val byMeta = file.searchEntries("com.example.key", 200)
+        assertEquals(1, byMeta.size)
+        assertEquals(".MainActivity", byMeta[0].text)
+        // Name and filter action both match the same component, but
+        // it still appears only once.
+        val byMain = file.searchEntries("main", 200)
+        assertEquals(1, byMain.size)
+        assertEquals(".MainActivity", byMain[0].text)
+    }
+
+    // ---- real-APK regression test (same lookup as ManifestEditorTest) ----
+
+    private fun findSelfApk(): File? {
+        val prop = System.getProperty("txmanager.selfApk", "")
+        if (prop.isNotEmpty()) {
+            val f = File(prop)
+            if (f.isFile) return f
+        }
+        val dirs = listOf(
+            File("../../release-staging"),
+            File("../../../release-staging"),
+            File(
+                (System.getenv("HOME") ?: System.getProperty("user.home")) +
+                    "/workspace/manager-project/release-staging"
+            )
+        )
+        val apks = dirs.filter { it.isDirectory }
+            .flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+            .filter { it.isFile && it.name.startsWith("TXManager-v") && it.name.endsWith(".apk") }
+        if (apks.isEmpty()) return null
+        fun versionKey(name: String): String {
+            val v = name.removePrefix("TXManager-v").removeSuffix(".apk")
+            return v.split(".", "-")
+                .joinToString(".") { (it.toIntOrNull() ?: 0).toString().padStart(6, '0') }
+        }
+        return apks.maxByOrNull { versionKey(it.name) }
+    }
+
+    /** Ground truth checked against aapt2 dump xmltree on the v0.1.21
+     *  self APK: 5 intent-filters and 4 meta-data entries in total.
+     *  The v0.1.22 manifest has the same content, so the same counts
+     *  must hold on the new package too. */
+    @Test
+    fun realSelfApkIntentFiltersAndMetaData() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val data = ManifestFile.open(manifestFile).data
+        val all = data.groups.flatMap { it.components }
+        assertEquals(5, all.sumOf { it.intentFilters.size })
+        assertEquals(4, all.sumOf { it.metaData.size })
+        val main = all.single { it.name.endsWith("MainActivity") }
+        assertEquals(1, main.intentFilters.size)
+        assertEquals(
+            listOf("android.intent.action.MAIN"),
+            main.intentFilters[0].actions
+        )
+        assertEquals(
+            listOf("android.intent.category.LAUNCHER"),
+            main.intentFilters[0].categories
+        )
+        assertTrue(main.intentFilters[0].data.isEmpty())
+        assertTrue(main.isLauncher)
+        val fileProvider = all.single { it.name.endsWith("FileProvider") }
+        assertTrue(fileProvider.intentFilters.isEmpty())
+        assertEquals(1, fileProvider.metaData.size)
+        assertEquals(
+            "android.support.FILE_PROVIDER_PATHS",
+            fileProvider.metaData[0].name
+        )
+        assertEquals("@0x7f0c0000", fileProvider.metaData[0].value)
+        val startup = all.single { it.name.endsWith("InitializationProvider") }
+        assertTrue(startup.intentFilters.isEmpty())
+        assertEquals(3, startup.metaData.size)
+        assertEquals(
+            listOf(
+                "androidx.emoji2.text.EmojiCompatInitializer",
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            startup.metaData.map { it.name }
+        )
+        assertTrue(startup.metaData.all { it.value == "androidx.startup" })
+        val receiver = all.single { it.name.endsWith("ProfileInstallReceiver") }
+        assertEquals(4, receiver.intentFilters.size)
+        assertEquals(
+            listOf(
+                "androidx.profileinstaller.action.INSTALL_PROFILE",
+                "androidx.profileinstaller.action.SKIP_FILE",
+                "androidx.profileinstaller.action.SAVE_PROFILE",
+                "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+            ),
+            receiver.intentFilters.map { it.actions.single() }
+        )
+        assertTrue(receiver.intentFilters.all { it.categories.isEmpty() })
+        assertTrue(receiver.intentFilters.all { it.data.isEmpty() })
+        assertTrue(receiver.metaData.isEmpty())
     }
 }

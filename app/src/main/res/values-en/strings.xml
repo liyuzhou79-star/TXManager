@@ -200,6 +200,12 @@
     <string name="manifest_edit_hint">Tap a basic info, permission or component row to edit its value</string>
     <string name="manifest_component_name">Component name</string>
     <string name="manifest_permission_name">Permission name</string>
+    <string name="manifest_intent_filter">intent-filter</string>
+    <string name="manifest_intent_filter_numbered">intent-filter %1$d</string>
+    <string name="manifest_meta_data">meta-data</string>
+    <string name="manifest_filter_action">action</string>
+    <string name="manifest_filter_category">category</string>
+    <string name="manifest_filter_data">data</string>
     <string name="manifest_edit_title">Edit attribute</string>
     <string name="manifest_edit_original">Original value</string>
     <string name="manifest_edit_new_value">New value</string>

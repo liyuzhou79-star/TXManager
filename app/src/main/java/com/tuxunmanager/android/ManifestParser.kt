@@ -11,8 +11,31 @@ data class ManifestComponent(
      *  when the name is not a pool string (e.g. a resource
      *  reference). Only rows with a pool index can be edited in
      *  place (v0.1.10). */
-    val poolIndex: Int? = null
+    val poolIndex: Int? = null,
+    /** The component's intent-filters, in manifest order (v0.1.22).
+     *  Empty when the component has none. */
+    val intentFilters: List<ManifestIntentFilter> = emptyList(),
+    /** The component's meta-data entries, in manifest order
+     *  (v0.1.22). Empty when the component has none. */
+    val metaData: List<ManifestMetaData> = emptyList()
 )
+
+/** One intent-filter of a component (v0.1.22): its actions,
+ *  categories and data elements, in manifest order. A data element
+ *  is rendered as one line holding the attributes it actually has,
+ *  e.g. "scheme=https, host=example.com, mimeType=text/plain";
+ *  attributes the element does not have are not written. */
+data class ManifestIntentFilter(
+    val actions: List<String>,
+    val categories: List<String>,
+    val data: List<String>
+)
+
+/** One meta-data entry of a component (v0.1.22): its android:name
+ *  and its android:value — or its android:resource when there is
+ *  no value, shown as @0x... (the arsc lookup is still a later
+ *  version, same as v0.1.5). */
+data class ManifestMetaData(val name: String, val value: String)
 
 /** One uses-permission entry: the permission name and the pool
  *  index of its android:name string attribute, or null when the
@@ -182,7 +205,7 @@ class ManifestFile private constructor(
         }
         for (group in data.groups) {
             for (component in group.components) {
-                if (component.name.lowercase().contains(q)) {
+                if (manComponentMatches(component, q)) {
                     out.add(
                         ManifestSearchRow(
                             "component", group.type, component.name,
@@ -257,6 +280,13 @@ private val MAN_COMPONENT_LABELS = mapOf(
     "service" to "Service",
     "receiver" to "Receiver",
     "provider" to "Provider"
+)
+
+/** Data-element attributes, in the order they are rendered
+ *  (v0.1.22). Only the attributes an element actually has are
+ *  written into its display line. */
+private val MAN_DATA_ATTRS = listOf(
+    "scheme", "host", "port", "path", "pathPrefix", "pathPattern", "mimeType"
 )
 
 /** Little-endian readers over a byte array. Names are prefixed on
@@ -498,15 +528,43 @@ private fun manCoerceValue(dataType: Int, data: Int): String {
     }
 }
 
+/** Whether a component matches a search query (v0.1.22): its name,
+ *  or any of its intent-filter actions/categories/data, or any of
+ *  its meta-data names/values. One component matches at most once,
+ *  so it appears at most once in the search results. */
+private fun manComponentMatches(component: ManifestComponent, q: String): Boolean {
+    if (component.name.lowercase().contains(q)) return true
+    for (filter in component.intentFilters) {
+        if (filter.actions.any { it.lowercase().contains(q) }) return true
+        if (filter.categories.any { it.lowercase().contains(q) }) return true
+        if (filter.data.any { it.lowercase().contains(q) }) return true
+    }
+    for (meta in component.metaData) {
+        if (meta.name.lowercase().contains(q)) return true
+        if (meta.value.lowercase().contains(q)) return true
+    }
+    return false
+}
+
 private class ManComponentBuilder(
     val type: String,
     val name: String,
     val namePoolIndex: Int? = null
 ) {
     var isLauncher = false
-    var filterActive = false
-    val filterActions = HashSet<String>()
-    val filterCategories = HashSet<String>()
+    /** The intent-filter currently being read, or null when the
+     *  parser is not inside one. */
+    var currentFilter: ManFilterBuilder? = null
+    val intentFilters = ArrayList<ManifestIntentFilter>()
+    val metaData = ArrayList<ManifestMetaData>()
+}
+
+/** One intent-filter being read: actions, categories and data
+ *  elements in manifest order. */
+private class ManFilterBuilder {
+    val actions = ArrayList<String>()
+    val categories = ArrayList<String>()
+    val data = ArrayList<String>()
 }
 
 /** Walk the binary XML and collect the structured result. Returns
@@ -699,22 +757,44 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                     }
                     "intent-filter" -> {
                         componentStack.lastOrNull()?.let { builder ->
-                            builder.filterActive = true
-                            builder.filterActions.clear()
-                            builder.filterCategories.clear()
+                            builder.currentFilter = ManFilterBuilder()
                         }
                     }
                     "action" -> {
-                        componentStack.lastOrNull()?.let { builder ->
-                            if (builder.filterActive) {
-                                attrs["android:name"]?.let { builder.filterActions.add(it) }
-                            }
+                        componentStack.lastOrNull()?.currentFilter?.let { filter ->
+                            attrs["android:name"]?.let { filter.actions.add(it) }
                         }
                     }
                     "category" -> {
-                        componentStack.lastOrNull()?.let { builder ->
-                            if (builder.filterActive) {
-                                attrs["android:name"]?.let { builder.filterCategories.add(it) }
+                        componentStack.lastOrNull()?.currentFilter?.let { filter ->
+                            attrs["android:name"]?.let { filter.categories.add(it) }
+                        }
+                    }
+                    "data" -> {
+                        componentStack.lastOrNull()?.currentFilter?.let { filter ->
+                            val parts = ArrayList<String>()
+                            for (key in MAN_DATA_ATTRS) {
+                                attrs["android:$key"]?.let { parts.add("$key=$it") }
+                            }
+                            if (parts.isNotEmpty()) {
+                                filter.data.add(parts.joinToString(", "))
+                            }
+                        }
+                    }
+                    "meta-data" -> {
+                        // Only a component's own meta-data is kept
+                        // (v0.1.22): application/manifest-level
+                        // meta-data is out of scope for this version.
+                        if (parent != null && parent in MAN_COMPONENT_TYPES) {
+                            componentStack.lastOrNull()?.let { builder ->
+                                val metaName = attrs["android:name"] ?: ""
+                                val metaValue = attrs["android:value"]
+                                    ?: attrs["android:resource"] ?: ""
+                                if (metaName.isNotEmpty() || metaValue.isNotEmpty()) {
+                                    builder.metaData.add(
+                                        ManifestMetaData(metaName, metaValue)
+                                    )
+                                }
                             }
                         }
                     }
@@ -727,10 +807,21 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                 if (elements.isNotEmpty()) elements.removeLast()
                 if (name == "intent-filter") {
                     componentStack.lastOrNull()?.let { builder ->
-                        if (builder.filterActive) {
-                            builder.isLauncher = builder.filterActions.contains(MAN_ACTION_MAIN) &&
-                                builder.filterCategories.contains(MAN_CATEGORY_LAUNCHER)
-                            builder.filterActive = false
+                        val filter = builder.currentFilter
+                        if (filter != null) {
+                            builder.intentFilters.add(
+                                ManifestIntentFilter(
+                                    filter.actions.distinct(),
+                                    filter.categories.distinct(),
+                                    filter.data
+                                )
+                            )
+                            if (filter.actions.contains(MAN_ACTION_MAIN) &&
+                                filter.categories.contains(MAN_CATEGORY_LAUNCHER)
+                            ) {
+                                builder.isLauncher = true
+                            }
+                            builder.currentFilter = null
                         }
                     }
                 } else if (name != null && name in MAN_COMPONENT_TYPES) {
@@ -741,7 +832,9 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                             .add(
                                 ManifestComponent(
                                     builder.name, builder.isLauncher,
-                                    builder.namePoolIndex
+                                    builder.namePoolIndex,
+                                    builder.intentFilters,
+                                    builder.metaData
                                 )
                             )
                     }
@@ -760,11 +853,23 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
     // A component whose end tag never came (truncated file) still counts.
     while (componentStack.isNotEmpty()) {
         val builder = componentStack.removeLast()
+        builder.currentFilter?.let { filter ->
+            builder.intentFilters.add(
+                ManifestIntentFilter(
+                    filter.actions.distinct(),
+                    filter.categories.distinct(),
+                    filter.data
+                )
+            )
+            builder.currentFilter = null
+        }
         componentsByType.getOrPut(builder.type) { ArrayList() }
             .add(
                 ManifestComponent(
                     builder.name, builder.isLauncher,
-                    builder.namePoolIndex
+                    builder.namePoolIndex,
+                    builder.intentFilters,
+                    builder.metaData
                 )
             )
     }

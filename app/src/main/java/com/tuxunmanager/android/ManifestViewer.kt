@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -258,6 +261,10 @@ private fun ManifestContent(
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
     val shownCounts = remember { mutableStateMapOf<String, Int>() }
+    // Which components have their intent-filter / meta-data detail
+    // block open (v0.1.22). Page-local only: leaving the manifest
+    // page clears it, nothing is saved to disk.
+    val detailExpanded = remember { mutableStateMapOf<String, Boolean>() }
     val data = remember(manifest) { manifest.data }
     val groups = remember(manifest) { manifest.groups() }
     // Hoisted out of the branch below on purpose: a remember call must
@@ -357,6 +364,7 @@ private fun ManifestContent(
                         group = group,
                         expandedGroups = expandedGroups,
                         shownCounts = shownCounts,
+                        detailExpanded = detailExpanded,
                         onEdit = onEdit
                     )
                 }
@@ -584,6 +592,7 @@ private fun ManifestGroupRow(
     group: ManifestGroup,
     expandedGroups: MutableMap<String, Boolean>,
     shownCounts: MutableMap<String, Int>,
+    detailExpanded: MutableMap<String, Boolean>,
     onEdit: (ManifestEditTarget) -> Unit
 ) {
     val key = "component:${group.type}"
@@ -599,7 +608,15 @@ private fun ManifestGroupRow(
     if (expanded) {
         val shown = shownCounts[key] ?: PAGE_SIZE
         for (component in manifest.componentsInGroup(group, 0, shown)) {
-            ManifestComponentRow(component = component, onEdit = onEdit)
+            val detailKey = "$key:${component.name}"
+            ManifestComponentRow(
+                component = component,
+                detailOpen = detailExpanded[detailKey] == true,
+                onToggleDetail = {
+                    detailExpanded[detailKey] = detailExpanded[detailKey] != true
+                },
+                onEdit = onEdit
+            )
         }
         if (group.components.size > shown) {
             MtLoadMore(
@@ -616,43 +633,154 @@ private fun ManifestGroupRow(
 @Composable
 private fun ManifestComponentRow(
     component: ManifestComponent,
+    detailOpen: Boolean,
+    onToggleDetail: () -> Unit,
     onEdit: (ManifestEditTarget) -> Unit
 ) {
     val poolIndex = component.poolIndex
-    val rowModifier = Modifier
-        .fillMaxWidth()
-        .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
-    // A component row is clickable when its name is a pool string
-    // (v0.1.10); otherwise it stays plain text.
-    val clickableModifier = if (poolIndex != null) {
-        rowModifier.clickable {
-            onEdit(
-                ManifestEditTarget(
-                    R.string.manifest_component_name, poolIndex,
-                    component.name
-                )
+    // A component has a detail block when it has at least one
+    // intent-filter or meta-data entry (v0.1.22); without either
+    // there is no arrow and no extra space.
+    val hasDetail = component.intentFilters.isNotEmpty() ||
+        component.metaData.isNotEmpty()
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Only the name itself opens the edit page (v0.1.10);
+            // the arrow on the right opens the detail block, so the
+            // two clicks never fight each other.
+            val nameModifier = if (poolIndex != null) {
+                Modifier
+                    .weight(1f)
+                    .clickable {
+                        onEdit(
+                            ManifestEditTarget(
+                                R.string.manifest_component_name, poolIndex,
+                                component.name
+                            )
+                        )
+                    }
+            } else {
+                Modifier.weight(1f)
+            }
+            Text(
+                text = component.name,
+                fontSize = 14.sp,
+                modifier = nameModifier
             )
+            if (component.isLauncher) {
+                Text(
+                    text = stringResource(R.string.manifest_launcher),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+            if (hasDetail) {
+                IconButton(
+                    onClick = onToggleDetail,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        if (detailOpen) Icons.Filled.KeyboardArrowDown
+                        else Icons.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
-    } else {
-        rowModifier
+        if (detailOpen && hasDetail) {
+            ManifestComponentDetail(component = component)
+        }
     }
+}
+
+/** The intent-filter / meta-data block under one component
+ *  (v0.1.22): filters first, then meta-data. Plain text, wraps,
+ *  nothing is editable here. */
+@Composable
+private fun ManifestComponentDetail(component: ManifestComponent) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 12.dp, bottom = 8.dp)
+    ) {
+        component.intentFilters.forEachIndexed { index, filter ->
+            val header = if (component.intentFilters.size == 1) {
+                stringResource(R.string.manifest_intent_filter)
+            } else {
+                stringResource(
+                    R.string.manifest_intent_filter_numbered, index + 1
+                )
+            }
+            Text(
+                text = header,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            for (action in filter.actions) {
+                ManifestFilterLine(
+                    labelRes = R.string.manifest_filter_action, value = action
+                )
+            }
+            for (category in filter.categories) {
+                ManifestFilterLine(
+                    labelRes = R.string.manifest_filter_category, value = category
+                )
+            }
+            for (data in filter.data) {
+                ManifestFilterLine(
+                    labelRes = R.string.manifest_filter_data, value = data
+                )
+            }
+        }
+        if (component.metaData.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.manifest_meta_data),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            for (meta in component.metaData) {
+                Text(
+                    text = meta.name + " = " + meta.value,
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+/** One "label: value" line inside a filter block. The value wraps;
+ *  the label stays on the first line. */
+@Composable
+private fun ManifestFilterLine(labelRes: Int, value: String) {
     Row(
-        clickableModifier,
-        verticalAlignment = Alignment.CenterVertically
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp),
+        verticalAlignment = Alignment.Top
     ) {
         Text(
-            text = component.name,
-            fontSize = 14.sp,
+            text = stringResource(labelRes),
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 4.dp)
+        )
+        Text(
+            text = value,
+            fontSize = 13.sp,
             modifier = Modifier.weight(1f)
         )
-        if (component.isLauncher) {
-            Text(
-                text = stringResource(R.string.manifest_launcher),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 8.dp)
-            )
-        }
     }
 }
 
