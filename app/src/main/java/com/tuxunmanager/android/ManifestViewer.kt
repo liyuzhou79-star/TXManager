@@ -73,6 +73,17 @@ private data class ManifestEditTarget(
     val value: String
 )
 
+/** One editable fixed-size typed row (v0.1.9): which field
+ *  ("versionCode", "minSdk", "targetSdk", "compileSdk" or
+ *  "debuggable"), the current integer value (0/1 for the switch),
+ *  and the absolute file offset of its 4-byte data field. */
+private data class ManifestNumericEditTarget(
+    val labelRes: Int,
+    val field: String,
+    val value: Int,
+    val dataPos: Long
+)
+
 /** Pull AndroidManifest.xml out of the APK into the cache and open it.
  *  The extracted copy is the working copy: once extracted it is kept
  *  per APK (path + size + mtime), so edits made in v0.1.8 survive
@@ -103,6 +114,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     // and shows the new values.
     var reloadToken by remember { mutableStateOf(0) }
     var editTarget by remember { mutableStateOf<ManifestEditTarget?>(null) }
+    var numericEditTarget by remember { mutableStateOf<ManifestNumericEditTarget?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -134,6 +146,23 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
             onBack = { editTarget = null },
             onSaved = {
                 editTarget = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val numericEditing = numericEditTarget
+    if (numericEditing != null && state is ManifestLoadState.Ready) {
+        ManifestNumericEditScreen(
+            manifestFile = state.file,
+            labelRes = numericEditing.labelRes,
+            field = numericEditing.field,
+            dataPos = numericEditing.dataPos,
+            originalValue = numericEditing.value,
+            onBack = { numericEditTarget = null },
+            onSaved = {
+                numericEditTarget = null
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -191,7 +220,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
             is ManifestLoadState.Ready -> ManifestContent(
                 manifest = readyState.manifest,
                 modifier = Modifier.padding(padding),
-                onEdit = { editTarget = it }
+                onEdit = { editTarget = it },
+                onNumericEdit = { numericEditTarget = it }
             )
         }
     }
@@ -236,7 +266,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
 private fun ManifestContent(
     manifest: ManifestFile,
     modifier: Modifier = Modifier,
-    onEdit: (ManifestEditTarget) -> Unit
+    onEdit: (ManifestEditTarget) -> Unit,
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
@@ -308,7 +339,10 @@ private fun ManifestContent(
                 }
                 for (row in basicRows) {
                     item {
-                        ManifestBasicRow(row = row, onEdit = onEdit)
+                        ManifestBasicRow(
+                            row = row, onEdit = onEdit,
+                            onNumericEdit = onNumericEdit
+                        )
                     }
                 }
                 item {
@@ -360,7 +394,10 @@ private fun ManifestContent(
             val results = searchResults
             LazyColumn(Modifier.fillMaxSize()) {
                 items(results.size, key = { it }) { index ->
-                    ManifestSearchRowView(row = results[index], onEdit = onEdit)
+                    ManifestSearchRowView(
+                        row = results[index], onEdit = onEdit,
+                        onNumericEdit = onNumericEdit
+                    )
                 }
                 if (results.isEmpty()) {
                     item {
@@ -388,15 +425,20 @@ private fun ManifestContent(
 
 /** One basic-info row. [editValue] is the value the edit page
  *  starts from (for the version row, just the version name) and
- *  [poolIndex] is null when the row cannot be edited. Plain data
- *  on purpose: it is built inside a LazyColumn content block,
- *  which is not a composable context, so it must not call
- *  stringResource itself. */
+ *  [poolIndex] is null when the row cannot be edited. [numericField]
+ *  / [numericValue] / [numericDataPos] describe the v0.1.9 numeric
+ *  edit target instead: a row has either a pool index or a data
+ *  position, never both. Plain data on purpose: it is built inside
+ *  a LazyColumn content block, which is not a composable context,
+ *  so it must not call stringResource itself. */
 private data class ManifestBasicRowData(
     val labelRes: Int,
     val display: String,
     val editValue: String?,
-    val poolIndex: Int?
+    val poolIndex: Int?,
+    val numericField: String? = null,
+    val numericValue: Int? = null,
+    val numericDataPos: Long? = null
 )
 
 private fun manifestBasicRows(
@@ -426,14 +468,50 @@ private fun manifestBasicRows(
             )
         )
     }
+    // The version code gets its own row (v0.1.9): the version row
+    // above edits the version name, this one edits the number.
+    basic.versionCodeDataPos?.let { dataPos ->
+        rows.add(
+            ManifestBasicRowData(
+                R.string.manifest_version_code, basic.versionCode.toString(),
+                null, null,
+                numericField = "versionCode",
+                numericValue = basic.versionCode,
+                numericDataPos = dataPos
+            )
+        )
+    }
     basic.minSdkVersion?.let {
-        rows.add(ManifestBasicRowData(R.string.manifest_min_sdk, it.toString(), null, null))
+        rows.add(
+            ManifestBasicRowData(
+                R.string.manifest_min_sdk, it.toString(), null, null,
+                numericField = "minSdk",
+                numericValue = it,
+                numericDataPos = basic.minSdkDataPos
+            )
+        )
     }
     basic.targetSdkVersion?.let {
-        rows.add(ManifestBasicRowData(R.string.manifest_target_sdk, it.toString(), null, null))
+        rows.add(
+            ManifestBasicRowData(
+                R.string.manifest_target_sdk, it.toString(), null, null,
+                numericField = "targetSdk",
+                numericValue = it,
+                numericDataPos = basic.targetSdkDataPos
+            )
+        )
     }
     basic.compileSdkVersion?.let {
-        rows.add(ManifestBasicRowData(R.string.manifest_compile_sdk, it, null, null))
+        rows.add(
+            ManifestBasicRowData(
+                R.string.manifest_compile_sdk, it, null, null,
+                numericField = "compileSdk",
+                // Only an integer compile SDK can be edited; a
+                // codename string has no number to type in.
+                numericValue = it.toIntOrNull(),
+                numericDataPos = basic.compileSdkDataPos
+            )
+        )
     }
     basic.appLabel?.let {
         rows.add(
@@ -441,7 +519,14 @@ private fun manifestBasicRows(
         )
     }
     debuggableText?.let {
-        rows.add(ManifestBasicRowData(R.string.manifest_debuggable, it, null, null))
+        rows.add(
+            ManifestBasicRowData(
+                R.string.manifest_debuggable, it, null, null,
+                numericField = "debuggable",
+                numericValue = if (basic.debuggable == true) 1 else 0,
+                numericDataPos = basic.debuggableDataPos
+            )
+        )
     }
     return rows
 }
@@ -449,16 +534,31 @@ private fun manifestBasicRows(
 @Composable
 private fun ManifestBasicRow(
     row: ManifestBasicRowData,
-    onEdit: (ManifestEditTarget) -> Unit
+    onEdit: (ManifestEditTarget) -> Unit,
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit
 ) {
     val poolIndex = row.poolIndex
     val editValue = row.editValue
     val rowModifier = Modifier
         .fillMaxWidth()
         .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
+    // A row is clickable when it has an edit target: a pool string
+    // (v0.1.8) or a fixed-size typed value with a recorded file
+    // position (v0.1.9). Rows without either stay plain text.
     val clickableModifier = if (poolIndex != null && editValue != null) {
         rowModifier.clickable {
             onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue))
+        }
+    } else if (row.numericField != null && row.numericValue != null &&
+        row.numericDataPos != null
+    ) {
+        rowModifier.clickable {
+            onNumericEdit(
+                ManifestNumericEditTarget(
+                    row.labelRes, row.numericField, row.numericValue,
+                    row.numericDataPos
+                )
+            )
         }
     } else {
         rowModifier
@@ -562,7 +662,8 @@ private fun ManifestComponentRow(component: ManifestComponent) {
 @Composable
 private fun ManifestSearchRowView(
     row: ManifestSearchRow,
-    onEdit: (ManifestEditTarget) -> Unit
+    onEdit: (ManifestEditTarget) -> Unit,
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit
 ) {
     // Basic rows that point at a pool string are editable; the edit
     // page needs the field label, so map the detail back to it.
@@ -583,11 +684,41 @@ private fun ManifestSearchRowView(
     } else {
         null
     }
+    // Basic rows that point at a fixed-size typed value (v0.1.9)
+    // open the numeric edit page instead. The current value comes
+    // from the row text: a plain number, or true/false for the
+    // debuggable switch.
+    val numericEditTarget = if (row.kind == "basic" && editTarget == null &&
+        row.dataPos != null
+    ) {
+        val labelRes = when (row.detail) {
+            "versionCode" -> R.string.manifest_version_code
+            "minSdk" -> R.string.manifest_min_sdk
+            "targetSdk" -> R.string.manifest_target_sdk
+            "compileSdk" -> R.string.manifest_compile_sdk
+            "debuggable" -> R.string.manifest_debuggable
+            else -> null
+        }
+        val currentValue = if (row.detail == "debuggable") {
+            if (row.text == "true") 1 else 0
+        } else {
+            row.text.toIntOrNull()
+        }
+        if (labelRes != null && currentValue != null) {
+            ManifestNumericEditTarget(labelRes, row.detail, currentValue, row.dataPos)
+        } else {
+            null
+        }
+    } else {
+        null
+    }
     val columnModifier = Modifier
         .fillMaxWidth()
         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
     val clickableModifier = if (editTarget != null) {
         columnModifier.clickable { onEdit(editTarget) }
+    } else if (numericEditTarget != null) {
+        columnModifier.clickable { onNumericEdit(numericEditTarget) }
     } else {
         columnModifier
     }

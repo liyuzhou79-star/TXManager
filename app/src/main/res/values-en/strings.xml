@@ -145,6 +145,10 @@
     <string name="manifest_target_sdk">Target SDK</string>
     <string name="manifest_compile_sdk">Compile SDK</string>
     <string name="manifest_debuggable">Debuggable</string>
+    <string name="manifest_version_code">Version code</string>
+    <string name="manifest_numeric_edit_invalid">That number isn\'t valid — fix it and try again</string>
+    <string name="manifest_numeric_edit_range_version_code">Version code can\'t be negative</string>
+    <string name="manifest_numeric_edit_range_sdk">SDK level must be at least 1</string>
     <string name="manifest_yes">Yes</string>
     <string name="manifest_no">No</string>
     <string name="manifest_components">Components</string>

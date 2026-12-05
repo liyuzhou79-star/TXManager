@@ -103,6 +103,48 @@ fun editManifestPoolString(file: File, info: ManifestPoolStringInfo, newValue: S
     }
 }
 
+/** Range check for a numeric attribute before it is written:
+ *  versionCode must not be negative, SDK values must be at least 1.
+ *  An invalid value is rejected with a prompt and the file is left
+ *  untouched. "debuggable" is a switch, not a number, so it has no
+ *  range here. */
+fun manifestNumericValid(field: String, value: Int): Boolean {
+    return when (field) {
+        "versionCode" -> value >= 0
+        "minSdk", "targetSdk", "compileSdk" -> value >= 1
+        else -> false
+    }
+}
+
+/**
+ * Rewrite one fixed-size typed attribute value in place inside
+ * [file]: write [newValue] as a 4-byte little-endian integer at
+ * [dataPos] (from [ManifestBasic], recorded by the parser). Only
+ * for values stored as INT_DEC (versionCode, SDK values) or
+ * INT_BOOLEAN (debuggable, 0 or 1) — the string pool is never
+ * touched, so there is no length limit to hit. After writing, the
+ * file is re-opened and re-parsed: the edit only counts as done
+ * when [verify] holds on the freshly parsed data.
+ */
+fun editManifestTypedInt(
+    file: File,
+    dataPos: Long,
+    newValue: Int,
+    verify: (ManifestData) -> Boolean
+) {
+    RandomAccessFile(file, "rw").use { raf ->
+        raf.seek(dataPos)
+        raf.write(newValue and 0xFF)
+        raf.write((newValue shr 8) and 0xFF)
+        raf.write((newValue shr 16) and 0xFF)
+        raf.write((newValue shr 24) and 0xFF)
+    }
+    val data = ManifestFile.open(file).data
+    if (!verify(data)) {
+        throw ManifestEditException("verify failed after write")
+    }
+}
+
 /** The backup file next to a manifest working copy. */
 fun manifestBackupFile(file: File): File = File(file.absolutePath + ".bak")
 

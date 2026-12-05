@@ -146,6 +146,50 @@ class ManifestEditorTest {
         return Attr(ns, name, 0x03, valueIndex)
     }
 
+    private fun intAttr(name: Int, value: Int, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x10, value)
+    }
+
+    private fun boolAttr(name: Int, value: Boolean, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x12, if (value) 1 else 0)
+    }
+
+    /** Manifest with numeric attributes (v0.1.9): versionCode 42,
+     *  compileSdkVersion 35, uses-sdk min 29 / target 35,
+     *  application debuggable true. Pool indices 10-15 are the new
+     *  names appended to the shared table. */
+    private fun buildManifestNumeric(
+        utf8: Boolean,
+        versionCodeAttr: Attr = intAttr(10, 42)
+    ): ByteArray {
+        val poolStrings = strings + listOf(
+            "versionCode", "uses-sdk", "minSdkVersion",
+            "targetSdkVersion", "compileSdkVersion", "debuggable"
+        )
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(poolStrings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                strAttr(5, 6),
+                versionCodeAttr,
+                intAttr(14, 35)
+            )
+        )
+        startElement(body, 11, listOf(intAttr(12, 29), intAttr(13, 35)))
+        endElement(body, 11)
+        startElement(body, 7, listOf(strAttr(8, 9), boolAttr(15, true)))
+        endElement(body, 7)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
     /** The shared string table for the synthetic manifests below:
      *  0 android URI, 1 "android", 2 "manifest", 3 "package",
      *  4 "com.example.test", 5 "versionName", 6 "1.2.3",
@@ -308,6 +352,91 @@ class ManifestEditorTest {
         assertTrue("7 chars must not fit in a 5-char UTF-16 slot", threw)
     }
 
+    // ---- v0.1.9: fixed-size typed attributes ----
+
+    @Test
+    fun numericPositionsRecorded() {
+        val basic = ManifestFile.parse(buildManifestNumeric(utf8 = true)).data.basic
+        assertEquals(42, basic.versionCode)
+        assertNotNull(basic.versionCodeDataPos)
+        assertEquals(29, basic.minSdkVersion)
+        assertNotNull(basic.minSdkDataPos)
+        assertEquals(35, basic.targetSdkVersion)
+        assertNotNull(basic.targetSdkDataPos)
+        assertEquals("35", basic.compileSdkVersion)
+        assertNotNull(basic.compileSdkDataPos)
+        assertEquals(true, basic.debuggable)
+        assertNotNull(basic.debuggableDataPos)
+        val basic16 = ManifestFile.parse(buildManifestNumeric(utf8 = false)).data.basic
+        assertEquals(42, basic16.versionCode)
+        assertNotNull(basic16.versionCodeDataPos)
+        assertNotNull(basic16.debuggableDataPos)
+    }
+
+    @Test
+    fun editNumericValues() {
+        val file = writeManifest(buildManifestNumeric(utf8 = true))
+        val basic = ManifestFile.open(file).data.basic
+        editManifestTypedInt(file, basic.versionCodeDataPos!!, 43) {
+            it.basic.versionCode == 43
+        }
+        editManifestTypedInt(file, basic.minSdkDataPos!!, 30) {
+            it.basic.minSdkVersion == 30
+        }
+        editManifestTypedInt(file, basic.targetSdkDataPos!!, 34) {
+            it.basic.targetSdkVersion == 34
+        }
+        editManifestTypedInt(file, basic.compileSdkDataPos!!, 34) {
+            it.basic.compileSdkVersion?.toIntOrNull() == 34
+        }
+        val edited = ManifestFile.open(file).data.basic
+        assertEquals(43, edited.versionCode)
+        assertEquals(30, edited.minSdkVersion)
+        assertEquals(34, edited.targetSdkVersion)
+        assertEquals("34", edited.compileSdkVersion)
+        // String attributes are untouched by the numeric edits.
+        assertEquals("com.example.test", edited.packageName)
+        assertEquals("1.2.3", edited.versionName)
+        assertEquals("Test App", edited.appLabel)
+    }
+
+    @Test
+    fun editDebuggableFlips() {
+        val file = writeManifest(buildManifestNumeric(utf8 = true))
+        val basic = ManifestFile.open(file).data.basic
+        editManifestTypedInt(file, basic.debuggableDataPos!!, 0) {
+            it.basic.debuggable == false
+        }
+        assertEquals(false, ManifestFile.open(file).data.basic.debuggable)
+        editManifestTypedInt(file, basic.debuggableDataPos!!, 1) {
+            it.basic.debuggable == true
+        }
+        assertEquals(true, ManifestFile.open(file).data.basic.debuggable)
+    }
+
+    @Test
+    fun numericValidation() {
+        assertTrue(manifestNumericValid("versionCode", 0))
+        assertTrue(manifestNumericValid("versionCode", 42))
+        assertFalse(manifestNumericValid("versionCode", -1))
+        assertTrue(manifestNumericValid("minSdk", 1))
+        assertFalse(manifestNumericValid("minSdk", 0))
+        assertFalse(manifestNumericValid("targetSdk", -5))
+        assertTrue(manifestNumericValid("compileSdk", 35))
+        assertFalse(manifestNumericValid("debuggable", 1))
+        assertFalse(manifestNumericValid("package", 1))
+    }
+
+    @Test
+    fun hexVersionCodeHasNoDataPos() {
+        // A versionCode stored as INT_HEX has no writable decimal
+        // slot: the row must not be editable.
+        val basic = ManifestFile.parse(
+            buildManifestNumeric(utf8 = true, versionCodeAttr = Attr(0, 10, 0x11, 0x2A))
+        ).data.basic
+        assertNull(basic.versionCodeDataPos)
+    }
+
     @Test
     fun backupAndRestore() {
         val file = writeManifest(buildManifest(utf8 = true))
@@ -392,5 +521,51 @@ class ManifestEditorTest {
             originalVersion,
             ManifestFile.open(manifestFile).data.basic.versionName
         )
+    }
+
+    @Test
+    fun editRealSelfApkManifestNumeric() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val basic = ManifestFile.open(manifestFile).data.basic
+        assertEquals("com.tuxunmanager.android", basic.packageName)
+        val origCode = basic.versionCode
+        val origTarget = basic.targetSdkVersion
+        assumeTrue("versionCode must be present", origCode != 0)
+        assumeTrue("targetSdk must be present", origTarget != null)
+        assertNotNull("versionCode must be INT_DEC in a real manifest", basic.versionCodeDataPos)
+        assertNotNull("minSdk must be INT_DEC in a real manifest", basic.minSdkDataPos)
+        assertNotNull("targetSdk must be INT_DEC in a real manifest", basic.targetSdkDataPos)
+        assertNotNull("compileSdk must be INT_DEC in a real manifest", basic.compileSdkDataPos)
+        assertNotNull("compileSdk must read as a number", basic.compileSdkVersion?.toIntOrNull())
+        // Our release build sets no debuggable attribute.
+        assertNull(basic.debuggableDataPos)
+        backupManifestFile(manifestFile)
+        assertTrue("backup must exist after backup", manifestBackupFile(manifestFile).exists())
+        val codePos = basic.versionCodeDataPos!!
+        val targetPos = basic.targetSdkDataPos!!
+        val newCode = if (origCode > 0) origCode - 1 else 1
+        val newTarget = origTarget!! - 1
+        editManifestTypedInt(manifestFile, codePos, newCode) {
+            it.basic.versionCode == newCode
+        }
+        assertEquals(newCode, ManifestFile.open(manifestFile).data.basic.versionCode)
+        editManifestTypedInt(manifestFile, targetPos, newTarget) {
+            it.basic.targetSdkVersion == newTarget
+        }
+        assertEquals(newTarget, ManifestFile.open(manifestFile).data.basic.targetSdkVersion)
+        assertTrue(restoreManifestBackup(manifestFile))
+        val restored = ManifestFile.open(manifestFile).data.basic
+        assertEquals(origCode, restored.versionCode)
+        assertEquals(origTarget, restored.targetSdkVersion)
+        assertEquals(basic.minSdkVersion, restored.minSdkVersion)
     }
 }

@@ -145,6 +145,10 @@
     <string name="manifest_target_sdk">目标 SDK</string>
     <string name="manifest_compile_sdk">编译 SDK</string>
     <string name="manifest_debuggable">可调试</string>
+    <string name="manifest_version_code">版本号数字</string>
+    <string name="manifest_numeric_edit_invalid">这个数字不对，改一下再保存</string>
+    <string name="manifest_numeric_edit_range_version_code">版本号数字不能是负数</string>
+    <string name="manifest_numeric_edit_range_sdk">SDK 数字至少是 1</string>
     <string name="manifest_yes">是</string>
     <string name="manifest_no">否</string>
     <string name="manifest_components">组件</string>

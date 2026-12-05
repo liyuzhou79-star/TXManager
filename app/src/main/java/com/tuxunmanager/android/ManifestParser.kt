@@ -22,7 +22,18 @@ data class ManifestBasic(
      *  Only rows with a pool index can be edited in place. */
     val packagePoolIndex: Int? = null,
     val versionNamePoolIndex: Int? = null,
-    val appLabelPoolIndex: Int? = null
+    val appLabelPoolIndex: Int? = null,
+    /** Absolute file offset of the 4-byte data field of a fixed-size
+     *  typed attribute, or null when the attribute is missing or its
+     *  value is not stored as that type. Only rows with a data
+     *  position can be edited in place (v0.1.9): versionCode and the
+     *  SDK values need INT_DEC (0x10), debuggable needs
+     *  INT_BOOLEAN (0x12). */
+    val versionCodeDataPos: Long? = null,
+    val minSdkDataPos: Long? = null,
+    val targetSdkDataPos: Long? = null,
+    val compileSdkDataPos: Long? = null,
+    val debuggableDataPos: Long? = null
 )
 
 data class ManifestData(
@@ -42,7 +53,20 @@ data class ManifestSearchRow(
     val text: String,
     val isLauncher: Boolean = false,
     /** Pool index when this row is an editable string attribute. */
-    val poolIndex: Int? = null
+    val poolIndex: Int? = null,
+    /** Absolute file offset of the 4-byte data field when this row
+     *  is an editable fixed-size typed attribute (v0.1.9). */
+    val dataPos: Long? = null
+)
+
+/** Location of one fixed-size typed attribute value inside the
+ *  manifest: [dataPos] is the absolute file offset of the 4-byte
+ *  data field (attribute entry start + 16), [dataType] is the
+ *  Res_value data type, [value] is the current integer value. */
+data class ManifestTypedValueInfo(
+    val dataPos: Long,
+    val dataType: Int,
+    val value: Int
 )
 
 /** Location of one string inside the manifest's string pool, for
@@ -106,10 +130,21 @@ class ManifestFile private constructor(
             Triple("label", (basic.appLabel ?: ""), basic.appLabelPoolIndex),
             Triple("debuggable", (basic.debuggable?.toString() ?: ""), null)
         )
+        val basicDataPos = mapOf(
+            "versionCode" to basic.versionCodeDataPos,
+            "minSdk" to basic.minSdkDataPos,
+            "targetSdk" to basic.targetSdkDataPos,
+            "compileSdk" to basic.compileSdkDataPos,
+            "debuggable" to basic.debuggableDataPos
+        )
         for ((field, value, poolIndex) in basicRows) {
             if (value.isNotEmpty() && value.lowercase().contains(q)) {
                 out.add(
-                    ManifestSearchRow("basic", field, value, poolIndex = poolIndex)
+                    ManifestSearchRow(
+                        "basic", field, value,
+                        poolIndex = poolIndex,
+                        dataPos = basicDataPos[field]
+                    )
                 )
                 if (out.size >= limit) return out
             }
@@ -479,6 +514,11 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
     var compileSdkVersion: String? = null
     var appLabel: String? = null
     var debuggable: Boolean? = null
+    var versionCodeDataPos: Long? = null
+    var minSdkDataPos: Long? = null
+    var targetSdkDataPos: Long? = null
+    var compileSdkDataPos: Long? = null
+    var debuggableDataPos: Long? = null
 
     fun poolString(index: Int): String? {
         return try {
@@ -490,9 +530,14 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
 
     /** Read one start-element's attributes into (fullName -> value),
      *  plus (fullName -> pool index) for attributes whose value is a
-     *  pool string. The pool index is what the editor needs: only a
-     *  string-typed attribute can be rewritten in place. */
-    fun readAttributes(chunkStart: Int): Pair<Map<String, String>, Map<String, Int>> {
+     *  pool string, plus (fullName -> typed value info) for
+     *  attributes whose value is a fixed-size typed value (the data
+     *  field offset is what the v0.1.9 editor writes to). The pool
+     *  index is what the string editor needs: only a string-typed
+     *  attribute can be rewritten in place. */
+    fun readAttributes(chunkStart: Int): Triple<
+        Map<String, String>, Map<String, Int>, Map<String, ManifestTypedValueInfo>
+    > {
         val attrStart = manU16(bytes, chunkStart + 24)
         val attrSize = manU16(bytes, chunkStart + 26)
         val attrCount = manU16(bytes, chunkStart + 28)
@@ -503,6 +548,7 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
         val attrsPos = chunkStart + 16 + attrStart
         val out = LinkedHashMap<String, String>()
         val stringAttrs = LinkedHashMap<String, Int>()
+        val typedAttrs = LinkedHashMap<String, ManifestTypedValueInfo>()
         for (i in 0 until attrCount) {
             val ap = attrsPos + i * attrSize
             if (ap + 20 > chunkStart + manU32(bytes, chunkStart + 4).toInt()) {
@@ -524,11 +570,14 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
                 stringAttrs[fullName] = data
                 poolString(data) ?: ""
             } else {
+                typedAttrs[fullName] = ManifestTypedValueInfo(
+                    (ap + 16).toLong(), dataType, data
+                )
                 manCoerceValue(dataType, data)
             }
             out[fullName] = value
         }
-        return out to stringAttrs
+        return Triple(out, stringAttrs, typedAttrs)
     }
 
     while (pos + 8 <= end) {
@@ -552,7 +601,7 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
                 val name = poolString(nameIndex)
                     ?: throw ManifestParseException("element name out of range")
                 val parent = elements.lastOrNull()
-                val (attrs, stringAttrs) = readAttributes(pos)
+                val (attrs, stringAttrs, typedAttrs) = readAttributes(pos)
                 elements.addLast(name)
                 when (name) {
                     "manifest" -> {
@@ -565,10 +614,25 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
                         attrs["android:compileSdkVersionCodename"]?.let {
                             if (compileSdkVersion == null) compileSdkVersion = it
                         }
+                        // Fixed-size typed values (v0.1.9): only an
+                        // INT_DEC value has a writable 4-byte data
+                        // field; a codename string or hex value does not.
+                        typedAttrs["android:versionCode"]
+                            ?.takeIf { it.dataType == MAN_TYPE_INT_DEC }
+                            ?.let { versionCodeDataPos = it.dataPos }
+                        typedAttrs["android:compileSdkVersion"]
+                            ?.takeIf { it.dataType == MAN_TYPE_INT_DEC }
+                            ?.let { compileSdkDataPos = it.dataPos }
                     }
                     "uses-sdk" -> {
                         attrs["android:minSdkVersion"]?.toIntOrNull()?.let { minSdkVersion = it }
                         attrs["android:targetSdkVersion"]?.toIntOrNull()?.let { targetSdkVersion = it }
+                        typedAttrs["android:minSdkVersion"]
+                            ?.takeIf { it.dataType == MAN_TYPE_INT_DEC }
+                            ?.let { minSdkDataPos = it.dataPos }
+                        typedAttrs["android:targetSdkVersion"]
+                            ?.takeIf { it.dataType == MAN_TYPE_INT_DEC }
+                            ?.let { targetSdkDataPos = it.dataPos }
                     }
                     "application" -> {
                         attrs["android:label"]?.let { appLabel = it }
@@ -576,6 +640,9 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
                         attrs["android:debuggable"]?.let {
                             debuggable = it == "true"
                         }
+                        typedAttrs["android:debuggable"]
+                            ?.takeIf { it.dataType == MAN_TYPE_INT_BOOLEAN }
+                            ?.let { debuggableDataPos = it.dataPos }
                     }
                     "uses-permission", "uses-permission-sdk-23" -> {
                         attrs["android:name"]?.let { permissions.add(it) }
@@ -668,7 +735,12 @@ private fun manParseManifest(bytes: ByteArray): Pair<ManifestData, ManStringPool
         debuggable = debuggable,
         packagePoolIndex = packagePoolIndex,
         versionNamePoolIndex = versionNamePoolIndex,
-        appLabelPoolIndex = appLabelPoolIndex
+        appLabelPoolIndex = appLabelPoolIndex,
+        versionCodeDataPos = versionCodeDataPos,
+        minSdkDataPos = minSdkDataPos,
+        targetSdkDataPos = targetSdkDataPos,
+        compileSdkDataPos = compileSdkDataPos,
+        debuggableDataPos = debuggableDataPos
     )
     return ManifestData(basic, permissions.sorted(), groups) to pool
 }
