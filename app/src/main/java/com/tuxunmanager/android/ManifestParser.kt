@@ -17,8 +17,18 @@ data class ManifestComponent(
     val intentFilters: List<ManifestIntentFilter> = emptyList(),
     /** The component's meta-data entries, in manifest order
      *  (v0.1.22). Empty when the component has none. */
-    val metaData: List<ManifestMetaData> = emptyList()
-)
+    val metaData: List<ManifestMetaData> = emptyList(),
+    /** File offsets of the component's own start-element and
+     *  end-element chunks (v0.1.25): a new intent-filter is spliced
+     *  in right before [endPos]. -1 when the chunk was not seen
+     *  (truncated file). */
+    val startPos: Int = -1,
+    val endPos: Int = -1
+) {
+    /** True when both chunks were seen, so the structure editor
+     *  can add a filter inside this component. */
+    val isEditable: Boolean get() = startPos >= 0 && endPos >= 0
+}
 
 /** One attribute of a data element (v0.1.24): its name, its
  *  display value, the typed-value data type and raw data (kept
@@ -617,6 +627,7 @@ private fun manComponentMatches(component: ManifestComponent, q: String): Boolea
 }
 
 private class ManComponentBuilder(
+    val startPos: Int,
     val type: String,
     val name: String,
     val namePoolIndex: Int? = null
@@ -864,7 +875,7 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                             val componentName = manAttrs.values["android:name"] ?: ""
                             componentStack.addLast(
                                 ManComponentBuilder(
-                                    name, componentName,
+                                    pos, name, componentName,
                                     manAttrs.stringAttrs["android:name"]
                                 )
                             )
@@ -993,7 +1004,9 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                                     builder.name, builder.isLauncher,
                                     builder.namePoolIndex,
                                     builder.intentFilters,
-                                    builder.metaData
+                                    builder.metaData,
+                                    builder.startPos,
+                                    pos
                                 )
                             )
                     }
@@ -1022,7 +1035,8 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                     builder.name, builder.isLauncher,
                     builder.namePoolIndex,
                     builder.intentFilters,
-                    builder.metaData
+                    builder.metaData,
+                    builder.startPos
                 )
             )
     }

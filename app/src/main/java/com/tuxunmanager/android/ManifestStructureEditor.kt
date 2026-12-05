@@ -616,3 +616,107 @@ fun editManifestFilter(file: File, target: ManifestFilterTarget, op: ManifestFil
     file.writeBytes(edited)
     ManifestFile.open(file)
 }
+
+/** Which component: its group label ("Activity", ...) and name.
+ *  Used for adding a whole new intent-filter (v0.1.25) — the
+ *  filter has no index yet, so [ManifestFilterTarget] does not
+ *  fit. */
+data class ManifestComponentTarget(
+    val groupType: String,
+    val componentName: String
+)
+
+/**
+ * Add one empty intent-filter to a component and return the new
+ * bytes. The input bytes are never modified. Steps: parse and
+ * locate the component, append the "intent-filter" element name
+ * to the string pool when it is not there yet, re-parse (the pool
+ * may have moved every chunk after it), splice a start-element
+ * chunk (36 bytes, no attributes) plus an end-element chunk (24
+ * bytes) right before the component's own end-element chunk, fix
+ * the file-size field, verify the structure, re-parse and check
+ * the component gained exactly one filter and that it is empty.
+ * The new filter copies the component's own line number and
+ * id/class/style fields (aapt2 writes 0 for those three). Throws
+ * [ManifestStructureException] (or [ManifestParseException] for a
+ * file that is not a manifest at all) and returns nothing usable
+ * on failure — the caller's file is untouched.
+ */
+fun addManifestIntentFilter(
+    bytes: ByteArray,
+    target: ManifestComponentTarget
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    val component = parsed.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException(
+            "component not found: ${target.componentName}"
+        )
+    if (!component.isEditable) {
+        throw ManifestStructureException("component has no recorded positions")
+    }
+    val beforeCount = component.intentFilters.size
+
+    // The element name may already be in the pool (any other
+    // filter in the file put it there); appending reuses it.
+    val (withPool, poolIndices) = try {
+        appendPoolStrings(bytes, parsed.poolChunkStart, listOf("intent-filter"))
+    } catch (e: PoolRebuildException) {
+        throw ManifestStructureException(e.message ?: "pool rebuild failed")
+    }
+    val nameIndex = poolIndices.single()
+    val reparsed = ManifestFile.parse(withPool)
+    val fresh = reparsed.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException(
+            "component not found: ${target.componentName}"
+        )
+    val compStart = fresh.startPos
+    if (stU16(withPool, compStart) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("component start chunk is not a start element")
+    }
+    val lineNumber = stU32(withPool, compStart + 8)
+    val idIndex = stU16(withPool, compStart + 30)
+    val classIndex = stU16(withPool, compStart + 32)
+    val styleIndex = stU16(withPool, compStart + 34)
+    val startChunk = stBuildStartElementChunk(
+        nameIndex, lineNumber, idIndex, classIndex, styleIndex, emptyList()
+    )
+    val endChunk = stBuildEndElementChunk(nameIndex, lineNumber)
+    // A new filter goes last inside the component, right before
+    // its end-element chunk. The order of children inside a
+    // component means nothing to Android.
+    val result = stPatchFileSize(
+        stSplice(withPool, fresh.endPos, fresh.endPos, startChunk + endChunk)
+    )
+
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val checkedComponent = checked.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException("component not found after write")
+    if (checkedComponent.intentFilters.size != beforeCount + 1) {
+        throw ManifestStructureException("verify failed after write")
+    }
+    val newFilter = checkedComponent.intentFilters.last()
+    if (newFilter.children.isNotEmpty() || !newFilter.isEditable) {
+        throw ManifestStructureException("new filter is not empty and editable")
+    }
+    return result
+}
+
+/**
+ * Add one empty intent-filter to the manifest working copy [file]
+ * and write it back. The file is only written after
+ * [addManifestIntentFilter] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestAddFilter(file: File, target: ManifestComponentTarget) {
+    val edited = addManifestIntentFilter(file.readBytes(), target)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}

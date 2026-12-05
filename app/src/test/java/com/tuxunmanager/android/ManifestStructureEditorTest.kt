@@ -245,6 +245,9 @@ class ManifestStructureEditorTest {
         endElement(body, 39)
         endElement(body, 23)
         endElement(body, 28)
+        // A receiver with no intent-filter at all (v0.1.25).
+        startElement(body, 30, listOf(strAttr(17, 31)))
+        endElement(body, 30)
         endElement(body, 12)
         endElement(body, 2)
         endNamespace(body, 1, 0)
@@ -282,6 +285,12 @@ class ManifestStructureEditorTest {
         return parse(bytes).data.groups
             .single { it.type == "Service" }.components
             .single { it.name == ".SyncService" }
+    }
+
+    private fun receiver(bytes: ByteArray): ManifestComponent {
+        return parse(bytes).data.groups
+            .single { it.type == "Receiver" }.components
+            .single { it.name == ".BootReceiver" }
     }
 
     private val activityFilter0 = ManifestFilterTarget("Activity", ".MainActivity", 0)
@@ -329,6 +338,154 @@ class ManifestStructureEditorTest {
             assertEquals(1, svcData.dataAttrs.size)
             assertEquals("mimeType", svcData.dataAttrs[0].name)
             assertEquals("text/plain", svcData.dataAttrs[0].value)
+        }
+    }
+
+    // ---- component positions + add a whole filter (v0.1.25) ----
+
+    @Test
+    fun componentPositionsRecorded() {
+        for (utf8 in listOf(false, true)) {
+            val bytes = buildManifest(utf8)
+            val act = activity(bytes)
+            assertTrue("component start must be recorded", act.startPos >= 0)
+            assertTrue("component end must be recorded", act.endPos > act.startPos)
+            assertEquals(0x0102, u16(bytes, act.startPos))
+            assertEquals(0x0103, u16(bytes, act.endPos))
+            assertTrue(act.isEditable)
+            val recv = receiver(bytes)
+            assertTrue("receiver must have no filters", recv.intentFilters.isEmpty())
+            assertTrue(recv.isEditable)
+            assertEquals(0x0102, u16(bytes, recv.startPos))
+            assertEquals(0x0103, u16(bytes, recv.endPos))
+        }
+    }
+
+    @Test
+    fun addFilterToComponentWithoutFilter() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            val after = addManifestIntentFilter(
+                before, ManifestComponentTarget("Receiver", ".BootReceiver")
+            )
+            verifyManifestStructure(after)
+            val recv = receiver(after)
+            assertEquals(1, recv.intentFilters.size)
+            val filter = recv.intentFilters[0]
+            assertTrue("new filter must be empty", filter.children.isEmpty())
+            assertTrue(filter.isEditable)
+            // The other components are untouched.
+            assertEquals(2, activity(after).intentFilters.size)
+            assertEquals(1, service(after).intentFilters.size)
+            assertEquals(
+                "com.example.test", parse(after).data.basic.packageName
+            )
+        }
+    }
+
+    @Test
+    fun addSecondFilterToComponentWithFilters() {
+        val before = buildManifest(false)
+        val after = addManifestIntentFilter(
+            before, ManifestComponentTarget("Activity", ".MainActivity")
+        )
+        verifyManifestStructure(after)
+        val act = activity(after)
+        assertEquals(3, act.intentFilters.size)
+        val added = act.intentFilters[2]
+        assertTrue(added.children.isEmpty())
+        assertTrue(added.isEditable)
+        // The two old filters are intact.
+        assertEquals(
+            listOf("android.intent.action.MAIN"),
+            act.intentFilters[0].actions
+        )
+        assertEquals(
+            listOf("android.intent.action.VIEW"),
+            act.intentFilters[1].actions
+        )
+    }
+
+    @Test
+    fun addFilterReusesExistingPoolString() {
+        // "intent-filter" is already in the pool (other filters
+        // exist), so the file grows by exactly the two new chunks:
+        // a 36-byte start chunk and a 24-byte end chunk.
+        val before = buildManifest(false)
+        val after = addManifestIntentFilter(
+            before, ManifestComponentTarget("Receiver", ".BootReceiver")
+        )
+        assertEquals(60, after.size - before.size)
+    }
+
+    @Test
+    fun addFilterUnknownComponentRejected() {
+        try {
+            addManifestIntentFilter(
+                buildManifest(false),
+                ManifestComponentTarget("Receiver", ".NoSuchReceiver")
+            )
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("not found"))
+        }
+    }
+
+    // A minimal manifest whose pool has no "intent-filter" at all,
+    // so adding a filter must append the element name to the pool.
+    private val plainStrings = listOf(
+        "http://schemas.android.com/apk/res/android", // 0
+        "android", // 1
+        "manifest", // 2
+        "package", // 3
+        "com.example.plain", // 4
+        "application", // 5
+        "activity", // 6
+        "name", // 7 (bare: the android: prefix comes from the namespace)
+        ".PlainActivity" // 8
+    )
+
+    private fun buildPlainManifest(utf8: Boolean): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(plainStrings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(body, 2, listOf(Attr(-1, 3, 0x03, 4)))
+        startElement(body, 5, emptyList())
+        startElement(body, 6, listOf(strAttr(7, 8)))
+        endElement(body, 6)
+        endElement(body, 5)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        chunkHeader(out, 0x0003, 8, 8 + body.size())
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    @Test
+    fun addFilterAppendsElementNameToPool() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildPlainManifest(utf8)
+            val plainBefore = parse(before).data.groups
+                .single { it.type == "Activity" }.components
+                .single { it.name == ".PlainActivity" }
+            assertTrue(plainBefore.intentFilters.isEmpty())
+            val after = addManifestIntentFilter(
+                before, ManifestComponentTarget("Activity", ".PlainActivity")
+            )
+            verifyManifestStructure(after)
+            val act = parse(after).data.groups
+                .single { it.type == "Activity" }.components
+                .single { it.name == ".PlainActivity" }
+            assertEquals(1, act.intentFilters.size)
+            assertTrue(act.intentFilters[0].children.isEmpty())
+            assertTrue(act.intentFilters[0].isEditable)
+            // The pool grew (new string appended) on top of the 60
+            // bytes of new chunks.
+            assertTrue(
+                "pool must grow for the new string",
+                after.size > before.size + 60
+            )
         }
     }
 
@@ -789,6 +946,69 @@ class ManifestStructureEditorTest {
         )
         verifyManifestStructure(bytes)
         println("REAL_PACKAGE_INTENT_FILTER_OK")
+    }
+
+    private fun fileProvider(file: ManifestFile): ManifestComponent {
+        return file.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.core.content.FileProvider" }
+    }
+
+    /** Real package (v0.1.25): FileProvider has no intent-filter.
+     *  Add an empty one, add a VIEW action into it (v0.1.24 flow),
+     *  then restore from the .bak — the filter is gone and the
+     *  bytes are identical to the original. */
+    @Test
+    fun addFilterToRealSelfApkFileProvider() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val parsed = ManifestFile.open(manifestFile)
+        val provider = fileProvider(parsed)
+        assertTrue(
+            "FileProvider must start with no filters",
+            provider.intentFilters.isEmpty()
+        )
+        assertTrue("FileProvider must be editable", provider.isEditable)
+        val target = ManifestComponentTarget("Provider", provider.name)
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+
+        // Add an empty filter through the file API (backup first,
+        // like the UI does), re-read, confirm it is there and empty.
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestAddFilter(manifestFile, target)
+        var re = ManifestFile.open(manifestFile)
+        var filters = fileProvider(re).intentFilters
+        assertEquals(1, filters.size)
+        assertTrue(filters[0].children.isEmpty())
+        assertTrue(filters[0].isEditable)
+        verifyManifestStructure(manifestFile.readBytes())
+
+        // Add an action into the brand-new filter (v0.1.24 flow),
+        // re-read, confirm it is there.
+        editManifestFilter(
+            manifestFile,
+            ManifestFilterTarget("Provider", provider.name, 0),
+            ManifestFilterOp.AddAction("android.intent.action.VIEW")
+        )
+        re = ManifestFile.open(manifestFile)
+        assertTrue(
+            fileProvider(re).intentFilters[0].actions.contains(
+                "android.intent.action.VIEW"
+            )
+        )
+
+        // Restore: the filter is gone again, bytes identical.
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertTrue(fileProvider(re).intentFilters.isEmpty())
+        println("REAL_PACKAGE_ADD_FILTER_OK")
     }
 
     @Test

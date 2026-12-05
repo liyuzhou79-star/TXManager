@@ -282,7 +282,40 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     modifier = Modifier.weight(1f),
                     onEdit = { editTarget = it },
                     onNumericEdit = { numericEditTarget = it },
-                    onFilterEdit = { filterEditTarget = it }
+                    onFilterEdit = { filterEditTarget = it },
+                    onAddFilter = { target, componentLabel, newFilterIndex ->
+                        // Adding a filter needs no input (an empty
+                        // filter), so it happens right here instead
+                        // of opening an edit page (v0.1.25).
+                        noticeScope.launch(Dispatchers.IO) {
+                            try {
+                                val file = readyState.file
+                                backupManifestFile(file)
+                                editManifestAddFilter(file, target)
+                                try {
+                                    recordRepackChange(
+                                        manifestChangesFile(file),
+                                        RepackChange(
+                                            RepackFile.MANIFEST,
+                                            "intentFilter:${target.componentName}:$newFilterIndex:intent-filter",
+                                            componentLabel,
+                                            context.getString(R.string.manifest_change_none),
+                                            context.getString(R.string.manifest_intent_filter)
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                                withContext(Dispatchers.Main) {
+                                    reloadToken += 1
+                                    notice = R.string.manifest_filter_added
+                                }
+                            } catch (_: Exception) {
+                                withContext(Dispatchers.Main) {
+                                    notice = R.string.manifest_edit_failed
+                                }
+                            }
+                        }
+                    }
                 )
                 MtSnackbar(snack = snack, onDismiss = { snack = null })
             }
@@ -338,7 +371,8 @@ private fun ManifestContent(
     modifier: Modifier = Modifier,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
-    onFilterEdit: (ManifestFilterEditTarget) -> Unit
+    onFilterEdit: (ManifestFilterEditTarget) -> Unit,
+    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
@@ -449,7 +483,8 @@ private fun ManifestContent(
                         detailExpanded = detailExpanded,
                         onEdit = onEdit,
                         onNumericEdit = onNumericEdit,
-                        onFilterEdit = onFilterEdit
+                        onFilterEdit = onFilterEdit,
+                        onAddFilter = onAddFilter
                     )
                 }
             }
@@ -679,7 +714,8 @@ private fun ManifestGroupRow(
     detailExpanded: MutableMap<String, Boolean>,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
-    onFilterEdit: (ManifestFilterEditTarget) -> Unit
+    onFilterEdit: (ManifestFilterEditTarget) -> Unit,
+    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit
 ) {
     val key = "component:${group.type}"
     val expanded = expandedGroups[key] == true
@@ -704,7 +740,8 @@ private fun ManifestGroupRow(
                 },
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
-                onFilterEdit = onFilterEdit
+                onFilterEdit = onFilterEdit,
+                onAddFilter = onAddFilter
             )
         }
         if (group.components.size > shown) {
@@ -727,14 +764,15 @@ private fun ManifestComponentRow(
     onToggleDetail: () -> Unit,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
-    onFilterEdit: (ManifestFilterEditTarget) -> Unit
+    onFilterEdit: (ManifestFilterEditTarget) -> Unit,
+    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit
 ) {
     val poolIndex = component.poolIndex
-    // A component has a detail block when it has at least one
-    // intent-filter or meta-data entry (v0.1.22); without either
-    // there is no arrow and no extra space.
-    val hasDetail = component.intentFilters.isNotEmpty() ||
-        component.metaData.isNotEmpty()
+    // Every component row shows the expand arrow (v0.1.25): the
+    // detail block is the only place a new intent-filter can be
+    // added, and a component with no filter and no meta-data
+    // previously had no arrow at all. A component with nothing in
+    // it opens a detail block holding just the add row.
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier
@@ -772,38 +810,38 @@ private fun ManifestComponentRow(
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
-            if (hasDetail) {
-                IconButton(
-                    onClick = onToggleDetail,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        if (detailOpen) Icons.Filled.KeyboardArrowDown
-                        else Icons.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            IconButton(
+                onClick = onToggleDetail,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    if (detailOpen) Icons.Filled.KeyboardArrowDown
+                    else Icons.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
-        if (detailOpen && hasDetail) {
+        if (detailOpen) {
             ManifestComponentDetail(
                 component = component,
                 groupType = groupType,
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
-                onFilterEdit = onFilterEdit
+                onFilterEdit = onFilterEdit,
+                onAddFilter = onAddFilter
             )
         }
     }
 }
 
 /** The intent-filter / meta-data block under one component
- *  (v0.1.22): filters first, then meta-data. A meta-data row is
- *  clickable when its value can be edited in place (v0.1.23): a
- *  pool string opens the string edit page, a decimal integer or a
- *  boolean opens the numeric edit page; a resource reference, a
- *  float or a hex value stays plain text. An intent-filter row is
+ *  (v0.1.22): filters first, then meta-data, then one "add
+ *  intent-filter" row (v0.1.25). A meta-data row is clickable
+ *  when its value can be edited in place (v0.1.23): a pool string
+ *  opens the string edit page, a decimal integer or a boolean
+ *  opens the numeric edit page; a resource reference, a float or
+ *  a hex value stays plain text. An intent-filter row is
  *  clickable when its element can be edited structurally
  *  (v0.1.24): an action / category opens the name edit page, a
  *  data element opens the data edit page; each filter also gets
@@ -814,7 +852,8 @@ private fun ManifestComponentDetail(
     groupType: String,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
-    onFilterEdit: (ManifestFilterEditTarget) -> Unit
+    onFilterEdit: (ManifestFilterEditTarget) -> Unit,
+    onAddFilter: (ManifestComponentTarget, String, Int) -> Unit
 ) {
     Column(
         Modifier
@@ -1011,6 +1050,30 @@ private fun ManifestComponentDetail(
                     text = meta.name + " = " + meta.value,
                     fontSize = 13.sp,
                     modifier = clickableModifier
+                )
+            }
+        }
+        // Add a whole new intent-filter (v0.1.25): an empty filter
+        // needs no input, so the row adds it directly. Only when
+        // the component's own chunks were recorded; a truncated
+        // file leaves the row off.
+        if (component.isEditable) {
+            val shortName = component.name.substringAfterLast('.')
+            val newIndex = component.intentFilters.size
+            val header = if (newIndex + 1 == 1) {
+                stringResource(R.string.manifest_intent_filter)
+            } else {
+                stringResource(
+                    R.string.manifest_intent_filter_numbered, newIndex + 1
+                )
+            }
+            MtTextButton(
+                text = stringResource(R.string.manifest_filter_add_filter)
+            ) {
+                onAddFilter(
+                    ManifestComponentTarget(groupType, component.name),
+                    "$shortName · $header",
+                    newIndex
                 )
             }
         }

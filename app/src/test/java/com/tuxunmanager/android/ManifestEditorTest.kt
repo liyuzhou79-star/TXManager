@@ -999,11 +999,13 @@ class ManifestEditorTest {
         assertEquals(beforeData.basic.appLabel, edited.basic.appLabel)
         assertEquals(beforeData.permissions, edited.permissions)
         // Chunk positions move when the pool grows: compare the
-        // groups with positions stripped (v0.1.24 records them).
+        // groups with positions stripped (v0.1.24 records filter /
+        // child positions, v0.1.25 the component's own positions).
         fun stripPositions(groups: List<ManifestGroup>): List<ManifestGroup> =
             groups.map { group ->
                 group.copy(components = group.components.map { component ->
                     component.copy(
+                        startPos = -1, endPos = -1,
                         intentFilters = component.intentFilters.map { filter ->
                             filter.copy(
                                 startPos = -1, endPos = -1,
