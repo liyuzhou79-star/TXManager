@@ -1,6 +1,7 @@
 package com.tuxunmanager.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -19,7 +20,9 @@ class FileModelTest {
         File(root, "apple.txt").writeText("a")
         File(root, "Mango").mkdir()
         File(root, "banana").mkdir()
-        val items = listDir(root, Prefs.SORT_NAME, true, "")
+        val listing = listDir(root, Prefs.SORT_NAME, true, "")
+        assertTrue(listing.readable)
+        val items = listing.items
         assertEquals(
             listOf("banana", "Mango", "apple.txt", "zebra.txt"),
             items.map { it.file.name }
@@ -33,7 +36,9 @@ class FileModelTest {
         val root = temp.newFolder("root")
         File(root, "a.txt").writeText("a")
         File(root, "b.txt").writeText("b")
-        val items = listDir(root, Prefs.SORT_NAME, false, "")
+        val listing = listDir(root, Prefs.SORT_NAME, false, "")
+        assertTrue(listing.readable)
+        val items = listing.items
         assertEquals(listOf("b.txt", "a.txt"), items.map { it.file.name })
     }
 
@@ -42,14 +47,17 @@ class FileModelTest {
         val root = temp.newFolder("root")
         File(root, "Photo.png").writeText("x")
         File(root, "notes.txt").writeText("x")
-        val items = listDir(root, Prefs.SORT_NAME, true, "PHO")
+        val listing = listDir(root, Prefs.SORT_NAME, true, "PHO")
+        assertTrue(listing.readable)
+        val items = listing.items
         assertEquals(listOf("Photo.png"), items.map { it.file.name })
     }
 
     @Test
-    fun `missing directory lists empty instead of throwing`() {
-        val items = listDir(File(temp.root, "nope"), Prefs.SORT_NAME, true, "")
-        assertTrue(items.isEmpty())
+    fun `missing directory is unreadable, not empty`() {
+        val listing = listDir(File(temp.root, "nope"), Prefs.SORT_NAME, true, "")
+        assertFalse(listing.readable)
+        assertTrue(listing.items.isEmpty())
     }
 
     @Test

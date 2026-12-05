@@ -16,6 +16,11 @@
     <string name="sort_asc">Ascending</string>
     <string name="sort_desc">Descending</string>
     <string name="folders_files">Folders: %1$d  Files: %2$d</string>
+    <string name="folders_files_selected">Folders: %1$d  Files: %2$d  Selected: %3$d</string>
+    <string name="dir_unreadable_title">Cannot open this folder</string>
+    <string name="dir_unreadable_hint">Cannot list what is inside. All-files access may be missing — turn it on in settings and try again.</string>
+    <string name="select_all">Select all</string>
+    <string name="cut">Cut</string>
     <string name="storage">Storage: %1$s / %2$s</string>
     <string name="storage_unknown">Storage: unknown</string>
     <string name="empty_folder">This folder is empty</string>
@@ -28,7 +33,7 @@
     <string name="new_item">New</string>
     <string name="new_folder">New folder</string>
     <string name="new_file">New text file</string>
-    <string name="swap_panes">Swap panes</string>
+    <string name="swap_panes">Copy to other pane</string>
     <string name="go_up">Up one level</string>
     <string name="left_pane">Left pane</string>
     <string name="right_pane">Right pane</string>

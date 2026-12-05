@@ -12,14 +12,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-data class PaneState(
-    val current: File,
-    val back: List<File> = emptyList(),
-    val forward: List<File> = emptyList(),
-    val selected: Set<String> = emptySet(),
-    val query: String = ""
-)
-
 data class ClipboardState(val paths: List<String>, val move: Boolean)
 
 sealed interface BrowserEvent {
@@ -87,14 +79,20 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
     }
 
     fun navigate(index: Int, dir: File) {
-        if (!dir.isDirectory) return
+        // exists() is the real gate, not isDirectory(): a directory we
+        // cannot stat (no permission) may report isDirectory == false,
+        // and entering it is still fine — listDir then reports it as
+        // unreadable and ".." leads back out.
+        if (!dir.exists()) return
         paneFlow(index).update { state ->
             state.copy(
                 back = state.back + state.current,
                 forward = emptyList(),
                 current = dir,
                 selected = emptySet(),
-                query = ""
+                query = "",
+                anchor = null,
+                scrollTarget = null
             )
         }
         setActive(index)
@@ -108,7 +106,9 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
                 forward = listOf(state.current) + state.forward,
                 current = prev,
                 selected = emptySet(),
-                query = ""
+                query = "",
+                anchor = null,
+                scrollTarget = null
             )
         }
         setActive(index)
@@ -122,37 +122,32 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
                 forward = state.forward.drop(1),
                 current = next,
                 selected = emptySet(),
-                query = ""
+                query = "",
+                anchor = null,
+                scrollTarget = null
             )
         }
         setActive(index)
     }
 
     /** Jump to a typed path (the "go to" dialog). False when the path
-     *  is not an existing directory; nothing moves in that case. */
+     *  does not exist; nothing moves in that case. */
     fun navigateToPath(index: Int, path: String): Boolean {
         val dir = File(path.trim())
-        if (!dir.isDirectory) return false
+        if (!dir.exists()) return false
         navigate(index, dir)
         return true
     }
 
-    /** Select exactly this one item, clearing any other selection. */
-    fun selectOnly(index: Int, path: String) {
-        paneFlow(index).update { it.copy(selected = setOf(path)) }
-        setActive(index)
-    }
-
-    /** Zip the current selection into the current folder. */
-    fun compressSelection(index: Int) {
+    /** Zip the given paths into the current folder. */
+    fun compressPaths(index: Int, paths: List<String>) {
         val state = paneFlow(index).value
-        val selected = state.selected
-        if (selected.isEmpty()) return
+        if (paths.isEmpty()) return
         viewModelScope.launch {
             _busy.value = R.string.compressing
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val sources = selected.map { File(it) }.filter { it.exists() }
+                    val sources = paths.map { File(it) }.filter { it.exists() }
                     if (sources.isEmpty()) return@runCatching false
                     val base = sources.first().nameWithoutExtension.ifEmpty { "archive" } + ".zip"
                     val dest = uniqueName(state.current, base)
@@ -174,13 +169,15 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         }
     }
 
-    /** Extract one selected zip into a folder of the same name,
-     *  next to the zip. */
-    fun unzipSelection(index: Int) {
+    /** Zip the current selection into the current folder. */
+    fun compressSelection(index: Int) {
+        compressPaths(index, paneFlow(index).value.selected.toList())
+    }
+
+    /** Extract one zip into a folder of the same name, next to the zip. */
+    fun unzipPath(index: Int, path: String) {
         val state = paneFlow(index).value
-        val selected = state.selected
-        if (selected.size != 1) return
-        val zip = File(selected.first())
+        val zip = File(path)
         if (!zip.isFile) return
         viewModelScope.launch {
             _busy.value = R.string.extracting
@@ -200,18 +197,54 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         }
     }
 
+    /** Extract the single selected zip into a folder of the same name,
+     *  next to the zip. */
+    fun unzipSelection(index: Int) {
+        val state = paneFlow(index).value
+        if (state.selected.size != 1) return
+        unzipPath(index, state.selected.first())
+    }
+
     fun goUp(index: Int) {
         val current = paneFlow(index).value.current
         val parent = current.parentFile ?: return
         navigate(index, parent)
     }
 
-    fun swapPanes() {
-        val l = _left.value
-        val r = _right.value
-        _left.value = r
-        _right.value = l
-        _activePane.value = if (_activePane.value == 0) 1 else 0
+    /**
+     * The ⇄ button (MT): copy the ACTIVE pane's directory into the OTHER
+     * pane, and scroll the other pane to the same place ([scrollIndex] /
+     * [scrollOffset] are the active pane's raw LazyColumn values, captured
+     * at tap time). The active pane itself does not move, and stays active.
+     */
+    fun copyActiveToOther(scrollIndex: Int, scrollOffset: Int) {
+        val active = paneFlow(_activePane.value).value
+        val other = if (_activePane.value == 0) 1 else 0
+        paneFlow(other).update { it.copyDirFrom(active, PaneScroll(scrollIndex, scrollOffset)) }
+    }
+
+    /** The other pane has jumped to its scroll target; clear it. */
+    fun consumeScrollTarget(index: Int) {
+        paneFlow(index).update { it.consumeScrollTarget() }
+    }
+
+    /**
+     * One swipe on the item at [itemIndex] of the pane's currently
+     * displayed [items]. [hold] is true when the finger stayed down
+     * ~400ms after the swipe (range-select). Pure state machine lives
+     * in SwipeSelect.kt; this only wires it into the pane state.
+     */
+    fun swipeSelect(index: Int, itemIndex: Int, items: List<FileItem>, hold: Boolean) {
+        paneFlow(index).update { state ->
+            val next = applySwipeSelect(
+                SwipeSelection(state.selected, state.anchor),
+                items.map { it.file.absolutePath },
+                itemIndex,
+                hold
+            )
+            state.copy(selected = next.selected, anchor = next.anchor)
+        }
+        setActive(index)
     }
 
     fun setQuery(index: Int, query: String) {
@@ -220,18 +253,14 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
 
     fun toggleSelect(index: Int, path: String) {
         paneFlow(index).update { state ->
-            val selected = if (state.selected.contains(path)) {
-                state.selected - path
-            } else {
-                state.selected + path
-            }
-            state.copy(selected = selected)
+            val next = swipeTapToggle(SwipeSelection(state.selected, state.anchor), path)
+            state.copy(selected = next.selected, anchor = next.anchor)
         }
         setActive(index)
     }
 
     fun clearSelection(index: Int) {
-        paneFlow(index).update { it.copy(selected = emptySet()) }
+        paneFlow(index).update { it.copy(selected = emptySet(), anchor = null) }
     }
 
     fun selectAllIn(index: Int, items: List<FileItem>) {
@@ -240,11 +269,15 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         }
     }
 
-    fun copySelection(index: Int, move: Boolean) {
-        val selected = paneFlow(index).value.selected
-        if (selected.isEmpty()) return
-        _clipboard.value = ClipboardState(selected.toList(), move)
+    /** Put the given paths on the clipboard (copy, or cut when [move]). */
+    fun copyPaths(paths: List<String>, move: Boolean) {
+        if (paths.isEmpty()) return
+        _clipboard.value = ClipboardState(paths, move)
         viewModelScope.launch { _events.emit(BrowserEvent.ClipboardReady(move)) }
+    }
+
+    fun copySelection(index: Int, move: Boolean) {
+        copyPaths(paneFlow(index).value.selected.toList(), move)
     }
 
     fun cancelClipboard() {
@@ -280,17 +313,33 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         }
     }
 
-    fun deleteSelection(index: Int) {
-        val selected = paneFlow(index).value.selected
-        if (selected.isEmpty()) return
+    /** Move the given paths to the trash (undoable via the snackbar). */
+    fun deletePaths(paths: List<String>) {
+        if (paths.isEmpty()) return
         viewModelScope.launch {
             val mapping = withContext(Dispatchers.IO) {
-                trashFiles(selected.map { File(it) }, trashRoot)
+                trashFiles(paths.map { File(it) }, trashRoot)
             }
-            paneFlow(index).update { it.copy(selected = emptySet()) }
+            val gone = paths.toSet()
+            _left.update {
+                it.copy(
+                    selected = it.selected - gone,
+                    anchor = if (it.anchor in gone) null else it.anchor
+                )
+            }
+            _right.update {
+                it.copy(
+                    selected = it.selected - gone,
+                    anchor = if (it.anchor in gone) null else it.anchor
+                )
+            }
             refresh()
-            _events.emit(BrowserEvent.Deleted(selected.size, mapping))
+            _events.emit(BrowserEvent.Deleted(paths.size, mapping))
         }
+    }
+
+    fun deleteSelection(index: Int) {
+        deletePaths(paneFlow(index).value.selected.toList())
     }
 
     fun restoreTrash(mapping: Map<String, String>) {

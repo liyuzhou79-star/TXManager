@@ -49,13 +49,20 @@ fun sortKeyOf(file: File, mode: String): Comparable<*> {
     }
 }
 
+/** What listing a directory found. [readable] is false when the directory
+ *  cannot be listed at all (listFiles() returned null, or a
+ *  SecurityException): that is "cannot read", not "empty". A truly empty
+ *  directory comes back readable with no items. */
+data class DirList(val items: List<FileItem>, val readable: Boolean)
+
 /** List one directory: folders first, then the chosen sort. Never throws. */
-fun listDir(dir: File, sortMode: String, ascending: Boolean, query: String): List<FileItem> {
-    val raw = try {
-        dir.listFiles()?.toList() ?: emptyList()
+fun listDir(dir: File, sortMode: String, ascending: Boolean, query: String): DirList {
+    val raw: List<File>? = try {
+        dir.listFiles()?.toList()
     } catch (_: SecurityException) {
-        emptyList()
+        return DirList(emptyList(), false)
     }
+    if (raw == null) return DirList(emptyList(), false)
     val q = query.trim().lowercase(Locale.US)
     val filtered = if (q.isEmpty()) raw else raw.filter { it.name.lowercase(Locale.US).contains(q) }
     val sorted = filtered.sortedWith { a, b ->
@@ -70,12 +77,15 @@ fun listDir(dir: File, sortMode: String, ascending: Boolean, query: String): Lis
             if (ascending) cmp else -cmp
         }
     }
-    return sorted.map { f ->
-        FileItem(
-            f, fileTypeOf(f), if (f.isDirectory) 0L else f.length(),
-            f.lastModified(), symlinkTarget(f)
-        )
-    }
+    return DirList(
+        sorted.map { f ->
+            FileItem(
+                f, fileTypeOf(f), if (f.isDirectory) 0L else f.length(),
+                f.lastModified(), symlinkTarget(f)
+            )
+        },
+        true
+    )
 }
 
 /** Where a symbolic link points, or null when this is not a link. */

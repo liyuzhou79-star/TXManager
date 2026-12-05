@@ -4,5 +4,9 @@
         <item name="android:windowBackground">@color/ic_launcher_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Zero animation (v0.1.15): dialogs appear instantly, no
+             window enter/exit fade. Page switches are plain state
+             switches already, with no NavHost transition. -->
+        <item name="android:windowAnimationStyle">@null</item>
     </style>
 </resources>

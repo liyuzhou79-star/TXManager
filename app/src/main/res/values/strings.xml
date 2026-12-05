@@ -16,6 +16,11 @@
     <string name="sort_asc">正序</string>
     <string name="sort_desc">倒序</string>
     <string name="folders_files">文件夹：%1$d  文件：%2$d</string>
+    <string name="folders_files_selected">文件夹：%1$d  文件：%2$d  已选：%3$d</string>
+    <string name="dir_unreadable_title">这个目录打不开</string>
+    <string name="dir_unreadable_hint">读不到里面的东西，可能是没给全部文件访问权限，去设置里打开再试</string>
+    <string name="select_all">全选</string>
+    <string name="cut">剪切</string>
     <string name="storage">储存：%1$s / %2$s</string>
     <string name="storage_unknown">储存：未知</string>
     <string name="empty_folder">这个文件夹是空的</string>
@@ -28,7 +33,7 @@
     <string name="new_item">新建</string>
     <string name="new_folder">新建文件夹</string>
     <string name="new_file">新建文本文件</string>
-    <string name="swap_panes">左右互换</string>
+    <string name="swap_panes">换到对面</string>
     <string name="go_up">回上一层</string>
     <string name="left_pane">左栏</string>
     <string name="right_pane">右栏</string>

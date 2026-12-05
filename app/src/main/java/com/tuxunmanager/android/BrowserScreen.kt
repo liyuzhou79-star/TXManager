@@ -9,9 +9,10 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +30,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -63,11 +65,10 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.BorderStroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -95,25 +96,38 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.awaitPointerEventScope
+import androidx.compose.ui.input.pointer.changedToUpOrCanceled
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /** MT's plain blue text, used for every dialog / bar button instead
@@ -123,6 +137,59 @@ private val MtBlue = Color(0xFF1E88E5)
 /** MT's dark top bar colour. */
 private val MtTopBar = Color(0xFF212121)
 private val MtTopBarSub = Color(0xFFBDBDBD)
+
+/** MT's selected-row blue (sampled from frame_020: #66C1DE). */
+private val MtSelected = Color(0xFF66C1DE)
+
+/**
+ * Swipe-to-select gesture (MT): a horizontal swipe on a row selects it.
+ * Only consumes the gesture once horizontal touch slop is passed, so
+ * taps, long-presses and vertical scrolling pass through untouched.
+ * [onSwipe] fires when the swipe starts; [onSwipeHold] fires when the
+ * finger stays down without moving for ~400ms after the swipe (the
+ * range-select hold).
+ */
+private fun Modifier.swipeSelect(
+    onSwipe: () -> Unit,
+    onSwipeHold: () -> Unit
+): Modifier = pointerInput(onSwipe, onSwipeHold) {
+    awaitPointerEventScope {
+        while (true) {
+            val down = awaitFirstDown()
+            val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ ->
+                change.consume()
+            } ?: continue
+            slop.consume()
+            onSwipe()
+            var holdFired = false
+            var done = false
+            while (!done && !holdFired) {
+                val event = withTimeoutOrNull(400) { awaitPointerEvent() }
+                if (event == null) {
+                    onSwipeHold()
+                    holdFired = true
+                    break
+                }
+                val change = event.changes.firstOrNull { it.id == down.id }
+                if (change == null || change.changedToUpOrCanceled()) {
+                    done = true
+                    break
+                }
+                if (change.positionChange() != Offset.Zero) change.consume()
+            }
+            // Hold fired: keep consuming until the finger lifts, so the
+            // list does not start scrolling under it.
+            if (holdFired) {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    if (change == null || change.changedToUpOrCanceled()) break
+                    change.consume()
+                }
+            }
+        }
+    }
+}
 
 /** Open a file with another app through FileProvider. */
 fun openFileExternally(context: Context, file: File): Boolean {
@@ -177,125 +244,98 @@ internal fun FileTypeIcon(type: FileType, modifier: Modifier = Modifier) {
             painter = painterResource(R.drawable.ic_folder),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
         FileType.ZIP -> Icon(
             painter = painterResource(R.drawable.ic_zip),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
         FileType.TEXT -> Icon(
             painter = painterResource(R.drawable.ic_text),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
         FileType.APK -> Icon(
             painter = painterResource(R.drawable.ic_apk),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
         FileType.DEX -> Icon(
             Icons.Filled.Code, null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
         FileType.IMAGE -> Icon(
             Icons.Filled.Image, null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
         FileType.VIDEO -> Icon(
             Icons.Filled.Videocam, null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
         FileType.AUDIO -> Icon(
             Icons.Filled.Audiotrack, null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
         FileType.OTHER -> Icon(
             Icons.Filled.InsertDriveFile, null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.size(30.dp)
+            modifier = modifier.size(27.dp)
         )
     }
 }
 
-/** One file row, MT-sized: 30dp icon, 15sp name, ~49dp tall. */
+/** One file row, MT-sized: 27dp icon, 14sp name, 11sp date, ~44dp tall.
+ *  Selected rows get MT's light-blue background. Multi-select only comes
+ *  from swiping (see [swipeSelect]); tapping the icon is the same as
+ *  tapping the row. */
 @Composable
 private fun FileRow(
     item: FileItem,
     selected: Boolean,
-    selecting: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onIconClick: () -> Unit
+    onSwipe: () -> Unit,
+    onSwipeHold: () -> Unit
 ) {
-    val background = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        Color.Transparent
-    }
+    val background = if (selected) MtSelected else Color.Transparent
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(background)
+            .swipeSelect(onSwipe = onSwipe, onSwipeHold = onSwipeHold)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Tapping the leading icon toggles selection (MT); in
-        // selection mode the icon becomes a check circle.
-        Box(
-            modifier = Modifier.combinedClickable(
-                onClick = onIconClick, onLongClick = onLongClick
-            ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selecting) {
-                if (selected) {
-                    Icon(
-                        Icons.Filled.Check, null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                } else {
-                    Box(
-                        Modifier
-                            .size(24.dp)
-                            .border(
-                                1.5.dp,
-                                MaterialTheme.colorScheme.onSurfaceVariant,
-                                CircleShape
-                            )
-                    )
-                }
-            } else {
-                FileTypeIcon(item.type)
-            }
-        }
+        FileTypeIcon(item.type)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = item.file.name,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = formatDate(item.lastModified),
-                style = MaterialTheme.typography.bodySmall,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (item.linkTarget != null) {
             Text(
                 text = "->",
-                style = MaterialTheme.typography.bodySmall,
+                fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.width(8.dp))
@@ -303,7 +343,7 @@ private fun FileRow(
         if (item.type != FileType.FOLDER) {
             Text(
                 text = formatSize(item.size),
-                style = MaterialTheme.typography.bodySmall,
+                fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -317,14 +357,15 @@ private fun ParentRow(onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FileTypeIcon(FileType.FOLDER)
         Spacer(Modifier.width(12.dp))
         Text(
             text = "..",
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp)
+            fontSize = 14.sp,
+            lineHeight = 20.sp
         )
     }
 }
@@ -333,12 +374,14 @@ private fun ParentRow(onClick: () -> Unit) {
 private fun PaneColumn(
     pane: PaneState,
     isActive: Boolean,
-    items: List<FileItem>,
+    listing: DirList?,
+    listState: LazyListState,
     onActivate: () -> Unit,
     onNavigate: (File) -> Unit,
     onOpenFile: (FileItem) -> Unit,
     onToggleSelect: (String) -> Unit,
     onLongPress: (FileItem) -> Unit,
+    onSwipeSelect: (Int, Boolean) -> Unit,
     onGoUp: () -> Unit
 ) {
     Column(
@@ -366,12 +409,12 @@ private fun PaneColumn(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = items.size.toString(),
+                text = (listing?.items?.size ?: 0).toString(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             // No ".." at the filesystem root: there is no parent.
             // Hidden while searching: the list is filtered then.
             if (pane.current.parentFile != null && pane.query.isEmpty()) {
@@ -382,7 +425,38 @@ private fun PaneColumn(
                     })
                 }
             }
-            if (items.isEmpty()) {
+            val items = listing?.items
+            if (listing == null) {
+                // Still loading: show nothing rather than a wrong
+                // "empty" flash.
+            } else if (!listing.readable) {
+                // Cannot read this directory at all: say so plainly,
+                // never pretend it is empty. ".." above still leads out.
+                item(key = "unreadable") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dir_unreadable_title),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.dir_unreadable_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        MtTextButton(stringResource(R.string.go_up)) {
+                            onActivate()
+                            onGoUp()
+                        }
+                    }
+                }
+            } else if (items.isNullOrEmpty()) {
                 item(key = "empty") {
                     Box(
                         modifier = Modifier
@@ -398,13 +472,12 @@ private fun PaneColumn(
                     }
                 }
             } else {
-                items(items, key = { it.file.absolutePath }) { item ->
+                itemsIndexed(items, key = { _, it -> it.file.absolutePath }) { index, item ->
                     val selected = pane.selected.contains(item.file.absolutePath)
                     val selecting = pane.selected.isNotEmpty()
                     FileRow(
                         item = item,
                         selected = selected,
-                        selecting = selecting,
                         onClick = {
                             onActivate()
                             if (selecting) {
@@ -416,9 +489,13 @@ private fun PaneColumn(
                             }
                         },
                         onLongClick = { onLongPress(item) },
-                        onIconClick = {
+                        onSwipe = {
                             onActivate()
-                            onToggleSelect(item.file.absolutePath)
+                            onSwipeSelect(index, false)
+                        },
+                        onSwipeHold = {
+                            onActivate()
+                            onSwipeSelect(index, true)
                         }
                     )
                 }
@@ -440,9 +517,9 @@ private fun MtTextButton(text: String, onClick: () -> Unit) {
     }
 }
 
-/** MT-style dialog: white card, small 4dp corners, blue-underline
- *  input, plain blue text buttons (cancel on the left, actions
- *  on the right). */
+/** MT-style dialog: white card, square corners + thin outline,
+ *  blue-underline input, plain blue text buttons (cancel on the left,
+ *  actions on the right). No rounded corners, no animation. */
 @Composable
 private fun MtDialog(
     onDismiss: () -> Unit,
@@ -453,7 +530,8 @@ private fun MtDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(4.dp),
+            shape = RectangleShape,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(Modifier.padding(20.dp)) {
@@ -494,6 +572,27 @@ private fun MenuCell(icon: ImageVector, label: String, onClick: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+/** One row of the instant (no-animation) popup menu: text + check. */
+@Composable
+private fun PopupMenuRow(text: String, checked: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            fontSize = 15.sp,
+            modifier = Modifier.weight(1f)
+        )
+        if (checked) {
+            Icon(Icons.Filled.Check, null, modifier = Modifier.size(20.dp))
+        }
     }
 }
 
@@ -601,6 +700,8 @@ fun BrowserScreen(
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val snackbarHostState = remember { SnackbarHostState() }
@@ -614,6 +715,11 @@ fun BrowserScreen(
     val sortAscending by vm.sortAscending.collectAsState()
     val refreshTick by vm.refreshTick.collectAsState()
 
+    // One list state per pane: scrolling a pane makes it the active pane,
+    // and the ⇄ button reads the active pane's position from here.
+    val leftListState = rememberLazyListState()
+    val rightListState = rememberLazyListState()
+
     val active = if (activePane == 0) left else right
     val selecting = active.selected.isNotEmpty()
 
@@ -623,11 +729,34 @@ fun BrowserScreen(
     var newName by remember { mutableStateOf("") }
     var gotoDialog by remember { mutableStateOf(false) }
     var gotoText by remember { mutableStateOf(TextFieldValue("")) }
-    var menuTarget by remember { mutableStateOf<File?>(null) }
+    // Long-press menu targets (absolute paths): the pressed item when it
+    // is not selected, the whole selection when it is. Long-press never
+    // changes the selection.
+    var menuTargets by remember { mutableStateOf<List<String>>(emptyList()) }
     var renameTarget by remember { mutableStateOf<File?>(null) }
     var renameName by remember { mutableStateOf("") }
     var deleteConfirm by remember { mutableStateOf(false) }
+    // Paths the delete confirmation is about (saved when the menu's
+    // Delete is tapped, because the menu targets are cleared then).
+    var deleteTargets by remember { mutableStateOf<List<String>>(emptyList()) }
     var prevAccess by remember { mutableStateOf(hasAccess) }
+
+    fun swipeHaptic() {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
+    // Scrolling a pane makes it the active pane (MT: the pane the
+    // finger is on is the one that moves).
+    LaunchedEffect(leftListState) {
+        snapshotFlow { leftListState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) vm.setActive(0)
+        }
+    }
+    LaunchedEffect(rightListState) {
+        snapshotFlow { rightListState.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) vm.setActive(1)
+        }
+    }
 
     // User just granted all-files access in system settings and came
     // back: point both panes at the real storage root.
@@ -667,8 +796,8 @@ fun BrowserScreen(
         }
     }
 
-    val leftItems by produceState<List<FileItem>>(
-        initialValue = emptyList(),
+    val leftItems by produceState<DirList?>(
+        initialValue = null,
         // produceState only has overloads up to 3 keys: pack them in one list.
         key1 = listOf(left.current, sortMode, sortAscending, left.query, refreshTick)
     ) {
@@ -676,8 +805,8 @@ fun BrowserScreen(
             listDir(left.current, sortMode, sortAscending, left.query)
         }
     }
-    val rightItems by produceState<List<FileItem>>(
-        initialValue = emptyList(),
+    val rightItems by produceState<DirList?>(
+        initialValue = null,
         key1 = listOf(right.current, sortMode, sortAscending, right.query, refreshTick)
     ) {
         value = withContext(Dispatchers.IO) {
@@ -685,7 +814,31 @@ fun BrowserScreen(
         }
     }
 
-    val activeItems = if (activePane == 0) leftItems else rightItems
+    // The ⇄ button put a scroll target on the other pane: once its list
+    // has loaded for the new directory, jump to the same place and clear it.
+    LaunchedEffect(left.scrollTarget, leftItems) {
+        val target = left.scrollTarget ?: return@LaunchedEffect
+        val listing = leftItems ?: return@LaunchedEffect
+        if (listing.items.isNotEmpty()) {
+            val hasParentRow = left.current.parentFile != null && left.query.isEmpty()
+            val maxListIndex = listing.items.size - 1 + if (hasParentRow) 1 else 0
+            leftListState.scrollToItem(target.index.coerceIn(0, maxListIndex), target.offset)
+        }
+        vm.consumeScrollTarget(0)
+    }
+    LaunchedEffect(right.scrollTarget, rightItems) {
+        val target = right.scrollTarget ?: return@LaunchedEffect
+        val listing = rightItems ?: return@LaunchedEffect
+        if (listing.items.isNotEmpty()) {
+            val hasParentRow = right.current.parentFile != null && right.query.isEmpty()
+            val maxListIndex = listing.items.size - 1 + if (hasParentRow) 1 else 0
+            rightListState.scrollToItem(target.index.coerceIn(0, maxListIndex), target.offset)
+        }
+        vm.consumeScrollTarget(1)
+    }
+
+    val activeListing = if (activePane == 0) leftItems else rightItems
+    val activeItems = activeListing?.items ?: emptyList()
     val folderCount = activeItems.count { it.type == FileType.FOLDER }
     val fileCount = activeItems.size - folderCount
     val stats = storageStats()
@@ -787,7 +940,7 @@ fun BrowserScreen(
                         icon = Icons.Filled.PhoneAndroid,
                         stats = rootStats,
                         onClick = {
-                            scope.launch { drawerState.close() }
+                            scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                             vm.navigate(activePane, File("/"))
                         },
                         onLongClick = { copyLocalPath("/") }
@@ -798,7 +951,7 @@ fun BrowserScreen(
                         icon = Icons.Filled.SdStorage,
                         stats = stats,
                         onClick = {
-                            scope.launch { drawerState.close() }
+                            scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                             vm.navigate(activePane, externalRoot())
                         },
                         onLongClick = { copyLocalPath(externalRoot().absolutePath) }
@@ -808,7 +961,7 @@ fun BrowserScreen(
                         title = stringResource(R.string.settings),
                         icon = Icons.Filled.Settings,
                         onClick = {
-                            scope.launch { drawerState.close() }
+                            scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                             onOpenSettings()
                         }
                     )
@@ -816,7 +969,7 @@ fun BrowserScreen(
                         title = stringResource(R.string.about),
                         icon = Icons.Filled.Info,
                         onClick = {
-                            scope.launch { drawerState.close() }
+                            scope.launch { drawerState.snapTo(DrawerValue.Closed) }
                             onOpenAbout()
                         }
                     )
@@ -836,6 +989,8 @@ fun BrowserScreen(
                         .height(48.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // MT keeps the path + counts visible in multi-select
+                    // and only adds "Selected: N" to the counts line.
                     if (selecting) {
                         IconButton(onClick = { vm.clearSelection(activePane) }) {
                             Icon(
@@ -843,134 +998,149 @@ fun BrowserScreen(
                                 tint = Color.White
                             )
                         }
-                        Text(
-                            text = stringResource(
-                                R.string.selected_count, active.selected.size
-                            ),
-                            color = Color.White,
-                            fontSize = 16.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (active.selected.size == 1) {
-                            IconButton(onClick = {
-                                onOpenViewer(
-                                    ViewerTarget.Hex(File(active.selected.first()))
-                                )
-                            }) {
-                                Icon(
-                                    Icons.Filled.Code, stringResource(R.string.hex_view),
-                                    tint = Color.White
-                                )
-                            }
-                        }
                     } else {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                        IconButton(onClick = { scope.launch { drawerState.snapTo(DrawerValue.Open) } }) {
                             Icon(
                                 Icons.Filled.Menu, stringResource(R.string.menu),
                                 tint = Color.White
                             )
                         }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable {
-                                    val path = active.current.absolutePath
-                                    gotoText = TextFieldValue(
-                                        path, TextRange(0, path.length)
-                                    )
-                                    gotoDialog = true
-                                }
-                        ) {
-                            Text(
-                                text = active.current.absolutePath,
-                                color = Color.White,
-                                fontSize = 18.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = stringResource(
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                val path = active.current.absolutePath
+                                gotoText = TextFieldValue(
+                                    path, TextRange(0, path.length)
+                                )
+                                gotoDialog = true
+                            }
+                    ) {
+                        Text(
+                            text = active.current.absolutePath,
+                            color = Color.White,
+                            fontSize = 17.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (selecting) {
+                                stringResource(
+                                    R.string.folders_files_selected,
+                                    folderCount, fileCount, active.selected.size
+                                ) + "  " + storageText
+                            } else {
+                                stringResource(
                                     R.string.folders_files, folderCount, fileCount
-                                ) + "  " + storageText,
-                                color = MtTopBarSub,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                ) + "  " + storageText
+                            },
+                            color = MtTopBarSub,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (selecting && active.selected.size == 1) {
+                        IconButton(onClick = {
+                            onOpenViewer(
+                                ViewerTarget.Hex(File(active.selected.first()))
                             )
-                        }
-                        IconButton(onClick = { searching = !searching }) {
+                        }) {
                             Icon(
-                                Icons.Filled.Search, stringResource(R.string.search),
+                                Icons.Filled.Code, stringResource(R.string.hex_view),
                                 tint = Color.White
                             )
                         }
-                        Box {
-                            IconButton(onClick = { sortMenuOpen = true }) {
-                                Icon(
-                                    Icons.Filled.MoreVert, stringResource(R.string.more),
-                                    tint = Color.White
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = sortMenuOpen,
-                                onDismissRequest = { sortMenuOpen = false }
+                    }
+                    IconButton(onClick = { searching = !searching }) {
+                        Icon(
+                            Icons.Filled.Search, stringResource(R.string.search),
+                            tint = Color.White
+                        )
+                    }
+                    // Sort / settings menu: a plain Popup, no M3 dropdown
+                    // expand animation — it appears instantly.
+                    Box {
+                        IconButton(onClick = { sortMenuOpen = true }) {
+                            Icon(
+                                Icons.Filled.MoreVert, stringResource(R.string.more),
+                                tint = Color.White
+                            )
+                        }
+                        if (sortMenuOpen) {
+                            Popup(
+                                alignment = Alignment.TopEnd,
+                                offset = with(density) {
+                                    IntOffset(0, 52.dp.roundToPx())
+                                },
+                                onDismissRequest = { sortMenuOpen = false },
+                                properties = PopupProperties(focusable = true)
                             ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.sort_name)) },
-                                onClick = {
-                                    vm.setSortMode(Prefs.SORT_NAME)
-                                    sortMenuOpen = false
-                                },
-                                trailingIcon = if (sortMode == Prefs.SORT_NAME) {
-                                    { Icon(Icons.Filled.Check, null) }
-                                } else null
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.sort_date)) },
-                                onClick = {
-                                    vm.setSortMode(Prefs.SORT_DATE)
-                                    sortMenuOpen = false
-                                },
-                                trailingIcon = if (sortMode == Prefs.SORT_DATE) {
-                                    { Icon(Icons.Filled.Check, null) }
-                                } else null
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.sort_size)) },
-                                onClick = {
-                                    vm.setSortMode(Prefs.SORT_SIZE)
-                                    sortMenuOpen = false
-                                },
-                                trailingIcon = if (sortMode == Prefs.SORT_SIZE) {
-                                    { Icon(Icons.Filled.Check, null) }
-                                } else null
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (sortAscending) stringResource(R.string.sort_desc)
-                                        else stringResource(R.string.sort_asc)
-                                    )
-                                },
-                                onClick = {
-                                    vm.toggleSortDirection()
-                                    sortMenuOpen = false
+                                Surface(
+                                    shape = RectangleShape,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    ),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    tonalElevation = 8.dp
+                                ) {
+                                    Column(Modifier.padding(vertical = 4.dp)) {
+                                        PopupMenuRow(
+                                            text = stringResource(R.string.sort_name),
+                                            checked = sortMode == Prefs.SORT_NAME,
+                                            onClick = {
+                                                vm.setSortMode(Prefs.SORT_NAME)
+                                                sortMenuOpen = false
+                                            }
+                                        )
+                                        PopupMenuRow(
+                                            text = stringResource(R.string.sort_date),
+                                            checked = sortMode == Prefs.SORT_DATE,
+                                            onClick = {
+                                                vm.setSortMode(Prefs.SORT_DATE)
+                                                sortMenuOpen = false
+                                            }
+                                        )
+                                        PopupMenuRow(
+                                            text = stringResource(R.string.sort_size),
+                                            checked = sortMode == Prefs.SORT_SIZE,
+                                            onClick = {
+                                                vm.setSortMode(Prefs.SORT_SIZE)
+                                                sortMenuOpen = false
+                                            }
+                                        )
+                                        PopupMenuRow(
+                                            text = if (sortAscending) {
+                                                stringResource(R.string.sort_desc)
+                                            } else {
+                                                stringResource(R.string.sort_asc)
+                                            },
+                                            checked = false,
+                                            onClick = {
+                                                vm.toggleSortDirection()
+                                                sortMenuOpen = false
+                                            }
+                                        )
+                                        PopupMenuRow(
+                                            text = stringResource(R.string.settings),
+                                            checked = false,
+                                            onClick = {
+                                                sortMenuOpen = false
+                                                onOpenSettings()
+                                            }
+                                        )
+                                        PopupMenuRow(
+                                            text = stringResource(R.string.about),
+                                            checked = false,
+                                            onClick = {
+                                                sortMenuOpen = false
+                                                onOpenAbout()
+                                            }
+                                        )
+                                    }
                                 }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.settings)) },
-                                onClick = {
-                                    sortMenuOpen = false
-                                    onOpenSettings()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.about)) },
-                                onClick = {
-                                    sortMenuOpen = false
-                                    onOpenAbout()
-                                }
-                            )
                             }
                         }
                     }
@@ -978,6 +1148,11 @@ fun BrowserScreen(
             },
             bottomBar = {
                 Column(Modifier.navigationBarsPadding()) {
+                    Divider(
+                        modifier = Modifier.fillMaxWidth(),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
                     // Plain blue text buttons, no card, no capsule.
                     if (clipboard != null) {
                         Row(
@@ -1001,32 +1176,78 @@ fun BrowserScreen(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = { vm.goBack(activePane) },
-                            enabled = active.back.isNotEmpty()
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
-                        }
-                        IconButton(
-                            onClick = { vm.goForward(activePane) },
-                            enabled = active.forward.isNotEmpty()
-                        ) {
-                            Icon(Icons.Filled.ArrowForward, stringResource(R.string.forward_history))
-                        }
-                        IconButton(onClick = {
-                            newName = ""
-                            newDialog = true
-                        }) {
-                            Icon(Icons.Filled.Add, stringResource(R.string.new_item))
-                        }
-                        IconButton(onClick = { vm.swapPanes() }) {
-                            Icon(Icons.Filled.SwapHoriz, stringResource(R.string.swap_panes))
-                        }
-                        IconButton(
-                            onClick = { vm.goUp(activePane) },
-                            enabled = active.current.parentFile != null
-                        ) {
-                            Icon(Icons.Filled.ArrowUpward, stringResource(R.string.go_up))
+                        if (selecting) {
+                            // Multi-select toolbar (MT): select all / copy /
+                            // cancel / cut / more. Plain icons, no background.
+                            IconButton(onClick = { vm.selectAllIn(activePane, activeItems) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_select_all),
+                                    contentDescription = stringResource(R.string.select_all)
+                                )
+                            }
+                            IconButton(onClick = { vm.copySelection(activePane, false) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_copy_dashed),
+                                    contentDescription = stringResource(R.string.copy)
+                                )
+                            }
+                            IconButton(onClick = { vm.clearSelection(activePane) }) {
+                                Icon(Icons.Filled.Close, stringResource(R.string.cancel))
+                            }
+                            IconButton(onClick = { vm.copySelection(activePane, true) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_cut_dashed),
+                                    contentDescription = stringResource(R.string.cut)
+                                )
+                            }
+                            IconButton(onClick = {
+                                menuTargets = active.selected.toList()
+                            }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_more_list),
+                                    contentDescription = stringResource(R.string.more)
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = { vm.goBack(activePane) },
+                                enabled = active.back.isNotEmpty()
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_history))
+                            }
+                            IconButton(
+                                onClick = { vm.goForward(activePane) },
+                                enabled = active.forward.isNotEmpty()
+                            ) {
+                                Icon(Icons.Filled.ArrowForward, stringResource(R.string.forward_history))
+                            }
+                            IconButton(onClick = {
+                                newName = ""
+                                newDialog = true
+                            }) {
+                                Icon(Icons.Filled.Add, stringResource(R.string.new_item))
+                            }
+                            IconButton(onClick = {
+                                // ⇄ copies the ACTIVE pane's directory to
+                                // the other pane, scroll position included.
+                                val activeListState = if (activePane == 0) {
+                                    leftListState
+                                } else {
+                                    rightListState
+                                }
+                                vm.copyActiveToOther(
+                                    activeListState.firstVisibleItemIndex,
+                                    activeListState.firstVisibleItemScrollOffset
+                                )
+                            }) {
+                                Icon(Icons.Filled.SwapHoriz, stringResource(R.string.swap_panes))
+                            }
+                            IconButton(
+                                onClick = { vm.goUp(activePane) },
+                                enabled = active.current.parentFile != null
+                            ) {
+                                Icon(Icons.Filled.ArrowUpward, stringResource(R.string.go_up))
+                            }
                         }
                     }
                 }
@@ -1092,17 +1313,29 @@ fun BrowserScreen(
                         PaneColumn(
                             pane = left,
                             isActive = activePane == 0,
-                            items = leftItems,
+                            listing = leftItems,
+                            listState = leftListState,
                             onActivate = { vm.setActive(0) },
                             onNavigate = { vm.navigate(0, it) },
                             onOpenFile = { openFile(it) },
                             onToggleSelect = { vm.toggleSelect(0, it) },
                             onLongPress = { item ->
                                 vm.setActive(0)
-                                if (!left.selected.contains(item.file.absolutePath)) {
-                                    vm.selectOnly(0, item.file.absolutePath)
+                                swipeHaptic()
+                                // Long-press only pops the menu, never
+                                // selects: the pressed item when it is not
+                                // selected, the whole selection when it is.
+                                val path = item.file.absolutePath
+                                menuTargets = if (left.selected.contains(path)) {
+                                    left.selected.toList()
+                                } else {
+                                    listOf(path)
                                 }
-                                menuTarget = item.file
+                            },
+                            onSwipeSelect = { index, hold ->
+                                swipeHaptic()
+                                val items = leftItems?.items ?: emptyList()
+                                vm.swipeSelect(0, index, items, hold)
                             },
                             onGoUp = { vm.goUp(0) }
                         )
@@ -1116,17 +1349,26 @@ fun BrowserScreen(
                         PaneColumn(
                             pane = right,
                             isActive = activePane == 1,
-                            items = rightItems,
+                            listing = rightItems,
+                            listState = rightListState,
                             onActivate = { vm.setActive(1) },
                             onNavigate = { vm.navigate(1, it) },
                             onOpenFile = { openFile(it) },
                             onToggleSelect = { vm.toggleSelect(1, it) },
                             onLongPress = { item ->
                                 vm.setActive(1)
-                                if (!right.selected.contains(item.file.absolutePath)) {
-                                    vm.selectOnly(1, item.file.absolutePath)
+                                swipeHaptic()
+                                val path = item.file.absolutePath
+                                menuTargets = if (right.selected.contains(path)) {
+                                    right.selected.toList()
+                                } else {
+                                    listOf(path)
                                 }
-                                menuTarget = item.file
+                            },
+                            onSwipeSelect = { index, hold ->
+                                swipeHaptic()
+                                val items = rightItems?.items ?: emptyList()
+                                vm.swipeSelect(1, index, items, hold)
                             },
                             onGoUp = { vm.goUp(1) }
                         )
@@ -1137,14 +1379,17 @@ fun BrowserScreen(
     }
 
     // Long-press popup menu (MT): floating two-column card, only the
-    // actions this app already has.
-    if (menuTarget != null) {
-        val single = active.selected.size == 1
-        val singleFile = if (single) File(active.selected.first()) else null
+    // actions this app already has. It works on the long-pressed targets
+    // (the whole selection when the pressed item is selected, just the
+    // pressed item otherwise) — never on the pane's selection directly.
+    if (menuTargets.isNotEmpty()) {
+        val single = menuTargets.size == 1
+        val singleFile = if (single) File(menuTargets.first()) else null
         val isZip = singleFile != null && fileTypeOf(singleFile) == FileType.ZIP
-        Dialog(onDismissRequest = { menuTarget = null }) {
+        Dialog(onDismissRequest = { menuTargets = emptyList() }) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RectangleShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp
             ) {
@@ -1154,26 +1399,29 @@ fun BrowserScreen(
                 ) {
                     item {
                         MenuCell(Icons.Filled.ContentCopy, stringResource(R.string.copy)) {
-                            menuTarget = null
-                            vm.copySelection(activePane, false)
+                            val targets = menuTargets
+                            menuTargets = emptyList()
+                            vm.copyPaths(targets, false)
                         }
                     }
                     item {
                         MenuCell(Icons.Filled.DriveFileMove, stringResource(R.string.move)) {
-                            menuTarget = null
-                            vm.copySelection(activePane, true)
+                            val targets = menuTargets
+                            menuTargets = emptyList()
+                            vm.copyPaths(targets, true)
                         }
                     }
                     item {
                         MenuCell(Icons.Filled.Delete, stringResource(R.string.delete)) {
-                            menuTarget = null
+                            deleteTargets = menuTargets
+                            menuTargets = emptyList()
                             deleteConfirm = true
                         }
                     }
                     if (single && singleFile != null) {
                         item {
                             MenuCell(Icons.Filled.DriveFileRenameOutline, stringResource(R.string.rename)) {
-                                menuTarget = null
+                                menuTargets = emptyList()
                                 renameTarget = singleFile
                                 renameName = singleFile.name
                             }
@@ -1181,22 +1429,24 @@ fun BrowserScreen(
                     }
                     item {
                         MenuCell(Icons.Filled.Archive, stringResource(R.string.menu_compress)) {
-                            menuTarget = null
-                            vm.compressSelection(activePane)
+                            val targets = menuTargets
+                            menuTargets = emptyList()
+                            vm.compressPaths(activePane, targets)
                         }
                     }
                     if (single && singleFile != null) {
                         item {
                             MenuCell(Icons.Filled.Info, stringResource(R.string.details_title)) {
-                                menuTarget = null
+                                menuTargets = emptyList()
                                 onOpenViewer(ViewerTarget.FileDetails(singleFile))
                             }
                         }
                     }
                     item {
                         MenuCell(Icons.Filled.Share, stringResource(R.string.menu_share)) {
-                            menuTarget = null
-                            if (!shareFiles(context, active.selected.map { File(it) })) {
+                            val targets = menuTargets
+                            menuTargets = emptyList()
+                            if (!shareFiles(context, targets.map { File(it) })) {
                                 showSnackbar(R.string.no_app_to_open)
                             }
                         }
@@ -1204,8 +1454,9 @@ fun BrowserScreen(
                     if (isZip) {
                         item {
                             MenuCell(Icons.Filled.Unarchive, stringResource(R.string.menu_unzip)) {
-                                menuTarget = null
-                                vm.unzipSelection(activePane)
+                                val targets = menuTargets
+                                menuTargets = emptyList()
+                                vm.unzipPath(activePane, targets.first())
                             }
                         }
                     }
@@ -1323,14 +1574,14 @@ fun BrowserScreen(
     if (deleteConfirm) {
         MtDialog(
             onDismiss = { deleteConfirm = false },
-            title = stringResource(R.string.delete_title, active.selected.size),
+            title = stringResource(R.string.delete_title, deleteTargets.size),
             leftButton = {
                 MtTextButton(stringResource(R.string.cancel)) { deleteConfirm = false }
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.delete)) {
                     deleteConfirm = false
-                    vm.deleteSelection(activePane)
+                    vm.deletePaths(deleteTargets)
                 }
             }
         ) {
