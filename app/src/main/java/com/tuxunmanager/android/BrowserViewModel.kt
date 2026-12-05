@@ -15,7 +15,7 @@ import java.io.File
 data class ClipboardState(val paths: List<String>, val move: Boolean)
 
 sealed interface BrowserEvent {
-    data class Message(val resId: Int, val arg: String? = null) : BrowserEvent
+    data class Message(val resId: Int, val arg: String? = null, val arg2: String? = null) : BrowserEvent
     data class Deleted(val count: Int, val mapping: Map<String, String>) : BrowserEvent
     data class ClipboardReady(val move: Boolean) : BrowserEvent
 }
@@ -36,6 +36,84 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
 
     private val _busy = MutableStateFlow<Int?>(null)
     val busy = _busy.asStateFlow()
+
+    /** Batch progress for the current busy job: (done, total).
+     *  Null when the job has no per-item progress. */
+    private val _busyProgress = MutableStateFlow<Pair<Int, Int>?>(null)
+    val busyProgress = _busyProgress.asStateFlow()
+
+    private val _favorites = MutableStateFlow(decodePaths(prefs.favoritesRaw))
+    val favorites = _favorites.asStateFlow()
+
+    private val _history = MutableStateFlow(decodePaths(prefs.historyRaw))
+    val history = _history.asStateFlow()
+
+    private fun setBusy(resId: Int?, progress: Pair<Int, Int>? = null) {
+        _busy.value = resId
+        _busyProgress.value = progress
+    }
+
+    private fun clearBusy() {
+        _busy.value = null
+        _busyProgress.value = null
+    }
+
+    /** Record a visited directory in history (most recent first,
+     *  capped). Only for directories that exist — every caller
+     *  passes one that just passed the exists() gate. */
+    private fun recordHistory(dir: File) {
+        val next = addHistory(_history.value, dir.absolutePath)
+        if (next != _history.value) {
+            _history.value = next
+            prefs.historyRaw = encodePaths(next)
+        }
+    }
+
+    /** Add a directory to favorites. False when it is already there. */
+    fun addFavorite(path: String): Boolean {
+        if (_favorites.value.contains(path)) return false
+        val next = addFavorite(_favorites.value, path)
+        _favorites.value = next
+        prefs.favoritesRaw = encodePaths(next)
+        return true
+    }
+
+    fun removeFavorite(path: String) {
+        val next = removePath(_favorites.value, path)
+        if (next != _favorites.value) {
+            _favorites.value = next
+            prefs.favoritesRaw = encodePaths(next)
+        }
+    }
+
+    fun removeHistory(path: String) {
+        val next = removePath(_history.value, path)
+        if (next != _history.value) {
+            _history.value = next
+            prefs.historyRaw = encodePaths(next)
+        }
+    }
+
+    fun clearHistory() {
+        if (_history.value.isEmpty()) return
+        _history.value = emptyList()
+        prefs.historyRaw = ""
+    }
+
+    /** Drop saved directories that no longer exist (called when the
+     *  drawer opens, so stale rows never linger). */
+    fun pruneDeadSavedDirs() {
+        val liveFavs = _favorites.value.filter { File(it).exists() }
+        if (liveFavs != _favorites.value) {
+            _favorites.value = liveFavs
+            prefs.favoritesRaw = encodePaths(liveFavs)
+        }
+        val liveHistory = _history.value.filter { File(it).exists() }
+        if (liveHistory != _history.value) {
+            _history.value = liveHistory
+            prefs.historyRaw = encodePaths(liveHistory)
+        }
+    }
 
     private val _refreshTick = MutableStateFlow(0)
     val refreshTick = _refreshTick.asStateFlow()
@@ -84,6 +162,7 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         // and entering it is still fine — listDir then reports it as
         // unreadable and ".." leads back out.
         if (!dir.exists()) return
+        recordHistory(dir)
         paneFlow(index).update { state ->
             state.copy(
                 back = state.back + state.current,
@@ -99,12 +178,14 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
     }
 
     fun goBack(index: Int) {
+        val prev = paneFlow(index).value.back.lastOrNull()
+        if (prev != null) recordHistory(prev)
         paneFlow(index).update { state ->
-            val prev = state.back.lastOrNull() ?: return@update state
+            val p = state.back.lastOrNull() ?: return@update state
             state.copy(
                 back = state.back.dropLast(1),
                 forward = listOf(state.current) + state.forward,
-                current = prev,
+                current = p,
                 selected = emptySet(),
                 query = "",
                 anchor = null,
@@ -115,12 +196,14 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
     }
 
     fun goForward(index: Int) {
+        val next = paneFlow(index).value.forward.firstOrNull()
+        if (next != null) recordHistory(next)
         paneFlow(index).update { state ->
-            val next = state.forward.firstOrNull() ?: return@update state
+            val n = state.forward.firstOrNull() ?: return@update state
             state.copy(
                 back = state.back + state.current,
                 forward = state.forward.drop(1),
-                current = next,
+                current = n,
                 selected = emptySet(),
                 query = "",
                 anchor = null,
@@ -144,18 +227,20 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         val state = paneFlow(index).value
         if (paths.isEmpty()) return
         viewModelScope.launch {
-            _busy.value = R.string.compressing
+            val sources = paths.map { File(it) }.filter { it.exists() }
+            setBusy(R.string.compressing, 0 to sources.size)
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val sources = paths.map { File(it) }.filter { it.exists() }
                     if (sources.isEmpty()) return@runCatching false
                     val base = sources.first().nameWithoutExtension.ifEmpty { "archive" } + ".zip"
                     val dest = uniqueName(state.current, base)
-                    zipFiles(sources, dest)
+                    zipFiles(sources, dest) { done, total ->
+                        _busyProgress.value = done to total
+                    }
                     true
                 }
             }
-            _busy.value = null
+            clearBusy()
             result.onSuccess { ok ->
                 if (ok) {
                     refresh()
@@ -174,27 +259,42 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         compressPaths(index, paneFlow(index).value.selected.toList())
     }
 
-    /** Extract one zip into a folder of the same name, next to the zip. */
-    fun unzipPath(index: Int, path: String) {
+    /** Extract the given zips, each into a folder of the same name.
+     *  Non-zips in [paths] are skipped. */
+    fun unzipPaths(index: Int, paths: List<String>) {
         val state = paneFlow(index).value
-        val zip = File(path)
-        if (!zip.isFile) return
+        val zips = paths.map { File(it) }.filter { it.isFile && fileTypeOf(it) == FileType.ZIP }
+        if (zips.isEmpty()) return
         viewModelScope.launch {
-            _busy.value = R.string.extracting
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val dest = uniqueName(state.current, zip.nameWithoutExtension.ifEmpty { "extracted" })
-                    unzipTo(zip, dest)
+            setBusy(R.string.extracting, 0 to zips.size)
+            var failed = 0
+            withContext(Dispatchers.IO) {
+                zips.forEachIndexed { i, zip ->
+                    runCatching {
+                        val dest = uniqueName(state.current, zip.nameWithoutExtension.ifEmpty { "extracted" })
+                        unzipTo(zip, dest)
+                    }.onFailure { failed++ }
+                    _busyProgress.value = (i + 1) to zips.size
                 }
             }
-            _busy.value = null
-            result.onSuccess {
-                refresh()
+            clearBusy()
+            refresh()
+            if (failed == 0) {
                 _events.emit(BrowserEvent.Message(R.string.op_done))
-            }.onFailure { error ->
-                _events.emit(BrowserEvent.Message(R.string.op_failed, error.message))
+            } else {
+                _events.emit(
+                    BrowserEvent.Message(
+                        R.string.batch_partial,
+                        (zips.size - failed).toString(), failed.toString()
+                    )
+                )
             }
         }
+    }
+
+    /** Extract one zip into a folder of the same name, next to the zip. */
+    fun unzipPath(index: Int, path: String) {
+        unzipPaths(index, listOf(path))
     }
 
     /** Extract the single selected zip into a folder of the same name,
@@ -220,6 +320,7 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
     fun copyActiveToOther(scrollIndex: Int, scrollOffset: Int) {
         val active = paneFlow(_activePane.value).value
         val other = if (_activePane.value == 0) 1 else 0
+        recordHistory(active.current)
         paneFlow(other).update { it.copyDirFrom(active, PaneScroll(scrollIndex, scrollOffset)) }
     }
 
@@ -288,27 +389,38 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         val clip = _clipboard.value ?: return
         val targetDir = paneFlow(index).value.current
         viewModelScope.launch {
-            _busy.value = if (clip.move) R.string.moving else R.string.copying
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    clip.paths.forEach { path ->
-                        val source = File(path)
-                        if (!source.exists()) return@forEach
-                        if (clip.move) {
-                            moveRecursively(source, targetDir)
-                        } else {
-                            copyRecursively(source, targetDir)
-                        }
+            val total = clip.paths.size
+            setBusy(if (clip.move) R.string.moving else R.string.copying, 0 to total)
+            var failed = 0
+            withContext(Dispatchers.IO) {
+                clip.paths.forEachIndexed { i, path ->
+                    val source = File(path)
+                    if (!source.exists()) {
+                        failed++
+                    } else {
+                        runCatching {
+                            if (clip.move) {
+                                moveRecursively(source, targetDir)
+                            } else {
+                                copyRecursively(source, targetDir)
+                            }
+                        }.onFailure { failed++ }
                     }
+                    _busyProgress.value = (i + 1) to total
                 }
             }
-            _busy.value = null
+            clearBusy()
             _clipboard.value = null
-            result.onSuccess {
-                refresh()
+            refresh()
+            if (failed == 0) {
                 _events.emit(BrowserEvent.Message(R.string.op_done))
-            }.onFailure { error ->
-                _events.emit(BrowserEvent.Message(R.string.op_failed, error.message))
+            } else {
+                _events.emit(
+                    BrowserEvent.Message(
+                        R.string.batch_partial,
+                        (total - failed).toString(), failed.toString()
+                    )
+                )
             }
         }
     }
@@ -317,9 +429,13 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
     fun deletePaths(paths: List<String>) {
         if (paths.isEmpty()) return
         viewModelScope.launch {
+            setBusy(R.string.deleting, 0 to paths.size)
             val mapping = withContext(Dispatchers.IO) {
-                trashFiles(paths.map { File(it) }, trashRoot)
+                trashFiles(paths.map { File(it) }, trashRoot) { done, total ->
+                    _busyProgress.value = done to total
+                }
             }
+            clearBusy()
             val gone = paths.toSet()
             _left.update {
                 it.copy(
@@ -340,6 +456,44 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
 
     fun deleteSelection(index: Int) {
         deletePaths(paneFlow(index).value.selected.toList())
+    }
+
+    /** Batch-rename the given paths: prefix + name + suffix, with the
+     *  suffix going before the extension for files. A target that
+     *  already exists is skipped and counted as failed. */
+    fun renameBatch(index: Int, paths: List<String>, prefix: String, suffix: String) {
+        if (paths.isEmpty()) return
+        viewModelScope.launch {
+            setBusy(R.string.renaming, 0 to paths.size)
+            var failed = 0
+            withContext(Dispatchers.IO) {
+                paths.forEachIndexed { i, path ->
+                    val file = File(path)
+                    val targetName = batchRenameTargetName(file.name, file.isDirectory, prefix, suffix)
+                    val target = File(file.parentFile, targetName)
+                    val ok = runCatching {
+                        !target.exists() && file.renameTo(target)
+                    }.getOrDefault(false)
+                    if (!ok) failed++
+                    _busyProgress.value = (i + 1) to paths.size
+                }
+            }
+            clearBusy()
+            paneFlow(index).update {
+                it.copy(selected = emptySet(), anchor = null)
+            }
+            refresh()
+            if (failed == 0) {
+                _events.emit(BrowserEvent.Message(R.string.op_done))
+            } else {
+                _events.emit(
+                    BrowserEvent.Message(
+                        R.string.batch_partial,
+                        (paths.size - failed).toString(), failed.toString()
+                    )
+                )
+            }
+        }
     }
 
     fun restoreTrash(mapping: Map<String, String>) {

@@ -505,9 +505,10 @@ private fun PaneColumn(
 /** MT-style plain blue text button: no background, no border,
  *  no capsule. */
 @Composable
-private fun MtTextButton(text: String, onClick: () -> Unit) {
+private fun MtTextButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
+        enabled = enabled,
         colors = ButtonDefaults.textButtonColors(contentColor = MtBlue),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
     ) {
@@ -563,6 +564,30 @@ private fun MenuCell(icon: ImageVector, label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = label,
+            fontSize = 15.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** Same cell, but with a self-drawn vector drawable instead of a
+ *  Material icon (star / history are drawn in res/drawable). */
+@Composable
+private fun MenuCellPainter(painterRes: Int, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(painterRes), null,
+            modifier = Modifier.size(24.dp)
+        )
         Spacer(Modifier.width(8.dp))
         Text(
             text = label,
@@ -687,6 +712,58 @@ private fun DrawerToolRow(title: String, icon: ImageVector, onClick: () -> Unit)
     }
 }
 
+/** One favorites / history row in the drawer: icon, directory name,
+ *  full path underneath. Tap to go there, long-press to remove. */
+@Composable
+private fun DrawerSavedRow(
+    name: String,
+    path: String,
+    painterRes: Int,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(painterRes), null,
+            modifier = Modifier.size(24.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = path,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** Grey one-line hint under an empty drawer section. */
+@Composable
+private fun DrawerEmptyHint(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
+    )
+}
+
 @Composable
 fun BrowserScreen(
     vm: BrowserViewModel,
@@ -709,6 +786,9 @@ fun BrowserScreen(
     val activePane by vm.activePane.collectAsState()
     val clipboard by vm.clipboard.collectAsState()
     val busy by vm.busy.collectAsState()
+    val busyProgress by vm.busyProgress.collectAsState()
+    val favorites by vm.favorites.collectAsState()
+    val history by vm.history.collectAsState()
     val sortMode by vm.sortMode.collectAsState()
     val sortAscending by vm.sortAscending.collectAsState()
     val refreshTick by vm.refreshTick.collectAsState()
@@ -733,6 +813,11 @@ fun BrowserScreen(
     var menuTargets by remember { mutableStateOf<List<String>>(emptyList()) }
     var renameTarget by remember { mutableStateOf<File?>(null) }
     var renameName by remember { mutableStateOf("") }
+    // Batch-rename targets + prefix/suffix (multi-select menu).
+    var renameBatchTargets by remember { mutableStateOf<List<String>>(emptyList()) }
+    var renamePrefix by remember { mutableStateOf("") }
+    var renameSuffix by remember { mutableStateOf("") }
+    var clearHistoryConfirm by remember { mutableStateOf(false) }
     var deleteConfirm by remember { mutableStateOf(false) }
     // Paths the delete confirmation is about (saved when the menu's
     // Delete is tapped, because the menu targets are cleared then).
@@ -765,14 +850,24 @@ fun BrowserScreen(
         prevAccess = hasAccess
     }
 
+    // The drawer just opened: drop saved directories that no
+    // longer exist, so stale favorites / history rows never linger.
+    LaunchedEffect(drawerState) {
+        snapshotFlow { drawerState.currentValue }.collect { value ->
+            if (value == DrawerValue.Open) vm.pruneDeadSavedDirs()
+        }
+    }
+
     LaunchedEffect(Unit) {
         vm.events.collect { event ->
             when (event) {
                 is BrowserEvent.Message -> {
-                    val text = if (event.arg != null) {
-                        context.getString(event.resId, event.arg)
-                    } else {
-                        context.getString(event.resId)
+                    val text = when {
+                        event.arg != null && event.arg2 != null ->
+                            context.getString(event.resId, event.arg, event.arg2)
+                        event.arg != null ->
+                            context.getString(event.resId, event.arg)
+                        else -> context.getString(event.resId)
                     }
                     snackbarHostState.showSnackbar(text)
                 }
@@ -900,6 +995,19 @@ fun BrowserScreen(
         ).show()
     }
 
+    /** Jump the active pane to a saved directory (favorites/history).
+     *  The drawer already pruned dead entries on open; a directory
+     *  deleted since then just gets a plain "not found" toast. */
+    fun goToSavedDir(path: String) {
+        val dir = File(path)
+        scope.launch { drawerState.snapTo(DrawerValue.Closed) }
+        if (dir.exists()) {
+            vm.navigate(activePane, dir)
+        } else {
+            showSnackbar(R.string.goto_not_found)
+        }
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -954,6 +1062,55 @@ fun BrowserScreen(
                         },
                         onLongClick = { copyLocalPath(externalRoot().absolutePath) }
                     )
+                    DrawerSectionLabel(stringResource(R.string.drawer_favorites))
+                    if (favorites.isEmpty()) {
+                        DrawerEmptyHint(stringResource(R.string.fav_empty))
+                    } else {
+                        favorites.forEach { path ->
+                            val dir = File(path)
+                            DrawerSavedRow(
+                                name = dir.name.ifEmpty { "/" },
+                                path = path,
+                                painterRes = R.drawable.ic_star,
+                                onClick = { goToSavedDir(path) },
+                                onLongClick = {
+                                    vm.removeFavorite(path)
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.fav_removed),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            )
+                        }
+                    }
+                    DrawerSectionLabel(stringResource(R.string.drawer_history))
+                    if (history.isEmpty()) {
+                        DrawerEmptyHint(stringResource(R.string.history_empty))
+                    } else {
+                        history.forEach { path ->
+                            val dir = File(path)
+                            DrawerSavedRow(
+                                name = dir.name.ifEmpty { "/" },
+                                path = path,
+                                painterRes = R.drawable.ic_history,
+                                onClick = { goToSavedDir(path) },
+                                onLongClick = {
+                                    vm.removeHistory(path)
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.history_removed),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            )
+                        }
+                        DrawerToolRow(
+                            title = stringResource(R.string.history_clear),
+                            icon = Icons.Filled.Delete,
+                            onClick = { clearHistoryConfirm = true }
+                        )
+                    }
                     DrawerSectionLabel(stringResource(R.string.drawer_tools))
                     DrawerToolRow(
                         title = stringResource(R.string.settings),
@@ -1122,6 +1279,18 @@ fun BrowserScreen(
                                             }
                                         )
                                         PopupMenuRow(
+                                            text = stringResource(R.string.fav_current),
+                                            checked = false,
+                                            onClick = {
+                                                sortMenuOpen = false
+                                                if (vm.addFavorite(active.current.absolutePath)) {
+                                                    showSnackbar(R.string.fav_added)
+                                                } else {
+                                                    showSnackbar(R.string.fav_already)
+                                                }
+                                            }
+                                        )
+                                        PopupMenuRow(
                                             text = stringResource(R.string.settings),
                                             checked = false,
                                             onClick = {
@@ -1259,11 +1428,28 @@ fun BrowserScreen(
             ) {
                 if (busy != null) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text(
-                        text = stringResource(busy!!),
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(busy!!),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (busyProgress != null) {
+                            Text(
+                                text = stringResource(
+                                    R.string.batch_progress,
+                                    busyProgress!!.first, busyProgress!!.second
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
                 if (searching) {
                     OutlinedTextField(
@@ -1383,7 +1569,8 @@ fun BrowserScreen(
     if (menuTargets.isNotEmpty()) {
         val single = menuTargets.size == 1
         val singleFile = if (single) File(menuTargets.first()) else null
-        val isZip = singleFile != null && fileTypeOf(singleFile) == FileType.ZIP
+        val singleFolder = singleFile != null && singleFile.isDirectory
+        val anyZip = menuTargets.any { fileTypeOf(File(it)) == FileType.ZIP }
         Dialog(onDismissRequest = { menuTargets = emptyList() }) {
             Surface(
                 shape = RectangleShape,
@@ -1424,6 +1611,28 @@ fun BrowserScreen(
                                 renameName = singleFile.name
                             }
                         }
+                    } else {
+                        item {
+                            MenuCell(Icons.Filled.DriveFileRenameOutline, stringResource(R.string.batch_rename)) {
+                                renameBatchTargets = menuTargets
+                                menuTargets = emptyList()
+                                renamePrefix = ""
+                                renameSuffix = ""
+                            }
+                        }
+                    }
+                    if (singleFolder) {
+                        item {
+                            MenuCellPainter(R.drawable.ic_star, stringResource(R.string.fav_add)) {
+                                val targets = menuTargets
+                                menuTargets = emptyList()
+                                if (vm.addFavorite(targets.first())) {
+                                    showSnackbar(R.string.fav_added)
+                                } else {
+                                    showSnackbar(R.string.fav_already)
+                                }
+                            }
+                        }
                     }
                     item {
                         MenuCell(Icons.Filled.Archive, stringResource(R.string.menu_compress)) {
@@ -1449,12 +1658,12 @@ fun BrowserScreen(
                             }
                         }
                     }
-                    if (isZip) {
+                    if (anyZip) {
                         item {
                             MenuCell(Icons.Filled.Unarchive, stringResource(R.string.menu_unzip)) {
                                 val targets = menuTargets
                                 menuTargets = emptyList()
-                                vm.unzipPath(activePane, targets.first())
+                                vm.unzipPaths(activePane, targets)
                             }
                         }
                     }
@@ -1566,6 +1775,85 @@ fun BrowserScreen(
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+
+    if (renameBatchTargets.isNotEmpty()) {
+        val first = File(renameBatchTargets.first())
+        val preview = batchRenameTargetName(
+            first.name, first.isDirectory, renamePrefix, renameSuffix
+        )
+        val canConfirm = renamePrefix.isNotEmpty() || renameSuffix.isNotEmpty()
+        MtDialog(
+            onDismiss = { renameBatchTargets = emptyList() },
+            title = stringResource(R.string.batch_rename_title, renameBatchTargets.size),
+            leftButton = {
+                MtTextButton(stringResource(R.string.cancel)) {
+                    renameBatchTargets = emptyList()
+                }
+            },
+            rightButtons = {
+                MtTextButton(stringResource(R.string.confirm), enabled = canConfirm) {
+                    val targets = renameBatchTargets
+                    renameBatchTargets = emptyList()
+                    vm.renameBatch(activePane, targets, renamePrefix, renameSuffix)
+                }
+            }
+        ) {
+            TextField(
+                value = renamePrefix,
+                onValueChange = { renamePrefix = it },
+                placeholder = { Text(stringResource(R.string.rename_prefix)) },
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = MtBlue,
+                    unfocusedIndicatorColor = MtBlue
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            TextField(
+                value = renameSuffix,
+                onValueChange = { renameSuffix = it },
+                placeholder = { Text(stringResource(R.string.rename_suffix)) },
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = MtBlue,
+                    unfocusedIndicatorColor = MtBlue
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.rename_preview, preview),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    if (clearHistoryConfirm) {
+        MtDialog(
+            onDismiss = { clearHistoryConfirm = false },
+            title = stringResource(R.string.history_clear),
+            leftButton = {
+                MtTextButton(stringResource(R.string.cancel)) {
+                    clearHistoryConfirm = false
+                }
+            },
+            rightButtons = {
+                MtTextButton(stringResource(R.string.history_clear)) {
+                    clearHistoryConfirm = false
+                    vm.clearHistory()
+                    showSnackbar(R.string.history_cleared)
+                }
+            }
+        ) {
+            Text(stringResource(R.string.history_clear_body))
         }
     }
 

@@ -37,12 +37,17 @@ fun deleteRecursively(file: File) {
 }
 
 /** Move files to the trash dir (for Undo) and return the mapping
- *  original path -> trash path. */
-fun trashFiles(files: List<File>, trashRoot: File): Map<String, String> {
+ *  original path -> trash path. [onProgress] fires after each file
+ *  with (done, total) so batch deletes can show progress. */
+fun trashFiles(
+    files: List<File>,
+    trashRoot: File,
+    onProgress: ((done: Int, total: Int) -> Unit)? = null
+): Map<String, String> {
     val mapping = LinkedHashMap<String, String>()
     val stamp = System.currentTimeMillis()
     val batchDir = File(trashRoot, stamp.toString()).apply { mkdirs() }
-    files.forEach { file ->
+    files.forEachIndexed { index, file ->
         val dest = File(batchDir, file.name)
         if (file.renameTo(dest)) {
             mapping[file.absolutePath] = dest.absolutePath
@@ -52,6 +57,7 @@ fun trashFiles(files: List<File>, trashRoot: File): Map<String, String> {
             deleteRecursively(file)
             mapping[file.absolutePath] = copied.absolutePath
         }
+        onProgress?.invoke(index + 1, files.size)
     }
     return mapping
 }

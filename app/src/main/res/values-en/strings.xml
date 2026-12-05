@@ -246,4 +246,26 @@
     <string name="details_target">Points to</string>
     <string name="details_items">Contains %1$d items</string>
     <string name="details_unknown">Unknown</string>
+    <string name="drawer_favorites">Favorites</string>
+    <string name="drawer_history">History</string>
+    <string name="fav_empty">No favorites yet</string>
+    <string name="history_empty">No directories visited yet</string>
+    <string name="fav_add">Add to favorites</string>
+    <string name="fav_added">Added to favorites</string>
+    <string name="fav_already">Already in favorites</string>
+    <string name="fav_removed">Removed from favorites</string>
+    <string name="fav_current">Favorite current folder</string>
+    <string name="history_removed">Removed from history</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_body">Clear all recently visited folders?</string>
+    <string name="history_cleared">History cleared</string>
+    <string name="batch_rename">Rename all</string>
+    <string name="batch_rename_title">Rename all (%1$d items)</string>
+    <string name="rename_prefix">Prefix</string>
+    <string name="rename_suffix">Suffix</string>
+    <string name="rename_preview">First one becomes: %1$s</string>
+    <string name="batch_progress">%1$d / %2$d done</string>
+    <string name="batch_partial">%1$d done, %2$d failed</string>
+    <string name="deleting">Deleting…</string>
+    <string name="renaming">Renaming…</string>
 </resources>

@@ -20,10 +20,19 @@ fun listZipEntries(zipFile: File): List<ZipEntryInfo> {
 
 /** Zip several files/folders into one archive. Each source becomes a
  *  top-level entry named after itself; folders are walked recursively.
- *  Overwrites the destination when it already exists. */
-fun zipFiles(sources: List<File>, dest: File) {
+ *  Overwrites the destination when it already exists. [onProgress]
+ *  fires after each source with (done, total) so batch compresses
+ *  can show progress. */
+fun zipFiles(
+    sources: List<File>,
+    dest: File,
+    onProgress: ((done: Int, total: Int) -> Unit)? = null
+) {
     java.util.zip.ZipOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(dest))).use { out ->
-        sources.forEach { source -> addToZip(source, source.name, out) }
+        sources.forEachIndexed { index, source ->
+            addToZip(source, source.name, out)
+            onProgress?.invoke(index + 1, sources.size)
+        }
     }
 }
 

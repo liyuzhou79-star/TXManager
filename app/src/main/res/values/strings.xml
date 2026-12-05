@@ -246,4 +246,26 @@
     <string name="details_target">指向</string>
     <string name="details_items">包含 %1$d 项</string>
     <string name="details_unknown">未知</string>
+    <string name="drawer_favorites">收藏</string>
+    <string name="drawer_history">历史</string>
+    <string name="fav_empty">还没有收藏</string>
+    <string name="history_empty">还没有去过的目录</string>
+    <string name="fav_add">收藏</string>
+    <string name="fav_added">已收藏</string>
+    <string name="fav_already">已经在收藏里了</string>
+    <string name="fav_removed">已取消收藏</string>
+    <string name="fav_current">收藏当前目录</string>
+    <string name="history_removed">已从历史里删掉</string>
+    <string name="history_clear">清空历史</string>
+    <string name="history_clear_body">要把最近去过的目录全清掉吗？</string>
+    <string name="history_cleared">历史已清空</string>
+    <string name="batch_rename">批量重命名</string>
+    <string name="batch_rename_title">批量重命名（%1$d 个）</string>
+    <string name="rename_prefix">前缀</string>
+    <string name="rename_suffix">后缀</string>
+    <string name="rename_preview">第一个改完叫：%1$s</string>
+    <string name="batch_progress">已完成 %1$d / %2$d</string>
+    <string name="batch_partial">完成了 %1$d 个，%2$d 个没弄成</string>
+    <string name="deleting">正在删除…</string>
+    <string name="renaming">正在重命名…</string>
 </resources>

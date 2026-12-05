@@ -22,6 +22,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_SORT_ASC, true)
         set(value) { sp.edit().putBoolean(KEY_SORT_ASC, value).apply() }
 
+    /** Favorites + history (v0.1.16): one string each, paths joined
+     *  by '\n'; the pure encode/decode lives in Favorites.kt. */
+    var favoritesRaw: String
+        get() = sp.getString(KEY_FAVORITES, "") ?: ""
+        set(value) { sp.edit().putString(KEY_FAVORITES, value).apply() }
+
+    var historyRaw: String
+        get() = sp.getString(KEY_HISTORY, "") ?: ""
+        set(value) { sp.edit().putString(KEY_HISTORY, value).apply() }
+
     companion object {
         const val LANGUAGE_SYSTEM = "system"
         const val LANGUAGE_ZH = "zh"
@@ -39,5 +49,7 @@ class Prefs(context: Context) {
         private const val KEY_THEME = "theme"
         private const val KEY_SORT = "sort"
         private const val KEY_SORT_ASC = "sort_asc"
+        private const val KEY_FAVORITES = "favorites"
+        private const val KEY_HISTORY = "history"
     }
 }
