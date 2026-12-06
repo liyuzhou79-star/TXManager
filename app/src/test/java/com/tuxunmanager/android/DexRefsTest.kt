@@ -3,6 +3,7 @@ package com.tuxunmanager.android
 import java.io.File
 import java.util.zip.ZipFile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -30,6 +31,10 @@ class DexRefsTest {
     private fun findField(dex: DexFile, sig: String): Int =
         (0 until dex.fieldCount).firstOrNull { dex.fieldAt(it) == sig }
             ?: throw AssertionError("field not found: $sig")
+
+    private fun findString(dex: DexFile, value: String): Int =
+        (0 until dex.stringCount).firstOrNull { dex.stringAt(it) == value }
+            ?: throw AssertionError("string not found: $value")
 
     private fun findSelfApk(): File? {
         val prop = System.getProperty("txmanager.selfApk", "")
@@ -361,6 +366,125 @@ class DexRefsTest {
         assertEquals("new-array", arrayRefs[0].opName)
         assertEquals(2, arrayRefs[0].pc)
         assertEquals(2, arrayRefs[0].ordinal)
+    }
+
+    // v0.1.50: string references (who loads it with
+    // const-string / const-string/jumbo).
+    @Test
+    fun `const-string and const-string jumbo list as code string refs`() {
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        methods = listOf(TestMethod("foo", "V"))
+                    ),
+                    TestClass(
+                        "LB;",
+                        methods = listOf(
+                            TestMethod(
+                                "load", "V",
+                                codeTemplate = listOf(
+                                    // const-string (0x1a, 21c) at pc 0,
+                                    // const-string/jumbo (0x1b, 31c) at
+                                    // pc 2: the string index sits at
+                                    // pc+1 (jumbo spans pc+1 and pc+2).
+                                    ConstStrUnit("hello"),
+                                    ConstStrJumboUnit("hello")
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        val refs = dexFindStringRefs(file, idx)
+        assertEquals(2, refs.size)
+        assertEquals(DexRefKind.CODE_STRING, refs[0].kind)
+        assertEquals("const-string", refs[0].opName)
+        assertEquals("LB;", refs[0].ownerClass)
+        assertEquals(0, refs[0].pc)
+        assertEquals(1, refs[0].ordinal)
+        assertEquals(DexRefKind.CODE_STRING, refs[1].kind)
+        assertEquals("const-string/jumbo", refs[1].opName)
+        assertEquals(2, refs[1].pc)
+        assertEquals(2, refs[1].ordinal)
+        // A string that only exists as a type descriptor is never
+        // loaded by const-string: the empty list is the "no one
+        // uses it" case.
+        val descIdx = DexFile.open(file).use { findString(it, "LA;") }
+        assertEquals(emptyList<DexRef>(), dexFindStringRefs(file, descIdx))
+    }
+
+    @Test
+    fun `const-string jumbo reads the full 32-bit index`() {
+        // Raw 0x1b whose low half is a real string index and whose
+        // high half is not zero: the full index is 0x10001, out of
+        // range for this tiny dex. Code that only read the low half
+        // would happily match that real string instead of throwing.
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        methods = listOf(TestMethod("foo", "V"))
+                    ),
+                    TestClass(
+                        "LB;",
+                        methods = listOf(
+                            TestMethod(
+                                "load", "V",
+                                codeTemplate = listOf(
+                                    RawUnit(0x1b), RawUnit(1), RawUnit(1)
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val idx = DexFile.open(file).use { findString(it, "LA;") }
+        assertThrows(DexEditException::class.java) {
+            dexFindStringRefs(file, idx)
+        }
+    }
+
+    @Test
+    fun `out-of-range const-string index throws instead of misreading`() {
+        // Raw 0x1a with index 0xFFFF: far past this tiny dex's
+        // string pool. The scan must throw, not silently match some
+        // other string or walk off the end.
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        methods = listOf(TestMethod("foo", "V"))
+                    ),
+                    TestClass(
+                        "LB;",
+                        methods = listOf(
+                            TestMethod(
+                                "load", "V",
+                                codeTemplate = listOf(
+                                    RawUnit(0x1a), RawUnit(0xFFFF)
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val idx = DexFile.open(file).use { findString(it, "LA;") }
+        assertThrows(DexEditException::class.java) {
+            dexFindStringRefs(file, idx)
+        }
+        // The public entry also refuses a bad target index before
+        // it even opens the file.
+        assertThrows(DexEditException::class.java) {
+            dexFindStringRefs(file, 0xFFFF)
+        }
     }
 
     @Test

@@ -21,5 +21,5 @@
 
 ## 安装包
 
-- `TXManager-v0.1.47.apk`：Android 9 及以上，约 3.4 MB
+- `TXManager-v0.1.47.apk`：Android 9 及以上，约 3.5 MB
 - 签名：测试密钥（和 TuxunQR、TuxunChat 同一把），覆盖安装升级没问题

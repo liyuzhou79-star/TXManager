@@ -791,7 +791,8 @@ private fun DexClassList(
                                 dex = dex,
                                 index = index,
                                 editable = editable,
-                                onEdit = onEditString
+                                onEdit = onEditString,
+                                onRefs = onRefs
                             )
                         }
                         if (dex.stringCount > shown) {
@@ -809,7 +810,8 @@ private fun DexClassList(
                                 dex = dex,
                                 index = index,
                                 editable = editable,
-                                onEdit = onEditString
+                                onEdit = onEditString,
+                                onRefs = onRefs
                             )
                         }
                         if (results.isEmpty()) {
@@ -938,7 +940,8 @@ private fun DexStringRow(
     dex: DexFile,
     index: Int,
     editable: Boolean,
-    onEdit: (Int) -> Unit
+    onEdit: (Int) -> Unit,
+    onRefs: (DexRefsTarget) -> Unit
 ) {
     val value = dex.stringAt(index)
     val display = if (value.length > 120) value.take(120) + "…" else value
@@ -964,6 +967,15 @@ private fun DexStringRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp)
         )
+        // Refs entry (v0.1.50): read-only, offered for any dex,
+        // the blue word under the string, like the class / field /
+        // method rows.
+        Row {
+            MtTextButton(
+                text = stringResource(R.string.dex_refs_title),
+                onClick = { onRefs(DexRefsTarget.String(index, value)) }
+            )
+        }
     }
 }
 

@@ -25,7 +25,8 @@ import kotlinx.coroutines.withContext
 
 /** What the refs page is about (v0.1.48). Mirrors
  *  DexDeleteTarget's three shapes: a class (by descriptor), a
- *  method (by method_ids index) or a field (by field_ids index). */
+ *  method (by method_ids index) or a field (by field_ids index).
+ *  v0.1.50: a string (by string_ids index) joins them. */
 sealed interface DexRefsTarget {
     data class Class(val descriptor: String) : DexRefsTarget
     data class Method(
@@ -40,6 +41,10 @@ sealed interface DexRefsTarget {
         val name: String,
         val render: String
     ) : DexRefsTarget
+    data class String(
+        val stringIndex: Int,
+        val value: String
+    ) : DexRefsTarget
 }
 
 /** The refs for one target, loaded on IO (v0.1.48). */
@@ -50,10 +55,11 @@ private sealed interface DexRefsState {
 }
 
 /** The reference list page (v0.1.48): who uses this class /
- *  method / field, grouped by kind (code / types / annotations /
- *  handles). A row jumps to the smali of the owning method when
- *  the reference sits in code the method actually has; rows
- *  without smali to jump to are not tappable. */
+ *  method / field (v0.1.50: or loads this string), grouped by
+ *  kind (code / types / annotations / handles). A row jumps to
+ *  the smali of the owning method when the reference sits in
+ *  code the method actually has; rows without smali to jump to
+ *  are not tappable. */
 @Composable
 fun DexRefsScreen(
     dex: DexFile,
@@ -63,10 +69,21 @@ fun DexRefsScreen(
     onBack: () -> Unit,
     onOpenSmali: (DexMethodEntry, Int) -> Unit
 ) {
+    // The string target is shown in quotes (so it reads as a
+    // string value, not a signature), truncated like the string
+    // rows in the dex viewer. v0.1.50.
     val targetText = when (target) {
         is DexRefsTarget.Class -> target.descriptor
         is DexRefsTarget.Method -> target.sig
         is DexRefsTarget.Field -> target.render
+        is DexRefsTarget.String -> {
+            val shown = if (target.value.length > 120) {
+                target.value.take(120) + "…"
+            } else {
+                target.value
+            }
+            "\"$shown\""
+        }
     }
     val loadState by produceState<DexRefsState>(
         initialValue = DexRefsState.Loading,
@@ -81,6 +98,8 @@ fun DexRefsScreen(
                         dexFindMethodRefs(dexFile, target.methodIndex)
                     is DexRefsTarget.Field ->
                         dexFindFieldRefs(dexFile, target.fieldIndex)
+                    is DexRefsTarget.String ->
+                        dexFindStringRefs(dexFile, target.stringIndex)
                 }
             }.fold(
                 onSuccess = { DexRefsState.Ready(it) },
@@ -154,7 +173,8 @@ private fun DexRefsList(
     val groups = refs.groupBy { ref ->
         when (ref.kind) {
             DexRefKind.CODE_CALL, DexRefKind.CODE_FIELD_READ,
-            DexRefKind.CODE_FIELD_WRITE, DexRefKind.CODE_TYPE ->
+            DexRefKind.CODE_FIELD_WRITE, DexRefKind.CODE_TYPE,
+            DexRefKind.CODE_STRING ->
                 R.string.dex_refs_group_code
             DexRefKind.TYPE_DECL -> R.string.dex_refs_group_type
             DexRefKind.ANNOTATION -> R.string.dex_refs_group_annotation
@@ -258,7 +278,8 @@ private fun DexRefRow(
     // every other kind already carries its own human text.
     val detailText = when (ref.kind) {
         DexRefKind.CODE_CALL, DexRefKind.CODE_FIELD_READ,
-        DexRefKind.CODE_FIELD_WRITE, DexRefKind.CODE_TYPE ->
+        DexRefKind.CODE_FIELD_WRITE, DexRefKind.CODE_TYPE,
+        DexRefKind.CODE_STRING ->
             stringResource(
                 R.string.dex_refs_code_line, ref.opName, ref.ordinal
             )

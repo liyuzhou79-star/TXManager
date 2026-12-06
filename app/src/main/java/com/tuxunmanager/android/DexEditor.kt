@@ -2906,6 +2906,9 @@ enum class DexRefKind {
      *  (0x20) and new-array (0x23) were missing before — both are
      *  22c with the type index at pc+1, like the rest here. */
     CODE_TYPE,
+    /** A const-string / const-string/jumbo (0x1a / 0x1b) loading
+     *  a string. v0.1.50: string references. */
+    CODE_STRING,
     /** A type in a declaration: superclass, interface, field
      *  type, proto return type or proto parameter. */
     TYPE_DECL,
@@ -2944,6 +2947,8 @@ data class DexRef(
 /** The smali mnemonic for a reference opcode, or "" for anything
  *  that is not a reference opcode. */
 private fun dexRefOpcodeName(op: Int): String = when (op) {
+    0x1a -> "const-string"
+    0x1b -> "const-string/jumbo"
     0x1c -> "check-cast"
     0x1f -> "const-class"
     0x20 -> "instance-of"
@@ -3012,6 +3017,8 @@ private sealed interface DexRefTarget {
     data class Method(val index: Int) : DexRefTarget
     data class Field(val index: Int) : DexRefTarget
     data class Class(val typeIdx: Int) : DexRefTarget
+    /** v0.1.50: a string, by string_ids index. */
+    data class String(val index: Int) : DexRefTarget
 }
 
 /** One class_def row, as the finder needs it. */
@@ -3222,6 +3229,37 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                             }
                         }
                     }
+                    is DexRefTarget.String -> {
+                        // v0.1.50: const-string (0x1a, 21c, 16-bit
+                        // index at pc+1) and const-string/jumbo
+                        // (0x1b, 31c, 32-bit index across pc+1 and
+                        // pc+2). The index is the string_ids index.
+                        if (op == 0x1a || op == 0x1b) {
+                            val stringIndex = if (op == 0x1a) {
+                                index
+                            } else if (pc + 2 < insns.size) {
+                                insns[pc + 1] or (insns[pc + 2] shl 16)
+                            } else {
+                                -1
+                            }
+                            if (stringIndex < 0 ||
+                                stringIndex >= header.stringIdsSize
+                            ) {
+                                throw DexEditException(
+                                    "const-string index out of range: $stringIndex"
+                                )
+                            }
+                            if (stringIndex == target.index) {
+                                out.add(
+                                    DexRef(
+                                        DexRefKind.CODE_STRING, ownerClass,
+                                        entry.methodIdx, codeOff.toLong(), pc,
+                                        ordinal, dexRefOpcodeName(op), ""
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -3330,6 +3368,9 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                         }
                     }
                 }
+                // v0.1.50: a string target only counts code
+                // (const-string), never annotation payloads.
+                is DexRefTarget.String -> Unit
             }
         }
     }
@@ -3492,6 +3533,9 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                         }
                     }
                 }
+                // v0.1.50: a string target only counts code
+                // (const-string), never static values.
+                is DexRefTarget.String -> Unit
             }
         }
     }
@@ -3583,6 +3627,9 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                             }
                         }
                     }
+                    // v0.1.50: a string target only counts code
+                    // (const-string), never call sites.
+                    is DexRefTarget.String -> Unit
                 }
             }
         }
@@ -3617,6 +3664,9 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                         }
                     }
                     is DexRefTarget.Class -> Unit // handles name methods/fields, never types
+                    // v0.1.50: a string target only counts code
+                    // (const-string), never handles.
+                    is DexRefTarget.String -> Unit
                 }
             }
         }
@@ -3700,7 +3750,8 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
     val groupOrder: (DexRef) -> Int = { ref ->
         when (ref.kind) {
             DexRefKind.CODE_CALL, DexRefKind.CODE_FIELD_READ,
-            DexRefKind.CODE_FIELD_WRITE, DexRefKind.CODE_TYPE -> 0
+            DexRefKind.CODE_FIELD_WRITE, DexRefKind.CODE_TYPE,
+            DexRefKind.CODE_STRING -> 0
             DexRefKind.TYPE_DECL -> 1
             DexRefKind.ANNOTATION -> 2
             DexRefKind.HANDLE -> 3
@@ -3744,6 +3795,19 @@ fun dexFindClassRefs(file: File, descriptor: String): List<DexRef> {
     val typeIdx = dexCurrentTypeIndex(bytes, descriptor)
     if (typeIdx < 0) return emptyList()
     return dexFindRefsBytes(bytes, DexRefTarget.Class(typeIdx))
+}
+
+/** Every place that loads string [stringIndex] with a
+ *  const-string / const-string/jumbo in [file] (v0.1.50).
+ *  Only code counts: a string named in an annotation, a static
+ *  value or a call site is not listed. */
+fun dexFindStringRefs(file: File, stringIndex: Int): List<DexRef> {
+    val bytes = file.readBytes()
+    val header = dexReadHeader(bytes)
+    if (stringIndex < 0 || stringIndex >= header.stringIdsSize) {
+        throw DexEditException("string index out of range: $stringIndex")
+    }
+    return dexFindRefsBytes(bytes, DexRefTarget.String(stringIndex))
 }
 
 /** One class_data entry: a field ([fieldIdx] set) or a method
