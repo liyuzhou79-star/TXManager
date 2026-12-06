@@ -149,6 +149,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
     // and shows the new values.
     var reloadToken by remember { mutableStateOf(0) }
     var editStringIndex by remember { mutableStateOf<Int?>(null) }
+    var renameTarget by remember { mutableStateOf<DexRenameTarget?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -200,6 +201,21 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             onBack = { editStringIndex = null },
             onSaved = {
                 editStringIndex = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val renaming = renameTarget
+    if (renaming != null && state is DexLoadState.Ready) {
+        DexRenameScreen(
+            dexFile = state.file,
+            entryName = state.entryName ?: "",
+            target = renaming,
+            onBack = { renameTarget = null },
+            onSaved = {
+                renameTarget = null
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -275,6 +291,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         dex = current.dex,
                         editable = current.editable,
                         onEditString = { editStringIndex = it },
+                        onRename = { renameTarget = it },
                         onOpenSmali = { entry, annotations, paramAnnotations ->
                             smaliMethod = entry
                             smaliAnnotations = annotations
@@ -336,6 +353,7 @@ private fun DexClassList(
     modifier: Modifier = Modifier,
     editable: Boolean,
     onEditString: (Int) -> Unit,
+    onRename: (DexRenameTarget) -> Unit,
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
@@ -493,10 +511,12 @@ private fun DexClassList(
                             descriptor = row.descriptor,
                             dex = dex,
                             expanded = expandedClass == row.descriptor,
+                            editable = editable,
                             onToggle = {
                                 expandedClass =
                                     if (expandedClass == row.descriptor) null else row.descriptor
                             },
+                            onRename = onRename,
                             onOpenSmali = onOpenSmali
                         )
                         is DexRow.LoadMore -> {
@@ -520,10 +540,12 @@ private fun DexClassList(
                         descriptor = descriptor,
                         dex = dex,
                         expanded = expandedClass == descriptor,
+                        editable = editable,
                         onToggle = {
                             expandedClass =
                                 if (expandedClass == descriptor) null else descriptor
                         },
+                        onRename = onRename,
                         onOpenSmali = onOpenSmali
                     )
                 }
@@ -594,7 +616,9 @@ private fun ClassRow(
     descriptor: String,
     dex: DexFile,
     expanded: Boolean,
+    editable: Boolean,
     onToggle: () -> Unit,
+    onRename: (DexRenameTarget) -> Unit,
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     val shortName = remember(descriptor) { shortClassName(descriptor) }
@@ -659,6 +683,26 @@ private fun ClassRow(
                 is DexDetailState.Ready -> {
                     val detail = loaded.detail
                     val fields = detail.fields
+                    // Rename entry (v0.1.42): only for an APK dex.
+                    // The pool index is looked up on tap (in-memory
+                    // table reads, no disk IO at this point).
+                    if (editable) {
+                        MtTextButton(
+                            text = stringResource(R.string.dex_rename_button),
+                            onClick = {
+                                runCatching { dex.stringIndexOfClass(descriptor) }
+                                    .onSuccess { index ->
+                                        onRename(
+                                            DexRenameTarget(
+                                                DexRenameKind.CLASS,
+                                                index,
+                                                descriptor
+                                            )
+                                        )
+                                    }
+                            }
+                        )
+                    }
                     val classAnnotations = detail.annotations.classAnnotations
                     if (classAnnotations.isNotEmpty()) {
                         Text(
@@ -713,6 +757,25 @@ private fun ClassRow(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(start = 8.dp, top = 2.dp)
                                     )
+                                    if (editable) {
+                                        MtTextButton(
+                                            text = stringResource(R.string.dex_rename_button),
+                                            onClick = {
+                                                runCatching {
+                                                    dex.stringIndexOfField(field.fieldIndex)
+                                                }.onSuccess { index ->
+                                                    onRename(
+                                                        DexRenameTarget(
+                                                            DexRenameKind.FIELD,
+                                                            index,
+                                                            field.name,
+                                                            field.render()
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        )
+                                    }
                                     val fieldAnnotations =
                                         detail.annotations.fieldAnnotations[field.fieldIndex]
                                             ?: emptyList()
@@ -783,6 +846,36 @@ private fun ClassRow(
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
+                                // Rename entry (v0.1.42): the blue
+                                // word at the row end opens the
+                                // rename page; tapping the rest of
+                                // the row still opens smali, and a
+                                // no-code method row still offers
+                                // the rename even though it cannot
+                                // open smali.
+                                if (editable) {
+                                    Text(
+                                        text = stringResource(R.string.dex_rename_button),
+                                        fontSize = 13.sp,
+                                        color = MtBlue,
+                                        modifier = Modifier
+                                            .padding(start = 8.dp)
+                                            .clickable {
+                                                runCatching {
+                                                    dex.stringIndexOfMethod(method.methodIndex)
+                                                }.onSuccess { index ->
+                                                    onRename(
+                                                        DexRenameTarget(
+                                                            DexRenameKind.METHOD,
+                                                            index,
+                                                            method.sig.name,
+                                                            method.sig.render()
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                    )
+                                }
                                 if (!hasCode) {
                                     Text(
                                         text = stringResource(R.string.smali_no_code),

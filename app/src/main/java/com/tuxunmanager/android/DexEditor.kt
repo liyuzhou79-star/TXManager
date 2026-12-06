@@ -1507,10 +1507,17 @@ private class DexExpected(
     val strings: List<String>,
     val classCount: Int,
     val methodCount: Int,
-    val annotationTotals: Map<String, Int>,
+    /** v0.1.42: keyed by class-def index, not descriptor — a
+     *  class rename changes the descriptor itself, so a
+     *  descriptor key would miss the renamed class entirely
+     *  (v0.1.40's verifier threw "annotations changed after
+     *  edit" on every class rename). Class-def order never
+     *  moves on an edit, so the index is stable. */
+    val annotationTotals: Map<Int, Int>,
     /** v0.1.40: everything a pool reorder must leave identical
-     *  (resolved values, not indices). */
-    val annotationTexts: Map<String, String>,
+     *  (resolved values, not indices). Keyed by class-def
+     *  index, same reason as annotationTotals. */
+    val annotationTexts: Map<Int, String>,
     val typeDescriptors: List<String>,
     val protoShorties: List<String>,
     val fieldNames: List<String>,
@@ -1680,13 +1687,13 @@ internal fun dexSubstituteMethodRef(
 private fun dexCollectExpected(file: File): DexExpected {
     DexFile.open(file).use { dex ->
         val strings = (0 until dex.stringCount).map { dex.stringAt(it) }
-        val annotationTotals = LinkedHashMap<String, Int>()
-        val annotationTexts = LinkedHashMap<String, String>()
+        val annotationTotals = LinkedHashMap<Int, Int>()
+        val annotationTexts = LinkedHashMap<Int, String>()
         val codeSample = ArrayList<DexCodeSample>()
-        for (descriptor in dex.classDescriptors()) {
+        for ((classIndex, descriptor) in dex.classDescriptors().withIndex()) {
             val ann = dex.annotationsOfClass(descriptor)
-            annotationTotals[descriptor] = dexAnnotationTotal(ann)
-            annotationTexts[descriptor] = dexAnnotationText(ann)
+            annotationTotals[classIndex] = dexAnnotationTotal(ann)
+            annotationTexts[classIndex] = dexAnnotationText(ann)
             if (codeSample.size < 50) {
                 for (entry in dex.methodsWithCode(descriptor)) {
                     if (entry.codeOff == 0L) continue
@@ -1801,14 +1808,16 @@ private fun dexVerifyEditedBytes(
             if (methodHandleTexts != wantHandles) {
                 throw DexEditException("method handles changed after edit")
             }
-            for (descriptor in dex.classDescriptors()) {
+            for ((classIndex, descriptor) in dex.classDescriptors().withIndex()) {
                 val ann = dex.annotationsOfClass(descriptor)
                 val total = dexAnnotationTotal(ann)
-                if (total != expected.annotationTotals[descriptor]) {
+                val wantTotal = expected.annotationTotals[classIndex]
+                    ?: throw DexEditException("annotations changed after edit")
+                if (total != wantTotal) {
                     throw DexEditException("annotations changed after edit")
                 }
                 val wantText = dexSubstituteAnnotationText(
-                    expected.annotationTexts[descriptor] ?: "",
+                    expected.annotationTexts[classIndex] ?: "",
                     oldValue, newValue
                 )
                 if (dexAnnotationText(ann) != wantText) {
@@ -1816,7 +1825,12 @@ private fun dexVerifyEditedBytes(
                 }
             }
             for (sample in expected.codeSample) {
-                val entry = dex.methodsWithCode(sample.descriptor)
+                // A renamed class changes its own descriptor:
+                // look the sample up under the new name, or the
+                // verifier reports the method as vanished.
+                val sampleDescriptor =
+                    if (sample.descriptor == oldValue) newValue else sample.descriptor
+                val entry = dex.methodsWithCode(sampleDescriptor)
                     .firstOrNull { it.methodIndex == sample.methodIndex }
                     ?: throw DexEditException("method vanished after edit")
                 if (entry.codeOff == 0L) {
@@ -1853,6 +1867,88 @@ private fun dexVerifyEditedBytes(
  * before it is written: on any mismatch the original bytes stay
  * put and a DexEditException is thrown.
  */
+// ------------------------------------------------------------------
+// Renaming a class, method or field (v0.1.42): a rename is a
+// rename of the name's string value, so the whole v0.1.39/40
+// editDexString machinery applies unchanged. Only the validation
+// is new: the new name must be a legal descriptor / member name,
+// must not already exist anywhere in the pool (two identical
+// values make dexdump reject the file: "Out-of-order
+// string_ids"), and a constructor (<init> / <clinit>) cannot be
+// renamed at all.
+// ------------------------------------------------------------------
+
+enum class DexRenameKind { CLASS, METHOD, FIELD }
+
+enum class DexRenameProblem { EMPTY, INVALID_FORMAT, DUPLICATE, CONSTRUCTOR }
+
+/** A legal dex member name (method or field): a Java identifier
+ *  (letters, digits, '_' and '$', not starting with a digit;
+ *  Chinese names are legal identifiers too). */
+fun isValidDexMemberName(name: String): Boolean {
+    if (name.isEmpty()) return false
+    if (!Character.isJavaIdentifierStart(name[0])) return false
+    for (i in 1 until name.length) {
+        if (!Character.isJavaIdentifierPart(name[i])) return false
+    }
+    return true
+}
+
+/** A legal dex class descriptor: "L" + '/'-separated identifier
+ *  segments + ";". Inner classes ("Outer$Inner") are one segment.
+ *  Array descriptors and primitive types are not class names. */
+fun isValidDexClassDescriptor(name: String): Boolean {
+    if (name.length < 3) return false
+    if (!name.startsWith("L") || !name.endsWith(";")) return false
+    val body = name.substring(1, name.length - 1)
+    if (body.isEmpty()) return false
+    for (segment in body.split('/')) {
+        if (segment.isEmpty() || !isValidDexMemberName(segment)) return false
+    }
+    return true
+}
+
+/** Validate a rename before anything is written. [poolValues] is
+ *  the whole string pool (from DexFile.allStrings); the new value
+ *  must not already be in it — a duplicate value would be a second
+ *  pool entry holding the same string, and dexdump rejects the
+ *  file for it. Null means the rename may go ahead. */
+fun validateDexRename(
+    kind: DexRenameKind,
+    oldValue: String,
+    newValue: String,
+    poolValues: Set<String>
+): DexRenameProblem? {
+    if (newValue.isEmpty()) return DexRenameProblem.EMPTY
+    if (kind != DexRenameKind.CLASS && (oldValue == "<init>" || oldValue == "<clinit>")) {
+        return DexRenameProblem.CONSTRUCTOR
+    }
+    val formatOk = when (kind) {
+        DexRenameKind.CLASS -> isValidDexClassDescriptor(newValue)
+        DexRenameKind.METHOD, DexRenameKind.FIELD -> isValidDexMemberName(newValue)
+    }
+    if (!formatOk) return DexRenameProblem.INVALID_FORMAT
+    if (newValue != oldValue && newValue in poolValues) return DexRenameProblem.DUPLICATE
+    return null
+}
+
+/** Rename one name string, refusing an illegal or duplicate new
+ *  value before anything is written (v0.1.42). The file is left
+ *  untouched when validation fails; the rename page pre-validates
+ *  live for the disabled-save UX, and this is the backstop. */
+fun renameDexName(
+    file: File,
+    stringIndex: Int,
+    kind: DexRenameKind,
+    oldValue: String,
+    newValue: String
+) {
+    val poolValues = DexFile.open(file).use { it.allStrings().toSet() }
+    val problem = validateDexRename(kind, oldValue, newValue, poolValues)
+    if (problem != null) throw DexEditException("rename refused: $problem")
+    editDexString(file, stringIndex, newValue)
+}
+
 fun editDexString(file: File, stringIndex: Int, newValue: String) {
     val original = file.readBytes()
     val header = dexReadHeader(original)

@@ -506,6 +506,63 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
 
     override fun typeAt(index: Int): String = typeDescriptor(index)
 
+    /** All pool strings in pool order (v0.1.42): the rename page
+     *  reads them once to refuse a new name that already exists
+     *  anywhere in the pool (two identical values make dexdump
+     *  reject the file: "Out-of-order string_ids"). */
+    fun allStrings(): List<String> {
+        val out = ArrayList<String>(stringCount)
+        for (i in 0 until stringCount) out.add(stringAt(i))
+        return out
+    }
+
+    /** The pool index of a class's descriptor string (v0.1.42). */
+    fun stringIndexOfClass(descriptor: String): Int {
+        for (i in 0 until classCount) {
+            val typeIdx = classDefTypeIndices[i]
+            if (typeDescriptor(typeIdx) == descriptor) return typeStringIndices[typeIdx]
+        }
+        throw DexParseException("class not found: $descriptor")
+    }
+
+    /** The pool index of a method's name string (v0.1.42). */
+    fun stringIndexOfMethod(methodIndex: Int): Int {
+        if (methodIndex < 0 || methodIndex >= methodCount) {
+            throw DexParseException("method index out of range: $methodIndex")
+        }
+        return methodNameIndices[methodIndex]
+    }
+
+    /** The pool index of a field's name string (v0.1.42). */
+    fun stringIndexOfField(fieldIndex: Int): Int {
+        if (fieldIndex < 0 || fieldIndex >= fieldCount) {
+            throw DexParseException("field index out of range: $fieldIndex")
+        }
+        return fieldNameIndices[fieldIndex]
+    }
+
+    /** How many methods share one name string (v0.1.42): renaming
+     *  the name renames all of them, and the rename page says so
+     *  before saving. */
+    fun methodNameShareCount(stringIndex: Int): Int {
+        var n = 0
+        for (i in methodNameIndices.indices) {
+            if (methodNameIndices[i] == stringIndex) n++
+        }
+        return n
+    }
+
+    /** How many fields share one name string (v0.1.42). A name
+     *  string can be both a method name and a field name, so the
+     *  rename page shows both counts. */
+    fun fieldNameShareCount(stringIndex: Int): Int {
+        var n = 0
+        for (i in fieldNameIndices.indices) {
+            if (fieldNameIndices[i] == stringIndex) n++
+        }
+        return n
+    }
+
     /** One field as a smali reference: "LClass;->name:Type". */
     override fun fieldAt(index: Int): String {
         if (index < 0 || index >= fieldClassIndices.size) {
