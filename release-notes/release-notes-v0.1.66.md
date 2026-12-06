@@ -13,7 +13,7 @@
 
 方法签名搜索、字段搜索、注解搜索、限定方法／字段／注解搜索照旧对上普查，数和上版的包完全相同（这版只加了两个顶层函数、不加 data class、不改签名）。拿自己包实测：MainActivity 的 filter 里把 category 上移一位，重读确认 category 跑到 action 前面，再下移回来、文件和原来逐字节一样；改完跑一遍重新打包，apksigner 验过、aapt2 dump 出来的就是调完后的顺序。
 
-dex 字符串池里 `manifest_filter_move_up` 在，说明新接线进了包。
+dex 字符串池里 `editManifestMoveFilterChild` 在，说明新接线进了包（四条新资源名 `manifest_filter_move_up`／`manifest_filter_move_down`／`manifest_filter_moved`／`manifest_filter_position` 不在 dex 字符串池里——代码里只引用它们的 int id，值在 resources.arsc 里，那四条在 aapt2 dump resources 里查）。
 
 引用查看和搜索都是纯只读，dex 文件一个字没动。
 

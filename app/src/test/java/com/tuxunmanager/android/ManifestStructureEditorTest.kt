@@ -372,6 +372,49 @@ class ManifestStructureEditorTest {
         return out.toByteArray()
     }
 
+    /** A manifest where one component's two intent-filters are
+     *  not next to each other in the file (v0.1.68): the activity
+     *  has filter 0 (MAIN), then a meta-data entry, then filter 1
+     *  (VIEW). The two filters are neighbours in the list but a
+     *  whole meta-data entry sits between their byte ranges. */
+    private fun buildFilterInterleavedManifest(utf8: Boolean): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 20, listOf(strAttr(17, 21), boolAttr(22, true)))
+        // Filter 0: MAIN only.
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 25)))
+        endElement(body, 24)
+        endElement(body, 23)
+        // A meta-data entry between the two filters.
+        startElement(body, 34, listOf(strAttr(17, 35), strAttr(37, 36)))
+        endElement(body, 34)
+        // Filter 1: VIEW only.
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 47)))
+        endElement(body, 24)
+        endElement(body, 23)
+        endElement(body, 20)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
     // ---- helpers ----
 
     private fun u16(bytes: ByteArray, pos: Int): Int {
@@ -1147,6 +1190,246 @@ class ManifestStructureEditorTest {
             MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
         )
         println("REAL_PACKAGE_MOVE_META_DATA_OK")
+    }
+
+    // ---- move a whole intent-filter (v0.1.68) ----
+
+    @Test
+    fun moveFilterDownSwapsWithNext() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            // The activity has two filters: filter 0 is MAIN +
+            // LAUNCHER, filter 1 is VIEW + data. Move filter 0
+            // down and the two trade places.
+            val after = moveManifestFilter(before, activityFilter0, 0, false)
+            assertEquals(before.size, after.size)
+            val filters = activity(after).intentFilters
+            assertEquals(2, filters.size)
+            assertEquals(
+                listOf(
+                    "android.intent.action.VIEW",
+                    "scheme=https, host=example.com"
+                ),
+                filters[0].children.map { it.value }
+            )
+            assertEquals(
+                listOf(
+                    "android.intent.action.MAIN",
+                    "android.intent.category.LAUNCHER"
+                ),
+                filters[1].children.map { it.value }
+            )
+            verifyManifestStructure(after)
+            // The service filter is untouched.
+            assertEquals(
+                listOf("android.intent.action.SYNC", "mimeType=text/plain"),
+                service(after).intentFilters[0].children.map { it.value }
+            )
+        }
+    }
+
+    @Test
+    fun moveFilterUpSwapsWithPrevious() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            val after = moveManifestFilter(before, activityFilter1, 1, true)
+            assertEquals(before.size, after.size)
+            val filters = activity(after).intentFilters
+            assertEquals(
+                listOf(
+                    "android.intent.action.VIEW",
+                    "scheme=https, host=example.com"
+                ),
+                filters[0].children.map { it.value }
+            )
+            assertEquals(
+                listOf(
+                    "android.intent.action.MAIN",
+                    "android.intent.category.LAUNCHER"
+                ),
+                filters[1].children.map { it.value }
+            )
+            verifyManifestStructure(after)
+        }
+    }
+
+    @Test
+    fun moveFilterAcrossMetaData() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildFilterInterleavedManifest(utf8)
+            val actBefore = activity(before)
+            assertEquals(2, actBefore.intentFilters.size)
+            assertEquals(1, actBefore.metaData.size)
+            // The meta-data entry sits between the two filters:
+            // its bytes must survive the swap byte-for-byte.
+            val f0 = actBefore.intentFilters[0]
+            val f1 = actBefore.intentFilters[1]
+            val middle = before.copyOfRange(
+                f0.endPos + u32(before, f0.endPos + 4).toInt(),
+                f1.startPos
+            )
+            val after = moveManifestFilter(before, activityFilter0, 0, false)
+            assertEquals(before.size, after.size)
+            val filters = activity(after).intentFilters
+            assertEquals(
+                listOf("android.intent.action.VIEW"),
+                filters[0].children.map { it.value }
+            )
+            assertEquals(
+                listOf("android.intent.action.MAIN"),
+                filters[1].children.map { it.value }
+            )
+            // The meta-data entry is still there, same name and
+            // value, and its bytes are unchanged — only its
+            // position moved with the swap.
+            assertEquals(
+                listOf("com.example.KEY" to "hello"),
+                activity(after).metaData.map { it.name to it.value }
+            )
+            val movedF0 = filters[0]
+            val movedMiddle = after.copyOfRange(
+                movedF0.endPos + u32(after, movedF0.endPos + 4).toInt(),
+                filters[1].startPos
+            )
+            assertArrayEquals(middle, movedMiddle)
+            verifyManifestStructure(after)
+        }
+    }
+
+    @Test
+    fun moveFilterAtEndsRejected() {
+        val before = buildManifest(false)
+        // The top filter cannot move up, the bottom filter cannot
+        // move down, and the file is left alone either way.
+        try {
+            moveManifestFilter(before, activityFilter0, 0, true)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestFilter(before, activityFilter1, 1, false)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestFilter(
+                before,
+                ManifestFilterTarget("Activity", ".MainActivity", 9),
+                9, true
+            )
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("filter not found"))
+        }
+        try {
+            moveManifestFilter(before, activityFilter0, 2, false)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("does not match target"))
+        }
+        // A component with a single filter cannot move it either
+        // way (the service has exactly one).
+        try {
+            moveManifestFilter(before, serviceFilter0, 0, true)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestFilter(before, serviceFilter0, 0, false)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+    }
+
+    @Test
+    fun moveFilterTwiceRestoresOriginalBytes() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            val moved = moveManifestFilter(before, activityFilter0, 0, false)
+            val back = moveManifestFilter(moved, activityFilter1, 1, true)
+            assertArrayEquals(before, back)
+            // Same across a meta-data entry: the middle stays put,
+            // so the round trip is exact there too.
+            val interleaved = buildFilterInterleavedManifest(utf8)
+            val moved2 = moveManifestFilter(interleaved, activityFilter0, 0, false)
+            val back2 = moveManifestFilter(moved2, activityFilter1, 1, true)
+            assertArrayEquals(interleaved, back2)
+        }
+    }
+
+    @Test
+    fun moveFilterOnRealSelfApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        val receiver = parsed.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.profileinstaller.ProfileInstallReceiver" }
+        assertEquals(
+            listOf(
+                "androidx.profileinstaller.action.INSTALL_PROFILE",
+                "androidx.profileinstaller.action.SKIP_FILE",
+                "androidx.profileinstaller.action.SAVE_PROFILE",
+                "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+            ),
+            receiver.intentFilters.map { it.children.single().value }
+        )
+        backupManifestFile(manifestFile)
+        val target0 = ManifestFilterTarget(
+            "Receiver",
+            "androidx.profileinstaller.ProfileInstallReceiver", 0
+        )
+        val target1 = ManifestFilterTarget(
+            "Receiver",
+            "androidx.profileinstaller.ProfileInstallReceiver", 1
+        )
+        // Move the first filter (INSTALL_PROFILE) down: SKIP_FILE
+        // comes first.
+        editManifestMoveFilter(manifestFile, target0, 0, false)
+        var re = ManifestFile.open(manifestFile)
+        val moved = re.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.profileinstaller.ProfileInstallReceiver" }
+        assertEquals(
+            listOf(
+                "androidx.profileinstaller.action.SKIP_FILE",
+                "androidx.profileinstaller.action.INSTALL_PROFILE",
+                "androidx.profileinstaller.action.SAVE_PROFILE",
+                "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+            ),
+            moved.intentFilters.map { it.children.single().value }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        // Move it back up and the file is byte-identical again.
+        editManifestMoveFilter(manifestFile, target1, 1, true)
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(
+            listOf(
+                "androidx.profileinstaller.action.INSTALL_PROFILE",
+                "androidx.profileinstaller.action.SKIP_FILE",
+                "androidx.profileinstaller.action.SAVE_PROFILE",
+                "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+            ),
+            re.data.groups.flatMap { it.components }
+                .single { it.name == "androidx.profileinstaller.ProfileInstallReceiver" }
+                .intentFilters.map { it.children.single().value }
+        )
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        println("REAL_PACKAGE_MOVE_FILTER_OK")
     }
 
     // ---- delete a whole intent-filter (v0.1.26) ----
