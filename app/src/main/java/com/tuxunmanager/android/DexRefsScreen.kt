@@ -41,7 +41,7 @@ sealed interface DexRefsTarget {
         val name: String,
         val render: String
     ) : DexRefsTarget
-    data class String(
+    data class StringRef(
         val stringIndex: Int,
         val value: String
     ) : DexRefsTarget
@@ -76,7 +76,7 @@ fun DexRefsScreen(
         is DexRefsTarget.Class -> target.descriptor
         is DexRefsTarget.Method -> target.sig
         is DexRefsTarget.Field -> target.render
-        is DexRefsTarget.String -> {
+        is DexRefsTarget.StringRef -> {
             val shown = if (target.value.length > 120) {
                 target.value.take(120) + "…"
             } else {
@@ -98,7 +98,7 @@ fun DexRefsScreen(
                         dexFindMethodRefs(dexFile, target.methodIndex)
                     is DexRefsTarget.Field ->
                         dexFindFieldRefs(dexFile, target.fieldIndex)
-                    is DexRefsTarget.String ->
+                    is DexRefsTarget.StringRef ->
                         dexFindStringRefs(dexFile, target.stringIndex)
                 }
             }.fold(

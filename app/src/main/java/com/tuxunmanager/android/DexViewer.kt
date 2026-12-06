@@ -973,7 +973,7 @@ private fun DexStringRow(
         Row {
             MtTextButton(
                 text = stringResource(R.string.dex_refs_title),
-                onClick = { onRefs(DexRefsTarget.String(index, value)) }
+                onClick = { onRefs(DexRefsTarget.StringRef(index, value)) }
             )
         }
     }
