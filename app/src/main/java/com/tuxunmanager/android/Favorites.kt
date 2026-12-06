@@ -25,6 +25,13 @@ fun addSearchHistory(history: List<String>, query: String): List<String> {
         .take(MAX_DEX_SEARCH_HISTORY)
 }
 
+/** Drop one dex search term (v0.1.62): long-press a history
+ *  row deletes just that term; a term that is not there
+ *  leaves the list unchanged. Same function serves both the
+ *  main search history and the strings-group history. */
+fun removeSearchHistory(history: List<String>, term: String): List<String> =
+    history.filter { it != term }
+
 fun encodePaths(paths: List<String>): String = paths.joinToString("\n")
 
 fun decodePaths(raw: String): List<String> =

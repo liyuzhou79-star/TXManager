@@ -3,6 +3,7 @@ package com.tuxunmanager.android
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -749,6 +750,13 @@ private fun DexClassList(
         mutableStateOf(decodePaths(prefs.dexSearchHistoryRaw))
     }
     var searchFocused by remember { mutableStateOf(false) }
+    // v0.1.62: the strings-group small search box keeps its own
+    // history — same encoding and cap as the main search
+    // history, a separate key, so the two lists never mix.
+    var stringSearchHistory by remember {
+        mutableStateOf(decodePaths(prefs.dexStringSearchHistoryRaw))
+    }
+    var stringSearchFocused by remember { mutableStateOf(false) }
     val expandedPackages = remember { mutableStateMapOf<String, Boolean>() }
     val shownCounts = remember { mutableStateMapOf<String, Int>() }
     var stringsExpanded by remember { mutableStateOf(false) }
@@ -847,6 +855,42 @@ private fun DexClassList(
         searchHistory = emptyList()
         prefs.dexSearchHistoryRaw = ""
     }
+
+    // v0.1.62: the strings-group history — same recording rule
+    // as the main search (keyboard search, or a tap on a search
+    // result row), its own list and key. And single-row delete
+    // for both lists: long-press a row drops just that term.
+    // All four are declared here, before the Column below,
+    // because a local function must be declared before any
+    // lambda that calls it.
+    fun recordStringSearch() {
+        val next = addSearchHistory(stringSearchHistory, stringQuery)
+        if (next != stringSearchHistory) {
+            stringSearchHistory = next
+            prefs.dexStringSearchHistoryRaw = encodePaths(next)
+        }
+    }
+
+    fun clearStringSearchHistory() {
+        stringSearchHistory = emptyList()
+        prefs.dexStringSearchHistoryRaw = ""
+    }
+
+    fun removeOneSearchHistory(term: String) {
+        val next = removeSearchHistory(searchHistory, term)
+        if (next != searchHistory) {
+            searchHistory = next
+            prefs.dexSearchHistoryRaw = encodePaths(next)
+        }
+    }
+
+    fun removeOneStringSearchHistory(term: String) {
+        val next = removeSearchHistory(stringSearchHistory, term)
+        if (next != stringSearchHistory) {
+            stringSearchHistory = next
+            prefs.dexStringSearchHistoryRaw = encodePaths(next)
+        }
+    }
     // v0.1.52: the refs-page jump lands here. The refs page
     // replaces this list in composition, so every remember above
     // is fresh when the jump arrives — the effect rebuilds what
@@ -935,7 +979,8 @@ private fun DexClassList(
                     onExpandClass(null)
                     recordSearch()
                 },
-                onClear = { clearSearchHistory() }
+                onClear = { clearSearchHistory() },
+                onDeleteOne = { removeOneSearchHistory(it) }
             )
         }
         if (dex.classCount == 0 && dex.stringCount == 0) {
@@ -966,7 +1011,29 @@ private fun DexClassList(
                             onValueChange = { stringQuery = it },
                             hint = stringResource(R.string.dex_string_search_hint),
                             modifier = Modifier.fillMaxWidth()
+                                .onFocusChanged { stringSearchFocused = it.hasFocus },
+                            onSearch = { recordStringSearch() }
                         )
+                    }
+                    // v0.1.62: strings-group search history —
+                    // only while the small search field has focus
+                    // and its query is empty. No inner scroll
+                    // here: the group already lives in the outer
+                    // LazyColumn, so the rows lay out flat and
+                    // scroll with the page.
+                    if (stringQuery.isBlank() && stringSearchFocused) {
+                        item {
+                            DexSearchHistoryBlock(
+                                history = stringSearchHistory,
+                                onPick = {
+                                    stringQuery = it
+                                    recordStringSearch()
+                                },
+                                onClear = { clearStringSearchHistory() },
+                                onDeleteOne = { removeOneStringSearchHistory(it) },
+                                scrollable = false
+                            )
+                        }
                     }
                     if (!editable) {
                         item {
@@ -1015,8 +1082,11 @@ private fun DexClassList(
                                 dex = dex,
                                 index = index,
                                 editable = editable,
-                                onEdit = onEditString,
-                                onRefs = onRefs
+                                // v0.1.62: a tap on a string
+                                // search hit counts as a real
+                                // search — record the term first.
+                                onEdit = { recordStringSearch(); onEditString(it) },
+                                onRefs = { recordStringSearch(); onRefs(it) }
                             )
                         }
                         if (results.isEmpty()) {
@@ -1417,12 +1487,19 @@ private fun DexCallSiteRow(
 /** Search history dropdown (v0.1.61): the last 10 searched
  *  terms, newest first; tap one to search it again, tap the
  *  clear text to drop them all at once. Shown only while the
- *  search field has focus and the query is empty. */
+ *  search field has focus and the query is empty.
+ *  v0.1.62: long-press a row deletes just that term
+ *  ([onDeleteOne]); [scrollable] is false for the
+ *  strings-group copy, which already lives inside the outer
+ *  LazyColumn — its rows lay out flat and scroll with the
+ *  page instead of nesting a second scroller. */
 @Composable
 private fun DexSearchHistoryBlock(
     history: List<String>,
     onPick: (String) -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    onDeleteOne: (String) -> Unit,
+    scrollable: Boolean = true
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -1453,29 +1530,54 @@ private fun DexSearchHistoryBlock(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(12.dp)
             )
-        } else {
+        } else if (scrollable) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 240.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                history.forEach { term ->
-                    Text(
-                        text = term,
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(term) }
-                            .padding(
-                                start = 12.dp, end = 12.dp,
-                                top = 8.dp, bottom = 8.dp
-                            )
-                    )
-                }
+                DexSearchHistoryRows(
+                    history = history,
+                    onPick = onPick,
+                    onDeleteOne = onDeleteOne
+                )
             }
+        } else {
+            DexSearchHistoryRows(
+                history = history,
+                onPick = onPick,
+                onDeleteOne = onDeleteOne
+            )
         }
+    }
+}
+
+/** The history rows (v0.1.62): tap a term to search it again,
+ *  long-press it to delete just that term. Shared by the main
+ *  search history and the strings-group history. */
+@Composable
+private fun DexSearchHistoryRows(
+    history: List<String>,
+    onPick: (String) -> Unit,
+    onDeleteOne: (String) -> Unit
+) {
+    history.forEach { term ->
+        Text(
+            text = term,
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = { onPick(term) },
+                    onLongClick = { onDeleteOne(term) }
+                )
+                .padding(
+                    start = 12.dp, end = 12.dp,
+                    top = 8.dp, bottom = 8.dp
+                )
+        )
     }
 }
 

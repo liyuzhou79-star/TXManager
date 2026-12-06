@@ -39,6 +39,14 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_DEX_SEARCH_HISTORY, "") ?: ""
         set(value) { sp.edit().putString(KEY_DEX_SEARCH_HISTORY, value).apply() }
 
+    /** Dex strings-group search history (v0.1.62): the small
+     *  search box in the strings group keeps its own list —
+     *  same encoding as the main search history, its own key,
+     *  so the two lists never mix. */
+    var dexStringSearchHistoryRaw: String
+        get() = sp.getString(KEY_DEX_STRING_SEARCH_HISTORY, "") ?: ""
+        set(value) { sp.edit().putString(KEY_DEX_STRING_SEARCH_HISTORY, value).apply() }
+
     companion object {
         const val LANGUAGE_SYSTEM = "system"
         const val LANGUAGE_ZH = "zh"
@@ -59,5 +67,6 @@ class Prefs(context: Context) {
         private const val KEY_FAVORITES = "favorites"
         private const val KEY_HISTORY = "history"
         private const val KEY_DEX_SEARCH_HISTORY = "dex_search_history"
+        private const val KEY_DEX_STRING_SEARCH_HISTORY = "dex_string_search_history"
     }
 }

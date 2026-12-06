@@ -110,4 +110,50 @@ class FavoritesTest {
         val next = addSearchHistory(emptyList(), "HandwritingGestureApi34.Signature")
         assertEquals(listOf("HandwritingGestureApi34.Signature"), next)
     }
+
+    @Test
+    fun removeSearchHistoryRemovesMiddle() {
+        val history = listOf("onCreate", "Signature", "MainActivity.onCreate")
+        assertEquals(
+            listOf("onCreate", "MainActivity.onCreate"),
+            removeSearchHistory(history, "Signature")
+        )
+    }
+
+    @Test
+    fun removeSearchHistoryRemovesFirstAndLast() {
+        val history = listOf("onCreate", "Signature", "MainActivity.onCreate")
+        assertEquals(
+            listOf("Signature", "MainActivity.onCreate"),
+            removeSearchHistory(history, "onCreate")
+        )
+        assertEquals(
+            listOf("onCreate", "Signature"),
+            removeSearchHistory(history, "MainActivity.onCreate")
+        )
+    }
+
+    @Test
+    fun removeSearchHistoryMissingIsNoop() {
+        val history = listOf("onCreate", "Signature")
+        assertEquals(history, removeSearchHistory(history, "zzz"))
+    }
+
+    @Test
+    fun removeSearchHistoryOnEmptyIsEmpty() {
+        assertEquals(emptyList<String>(), removeSearchHistory(emptyList(), "onCreate"))
+    }
+
+    @Test
+    fun stringSearchHistoryReusesAddSearchHistory() {
+        // v0.1.62: the strings-group history uses the same
+        // addSearchHistory (same trim / dedupe / cap 10) — only
+        // the stored key differs.
+        val next = addSearchHistory(listOf("nativeCanvas"), "  ModifierNodeElement  ")
+        assertEquals(listOf("ModifierNodeElement", "nativeCanvas"), next)
+        val full = (0 until MAX_DEX_SEARCH_HISTORY).map { "s$it" }
+        val capped = addSearchHistory(full, "sNew")
+        assertEquals(MAX_DEX_SEARCH_HISTORY, capped.size)
+        assertTrue(!capped.contains("s9"))
+    }
 }
