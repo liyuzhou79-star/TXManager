@@ -545,6 +545,10 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         onSignature = { signatureTarget = it },
                         jumpTarget = jumpTarget,
                         onClearJump = { jumpTarget = null },
+                        // v0.1.54: a method search hit sets the
+                        // jump target — the list effect below lands
+                        // it on the class and the method row.
+                        onJump = { jumpTarget = it },
                         onOpenSmali = { entry, annotations, paramAnnotations ->
                             smaliMethod = entry
                             smaliAnnotations = annotations
@@ -724,6 +728,9 @@ private fun DexClassList(
     // and a clear for it when the user taps a class row.
     jumpTarget: DexJumpTarget? = null,
     onClearJump: () -> Unit = {},
+    // v0.1.54: a method search hit jumps to its class — the
+    // caller owns the jumpTarget state, so this sets it.
+    onJump: (DexJumpTarget) -> Unit = {},
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
@@ -742,6 +749,12 @@ private fun DexClassList(
         if (query.isBlank()) emptyList()
         else dex.searchClasses(query.trim(), SEARCH_LIMIT)
     }
+    // v0.1.54: the same query also searches method names — the
+    // search branch shows both groups, classes first.
+    val methodSearchResults = remember(query, dex) {
+        if (query.isBlank()) emptyList()
+        else dex.searchMethods(query.trim(), SEARCH_LIMIT)
+    }
     val stringSearchResults = remember(stringQuery, dex) {
         if (stringQuery.isBlank()) emptyList()
         else dex.searchStrings(stringQuery.trim(), SEARCH_LIMIT)
@@ -754,6 +767,9 @@ private fun DexClassList(
     // open, enough classes shown to include it, the class open.
     // v0.1.53: a call-site jump lands on the call_site group
     // instead — no class to expand, just open that group.
+    // v0.1.54: a method-search jump (METHOD) takes the class
+    // path below, like a class annotation jump — the class
+    // opens and the method row is highlighted by ClassRow.
     val listState = rememberLazyListState()
     LaunchedEffect(jumpTarget) {
         val target = jumpTarget ?: return@LaunchedEffect
@@ -1015,41 +1031,94 @@ private fun DexClassList(
                 }
             }
         } else {
-            val results = searchResults
+            // v0.1.54: the same query searches class names and
+            // method names, shown as two groups — classes first,
+            // methods below. Each group caps at 200 with its own
+            // too-many note; only when both are empty does the
+            // nothing-found line appear.
+            val classResults = searchResults
+            val methodResults = methodSearchResults
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                items(results, key = { it }) { descriptor ->
-                    ClassRow(
-                        descriptor = descriptor,
-                        dex = dex,
-                        expanded = expandedClass == descriptor,
-                        editable = editable,
-                        onToggle = {
-                            onClearJump()
-                            onExpandClass(
-                                if (expandedClass == descriptor) null else descriptor
+                if (classResults.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(
+                                R.string.dex_search_classes_title,
+                                classResults.size
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 12.dp, top = 8.dp)
+                        )
+                    }
+                    items(classResults, key = { it }) { descriptor ->
+                        ClassRow(
+                            descriptor = descriptor,
+                            dex = dex,
+                            expanded = expandedClass == descriptor,
+                            editable = editable,
+                            onToggle = {
+                                onClearJump()
+                                onExpandClass(
+                                    if (expandedClass == descriptor) null else descriptor
+                                )
+                            },
+                            onDelete = onDelete,
+                            onRefs = onRefs,
+                            onRename = onRename,
+                            onSignature = onSignature,
+                            onOpenSmali = onOpenSmali
+                        )
+                    }
+                    if (classResults.size >= SEARCH_LIMIT) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.dex_too_many),
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(12.dp)
                             )
-                        },
-                        onDelete = onDelete,
-                        onRefs = onRefs,
-                        onRename = onRename,
-                        onSignature = onSignature,
-                        onOpenSmali = onOpenSmali
-                    )
+                        }
+                    }
                 }
-                if (results.isEmpty()) {
+                if (methodResults.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(
+                                R.string.dex_methods_title,
+                                methodResults.size
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 12.dp, top = 8.dp)
+                        )
+                    }
+                    items(
+                        methodResults,
+                        key = { "${it.classDescriptor}#${it.methodIndex}" }
+                    ) { result ->
+                        DexMethodSearchRow(
+                            dex = dex,
+                            result = result,
+                            onJump = onJump
+                        )
+                    }
+                    if (methodResults.size >= SEARCH_LIMIT) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.dex_too_many),
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+                if (classResults.isEmpty() && methodResults.isEmpty()) {
                     item {
                         Text(
                             text = stringResource(R.string.search_empty),
                             fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                } else if (results.size >= SEARCH_LIMIT) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.dex_too_many),
-                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(12.dp)
                         )
@@ -1143,6 +1212,49 @@ private fun DexCallSiteRow(
             text = text ?: stringResource(R.string.dex_call_site_unreadable),
             fontFamily = FontFamily.Monospace,
             fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+    }
+}
+
+/** One method search hit (v0.1.54): the method signature on top,
+ *  the owning class's short name underneath in grey. Tapping it
+ *  jumps to that class — the class opens and the method row is
+ *  highlighted yellow. The signature comes from methodSigAt, a
+ *  table lookup, not a class_data walk, so a full page of hits
+ *  stays cheap. */
+@Composable
+private fun DexMethodSearchRow(
+    dex: DexFile,
+    result: DexMethodSearchResult,
+    onJump: (DexJumpTarget) -> Unit
+) {
+    val sig = remember(dex, result) { dex.methodSigAt(result.methodIndex) }
+    val className = remember(result) { shortClassName(result.classDescriptor) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                onJump(
+                    DexJumpTarget(
+                        result.classDescriptor,
+                        DexJumpKind.METHOD,
+                        methodIndex = result.methodIndex
+                    )
+                )
+            }
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Text(
+            text = sig.render(),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = className,
+            fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp)
         )
@@ -1500,12 +1612,37 @@ private fun ClassRow(
                             modifier = Modifier.padding(start = 32.dp, top = 4.dp)
                         )
                     } else {
-                        for (method in list.take(METHOD_LIMIT)) {
+                        // v0.1.54: a method-search jump highlights
+                        // one method row. When the target sits past
+                        // the 200-row cap, show rows up to it so
+                        // the highlight is actually visible; below
+                        // the cap nothing changes.
+                        val jump = jumpTarget
+                        val shownMethods = if (
+                            jump != null && jump.kind == DexJumpKind.METHOD
+                        ) {
+                            val pos = list.indexOfFirst {
+                                it.methodIndex == jump.methodIndex
+                            }
+                            if (pos >= METHOD_LIMIT) list.take(pos + 1)
+                            else list.take(METHOD_LIMIT)
+                        } else {
+                            list.take(METHOD_LIMIT)
+                        }
+                        for (method in shownMethods) {
                             val hasCode = method.codeOff != 0L
+                            // v0.1.54: the jumped-to method row.
+                            val highlightedMethod = jump != null &&
+                                jump.kind == DexJumpKind.METHOD &&
+                                jump.methodIndex == method.methodIndex
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .background(
+                                        if (highlightedMethod) dexJumpYellow
+                                        else Color.Transparent
+                                    )
                                     .clickable(enabled = hasCode) {
                                         onOpenSmali(
                                             method,

@@ -118,7 +118,8 @@
     <string name="crash_log_hint">App 闪退后，这里会留下那次闪退的记录，点开能看全文、复制或分享出来。</string>
     <string name="crash_log_none">暂无崩溃记录</string>
     <string name="crash_log_share">分享崩溃记录</string>
-    <string name="dex_search_hint">搜类名</string>
+    <string name="dex_search_hint">搜类名或方法名</string>
+    <string name="dex_search_classes_title">类（%1$d）</string>
     <string name="dex_classes_methods">类：%1$d 个 · 方法：%2$d 个</string>
     <string name="dex_class_count">共 %1$d 个类</string>
     <string name="dex_parse_failed">这个文件不是 dex，或者坏了，打不开</string>

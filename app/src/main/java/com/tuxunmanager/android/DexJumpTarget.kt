@@ -4,7 +4,9 @@ package com.tuxunmanager.android
  *  back to the owning class, with one annotation (or the static
  *  values block) highlighted. Method annotations do not land here:
  *  a method with code jumps to its smali instead, and a method
- *  without code has nowhere to land in the dex viewer at all. */
+ *  without code has nowhere to land in the dex viewer at all.
+ *  v0.1.54 adds the method-search landing: a search hit jumps to
+ *  its class with that method's row highlighted. */
 enum class DexJumpKind {
     /** An annotation on the class itself. */
     CLASS_ANNOTATION,
@@ -12,6 +14,10 @@ enum class DexJumpKind {
     FIELD_ANNOTATION,
     /** The class's static_values array. */
     STATIC_VALUES,
+    /** One method, jumped to from a method-name search hit
+     *  (v0.1.54): the class opens and that method's row is
+     *  highlighted. */
+    METHOD,
     /** One call_site entry (v0.1.53): no owning class, the
      *  landing is the call_site group in the dex viewer. */
     CALL_SITE
@@ -24,13 +30,16 @@ enum class DexJumpKind {
  *  descriptor); [fieldIndex] is -1 unless the kind is
  *  FIELD_ANNOTATION. For a call site [classDescriptor] is empty
  *  (a call site has no owning class) and [callSiteIndex] is the
- *  entry's index in the call_site_ids table. */
+ *  entry's index in the call_site_ids table. For a method search
+ *  hit (v0.1.54) [methodIndex] is the method's index in the
+ *  method_ids table, and is -1 for every other kind. */
 data class DexJumpTarget(
     val classDescriptor: String,
     val kind: DexJumpKind,
     val annotationType: String = "",
     val fieldIndex: Int = -1,
-    val callSiteIndex: Int = -1
+    val callSiteIndex: Int = -1,
+    val methodIndex: Int = -1
 )
 
 /** The dex-viewer jump for [ref], or null when the row has no dex

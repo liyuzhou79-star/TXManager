@@ -100,6 +100,89 @@ class DexParserTest {
     }
 
     @Test
+    fun `searchMethods finds methods by name substring case-insensitively`() {
+        DexFile.open(writeDex(sampleDex())).use { dex ->
+            // Only the bare name is matched, not the signature:
+            // "onCreate" matches, "Bundle" (a parameter type)
+            // does not.
+            val found = dex.searchMethods("oncreate", 10)
+            assertEquals(1, found.size)
+            assertEquals("Lcom/example/Foo;", found[0].classDescriptor)
+            assertEquals("onCreate", dex.methodName(found[0].methodIndex))
+            assertEquals(1, dex.searchMethods("ONCREATE", 10).size)
+            // "e" is in onCreate and getName, but not in run.
+            val eNames = dex.searchMethods("e", 10)
+                .map { dex.methodName(it.methodIndex) }
+            assertEquals(listOf("onCreate", "getName"), eNames)
+            assertTrue(dex.searchMethods("Bundle", 10).isEmpty())
+            assertTrue(dex.searchMethods("zzz", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchMethods respects the limit`() {
+        val dexBytes = buildDex(
+            listOf(
+                TestClass(
+                    "Lcom/example/Many;",
+                    listOf(
+                        TestMethod("alpha", "V"),
+                        TestMethod("alpine", "V"),
+                        TestMethod("alphabet", "V"),
+                        TestMethod("beta", "V")
+                    )
+                )
+            )
+        )
+        DexFile.open(writeDex(dexBytes)).use { dex ->
+            assertEquals(2, dex.searchMethods("alp", 2).size)
+            assertEquals(3, dex.searchMethods("alp", 10).size)
+            assertEquals(
+                listOf("alpha", "alpine", "alphabet"),
+                dex.searchMethods("alp", 10)
+                    .map { dex.methodName(it.methodIndex) }
+            )
+        }
+    }
+
+    @Test
+    fun `searchMethods only returns methods of defined classes`() {
+        DexFile.open(writeDex(sampleDex())).use { dex ->
+            val defined = dex.classDescriptors().toSet()
+            val found = dex.searchMethods("e", 10)
+            assertTrue(found.isNotEmpty())
+            assertTrue(found.all { it.classDescriptor in defined })
+            // Every hit is a real method of that class, so a
+            // search jump has a row to highlight.
+            for (hit in found) {
+                val methods = dex.methodsWithCode(hit.classDescriptor)
+                assertTrue(
+                    methods.any { it.methodIndex == hit.methodIndex }
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `methodSigAt renders the same signature as methodsOfClass`() {
+        DexFile.open(writeDex(sampleDex())).use { dex ->
+            val onCreate = dex.searchMethods("onCreate", 10).single()
+            assertEquals(
+                "void onCreate(android.os.Bundle)",
+                dex.methodSigAt(onCreate.methodIndex).render()
+            )
+            val run = dex.searchMethods("run", 10).single()
+            assertEquals(
+                "void run(int, java.lang.String[])",
+                dex.methodSigAt(run.methodIndex).render()
+            )
+            assertThrows(DexParseException::class.java) {
+                dex.methodSigAt(dex.methodCount)
+            }
+        }
+    }
+
+    @Test
     fun `paging returns slices of a big package`() {
         val many = (0 until 250).map { TestClass("Lcom/many/C$it;") }
         DexFile.open(writeDex(buildDex(many))).use { dex ->

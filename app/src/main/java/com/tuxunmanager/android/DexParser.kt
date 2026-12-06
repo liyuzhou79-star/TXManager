@@ -19,6 +19,12 @@ data class DexMethodSig(
  *  to look up its annotations. */
 data class DexMethodEntry(val sig: DexMethodSig, val codeOff: Long, val methodIndex: Int)
 
+/** One method-name search hit (v0.1.54): the class that owns the
+ *  method, and the method's index in the method_ids table. The
+ *  class is always one this dex defines — a hit on a merely
+ *  referenced class has no class page to jump to. */
+data class DexMethodSearchResult(val classDescriptor: String, val methodIndex: Int)
+
 /** One method body: registers, the instruction stream, try ranges,
  *  and the source line for each instruction address (from
  *  debug_info; empty when the method has no debug info). */
@@ -331,6 +337,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
 
     private val stringCache = HashMap<Int, String>()
     private var classDescriptorsCache: List<String>? = null
+    private var definedClassDescriptorsCache: Set<String>? = null
     private var packagesCache: List<DexPackage>? = null
 
     init {
@@ -1058,6 +1065,42 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
         return out
     }
+
+    /** Methods whose NAME contains [query] (case-insensitive), at
+     *  most [limit], in method_ids order (v0.1.54). Only the bare
+     *  method name is matched, not the rendered signature: the
+     *  user typed a name, and the return type / parameters are
+     *  not part of it. Only methods whose class is defined in
+     *  this dex are returned — a method_ids entry can name a
+     *  class the dex merely references, and such a row has no
+     *  class page to jump to. Reads only the in-memory
+     *  method_ids table and the string pool, no class_data walk,
+     *  so it stays cheap enough to run per keystroke like the
+     *  class search above. */
+    fun searchMethods(query: String, limit: Int): List<DexMethodSearchResult> {
+        val q = query.lowercase()
+        val defined = definedClassDescriptorsCache ?: run {
+            val set = classDescriptors().toSet()
+            definedClassDescriptorsCache = set
+            set
+        }
+        val out = ArrayList<DexMethodSearchResult>()
+        for (i in 0 until methodCount) {
+            if (stringAt(methodNameIndices[i]).lowercase().contains(q)) {
+                val cls = typeDescriptor(methodClassIndices[i])
+                if (cls in defined) {
+                    out.add(DexMethodSearchResult(cls, i))
+                    if (out.size >= limit) break
+                }
+            }
+        }
+        return out
+    }
+
+    /** A method's signature by its method_ids index (v0.1.54):
+     *  the search page shows one row per hit and cannot afford a
+     *  class_data walk per row. */
+    fun methodSigAt(methodIndex: Int): DexMethodSig = methodSig(methodIndex)
 
     /**
      * The methods of one class, in dex order (direct methods first,
