@@ -518,12 +518,27 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                     file, target, metaIndex, moveUp
                                 )
                                 try {
+                                    // v0.1.69: the item key scopes by
+                                    // component name on the component
+                                    // layer and by the layer name on
+                                    // the top two layers — the old
+                                    // "metaData:<componentName>:<name>"
+                                    // wrote "metaData:null:<name>" for
+                                    // a top-level entry. The component
+                                    // layer computes the same key and
+                                    // label as before.
+                                    val scope = target.componentName ?: target.layer
+                                    val label = if (target.layer == "component") {
+                                        "$componentLabel · $metaName"
+                                    } else {
+                                        metaName
+                                    }
                                     recordRepackChange(
                                         manifestChangesFile(file),
                                         RepackChange(
                                             RepackFile.MANIFEST,
-                                            "metaData:${target.componentName}:$metaName",
-                                            "$componentLabel · $metaName",
+                                            "metaData:$scope:$metaName",
+                                            label,
                                             context.getString(
                                                 R.string.manifest_filter_position,
                                                 metaIndex + 1
@@ -902,7 +917,38 @@ private fun ManifestContent(
                         ManifestTopMetaDataRow(
                             data.applicationMetaData[index], "application",
                             index, onEdit, onNumericEdit, onDeleteMetaData,
-                            resolve = resolve
+                            resolve = resolve,
+                            // Move this entry one slot up or down
+                            // (v0.1.69): shown whenever the row is
+                            // shown — the top layers have no
+                            // component gate, moving only needs the
+                            // chunk positions — and greyed out at
+                            // the ends, or next to an entry without
+                            // recorded positions.
+                            onMoveUp = {
+                                onMoveMetaData(
+                                    ManifestMetaDataTarget(
+                                        "application", index = index
+                                    ),
+                                    "application", index, true,
+                                    data.applicationMetaData[index].name
+                                )
+                            },
+                            onMoveDown = {
+                                onMoveMetaData(
+                                    ManifestMetaDataTarget(
+                                        "application", index = index
+                                    ),
+                                    "application", index, false,
+                                    data.applicationMetaData[index].name
+                                )
+                            },
+                            canMoveUp = index > 0 &&
+                                data.applicationMetaData[index].isEditable &&
+                                data.applicationMetaData[index - 1].isEditable,
+                            canMoveDown = index < data.applicationMetaData.size - 1 &&
+                                data.applicationMetaData[index].isEditable &&
+                                data.applicationMetaData[index + 1].isEditable
                         )
                     }
                 }
@@ -950,7 +996,34 @@ private fun ManifestContent(
                         ManifestTopMetaDataRow(
                             data.manifestMetaData[index], "manifest",
                             index, onEdit, onNumericEdit, onDeleteMetaData,
-                            resolve = resolve
+                            resolve = resolve,
+                            // Move this entry one slot up or down
+                            // (v0.1.69): same as the application
+                            // group above.
+                            onMoveUp = {
+                                onMoveMetaData(
+                                    ManifestMetaDataTarget(
+                                        "manifest", index = index
+                                    ),
+                                    "manifest", index, true,
+                                    data.manifestMetaData[index].name
+                                )
+                            },
+                            onMoveDown = {
+                                onMoveMetaData(
+                                    ManifestMetaDataTarget(
+                                        "manifest", index = index
+                                    ),
+                                    "manifest", index, false,
+                                    data.manifestMetaData[index].name
+                                )
+                            },
+                            canMoveUp = index > 0 &&
+                                data.manifestMetaData[index].isEditable &&
+                                data.manifestMetaData[index - 1].isEditable,
+                            canMoveDown = index < data.manifestMetaData.size - 1 &&
+                                data.manifestMetaData[index].isEditable &&
+                                data.manifestMetaData[index + 1].isEditable
                         )
                     }
                 }
@@ -1311,7 +1384,11 @@ private fun ManifestTopMetaDataRow(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
-    resolve: (Int) -> String? = { null }
+    resolve: (Int) -> String? = { null },
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false
 ) {
     var showDelete by remember { mutableStateOf(false) }
     val stringTarget = topMetaDataStringTarget(meta)
@@ -1354,6 +1431,22 @@ private fun ManifestTopMetaDataRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        // Move this entry up or down (v0.1.69): two small blue
+        // buttons at the end of the row, greyed out at the ends
+        // of the list. They are their own click targets — a tap
+        // on one moves the row instead of opening the edit page
+        // — and they show even when the row itself is not
+        // clickable (moving needs only chunk positions).
+        if (onMoveUp != null && onMoveDown != null) {
+            MtTextButton(
+                text = stringResource(R.string.manifest_filter_move_up),
+                enabled = canMoveUp
+            ) { onMoveUp() }
+            MtTextButton(
+                text = stringResource(R.string.manifest_filter_move_down),
+                enabled = canMoveDown
+            ) { onMoveDown() }
         }
         if (meta.isEditable) {
             MtTextButton(text = stringResource(R.string.delete)) {

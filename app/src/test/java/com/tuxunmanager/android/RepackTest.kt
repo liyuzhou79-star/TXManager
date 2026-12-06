@@ -1416,6 +1416,121 @@ class RepackTest {
         println("REPACK_META_DELETE_TEST_APK=" + keep.absolutePath)
     }
 
+    /** End to end (v0.1.69): move one meta-data entry down on
+     *  each top layer in the topmeta.apk fixture's manifest
+     *  working copy, record the changes, repack and re-sign, and
+     *  confirm the repacked APK verifies and carries the moved
+     *  order on both layers — while the original fixture is
+     *  untouched. */
+    @Test
+    fun repackAfterTopMetaDataMove() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("topmeta.apk")?.readBytes()
+        assumeTrue("topmeta.apk fixture not present", bytes != null)
+        val original = File(tempFolder.root, "topmeta.apk")
+        original.writeBytes(bytes!!)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        assertEquals(3, parsed.data.applicationMetaData.size)
+        assertEquals(4, parsed.data.manifestMetaData.size)
+        backupManifestFile(workingCopy)
+        editManifestMoveMetaData(
+            workingCopy, ManifestMetaDataTarget("application", index = 0), 0, false
+        )
+        editManifestMoveMetaData(
+            workingCopy, ManifestMetaDataTarget("manifest", index = 0), 0, false
+        )
+        val edited = ManifestFile.open(workingCopy).data
+        assertEquals(
+            listOf(
+                "com.example.APP_INT",
+                "com.example.APP_STR",
+                "com.example.APP_BOOL"
+            ),
+            edited.applicationMetaData.map { it.name }
+        )
+        assertEquals(
+            listOf(
+                "com.example.MANIFEST_INT",
+                "com.example.MANIFEST_STR",
+                "com.example.MANIFEST_BOOL",
+                "com.example.MANIFEST_REF"
+            ),
+            edited.manifestMetaData.map { it.name }
+        )
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST, "metaData:application:com.example.APP_STR",
+                "com.example.APP_STR", "第 1 个", "第 2 个"
+            )
+        )
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST, "metaData:manifest:com.example.MANIFEST_STR",
+                "com.example.MANIFEST_STR", "第 1 个", "第 2 个"
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "metaData:application:com.example.APP_STR"
+            }
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "metaData:manifest:com.example.MANIFEST_STR"
+            }
+        )
+        val output = File(tempFolder.root, "topmeta-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        // In-process v2 verification: digest recomputed and matched,
+        // RSA signature verified with the certificate's public key.
+        verifyRepackApk(output)
+        // The repacked APK's manifest carries the moved order on
+        // both layers.
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val repacked = ManifestFile.open(repackedManifest).data
+        assertEquals(
+            listOf(
+                "com.example.APP_INT",
+                "com.example.APP_STR",
+                "com.example.APP_BOOL"
+            ),
+            repacked.applicationMetaData.map { it.name }
+        )
+        assertEquals(
+            listOf(
+                "com.example.MANIFEST_INT",
+                "com.example.MANIFEST_STR",
+                "com.example.MANIFEST_BOOL",
+                "com.example.MANIFEST_REF"
+            ),
+            repacked.manifestMetaData.map { it.name }
+        )
+        // The original fixture is untouched.
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        // Keep a copy where the shell can run apksigner over it.
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-topmeta-move-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_TOP_META_MOVE_TEST_APK=" + keep.absolutePath)
+    }
+
     /** End to end (v0.1.30): add one meta-data entry to the
      *  application layer in the topmeta.apk fixture's manifest
      *  working copy, record the change, repack and re-sign, and

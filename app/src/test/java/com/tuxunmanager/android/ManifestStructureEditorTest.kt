@@ -1192,6 +1192,277 @@ class ManifestStructureEditorTest {
         println("REAL_PACKAGE_MOVE_META_DATA_OK")
     }
 
+    // ---- move a top-level meta-data entry up / down (v0.1.69) ----
+    // The pure move already branched on the layer in v0.1.67, so
+    // these tests prove the application and manifest branches
+    // actually hold — they were never exercised before, only the
+    // component branch was.
+
+    private fun appMetaTarget(index: Int): ManifestMetaDataTarget {
+        return ManifestMetaDataTarget("application", index = index)
+    }
+
+    private fun manifestMetaTarget(index: Int): ManifestMetaDataTarget {
+        return ManifestMetaDataTarget("manifest", index = index)
+    }
+
+    @Test
+    fun moveTopMetaDataUpSwapsWithPrevious() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            // The application layer has three entries; move the
+            // middle one (an integer value) up and the first two
+            // trade places.
+            val beforePairs = parse(before).data.applicationMetaData
+                .map { it.name to it.value }
+            assertEquals(
+                listOf(
+                    "com.example.APP_KEY" to "app-hello",
+                    "com.example.APP_BOOL" to "true",
+                    "com.example.SHARED" to "shared-app"
+                ),
+                beforePairs
+            )
+            val after = moveManifestMetaData(before, appMetaTarget(1), 1, true)
+            assertEquals(before.size, after.size)
+            assertEquals(
+                listOf(beforePairs[1], beforePairs[0], beforePairs[2]),
+                parse(after).data.applicationMetaData.map { it.name to it.value }
+            )
+            verifyManifestStructure(after)
+            // The other layers are untouched.
+            val parsed = parse(after)
+            assertEquals(4, parsed.data.manifestMetaData.size)
+            assertEquals(3, activity(after).metaData.size)
+        }
+    }
+
+    @Test
+    fun moveTopMetaDataDownSwapsWithNext() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            val beforeNames = parse(before).data.manifestMetaData
+                .map { it.name }
+            assertEquals(
+                listOf(
+                    "com.example.MANIFEST_KEY",
+                    "com.example.MANIFEST_INT",
+                    "com.example.SHARED",
+                    "com.example.META_REF"
+                ),
+                beforeNames
+            )
+            val after = moveManifestMetaData(
+                before, manifestMetaTarget(0), 0, false
+            )
+            assertEquals(before.size, after.size)
+            assertEquals(
+                listOf(
+                    beforeNames[1], beforeNames[0],
+                    beforeNames[2], beforeNames[3]
+                ),
+                parse(after).data.manifestMetaData.map { it.name }
+            )
+            verifyManifestStructure(after)
+            // The other layers are untouched.
+            val parsed = parse(after)
+            assertEquals(3, parsed.data.applicationMetaData.size)
+            assertEquals(3, activity(after).metaData.size)
+        }
+    }
+
+    @Test
+    fun moveTopMetaDataLayersDoNotMix() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            // Both top layers hold an entry called SHARED with a
+            // different value: moving one layer's SHARED must not
+            // touch the other layer's.
+            val movedApp = moveManifestMetaData(before, appMetaTarget(2), 2, true)
+            val appPairs = parse(movedApp).data.applicationMetaData
+                .map { it.name to it.value }
+            assertEquals(
+                listOf(
+                    "com.example.APP_KEY" to "app-hello",
+                    "com.example.SHARED" to "shared-app",
+                    "com.example.APP_BOOL" to "true"
+                ),
+                appPairs
+            )
+            assertEquals(
+                listOf(
+                    "com.example.MANIFEST_KEY" to "top-hello",
+                    "com.example.MANIFEST_INT" to "43",
+                    "com.example.SHARED" to "shared-top"
+                ),
+                parse(movedApp).data.manifestMetaData
+                    .filter { it.name != "com.example.META_REF" }
+                    .map { it.name to it.value }
+            )
+            val movedManifest = moveManifestMetaData(
+                before, manifestMetaTarget(2), 2, false
+            )
+            assertEquals(
+                listOf(
+                    "com.example.MANIFEST_KEY",
+                    "com.example.MANIFEST_INT",
+                    "com.example.META_REF",
+                    "com.example.SHARED"
+                ),
+                parse(movedManifest).data.manifestMetaData.map { it.name }
+            )
+            assertEquals(
+                "shared-app",
+                parse(movedManifest).data.applicationMetaData
+                    .single { it.name == "com.example.SHARED" }.value
+            )
+        }
+    }
+
+    @Test
+    fun moveTopMetaDataAtEndsRejected() {
+        val before = buildMetaManifest(false)
+        // The top entry cannot move up, the bottom entry cannot
+        // move down, and the function never touches the input.
+        try {
+            moveManifestMetaData(before, appMetaTarget(0), 0, true)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestMetaData(before, manifestMetaTarget(3), 3, false)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestMetaData(before, appMetaTarget(3), 3, true)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("not found"))
+        }
+        try {
+            moveManifestMetaData(
+                before, ManifestMetaDataTarget("nonsense", index = 0), 0, true
+            )
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("unknown meta-data layer"))
+        }
+        assertEquals(3, parse(before).data.applicationMetaData.size)
+        assertEquals(4, parse(before).data.manifestMetaData.size)
+    }
+
+    @Test
+    fun moveTopMetaDataTwiceRestoresOriginalBytes() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            val movedApp = moveManifestMetaData(before, appMetaTarget(1), 1, true)
+            val backApp = moveManifestMetaData(movedApp, appMetaTarget(0), 0, false)
+            assertArrayEquals(before, backApp)
+            val movedManifest = moveManifestMetaData(
+                before, manifestMetaTarget(0), 0, false
+            )
+            val backManifest = moveManifestMetaData(
+                movedManifest, manifestMetaTarget(1), 1, true
+            )
+            assertArrayEquals(before, backManifest)
+        }
+    }
+
+    @Test
+    fun moveTopMetaApkMetaData() {
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("topmeta.apk")?.readBytes()
+        assumeTrue("topmeta.apk fixture not present", bytes != null)
+        val apkFile = tempFolder.newFile("topmeta.apk")
+        apkFile.writeBytes(bytes!!)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals(
+            listOf(
+                "com.example.APP_STR",
+                "com.example.APP_INT",
+                "com.example.APP_BOOL"
+            ),
+            parsed.data.applicationMetaData.map { it.name }
+        )
+        assertEquals(
+            listOf(
+                "com.example.MANIFEST_STR",
+                "com.example.MANIFEST_INT",
+                "com.example.MANIFEST_BOOL",
+                "com.example.MANIFEST_REF"
+            ),
+            parsed.data.manifestMetaData.map { it.name }
+        )
+        backupManifestFile(manifestFile)
+        // Application layer: APP_STR moves down past APP_INT.
+        editManifestMoveMetaData(
+            manifestFile, ManifestMetaDataTarget("application", index = 0), 0, false
+        )
+        var re = ManifestFile.open(manifestFile)
+        assertEquals(
+            listOf(
+                "com.example.APP_INT",
+                "com.example.APP_STR",
+                "com.example.APP_BOOL"
+            ),
+            re.data.applicationMetaData.map { it.name }
+        )
+        assertEquals(4, re.data.manifestMetaData.size)
+        // Manifest layer: MANIFEST_STR moves down past MANIFEST_INT.
+        editManifestMoveMetaData(
+            manifestFile, ManifestMetaDataTarget("manifest", index = 0), 0, false
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(
+            listOf(
+                "com.example.MANIFEST_INT",
+                "com.example.MANIFEST_STR",
+                "com.example.MANIFEST_BOOL",
+                "com.example.MANIFEST_REF"
+            ),
+            re.data.manifestMetaData.map { it.name }
+        )
+        assertEquals(
+            listOf(
+                "com.example.APP_INT",
+                "com.example.APP_STR",
+                "com.example.APP_BOOL"
+            ),
+            re.data.applicationMetaData.map { it.name }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        // Move both back up and the file is byte-identical again.
+        editManifestMoveMetaData(
+            manifestFile, ManifestMetaDataTarget("manifest", index = 1), 1, true
+        )
+        editManifestMoveMetaData(
+            manifestFile, ManifestMetaDataTarget("application", index = 1), 1, true
+        )
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        println("REAL_PACKAGE_MOVE_TOP_META_OK")
+    }
+
     // ---- move a whole intent-filter (v0.1.68) ----
 
     @Test

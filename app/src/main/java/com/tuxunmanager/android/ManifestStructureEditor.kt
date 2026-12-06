@@ -862,18 +862,21 @@ private fun stMetaEndExclusive(bytes: ByteArray, entry: ManifestMetaData): Int {
 }
 
 /**
- * Move one meta-data entry of a component one slot up or down
- * (v0.1.67) and return the new bytes. The input bytes are never
- * modified. The order is the component's metaData list in file
- * order — the order the detail block shows. The move swaps the
+ * Move one meta-data entry one slot up or down (v0.1.67 for the
+ * component layer, v0.1.69 for the application and manifest
+ * layers) and return the new bytes. The input bytes are never
+ * modified. The order is the entry's layer list in file
+ * order — the order the detail block (component) or the
+ * top-level group (application / manifest) shows. The move swaps the
  * two neighbouring entries' byte ranges wholesale (start chunk
  * plus end chunk each), so the file size does not change and the
  * string pool is untouched — no pool strings are appended,
  * nothing is re-parsed for moved positions. Unlike a filter's
  * children, two meta-data entries need not sit directly next to
- * each other: another element (an intent-filter, say) may sit
- * between them, so the bytes between the two ranges are kept
- * exactly where they are and only the two entries trade places.
+ * each other: another element (an intent-filter, a component, a
+ * uses-sdk element, say) may sit between them, so the bytes between
+ * the two ranges are kept exactly where they are and only the two
+ * entries trade places.
  * Steps: parse and locate the entry, check the index and the
  * direction (the top entry cannot move up, the bottom entry
  * cannot move down), verify both end chunks, swap the ranges
