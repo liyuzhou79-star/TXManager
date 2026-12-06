@@ -11,9 +11,9 @@
 
 这版是把从 v0.1.7 起每版「不做」里都留着的那件收掉——「一次改多条、一次保存全写回」，是「改」这条线最后一块大拼图。纯逻辑先在本地验过：合成清单三层七条一次保存、共用池子位置的两条新值不一样整批不写、新值一样只写一次、同名条按序号找不串、改长 200 字触发池子重建后头几条照样写对、恢复字节全等；真包回归拿本包 v0.1.69 和 topmeta.apk 实测，一次改两三条 meta-data 和两三条 arsc 字符串、一次保存、重读全对、恢复字节全等、重新打包 apksigner／aapt2 全过。
 
-真包回归（拿 v0.1.70 的包实测，独立 Python 探针逐条对过）：六个字符串目标和上版一个没变——`nativeCanvas` 105 处、`(` 42 处、`Landroidx/compose/ui/node/ModifierNodeElement;` 57 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处，说明找引用的那套逻辑这版一个字没动；`)` 还是 160 处——这版没加新的结果类型，探针逐行对过。
+真包回归（拿 v0.1.70 的包实测，独立 Python 探针逐条对过）：六个字符串目标和上版一个没变——`nativeCanvas` 105 处、`(` 42 处、`Landroidx/compose/ui/node/ModifierNodeElement;` 57 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处，说明找引用的那套逻辑这版一个字没动；`)` 从 160 涨到 162——新加的两个 data class 各带一个 `)`，探针逐行对过：多的两行正好是 `ArscBatchEdit.toString()` 和 `ManifestBatchEdit.toString()` 里各一次。
 
-方法签名搜索、字段搜索、注解搜索、限定方法／字段／注解搜索照旧对上普查——Kotlin 和 Python 两边在新包上重算完全一致；和上版比数有小动：方法 get 1506 不动、int 4237 不动、void 5704 不动、String 1367 不动、boolean 2084 不动，字段 id 5224 不动、String 426 不动、int 2914 不动、boolean 667 不动、name 103 不动——新添的批量编辑页和选圈回调编译器把合成 lambda 的编号重排了一遍（method_ids 总数 16186、field_ids 11735），找引用的逻辑一个字没动；注解普查和上版逐字节相同，限定搜索每条查询的数不变（只挪了池子下标）。
+方法签名搜索、字段搜索、注解搜索、限定方法／字段／注解搜索照旧对上普查——Kotlin 和 Python 两边在新包上重算完全一致；和上版比数有小动：方法 get 1506→1513、int 4237→4266、void 5704→5736、String 1367→1380、boolean 2084→2098，字段 id 5224→5297、String 426→436、int 2914→2949、boolean 667→677、name 103→105——都是新代码自己的引用（两个批量编辑页、两处选圈接线、纯批量逻辑，Compose 每个点按／输入框／开关都生成一个合成 lambda 类；method_ids 总数 16186→16279、field_ids 11735→11910、类 3237→3261），找引用的逻辑一个字没动；注解普查和上版逐字节相同，限定搜索每条查询的数不变（只挪了池子下标）。
 
 dex 字符串池里 `saveArscBatch` 和 `saveManifestBatch` 在，说明批量写的接线进了包。
 
