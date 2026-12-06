@@ -62,6 +62,10 @@ data class FilledNewArrayUnit(val desc: String, val count: Int = 1) : TestCodeUn
 /** invoke-polymorphic (0xf0, 45cc): the proto, calling method 0.
  *  v0.1.44. */
 data class InvokePolymorphicUnit(val returnType: String, val params: List<String>) : TestCodeUnit
+/** const-method-type (0xf5, 21c): the proto. Two units —
+ *  opcode, then the proto index at pc+1 (not pc+2 like the
+ *  45cc/4rcc pair above). v0.1.46. */
+data class ConstMethodTypeUnit(val returnType: String, val params: List<String>) : TestCodeUnit
 
 data class TestClass(
     val descriptor: String,
@@ -425,6 +429,11 @@ class DexBuilder {
                                 units.add(0) // method ref: method 0
                                 units.add(protoIdx)
                                 units.add(0)
+                            }
+                            is ConstMethodTypeUnit -> {
+                                val protoIdx = proto(unit.returnType, unit.params)
+                                units.add(0xf5)
+                                units.add(protoIdx)
                             }
                         }
                     }

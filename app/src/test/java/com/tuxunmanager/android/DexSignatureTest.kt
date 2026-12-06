@@ -1118,6 +1118,113 @@ class DexSignatureTest {
         assertEquals(0, dexDeleteDeadProtos(file))
     }
 
+    /** A tiny dex whose only code is one const-method-type (0xf5)
+     *  instruction referencing a proto no method uses: the proto
+     *  (Z)->Z is alive only because of that instruction. Types
+     *  and protos land in sorted order by construction (types:
+     *  LA; < Object < V < Z; protos: ()V < (Z)Z), so planting a
+     *  dead proto in the tests below inserts cleanly. */
+    private fun methodTypeDex(): ByteArray {
+        val builder = DexBuilder()
+        builder.addClass(
+            TestClass(
+                "LA;",
+                superDescriptor = "Ljava/lang/Object;",
+                methods = listOf(
+                    TestMethod(
+                        "m", "V", emptyList(),
+                        codeTemplate = listOf(
+                            ConstMethodTypeUnit("Z", listOf("Z")),
+                            RawUnit(0x0e00)
+                        )
+                    )
+                )
+            )
+        )
+        // A call site so the fixture has a map list (the
+        // plant/insert paths refuse a dex without one).
+        builder.addCallSite(listOf(CallSiteInt(0)))
+        return builder.build()
+    }
+
+    /** The index of the proto rendering [sig], or -1. */
+    private fun protoIndexBySig(dex: DexFile, sig: String): Int {
+        for (i in 0 until dex.protoCount) {
+            if (dex.protoAt(i) == sig) return i
+        }
+        return -1
+    }
+
+    /** The proto index held by the 0xf5 instruction of method m. */
+    private fun methodTypeSite(dex: DexFile): Int {
+        val entry = dex.methodsWithCode("LA;").first()
+        val code = dex.readCode(entry.codeOff)
+        assertEquals(0xf5, code.insns[0])
+        return code.insns[1]
+    }
+
+    @Test
+    fun `const-method-type keeps its proto alive during cleanup`() {
+        val file = writeDex(methodTypeDex())
+        val beforeSha = sha256(file)
+        DexFile.open(file).use { dex ->
+            assertEquals(2, dex.protoCount)
+            assertTrue(dex.protosSorted())
+            assertTrue(dex.typesSorted())
+            assertEquals(1, protoIndexBySig(dex, "(Z)Z"))
+            assertEquals(1, methodTypeSite(dex))
+        }
+        // Nothing dead yet: 0, file untouched.
+        assertEquals(0, dexDeleteDeadProtos(file))
+        assertEquals(beforeSha, sha256(file))
+        // Plant a truly dead proto; cleanup must take only that
+        // one and leave the 0xf5-referenced proto alone.
+        dexPlantDeadProto(file, "LB;", listOf("Ljava/lang/String;"))
+        DexFile.open(file).use { dex -> assertEquals(3, dex.protoCount) }
+        assertEquals(1, dexDeleteDeadProtos(file))
+        DexFile.open(file).use { dex ->
+            assertEquals(2, dex.protoCount)
+            assertTrue(dex.protosSorted())
+            assertTrue(dex.typesSorted())
+            val idx = protoIndexBySig(dex, "(Z)Z")
+            assertTrue(idx >= 0)
+            assertEquals(idx, methodTypeSite(dex))
+            assertChecksumsValid(file.readBytes())
+        }
+        // Second run finds nothing.
+        assertEquals(0, dexDeleteDeadProtos(file))
+    }
+
+    @Test
+    fun `const-method-type proto index follows proto insert and delete`() {
+        val file = writeDex(methodTypeDex())
+        val p0 = DexFile.open(file).use { dex ->
+            assertEquals(1, protoIndexBySig(dex, "(Z)Z"))
+            assertEquals(1, methodTypeSite(dex))
+            1
+        }
+        // Plant a dead proto that sorts before the 0xf5 proto
+        // (its return type LB; sorts before Z): the 0xf5 site
+        // must move up one with the insert.
+        dexPlantDeadProto(file, "LB;", listOf("Ljava/lang/String;"))
+        DexFile.open(file).use { dex ->
+            val planted = protoIndexBySig(dex, "(Ljava/lang/String;)LB;")
+            assertTrue(planted >= 0)
+            assertTrue(planted < p0)
+            val p1 = protoIndexBySig(dex, "(Z)Z")
+            assertEquals(p0 + 1, p1)
+            assertEquals(p1, methodTypeSite(dex))
+        }
+        // Deleting the planted proto moves the site back.
+        assertEquals(1, dexDeleteDeadProtos(file))
+        DexFile.open(file).use { dex ->
+            assertEquals(2, dex.protoCount)
+            assertEquals(p0, protoIndexBySig(dex, "(Z)Z"))
+            assertEquals(p0, methodTypeSite(dex))
+            assertChecksumsValid(file.readBytes())
+        }
+    }
+
     /** A tiny dex whose second method's code_off sits in a
      *  narrowing window ([16384, 16395]): deleting 12 bytes
      *  moves it to [16372, 16383], so its uleb128 must shrink

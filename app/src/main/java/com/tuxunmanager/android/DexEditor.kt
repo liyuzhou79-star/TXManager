@@ -480,9 +480,10 @@ private fun dexScanInsns(insns: IntArray, handle: (pc: Int, op: Int) -> Unit) {
  *  const-class, 0x22 new-instance, 0x24/0x26 filled-new-array,
  *  21c/22c/35c at insns[pc+1]) and [protoOldToNew] the
  *  invoke-polymorphic proto operands (0xf0/0xf1, 45cc/4rcc, at
- *  insns[pc+2]). Both maps are optional; existing string-only
- *  callers pass neither. Internal so the tests can compare the
- *  editor's remap against the file it wrote. */
+ *  insns[pc+2]) and, v0.1.46, the const-method-type proto
+ *  operand (0xf5, 21c, at insns[pc+1]). Both maps are optional;
+ *  existing string-only callers pass neither. Internal so the
+ *  tests can compare the editor's remap against the file it wrote. */
 internal fun dexRemapInsns(
     insns: IntArray,
     oldToNew: IntArray,
@@ -534,6 +535,16 @@ internal fun dexRemapInsns(
                     throw DexEditException("proto index out of range: $oldIndex")
                 }
                 out[pc + 2] = map[oldIndex]
+            }
+            0xf5 -> {
+                // v0.1.46: const-method-type proto operand at
+                // insns[pc+1] (21c, not the 45cc/4rcc pair above).
+                val map = protoOldToNew ?: return@dexScanInsns
+                val oldIndex = insns[pc + 1]
+                if (oldIndex < 0 || oldIndex >= map.size) {
+                    throw DexEditException("proto index out of range: $oldIndex")
+                }
+                out[pc + 1] = map[oldIndex]
             }
         }
     }
@@ -859,7 +870,10 @@ private fun dexWalkDebugInfo(
  *  type index at pc+1) — as U16 type sites; and when
  *  [protoCodeSites] is non-null, the proto references of
  *  invoke-polymorphic 0xf0 (45cc) / 0xf1 (4rcc) — proto index at
- *  pc+2 — as (position, width 2, proto index). */
+ *  pc+2 — as (position, width 2, proto index). v0.1.46: the
+ *  proto reference of const-method-type 0xf5 (21c) — proto
+ *  index at pc+1, NOT pc+2 — goes into the same list, so a
+ *  proto only referenced by a 0xf5 instruction counts as live. */
 private fun dexCollectCodeSites(
     bytes: ByteArray,
     codeOff: Int,
@@ -929,6 +943,17 @@ private fun dexCollectCodeSites(
                     )
                 }
             }
+            0xf5 -> {
+                // v0.1.46: const-method-type is 21c, two units —
+                // the proto index sits at pc+1, not pc+2 like
+                // the 45cc/4rcc invoke-polymorphic pair above.
+                if (protoCodeSites != null) {
+                    val index = insns[pc + 1]
+                    protoCodeSites.add(
+                        Triple(codeOff + 16 + (pc + 1) * 2, 2, index)
+                    )
+                }
+            }
         }
     }
 }
@@ -980,7 +1005,10 @@ private class DexOffsetWalk {
     // instruction — a proto insert or delete must remap these
     // too (v0.1.43 missed them; the real dex has none, synthetic
     // tests cover this path). The position is the file offset of
-    // the proto index field (codeOff + 16 + (pc+2)*2).
+    // the proto index field (codeOff + 16 + (pc+2)*2). v0.1.46:
+    // const-method-type (0xf5, 21c) joins the same list — its
+    // proto index sits at pc+1 (codeOff + 16 + (pc+1)*2), and a
+    // proto only referenced by a 0xf5 counts as live.
     val protoCodeSites = ArrayList<Triple<Int, Int, Int>>()
     // Starts of every section we know about, for finding where the
     // string region ends.
@@ -2217,7 +2245,8 @@ private fun dexInsertProto(
     // v0.1.44: invoke-polymorphic instructions hold proto indices
     // too (0xf0/0xf1, at pc+2). The v0.1.43 code never remapped
     // them; the real dex has none of these instructions, so it
-    // never fired there, but the gap is real.
+    // never fired there, but the gap is real. v0.1.46:
+    // const-method-type (0xf5, at pc+1) rides the same list.
     for ((pos, _, protoIdx) in walk.protoCodeSites) {
         if (protoIdx >= k) dexWriteU16(out, pos, protoIdx + 1)
     }
@@ -2229,11 +2258,12 @@ private fun dexInsertProto(
  * Delete the proto at index [protoIdx] (v0.1.44): cut its
  * 12-byte record out, then remap every proto index past it down
  * one (method table, VALUE_METHOD_TYPE sites, code
- * invoke-polymorphic sites). The deleted proto's own type_list
- * stays in place as an orphan — dexdump walks the type_list
- * section by map count only, so an orphan list does not disturb
- * the walk. Returns the new bytes. The caller must make sure
- * the proto is really dead first (see dexDeleteDeadProtos).
+ * invoke-polymorphic / const-method-type sites). The deleted
+ * proto's own type_list stays in place as an orphan — dexdump
+ * walks the type_list section by map count only, so an orphan
+ * list does not disturb the walk. Returns the new bytes. The
+ * caller must make sure the proto is really dead first (see
+ * dexDeleteDeadProtos).
  */
 private fun dexDeleteProto(
     bytes: ByteArray,
@@ -2279,6 +2309,7 @@ private fun dexDeleteProto(
         }
     }
     // v0.1.44: invoke-polymorphic code sites hold proto indices too.
+    // v0.1.46: const-method-type (0xf5) rides the same list.
     for ((pos, _, idx) in walk.protoCodeSites) {
         if (idx > protoIdx) dexWriteU16(out, pos, idx - 1)
     }
@@ -2356,13 +2387,13 @@ internal fun dexPlantDeadProto(
 /**
  * Delete every dead proto in [file] (v0.1.44). A proto is dead
  * when no method references it AND no VALUE_METHOD_TYPE encoded
- * value references it AND no invoke-polymorphic instruction
- * references it — counting only the method table is not
- * enough. Deletes highest index first, re-reading and
- * re-computing after each deletion, then verifies once
- * (checksums + a full structural re-walk) and writes once.
- * Returns the number of protos deleted; 0 leaves the file
- * untouched.
+ * value references it AND no invoke-polymorphic (0xf0/0xf1) or
+ * const-method-type (0xf5, v0.1.46) instruction references it —
+ * counting only the method table is not enough. Deletes highest
+ * index first, re-reading and re-computing after each deletion,
+ * then verifies once (checksums + a full structural re-walk) and
+ * writes once. Returns the number of protos deleted; 0 leaves
+ * the file untouched.
  */
 fun dexDeleteDeadProtos(file: File): Int {
     var bytes = file.readBytes()
@@ -3891,9 +3922,9 @@ fun editDexMethodSignature(
     dexWriteU16(bytes, header4.methodIdsOff + methodIndex * 8 + 2, targetProtoIndex)
     // Phase 4b: the old proto is dead when nothing references it
     // any more — no method, no VALUE_METHOD_TYPE value, no
-    // invoke-polymorphic instruction — so delete it. Its current
-    // index moved up one if the new proto was inserted at or
-    // before it.
+    // invoke-polymorphic / const-method-type (0xf5, v0.1.46)
+    // instruction — so delete it. Its current index moved up
+    // one if the new proto was inserted at or before it.
     var oldProtoCurrent = ctx.oldProtoIndex
     if (protoInserted && oldProtoCurrent >= targetProtoIndex) oldProtoCurrent++
     var deletedProtoIndex: Int? = null
