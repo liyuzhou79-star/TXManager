@@ -182,8 +182,10 @@
     <string name="dex_signature_error_proto_unsorted">This dex has an unsorted proto table; the signature cannot be changed</string>
     <string name="dex_signature_error_pool_unsorted">The string pool is unsorted; the signature cannot be changed</string>
     <string name="dex_signature_error_no_map">This dex has no map; the signature cannot be changed</string>
-    <string name="dex_cleanup_title">Clean up unused signatures</string>
+    <string name="dex_cleanup_title">Clean up unused signatures and types</string>
     <string name="dex_cleanup_done">Removed %1$d unused signatures</string>
+    <string name="dex_cleanup_types_done">Removed %1$d unused types</string>
+    <string name="dex_cleanup_both_done">Removed %1$d unused signatures and %2$d unused types</string>
     <string name="dex_cleanup_none">No unused signatures</string>
     <string name="dex_edit_restore">Restore original</string>
     <string name="dex_edit_restore_confirm">Restoring changes all edited strings back to the original</string>

@@ -182,8 +182,10 @@
     <string name="dex_signature_error_proto_unsorted">这个 dex 的 proto 表没排好序，改不了签名</string>
     <string name="dex_signature_error_pool_unsorted">字符串池没排好序，改不了签名</string>
     <string name="dex_signature_error_no_map">这个 dex 没有 map，改不了签名</string>
-    <string name="dex_cleanup_title">清理死签名</string>
+    <string name="dex_cleanup_title">清理没人用的签名和类型</string>
     <string name="dex_cleanup_done">清掉了 %1$d 个没人用的签名</string>
+    <string name="dex_cleanup_types_done">清掉了 %1$d 个没人用的类型</string>
+    <string name="dex_cleanup_both_done">清掉了 %1$d 个没人用的签名、%2$d 个没人用的类型</string>
     <string name="dex_cleanup_none">没有没人用的签名</string>
     <string name="dex_edit_restore">恢复原文件</string>
     <string name="dex_edit_restore_confirm">恢复会把改过的字符串全部改回原来的样子</string>

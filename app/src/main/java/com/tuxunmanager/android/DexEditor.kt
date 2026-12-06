@@ -2397,6 +2397,132 @@ fun dexDeleteDeadProtos(file: File): Int {
 }
 
 /**
+ * Delete the type at index [typeIdx] (v0.1.45): cut its 4-byte
+ * record out, then remap every type index past it down one
+ * through dexRemapTypeSites. The mirror of dexDeleteProto with a
+ * 4-byte record instead of 12. The deleted type's descriptor
+ * string stays in the pool (it may be used as a plain string
+ * elsewhere), and no proto record changes — a monotone
+ * decreasing remap preserves the proto sort order, and the
+ * type table stays sorted after removing one entry. The caller
+ * must make sure the type is really dead first (see
+ * dexDeleteDeadTypes); this function re-checks on the input
+ * bytes and refuses when any type site still holds the index.
+ */
+private fun dexDeleteType(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    typeIdx: Int
+): ByteArray {
+    val header = dexReadHeader(bytes)
+    if (header.mapOff == 0) {
+        throw DexEditException("cannot delete a type without a map")
+    }
+    if (typeIdx < 0 || typeIdx >= header.typeIdsSize) {
+        throw DexEditException("type index out of range: $typeIdx")
+    }
+    // Self-check: no type site may still hold this index. The
+    // walk is on the input bytes, so the indices are the old
+    // ones; a hit here means the caller miscounted liveness.
+    val checkWalk = dexWalkOffsets(bytes, header, items)
+    if (checkWalk.typeSites.any { it.oldIndex == typeIdx }) {
+        throw DexEditException("type $typeIdx is still referenced")
+    }
+    // Remap FIRST, while the table still has all N records: the
+    // walk inside dexRemapTypeSites validates type indices
+    // against the table count, and the sites still hold old
+    // indices (up to N-1) — remapping after the record is cut
+    // throws "type index out of range" on the largest old index
+    // (caught 2026-12-06 by the v0.1.45 harness: deleting type 5
+    // of 11 failed on a site holding 10, and the real dex failed
+    // on 3837). The deleted index maps to itself as a
+    // placeholder — no site holds it (checked above), so it is
+    // never consulted.
+    val oldToNew = IntArray(header.typeIdsSize) {
+        if (it < typeIdx) it else if (it == typeIdx) typeIdx else it - 1
+    }
+    val remapped = dexRemapTypeSites(bytes, oldToNew)
+    val remappedHeader = dexReadHeader(remapped)
+    val remappedItems = dexReadStringItems(remapped, remappedHeader)
+    val deletePos = remappedHeader.typeIdsOff + typeIdx * 4
+    val (out, mapPosition) = dexDeleteBytes(
+        remapped, remappedItems, deletePos, 4,
+        keepOffsetValue = if (typeIdx == 0) remappedHeader.typeIdsOff else null
+    )
+    val newHeader0 = dexReadHeader(out)
+    dexWriteU32(out, 64, newHeader0.typeIdsSize - 1)
+    dexBumpMapEntrySize(out, mapPosition(remappedHeader.mapOff), 0x0002, -1, false)
+    dexFixChecksums(out)
+    return out
+}
+
+/**
+ * Delete every dead type in [file] (v0.1.45). A type is dead
+ * when no type site in the walk holds its index — class_def
+ * class/superclass, field class/type, method class, proto
+ * return/params, interfaces, annotation types, VALUE_TYPE
+ * encoded values, and code const-class / new-instance /
+ * check-cast / filled-new-array references (see the v0.1.45
+ * design card for the full list; the walk also counts every
+ * type_list in the map section, orphan or not, so an orphan
+ * list keeps its types alive — conservative by design).
+ * Deletes highest index first, re-reading and re-computing
+ * after each deletion, then verifies once (checksums + a full
+ * structural re-walk) and writes once. Returns the number of
+ * types deleted; 0 leaves the file untouched.
+ */
+fun dexDeleteDeadTypes(file: File): Int {
+    var bytes = file.readBytes()
+    var deleted = 0
+    while (true) {
+        val header = dexReadHeader(bytes)
+        val items = dexReadStringItems(bytes, header)
+        val walk = dexWalkOffsets(bytes, header, items)
+        val live = BooleanArray(header.typeIdsSize)
+        for (site in walk.typeSites) live[site.oldIndex] = true
+        val dead = (header.typeIdsSize - 1 downTo 0).firstOrNull { !live[it] } ?: break
+        bytes = dexDeleteType(bytes, items, dead)
+        deleted++
+    }
+    if (deleted == 0) return 0
+    // Verify the result before writing anything: a full
+    // structural re-walk throws on any corruption, and the
+    // checksums are fixed last.
+    val header = dexReadHeader(bytes)
+    dexWalkOffsets(bytes, header, dexReadStringItems(bytes, header))
+    dexFixChecksums(bytes)
+    file.writeBytes(bytes)
+    return deleted
+}
+
+/**
+ * Plant a dead type in [file] (v0.1.45): insert the type for
+ * [descriptor] without referencing it anywhere, so
+ * dexDeleteDeadTypes has something to clean. Internal so the
+ * tests can exercise the manual cleanup path — a signature edit
+ * never leaves a dead type behind (it only inserts types that
+ * the new signature uses), so no public path can plant one.
+ * Returns the new type's index.
+ */
+internal fun dexPlantDeadType(file: File, descriptor: String): Int {
+    var bytes = file.readBytes()
+    val header0 = dexReadHeader(bytes)
+    val items0 = dexReadStringItems(bytes, header0)
+    if (items0.none { it.value == descriptor }) {
+        val (out, _) = dexInsertPoolString(bytes, items0, descriptor)
+        bytes = out
+    }
+    val header1 = dexReadHeader(bytes)
+    val items1 = dexReadStringItems(bytes, header1)
+    val (out, k) = dexInsertType(bytes, items1, descriptor)
+    bytes = out
+    dexFixChecksums(bytes)
+    dexVerifyChecksums(bytes)
+    file.writeBytes(bytes)
+    return k
+}
+
+/**
  * Insert [newValue] as a new pool string at its sorted position
  * (the pool must already be sorted) and remap every string index
  * at or past it. The string bytes go in at the end of the

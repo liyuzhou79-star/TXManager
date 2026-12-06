@@ -297,69 +297,112 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         actions = {
                             // v0.1.44: clean up dead protos, only
                             // when the dex is editable (from an
-                            // APK). Runs on the IO thread, then
-                            // reloads the list; the Snackbar
-                            // reports how many were removed.
+                            // APK). v0.1.45: the same button also
+                            // cleans up dead types, types first
+                            // then protos (the other order would
+                            // let a just-orphaned proto parameter
+                            // list rescue types that should die).
+                            // Runs on the IO thread, then reloads
+                            // the list; the Snackbar reports how
+                            // many of each were removed.
                             if (current.editable) {
                                 IconButton(
                                     onClick = {
                                         cleaning = true
                                         noticeScope.launch(Dispatchers.IO) {
-                                            val result = try {
+                                            // Record the change for
+                                            // the repack change
+                                            // list. Recording must
+                                            // never fail the cleanup
+                                            // itself. Both steps
+                                            // record under the same
+                                            // key, so the journal
+                                            // reader merges them
+                                            // into one entry.
+                                            fun recordCleanup() {
+                                                try {
+                                                    recordRepackChange(
+                                                        dexChangesFile(current.file),
+                                                        RepackChange(
+                                                            RepackFile.DEX,
+                                                            "${current.entryName ?: ""}:cleanup",
+                                                            context.getString(
+                                                                R.string.dex_cleanup_title
+                                                            ),
+                                                            "",
+                                                            ""
+                                                        )
+                                                    )
+                                                } catch (_: Exception) {
+                                                }
+                                            }
+                                            // (dead types, dead
+                                            // protos); -1 means
+                                            // that step failed.
+                                            // A backup failure
+                                            // fails the whole
+                                            // cleanup (null).
+                                            val result: Pair<Int, Int>? = try {
                                                 // Backup first if
                                                 // there is no .bak
                                                 // yet (v0.1.39
                                                 // rule).
                                                 backupDexFile(current.file)
-                                                val count =
-                                                    dexDeleteDeadProtos(current.file)
-                                                if (count > 0) {
-                                                    // Record the
-                                                    // change for the
-                                                    // repack change
-                                                    // list. Recording
-                                                    // must never fail
-                                                    // the cleanup
-                                                    // itself.
-                                                    try {
-                                                        recordRepackChange(
-                                                            dexChangesFile(current.file),
-                                                            RepackChange(
-                                                                RepackFile.DEX,
-                                                                "${current.entryName ?: ""}:cleanup",
-                                                                context.getString(
-                                                                    R.string.dex_cleanup_title
-                                                                ),
-                                                                "",
-                                                                ""
-                                                            )
-                                                        )
-                                                    } catch (_: Exception) {
-                                                    }
+                                                val types = try {
+                                                    dexDeleteDeadTypes(current.file)
+                                                } catch (_: Exception) {
+                                                    -1
                                                 }
-                                                count
+                                                if (types > 0) recordCleanup()
+                                                val protos = try {
+                                                    dexDeleteDeadProtos(current.file)
+                                                } catch (_: Exception) {
+                                                    -1
+                                                }
+                                                if (protos > 0) recordCleanup()
+                                                types to protos
                                             } catch (_: Exception) {
-                                                -1
+                                                null
                                             }
                                             withContext(Dispatchers.Main) {
                                                 cleaning = false
-                                                if (result >= 0) {
-                                                    reloadToken += 1
-                                                    snack = MtSnack(
-                                                        if (result > 0) {
-                                                            context.getString(
-                                                                R.string.dex_cleanup_done,
-                                                                result
-                                                            )
-                                                        } else {
-                                                            context.getString(
-                                                                R.string.dex_cleanup_none
-                                                            )
-                                                        }
-                                                    )
-                                                } else {
+                                                val counts = result
+                                                if (counts == null) {
                                                     notice =
                                                         R.string.arsc_edit_failed
+                                                } else {
+                                                    val (types, protos) = counts
+                                                    if (types > 0 || protos > 0) {
+                                                        reloadToken += 1
+                                                    }
+                                                    if (types < 0 || protos < 0) {
+                                                        notice =
+                                                            R.string.arsc_edit_failed
+                                                    } else {
+                                                        snack = MtSnack(
+                                                            when {
+                                                                types > 0 && protos > 0 ->
+                                                                    context.getString(
+                                                                        R.string.dex_cleanup_both_done,
+                                                                        protos, types
+                                                                    )
+                                                                protos > 0 ->
+                                                                    context.getString(
+                                                                        R.string.dex_cleanup_done,
+                                                                        protos
+                                                                    )
+                                                                types > 0 ->
+                                                                    context.getString(
+                                                                        R.string.dex_cleanup_types_done,
+                                                                        types
+                                                                    )
+                                                                else ->
+                                                                    context.getString(
+                                                                        R.string.dex_cleanup_none
+                                                                    )
+                                                            }
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
