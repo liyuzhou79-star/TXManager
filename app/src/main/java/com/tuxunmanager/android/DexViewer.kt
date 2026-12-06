@@ -1966,8 +1966,14 @@ private fun ClassRow(
                                         if (highlighted) dexJumpYellow
                                         else Color.Transparent
                                     )
-                                    .clickable { expandedField = if (open) null else index }
+                                    // v0.1.65: padding BEFORE clickable, so the whole row
+                                    // (not just the field name) expands / collapses —
+                                    // before, the 2dp strips above and below were dead
+                                    // zones. Last two rows of this kind on the dex
+                                    // viewer page; history / search / class / string
+                                    // rows were fixed in v0.1.63 / v0.1.64.
                                     .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
+                                    .clickable { expandedField = if (open) null else index }
                             ) {
                                 Text(
                                     text = field.render(),
@@ -2169,6 +2175,12 @@ private fun ClassRow(
                                         if (highlightedMethod) dexJumpYellow
                                         else Color.Transparent
                                     )
+                                    // v0.1.65: padding BEFORE clickable, so the whole row
+                                    // (not just the signature) opens smali — before, the
+                                    // 2dp strips above and below were dead zones.
+                                    // enabled = hasCode is unchanged: a no-code method
+                                    // row still cannot open smali, by design.
+                                    .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
                                     .clickable(enabled = hasCode) {
                                         onOpenSmali(
                                             method,
@@ -2178,7 +2190,6 @@ private fun ClassRow(
                                                 ?: emptyMap()
                                         )
                                     }
-                                    .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
                             ) {
                                 Text(
                                     text = method.sig.render(),
