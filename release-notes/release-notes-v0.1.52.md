@@ -9,7 +9,7 @@
 
 合成测试全过（跳转 9 例：类注解、字段注解、静态值、call_site、方法注解有代码、方法注解没代码、代码行各一例；注解类型从渲染行里取、包名算法各一例；finder 的行逐个对上跳转目标一例。另有字段序号记录 1 例、静态值解析 3 例）。
 
-真包回归（拿 v0.1.51 的包实测，独立 Python 探针逐条对过）：六个字符串目标的条数和上版一个没变——`nativeCanvas` 105 处、`(` 42 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处，说明找引用的那套逻辑这版一个字没动。`Landroidx/compose/ui/node/ModifierNodeElement;` 还是 57 处，全是类注解，排第一条是 `Landroidx/compose/foundation/BackgroundElement;`，点开回 dex 查看页、这个类展开、@Signature 那行抹黄。字段注解行真包上也有 24 行，全是 @Signature（8 个 CREATOR 字段的泛型签名＋一个数组字段），比如 `Landroidx/activity/result/ActivityResult;` 这个字符串就落在 `ActivityResult` 那个 CREATOR 字段的注解里，点开回那个类、CREATOR 字段展开、那行抹黄。`)` 的 4 行注解还是方法上的，照旧跳 smali。
+真包回归（拿 v0.1.51 的包实测，独立 Python 探针逐条对过）：七个字符串目标里五个和上版一个没变——`nativeCanvas` 105 处、`(` 42 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处，说明找引用的那套逻辑这版一个字没动。`Landroidx/compose/ui/node/ModifierNodeElement;` 还是 57 处，全是类注解，排第一条是 `Landroidx/compose/foundation/BackgroundElement;`，点开回 dex 查看页、这个类展开、@Signature 那行抹黄。字段注解行真包上也有 24 行，全是 @Signature（8 个 CREATOR 字段的泛型签名＋一个数组字段），比如 `Landroidx/activity/result/ActivityResult;` 这个字符串就落在 `ActivityResult` 那个 CREATOR 字段的注解里，点开回那个类、CREATOR 字段展开、那行抹黄。`)` 从 155 处变成 157 处——多出来的 2 处是这版新加的两个数据类（DexJumpTarget、DexStaticValue）自动生成的 toString 里各加载了一次 `)`，注解还是 4 行、照旧跳 smali；`(` 还是 42 处没变（它的 `(` 藏在更长的字面串里，不单独计数）。
 
 静态值那一跳真包上验不到：全 dex 只有 3 个类带静态值数组（OffsetKt 7 个值、LineBreak 1 个、WindowInsetsCompat$Impl20 5 个），里面的值全是数字、null、布尔，没有字符串、没有类型、没有方法、没有字段——所以真包里任何目标都产不出静态值行，静态值那一跳只在合成测试里验过。类里同种注解有两条时两条都抹黄（出现次数不区分）；字段特别多的类，跳过去后字段那行可能还要自己再滑一下。
 
