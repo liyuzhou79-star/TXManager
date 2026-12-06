@@ -279,6 +279,14 @@
     <string name="repack_error_unknown">Repack failed, try again</string>
     <string name="repack_retry">Try again</string>
     <string name="repack_no_changes">Nothing changed yet</string>
+    <string name="batch_repack_count">%1$d packages selected</string>
+    <string name="batch_repack_changes_count">%1$d changes</string>
+    <string name="batch_repack_no_changes">No changes, skipped</string>
+    <string name="batch_repack_packing">Repacking %1$d of %2$d</string>
+    <string name="batch_repack_done">Repack finished</string>
+    <string name="batch_repack_retry_failed">Retry failed ones</string>
+    <string name="batch_repack_waiting">Waiting</string>
+    <string name="batch_repack_nothing_to_pack">None of the selected packages have changes</string>
     <string name="goto_title">Go to path</string>
     <string name="goto_paste">Paste</string>
     <string name="goto_not_found">No such folder</string>

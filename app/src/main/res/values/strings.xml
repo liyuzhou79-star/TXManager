@@ -279,6 +279,14 @@
     <string name="repack_error_unknown">打包失败，再试一次</string>
     <string name="repack_retry">再试一次</string>
     <string name="repack_no_changes">还没改过东西</string>
+    <string name="batch_repack_count">已选 %1$d 个包</string>
+    <string name="batch_repack_changes_count">已改 %1$d 处</string>
+    <string name="batch_repack_no_changes">没有改动，不打包</string>
+    <string name="batch_repack_packing">正在打包第 %1$d / %2$d 个</string>
+    <string name="batch_repack_done">打包完了</string>
+    <string name="batch_repack_retry_failed">只重打失败的</string>
+    <string name="batch_repack_waiting">等着</string>
+    <string name="batch_repack_nothing_to_pack">选的包都没改过东西</string>
     <string name="goto_title">转址</string>
     <string name="goto_paste">贴上</string>
     <string name="goto_not_found">找不到这个文件夹</string>

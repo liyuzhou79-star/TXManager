@@ -39,6 +39,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -1471,6 +1472,7 @@ fun BrowserScreen(
         val singleFile = if (single) File(menuTargets.first()) else null
         val singleFolder = singleFile != null && singleFile.isDirectory
         val anyZip = menuTargets.any { fileTypeOf(File(it)) == FileType.ZIP }
+        val anyApk = menuTargets.any { fileTypeOf(File(it)) == FileType.APK }
         Dialog(onDismissRequest = { menuTargets = emptyList() }) {
             Surface(
                 shape = RectangleShape,
@@ -1554,6 +1556,17 @@ fun BrowserScreen(
                             menuTargets = emptyList()
                             if (!shareFiles(context, targets.map { File(it) })) {
                                 showSnackbar(R.string.no_app_to_open)
+                            }
+                        }
+                    }
+                    if (anyApk) {
+                        item {
+                            MenuCell(Icons.Filled.Build, stringResource(R.string.repack_title)) {
+                                val targets = menuTargets
+                                    .map { File(it) }
+                                    .filter { fileTypeOf(it) == FileType.APK }
+                                menuTargets = emptyList()
+                                onOpenViewer(ViewerTarget.BatchRepack(targets))
                             }
                         }
                     }

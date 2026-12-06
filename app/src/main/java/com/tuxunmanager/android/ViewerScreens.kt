@@ -102,6 +102,7 @@ sealed class ViewerTarget {
     data class Arsc(val file: File) : ViewerTarget()
     data class Manifest(val file: File) : ViewerTarget()
     data class Repack(val file: File) : ViewerTarget()
+    data class BatchRepack(val files: List<File>) : ViewerTarget()
     data class FileDetails(val file: File) : ViewerTarget()
 }
 
@@ -169,6 +170,9 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
             is ViewerTarget.Arsc -> ArscViewer(apkFile = target.file, onBack = onBack)
             is ViewerTarget.Manifest -> ManifestViewer(apkFile = target.file, onBack = onBack)
             is ViewerTarget.Repack -> RepackScreen(apkFile = target.file, onBack = onBack)
+            is ViewerTarget.BatchRepack -> BatchRepackScreen(
+                apkFiles = target.files, onBack = onBack
+            )
             is ViewerTarget.FileDetails -> FileDetailsScreen(file = target.file, onBack = onBack)
         }
     }

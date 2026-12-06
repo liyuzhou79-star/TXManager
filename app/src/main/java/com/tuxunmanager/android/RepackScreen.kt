@@ -41,7 +41,7 @@ private sealed interface RepackPhase {
     data class Failed(val errorRes: Int) : RepackPhase
 }
 
-private fun stepStringRes(step: RepackStep): Int {
+internal fun stepStringRes(step: RepackStep): Int {
     return when (step) {
         RepackStep.BACKUP -> R.string.repack_packing_backup
         RepackStep.REBUILD -> R.string.repack_packing_zip
@@ -50,7 +50,7 @@ private fun stepStringRes(step: RepackStep): Int {
     }
 }
 
-private fun errorStringRes(error: Exception): Int {
+internal fun errorStringRes(error: Exception): Int {
     return when (error) {
         is RepackReadException -> R.string.repack_error_read
         is RepackWriteException -> R.string.repack_error_write
@@ -336,7 +336,7 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
 }
 
 @Composable
-private fun RepackChangeRow(change: RepackChange) {
+internal fun RepackChangeRow(change: RepackChange) {
     Column(
         Modifier
             .fillMaxWidth()
