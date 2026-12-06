@@ -1094,6 +1094,41 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         return out
     }
 
+    /** Split a "ClassName.member" query (v0.1.59): the last dot
+     *  separates the class part from the member part, and both
+     *  sides must be non-empty after trimming. Anything else —
+     *  no dot, a leading dot, a trailing dot, a bare dot —
+     *  is not a qualified query and returns null, so the
+     *  caller falls back to the plain global search. */
+    fun parseQualifiedQuery(query: String): Pair<String, String>? {
+        val trimmed = query.trim()
+        val dot = trimmed.lastIndexOf('.')
+        if (dot <= 0 || dot == trimmed.length - 1) return null
+        val classPart = trimmed.substring(0, dot).trim()
+        val memberPart = trimmed.substring(dot + 1).trim()
+        if (classPart.isEmpty() || memberPart.isEmpty()) return null
+        return classPart to memberPart
+    }
+
+    /** Whether [classDescriptor] is the class a qualified
+     *  query's class part names (v0.1.59): the full Java name
+     *  equals the part, ends with "." plus the part, or the
+     *  short name (after the last "/") or the inner name
+     *  (after the last "$") equals the part — all
+     *  case-insensitive, whole names only, never a substring,
+     *  so "Activity" does not match "MainActivity" and
+     *  "MainActivity" does not match "MainActivityKt". */
+    fun classMatchesQualified(classDescriptor: String, classPart: String): Boolean {
+        val part = classPart.lowercase()
+        val full = descriptorToJava(classDescriptor).lowercase()
+        if (full == part) return true
+        if (full.endsWith(".$part")) return true
+        val short = classDescriptor.substringAfterLast('/').removeSuffix(";")
+        if (short.lowercase() == part) return true
+        if (short.substringAfterLast('$').lowercase() == part) return true
+        return false
+    }
+
     /** Methods whose NAME contains [query] (case-insensitive), at
      *  most [limit], in method_ids order (v0.1.54), or whose
      *  rendered signature text contains [query] (v0.1.56):
@@ -1118,7 +1153,39 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
      *  candidate hit (cached per class), no class_data walk
      *  for queries with no hits, so it stays cheap enough to
      *  run per keystroke like the class search above. */
-    fun searchMethods(query: String, limit: Int): List<DexMethodSearchResult> {
+    fun searchMethods(query: String, limit: Int): List<DexMethodSearchResult> =
+        searchMethodsWhere(query, limit, null)
+
+    /** Methods of the class(es) a qualified query names
+     *  (v0.1.59): [classPart] is matched by
+     *  [classMatchesQualified] — a short name, a full name, a
+     *  dotted suffix, or an inner name — and [memberQuery] is
+     *  matched exactly the way [searchMethods] matches it
+     *  (name substring, or rendered signature substring). When
+     *  the class part names several classes, every one of them
+     *  contributes its hits, in class-definition order; when
+     *  it names none, the result is empty. */
+    fun searchMethodsQualified(
+        classPart: String,
+        memberQuery: String,
+        limit: Int
+    ): List<DexMethodSearchResult> {
+        val matched = classDescriptors()
+            .filter { classMatchesQualified(it, classPart) }
+            .toSet()
+        if (matched.isEmpty()) return emptyList()
+        return searchMethodsWhere(memberQuery, limit, matched)
+    }
+
+    /** The shared method-search walk (v0.1.59): [searchMethods]
+     *  and [searchMethodsQualified] differ only in the class
+     *  filter — null means "any defined class", a set means
+     *  "only these classes". */
+    private fun searchMethodsWhere(
+        query: String,
+        limit: Int,
+        onlyClasses: Set<String>?
+    ): List<DexMethodSearchResult> {
         val q = query.lowercase()
         val defined = definedClassDescriptorsCache ?: run {
             val set = classDescriptors().toSet()
@@ -1133,6 +1200,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
             if (!nameHit && !sigHit) continue
             val cls = typeDescriptor(methodClassIndices[i])
             if (cls !in defined) continue
+            if (onlyClasses != null && cls !in onlyClasses) continue
             if (i !in declaredMethodsOfClass(cls)) continue
             out.add(DexMethodSearchResult(cls, i))
             if (out.size >= limit) break
@@ -1181,7 +1249,38 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
      *  and the string pool, no class_data walk, so it stays
      *  cheap enough to run per keystroke like the method
      *  search above. */
-    fun searchFields(query: String, limit: Int): List<DexFieldSearchResult> {
+    fun searchFields(query: String, limit: Int): List<DexFieldSearchResult> =
+        searchFieldsWhere(query, limit, null)
+
+    /** Fields of the class(es) a qualified query names
+     *  (v0.1.59): [classPart] is matched by
+     *  [classMatchesQualified], and [memberQuery] is matched
+     *  exactly the way [searchFields] matches it (name
+     *  substring, or rendered type substring). When the class
+     *  part names several classes, every one of them
+     *  contributes its hits, in class-definition order; when
+     *  it names none, the result is empty. */
+    fun searchFieldsQualified(
+        classPart: String,
+        memberQuery: String,
+        limit: Int
+    ): List<DexFieldSearchResult> {
+        val matched = classDescriptors()
+            .filter { classMatchesQualified(it, classPart) }
+            .toSet()
+        if (matched.isEmpty()) return emptyList()
+        return searchFieldsWhere(memberQuery, limit, matched)
+    }
+
+    /** The shared field-search walk (v0.1.59): [searchFields]
+     *  and [searchFieldsQualified] differ only in the class
+     *  filter — null means "any defined class", a set means
+     *  "only these classes". */
+    private fun searchFieldsWhere(
+        query: String,
+        limit: Int,
+        onlyClasses: Set<String>?
+    ): List<DexFieldSearchResult> {
         val q = query.lowercase()
         val defined = definedClassDescriptorsCache ?: run {
             val set = classDescriptors().toSet()
@@ -1195,10 +1294,10 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 fieldTypeAt(i).lowercase().contains(q)
             if (!nameHit && !typeHit) continue
             val cls = typeDescriptor(fieldClassIndices[i])
-            if (cls in defined) {
-                out.add(DexFieldSearchResult(cls, i))
-                if (out.size >= limit) break
-            }
+            if (cls !in defined) continue
+            if (onlyClasses != null && cls !in onlyClasses) continue
+            out.add(DexFieldSearchResult(cls, i))
+            if (out.size >= limit) break
         }
         return out
     }

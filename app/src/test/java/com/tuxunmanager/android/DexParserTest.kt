@@ -1,6 +1,7 @@
 package com.tuxunmanager.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -523,6 +524,223 @@ class DexParserTest {
                 dex.searchAnnotations("zzz-no-such-annotation", 10).isEmpty()
             )
             assertTrue(dex.searchAnnotations("Nullable", 10).isEmpty())
+        }
+    }
+
+    private fun qualifiedDex(): ByteArray = buildDex(
+        listOf(
+            TestClass(
+                "Lcom/example/Foo;",
+                methods = listOf(
+                    TestMethod("onCreate", "V", listOf("Landroid/os/Bundle;")),
+                    TestMethod("getName", "Ljava/lang/String;")
+                ),
+                fields = listOf(
+                    TestField("MAX", "I", 0x19, true),
+                    TestField("name", "Ljava/lang/String;", 0x02)
+                )
+            ),
+            TestClass(
+                "Lcom/other/Foo;",
+                methods = listOf(
+                    TestMethod("onCreate", "V"),
+                    TestMethod("run", "V")
+                )
+            ),
+            TestClass(
+                "Lcom/example/Bar;",
+                methods = listOf(TestMethod("run", "V"))
+            ),
+            TestClass(
+                "Lcom/example/Outer\$Inner;",
+                methods = listOf(TestMethod("go", "V"))
+            )
+        )
+    )
+
+    @Test
+    fun `parseQualifiedQuery splits on the last dot`() {
+        DexFile.open(writeDex(qualifiedDex())).use { dex ->
+            assertEquals(
+                "Foo" to "onCreate",
+                dex.parseQualifiedQuery("Foo.onCreate")
+            )
+            assertEquals(
+                "com.example.Foo" to "onCreate",
+                dex.parseQualifiedQuery("com.example.Foo.onCreate")
+            )
+            assertEquals(
+                "Foo" to "bar",
+                dex.parseQualifiedQuery("  Foo.bar  ")
+            )
+            assertEquals(
+                "Foo" to "<init>",
+                dex.parseQualifiedQuery("Foo.<init>")
+            )
+            assertNull(dex.parseQualifiedQuery("onCreate"))
+            assertNull(dex.parseQualifiedQuery(".onCreate"))
+            assertNull(dex.parseQualifiedQuery("Foo."))
+            assertNull(dex.parseQualifiedQuery("."))
+            assertNull(dex.parseQualifiedQuery(""))
+            assertNull(dex.parseQualifiedQuery("Foo. "))
+        }
+    }
+
+    @Test
+    fun `qualified method search only looks in the named class`() {
+        DexFile.open(writeDex(qualifiedDex())).use { dex ->
+            // Both Foos have onCreate — an ambiguous short
+            // name returns both, in class-definition order.
+            val both = dex.searchMethodsQualified("Foo", "onCreate", 10)
+            assertEquals(2, both.size)
+            assertEquals(
+                listOf("Lcom/example/Foo;", "Lcom/other/Foo;"),
+                both.map { it.classDescriptor }
+            )
+            assertTrue(both.all { dex.methodName(it.methodIndex) == "onCreate" })
+            // A full name or a dotted suffix picks one class.
+            val full = dex.searchMethodsQualified(
+                "com.example.Foo", "onCreate", 10
+            )
+            assertEquals(1, full.size)
+            assertEquals("Lcom/example/Foo;", full[0].classDescriptor)
+            val suffix = dex.searchMethodsQualified(
+                "other.Foo", "onCreate", 10
+            )
+            assertEquals(1, suffix.size)
+            assertEquals("Lcom/other/Foo;", suffix[0].classDescriptor)
+            assertEquals(
+                1,
+                dex.searchMethodsQualified(
+                    "example.Foo", "onCreate", 10
+                ).size
+            )
+            // The member must be in that class: Bar has no
+            // onCreate, and no class here is named after a
+            // substring of Foo.
+            assertTrue(
+                dex.searchMethodsQualified("Bar", "onCreate", 10).isEmpty()
+            )
+            assertTrue(
+                dex.searchMethodsQualified("oo", "onCreate", 10).isEmpty()
+            )
+            assertTrue(
+                dex.searchMethodsQualified("Fo", "onCreate", 10).isEmpty()
+            )
+            // A class that does not exist matches nothing.
+            assertTrue(
+                dex.searchMethodsQualified("Nope", "onCreate", 10).isEmpty()
+            )
+        }
+    }
+
+    @Test
+    fun `qualified method search matches the rendered signature`() {
+        DexFile.open(writeDex(qualifiedDex())).use { dex ->
+            // "Bundle" is only a parameter type of Foo's
+            // onCreate; "String" is only getName's return type.
+            val bundle = dex.searchMethodsQualified("Foo", "Bundle", 10)
+            assertEquals(1, bundle.size)
+            assertEquals("onCreate", dex.methodName(bundle[0].methodIndex))
+            val stringRet = dex.searchMethodsQualified("Foo", "String", 10)
+            assertEquals(1, stringRet.size)
+            assertEquals("getName", dex.methodName(stringRet[0].methodIndex))
+            // Case-insensitive, both Foos.
+            assertEquals(
+                2,
+                dex.searchMethodsQualified("FOO", "ONCREATE", 10).size
+            )
+            // A member word that matches nothing in the class.
+            assertTrue(
+                dex.searchMethodsQualified("Foo", "zzz", 10).isEmpty()
+            )
+        }
+    }
+
+    @Test
+    fun `qualified method search respects the limit`() {
+        DexFile.open(writeDex(qualifiedDex())).use { dex ->
+            // "e" hits onCreate and getName of the example Foo
+            // plus onCreate of the other Foo.
+            assertEquals(3, dex.searchMethodsQualified("Foo", "e", 10).size)
+            val capped = dex.searchMethodsQualified("Foo", "e", 2)
+            assertEquals(2, capped.size)
+            assertEquals(
+                listOf("onCreate", "getName"),
+                capped.map { dex.methodName(it.methodIndex) }
+            )
+        }
+    }
+
+    @Test
+    fun `qualified method search matches an inner class by dollar or inner name`() {
+        DexFile.open(writeDex(qualifiedDex())).use { dex ->
+            val dollar = dex.searchMethodsQualified("Outer\$Inner", "go", 10)
+            assertEquals(1, dollar.size)
+            assertEquals(
+                "Lcom/example/Outer\$Inner;",
+                dollar[0].classDescriptor
+            )
+            val inner = dex.searchMethodsQualified("Inner", "go", 10)
+            assertEquals(1, inner.size)
+            assertEquals(
+                "Lcom/example/Outer\$Inner;",
+                inner[0].classDescriptor
+            )
+            // The dotted form is not a class name: the real
+            // name uses "$", not ".".
+            assertTrue(
+                dex.searchMethodsQualified("Outer.Inner", "go", 10).isEmpty()
+            )
+        }
+    }
+
+    @Test
+    fun `qualified field search matches by name and type`() {
+        DexFile.open(writeDex(qualifiedDex())).use { dex ->
+            val byName = dex.searchFieldsQualified("Foo", "name", 10)
+            assertEquals(1, byName.size)
+            assertEquals("Lcom/example/Foo;", byName[0].classDescriptor)
+            assertEquals("name", dex.fieldNameAt(byName[0].fieldIndex))
+            // "String" is only the field's type here.
+            val byType = dex.searchFieldsQualified("Foo", "String", 10)
+            assertEquals(1, byType.size)
+            assertEquals("name", dex.fieldNameAt(byType[0].fieldIndex))
+            val max = dex.searchFieldsQualified("Foo", "MAX", 10)
+            assertEquals(1, max.size)
+            assertEquals("MAX", dex.fieldNameAt(max[0].fieldIndex))
+            // Bar has no fields, and the class must exist.
+            assertTrue(
+                dex.searchFieldsQualified("Bar", "name", 10).isEmpty()
+            )
+            assertTrue(
+                dex.searchFieldsQualified("Foo", "zzz", 10).isEmpty()
+            )
+            assertTrue(
+                dex.searchFieldsQualified("Nope", "name", 10).isEmpty()
+            )
+        }
+    }
+
+    @Test
+    fun `qualified search jumps land on real rows`() {
+        DexFile.open(writeDex(qualifiedDex())).use { dex ->
+            val methods = dex.searchMethodsQualified("Foo", "e", 10)
+            assertEquals(3, methods.size)
+            for (hit in methods) {
+                val entries = dex.methodsWithCode(hit.classDescriptor)
+                assertTrue(
+                    entries.any { it.methodIndex == hit.methodIndex }
+                )
+            }
+            val fields = dex.searchFieldsQualified("Foo", "a", 10)
+            assertTrue(fields.isNotEmpty())
+            for (hit in fields) {
+                val entries = dex.fieldsOfClass(hit.classDescriptor)
+                assertTrue(
+                    entries.any { it.fieldIndex == hit.fieldIndex }
+                )
+            }
         }
     }
 

@@ -742,30 +742,62 @@ private fun DexClassList(
     var stringQuery by remember { mutableStateOf("") }
     var shownStringCount by remember { mutableStateOf(PAGE_SIZE) }
     val packages = remember(dex) { dex.packages() }
+    // v0.1.59: a "ClassName.member" query scopes the method
+    // and field groups to that class (or those classes, when
+    // the short name is shared) — parsed once here, so the
+    // four search remembers below all see the same answer.
+    val qualifiedQuery = remember(query, dex) {
+        if (query.isBlank()) null
+        else dex.parseQualifiedQuery(query.trim())
+    }
     // Hoisted out of the branch below on purpose: a remember call must
     // run in the same order on every recomposition, and the search
     // branch comes and goes as the query is typed or cleared.
     val searchResults = remember(query, dex) {
-        if (query.isBlank()) emptyList()
+        if (query.isBlank() || qualifiedQuery != null) emptyList()
         else dex.searchClasses(query.trim(), SEARCH_LIMIT)
     }
     // v0.1.54: the same query also searches method names — the
     // search branch shows both groups, classes first.
+    // v0.1.59: a qualified query searches only the named
+    // class's methods instead.
     val methodSearchResults = remember(query, dex) {
         if (query.isBlank()) emptyList()
-        else dex.searchMethods(query.trim(), SEARCH_LIMIT)
+        else {
+            val qualified = qualifiedQuery
+            if (qualified != null) {
+                dex.searchMethodsQualified(
+                    qualified.first, qualified.second, SEARCH_LIMIT
+                )
+            } else {
+                dex.searchMethods(query.trim(), SEARCH_LIMIT)
+            }
+        }
     }
     // v0.1.55: the same query also searches field names — the
     // search branch shows three groups, fields last.
+    // v0.1.59: a qualified query searches only the named
+    // class's fields instead.
     val fieldSearchResults = remember(query, dex) {
         if (query.isBlank()) emptyList()
-        else dex.searchFields(query.trim(), SEARCH_LIMIT)
+        else {
+            val qualified = qualifiedQuery
+            if (qualified != null) {
+                dex.searchFieldsQualified(
+                    qualified.first, qualified.second, SEARCH_LIMIT
+                )
+            } else {
+                dex.searchFields(query.trim(), SEARCH_LIMIT)
+            }
+        }
     }
     // v0.1.58: the same query also searches annotation type
     // names — the search branch shows four groups, annotations
-    // last.
+    // last. A qualified query names a member, not an
+    // annotation type, so the annotation group stays empty
+    // for it (v0.1.59).
     val annotationSearchResults = remember(query, dex) {
-        if (query.isBlank()) emptyList()
+        if (query.isBlank() || qualifiedQuery != null) emptyList()
         else dex.searchAnnotations(query.trim(), SEARCH_LIMIT)
     }
     val stringSearchResults = remember(stringQuery, dex) {
@@ -1054,6 +1086,10 @@ private fun DexClassList(
             // v0.1.58: the same query also searches annotation
             // type names — a fourth group below the fields,
             // same rules.
+            // v0.1.59: a "ClassName.member" query shows only the
+            // method and field groups, scoped to the named
+            // class — the class and annotation groups stay
+            // empty for it.
             val classResults = searchResults
             val methodResults = methodSearchResults
             val fieldResults = fieldSearchResults
