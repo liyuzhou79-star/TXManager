@@ -420,6 +420,47 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             }
                         }
                     },
+                    onMoveFilterChild = { target, componentLabel, childIndex, moveUp, kind, value ->
+                        // Moving a filter child needs no input
+                        // either (v0.1.66): the write happens here
+                        // like the filter add/delete above.
+                        noticeScope.launch(Dispatchers.IO) {
+                            try {
+                                val file = readyState.file
+                                backupManifestFile(file)
+                                editManifestMoveFilterChild(
+                                    file, target, childIndex, moveUp
+                                )
+                                try {
+                                    recordRepackChange(
+                                        manifestChangesFile(file),
+                                        RepackChange(
+                                            RepackFile.MANIFEST,
+                                            "intentFilter:${target.componentName}:${target.filterIndex}:$kind:$value",
+                                            "$componentLabel · $kind",
+                                            context.getString(
+                                                R.string.manifest_filter_position,
+                                                childIndex + 1
+                                            ),
+                                            context.getString(
+                                                R.string.manifest_filter_position,
+                                                childIndex + if (moveUp) 0 else 2
+                                            )
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                                withContext(Dispatchers.Main) {
+                                    reloadToken += 1
+                                    notice = R.string.manifest_filter_moved
+                                }
+                            } catch (_: Exception) {
+                                withContext(Dispatchers.Main) {
+                                    notice = R.string.manifest_edit_failed
+                                }
+                            }
+                        }
+                    },
                     onDeleteComponent = { target, componentLabel ->
                         // Deleting a whole component needs no input
                         // either, only the confirm dialog (v0.1.31):
@@ -667,6 +708,7 @@ private fun ManifestContent(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onAddExported: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
@@ -891,6 +933,7 @@ private fun ManifestContent(
                         onFilterEdit = onFilterEdit,
                         onAddFilter = onAddFilter,
                         onDeleteFilter = onDeleteFilter,
+                        onMoveFilterChild = onMoveFilterChild,
                         onDeleteComponent = onDeleteComponent,
                         onExportedChange = onExportedChange,
                         onAddExported = onAddExported,
@@ -1286,6 +1329,7 @@ private fun ManifestGroupRow(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onAddExported: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
@@ -1319,6 +1363,7 @@ private fun ManifestGroupRow(
                 onFilterEdit = onFilterEdit,
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
+                onMoveFilterChild = onMoveFilterChild,
                 onDeleteComponent = onDeleteComponent,
                 onExportedChange = onExportedChange,
                 onAddExported = onAddExported,
@@ -1350,6 +1395,7 @@ private fun ManifestComponentRow(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onAddExported: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
@@ -1421,6 +1467,7 @@ private fun ManifestComponentRow(
                 onFilterEdit = onFilterEdit,
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
+                onMoveFilterChild = onMoveFilterChild,
                 onDeleteComponent = onDeleteComponent,
                 onExportedChange = onExportedChange,
                 onAddExported = onAddExported,
@@ -1452,6 +1499,7 @@ private fun ManifestComponentDetail(
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
+    onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onAddExported: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
@@ -1610,7 +1658,7 @@ private fun ManifestComponentDetail(
             var actionOrdinal = 0
             var categoryOrdinal = 0
             var dataOrdinal = 0
-            for (child in filter.children) {
+            filter.children.forEachIndexed { childIndex, child ->
                 val labelRes = when (child.kind) {
                     "action" -> R.string.manifest_filter_action
                     "category" -> R.string.manifest_filter_category
@@ -1666,7 +1714,39 @@ private fun ManifestComponentDetail(
                         }
                     } else {
                         null
-                    }
+                    },
+                    // Move this child one slot up or down (v0.1.66):
+                    // shown whenever the filter itself is editable
+                    // — moving only needs the chunk positions, not
+                    // an editable name — and greyed out at the ends.
+                    onMoveUp = if (filter.isEditable) {
+                        {
+                            onMoveFilterChild(
+                                ManifestFilterTarget(
+                                    groupType, component.name, index
+                                ),
+                                componentLabel, childIndex, true,
+                                child.kind, child.value
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onMoveDown = if (filter.isEditable) {
+                        {
+                            onMoveFilterChild(
+                                ManifestFilterTarget(
+                                    groupType, component.name, index
+                                ),
+                                componentLabel, childIndex, false,
+                                child.kind, child.value
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    canMoveUp = childIndex > 0,
+                    canMoveDown = childIndex < filter.children.size - 1
                 )
             }
             if (filter.isEditable) {
@@ -2080,7 +2160,11 @@ private fun topMetaDataNumericTarget(
 private fun ManifestFilterLine(
     labelRes: Int,
     value: String,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false
 ) {
     val rowModifier = Modifier
         .fillMaxWidth()
@@ -2105,6 +2189,22 @@ private fun ManifestFilterLine(
             fontSize = 13.sp,
             modifier = Modifier.weight(1f)
         )
+        // Move this child up or down (v0.1.66): two small blue
+        // buttons at the end of the row, greyed out at the ends
+        // of the filter. They are their own click targets — a
+        // tap on one moves the row instead of opening the edit
+        // page — and they show even when the row itself is not
+        // clickable (moving needs only chunk positions).
+        if (onMoveUp != null && onMoveDown != null) {
+            MtTextButton(
+                text = stringResource(R.string.manifest_filter_move_up),
+                enabled = canMoveUp
+            ) { onMoveUp() }
+            MtTextButton(
+                text = stringResource(R.string.manifest_filter_move_down),
+                enabled = canMoveDown
+            ) { onMoveDown() }
+        }
     }
 }
 

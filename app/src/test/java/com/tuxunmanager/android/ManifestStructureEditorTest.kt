@@ -811,6 +811,122 @@ class ManifestStructureEditorTest {
         )
     }
 
+    // ---- move a filter child up / down (v0.1.66) ----
+
+    @Test
+    fun moveChildUpSwapsWithPrevious() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            // Filter 0 is MAIN then LAUNCHER: move the category
+            // (child 1) up and the two trade places.
+            val after = moveManifestFilterChild(before, activityFilter0, 1, true)
+            assertEquals(before.size, after.size)
+            val f0 = activity(after).intentFilters[0]
+            assertEquals(
+                listOf(
+                    "android.intent.category.LAUNCHER",
+                    "android.intent.action.MAIN"
+                ),
+                f0.children.map { it.value }
+            )
+            verifyManifestStructure(after)
+            // Filter 1 and the service filter are untouched.
+            assertEquals(
+                listOf(
+                    "android.intent.action.VIEW",
+                    "scheme=https, host=example.com"
+                ),
+                activity(after).intentFilters[1].children.map { it.value }
+            )
+            assertEquals(
+                listOf("android.intent.action.SYNC", "mimeType=text/plain"),
+                service(after).intentFilters[0].children.map { it.value }
+            )
+        }
+    }
+
+    @Test
+    fun moveChildDownSwapsWithNext() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            // Move the action (child 0) down: LAUNCHER comes first.
+            val after = moveManifestFilterChild(before, activityFilter0, 0, false)
+            assertEquals(before.size, after.size)
+            assertEquals(
+                listOf(
+                    "android.intent.category.LAUNCHER",
+                    "android.intent.action.MAIN"
+                ),
+                activity(after).intentFilters[0].children.map { it.value }
+            )
+            verifyManifestStructure(after)
+        }
+    }
+
+    @Test
+    fun moveDataChildUp() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            // Filter 1 is VIEW then a data element: move the data
+            // (child 1) up and it comes first.
+            val after = moveManifestFilterChild(before, activityFilter1, 1, true)
+            assertEquals(before.size, after.size)
+            assertEquals(
+                listOf(
+                    "scheme=https, host=example.com",
+                    "android.intent.action.VIEW"
+                ),
+                activity(after).intentFilters[1].children.map { it.value }
+            )
+            verifyManifestStructure(after)
+        }
+    }
+
+    @Test
+    fun moveAtEndsRejected() {
+        val before = buildManifest(false)
+        // The top child cannot move up, the bottom child cannot
+        // move down, and the file is left alone either way.
+        try {
+            moveManifestFilterChild(before, activityFilter0, 0, true)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestFilterChild(before, activityFilter0, 1, false)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestFilterChild(before, activityFilter0, 2, true)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("not found"))
+        }
+        try {
+            moveManifestFilterChild(
+                before,
+                ManifestFilterTarget("Activity", ".MainActivity", 9),
+                0, true
+            )
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("filter not found"))
+        }
+    }
+
+    @Test
+    fun moveTwiceRestoresOriginalBytes() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            val moved = moveManifestFilterChild(before, activityFilter0, 1, true)
+            val back = moveManifestFilterChild(moved, activityFilter0, 0, false)
+            assertArrayEquals(before, back)
+        }
+    }
+
     // ---- delete a whole intent-filter (v0.1.26) ----
 
     @Test
@@ -1444,6 +1560,64 @@ class ManifestStructureEditorTest {
                 .metaData.size
         )
         println("REAL_PACKAGE_DELETE_COMPONENT_META_OK")
+    }
+
+    @Test
+    fun moveFilterChildOnRealSelfApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        val mainActivity = parsed.data.groups.flatMap { it.components }
+            .single { it.name == "com.tuxunmanager.android.MainActivity" }
+        val filter = mainActivity.intentFilters.single()
+        assertEquals(
+            listOf(
+                "android.intent.action.MAIN",
+                "android.intent.category.LAUNCHER"
+            ),
+            filter.children.map { it.value }
+        )
+        backupManifestFile(manifestFile)
+        val target = ManifestFilterTarget("Activity", "com.tuxunmanager.android.MainActivity", 0)
+        // Move the category (child 1) up: it comes first now.
+        editManifestMoveFilterChild(manifestFile, target, 1, true)
+        var re = ManifestFile.open(manifestFile)
+        val moved = re.data.groups.flatMap { it.components }
+            .single { it.name == "com.tuxunmanager.android.MainActivity" }.intentFilters.single()
+        assertEquals(
+            listOf(
+                "android.intent.category.LAUNCHER",
+                "android.intent.action.MAIN"
+            ),
+            moved.children.map { it.value }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        // Move it back down and the file is byte-identical again.
+        editManifestMoveFilterChild(manifestFile, target, 0, false)
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(
+            listOf(
+                "android.intent.action.MAIN",
+                "android.intent.category.LAUNCHER"
+            ),
+            re.data.groups.flatMap { it.components }
+                .single { it.name == "com.tuxunmanager.android.MainActivity" }
+                .intentFilters.single().children.map { it.value }
+        )
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        println("REAL_PACKAGE_MOVE_FILTER_CHILD_OK")
     }
 
     // ---- structure verification ----

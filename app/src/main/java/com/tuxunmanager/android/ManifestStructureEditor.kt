@@ -617,6 +617,103 @@ fun editManifestFilter(file: File, target: ManifestFilterTarget, op: ManifestFil
     ManifestFile.open(file)
 }
 
+/** The end of one filter child's byte range: its end-element
+ *  chunk must really be an end-element chunk of at least 24
+ *  bytes, otherwise the recorded positions do not match the
+ *  file and the move is refused. */
+private fun stChildEndExclusive(bytes: ByteArray, child: ManifestFilterChild): Int {
+    if (stU16(bytes, child.endPos) != ST_CHUNK_END_ELEMENT) {
+        throw ManifestStructureException("child end chunk is not an end element")
+    }
+    val endChunkSize = stU32(bytes, child.endPos + 4)
+    if (endChunkSize < 24) {
+        throw ManifestStructureException("child end chunk too small")
+    }
+    return child.endPos + endChunkSize
+}
+
+/**
+ * Move one child of an intent-filter one slot up or down
+ * (v0.1.66) and return the new bytes. The input bytes are never
+ * modified. The order is the filter's whole children list in
+ * file order, kinds mixed — not grouped by kind: a filter with
+ * one action and one category can still swap them. The move
+ * swaps the two neighbouring children's byte ranges wholesale
+ * (start chunk plus end chunk each), so the file size does not
+ * change and the string pool is untouched — no pool strings are
+ * appended, nothing is re-parsed for moved positions. Steps:
+ * parse and locate the filter, check the index and the
+ * direction (the top child cannot move up, the bottom child
+ * cannot move down), verify both end chunks and that the two
+ * ranges sit directly next to each other, swap the ranges,
+ * verify the structure, re-parse and check the two positions
+ * traded places and nothing else moved. Throws
+ * [ManifestStructureException] (or [ManifestParseException] for
+ * a file that is not a manifest at all) and returns nothing
+ * usable on failure — the caller's file is untouched.
+ */
+fun moveManifestFilterChild(
+    bytes: ByteArray,
+    target: ManifestFilterTarget,
+    childIndex: Int,
+    moveUp: Boolean
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    val filter = stFindFilter(parsed, target)
+    val children = filter.children
+    if (childIndex < 0 || childIndex >= children.size) {
+        throw ManifestStructureException("child not found: #$childIndex")
+    }
+    val otherIndex = if (moveUp) childIndex - 1 else childIndex + 1
+    if (otherIndex < 0 || otherIndex >= children.size) {
+        throw ManifestStructureException("child is already at the end")
+    }
+    val first = children[minOf(childIndex, otherIndex)]
+    val second = children[maxOf(childIndex, otherIndex)]
+    val firstEnd = stChildEndExclusive(bytes, first)
+    val secondEnd = stChildEndExclusive(bytes, second)
+    if (firstEnd != second.startPos) {
+        throw ManifestStructureException("children are not adjacent")
+    }
+    // The two ranges trade places; everything before the first
+    // and after the second stays exactly where it was.
+    val out = ByteArrayOutputStream(bytes.size)
+    out.write(bytes, 0, first.startPos)
+    out.write(bytes, second.startPos, secondEnd - second.startPos)
+    out.write(bytes, first.startPos, firstEnd - first.startPos)
+    out.write(bytes, secondEnd, bytes.size - secondEnd)
+    val result = stPatchFileSize(out.toByteArray())
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val checkedFilter = stFindFilter(checked, target)
+    val before = children.map { it.kind to it.value }
+    val expected = before.toMutableList()
+    val moved = expected.removeAt(childIndex)
+    expected.add(otherIndex, moved)
+    val after = checkedFilter.children.map { it.kind to it.value }
+    if (after != expected) {
+        throw ManifestStructureException("verify failed after move")
+    }
+    return result
+}
+
+/**
+ * Move one child of an intent-filter in the manifest working
+ * copy [file] and write it back. The file is only written after
+ * [moveManifestFilterChild] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestMoveFilterChild(
+    file: File,
+    target: ManifestFilterTarget,
+    childIndex: Int,
+    moveUp: Boolean
+) {
+    val edited = moveManifestFilterChild(file.readBytes(), target, childIndex, moveUp)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}
+
 /** Which component: its group label ("Activity", ...) and name.
  *  Used for adding a whole new intent-filter (v0.1.25) — the
  *  filter has no index yet, so [ManifestFilterTarget] does not

@@ -337,6 +337,10 @@
     <string name="manifest_filter_deleted">Deleted</string>
     <string name="manifest_filter_duplicate">This one is already there</string>
     <string name="manifest_filter_data_empty">Fill in at least one attribute</string>
+    <string name="manifest_filter_move_up">Move up</string>
+    <string name="manifest_filter_move_down">Move down</string>
+    <string name="manifest_filter_moved">Moved</string>
+    <string name="manifest_filter_position">No. %1$d</string>
     <string name="manifest_change_none">(none)</string>
     <string name="manifest_change_deleted">(deleted)</string>
     <string name="manifest_edit_title">Edit attribute</string>

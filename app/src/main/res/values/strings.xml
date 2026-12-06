@@ -337,6 +337,10 @@
     <string name="manifest_filter_deleted">已删除</string>
     <string name="manifest_filter_duplicate">这个已经有了</string>
     <string name="manifest_filter_data_empty">至少填一个属性</string>
+    <string name="manifest_filter_move_up">上移</string>
+    <string name="manifest_filter_move_down">下移</string>
+    <string name="manifest_filter_moved">已移动</string>
+    <string name="manifest_filter_position">第 %1$d 个</string>
     <string name="manifest_change_none">（无）</string>
     <string name="manifest_change_deleted">（已删除）</string>
     <string name="manifest_edit_title">编辑属性</string>
