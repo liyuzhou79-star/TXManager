@@ -380,6 +380,225 @@ class DexParserTest {
         }
     }
 
+    // ---- annotation search (v0.1.58) ----
+
+    private fun annotationDex(): ByteArray = buildDex(
+        listOf(
+            TestClass(
+                "Lcom/example/Foo;",
+                methods = listOf(
+                    TestMethod(
+                        "run", "V",
+                        annotations = listOf(
+                            TestAnnotation("Ljava/lang/Deprecated;", 0)
+                        )
+                    ),
+                    TestMethod(
+                        "greet", "V",
+                        params = listOf(
+                            "Ljava/lang/String;", "I", "Z"
+                        ),
+                        paramAnnotations = listOf(
+                            listOf(TestAnnotation("Lcom/example/Tag;", 1)),
+                            emptyList(),
+                            listOf(
+                                TestAnnotation("Lcom/example/Tag;", 1),
+                                TestAnnotation("Ljava/lang/Deprecated;", 0)
+                            )
+                        )
+                    )
+                ),
+                fields = listOf(
+                    TestField(
+                        "MAX", "I", 0x19, true,
+                        annotations = listOf(
+                            TestAnnotation("Lcom/example/Tag;", 1),
+                            TestAnnotation("Lcom/example/Tag;", 1)
+                        )
+                    ),
+                    TestField("plain", "I", 0x02)
+                ),
+                classAnnotations = listOf(
+                    TestAnnotation("Landroid/annotation/Keep;", 1)
+                )
+            ),
+            TestClass(
+                "Lcom/example/Bar;",
+                methods = listOf(TestMethod("plain", "V")),
+                classAnnotations = listOf(
+                    TestAnnotation("Lcom/example/Tag;", 1)
+                )
+            )
+        )
+    )
+
+    @Test
+    fun `searchAnnotations finds annotations in all four places`() {
+        DexFile.open(writeDex(annotationDex())).use { dex ->
+            // "Tag" sits on Foo's field MAX, on greet's
+            // parameters 0 and 2, and on Bar itself.
+            val tags = dex.searchAnnotations("Tag", 10)
+            assertEquals(4, tags.size)
+            assertEquals(
+                listOf(
+                    DexAnnotationOwnerKind.FIELD,
+                    DexAnnotationOwnerKind.PARAM,
+                    DexAnnotationOwnerKind.PARAM,
+                    DexAnnotationOwnerKind.CLASS
+                ),
+                tags.map { it.ownerKind }
+            )
+            assertEquals(
+                listOf(
+                    "Lcom/example/Foo;", "Lcom/example/Foo;",
+                    "Lcom/example/Foo;", "Lcom/example/Bar;"
+                ),
+                tags.map { it.classDescriptor }
+            )
+            // "Deprecated" sits on run and on greet's
+            // parameter 2.
+            val deps = dex.searchAnnotations("Deprecated", 10)
+            assertEquals(2, deps.size)
+            assertEquals(
+                listOf(
+                    DexAnnotationOwnerKind.METHOD,
+                    DexAnnotationOwnerKind.PARAM
+                ),
+                deps.map { it.ownerKind }
+            )
+            assertTrue(deps.all { it.classDescriptor == "Lcom/example/Foo;" })
+            // "Keep" sits on Foo itself.
+            val keeps = dex.searchAnnotations("Keep", 10)
+            assertEquals(1, keeps.size)
+            assertEquals(DexAnnotationOwnerKind.CLASS, keeps[0].ownerKind)
+            assertEquals("Lcom/example/Foo;", keeps[0].classDescriptor)
+        }
+    }
+
+    @Test
+    fun `searchAnnotations matches the Java type name case-insensitively`() {
+        DexFile.open(writeDex(annotationDex())).use { dex ->
+            assertEquals(4, dex.searchAnnotations("tag", 10).size)
+            assertEquals(4, dex.searchAnnotations("TAG", 10).size)
+            assertEquals(2, dex.searchAnnotations("DEPRECATED", 10).size)
+            // The match is on the Java name ("com.example.Tag"),
+            // not the raw descriptor ("Lcom/example/Tag;"):
+            // "com.example" hits, "Ljava" does not.
+            assertEquals(4, dex.searchAnnotations("com.example", 10).size)
+            assertTrue(dex.searchAnnotations("Ljava", 10).isEmpty())
+            // A member name or value does not count: "plain" is
+            // a field and a method name here, not an annotation
+            // type.
+            assertTrue(dex.searchAnnotations("plain", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchAnnotations respects the limit`() {
+        DexFile.open(writeDex(annotationDex())).use { dex ->
+            assertEquals(2, dex.searchAnnotations("Tag", 2).size)
+            assertEquals(4, dex.searchAnnotations("Tag", 10).size)
+        }
+    }
+
+    @Test
+    fun `searchAnnotations counts the same type twice on one member once`() {
+        DexFile.open(writeDex(annotationDex())).use { dex ->
+            // MAX carries @Tag twice in its set, but shows up
+            // once.
+            val fieldHits = dex.searchAnnotations("Tag", 10)
+                .filter { it.ownerKind == DexAnnotationOwnerKind.FIELD }
+            assertEquals(1, fieldHits.size)
+            assertEquals(
+                "MAX",
+                dex.fieldNameAt(fieldHits[0].fieldIndex)
+            )
+        }
+    }
+
+    @Test
+    fun `searchAnnotations returns nothing for an unknown type`() {
+        DexFile.open(writeDex(annotationDex())).use { dex ->
+            assertTrue(
+                dex.searchAnnotations("zzz-no-such-annotation", 10).isEmpty()
+            )
+            assertTrue(dex.searchAnnotations("Nullable", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchAnnotations jumps land on real rows`() {
+        DexFile.open(writeDex(annotationDex())).use { dex ->
+            val defined = dex.classDescriptors().toSet()
+            val hits = dex.searchAnnotations("Tag", 10) +
+                dex.searchAnnotations("Deprecated", 10) +
+                dex.searchAnnotations("Keep", 10)
+            assertEquals(7, hits.size)
+            for (hit in hits) {
+                assertTrue(hit.classDescriptor in defined)
+                val annotations = dex.annotationsOfClass(hit.classDescriptor)
+                val jump = when (hit.ownerKind) {
+                    DexAnnotationOwnerKind.CLASS -> {
+                        assertTrue(
+                            annotations.classAnnotations.any {
+                                dexAnnotationTypeOf(it.text) == hit.annotationType
+                            }
+                        )
+                        DexJumpTarget(
+                            hit.classDescriptor,
+                            DexJumpKind.CLASS_ANNOTATION,
+                            annotationType = hit.annotationType
+                        )
+                    }
+                    DexAnnotationOwnerKind.FIELD -> {
+                        assertTrue(
+                            dex.fieldsOfClass(hit.classDescriptor)
+                                .any { it.fieldIndex == hit.fieldIndex }
+                        )
+                        assertTrue(
+                            annotations.fieldAnnotations[hit.fieldIndex]
+                                ?.any {
+                                    dexAnnotationTypeOf(it.text) ==
+                                        hit.annotationType
+                                } == true
+                        )
+                        DexJumpTarget(
+                            hit.classDescriptor,
+                            DexJumpKind.FIELD_ANNOTATION,
+                            annotationType = hit.annotationType,
+                            fieldIndex = hit.fieldIndex
+                        )
+                    }
+                    DexAnnotationOwnerKind.METHOD,
+                    DexAnnotationOwnerKind.PARAM -> {
+                        // methodsWithCode lists every method the
+                        // class declares, code or not — the name
+                        // is misleading, the list is complete.
+                        assertTrue(
+                            dex.methodsWithCode(hit.classDescriptor)
+                                .any { it.methodIndex == hit.methodIndex }
+                        )
+                        val onMethod = annotations.methodAnnotations[hit.methodIndex]
+                            ?.any {
+                                dexAnnotationTypeOf(it.text) == hit.annotationType
+                            } == true
+                        val onParam = annotations.paramAnnotations[hit.methodIndex]
+                            ?.values?.flatten()?.any {
+                                dexAnnotationTypeOf(it.text) == hit.annotationType
+                            } == true
+                        assertTrue(onMethod || onParam)
+                        DexJumpTarget(
+                            hit.classDescriptor,
+                            DexJumpKind.METHOD,
+                            methodIndex = hit.methodIndex
+                        )
+                    }
+                }
+                assertEquals(hit.classDescriptor, jump.classDescriptor)
+            }
+        }
+    }
+
     @Test
     fun `fieldNameAt and fieldTypeAt match fieldsOfClass`() {
         DexFile.open(writeDex(fieldDex())).use { dex ->

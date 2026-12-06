@@ -761,6 +761,13 @@ private fun DexClassList(
         if (query.isBlank()) emptyList()
         else dex.searchFields(query.trim(), SEARCH_LIMIT)
     }
+    // v0.1.58: the same query also searches annotation type
+    // names — the search branch shows four groups, annotations
+    // last.
+    val annotationSearchResults = remember(query, dex) {
+        if (query.isBlank()) emptyList()
+        else dex.searchAnnotations(query.trim(), SEARCH_LIMIT)
+    }
     val stringSearchResults = remember(stringQuery, dex) {
         if (stringQuery.isBlank()) emptyList()
         else dex.searchStrings(stringQuery.trim(), SEARCH_LIMIT)
@@ -1044,9 +1051,13 @@ private fun DexClassList(
             // nothing-found line appear.
             // v0.1.55: the same query also searches field names —
             // a third group below the methods, same rules.
+            // v0.1.58: the same query also searches annotation
+            // type names — a fourth group below the fields,
+            // same rules.
             val classResults = searchResults
             val methodResults = methodSearchResults
             val fieldResults = fieldSearchResults
+            val annotationResults = annotationSearchResults
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 if (classResults.isNotEmpty()) {
                     item {
@@ -1156,8 +1167,45 @@ private fun DexClassList(
                         }
                     }
                 }
+                if (annotationResults.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(
+                                R.string.dex_annotations_title,
+                                annotationResults.size
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 12.dp, top = 8.dp)
+                        )
+                    }
+                    items(
+                        annotationResults,
+                        key = {
+                            "${it.classDescriptor}#${it.ownerKind}" +
+                                "#${it.fieldIndex}#${it.methodIndex}" +
+                                "#${it.paramIndex}#${it.annotationType}"
+                        }
+                    ) { result ->
+                        DexAnnotationSearchRow(
+                            dex = dex,
+                            result = result,
+                            onJump = onJump
+                        )
+                    }
+                    if (annotationResults.size >= SEARCH_LIMIT) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.dex_too_many),
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
                 if (classResults.isEmpty() && methodResults.isEmpty() &&
-                    fieldResults.isEmpty()
+                    fieldResults.isEmpty() && annotationResults.isEmpty()
                 ) {
                     item {
                         Text(
@@ -1343,6 +1391,82 @@ private fun DexFieldSearchRow(
         )
         Text(
             text = className,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+    }
+}
+
+/** One annotation search hit (v0.1.58): the annotation type on
+ *  top, the annotated member and its class underneath in grey.
+ *  Tapping it jumps to that class — a class annotation lands on
+ *  its annotation row, a field annotation on its field's
+ *  annotation row, a method or parameter annotation on its
+ *  method row, each highlighted yellow. The type name and the
+ *  member text come from table lookups, not a class_data walk,
+ *  so a full page of hits stays cheap. */
+@Composable
+private fun DexAnnotationSearchRow(
+    dex: DexFile,
+    result: DexAnnotationSearchResult,
+    onJump: (DexJumpTarget) -> Unit
+) {
+    val typeName = remember(result) { descriptorToJava(result.annotationType) }
+    val paramTitle = stringResource(R.string.dex_param_title, result.paramIndex)
+    val memberText = remember(dex, result, paramTitle) {
+        when (result.ownerKind) {
+            DexAnnotationOwnerKind.CLASS ->
+                shortClassName(result.classDescriptor)
+            DexAnnotationOwnerKind.FIELD ->
+                "${dex.fieldTypeAt(result.fieldIndex)} " +
+                    "${dex.fieldNameAt(result.fieldIndex)} · " +
+                    shortClassName(result.classDescriptor)
+            DexAnnotationOwnerKind.METHOD ->
+                "${dex.methodSigAt(result.methodIndex).render()} · " +
+                    shortClassName(result.classDescriptor)
+            DexAnnotationOwnerKind.PARAM ->
+                "$paramTitle · " +
+                    "${dex.methodSigAt(result.methodIndex).render()} · " +
+                    shortClassName(result.classDescriptor)
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                onJump(
+                    when (result.ownerKind) {
+                        DexAnnotationOwnerKind.CLASS -> DexJumpTarget(
+                            result.classDescriptor,
+                            DexJumpKind.CLASS_ANNOTATION,
+                            annotationType = result.annotationType
+                        )
+                        DexAnnotationOwnerKind.FIELD -> DexJumpTarget(
+                            result.classDescriptor,
+                            DexJumpKind.FIELD_ANNOTATION,
+                            annotationType = result.annotationType,
+                            fieldIndex = result.fieldIndex
+                        )
+                        DexAnnotationOwnerKind.METHOD,
+                        DexAnnotationOwnerKind.PARAM -> DexJumpTarget(
+                            result.classDescriptor,
+                            DexJumpKind.METHOD,
+                            methodIndex = result.methodIndex
+                        )
+                    }
+                )
+            }
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Text(
+            text = typeName,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = memberText,
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp)

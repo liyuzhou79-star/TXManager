@@ -31,6 +31,28 @@ data class DexMethodSearchResult(val classDescriptor: String, val methodIndex: I
  *  referenced class has no class page to jump to. */
 data class DexFieldSearchResult(val classDescriptor: String, val fieldIndex: Int)
 
+/** Where an annotation sits (v0.1.58): on the class itself, on
+ *  one of its fields, on one of its methods, or on one parameter
+ *  of a method. */
+enum class DexAnnotationOwnerKind { CLASS, FIELD, METHOD, PARAM }
+
+/** One annotation search hit (v0.1.58): the class that owns the
+ *  annotated member, the annotation's type descriptor (such as
+ *  "Ljava/lang/Deprecated;"), and where it sits. The class is
+ *  always one this dex defines — a hit on a merely referenced
+ *  class has no class page to jump to (and no annotations
+ *  directory to read). [fieldIndex] / [methodIndex] are
+ *  field_ids / method_ids indices; [paramIndex] is only set for
+ *  PARAM hits. */
+data class DexAnnotationSearchResult(
+    val classDescriptor: String,
+    val annotationType: String,
+    val ownerKind: DexAnnotationOwnerKind,
+    val fieldIndex: Int = -1,
+    val methodIndex: Int = -1,
+    val paramIndex: Int = -1
+)
+
 /** One method body: registers, the instruction stream, try ranges,
  *  and the source line for each instruction address (from
  *  debug_info; empty when the method has no debug info). */
@@ -1176,6 +1198,120 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
             if (cls in defined) {
                 out.add(DexFieldSearchResult(cls, i))
                 if (out.size >= limit) break
+            }
+        }
+        return out
+    }
+
+    /** One annotation search hit, or null when this annotation
+     *  does not match [q]: the type descriptor out of the
+     *  annotation text, rendered the Java way, must contain the
+     *  query (case-insensitive). Only the type name is matched —
+     *  an annotation's member names or values do not count. */
+    private fun annotationHit(
+        descriptor: String,
+        annotation: DexAnnotation,
+        q: String,
+        kind: DexAnnotationOwnerKind,
+        fieldIndex: Int = -1,
+        methodIndex: Int = -1,
+        paramIndex: Int = -1
+    ): DexAnnotationSearchResult? {
+        val type = dexAnnotationTypeOf(annotation.text)
+        if (type.isEmpty()) return null
+        if (!descriptorToJava(type).lowercase().contains(q)) return null
+        return DexAnnotationSearchResult(
+            descriptor, type, kind, fieldIndex, methodIndex, paramIndex
+        )
+    }
+
+    /** Annotations whose TYPE's Java-style name contains [query]
+     *  (case-insensitive), at most [limit] (v0.1.58): the row
+     *  shows the annotation type, so a query like "Deprecated"
+     *  or "Signature" finds every member carrying an annotation
+     *  of that type. Only the type name is matched — an
+     *  annotation's member names or values do not count (a member
+     *  name is a uleb128 name index, not a VALUE_STRING, the same
+     *  rule the reference finder uses). One row per distinct
+     *  annotation type per member: the same type twice on one
+     *  member counts once. Only classes this dex defines can
+     *  have an annotations directory, and a method or field hit
+     *  always lands on a member the class's class_data declares
+     *  (the directory tables only name class_data members), so
+     *  no declared check is needed — the v0.1.56 phantom methods
+     *  cannot enter an annotations directory. Results come out
+     *  in class-definition order, class annotations first, then
+     *  fields, methods and parameters, each group by member
+     *  index — the annotation maps are unordered, so each group
+     *  is sorted by its key before it is walked. A class with
+     *  no annotations directory costs one array read, so the
+     *  walk stays cheap enough to run per keystroke like the
+     *  method and field searches above. */
+    fun searchAnnotations(query: String, limit: Int): List<DexAnnotationSearchResult> {
+        val q = query.lowercase()
+        val out = ArrayList<DexAnnotationSearchResult>()
+        val seen = HashSet<DexAnnotationSearchResult>()
+        // Declared first: a local function must be declared
+        // before anything that calls it (a forward reference
+        // fails inside a lambda body too).
+        fun add(hit: DexAnnotationSearchResult?): Boolean {
+            if (hit == null) return false
+            if (!seen.add(hit)) return false
+            out.add(hit)
+            return out.size >= limit
+        }
+        for (descriptor in classDescriptors()) {
+            val annotations = annotationsOfClass(descriptor)
+            for (annotation in annotations.classAnnotations) {
+                if (add(
+                        annotationHit(
+                            descriptor, annotation, q,
+                            DexAnnotationOwnerKind.CLASS
+                        )
+                    )
+                ) return out
+            }
+            val fields = annotations.fieldAnnotations.entries.sortedBy { it.key }
+            for ((fieldIndex, list) in fields) {
+                for (annotation in list) {
+                    if (add(
+                            annotationHit(
+                                descriptor, annotation, q,
+                                DexAnnotationOwnerKind.FIELD,
+                                fieldIndex = fieldIndex
+                            )
+                        )
+                    ) return out
+                }
+            }
+            val methods = annotations.methodAnnotations.entries.sortedBy { it.key }
+            for ((methodIndex, list) in methods) {
+                for (annotation in list) {
+                    if (add(
+                            annotationHit(
+                                descriptor, annotation, q,
+                                DexAnnotationOwnerKind.METHOD,
+                                methodIndex = methodIndex
+                            )
+                        )
+                    ) return out
+                }
+            }
+            val params = annotations.paramAnnotations.entries.sortedBy { it.key }
+            for ((methodIndex, byParam) in params) {
+                for ((paramIndex, list) in byParam.entries.sortedBy { it.key }) {
+                    for (annotation in list) {
+                        if (add(
+                                annotationHit(
+                                    descriptor, annotation, q,
+                                    DexAnnotationOwnerKind.PARAM,
+                                    methodIndex = methodIndex,
+                                    paramIndex = paramIndex
+                                )
+                            )
+                        ) return out
+                    }
+                }
             }
         }
         return out
