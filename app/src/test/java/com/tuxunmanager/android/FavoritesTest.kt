@@ -74,4 +74,40 @@ class FavoritesTest {
         val before = listOf("/a", "/b")
         assertEquals(before, removePath(before, "/z"))
     }
+
+    @Test
+    fun addSearchHistoryPrependsAndTrims() {
+        val next = addSearchHistory(listOf("onCreate"), "  MainActivity.Signature  ")
+        assertEquals(listOf("MainActivity.Signature", "onCreate"), next)
+    }
+
+    @Test
+    fun addSearchHistoryBlankIsNoop() {
+        val before = listOf("onCreate")
+        assertEquals(before, addSearchHistory(before, "   "))
+        assertEquals(before, addSearchHistory(before, ""))
+    }
+
+    @Test
+    fun addSearchHistoryDuplicateMovesToFront() {
+        val next = addSearchHistory(
+            listOf("onCreate", "Signature", "MainActivity.onCreate"), "Signature"
+        )
+        assertEquals(listOf("Signature", "onCreate", "MainActivity.onCreate"), next)
+    }
+
+    @Test
+    fun addSearchHistoryCapsAtTen() {
+        val full = (0 until MAX_DEX_SEARCH_HISTORY).map { "q$it" }
+        val next = addSearchHistory(full, "qNew")
+        assertEquals(MAX_DEX_SEARCH_HISTORY, next.size)
+        assertEquals("qNew", next.first())
+        assertTrue(!next.contains("q9"))
+    }
+
+    @Test
+    fun addSearchHistoryKeepsQualifiedQueryAsIs() {
+        val next = addSearchHistory(emptyList(), "HandwritingGestureApi34.Signature")
+        assertEquals(listOf("HandwritingGestureApi34.Signature"), next)
+    }
 }

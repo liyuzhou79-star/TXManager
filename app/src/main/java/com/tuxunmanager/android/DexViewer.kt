@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -35,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
@@ -734,6 +738,17 @@ private fun DexClassList(
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    // v0.1.61: dex search history — the last 10 terms, newest
+    // first, stored in SharedPreferences (Prefs) as one
+    // newline-joined string. Read once when the list enters
+    // composition; recordSearch / clearSearchHistory keep the
+    // state and the stored copy in step.
+    val context = LocalContext.current
+    val prefs = remember { Prefs(context) }
+    var searchHistory by remember {
+        mutableStateOf(decodePaths(prefs.dexSearchHistoryRaw))
+    }
+    var searchFocused by remember { mutableStateOf(false) }
     val expandedPackages = remember { mutableStateMapOf<String, Boolean>() }
     val shownCounts = remember { mutableStateMapOf<String, Int>() }
     var stringsExpanded by remember { mutableStateOf(false) }
@@ -814,6 +829,24 @@ private fun DexClassList(
         if (stringQuery.isBlank()) emptyList()
         else dex.searchStrings(stringQuery.trim(), SEARCH_LIMIT)
     }
+    // v0.1.61: record the current query as a searched term —
+    // called on keyboard search and on any search-result tap.
+    // Typing alone records nothing, so half-typed words never
+    // land in history. Declared here, before the Column below,
+    // because a local function must be declared before any
+    // lambda that calls it.
+    fun recordSearch() {
+        val next = addSearchHistory(searchHistory, query)
+        if (next != searchHistory) {
+            searchHistory = next
+            prefs.dexSearchHistoryRaw = encodePaths(next)
+        }
+    }
+
+    fun clearSearchHistory() {
+        searchHistory = emptyList()
+        prefs.dexSearchHistoryRaw = ""
+    }
     // v0.1.52: the refs-page jump lands here. The refs page
     // replaces this list in composition, so every remember above
     // is fresh when the jump arrives — the effect rebuilds what
@@ -888,7 +921,23 @@ private fun DexClassList(
             },
             hint = stringResource(R.string.dex_search_hint),
             modifier = Modifier.fillMaxWidth()
+                .onFocusChanged { searchFocused = it.hasFocus },
+            onSearch = { recordSearch() }
         )
+        // v0.1.61: search history — only while the search field
+        // has focus and the query is empty, so it never covers
+        // search results or squeezes the class list.
+        if (query.isBlank() && searchFocused) {
+            DexSearchHistoryBlock(
+                history = searchHistory,
+                onPick = {
+                    query = it
+                    onExpandClass(null)
+                    recordSearch()
+                },
+                onClear = { clearSearchHistory() }
+            )
+        }
         if (dex.classCount == 0 && dex.stringCount == 0) {
             Box(
                 Modifier.fillMaxSize(),
@@ -1124,6 +1173,9 @@ private fun DexClassList(
                             expanded = expandedClass == descriptor,
                             editable = editable,
                             onToggle = {
+                                // v0.1.61: tapping a class hit
+                                // counts as searching this query.
+                                recordSearch()
                                 onClearJump()
                                 onExpandClass(
                                     if (expandedClass == descriptor) null else descriptor
@@ -1166,7 +1218,9 @@ private fun DexClassList(
                         DexMethodSearchRow(
                             dex = dex,
                             result = result,
-                            onJump = onJump
+                            // v0.1.61: tapping a method hit counts
+                            // as searching this query.
+                            onJump = { recordSearch(); onJump(it) }
                         )
                     }
                     if (methodResults.size >= SEARCH_LIMIT) {
@@ -1199,7 +1253,9 @@ private fun DexClassList(
                         DexFieldSearchRow(
                             dex = dex,
                             result = result,
-                            onJump = onJump
+                            // v0.1.61: tapping a field hit counts
+                            // as searching this query.
+                            onJump = { recordSearch(); onJump(it) }
                         )
                     }
                     if (fieldResults.size >= SEARCH_LIMIT) {
@@ -1236,7 +1292,9 @@ private fun DexClassList(
                         DexAnnotationSearchRow(
                             dex = dex,
                             result = result,
-                            onJump = onJump
+                            // v0.1.61: tapping an annotation hit
+                            // counts as searching this query.
+                            onJump = { recordSearch(); onJump(it) }
                         )
                     }
                     if (annotationResults.size >= SEARCH_LIMIT) {
@@ -1353,6 +1411,71 @@ private fun DexCallSiteRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp)
         )
+    }
+}
+
+/** Search history dropdown (v0.1.61): the last 10 searched
+ *  terms, newest first; tap one to search it again, tap the
+ *  clear text to drop them all at once. Shown only while the
+ *  search field has focus and the query is empty. */
+@Composable
+private fun DexSearchHistoryBlock(
+    history: List<String>,
+    onPick: (String) -> Unit,
+    onClear: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.dex_search_history_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            if (history.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.history_clear),
+                    fontSize = 14.sp,
+                    color = MtBlue,
+                    modifier = Modifier.clickable { onClear() }
+                )
+            }
+        }
+        if (history.isEmpty()) {
+            Text(
+                text = stringResource(R.string.dex_search_history_empty),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(12.dp)
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 240.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                history.forEach { term ->
+                    Text(
+                        text = term,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(term) }
+                            .padding(
+                                start = 12.dp, end = 12.dp,
+                                top = 8.dp, bottom = 8.dp
+                            )
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -9,6 +9,22 @@ package com.tuxunmanager.android
 const val MAX_FAVORITES = 50
 const val MAX_HISTORY = 20
 
+/** Dex search history (v0.1.61): the last few search terms,
+ *  newest first, capped at [MAX_DEX_SEARCH_HISTORY]. A term
+ *  never contains '\n' (the search field is single-line), so
+ *  the same encodePaths / decodePaths round-trip applies. */
+const val MAX_DEX_SEARCH_HISTORY = 10
+
+/** Record a dex search term: blank (after trim) records
+ *  nothing; already there -> moves to the front; oldest
+ *  drops off past [MAX_DEX_SEARCH_HISTORY]. */
+fun addSearchHistory(history: List<String>, query: String): List<String> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return history
+    return (listOf(trimmed) + history.filter { it != trimmed })
+        .take(MAX_DEX_SEARCH_HISTORY)
+}
+
 fun encodePaths(paths: List<String>): String = paths.joinToString("\n")
 
 fun decodePaths(raw: String): List<String> =

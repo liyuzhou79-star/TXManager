@@ -32,6 +32,13 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_HISTORY, "") ?: ""
         set(value) { sp.edit().putString(KEY_HISTORY, value).apply() }
 
+    /** Dex search history (v0.1.61): recent search terms, one
+     *  per line, newest first — same encoding as favorites /
+     *  history above. */
+    var dexSearchHistoryRaw: String
+        get() = sp.getString(KEY_DEX_SEARCH_HISTORY, "") ?: ""
+        set(value) { sp.edit().putString(KEY_DEX_SEARCH_HISTORY, value).apply() }
+
     companion object {
         const val LANGUAGE_SYSTEM = "system"
         const val LANGUAGE_ZH = "zh"
@@ -51,5 +58,6 @@ class Prefs(context: Context) {
         private const val KEY_SORT_ASC = "sort_asc"
         private const val KEY_FAVORITES = "favorites"
         private const val KEY_HISTORY = "history"
+        private const val KEY_DEX_SEARCH_HISTORY = "dex_search_history"
     }
 }

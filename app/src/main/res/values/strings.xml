@@ -119,6 +119,8 @@
     <string name="crash_log_none">暂无崩溃记录</string>
     <string name="crash_log_share">分享崩溃记录</string>
     <string name="dex_search_hint">搜类名、方法名、字段名、注解名，或 类名.成员名／注解名</string>
+    <string name="dex_search_history_title">搜索历史</string>
+    <string name="dex_search_history_empty">暂无搜索历史</string>
     <string name="dex_search_classes_title">类（%1$d）</string>
     <string name="dex_classes_methods">类：%1$d 个 · 方法：%2$d 个</string>
     <string name="dex_class_count">共 %1$d 个类</string>
