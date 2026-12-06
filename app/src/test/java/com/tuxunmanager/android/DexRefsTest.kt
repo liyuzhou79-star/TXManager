@@ -488,6 +488,256 @@ class DexRefsTest {
     }
 
     @Test
+    fun `annotation VALUE_STRING lists one row per element with the outer annotation type`() {
+        // v0.1.51: the same string as a VALUE_STRING member on a
+        // class, a field, a method and a method parameter.
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        classAnnotations = listOf(
+                            TestAnnotation(
+                                "LAnno;",
+                                members = listOf("v" to TestStr("hello"))
+                            )
+                        ),
+                        fields = listOf(
+                            TestField(
+                                "x", "I",
+                                annotations = listOf(
+                                    TestAnnotation(
+                                        "LAnno;",
+                                        members = listOf("v" to TestStr("hello"))
+                                    )
+                                )
+                            )
+                        ),
+                        methods = listOf(
+                            TestMethod(
+                                "foo", "V",
+                                params = listOf("I"),
+                                codeInsns = intArrayOf(0x0e00),
+                                annotations = listOf(
+                                    TestAnnotation(
+                                        "LAnno;",
+                                        members = listOf("v" to TestStr("hello"))
+                                    )
+                                ),
+                                paramAnnotations = listOf(
+                                    listOf(
+                                        TestAnnotation(
+                                            "LAnno;",
+                                            members = listOf("v" to TestStr("hello"))
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        val foo = DexFile.open(file).use { findMethod(it, "LA;->foo(I)V") }
+        val refs = dexFindStringRefs(file, idx)
+        val ann = refs.filter { it.kind == DexRefKind.ANNOTATION }
+        assertEquals(4, ann.size)
+        assertTrue(ann.all { it.detail == "LAnno;" })
+        assertTrue(ann.all { it.pc == -1 && it.ordinal == -1 })
+        // Class and field annotations: no method, no code.
+        val noMethod = ann.filter { it.ownerMethod == -1 }
+        assertEquals(2, noMethod.size)
+        assertTrue(noMethod.all { it.codeOff == 0L })
+        // Method and parameter annotations: jumpable to foo.
+        val onMethod = ann.filter { it.ownerMethod == foo }
+        assertEquals(2, onMethod.size)
+        assertTrue(onMethod.all { it.codeOff != 0L })
+    }
+
+    @Test
+    fun `same string twice in one annotation lists two rows`() {
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        classAnnotations = listOf(
+                            TestAnnotation(
+                                "LAnno;",
+                                members = listOf(
+                                    "a" to TestStr("hello"),
+                                    "b" to TestStr("hello")
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        val refs = dexFindStringRefs(file, idx)
+        val ann = refs.filter { it.kind == DexRefKind.ANNOTATION }
+        assertEquals(2, ann.size)
+        assertTrue(ann.all { it.detail == "LAnno;" })
+    }
+
+    @Test
+    fun `string inside a nested annotation still carries the outer annotation type`() {
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        classAnnotations = listOf(
+                            TestAnnotation(
+                                "LOuter;",
+                                members = listOf(
+                                    "n" to TestNested(
+                                        TestAnnotation(
+                                            "LInner;",
+                                            members = listOf(
+                                                "v" to TestStr("hello")
+                                            )
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        val refs = dexFindStringRefs(file, idx)
+        val ann = refs.filter { it.kind == DexRefKind.ANNOTATION }
+        assertEquals(1, ann.size)
+        assertEquals("LOuter;", ann[0].detail)
+    }
+
+    @Test
+    fun `an annotation member name is not a string value`() {
+        // The member is NAMED "hello" but its value is an int:
+        // names are uleb128 name_idx, not VALUE_STRING values.
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        classAnnotations = listOf(
+                            TestAnnotation(
+                                "LAnno;",
+                                members = listOf("hello" to TestInt(1))
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        assertEquals(emptyList<DexRef>(), dexFindStringRefs(file, idx))
+    }
+
+    @Test
+    fun `static values list string values with static-values detail`() {
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        staticValues = listOf(
+                            TestStr("hello"), TestStr("hello")
+                        )
+                    )
+                )
+            )
+        )
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        val refs = dexFindStringRefs(file, idx)
+        val ann = refs.filter { it.kind == DexRefKind.ANNOTATION }
+        assertEquals(2, ann.size)
+        assertTrue(ann.all { it.detail == "static-values" })
+        assertTrue(ann.all { it.ownerClass == "LA;" })
+        assertTrue(ann.all { it.ownerMethod == -1 && it.codeOff == 0L })
+    }
+
+    @Test
+    fun `call site arrays list string values with call-site detail`() {
+        val builder = DexBuilder()
+        builder.addClass(
+            TestClass(
+                "LA;",
+                methods = listOf(TestMethod("foo", "V"))
+            )
+        )
+        builder.addCallSite(listOf(CallSiteString("hello")))
+        builder.addCallSite(
+            listOf(CallSiteInt(1), CallSiteString("hello"))
+        )
+        val file = writeDex(builder.build())
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        val refs = dexFindStringRefs(file, idx)
+        val ann = refs.filter { it.kind == DexRefKind.ANNOTATION }
+        assertEquals(2, ann.size)
+        assertEquals("call-site #0", ann[0].detail)
+        assertEquals("call-site #1", ann[1].detail)
+        assertTrue(ann.all { it.ownerClass == "" })
+        assertTrue(ann.all { it.ownerMethod == -1 && it.codeOff == 0L })
+    }
+
+    @Test
+    fun `out-of-range VALUE_STRING index in an annotation throws instead of misreading`() {
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        methods = listOf(
+                            TestMethod(
+                                "foo", "V",
+                                codeInsns = intArrayOf(0x0e00),
+                                annotations = listOf(
+                                    TestAnnotation(
+                                        "LAnno;",
+                                        members = listOf("v" to TestStr("hello"))
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val bytes = file.readBytes()
+        val (typeIdx, nameIdx, strIdx) = DexFile.open(file).use { dex ->
+            Triple(
+                (0 until dex.typeCount).first { dex.typeAt(it) == "LAnno;" },
+                findString(dex, "v"),
+                findString(dex, "hello")
+            )
+        }
+        // The annotation item is: visibility 0x01, type uleb,
+        // member count uleb, member name uleb, 0x17 header, string
+        // index. All three indices are single-byte ulebs in this
+        // tiny dex, so the item is one exact 6-byte sequence.
+        val item = byteArrayOf(
+            0x01, typeIdx.toByte(), 0x01, nameIdx.toByte(),
+            0x17, strIdx.toByte()
+        )
+        val at = bytes.indices.filter { i ->
+            i + item.size <= bytes.size &&
+                item.indices.all { j -> bytes[i + j] == item[j] }
+        }
+        assertEquals(1, at.size)
+        val patched = bytes.copyOf()
+        patched[at[0] + 5] = 0x7F
+        val bad = writeDex(patched, "bad.dex")
+        assertThrows(DexEditException::class.java) {
+            dexFindStringRefs(bad, strIdx)
+        }
+    }
+
+    @Test
     fun `class counter agrees with finder for instance-of and new-array`() {
         val file = writeDex(
             buildDex(

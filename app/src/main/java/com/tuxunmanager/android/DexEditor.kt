@@ -2914,7 +2914,8 @@ enum class DexRefKind {
     TYPE_DECL,
     /** A name inside an annotation, a static value or a call
      *  site (VALUE_METHOD / VALUE_FIELD / VALUE_ENUM / VALUE_TYPE
-     *  payloads, or the annotation's own type). */
+     *  / VALUE_STRING payloads, or the annotation's own type).
+     *  v0.1.51: VALUE_STRING payloads count for string targets. */
     ANNOTATION,
     /** A method_handle table entry naming a method or a field. */
     HANDLE
@@ -3368,9 +3369,28 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                         }
                     }
                 }
-                // v0.1.50: a string target only counts code
-                // (const-string), never annotation payloads.
-                is DexRefTarget.String -> Unit
+                // v0.1.51: a string target counts VALUE_STRING
+                // payloads (0x17) in annotation bodies. They land
+                // in stringSites as FIXED_LE sites (value_arg+1
+                // fixed little-endian bytes); member names are
+                // ULEB sites, not values, and are not counted.
+                // One row per occurrence, detail is the outermost
+                // annotation's type.
+                is DexRefTarget.String -> {
+                    for (site in stringSites) {
+                        if (site.kind == DexSiteKind.FIXED_LE &&
+                            site.oldIndex == target.index
+                        ) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass,
+                                    ownerMethod, ownerCodeOff, -1, -1, "",
+                                    annDesc
+                                )
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -3533,9 +3553,24 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                         }
                     }
                 }
-                // v0.1.50: a string target only counts code
-                // (const-string), never static values.
-                is DexRefTarget.String -> Unit
+                // v0.1.51: a string target counts VALUE_STRING
+                // payloads in static values (FIXED_LE sites in
+                // stringSites; member names are ULEB and are not
+                // counted). One row per occurrence.
+                is DexRefTarget.String -> {
+                    for (site in stringSites) {
+                        if (site.kind == DexSiteKind.FIXED_LE &&
+                            site.oldIndex == target.index
+                        ) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass, -1, 0,
+                                    -1, -1, "", "static-values"
+                                )
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -3627,9 +3662,23 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                             }
                         }
                     }
-                    // v0.1.50: a string target only counts code
-                    // (const-string), never call sites.
-                    is DexRefTarget.String -> Unit
+                    // v0.1.51: a string target counts VALUE_STRING
+                    // payloads in call_site arrays (FIXED_LE sites
+                    // in stringSites). One row per occurrence.
+                    is DexRefTarget.String -> {
+                        for (site in stringSites) {
+                            if (site.kind == DexSiteKind.FIXED_LE &&
+                                site.oldIndex == target.index
+                            ) {
+                                out.add(
+                                    DexRef(
+                                        DexRefKind.ANNOTATION, "", -1, 0,
+                                        -1, -1, "", detail
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -3664,8 +3713,7 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                         }
                     }
                     is DexRefTarget.Class -> Unit // handles name methods/fields, never types
-                    // v0.1.50: a string target only counts code
-                    // (const-string), never handles.
+                    // Handles never name strings.
                     is DexRefTarget.String -> Unit
                 }
             }
@@ -3798,9 +3846,10 @@ fun dexFindClassRefs(file: File, descriptor: String): List<DexRef> {
 }
 
 /** Every place that loads string [stringIndex] with a
- *  const-string / const-string/jumbo in [file] (v0.1.50).
- *  Only code counts: a string named in an annotation, a static
- *  value or a call site is not listed. */
+ *  const-string / const-string/jumbo in [file], or names it in
+ *  an annotation body, a static value or a call site (v0.1.51:
+ *  VALUE_STRING payloads count too; annotation member names do
+ *  not — they are names, not values). */
 fun dexFindStringRefs(file: File, stringIndex: Int): List<DexRef> {
     val bytes = file.readBytes()
     val header = dexReadHeader(bytes)
