@@ -12,7 +12,9 @@
 
 这版没写新的换位逻辑：`moveManifestMetaData` 在 v0.1.67 写的时候就把 application、manifest、组件三层都接上了，顶层这两支一直能走，只是从来没人调过、也没测过。这版是把清单页上那两组接上按钮，再把三层的换位都测了一遍（合成清单、同名不串层、topmeta.apk 真包、重新打包端到端）。
 
-真包回归（独立 Python 探针逐条对过，拿 v0.1.68 的包跑出的基线）：六个字符串目标——`nativeCanvas` 105 处、`(` 42 处、`Landroidx/compose/ui/node/ModifierNodeElement;` 57 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处；`)` 160 处——这版没加新的结果类型，新代码里也没有 `)` 字面量。新包出来后同一套探针重跑一遍，数字逐项核对后再发版；方法／字段／注解／限定搜索的普查数以新包实测为准。
+真包回归（拿 v0.1.69 的包实测，独立 Python 探针逐条对过）：六个字符串目标和上版一个没变——`nativeCanvas` 105 处、`(` 42 处、`Landroidx/compose/ui/node/ModifierNodeElement;` 57 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处，说明找引用的那套逻辑这版一个字没动；`)` 还是 160 处——这版没加新的结果类型，探针逐行对过。
+
+方法签名搜索、字段搜索、注解搜索、限定方法／字段／注解搜索照旧对上普查——Kotlin 和 Python 两边在新包上重算完全一致；和上版比数有小动：方法 get 1506 不动、int 4236→4237、void 5703→5704、String 1367 不动、boolean 2082→2084，字段 id 5220→5224、String 425→426、int 2910→2914、boolean 665→667、name 103 不动——都是新回调穿过清单页时编译器把合成 lambda 的编号重排了一遍（新添的顶层 onMoveMetaData 回调 lambda 和它抓的那几个字段是真的新增；method_ids 总数 16183→16186、field_ids 11718→11735），找引用的逻辑一个字没动；注解普查和上版逐字节相同，限定搜索每条查询的数不变（只挪了池子下标）。
 
 拿 topmeta.apk 实测：application 层把第 1 条（APP_STR）下移一位，APP_INT 跑到了前面；manifest 层把第 1 条（MANIFEST_STR）下移一位，MANIFEST_INT 跑到了前面；再移回来、文件和原来逐字节一样；改完跑一遍重新打包，apksigner 验过、aapt2 dump 出来的就是调完后的顺序。
 
