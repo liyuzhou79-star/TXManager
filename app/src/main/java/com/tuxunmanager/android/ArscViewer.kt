@@ -1,15 +1,23 @@
 package com.tuxunmanager.android
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +60,11 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
     // and shows the new values.
     var reloadToken by remember { mutableStateOf(0) }
     var editRow by remember { mutableStateOf<ArscStringRow?>(null) }
+    // Batch edit (v0.1.70): pool indices of the selected rows. The
+    // selection lives only on this page: a save, a restore, or
+    // leaving the page clears it, and it is never written to disk.
+    var selected by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var batchItems by remember { mutableStateOf<List<ArscBatchEdit>?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -87,6 +100,21 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
             onBack = { editRow = null },
             onSaved = {
                 editRow = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val batching = batchItems
+    if (batching != null && state is ArscLoadState.Ready) {
+        ArscBatchEditScreen(
+            arscFile = state.file,
+            items = batching,
+            onBack = { batchItems = null },
+            onSaved = {
+                batchItems = null
+                selected = emptySet()
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -150,8 +178,83 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                 ArscStringList(
                     arsc = state.arsc,
                     modifier = Modifier.weight(1f),
+                    selected = selected,
+                    onToggleSelect = { row ->
+                        selected = if (row.valueIndex in selected) {
+                            selected - row.valueIndex
+                        } else {
+                            selected + row.valueIndex
+                        }
+                    },
                     onEdit = { editRow = it }
                 )
+                // Batch bar (v0.1.70): appears once at least one row
+                // is selected. Plain white bar with a 1dp divider
+                // on top, two plain blue text buttons on the right.
+                if (selected.isNotEmpty()) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(Color.White)
+                    ) {
+                        Divider(
+                            modifier = Modifier.fillMaxWidth(),
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = 12.dp, end = 4.dp,
+                                    top = 4.dp, bottom = 4.dp
+                                ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.batch_edit_selected, selected.size
+                                ),
+                                fontSize = 14.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                            MtTextButton(stringResource(R.string.batch_edit)) {
+                                // Snapshot the selected rows: key
+                                // names come from the group refs (no
+                                // value decoding), values are decoded
+                                // one by one for the selected slots
+                                // only.
+                                val keyByIndex = HashMap<Int, String?>()
+                                for (group in state.arsc.groups()) {
+                                    for (ref in group.entries) {
+                                        keyByIndex.putIfAbsent(
+                                            ref.valueIndex, ref.keyName
+                                        )
+                                    }
+                                }
+                                val items = selected.sorted().mapNotNull { index ->
+                                    val value = try {
+                                        state.arsc.poolString(index)
+                                    } catch (_: Exception) {
+                                        null
+                                    } ?: return@mapNotNull null
+                                    val key = keyByIndex[index]
+                                    ArscBatchEdit(
+                                        index,
+                                        key ?: context.getString(
+                                            R.string.arsc_edit_pool_index, index
+                                        ),
+                                        value, value
+                                    )
+                                }
+                                if (items.isNotEmpty()) batchItems = items
+                            }
+                            MtTextButton(stringResource(R.string.cancel)) {
+                                selected = emptySet()
+                            }
+                        }
+                    }
+                }
                 MtSnackbar(snack = snack, onDismiss = { snack = null })
             }
         }
@@ -183,6 +286,7 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                         withContext(Dispatchers.Main) {
                             if (ok) {
                                 reloadToken += 1
+                                selected = emptySet()
                                 notice = R.string.arsc_edit_restored
                             } else {
                                 notice = R.string.arsc_edit_restore_failed
@@ -204,6 +308,8 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
 private fun ArscStringList(
     arsc: ArscFile,
     modifier: Modifier = Modifier,
+    selected: Set<Int> = emptySet(),
+    onToggleSelect: (ArscStringRow) -> Unit = {},
     onEdit: (ArscStringRow) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
@@ -250,13 +356,26 @@ private fun ArscStringList(
                 expandedGroups = expandedGroups,
                 shownCounts = shownCounts,
                 groupKey = ::groupKey,
+                selected = selected,
+                onToggleSelect = onToggleSelect,
                 onEdit = onEdit
             )
         } else {
             val results = searchResults
             LazyColumn(Modifier.fillMaxSize()) {
                 items(results.size, key = { it }) { index ->
-                    ArscEntryRow(row = results[index], onClick = { onEdit(results[index]) })
+                    // Search rows are the same row component, so
+                    // they select exactly like group rows (v0.1.70).
+                    val row = results[index]
+                    ArscEntryRow(
+                        row = row,
+                        onClick = {
+                            if (selected.isNotEmpty()) onToggleSelect(row)
+                            else onEdit(row)
+                        },
+                        selected = row.valueIndex in selected,
+                        onToggleSelect = { onToggleSelect(row) }
+                    )
                 }
                 if (results.isEmpty()) {
                     item {
@@ -289,6 +408,8 @@ private fun ArscGroupList(
     expandedGroups: MutableMap<String, Boolean>,
     shownCounts: MutableMap<String, Int>,
     groupKey: (ArscGroup) -> String,
+    selected: Set<Int> = emptySet(),
+    onToggleSelect: (ArscStringRow) -> Unit = {},
     onEdit: (ArscStringRow) -> Unit
 ) {
     LazyColumn(Modifier.fillMaxSize()) {
@@ -310,7 +431,15 @@ private fun ArscGroupList(
             if (expanded) {
                 val shown = shownCounts[key] ?: PAGE_SIZE
                 for (row in arsc.entriesInGroup(group, 0, shown)) {
-                    ArscEntryRow(row = row, onClick = { onEdit(row) })
+                    ArscEntryRow(
+                        row = row,
+                        onClick = {
+                            if (selected.isNotEmpty()) onToggleSelect(row)
+                            else onEdit(row)
+                        },
+                        selected = row.valueIndex in selected,
+                        onToggleSelect = { onToggleSelect(row) }
+                    )
                 }
                 if (group.entries.size > shown) {
                     MtLoadMore(
@@ -326,29 +455,63 @@ private fun ArscGroupList(
     }
 }
 
+/** One string row. Every arsc row can be edited, so every row
+ *  carries a selection circle at its head (v0.1.70): an empty grey
+ *  circle when unselected, a blue circle with a white tick when
+ *  selected. Tapping the circle always toggles; tapping the text
+ *  toggles once anything is selected, otherwise it opens the
+ *  single-row edit page. */
 @Composable
-private fun ArscEntryRow(row: ArscStringRow, onClick: (() -> Unit)? = null) {
+private fun ArscEntryRow(
+    row: ArscStringRow,
+    onClick: (() -> Unit)? = null,
+    selected: Boolean = false,
+    onToggleSelect: (() -> Unit)? = null
+) {
     val rowModifier = Modifier
         .fillMaxWidth()
-        .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+        .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
     val clickableModifier = if (onClick != null) {
         rowModifier.clickable(onClick = onClick)
     } else {
         rowModifier
     }
-    Column(clickableModifier) {
-        val key = row.key
-        if (key != null) {
+    Row(clickableModifier, verticalAlignment = Alignment.CenterVertically) {
+        val toggle = onToggleSelect
+        if (toggle != null) {
+            Icon(
+                imageVector = if (selected) {
+                    Icons.Filled.CheckCircle
+                } else {
+                    Icons.Outlined.RadioButtonUnchecked
+                },
+                contentDescription = null,
+                tint = if (selected) {
+                    MtBlue
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier
+                    .clickable(onClick = toggle)
+                    .padding(2.dp)
+                    .size(20.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            val key = row.key
+            if (key != null) {
+                Text(
+                    text = key,
+                    fontSize = 14.sp
+                )
+            }
             Text(
-                text = key,
-                fontSize = 14.sp
+                text = row.value,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
-        Text(
-            text = row.value,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp)
-        )
     }
 }

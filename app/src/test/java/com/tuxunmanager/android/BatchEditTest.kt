@@ -1,0 +1,992 @@
+package com.tuxunmanager.android
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+class BatchEditTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    // ---- little-endian writers (same shapes as ArscEditorTest /
+    // ManifestStructureEditorTest) ----
+
+    private fun putU8(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+    }
+
+    private fun putU16(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+        out.write((v shr 8) and 0xFF)
+    }
+
+    private fun putU32(out: ByteArrayOutputStream, v: Int) {
+        out.write(v and 0xFF)
+        out.write((v shr 8) and 0xFF)
+        out.write((v shr 16) and 0xFF)
+        out.write((v shr 24) and 0xFF)
+    }
+
+    private fun chunkHeader(out: ByteArrayOutputStream, type: Int, headerSize: Int, size: Int) {
+        putU16(out, type)
+        putU16(out, headerSize)
+        putU32(out, size)
+    }
+
+    // ---- arsc builders (ArscEditorTest shapes) ----
+
+    private fun putUtf8Length(out: ByteArrayOutputStream, v: Int) {
+        if (v < 0x80) {
+            putU8(out, v)
+        } else {
+            putU8(out, 0x80 or (v shr 8))
+            putU8(out, v and 0xFF)
+        }
+    }
+
+    /** One string pool chunk. Offsets are relative to the string data
+     *  area (stringsStart), the real AOSP format. */
+    private fun arscStringPoolChunk(strings: List<String>, utf8: Boolean): ByteArray {
+        val out = ByteArrayOutputStream()
+        val data = ByteArrayOutputStream()
+        val offsets = ArrayList<Int>()
+        var dataOff = 0
+        for (s in strings) {
+            offsets.add(dataOff)
+            if (utf8) {
+                val bytes = s.toByteArray(Charsets.UTF_8)
+                putUtf8Length(data, s.length)
+                putUtf8Length(data, bytes.size)
+                data.write(bytes)
+                data.write(0)
+                dataOff += (if (s.length < 0x80) 1 else 2) +
+                    (if (bytes.size < 0x80) 1 else 2) + bytes.size + 1
+            } else {
+                val bytes = s.toByteArray(Charsets.UTF_16LE)
+                putU16(data, s.length)
+                data.write(bytes)
+                putU16(data, 0)
+                dataOff += 2 + bytes.size + 2
+            }
+        }
+        val stringsStart = 28 + strings.size * 4
+        val size = stringsStart + data.size()
+        chunkHeader(out, 0x0001, 28, size)
+        putU32(out, strings.size)
+        putU32(out, 0) // styleCount
+        putU32(out, if (utf8) 0x100 else 0) // flags: UTF8_FLAG
+        putU32(out, stringsStart)
+        putU32(out, 0) // stylesStart
+        for (off in offsets) putU32(out, off)
+        out.write(data.toByteArray())
+        return out.toByteArray()
+    }
+
+    /** Table with only a global pool and no packages: enough for
+     *  pool editing, which works on pool indexes directly. */
+    private fun poolOnlyArsc(strings: List<String>, utf8: Boolean): ByteArray {
+        val pool = arscStringPoolChunk(strings, utf8)
+        val table = ByteArrayOutputStream()
+        chunkHeader(table, 0x0002, 12, 12 + pool.size)
+        putU32(table, 0) // packageCount
+        table.write(pool)
+        return table.toByteArray()
+    }
+
+    private fun writeArsc(bytes: ByteArray, name: String = "test.arsc"): File {
+        val file = tempFolder.newFile(name)
+        file.writeBytes(bytes)
+        return file
+    }
+
+    private fun readArscValue(file: File, index: Int): String {
+        ArscFile.open(file).use { arsc ->
+            return arsc.poolStringInfo(index).value
+        }
+    }
+
+    // ---- manifest builders (ManifestStructureEditorTest shapes) ----
+
+    private fun manifestStringPoolChunk(strings: List<String>, utf8: Boolean): ByteArray {
+        val out = ByteArrayOutputStream()
+        val data = ByteArrayOutputStream()
+        val offsets = ArrayList<Int>()
+        var dataOff = 0
+        for (s in strings) {
+            offsets.add(dataOff)
+            if (utf8) {
+                val bytes = s.toByteArray(Charsets.UTF_8)
+                putU8(data, s.length)
+                putU8(data, bytes.size)
+                data.write(bytes)
+                data.write(0)
+                dataOff += 2 + bytes.size + 1
+            } else {
+                val bytes = s.toByteArray(Charsets.UTF_16LE)
+                putU16(data, s.length)
+                data.write(bytes)
+                putU16(data, 0)
+                dataOff += 2 + bytes.size + 2
+            }
+        }
+        val stringsStart = 28 + strings.size * 4
+        val size = stringsStart + data.size()
+        chunkHeader(out, 0x0001, 28, size)
+        putU32(out, strings.size)
+        putU32(out, 0) // styleCount
+        putU32(out, if (utf8) 0x100 else 0) // flags: UTF8_FLAG
+        putU32(out, stringsStart)
+        putU32(out, 0) // stylesStart
+        for (off in offsets) putU32(out, off)
+        out.write(data.toByteArray())
+        return out.toByteArray()
+    }
+
+    /** One attribute: (namespace index or -1, name index, data type, data). */
+    private data class Attr(val ns: Int, val name: Int, val type: Int, val data: Int)
+
+    private fun startElement(out: ByteArrayOutputStream, name: Int, attrs: List<Attr>) {
+        val size = 36 + attrs.size * 20
+        chunkHeader(out, 0x0102, 16, size)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, 0xFFFFFFFF.toInt()) // ns
+        putU32(out, name)
+        putU16(out, 20) // attributeStart: from end of the 16-byte node header
+        putU16(out, 20) // attributeSize
+        putU16(out, attrs.size)
+        putU16(out, 0) // idIndex
+        putU16(out, 0) // classIndex
+        putU16(out, 0) // styleIndex
+        for (attr in attrs) {
+            putU32(out, attr.ns)
+            putU32(out, attr.name)
+            putU32(out, 0xFFFFFFFF.toInt()) // rawValue: none
+            putU16(out, 8) // value size
+            putU8(out, 0) // res0
+            putU8(out, attr.type)
+            putU32(out, attr.data)
+        }
+    }
+
+    private fun endElement(out: ByteArrayOutputStream, name: Int) {
+        chunkHeader(out, 0x0103, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, 0xFFFFFFFF.toInt()) // ns
+        putU32(out, name)
+    }
+
+    private fun startNamespace(out: ByteArrayOutputStream, prefix: Int, uri: Int) {
+        chunkHeader(out, 0x0100, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, prefix)
+        putU32(out, uri)
+    }
+
+    private fun endNamespace(out: ByteArrayOutputStream, prefix: Int, uri: Int) {
+        chunkHeader(out, 0x0101, 16, 24)
+        putU32(out, 0) // lineNumber
+        putU32(out, 0xFFFFFFFF.toInt()) // comment
+        putU32(out, prefix)
+        putU32(out, uri)
+    }
+
+    private fun strAttr(name: Int, valueIndex: Int, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x03, valueIndex)
+    }
+
+    private fun boolAttr(name: Int, value: Boolean, ns: Int = 0): Attr {
+        return Attr(ns, name, 0x12, if (value) 1 else 0)
+    }
+
+    private val batchStrings = listOf(
+        "http://schemas.android.com/apk/res/android", // 0
+        "android", // 1 — the namespace prefix: startNamespace(1, 0)
+        // maps the android URI to this prefix, so attributes read
+        // as "android:name" / "android:value". (First draft had
+        // "manifest" here and every namespaced attribute came out
+        // "manifest:name" — nothing parsed.)
+        "manifest", // 2
+        "package", // 3
+        "com.example.test", // 4
+        "versionCode", // 5
+        "1.2.3", // 6
+        "versionName", // 7
+        "application", // 8
+        "label", // 9
+        "Test App", // 10
+        "activity", // 11
+        ".MainActivity", // 12
+        "exported", // 13
+        "meta-data", // 14
+        "name", // 15
+        "value", // 16
+        "com.example.APP_STR", // 17
+        "app-hello", // 18
+        "com.example.APP_INT", // 19
+        "com.example.APP_BOOL", // 20
+        "com.example.TOP_STR", // 21
+        "top-hello", // 22
+        "com.example.TOP_INT", // 23
+        "com.example.TOP_BOOL", // 24
+        "com.example.KEY", // 25
+        "hello", // 26
+        "com.example.SHARED", // 27
+        "shared-one", // 28
+        "shared-two", // 29
+        "com.example.KEY_INT", // 30
+        "com.example.KEY_BOOL", // 31
+        "debuggable" // 32
+    )
+
+    /** Manifest with meta-data on all three layers. Component layer
+     *  (.MainActivity): KEY "hello", SHARED "shared-one" (pool 28),
+     *  SHARED "shared-two" (pool 29), SHARED "shared-one" again
+     *  (pool 28 — same slot as the first SHARED), KEY_INT 7,
+     *  KEY_BOOL true. */
+    private fun buildBatchManifest(utf8: Boolean): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(manifestStringPoolChunk(batchStrings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(7, 6)
+            )
+        )
+        // Manifest layer.
+        startElement(body, 14, listOf(strAttr(15, 21), strAttr(16, 22)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 23), Attr(0, 16, 0x10, 43)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 24), boolAttr(16, false)))
+        endElement(body, 14)
+        // Application element.
+        startElement(body, 8, listOf(strAttr(9, 10), boolAttr(32, true)))
+        // Application layer.
+        startElement(body, 14, listOf(strAttr(15, 17), strAttr(16, 18)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 19), Attr(0, 16, 0x10, 44)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 20), boolAttr(16, true)))
+        endElement(body, 14)
+        // Component layer: .MainActivity.
+        startElement(body, 11, listOf(strAttr(15, 12), boolAttr(13, true)))
+        startElement(body, 14, listOf(strAttr(15, 25), strAttr(16, 26)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 27), strAttr(16, 28)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 27), strAttr(16, 29)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 27), strAttr(16, 28)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 30), Attr(0, 16, 0x10, 7)))
+        endElement(body, 14)
+        startElement(body, 14, listOf(strAttr(15, 31), boolAttr(16, true)))
+        endElement(body, 14)
+        endElement(body, 11)
+        endElement(body, 8)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    private fun writeManifest(bytes: ByteArray, name: String = "AndroidManifest.xml"): File {
+        val file = tempFolder.newFile(name)
+        file.writeBytes(bytes)
+        return file
+    }
+
+    private fun readManifestData(file: File): ManifestData {
+        return ManifestFile.open(file).data
+    }
+
+    /** The parsed fixture, pinned: names and values in order on all
+     *  three layers. Every manifest test below starts here, so a
+     *  builder slip fails here first instead of halfway through. */
+    private fun assertBatchFixture(data: ManifestData) {
+        assertEquals(
+            listOf("com.example.TOP_STR", "com.example.TOP_INT", "com.example.TOP_BOOL"),
+            data.manifestMetaData.map { it.name }
+        )
+        assertEquals(
+            listOf("top-hello", "43", "false"),
+            data.manifestMetaData.map { it.value }
+        )
+        assertEquals(
+            listOf("com.example.APP_STR", "com.example.APP_INT", "com.example.APP_BOOL"),
+            data.applicationMetaData.map { it.name }
+        )
+        assertEquals(
+            listOf("app-hello", "44", "true"),
+            data.applicationMetaData.map { it.value }
+        )
+        val component = data.groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        assertEquals(
+            listOf(
+                "com.example.KEY", "com.example.SHARED", "com.example.SHARED",
+                "com.example.SHARED", "com.example.KEY_INT", "com.example.KEY_BOOL"
+            ),
+            component.metaData.map { it.name }
+        )
+        assertEquals(
+            listOf("hello", "shared-one", "shared-two", "shared-one", "7", "true"),
+            component.metaData.map { it.value }
+        )
+        // The two "shared-one" entries really share one pool slot.
+        assertEquals(
+            component.metaData[1].valuePoolIndex,
+            component.metaData[3].valuePoolIndex
+        )
+    }
+
+    private fun findSelfApk(): File? {
+        val prop = System.getProperty("txmanager.selfApk", "")
+        if (prop.isNotEmpty()) {
+            val f = File(prop)
+            if (f.isFile) return f
+        }
+        val dirs = listOf(
+            File("../../release-staging"),
+            File("../../../release-staging"),
+            File(
+                (System.getenv("HOME") ?: System.getProperty("user.home")) +
+                    "/workspace/manager-project/release-staging"
+            )
+        )
+        val apks = dirs.filter { it.isDirectory }
+            .flatMap { dir -> dir.listFiles()?.toList().orEmpty() }
+            .filter { it.isFile && it.name.startsWith("TXManager-v") && it.name.endsWith(".apk") }
+        if (apks.isEmpty()) return null
+        fun versionKey(name: String): String {
+            val v = name.removePrefix("TXManager-v").removeSuffix(".apk")
+            return v.split(".", "-")
+                .joinToString(".") { (it.toIntOrNull() ?: 0).toString().padStart(6, '0') }
+        }
+        return apks.maxByOrNull { versionKey(it.name) }
+    }
+
+    private fun sha256(bytes: ByteArray): ByteArray {
+        return MessageDigest.getInstance("SHA-256").digest(bytes)
+    }
+
+    // ---- validatePoolStringValue ----
+
+    @Test
+    fun validatePoolStringValueLimits() {
+        assertEquals(BatchValueError.EMPTY, validatePoolStringValue("", true))
+        assertEquals(BatchValueError.EMPTY, validatePoolStringValue("", false))
+        assertEquals(null, validatePoolStringValue("hello", true))
+        assertEquals(null, validatePoolStringValue("hello", false))
+        assertEquals(null, validatePoolStringValue("x".repeat(32767), true))
+        assertEquals(
+            BatchValueError.TOO_LONG, validatePoolStringValue("x".repeat(32768), true)
+        )
+        // UTF-16 pools have no 32767 limit.
+        assertEquals(null, validatePoolStringValue("x".repeat(40000), false))
+    }
+
+    // ---- arsc batch ----
+
+    @Test
+    fun batchEditsThreeStringsAtOnce() {
+        for (utf8 in listOf(false, true)) {
+            val original = poolOnlyArsc(listOf("alpha", "beta", "gamma", "delta"), utf8)
+            val file = writeArsc(original, "batch-$utf8.arsc")
+            val errors = saveArscBatch(
+                file,
+                listOf(
+                    ArscBatchEdit(0, "alpha", "alpha", "one"),
+                    ArscBatchEdit(1, "beta", "beta", "two"),
+                    ArscBatchEdit(2, "gamma", "gamma", "three")
+                )
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            assertEquals("one", readArscValue(file, 0))
+            assertEquals("two", readArscValue(file, 1))
+            assertEquals("three", readArscValue(file, 2))
+            assertEquals("delta", readArscValue(file, 3))
+            assertTrue("backup must exist after a batch save", arscBackupFile(file).exists())
+            assertTrue(restoreArscBackup(file))
+            assertArrayEquals(original, file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchEmptyValueBlocksWholeBatch() {
+        val original = poolOnlyArsc(listOf("alpha", "beta", "gamma"), true)
+        val file = writeArsc(original, "batch-empty.arsc")
+        val errors = saveArscBatch(
+            file,
+            listOf(
+                ArscBatchEdit(0, "alpha", "alpha", "one"),
+                ArscBatchEdit(1, "beta", "beta", ""),
+                ArscBatchEdit(2, "gamma", "gamma", "three")
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.EMPTY), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", arscBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchTooLongValueBlocksWholeBatch() {
+        val original = poolOnlyArsc(listOf("alpha", "beta", "gamma"), true)
+        val file = writeArsc(original, "batch-long.arsc")
+        val errors = saveArscBatch(
+            file,
+            listOf(
+                ArscBatchEdit(0, "alpha", "alpha", "one"),
+                ArscBatchEdit(1, "beta", "beta", "x".repeat(32768))
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.TOO_LONG), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", arscBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchSkipsUnchangedItems() {
+        // Nothing changed at all: no backup, no write.
+        val original = poolOnlyArsc(listOf("alpha", "beta"), true)
+        val file = writeArsc(original, "batch-unchanged.arsc")
+        val errors = saveArscBatch(
+            file,
+            listOf(
+                ArscBatchEdit(0, "alpha", "alpha", "alpha"),
+                ArscBatchEdit(1, "beta", "beta", "beta")
+            )
+        )
+        assertTrue(errors.isEmpty())
+        assertFalse("no backup when nothing changed", arscBackupFile(file).exists())
+        assertArrayEquals(original, file.readBytes())
+        // One changed, one not: only the changed one lands.
+        val errors2 = saveArscBatch(
+            file,
+            listOf(
+                ArscBatchEdit(0, "alpha", "alpha", "alpha"),
+                ArscBatchEdit(1, "beta", "beta", "two")
+            )
+        )
+        assertTrue(errors2.isEmpty())
+        assertEquals("alpha", readArscValue(file, 0))
+        assertEquals("two", readArscValue(file, 1))
+    }
+
+    @Test
+    fun batchRebuildMidBatchKeepsLaterItems() {
+        // The first item grows long enough to rebuild the whole
+        // pool (every offset moves); the second item must still
+        // land — the write path re-resolves each slot first.
+        val original = poolOnlyArsc(listOf("a", "bb", "ccc"), true)
+        val file = writeArsc(original, "batch-rebuild.arsc")
+        val errors = saveArscBatch(
+            file,
+            listOf(
+                ArscBatchEdit(0, "a", "a", "a".repeat(200)),
+                ArscBatchEdit(1, "bb", "bb", "cc"),
+                ArscBatchEdit(2, "ccc", "ccc", "ddd")
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        assertEquals("a".repeat(200), readArscValue(file, 0))
+        assertEquals("cc", readArscValue(file, 1))
+        assertEquals("ddd", readArscValue(file, 2))
+        assertTrue(restoreArscBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchUtf16LongValueAllowed() {
+        val original = poolOnlyArsc(listOf("alpha", "beta"), false)
+        val file = writeArsc(original, "batch-utf16.arsc")
+        val errors = saveArscBatch(
+            file,
+            listOf(
+                ArscBatchEdit(0, "alpha", "alpha", "x".repeat(40000)),
+                ArscBatchEdit(1, "beta", "beta", "two")
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        assertEquals("x".repeat(40000), readArscValue(file, 0))
+        assertEquals("two", readArscValue(file, 1))
+    }
+
+    // ---- manifest batch ----
+
+    @Test
+    fun batchEditsAllThreeLayersAtOnce() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-$utf8.xml")
+            assertBatchFixture(readManifestData(file))
+            val errors = saveManifestBatch(
+                file,
+                listOf(
+                    ManifestBatchEdit(
+                        "application", null, 0, "com.example.APP_STR",
+                        ManifestBatchKind.STRING, "app-hello", "app-new", 18
+                    ),
+                    ManifestBatchEdit(
+                        "application", null, 1, "com.example.APP_INT",
+                        ManifestBatchKind.INT, "44", "45"
+                    ),
+                    ManifestBatchEdit(
+                        "application", null, 2, "com.example.APP_BOOL",
+                        ManifestBatchKind.BOOL, "true", "false"
+                    ),
+                    ManifestBatchEdit(
+                        "manifest", null, 0, "com.example.TOP_STR",
+                        ManifestBatchKind.STRING, "top-hello", "top-new", 22
+                    ),
+                    ManifestBatchEdit(
+                        "component", ".MainActivity", 0, "com.example.KEY",
+                        ManifestBatchKind.STRING, "hello", "world", 26
+                    ),
+                    ManifestBatchEdit(
+                        "component", ".MainActivity", 4, "com.example.KEY_INT",
+                        ManifestBatchKind.INT, "7", "8"
+                    ),
+                    ManifestBatchEdit(
+                        "component", ".MainActivity", 5, "com.example.KEY_BOOL",
+                        ManifestBatchKind.BOOL, "true", "false"
+                    )
+                )
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            val data = readManifestData(file)
+            assertEquals(
+                listOf("top-new", "43", "false"),
+                data.manifestMetaData.map { it.value }
+            )
+            assertEquals(
+                listOf("app-new", "45", "false"),
+                data.applicationMetaData.map { it.value }
+            )
+            val component = data.groups.flatMap { it.components }
+                .single { it.name == ".MainActivity" }
+            assertEquals(
+                listOf("world", "shared-one", "shared-two", "shared-one", "8", "false"),
+                component.metaData.map { it.value }
+            )
+            verifyManifestStructure(file.readBytes())
+            assertTrue("backup must exist after a batch save", manifestBackupFile(file).exists())
+            assertTrue(restoreManifestBackup(file))
+            assertArrayEquals(original, file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchBadIntBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-badint.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "application", null, 0, "com.example.APP_STR",
+                    ManifestBatchKind.STRING, "app-hello", "app-new", 18
+                ),
+                ManifestBatchEdit(
+                    "application", null, 1, "com.example.APP_INT",
+                    ManifestBatchKind.INT, "44", "4x"
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.NOT_INT), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchEmptyStringBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-empty.xml")
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "manifest", null, 0, "com.example.TOP_STR",
+                    ManifestBatchKind.STRING, "top-hello", "top-new", 22
+                ),
+                ManifestBatchEdit(
+                    "component", ".MainActivity", 0, "com.example.KEY",
+                    ManifestBatchKind.STRING, "hello", "", 26
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.EMPTY), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchSharedPoolConflictBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-conflict.xml")
+        assertBatchFixture(readManifestData(file))
+        // Index 1 and index 3 of the component list share pool
+        // slot 27; two different new values cannot both land.
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "component", ".MainActivity", 1, "com.example.SHARED",
+                    ManifestBatchKind.STRING, "shared-one", "x", 28
+                ),
+                ManifestBatchEdit(
+                    "component", ".MainActivity", 3, "com.example.SHARED",
+                    ManifestBatchKind.STRING, "shared-one", "y", 28
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.CONFLICT), errors)
+        assertArrayEquals("nothing may be written on conflict", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchSharedPoolSameValueWritesOnce() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-shared.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "component", ".MainActivity", 1, "com.example.SHARED",
+                    ManifestBatchKind.STRING, "shared-one", "shared-new", 28
+                ),
+                ManifestBatchEdit(
+                    "component", ".MainActivity", 3, "com.example.SHARED",
+                    ManifestBatchKind.STRING, "shared-one", "shared-new", 28
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val component = readManifestData(file).groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        // Both rows read the new value: they are one slot.
+        assertEquals("shared-new", component.metaData[1].value)
+        assertEquals("shared-new", component.metaData[3].value)
+        assertEquals("shared-two", component.metaData[2].value)
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchSameNamePicksByIndex() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-index.xml")
+        assertBatchFixture(readManifestData(file))
+        // Only the middle SHARED (index 2, pool 28) changes; the
+        // other two SHARED rows keep "shared-one".
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "component", ".MainActivity", 2, "com.example.SHARED",
+                    ManifestBatchKind.STRING, "shared-two", "by-index", 29
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val component = readManifestData(file).groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        assertEquals("shared-one", component.metaData[1].value)
+        assertEquals("by-index", component.metaData[2].value)
+        assertEquals("shared-one", component.metaData[3].value)
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchItemsSnapshotFromSelection() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-snapshot-$utf8.xml")
+            val data = readManifestData(file)
+            val items = manifestBatchItems(
+                data,
+                linkedSetOf(
+                    Triple("application", null, 0),
+                    Triple("application", null, 1),
+                    Triple("application", null, 2),
+                    Triple("manifest", null, 0),
+                    Triple("component", ".MainActivity", 0),
+                    Triple("component", ".MainActivity", 4),
+                    Triple("component", ".MainActivity", 5)
+                )
+            )
+            assertEquals(7, items.size)
+            // The kind follows the value, not the name.
+            assertEquals(
+                listOf(
+                    ManifestBatchKind.STRING, ManifestBatchKind.INT,
+                    ManifestBatchKind.BOOL, ManifestBatchKind.STRING,
+                    ManifestBatchKind.STRING, ManifestBatchKind.INT,
+                    ManifestBatchKind.BOOL
+                ),
+                items.map { it.kind }
+            )
+            assertEquals(
+                listOf("app-hello", "44", "true", "top-hello", "hello", "7", "true"),
+                items.map { it.oldValue }
+            )
+            assertEquals(
+                listOf(18, null, null, 22, 26, null, null),
+                items.map { it.valuePoolIndex }
+            )
+            // A row that is out of range or on an unknown layer is
+            // skipped, not crashed on.
+            val withBad = manifestBatchItems(
+                data,
+                linkedSetOf(
+                    Triple("application", null, 99),
+                    Triple("nope", null, 0)
+                )
+            )
+            assertTrue(withBad.isEmpty())
+        }
+    }
+
+    @Test
+    fun batchRestoreReturnsOriginalBytes() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-restore.xml")
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "application", null, 0, "com.example.APP_STR",
+                    ManifestBatchKind.STRING, "app-hello", "app-new", 18
+                ),
+                ManifestBatchEdit(
+                    "manifest", null, 1, "com.example.TOP_INT",
+                    ManifestBatchKind.INT, "43", "44"
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        assertFalse("edited bytes must differ", original.contentEquals(file.readBytes()))
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    // ---- real packages ----
+
+    @Test
+    fun batchRealSelfApkArsc() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val arscFile = tempFolder.newFile("resources.arsc")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("resources.arsc")
+            assertNotNull("APK has no resources.arsc", entry)
+            zip.getInputStream(entry).use { input ->
+                arscFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = arscFile.readBytes()
+        val rows = ArscFile.open(arscFile).use { arsc ->
+            val group = arsc.groups().firstOrNull { it.name == "string" }
+            assertNotNull("no string group in real arsc", group)
+            arsc.entriesInGroup(group!!, 0, 100)
+                .distinctBy { it.valueIndex }.take(3)
+        }
+        assertEquals("need three distinct string rows", 3, rows.size)
+        val oldValues = rows.map { it.value }
+        val errors = saveArscBatch(
+            arscFile,
+            listOf(
+                ArscBatchEdit(rows[0].valueIndex, rows[0].key ?: "row 0", rows[0].value, "B1"),
+                ArscBatchEdit(rows[1].valueIndex, rows[1].key ?: "row 1", rows[1].value, "batch-two"),
+                ArscBatchEdit(
+                    rows[2].valueIndex, rows[2].key ?: "row 2", rows[2].value,
+                    "batch-three-value-that-is-quite-a-bit-longer-than-most"
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        for (i in rows.indices) {
+            val expected = listOf(
+                "B1", "batch-two",
+                "batch-three-value-that-is-quite-a-bit-longer-than-most"
+            )[i]
+            assertEquals(expected, readArscValue(arscFile, rows[i].valueIndex))
+        }
+        assertTrue("edited table must still parse", ArscFile.open(arscFile).use {
+            it.stringPoolCount > 0 && it.packages.any { p -> p.name == "com.tuxunmanager.android" }
+        })
+        assertTrue(restoreArscBackup(arscFile))
+        assertArrayEquals(original, arscFile.readBytes())
+        for (i in rows.indices) {
+            assertEquals(oldValues[i], readArscValue(arscFile, rows[i].valueIndex))
+        }
+        println("REAL_PACKAGE_BATCH_ARSC_OK")
+    }
+
+    @Test
+    fun batchRealSelfApkManifestSharedStartup() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = readManifestData(manifestFile)
+        val component = data.groups.flatMap { it.components }
+            .single { it.name.contains("InitializationProvider") }
+        val startup = component.metaData
+            .withIndex().filter { it.value.value == "androidx.startup" }
+        assertEquals("expected three androidx.startup values", 3, startup.size)
+        val poolIndex = startup[0].value.valuePoolIndex
+        assertNotNull("startup value must be a pool string", poolIndex)
+        // Change the first two to the same new value: one slot, so
+        // all three read the new value afterwards.
+        val errors = saveManifestBatch(
+            manifestFile,
+            startup.take(2).map { (index, meta) ->
+                ManifestBatchEdit(
+                    "component", component.name, index, meta.name,
+                    ManifestBatchKind.STRING, meta.value, "androidx.batch", poolIndex
+                )
+            }
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(manifestFile).groups.flatMap { it.components }
+            .single { it.name.contains("InitializationProvider") }
+        assertEquals(
+            listOf("androidx.batch", "androidx.batch", "androidx.batch"),
+            // Names are the three *Initializer classes; the shared
+            // value is what changed, so filter by value.
+            after.metaData.filter { it.value == "androidx.batch" }.map { it.value }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_MANIFEST_OK")
+    }
+
+    @Test
+    fun batchRealTopmetaApk() {
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("topmeta.apk")?.readBytes()
+        assumeTrue("topmeta.apk fixture not present", bytes != null)
+        val apkFile = tempFolder.newFile("topmeta.apk")
+        apkFile.writeBytes(bytes!!)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals(
+            listOf("com.example.APP_STR", "com.example.APP_INT", "com.example.APP_BOOL"),
+            parsed.data.applicationMetaData.map { it.name }
+        )
+        assertEquals(
+            listOf(
+                "com.example.MANIFEST_STR", "com.example.MANIFEST_INT",
+                "com.example.MANIFEST_BOOL", "com.example.MANIFEST_REF"
+            ),
+            parsed.data.manifestMetaData.map { it.name }
+        )
+        // One save across both top layers: string + int + bool each.
+        val errors = saveManifestBatch(
+            manifestFile,
+            listOf(
+                ManifestBatchEdit(
+                    "application", null, 0, "com.example.APP_STR",
+                    ManifestBatchKind.STRING, "app-hello", "app-batch",
+                    parsed.data.applicationMetaData[0].valuePoolIndex
+                ),
+                ManifestBatchEdit(
+                    "application", null, 1, "com.example.APP_INT",
+                    ManifestBatchKind.INT, "44", "45"
+                ),
+                ManifestBatchEdit(
+                    "application", null, 2, "com.example.APP_BOOL",
+                    ManifestBatchKind.BOOL, "true", "false"
+                ),
+                ManifestBatchEdit(
+                    "manifest", null, 0, "com.example.MANIFEST_STR",
+                    ManifestBatchKind.STRING, "top-hello", "top-batch",
+                    parsed.data.manifestMetaData[0].valuePoolIndex
+                ),
+                ManifestBatchEdit(
+                    "manifest", null, 1, "com.example.MANIFEST_INT",
+                    ManifestBatchKind.INT, "43", "44"
+                ),
+                ManifestBatchEdit(
+                    "manifest", null, 2, "com.example.MANIFEST_BOOL",
+                    ManifestBatchKind.BOOL, "false", "true"
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(manifestFile)
+        assertEquals(
+            listOf("app-batch", "45", "false"),
+            after.applicationMetaData.map { it.value }
+        )
+        assertEquals(
+            listOf("top-batch", "44", "true", "@0x0106000b"),
+            after.manifestMetaData.map { it.value }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        // One bad integer blocks the whole batch: nothing changes.
+        val badErrors = saveManifestBatch(
+            manifestFile,
+            listOf(
+                ManifestBatchEdit(
+                    "application", null, 0, "com.example.APP_STR",
+                    ManifestBatchKind.STRING, "app-batch", "app-again",
+                    after.applicationMetaData[0].valuePoolIndex
+                ),
+                ManifestBatchEdit(
+                    "application", null, 1, "com.example.APP_INT",
+                    ManifestBatchKind.INT, "45", "4x"
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.NOT_INT), badErrors)
+        assertEquals(
+            listOf("app-batch", "45", "false"),
+            readManifestData(manifestFile).applicationMetaData.map { it.value }
+        )
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_TOPMETA_OK")
+    }
+}

@@ -536,6 +536,11 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
     /** Where one pool string lives in the file, for in-place editing. */
     fun poolStringInfo(index: Int): ArscPoolStringInfo = globalPool.infoAt(index)
 
+    /** Decode one pool string by index (v0.1.70: batch edit
+     *  snapshots the selected rows without decoding the whole
+     *  pool). Throws when the index is out of range. */
+    fun poolString(index: Int): String = globalPool.stringAt(index)
+
     /** One page of rows from a group, values decoded on demand. */
     fun entriesInGroup(group: ArscGroup, offset: Int, limit: Int): List<ArscStringRow> {
         if (offset < 0 || limit <= 0) return emptyList()
