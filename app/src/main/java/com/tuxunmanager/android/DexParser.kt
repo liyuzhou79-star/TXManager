@@ -1346,7 +1346,40 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
      *  no annotations directory costs one array read, so the
      *  walk stays cheap enough to run per keystroke like the
      *  method and field searches above. */
-    fun searchAnnotations(query: String, limit: Int): List<DexAnnotationSearchResult> {
+    fun searchAnnotations(query: String, limit: Int): List<DexAnnotationSearchResult> =
+        searchAnnotationsWhere(query, limit, null)
+
+    /** Annotations of the class(es) a qualified query names
+     *  (v0.1.60): [classPart] is matched by
+     *  [classMatchesQualified] — a short name, a full name, a
+     *  dotted suffix, or an inner name — and [annotationQuery]
+     *  is matched exactly the way [searchAnnotations] matches
+     *  it (the annotation type's Java-style name, substring,
+     *  case-insensitive). When the class part names several
+     *  classes, every one of them contributes its hits, in
+     *  class-definition order; when it names none, the result
+     *  is empty. */
+    fun searchAnnotationsQualified(
+        classPart: String,
+        annotationQuery: String,
+        limit: Int
+    ): List<DexAnnotationSearchResult> {
+        val matched = classDescriptors()
+            .filter { classMatchesQualified(it, classPart) }
+            .toSet()
+        if (matched.isEmpty()) return emptyList()
+        return searchAnnotationsWhere(annotationQuery, limit, matched)
+    }
+
+    /** The shared annotation-search walk (v0.1.60):
+     *  [searchAnnotations] and [searchAnnotationsQualified]
+     *  differ only in the class filter — null means "any
+     *  defined class", a set means "only these classes". */
+    private fun searchAnnotationsWhere(
+        query: String,
+        limit: Int,
+        onlyClasses: Set<String>?
+    ): List<DexAnnotationSearchResult> {
         val q = query.lowercase()
         val out = ArrayList<DexAnnotationSearchResult>()
         val seen = HashSet<DexAnnotationSearchResult>()
@@ -1360,6 +1393,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
             return out.size >= limit
         }
         for (descriptor in classDescriptors()) {
+            if (onlyClasses != null && descriptor !in onlyClasses) continue
             val annotations = annotationsOfClass(descriptor)
             for (annotation in annotations.classAnnotations) {
                 if (add(

@@ -793,12 +793,22 @@ private fun DexClassList(
     }
     // v0.1.58: the same query also searches annotation type
     // names — the search branch shows four groups, annotations
-    // last. A qualified query names a member, not an
-    // annotation type, so the annotation group stays empty
-    // for it (v0.1.59).
+    // last. v0.1.60: a qualified query searches only the
+    // named class's annotations instead ("ClassName.Annotation"
+    // finds the members of that class carrying an annotation
+    // of that type).
     val annotationSearchResults = remember(query, dex) {
-        if (query.isBlank() || qualifiedQuery != null) emptyList()
-        else dex.searchAnnotations(query.trim(), SEARCH_LIMIT)
+        if (query.isBlank()) emptyList()
+        else {
+            val qualified = qualifiedQuery
+            if (qualified != null) {
+                dex.searchAnnotationsQualified(
+                    qualified.first, qualified.second, SEARCH_LIMIT
+                )
+            } else {
+                dex.searchAnnotations(query.trim(), SEARCH_LIMIT)
+            }
+        }
     }
     val stringSearchResults = remember(stringQuery, dex) {
         if (stringQuery.isBlank()) emptyList()
