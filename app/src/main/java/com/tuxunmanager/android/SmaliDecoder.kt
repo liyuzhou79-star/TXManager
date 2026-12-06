@@ -58,8 +58,25 @@ data class SmaliDecodeResult(
     val registers: Int,
     val lines: List<String>,
     val instructionCount: Int,
-    val unknownCount: Int
+    val unknownCount: Int,
+    /** v0.1.48: the instruction pc each line belongs to, parallel
+     *  to [lines] (-1 for header / .line / .catch lines, so a
+     *  caller can scroll to the line of one instruction). */
+    val pcByLine: List<Int> = emptyList()
 )
+
+/** v0.1.48: the line a reference jump should land on for [pc]:
+ *  the instruction line at that pc. A label (e.g. :try_start_0)
+ *  can sit at the same pc as the instruction, so prefer the
+ *  indented instruction line; fall back to the first line with
+ *  that pc. -1 when the pc has no line at all. */
+fun smaliLineForPc(result: SmaliDecodeResult, pc: Int): Int {
+    if (pc < 0) return -1
+    val instr = result.lines.indices.firstOrNull {
+        result.pcByLine[it] == pc && result.lines[it].startsWith("    ")
+    }
+    return instr ?: result.pcByLine.indexOfFirst { it == pc }
+}
 
 /** The opcode table: opcode -> (smali name, format, reference kind). */
 private fun opcodeInfo(op: Int): SmaliOp? {
@@ -93,10 +110,10 @@ private fun opcodeInfo(op: Int): SmaliOp? {
         0x19 -> SmaliOp("const-wide/high16", SmaliFmt.F21h, none)
         0x1a -> SmaliOp("const-string", SmaliFmt.F21c, SmaliRef.STRING)
         0x1b -> SmaliOp("const-string/jumbo", SmaliFmt.F31c, SmaliRef.STRING)
-        0x1c -> SmaliOp("const-class", SmaliFmt.F21c, SmaliRef.TYPE)
+        0x1c -> SmaliOp("check-cast", SmaliFmt.F21c, SmaliRef.TYPE)
         0x1d -> SmaliOp("monitor-enter", SmaliFmt.F11x, none)
         0x1e -> SmaliOp("monitor-exit", SmaliFmt.F11x, none)
-        0x1f -> SmaliOp("check-cast", SmaliFmt.F21c, SmaliRef.TYPE)
+        0x1f -> SmaliOp("const-class", SmaliFmt.F21c, SmaliRef.TYPE)
         0x20 -> SmaliOp("instance-of", SmaliFmt.F22c, SmaliRef.TYPE)
         0x21 -> SmaliOp("array-length", SmaliFmt.F12x, none)
         0x22 -> SmaliOp("new-instance", SmaliFmt.F21c, SmaliRef.TYPE)
@@ -522,7 +539,13 @@ object SmaliDecoder {
         val payloadLabelByAddr = payloadLabel
 
         val lines = ArrayList<String>()
-        lines.add(".registers $registers")
+        // v0.1.48: the pc each line belongs to, parallel to lines.
+        val pcByLine = ArrayList<Int>()
+        fun addLine(text: String, pc: Int) {
+            lines.add(text)
+            pcByLine.add(pc)
+        }
+        addLine(".registers $registers", -1)
         // Walk addresses in order, emitting labels then the item there.
         val insnByPc = parsed.associateBy { it.pc }
         val payloadByPc = payloads.associateBy { it.pc }
@@ -531,14 +554,14 @@ object SmaliDecoder {
         while (addr < insns.size) {
             val labels = orderedLabelAt[addr]
             if (labels != null) {
-                for (label in labels) lines.add(label)
+                for (label in labels) addLine(label, addr)
             }
             val payload = payloadByPc[addr]
             if (payload != null) {
                 val switchPc = findReferringSwitch(parsed, payload.pc)
-                lines.addAll(
-                    renderPayload(payload, switchPc, orderedLabelAt)
-                )
+                for (line in renderPayload(payload, switchPc, orderedLabelAt)) {
+                    addLine(line, payload.pc)
+                }
                 addr += payloadUnits(insns, addr)
                 continue
             }
@@ -546,10 +569,13 @@ object SmaliDecoder {
             if (insn != null) {
                 val srcLine = lineByPc[insn.pc]
                 if (srcLine != null && srcLine != lastSrcLine) {
-                    lines.add(".line $srcLine")
+                    addLine(".line $srcLine", -1)
                     lastSrcLine = srcLine
                 }
-                lines.add("    " + renderInsn(insn, orderedLabelAt, payloadLabelByAddr, payloadRefKind))
+                addLine(
+                    "    " + renderInsn(insn, orderedLabelAt, payloadLabelByAddr, payloadRefKind),
+                    insn.pc
+                )
                 addr += insn.width
                 continue
             }
@@ -562,7 +588,7 @@ object SmaliDecoder {
         // instruction) have no instruction after them; emit them here.
         val endLabels = orderedLabelAt[insns.size]
         if (endLabels != null) {
-            for (label in endLabels) lines.add(label)
+            for (label in endLabels) addLine(label, insns.size)
         }
         // Catch directives at the end, like baksmali.
         var tryIdx = 0
@@ -570,9 +596,9 @@ object SmaliDecoder {
             for (h in t.handlers) {
                 val handler = handlerLabel[h.addr] ?: ":handler_?"
                 if (h.type == null) {
-                    lines.add(".catch-all {:try_start_$tryIdx .. :try_end_$tryIdx} $handler")
+                    addLine(".catch-all {:try_start_$tryIdx .. :try_end_$tryIdx} $handler", -1)
                 } else {
-                    lines.add(".catch ${h.type} {:try_start_$tryIdx .. :try_end_$tryIdx} $handler")
+                    addLine(".catch ${h.type} {:try_start_$tryIdx .. :try_end_$tryIdx} $handler", -1)
                 }
             }
             tryIdx++
@@ -581,7 +607,8 @@ object SmaliDecoder {
             registers = registers,
             lines = lines,
             instructionCount = parsed.size,
-            unknownCount = unknown
+            unknownCount = unknown,
+            pcByLine = pcByLine
         )
     }
 

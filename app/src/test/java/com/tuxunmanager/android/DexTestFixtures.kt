@@ -59,6 +59,15 @@ data class NewInstanceUnit(val desc: String) : TestCodeUnit
 /** filled-new-array (0x24, 22c): the array type, element count in
  *  the high byte of the first unit. v0.1.44. */
 data class FilledNewArrayUnit(val desc: String, val count: Int = 1) : TestCodeUnit
+/** filled-new-array/range (0x25, 3rc): the array type, element
+ *  count in the high byte of the first unit, first register in
+ *  the third unit. v0.1.48 (0x25, not 0x26: 0x26 is
+ *  fill-array-data, whose pc+1 is a branch offset, not a type). */
+data class FilledNewArrayRangeUnit(
+    val desc: String,
+    val count: Int = 1,
+    val firstReg: Int = 0
+) : TestCodeUnit
 /** invoke-polymorphic (0xf0, 45cc): the proto, calling method 0.
  *  v0.1.44. */
 data class InvokePolymorphicUnit(val returnType: String, val params: List<String>) : TestCodeUnit
@@ -80,11 +89,14 @@ data class InvokeUnit(
 ) : TestCodeUnit
 /** iget (0x52, 22c) or sget (0x60, 22c): the field index,
  *  resolved by class + name. The target class must be added
- *  BEFORE the class that reads it. v0.1.47. */
+ *  BEFORE the class that reads it. v0.1.47. v0.1.48: [isWrite]
+ *  writes iput (0x59) / sput (0x67) instead of iget / sget, so
+ *  the refs finder can tell reads from writes. */
 data class FieldAccessUnit(
     val classDescriptor: String,
     val fieldName: String,
-    val isStatic: Boolean = false
+    val isStatic: Boolean = false,
+    val isWrite: Boolean = false
 ) : TestCodeUnit
 
 data class TestClass(
@@ -118,6 +130,14 @@ object TestNull : TestEncodedValue
 data class TestArray(val items: List<TestEncodedValue>) : TestEncodedValue
 data class TestNested(val annotation: TestAnnotation) : TestEncodedValue
 data class TestEnumField(val fieldIndex: Int) : TestEncodedValue
+/** A VALUE_FIELD (0x19) reference: the field index, resolved
+ *  by class + name (the target field's class must already be
+ *  added, like TestMethodRef). v0.1.48. */
+data class TestFieldRef(
+    val classDescriptor: String,
+    val fieldName: String
+) : TestEncodedValue
+
 /** A VALUE_METHOD (0x1a) reference: the method index, resolved
  *  by class + name + signature (the target method's class must
  *  already be added, like InvokeUnit). v0.1.47. */
@@ -158,6 +178,7 @@ data class ResolvedArray(val items: List<ResolvedValue>) : ResolvedValue
 data class ResolvedNested(val annotation: ResolvedAnnotation) : ResolvedValue
 data class ResolvedEnum(val fieldIndex: Int) : ResolvedValue
 data class ResolvedMethodRef(val index: Int) : ResolvedValue
+data class ResolvedFieldRef(val index: Int) : ResolvedValue
 
 /** Little-endian writer for building a synthetic dex file. */
 class LEWriter {
@@ -300,6 +321,23 @@ class DexBuilder {
             }
             ResolvedMethodRef(methodIdx)
         }
+        is TestFieldRef -> {
+            // v0.1.48: like TestMethodRef, the target field must
+            // already be built (its class added first).
+            val targetClassIdx = type(v.classDescriptor)
+            val targetNameIdx = str(v.fieldName)
+            val fieldIdx = fields.indexOfFirst {
+                it.classTypeIdx == targetClassIdx &&
+                    it.nameStrIdx == targetNameIdx
+            }
+            if (fieldIdx < 0) {
+                throw IllegalStateException(
+                    "field reference target not yet added: " +
+                        "${v.classDescriptor}->${v.fieldName}"
+                )
+            }
+            ResolvedFieldRef(fieldIdx)
+        }
     }
 
     /** An encoded-value reference index: fixed-width little-endian,
@@ -351,6 +389,7 @@ class DexBuilder {
             }
             is ResolvedEnum -> writeRefIndex(data, 0x1b, v.fieldIndex)
             is ResolvedMethodRef -> writeRefIndex(data, 0x1a, v.index)
+            is ResolvedFieldRef -> writeRefIndex(data, 0x19, v.index)
         }
     }
 
@@ -473,6 +512,11 @@ class DexBuilder {
                                 units.add(type(unit.desc))
                                 units.add(0)
                             }
+                            is FilledNewArrayRangeUnit -> {
+                                units.add(0x25 or (unit.count shl 8))
+                                units.add(type(unit.desc))
+                                units.add(unit.firstReg)
+                            }
                             is InvokePolymorphicUnit -> {
                                 val protoIdx = proto(unit.returnType, unit.params)
                                 units.add(0xf0)
@@ -524,7 +568,14 @@ class DexBuilder {
                                             "${unit.classDescriptor}->${unit.fieldName}"
                                     )
                                 }
-                                units.add(if (unit.isStatic) 0x60 else 0x52)
+                                units.add(
+                                    when {
+                                        unit.isStatic && unit.isWrite -> 0x67
+                                        unit.isStatic -> 0x60
+                                        unit.isWrite -> 0x59
+                                        else -> 0x52
+                                    }
+                                )
                                 units.add(fieldIdx)
                             }
                         }

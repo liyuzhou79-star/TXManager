@@ -209,6 +209,17 @@
     <string name="dex_delete_journal_class">删除类 %1$s</string>
     <string name="dex_delete_journal_method">删除方法 %1$s</string>
     <string name="dex_delete_journal_field">删除字段 %1$s</string>
+    <string name="dex_refs_title">引用</string>
+    <string name="dex_refs_empty">没人用它</string>
+    <string name="dex_refs_failed">找不出来，再试一次</string>
+    <string name="dex_refs_count">共 %1$d 处</string>
+    <string name="dex_refs_group_code">代码</string>
+    <string name="dex_refs_group_type">类型</string>
+    <string name="dex_refs_group_annotation">注解</string>
+    <string name="dex_refs_group_handle">句柄</string>
+    <string name="dex_refs_group_title">%1$s（%2$d）</string>
+    <string name="dex_refs_code_line">%1$s · 第 %2$d 条指令</string>
+    <string name="dex_refs_own_members_note">类自己的字段和方法不列在这里</string>
     <string name="dex_edit_restore">恢复原文件</string>
     <string name="dex_edit_restore_confirm">恢复会把改过的字符串全部改回原来的样子</string>
     <string name="dex_edit_restored">已恢复到原来的样子</string>

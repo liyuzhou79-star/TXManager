@@ -209,6 +209,17 @@
     <string name="dex_delete_journal_class">Delete class %1$s</string>
     <string name="dex_delete_journal_method">Delete method %1$s</string>
     <string name="dex_delete_journal_field">Delete field %1$s</string>
+    <string name="dex_refs_title">References</string>
+    <string name="dex_refs_empty">Nothing uses it</string>
+    <string name="dex_refs_failed">Could not find references, try again</string>
+    <string name="dex_refs_count">Total %1$d</string>
+    <string name="dex_refs_group_code">Code</string>
+    <string name="dex_refs_group_type">Types</string>
+    <string name="dex_refs_group_annotation">Annotations</string>
+    <string name="dex_refs_group_handle">Handles</string>
+    <string name="dex_refs_group_title">%1$s (%2$d)</string>
+    <string name="dex_refs_code_line">%1$s · instruction %2$d</string>
+    <string name="dex_refs_own_members_note">The class\'s own fields and methods are not listed here</string>
     <string name="dex_edit_restore">Restore original</string>
     <string name="dex_edit_restore_confirm">Restoring changes all edited strings back to the original</string>
     <string name="dex_edit_restored">Restored to the original</string>

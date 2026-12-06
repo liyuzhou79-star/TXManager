@@ -203,6 +203,8 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
     // the expanded class — hoisted from DexClassList so a class
     // delete can collapse it.
     var deleteTarget by remember { mutableStateOf<DexDeleteTarget?>(null) }
+    // v0.1.48: the refs page target (null = no refs page).
+    var refsTarget by remember { mutableStateOf<DexRefsTarget?>(null) }
     var expandedClass by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -336,6 +338,9 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             }
             is DexLoadState.Ready -> {
                 var smaliMethod by remember { mutableStateOf<DexMethodEntry?>(null) }
+                // v0.1.48: the instruction pc a refs jump highlights
+                // (-1 = open at the top, as before).
+                var smaliHighlightPc by remember { mutableStateOf(-1) }
                 var smaliAnnotations by remember {
                     mutableStateOf<List<DexAnnotation>>(emptyList())
                 }
@@ -343,13 +348,33 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                     mutableStateOf<Map<Int, List<DexAnnotation>>>(emptyMap())
                 }
                 val method = smaliMethod
+                val refs = refsTarget
                 if (method != null) {
                     SmaliViewer(
                         dex = current.dex,
                         method = method,
                         annotations = smaliAnnotations,
                         paramAnnotations = smaliParamAnnotations,
-                        onBack = { smaliMethod = null }
+                        highlightPc = smaliHighlightPc,
+                        onBack = {
+                            smaliMethod = null
+                            smaliHighlightPc = -1
+                        }
+                    )
+                } else if (refs != null) {
+                    // v0.1.48: the refs page. A smali jump from a
+                    // row opens SmaliViewer above; going back
+                    // returns here (refsTarget is still set).
+                    DexRefsScreen(
+                        dex = current.dex,
+                        dexFile = current.file,
+                        target = refs,
+                        dexCount = current.dexCount,
+                        onBack = { refsTarget = null },
+                        onOpenSmali = { entry, pc ->
+                            smaliMethod = entry
+                            smaliHighlightPc = pc
+                        }
                     )
                 } else {
                     MtTopBarTwoLine(
@@ -498,6 +523,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         expandedClass = expandedClass,
                         onExpandClass = { expandedClass = it },
                         onDelete = { deleteTarget = it },
+                        onRefs = { refsTarget = it },
                         onEditString = { editStringIndex = it },
                         onRename = { renameTarget = it },
                         onSignature = { signatureTarget = it },
@@ -672,6 +698,7 @@ private fun DexClassList(
     expandedClass: String?,
     onExpandClass: (String?) -> Unit,
     onDelete: (DexDeleteTarget) -> Unit,
+    onRefs: (DexRefsTarget) -> Unit,
     onEditString: (Int) -> Unit,
     onRename: (DexRenameTarget) -> Unit,
     onSignature: (DexSignatureTarget) -> Unit,
@@ -839,6 +866,7 @@ private fun DexClassList(
                                 )
                             },
                             onDelete = onDelete,
+                            onRefs = onRefs,
                             onRename = onRename,
                             onSignature = onSignature,
                             onOpenSmali = onOpenSmali
@@ -871,6 +899,7 @@ private fun DexClassList(
                             )
                         },
                         onDelete = onDelete,
+                        onRefs = onRefs,
                         onRename = onRename,
                         onSignature = onSignature,
                         onOpenSmali = onOpenSmali
@@ -946,6 +975,7 @@ private fun ClassRow(
     editable: Boolean,
     onToggle: () -> Unit,
     onDelete: (DexDeleteTarget) -> Unit,
+    onRefs: (DexRefsTarget) -> Unit,
     onRename: (DexRenameTarget) -> Unit,
     onSignature: (DexSignatureTarget) -> Unit,
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
@@ -1015,8 +1045,10 @@ private fun ClassRow(
                     // Rename entry (v0.1.42): only for an APK dex.
                     // The pool index is looked up on tap (in-memory
                     // table reads, no disk IO at this point).
-                    if (editable) {
-                        Row {
+                    // Refs entry (v0.1.48): read-only, so it is
+                    // offered for any dex, next to Delete.
+                    Row {
+                        if (editable) {
                             MtTextButton(
                                 text = stringResource(R.string.dex_rename_button),
                                 onClick = {
@@ -1039,6 +1071,10 @@ private fun ClassRow(
                                 onClick = { onDelete(DexDeleteTarget.Class(descriptor)) }
                             )
                         }
+                        MtTextButton(
+                            text = stringResource(R.string.dex_refs_title),
+                            onClick = { onRefs(DexRefsTarget.Class(descriptor)) }
+                        )
                     }
                     val classAnnotations = detail.annotations.classAnnotations
                     if (classAnnotations.isNotEmpty()) {
@@ -1094,8 +1130,10 @@ private fun ClassRow(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(start = 8.dp, top = 2.dp)
                                     )
-                                    if (editable) {
-                                        Row {
+                                    // Refs entry (v0.1.48): read-only,
+                                    // offered for any dex, next to Delete.
+                                    Row {
+                                        if (editable) {
                                             MtTextButton(
                                                 text = stringResource(R.string.dex_rename_button),
                                                 onClick = {
@@ -1130,6 +1168,19 @@ private fun ClassRow(
                                                 }
                                             )
                                         }
+                                        MtTextButton(
+                                            text = stringResource(R.string.dex_refs_title),
+                                            onClick = {
+                                                onRefs(
+                                                    DexRefsTarget.Field(
+                                                        descriptor,
+                                                        field.fieldIndex,
+                                                        field.name,
+                                                        field.render()
+                                                    )
+                                                )
+                                            }
+                                        )
                                     }
                                     val fieldAnnotations =
                                         detail.annotations.fieldAnnotations[field.fieldIndex]
@@ -1282,6 +1333,26 @@ private fun ClassRow(
                                             }
                                     )
                                 }
+                                // Refs entry (v0.1.48): the blue word
+                                // next to Delete. Read-only, so it is
+                                // offered even for a no-code method.
+                                Text(
+                                    text = stringResource(R.string.dex_refs_title),
+                                    fontSize = 13.sp,
+                                    color = MtBlue,
+                                    modifier = Modifier
+                                        .padding(start = 8.dp)
+                                        .clickable {
+                                            onRefs(
+                                                DexRefsTarget.Method(
+                                                    descriptor,
+                                                    method.methodIndex,
+                                                    method.sig.name,
+                                                    method.sig.render()
+                                                )
+                                            )
+                                        }
+                                )
                                 if (!hasCode) {
                                     Text(
                                         text = stringResource(R.string.smali_no_code),

@@ -49,6 +49,10 @@ fun SmaliViewer(
     method: DexMethodEntry,
     annotations: List<DexAnnotation> = emptyList(),
     paramAnnotations: Map<Int, List<DexAnnotation>> = emptyMap(),
+    // v0.1.48: when >= 0, scroll to the line of this instruction
+    // pc and highlight it (a reference jump); -1 is the old
+    // behaviour (open at the top).
+    highlightPc: Int = -1,
     onBack: () -> Unit
 ) {
     val title = remember(method) { method.sig.name }
@@ -95,7 +99,8 @@ fun SmaliViewer(
                 result = state.result,
                 methodSig = method.sig.render(),
                 annotations = annotations,
-                paramAnnotations = paramAnnotations
+                paramAnnotations = paramAnnotations,
+                highlightPc = highlightPc
             )
         }
     }
@@ -107,6 +112,7 @@ private fun SmaliText(
     methodSig: String,
     annotations: List<DexAnnotation> = emptyList(),
     paramAnnotations: Map<Int, List<DexAnnotation>> = emptyMap(),
+    highlightPc: Int = -1,
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
@@ -123,6 +129,15 @@ private fun SmaliText(
         if (matches.isNotEmpty()) {
             listState.scrollToItem(matches[currentMatch.coerceIn(0, matches.size - 1)])
         }
+    }
+    // v0.1.48: a reference jump lands on the target instruction's
+    // line and highlights it like a search match. Searching takes
+    // over from here.
+    val highlightLine = remember(result, highlightPc) {
+        smaliLineForPc(result, highlightPc)
+    }
+    LaunchedEffect(highlightLine) {
+        if (highlightLine >= 0) listState.scrollToItem(highlightLine)
     }
     Column(modifier.fillMaxSize()) {
         Text(
@@ -234,11 +249,15 @@ private fun SmaliText(
                 val isCurrentMatch = query.isNotBlank() &&
                     matches.isNotEmpty() &&
                     matches[currentMatch.coerceIn(0, matches.size - 1)] == index
+                // v0.1.48: the jumped-to instruction line, same
+                // yellow as a search match.
+                val isHighlightLine = index == highlightLine
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            if (isCurrentMatch) smaliMatchYellow else Color.Transparent
+                            if (isCurrentMatch || isHighlightLine) smaliMatchYellow
+                            else Color.Transparent
                         )
                         .padding(horizontal = 8.dp, vertical = 1.dp)
                 ) {

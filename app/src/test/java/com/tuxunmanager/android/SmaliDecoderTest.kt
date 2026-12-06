@@ -57,6 +57,48 @@ class SmaliDecoderTest {
     }
 
     @Test
+    fun `jump prefers the instruction line over a label at the same pc`() {
+        // v0.1.48: a try starting at pc 0 puts a :try_start_0 label
+        // line at pc 0 next to the first instruction line (also
+        // pc 0). A reference jump must land on the instruction,
+        // not the label (caught by E2E48 on ArscFile.<init> pc 441).
+        val result = decode(
+            1,
+            intArrayOf(0x000e),
+            tries = listOf(SmaliTry(0, 1, listOf(SmaliCatch(null, 1))))
+        )
+        val labelLine = result.lines.indexOfFirst { it == ":try_start_0" }
+        assertTrue(labelLine >= 0)
+        val instrLine = result.lines.indexOfFirst { it == "    return-void" }
+        assertTrue(instrLine >= 0)
+        assertEquals(0, result.pcByLine[labelLine])
+        assertEquals(0, result.pcByLine[instrLine])
+        assertEquals(instrLine, smaliLineForPc(result, 0))
+        assertEquals(-1, smaliLineForPc(result, 99))
+        assertEquals(-1, smaliLineForPc(result, -1))
+    }
+
+    @Test
+    fun `check-cast and const-class are not swapped`() {
+        // v0.1.48: the opcode table had 0x1c/0x1f backwards, so
+        // every check-cast rendered as const-class and vice versa
+        // (caught by E2E48 against the real dex).
+        val result = decode(
+            1,
+            intArrayOf(0x001c, 0, 0x001f, 0, 0x000e)
+        )
+        assertEquals(
+            listOf(
+                ".registers 1",
+                "    check-cast v0, Ljava/lang/String;",
+                "    const-class v0, Ljava/lang/String;",
+                "    return-void"
+            ),
+            result.lines
+        )
+    }
+
+    @Test
     fun `return void and negative const-4`() {
         val result = decode(1, intArrayOf(0xf312, 0x000e))
         assertEquals(

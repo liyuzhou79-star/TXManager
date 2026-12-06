@@ -477,7 +477,7 @@ private fun dexScanInsns(insns: IntArray, handle: (pc: Int, op: Int) -> Unit) {
  *  (opcode 0x1a const-string, 21c, 16-bit index; 0x1b
  *  const-string/jumbo, 31c, 32-bit index). v0.1.44: [typeOldToNew]
  *  also remaps the type operands (0x1c check-cast, 0x1f
- *  const-class, 0x22 new-instance, 0x24/0x26 filled-new-array,
+ *  const-class, 0x22 new-instance, 0x24/0x25 filled-new-array,
  *  21c/22c/35c at insns[pc+1]) and [protoOldToNew] the
  *  invoke-polymorphic proto operands (0xf0/0xf1, 45cc/4rcc, at
  *  insns[pc+2]) and, v0.1.46, the const-method-type proto
@@ -513,8 +513,10 @@ internal fun dexRemapInsns(
                 out[pc + 1] = newIndex and 0xFFFF
                 out[pc + 2] = (newIndex ushr 16) and 0xFFFF
             }
-            0x1c, 0x1f, 0x22, 0x24, 0x26 -> {
+            0x1c, 0x1f, 0x22, 0x24, 0x25 -> {
                 // v0.1.44: type operand at insns[pc+1].
+                // v0.1.48: 0x25 is filled-new-array/range; 0x26 is
+                // fill-array-data (31t, a branch offset, not a type).
                 val map = typeOldToNew ?: return@dexScanInsns
                 val oldIndex = insns[pc + 1]
                 if (oldIndex < 0 || oldIndex >= map.size) {
@@ -925,7 +927,7 @@ private fun dexWalkDebugInfo(
  *  v0.1.44: when [typeSites] is non-null, the type references
  *  are collected too — 0x1c check-cast, 0x1f const-class, 0x22
  *  new-instance (21c, type index at pc+1) and 0x24
- *  filled-new-array / 0x26 filled-new-array/range (35c/3rc,
+ *  filled-new-array / 0x25 filled-new-array/range (35c/3rc,
  *  type index at pc+1) — as U16 type sites; and when
  *  [protoCodeSites] is non-null, the proto references of
  *  invoke-polymorphic 0xf0 (45cc) / 0xf1 (4rcc) — proto index at
@@ -994,7 +996,7 @@ private fun dexCollectCodeSites(
                     )
                 )
             }
-            0x1c, 0x1f, 0x22, 0x24, 0x26 -> {
+            0x1c, 0x1f, 0x22, 0x24, 0x25 -> {
                 if (typeSites != null) {
                     val index = insns[pc + 1]
                     if (index < 0 || index >= typeCount) {
@@ -2871,6 +2873,867 @@ fun dexCountClassRefs(file: File, descriptor: String): Int {
     if (typeIdx < 0) return 0
     val own = if (dexFindClassDef(bytes, header, typeIdx) < 0) 0 else 1
     return walk.typeSites.count { it.oldIndex == typeIdx } - own
+}
+
+// ------------------------------------------------------------------
+// v0.1.48: reference lookup ("who uses it"). Read-only: one pass
+// over the file, collecting every place that names a class, a
+// method or a field, with its owner (the class / method that holds
+// the reference) so the UI can show it in plain words and jump to
+// the smali of that method. Unlike the delete counters above,
+// this lists references per USE: an annotation set shared by two
+// methods counts once per method, and a class's own field/method
+// declarations are not references at all (the delete counter
+// counts them conservatively; this list does not — the page says
+// so in its footer).
+// ------------------------------------------------------------------
+
+/** Which kind of reference a [DexRef] is. */
+enum class DexRefKind {
+    /** An invoke (0x6e-0x72, 0x74-0x78, 0xfa) naming a method. */
+    CODE_CALL,
+    /** A field read (iget/sget, 0x52-0x58 / 0x60-0x66). */
+    CODE_FIELD_READ,
+    /** A field write (iput/sput, 0x59-0x5f / 0x67-0x6d). */
+    CODE_FIELD_WRITE,
+    /** A type instruction (check-cast / const-class / new-instance
+     *  / filled-new-array, 0x1c / 0x1f / 0x22 / 0x24 / 0x25). */
+    CODE_TYPE,
+    /** A type in a declaration: superclass, interface, field
+     *  type, proto return type or proto parameter. */
+    TYPE_DECL,
+    /** A name inside an annotation, a static value or a call
+     *  site (VALUE_METHOD / VALUE_FIELD / VALUE_ENUM / VALUE_TYPE
+     *  payloads, or the annotation's own type). */
+    ANNOTATION,
+    /** A method_handle table entry naming a method or a field. */
+    HANDLE
+}
+
+/** One place that uses a class, a method or a field. [ownerClass]
+ *  is the descriptor of the class that holds the reference (empty
+ *  when the reference has no owning class: a proto, a call site, a
+ *  handle). [ownerMethod] is the method_ids index of the method
+ *  that holds the reference, or -1. [codeOff] is that method's
+ *  code_off (0 when the method has no code). [pc] is the
+ *  instruction address in 16-bit units, or -1 when the reference
+ *  is not an instruction. [ordinal] is the 1-based instruction
+ *  number inside the method (payloads do not count), or -1.
+ *  [opName] is the smali mnemonic (invoke-virtual, iget-wide, …),
+ *  or "" when the reference is not an instruction. [detail] is the
+ *  human-readable second line: the enclosing annotation's type, a
+ *  handle kind + number, or the declaration kind + signature. */
+data class DexRef(
+    val kind: DexRefKind,
+    val ownerClass: String,
+    val ownerMethod: Int,
+    val codeOff: Long,
+    val pc: Int,
+    val ordinal: Int,
+    val opName: String,
+    val detail: String
+)
+
+/** The smali mnemonic for a reference opcode, or "" for anything
+ *  that is not a reference opcode. */
+private fun dexRefOpcodeName(op: Int): String = when (op) {
+    0x1c -> "check-cast"
+    0x1f -> "const-class"
+    0x22 -> "new-instance"
+    0x24 -> "filled-new-array"
+    0x25 -> "filled-new-array/range"
+    0x52 -> "iget"
+    0x53 -> "iget-wide"
+    0x54 -> "iget-object"
+    0x55 -> "iget-boolean"
+    0x56 -> "iget-byte"
+    0x57 -> "iget-char"
+    0x58 -> "iget-short"
+    0x59 -> "iput"
+    0x5a -> "iput-wide"
+    0x5b -> "iput-object"
+    0x5c -> "iput-boolean"
+    0x5d -> "iput-byte"
+    0x5e -> "iput-char"
+    0x5f -> "iput-short"
+    0x60 -> "sget"
+    0x61 -> "sget-wide"
+    0x62 -> "sget-object"
+    0x63 -> "sget-boolean"
+    0x64 -> "sget-byte"
+    0x65 -> "sget-char"
+    0x66 -> "sget-short"
+    0x67 -> "sput"
+    0x68 -> "sput-wide"
+    0x69 -> "sput-object"
+    0x6a -> "sput-boolean"
+    0x6b -> "sput-byte"
+    0x6c -> "sput-char"
+    0x6d -> "sput-short"
+    0x6e -> "invoke-virtual"
+    0x6f -> "invoke-super"
+    0x70 -> "invoke-direct"
+    0x71 -> "invoke-static"
+    0x72 -> "invoke-interface"
+    0x74 -> "invoke-virtual/range"
+    0x75 -> "invoke-super/range"
+    0x76 -> "invoke-direct/range"
+    0x77 -> "invoke-static/range"
+    0x78 -> "invoke-interface/range"
+    0xfa -> "invoke-polymorphic"
+    else -> ""
+}
+
+/** The method_handle kind name (Dalvik spec), or "" for a kind
+ *  that does not exist. */
+private fun dexHandleKindName(kind: Int): String = when (kind) {
+    0 -> "static-put"
+    1 -> "static-get"
+    2 -> "instance-put"
+    3 -> "instance-get"
+    4 -> "invoke-static"
+    5 -> "invoke-instance"
+    6 -> "invoke-constructor"
+    7 -> "invoke-direct"
+    8 -> "invoke-interface"
+    else -> ""
+}
+
+private sealed interface DexRefTarget {
+    data class Method(val index: Int) : DexRefTarget
+    data class Field(val index: Int) : DexRefTarget
+    data class Class(val typeIdx: Int) : DexRefTarget
+}
+
+/** One class_def row, as the finder needs it. */
+private data class DexRefClassDef(
+    val classIdx: Int,
+    val superclassIdx: Int,
+    val interfacesOff: Int,
+    val annotationsOff: Int,
+    val classDataOff: Int,
+    val staticValuesOff: Int
+)
+
+/** The descriptor of type [typeIdx] (items are the decoded string
+ *  pool, typeIdsOff + i * 4 holds the descriptor's string index). */
+private fun dexRefTypeDescriptor(
+    bytes: ByteArray,
+    header: DexHeader,
+    items: List<DexStringItem>,
+    typeIdx: Int
+): String {
+    val stringIdx = dexReadU32(bytes, header.typeIdsOff + typeIdx * 4)
+    if (stringIdx < 0 || stringIdx >= items.size) {
+        throw DexEditException("type descriptor index out of range: $stringIdx")
+    }
+    return items[stringIdx].value
+}
+
+/** "(params)ret" for proto [protoIdx], descriptors in Java form
+ *  (e.g. "(Ljava/lang/String;)V"). */
+private fun dexRefProtoSig(
+    bytes: ByteArray,
+    header: DexHeader,
+    items: List<DexStringItem>,
+    protoIdx: Int
+): String {
+    val base = header.protoIdsOff + protoIdx * 12
+    val returnType = dexRefTypeDescriptor(
+        bytes, header, items, dexReadU32(bytes, base + 4)
+    )
+    val paramsOff = dexReadU32(bytes, base + 8)
+    val params = if (paramsOff == 0) {
+        emptyList()
+    } else {
+        dexReadTypeList(bytes, paramsOff).map { typeIdx ->
+            dexRefTypeDescriptor(bytes, header, items, typeIdx)
+        }
+    }
+    return "(" + params.joinToString("") + ")" + returnType
+}
+
+/** "LClass;->name:type" for field [fieldIdx]. */
+private fun dexRefFieldSig(
+    bytes: ByteArray,
+    header: DexHeader,
+    items: List<DexStringItem>,
+    fieldIdx: Int
+): String {
+    val base = header.fieldIdsOff + fieldIdx * 8
+    val classDesc = dexRefTypeDescriptor(
+        bytes, header, items, dexReadU16(bytes, base)
+    )
+    val typeDesc = dexRefTypeDescriptor(
+        bytes, header, items, dexReadU16(bytes, base + 2)
+    )
+    val nameIdx = dexReadU32(bytes, base + 4)
+    if (nameIdx < 0 || nameIdx >= items.size) {
+        throw DexEditException("field name index out of range: $nameIdx")
+    }
+    return "$classDesc->${items[nameIdx].value}:$typeDesc"
+}
+
+/** "LClass;->name(params)ret" for method [methodIdx]. */
+private fun dexRefMethodSig(
+    bytes: ByteArray,
+    header: DexHeader,
+    items: List<DexStringItem>,
+    methodIdx: Int
+): String {
+    val base = header.methodIdsOff + methodIdx * 8
+    val classDesc = dexRefTypeDescriptor(
+        bytes, header, items, dexReadU16(bytes, base)
+    )
+    val protoIdx = dexReadU16(bytes, base + 2)
+    val nameIdx = dexReadU32(bytes, base + 4)
+    if (nameIdx < 0 || nameIdx >= items.size) {
+        throw DexEditException("method name index out of range: $nameIdx")
+    }
+    val proto = dexRefProtoSig(bytes, header, items, protoIdx)
+    return "$classDesc->${items[nameIdx].value}$proto"
+}
+
+/** All references to [target] in [bytes], in group order (code,
+ *  type declarations, annotations, handles), then by owner class,
+ *  owner method and pc. Read-only; a corrupt file throws
+ *  DexEditException and nothing is written. */
+private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRef> {
+    val header = dexReadHeader(bytes)
+    val items = dexReadStringItems(bytes, header)
+    val out = ArrayList<DexRef>()
+
+    fun typeDescriptor(typeIdx: Int): String =
+        dexRefTypeDescriptor(bytes, header, items, typeIdx)
+
+    // One class_def row per class, in file order.
+    val classDefs = ArrayList<DexRefClassDef>(header.classDefsSize)
+    for (i in 0 until header.classDefsSize) {
+        val base = header.classDefsOff + i * 32
+        classDefs.add(
+            DexRefClassDef(
+                classIdx = dexReadU32(bytes, base),
+                superclassIdx = dexReadU32(bytes, base + 8),
+                interfacesOff = dexReadU32(bytes, base + 12),
+                annotationsOff = dexReadU32(bytes, base + 20),
+                classDataOff = dexReadU32(bytes, base + 24),
+                staticValuesOff = dexReadU32(bytes, base + 28)
+            )
+        )
+    }
+
+    // Code references: scan every method that has code. The
+    // instruction ordinal counts real instructions only (payload
+    // units are skipped, never counted).
+    for (def in classDefs) {
+        if (def.classDataOff == 0) continue
+        val ownerClass = typeDescriptor(def.classIdx)
+        val data = dexParseClassData(bytes, def.classDataOff)
+        val methods = data.directMethods + data.virtualMethods
+        for (entry in methods) {
+            if (entry.codeOff == 0) continue
+            val codeOff = entry.codeOff
+            if (codeOff + 16 > bytes.size) {
+                throw DexEditException("code offset out of bounds")
+            }
+            val insnsSize = dexReadU32(bytes, codeOff + 12)
+            if (insnsSize < 0 || insnsSize > 1_000_000 ||
+                codeOff + 16 + insnsSize.toLong() * 2 > bytes.size
+            ) {
+                throw DexEditException("code size out of bounds")
+            }
+            val insns = IntArray(insnsSize)
+            for (i in 0 until insnsSize) {
+                val off = codeOff + 16 + i * 2
+                insns[i] = (bytes[off].toInt() and 0xFF) or
+                    ((bytes[off + 1].toInt() and 0xFF) shl 8)
+            }
+            var ordinal = 0
+            dexScanInsns(insns) { pc, op ->
+                ordinal++
+                val index = if (pc + 1 < insns.size) insns[pc + 1] else -1
+                when (target) {
+                    is DexRefTarget.Method -> {
+                        if (op in 0x6e..0x72 || op in 0x74..0x78 || op == 0xfa) {
+                            if (index < 0 || index >= header.methodIdsSize) {
+                                throw DexEditException(
+                                    "invoke method index out of range: $index"
+                                )
+                            }
+                            if (index == target.index) {
+                                out.add(
+                                    DexRef(
+                                        DexRefKind.CODE_CALL, ownerClass,
+                                        entry.methodIdx, codeOff.toLong(), pc,
+                                        ordinal, dexRefOpcodeName(op), ""
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    is DexRefTarget.Field -> {
+                        if (op in 0x52..0x6d) {
+                            if (index < 0 || index >= header.fieldIdsSize) {
+                                throw DexEditException(
+                                    "field access index out of range: $index"
+                                )
+                            }
+                            if (index == target.index) {
+                                val isRead = op in 0x52..0x58 || op in 0x60..0x66
+                                out.add(
+                                    DexRef(
+                                        if (isRead) DexRefKind.CODE_FIELD_READ
+                                        else DexRefKind.CODE_FIELD_WRITE,
+                                        ownerClass, entry.methodIdx,
+                                        codeOff.toLong(), pc, ordinal,
+                                        dexRefOpcodeName(op), ""
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    is DexRefTarget.Class -> {
+                        if (op == 0x1c || op == 0x1f || op == 0x22 ||
+                            op == 0x24 || op == 0x25
+                        ) {
+                            if (index < 0 || index >= header.typeIdsSize) {
+                                throw DexEditException(
+                                    "code type index out of range: $index"
+                                )
+                            }
+                            if (index == target.typeIdx) {
+                                out.add(
+                                    DexRef(
+                                        DexRefKind.CODE_TYPE, ownerClass,
+                                        entry.methodIdx, codeOff.toLong(), pc,
+                                        ordinal, dexRefOpcodeName(op), ""
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    fun walkAnnotationRefs(
+        itemOff: Int,
+        ownerClass: String,
+        ownerMethod: Int,
+        ownerCodeOff: Long
+    ) {
+        if (itemOff == 0 || itemOff + 1 > bytes.size) {
+            throw DexEditException("annotation offset out of bounds")
+        }
+        // The annotation type itself: a uleb128 type index just
+        // past the visibility byte.
+        val (annTypeIdx, afterType) = dexReadUleb128(bytes, itemOff + 1)
+        if (annTypeIdx < 0 || annTypeIdx >= header.typeIdsSize) {
+            throw DexEditException("annotation type index out of range: $annTypeIdx")
+        }
+        val annDesc = typeDescriptor(annTypeIdx)
+        if (target is DexRefTarget.Class && annTypeIdx == target.typeIdx) {
+            out.add(
+                DexRef(
+                    DexRefKind.ANNOTATION, ownerClass, ownerMethod,
+                    ownerCodeOff, -1, -1, "", annDesc
+                )
+            )
+        }
+        // The members: name_idx + value pairs. Walk each value
+        // with the annotation's type as its detail.
+        val (memberCount, afterCount) = dexReadUleb128(bytes, afterType)
+        if (memberCount < 0 || memberCount > 10_000) {
+            throw DexEditException("bad encoded annotation size")
+        }
+        var p = afterCount
+        repeat(memberCount) {
+            val (_, afterName) = dexReadUleb128(bytes, p)
+            p = afterName
+            val valuePos = p
+            // Reuse the value walker: it walks one encoded_value
+            // and returns the position past it.
+            val stringSites = ArrayList<DexStringSite>()
+            val methodTypeSites = ArrayList<Triple<Int, Int, Int>>()
+            val valueTypeSites = ArrayList<DexStringSite>()
+            val methodValueSites = ArrayList<Triple<Int, Int, Int>>()
+            val fieldValueSites = ArrayList<Triple<Int, Int, Int>>()
+            p = dexWalkEncodedValue(
+                bytes, valuePos, stringSites, header.stringIdsSize, 0,
+                methodTypeSites, valueTypeSites, header.typeIdsSize,
+                methodValueSites, fieldValueSites,
+                header.methodIdsSize, header.fieldIdsSize
+            )
+            // Nested annotations recurse through the same walker,
+            // so their payloads are already collected above; the
+            // nested annotation's own type is a ULEB type site
+            // inside valueTypeSites — it is a reference too when
+            // the target is a class.
+            when (target) {
+                is DexRefTarget.Method -> {
+                    for ((_, _, idx) in methodValueSites) {
+                        if (idx == target.index) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass,
+                                    ownerMethod, ownerCodeOff, -1, -1, "",
+                                    annDesc
+                                )
+                            )
+                        }
+                    }
+                }
+                is DexRefTarget.Field -> {
+                    for ((_, _, idx) in fieldValueSites) {
+                        if (idx == target.index) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass,
+                                    ownerMethod, ownerCodeOff, -1, -1, "",
+                                    annDesc
+                                )
+                            )
+                        }
+                    }
+                }
+                is DexRefTarget.Class -> {
+                    for (site in valueTypeSites) {
+                        if (site.oldIndex != target.typeIdx) continue
+                        if (site.kind == DexSiteKind.FIXED_LE) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass,
+                                    ownerMethod, ownerCodeOff, -1, -1, "",
+                                    annDesc
+                                )
+                            )
+                        } else if (site.kind == DexSiteKind.ULEB) {
+                            // A nested annotation whose type is the
+                            // target class.
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass,
+                                    ownerMethod, ownerCodeOff, -1, -1, "",
+                                    annDesc
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun walkAnnotationSet(
+        setOff: Int,
+        ownerClass: String,
+        ownerMethod: Int,
+        ownerCodeOff: Long
+    ) {
+        if (setOff == 0) return
+        if (setOff + 4 > bytes.size) {
+            throw DexEditException("annotation set offset out of bounds")
+        }
+        val size = dexReadU32(bytes, setOff)
+        if (size < 0 || size > 10_000 ||
+            setOff + 4 + size.toLong() * 4 > bytes.size
+        ) {
+            throw DexEditException("bad annotation set size")
+        }
+        for (i in 0 until size) {
+            val itemOff = dexReadU32(bytes, setOff + 4 + i * 4)
+            walkAnnotationRefs(itemOff, ownerClass, ownerMethod, ownerCodeOff)
+        }
+    }
+
+    fun walkRefList(
+        refOff: Int,
+        ownerClass: String,
+        ownerMethod: Int,
+        ownerCodeOff: Long
+    ) {
+        if (refOff == 0) return
+        if (refOff + 4 > bytes.size) {
+            throw DexEditException("annotation ref list offset out of bounds")
+        }
+        val size = dexReadU32(bytes, refOff)
+        if (size < 0 || size > 10_000 ||
+            refOff + 4 + size.toLong() * 4 > bytes.size
+        ) {
+            throw DexEditException("bad annotation ref list size")
+        }
+        for (i in 0 until size) {
+            val setOff = dexReadU32(bytes, refOff + 4 + i * 4)
+            walkAnnotationSet(setOff, ownerClass, ownerMethod, ownerCodeOff)
+        }
+    }
+
+    // Method code_off by method index, for annotation refs on a
+    // method (so the UI can jump to its smali when it has code).
+    val methodCodeOffs = HashMap<Int, Long>()
+    for (def in classDefs) {
+        if (def.classDataOff == 0) continue
+        val data = dexParseClassData(bytes, def.classDataOff)
+        for (entry in data.directMethods + data.virtualMethods) {
+            methodCodeOffs[entry.methodIdx] = entry.codeOff.toLong()
+        }
+    }
+
+    for (def in classDefs) {
+        val ownerClass = typeDescriptor(def.classIdx)
+        if (def.annotationsOff != 0) {
+            val dirOff = def.annotationsOff
+            if (dirOff + 16 > bytes.size) {
+                throw DexEditException("annotations directory offset out of bounds")
+            }
+            // Class annotations.
+            walkAnnotationSet(
+                dexReadU32(bytes, dirOff), ownerClass, -1, 0
+            )
+            val fieldSize = dexReadU32(bytes, dirOff + 4)
+            val methodSize = dexReadU32(bytes, dirOff + 8)
+            val paramSize = dexReadU32(bytes, dirOff + 12)
+            if (fieldSize < 0 || fieldSize > 10_000 ||
+                methodSize < 0 || methodSize > 10_000 ||
+                paramSize < 0 || paramSize > 10_000
+            ) {
+                throw DexEditException("bad annotations directory size")
+            }
+            var p = dirOff + 16
+            repeat(fieldSize) {
+                // field_idx is a 4-byte absolute index (never a
+                // delta, never uleb128).
+                p += 4
+                val setOff = dexReadU32(bytes, p)
+                walkAnnotationSet(setOff, ownerClass, -1, 0)
+                p += 4
+            }
+            repeat(methodSize) {
+                // method_idx is a 4-byte absolute index.
+                val methodIdx = dexReadU32(bytes, p)
+                p += 4
+                val setOff = dexReadU32(bytes, p)
+                walkAnnotationSet(
+                    setOff, ownerClass, methodIdx,
+                    methodCodeOffs[methodIdx] ?: 0
+                )
+                p += 4
+            }
+            repeat(paramSize) {
+                // method_idx is a 4-byte absolute index.
+                val methodIdx = dexReadU32(bytes, p)
+                p += 4
+                val refOff = dexReadU32(bytes, p)
+                walkRefList(
+                    refOff, ownerClass, methodIdx,
+                    methodCodeOffs[methodIdx] ?: 0
+                )
+                p += 4
+            }
+        }
+        // Static values: the class's own encoded array.
+        if (def.staticValuesOff != 0) {
+            val stringSites = ArrayList<DexStringSite>()
+            val methodTypeSites = ArrayList<Triple<Int, Int, Int>>()
+            val valueTypeSites = ArrayList<DexStringSite>()
+            val methodValueSites = ArrayList<Triple<Int, Int, Int>>()
+            val fieldValueSites = ArrayList<Triple<Int, Int, Int>>()
+            val seen = HashSet<Int>()
+            dexWalkEncodedArray(
+                bytes, def.staticValuesOff, stringSites, seen,
+                header.stringIdsSize, methodTypeSites, valueTypeSites,
+                header.typeIdsSize, methodValueSites, fieldValueSites,
+                header.methodIdsSize, header.fieldIdsSize
+            )
+            when (target) {
+                is DexRefTarget.Method -> {
+                    for ((_, _, idx) in methodValueSites) {
+                        if (idx == target.index) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass, -1, 0,
+                                    -1, -1, "", "static-values"
+                                )
+                            )
+                        }
+                    }
+                }
+                is DexRefTarget.Field -> {
+                    for ((_, _, idx) in fieldValueSites) {
+                        if (idx == target.index) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass, -1, 0,
+                                    -1, -1, "", "static-values"
+                                )
+                            )
+                        }
+                    }
+                }
+                is DexRefTarget.Class -> {
+                    for (site in valueTypeSites) {
+                        if (site.oldIndex == target.typeIdx) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.ANNOTATION, ownerClass, -1, 0,
+                                    -1, -1, "", "static-values"
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Call sites: encoded arrays with no owning class.
+    // Method handles: the map's 0x0008 table.
+    if (header.mapOff != 0) {
+        val mapOff = header.mapOff
+        if (mapOff + 4 > bytes.size) {
+            throw DexEditException("map list offset out of bounds")
+        }
+        val mapSize = dexReadU32(bytes, mapOff)
+        if (mapSize < 0 || mapSize > 1_000 ||
+            mapOff + 4 + mapSize.toLong() * 12 > bytes.size
+        ) {
+            throw DexEditException("bad map list size")
+        }
+        var callSiteOff = 0
+        var callSiteCount = 0
+        var handleOff = 0
+        var handleCount = 0
+        for (i in 0 until mapSize) {
+            val base = mapOff + 4 + i * 12
+            val type = dexReadU32(bytes, base) and 0xFFFF
+            val size = dexReadU32(bytes, base + 4)
+            val off = dexReadU32(bytes, base + 8)
+            if (type == 0x0007) {
+                callSiteOff = off
+                callSiteCount = size
+            }
+            if (type == 0x0008) {
+                handleOff = off
+                handleCount = size
+            }
+        }
+        if (callSiteOff != 0) {
+            if (callSiteOff + callSiteCount.toLong() * 4 > bytes.size) {
+                throw DexEditException("call site table out of bounds")
+            }
+            for (i in 0 until callSiteCount) {
+                val arrayOff = dexReadU32(bytes, callSiteOff + i * 4)
+                val stringSites = ArrayList<DexStringSite>()
+                val methodTypeSites = ArrayList<Triple<Int, Int, Int>>()
+                val valueTypeSites = ArrayList<DexStringSite>()
+                val methodValueSites = ArrayList<Triple<Int, Int, Int>>()
+                val fieldValueSites = ArrayList<Triple<Int, Int, Int>>()
+                val seen = HashSet<Int>()
+                dexWalkEncodedArray(
+                    bytes, arrayOff, stringSites, seen,
+                    header.stringIdsSize, methodTypeSites, valueTypeSites,
+                    header.typeIdsSize, methodValueSites, fieldValueSites,
+                    header.methodIdsSize, header.fieldIdsSize
+                )
+                val detail = "call-site #$i"
+                when (target) {
+                    is DexRefTarget.Method -> {
+                        for ((_, _, idx) in methodValueSites) {
+                            if (idx == target.index) {
+                                out.add(
+                                    DexRef(
+                                        DexRefKind.ANNOTATION, "", -1, 0,
+                                        -1, -1, "", detail
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    is DexRefTarget.Field -> {
+                        for ((_, _, idx) in fieldValueSites) {
+                            if (idx == target.index) {
+                                out.add(
+                                    DexRef(
+                                        DexRefKind.ANNOTATION, "", -1, 0,
+                                        -1, -1, "", detail
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    is DexRefTarget.Class -> {
+                        for (site in valueTypeSites) {
+                            if (site.oldIndex == target.typeIdx) {
+                                out.add(
+                                    DexRef(
+                                        DexRefKind.ANNOTATION, "", -1, 0,
+                                        -1, -1, "", detail
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (handleOff != 0) {
+            if (handleOff + handleCount.toLong() * 8 > bytes.size) {
+                throw DexEditException("method handle table out of bounds")
+            }
+            for (i in 0 until handleCount) {
+                val base = handleOff + i * 8
+                val kind = dexReadU16(bytes, base)
+                val index = dexReadU16(bytes, base + 4)
+                val detail = "${dexHandleKindName(kind)} #$i"
+                when (target) {
+                    is DexRefTarget.Method -> {
+                        if (kind in 4..8 && index == target.index) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.HANDLE, "", -1, 0,
+                                    -1, -1, "", detail
+                                )
+                            )
+                        }
+                    }
+                    is DexRefTarget.Field -> {
+                        if (kind in 0..3 && index == target.index) {
+                            out.add(
+                                DexRef(
+                                    DexRefKind.HANDLE, "", -1, 0,
+                                    -1, -1, "", detail
+                                )
+                            )
+                        }
+                    }
+                    is DexRefTarget.Class -> Unit // handles name methods/fields, never types
+                }
+            }
+        }
+    }
+
+    // Type declarations (class targets only): superclass,
+    // interfaces, field types, proto return types and proto
+    // parameters. A class's own field/method declarations (field
+    // class_idx, method class_idx, class_def class_idx) are the
+    // class itself, not uses of it, and are left out.
+    if (target is DexRefTarget.Class) {
+        for (def in classDefs) {
+            val ownerClass = typeDescriptor(def.classIdx)
+            if (def.superclassIdx != -1 && def.superclassIdx == target.typeIdx) {
+                out.add(
+                    DexRef(
+                        DexRefKind.TYPE_DECL, ownerClass, -1, 0,
+                        -1, -1, "", "superclass"
+                    )
+                )
+            }
+            if (def.interfacesOff != 0) {
+                for (typeIdx in dexReadTypeList(bytes, def.interfacesOff)) {
+                    if (typeIdx == target.typeIdx) {
+                        out.add(
+                            DexRef(
+                                DexRefKind.TYPE_DECL, ownerClass, -1, 0,
+                                -1, -1, "", "interface"
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        for (i in 0 until header.fieldIdsSize) {
+            val base = header.fieldIdsOff + i * 8
+            val fieldTypeIdx = dexReadU16(bytes, base + 2)
+            if (fieldTypeIdx == target.typeIdx) {
+                val fieldClass = typeDescriptor(dexReadU16(bytes, base))
+                out.add(
+                    DexRef(
+                        DexRefKind.TYPE_DECL, fieldClass, -1, 0,
+                        -1, -1, "",
+                        "field-type " + dexRefFieldSig(bytes, header, items, i)
+                    )
+                )
+            }
+        }
+        for (i in 0 until header.protoIdsSize) {
+            val proto = dexRefProtoSig(bytes, header, items, i)
+            val base = header.protoIdsOff + i * 12
+            if (dexReadU32(bytes, base + 4) == target.typeIdx) {
+                out.add(
+                    DexRef(
+                        DexRefKind.TYPE_DECL, "", -1, 0,
+                        -1, -1, "", "proto-return $proto"
+                    )
+                )
+            }
+            val paramsOff = dexReadU32(bytes, base + 8)
+            if (paramsOff != 0) {
+                // One row per occurrence: a proto taking the same
+                // type twice uses it twice (same count as the
+                // delete counter and the probe).
+                for (typeIdx in dexReadTypeList(bytes, paramsOff)) {
+                    if (typeIdx == target.typeIdx) {
+                        out.add(
+                            DexRef(
+                                DexRefKind.TYPE_DECL, "", -1, 0,
+                                -1, -1, "", "proto-param $proto"
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // Group order: code, type declarations, annotations, handles;
+    // inside a group by owner class, owner method, pc.
+    val groupOrder: (DexRef) -> Int = { ref ->
+        when (ref.kind) {
+            DexRefKind.CODE_CALL, DexRefKind.CODE_FIELD_READ,
+            DexRefKind.CODE_FIELD_WRITE, DexRefKind.CODE_TYPE -> 0
+            DexRefKind.TYPE_DECL -> 1
+            DexRefKind.ANNOTATION -> 2
+            DexRefKind.HANDLE -> 3
+        }
+    }
+    out.sortWith(
+        compareBy(groupOrder)
+            .thenBy { it.ownerClass }
+            .thenBy { it.ownerMethod }
+            .thenBy { it.pc }
+            .thenBy { it.detail }
+    )
+    return out
+}
+
+/** Every place that uses method [methodIndex] in [file]. */
+fun dexFindMethodRefs(file: File, methodIndex: Int): List<DexRef> {
+    val bytes = file.readBytes()
+    val header = dexReadHeader(bytes)
+    if (methodIndex < 0 || methodIndex >= header.methodIdsSize) {
+        throw DexEditException("method index out of range: $methodIndex")
+    }
+    return dexFindRefsBytes(bytes, DexRefTarget.Method(methodIndex))
+}
+
+/** Every place that uses field [fieldIndex] in [file]. */
+fun dexFindFieldRefs(file: File, fieldIndex: Int): List<DexRef> {
+    val bytes = file.readBytes()
+    val header = dexReadHeader(bytes)
+    if (fieldIndex < 0 || fieldIndex >= header.fieldIdsSize) {
+        throw DexEditException("field index out of range: $fieldIndex")
+    }
+    return dexFindRefsBytes(bytes, DexRefTarget.Field(fieldIndex))
+}
+
+/** Every place that uses the class [descriptor] in [file]
+ *  (0 when the type is not in the dex). A class's own field and
+ *  method declarations are not counted as uses. */
+fun dexFindClassRefs(file: File, descriptor: String): List<DexRef> {
+    val bytes = file.readBytes()
+    val typeIdx = dexCurrentTypeIndex(bytes, descriptor)
+    if (typeIdx < 0) return emptyList()
+    return dexFindRefsBytes(bytes, DexRefTarget.Class(typeIdx))
 }
 
 /** One class_data entry: a field ([fieldIdx] set) or a method
