@@ -925,7 +925,7 @@ private fun DexClassList(
                             dex = dex,
                             expanded = expandedClass == row.descriptor,
                             editable = editable,
-                            jumpTarget = jumpTarget.takeIf {
+                            jumpTarget = jumpTarget?.takeIf {
                                 it.classDescriptor == row.descriptor
                             },
                             onToggle = {
