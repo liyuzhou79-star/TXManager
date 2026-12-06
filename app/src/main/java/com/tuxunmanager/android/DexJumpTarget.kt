@@ -18,6 +18,10 @@ enum class DexJumpKind {
      *  (v0.1.54): the class opens and that method's row is
      *  highlighted. */
     METHOD,
+    /** One field, jumped to from a field-name search hit
+     *  (v0.1.55): the class opens and that field's row is
+     *  highlighted. */
+    FIELD,
     /** One call_site entry (v0.1.53): no owning class, the
      *  landing is the call_site group in the dex viewer. */
     CALL_SITE
@@ -28,11 +32,13 @@ enum class DexJumpKind {
  *  (its field_ids index) holds the annotation. [annotationType]
  *  is the DexRef detail (the outermost annotation's type
  *  descriptor); [fieldIndex] is -1 unless the kind is
- *  FIELD_ANNOTATION. For a call site [classDescriptor] is empty
+ *  FIELD_ANNOTATION or FIELD. For a call site [classDescriptor] is empty
  *  (a call site has no owning class) and [callSiteIndex] is the
  *  entry's index in the call_site_ids table. For a method search
  *  hit (v0.1.54) [methodIndex] is the method's index in the
- *  method_ids table, and is -1 for every other kind. */
+ *  method_ids table, and is -1 for every other kind. For a field
+ *  search hit (v0.1.55) [fieldIndex] is the field's index in the
+ *  field_ids table. */
 data class DexJumpTarget(
     val classDescriptor: String,
     val kind: DexJumpKind,

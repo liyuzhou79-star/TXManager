@@ -182,6 +182,131 @@ class DexParserTest {
         }
     }
 
+    private fun fieldDex(): ByteArray = buildDex(
+        listOf(
+            TestClass(
+                "Lcom/example/Foo;",
+                fields = listOf(
+                    TestField("MAX", "I", 0x19, true),
+                    TestField("name", "Ljava/lang/String;", 0x02),
+                    TestField("count", "J", 0x04)
+                )
+            ),
+            TestClass(
+                "LOther;",
+                fields = listOf(
+                    TestField("counter", "I", 0x02)
+                )
+            )
+        )
+    )
+
+    @Test
+    fun `searchFields finds fields by name substring case-insensitively`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            // Only the bare name is matched, not the type:
+            // "MAX" matches, "String" (the field's type) does
+            // not.
+            val found = dex.searchFields("max", 10)
+            assertEquals(1, found.size)
+            assertEquals("Lcom/example/Foo;", found[0].classDescriptor)
+            assertEquals("MAX", dex.fieldNameAt(found[0].fieldIndex))
+            assertEquals(1, dex.searchFields("MAX", 10).size)
+            // "count" is in count and counter.
+            val counts = dex.searchFields("count", 10)
+                .map { dex.fieldNameAt(it.fieldIndex) }
+            assertEquals(listOf("count", "counter"), counts)
+            assertTrue(dex.searchFields("String", 10).isEmpty())
+            assertTrue(dex.searchFields("zzz", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchFields respects the limit`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            assertEquals(1, dex.searchFields("count", 1).size)
+            assertEquals(2, dex.searchFields("count", 10).size)
+            assertEquals(
+                listOf("count", "counter"),
+                dex.searchFields("count", 10)
+                    .map { dex.fieldNameAt(it.fieldIndex) }
+            )
+        }
+    }
+
+    @Test
+    fun `searchFields only returns fields of defined classes`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            val defined = dex.classDescriptors().toSet()
+            val found = dex.searchFields("a", 10)
+            assertTrue(found.isNotEmpty())
+            assertTrue(found.all { it.classDescriptor in defined })
+            // Every hit is a real field of that class, so a
+            // search jump has a row to highlight.
+            for (hit in found) {
+                val fields = dex.fieldsOfClass(hit.classDescriptor)
+                assertTrue(
+                    fields.any { it.fieldIndex == hit.fieldIndex }
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `searchFields does not match the field type`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            // "long" is count's Java type, "String" is name's
+            // type — neither is a field name.
+            assertTrue(dex.searchFields("long", 10).isEmpty())
+            assertTrue(dex.searchFields("String", 10).isEmpty())
+            assertTrue(dex.searchFields("int", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchFields returns nothing for an unknown name`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            assertTrue(dex.searchFields("zzz-no-such-field", 10).isEmpty())
+            assertTrue(dex.searchFields("Companion", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchFields returns hits in field_ids order`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            // "a" is in MAX and name, both of Foo, in the order
+            // the builder added them.
+            assertEquals(
+                listOf("MAX", "name"),
+                dex.searchFields("a", 10)
+                    .map { dex.fieldNameAt(it.fieldIndex) }
+            )
+        }
+    }
+
+    @Test
+    fun `fieldNameAt and fieldTypeAt match fieldsOfClass`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            val max = dex.searchFields("MAX", 10).single()
+            assertEquals("MAX", dex.fieldNameAt(max.fieldIndex))
+            assertEquals("int", dex.fieldTypeAt(max.fieldIndex))
+            val name = dex.searchFields("name", 10).single()
+            assertEquals("name", dex.fieldNameAt(name.fieldIndex))
+            assertEquals(
+                "java.lang.String",
+                dex.fieldTypeAt(name.fieldIndex)
+            )
+            val count = dex.searchFields("count", 10).first()
+            assertEquals("long", dex.fieldTypeAt(count.fieldIndex))
+            assertThrows(DexParseException::class.java) {
+                dex.fieldNameAt(dex.fieldCount)
+            }
+            assertThrows(DexParseException::class.java) {
+                dex.fieldTypeAt(dex.fieldCount)
+            }
+        }
+    }
+
     @Test
     fun `paging returns slices of a big package`() {
         val many = (0 until 250).map { TestClass("Lcom/many/C$it;") }

@@ -25,6 +25,12 @@ data class DexMethodEntry(val sig: DexMethodSig, val codeOff: Long, val methodIn
  *  referenced class has no class page to jump to. */
 data class DexMethodSearchResult(val classDescriptor: String, val methodIndex: Int)
 
+/** One field-name search hit (v0.1.55): the class that owns the
+ *  field, and the field's index in the field_ids table. The
+ *  class is always one this dex defines — a hit on a merely
+ *  referenced class has no class page to jump to. */
+data class DexFieldSearchResult(val classDescriptor: String, val fieldIndex: Int)
+
 /** One method body: registers, the instruction stream, try ranges,
  *  and the source line for each instruction address (from
  *  debug_info; empty when the method has no debug info). */
@@ -1101,6 +1107,54 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
      *  the search page shows one row per hit and cannot afford a
      *  class_data walk per row. */
     fun methodSigAt(methodIndex: Int): DexMethodSig = methodSig(methodIndex)
+
+    /** Fields whose NAME contains [query] (case-insensitive), at
+     *  most [limit], in field_ids order (v0.1.55). Only the bare
+     *  field name is matched, not the type: the user typed a
+     *  name, and the type is not part of it. Only fields whose
+     *  class is defined in this dex are returned — a field_ids
+     *  entry can name a class the dex merely references, and
+     *  such a row has no class page to jump to. Reads only the
+     *  in-memory field_ids table and the string pool, no
+     *  class_data walk, so it stays cheap enough to run per
+     *  keystroke like the method search above. */
+    fun searchFields(query: String, limit: Int): List<DexFieldSearchResult> {
+        val q = query.lowercase()
+        val defined = definedClassDescriptorsCache ?: run {
+            val set = classDescriptors().toSet()
+            definedClassDescriptorsCache = set
+            set
+        }
+        val out = ArrayList<DexFieldSearchResult>()
+        for (i in 0 until fieldCount) {
+            if (stringAt(fieldNameIndices[i]).lowercase().contains(q)) {
+                val cls = typeDescriptor(fieldClassIndices[i])
+                if (cls in defined) {
+                    out.add(DexFieldSearchResult(cls, i))
+                    if (out.size >= limit) break
+                }
+            }
+        }
+        return out
+    }
+
+    /** A field's name string (v0.1.55). */
+    fun fieldNameAt(fieldIndex: Int): String {
+        if (fieldIndex < 0 || fieldIndex >= fieldCount) {
+            throw DexParseException("field index out of range: $fieldIndex")
+        }
+        return stringAt(fieldNameIndices[fieldIndex])
+    }
+
+    /** A field's type in Java style (v0.1.55): the search page
+     *  shows one row per hit and cannot afford a class_data
+     *  walk per row. */
+    fun fieldTypeAt(fieldIndex: Int): String {
+        if (fieldIndex < 0 || fieldIndex >= fieldCount) {
+            throw DexParseException("field index out of range: $fieldIndex")
+        }
+        return descriptorToJava(typeDescriptor(fieldTypeIndices[fieldIndex]))
+    }
 
     /**
      * The methods of one class, in dex order (direct methods first,

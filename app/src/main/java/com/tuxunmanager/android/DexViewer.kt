@@ -755,6 +755,12 @@ private fun DexClassList(
         if (query.isBlank()) emptyList()
         else dex.searchMethods(query.trim(), SEARCH_LIMIT)
     }
+    // v0.1.55: the same query also searches field names — the
+    // search branch shows three groups, fields last.
+    val fieldSearchResults = remember(query, dex) {
+        if (query.isBlank()) emptyList()
+        else dex.searchFields(query.trim(), SEARCH_LIMIT)
+    }
     val stringSearchResults = remember(stringQuery, dex) {
         if (stringQuery.isBlank()) emptyList()
         else dex.searchStrings(stringQuery.trim(), SEARCH_LIMIT)
@@ -1036,8 +1042,11 @@ private fun DexClassList(
             // methods below. Each group caps at 200 with its own
             // too-many note; only when both are empty does the
             // nothing-found line appear.
+            // v0.1.55: the same query also searches field names —
+            // a third group below the methods, same rules.
             val classResults = searchResults
             val methodResults = methodSearchResults
+            val fieldResults = fieldSearchResults
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 if (classResults.isNotEmpty()) {
                     item {
@@ -1114,7 +1123,42 @@ private fun DexClassList(
                         }
                     }
                 }
-                if (classResults.isEmpty() && methodResults.isEmpty()) {
+                if (fieldResults.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(
+                                R.string.dex_fields_title,
+                                fieldResults.size
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 12.dp, top = 8.dp)
+                        )
+                    }
+                    items(
+                        fieldResults,
+                        key = { "${it.classDescriptor}#${it.fieldIndex}" }
+                    ) { result ->
+                        DexFieldSearchRow(
+                            dex = dex,
+                            result = result,
+                            onJump = onJump
+                        )
+                    }
+                    if (fieldResults.size >= SEARCH_LIMIT) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.dex_too_many),
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+                }
+                if (classResults.isEmpty() && methodResults.isEmpty() &&
+                    fieldResults.isEmpty()
+                ) {
                     item {
                         Text(
                             text = stringResource(R.string.search_empty),
@@ -1248,6 +1292,51 @@ private fun DexMethodSearchRow(
     ) {
         Text(
             text = sig.render(),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = className,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+    }
+}
+
+/** One field search hit (v0.1.55): the field type and name on
+ *  top, the owning class's short name underneath in grey.
+ *  Tapping it jumps to that class — the class opens and the
+ *  field row is highlighted yellow. The type and name come
+ *  from fieldTypeAt / fieldNameAt, table lookups, not a
+ *  class_data walk, so a full page of hits stays cheap. */
+@Composable
+private fun DexFieldSearchRow(
+    dex: DexFile,
+    result: DexFieldSearchResult,
+    onJump: (DexJumpTarget) -> Unit
+) {
+    val typeAndName = remember(dex, result) {
+        "${dex.fieldTypeAt(result.fieldIndex)} ${dex.fieldNameAt(result.fieldIndex)}"
+    }
+    val className = remember(result) { shortClassName(result.classDescriptor) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                onJump(
+                    DexJumpTarget(
+                        result.classDescriptor,
+                        DexJumpKind.FIELD,
+                        fieldIndex = result.fieldIndex
+                    )
+                )
+            }
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Text(
+            text = typeAndName,
             fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface
@@ -1437,9 +1526,20 @@ private fun ClassRow(
                         )
                         for ((index, field) in fields.withIndex()) {
                             val open = expandedField == index
+                            // v0.1.55: the jumped-to field (this
+                            // field, from a field-name search hit)
+                            // is highlighted yellow.
+                            val target = jumpTarget
+                            val highlighted = target != null &&
+                                target.kind == DexJumpKind.FIELD &&
+                                target.fieldIndex == field.fieldIndex
                             Column(
                                 Modifier
                                     .fillMaxWidth()
+                                    .background(
+                                        if (highlighted) dexJumpYellow
+                                        else Color.Transparent
+                                    )
                                     .clickable { expandedField = if (open) null else index }
                                     .padding(start = 32.dp, top = 2.dp, bottom = 2.dp)
                             ) {
