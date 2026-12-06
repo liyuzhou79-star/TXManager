@@ -131,6 +131,7 @@
     <string name="dex_methods_title">Methods (%1$d)</string>
     <string name="dex_field_descriptor">Descriptor: %1$s</string>
     <string name="dex_annotations_title">Annotations (%1$d)</string>
+    <string name="dex_static_values_title">Static values (%1$d)</string>
     <string name="dex_no_annotations">No annotations</string>
     <string name="dex_param_title">Parameter %1$d</string>
     <string name="dex_files">Dex files</string>

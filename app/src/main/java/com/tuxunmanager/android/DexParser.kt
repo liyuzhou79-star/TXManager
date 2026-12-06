@@ -54,6 +54,11 @@ data class DexAnnotation(val visibility: String, val text: String) {
     fun render(): String = "[$visibility] $text"
 }
 
+/** One static field's initial value, from the class's
+ *  static_values array (v0.1.52): the field name plus the value
+ *  rendered the same way annotation values are. */
+data class DexStaticValue(val fieldName: String, val value: String)
+
 /** All annotations of one class: its own annotations, plus one list
  *  per field and per method, keyed by the dex field/method index,
  *  plus one map per method of its parameter annotations, keyed by
@@ -316,6 +321,9 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     private val classDefSourceFileIndices: IntArray
     private val classDefDataOffsets: IntArray
     private val classDefAnnotationsOffsets: IntArray
+    /** class_defs static_values_off, parallel to class defs
+     *  (v0.1.52: 0 means the class has no static values). */
+    private val classDefStaticValuesOffsets: IntArray
 
     /** call_site_ids / method_handle_ids from the map list (0 when absent). */
     private val callSiteOff: Long
@@ -421,6 +429,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         classDefSourceFileIndices = IntArray(classDefsSize)
         classDefDataOffsets = IntArray(classDefsSize)
         classDefAnnotationsOffsets = IntArray(classDefsSize)
+        classDefStaticValuesOffsets = IntArray(classDefsSize)
         if (classDefsSize > 0) {
             raf.seek(classDefsOff)
             for (i in 0 until classDefsSize) {
@@ -431,7 +440,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 classDefSourceFileIndices[i] = readU32(raf)
                 classDefAnnotationsOffsets[i] = readU32(raf)
                 classDefDataOffsets[i] = readU32(raf)
-                readU32(raf) // static_values_off
+                classDefStaticValuesOffsets[i] = readU32(raf)
             }
         }
 
@@ -1163,6 +1172,59 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
             .getOrDefault(
                 DexClassAnnotations(emptyList(), emptyMap(), emptyMap(), emptyMap())
             )
+    }
+
+    /**
+     * The initial values of one class's static fields, in static
+     * field order (v0.1.52): each value paired with its field
+     * name, rendered the same way annotation values are
+     * (strings quoted, numbers in hex, null / boolean as-is).
+     * Empty when the class has no static values, and never throws:
+     * static values are garnish like annotations — a bad array
+     * yields an empty list, never a crash, so one bad class
+     * cannot take the class view down.
+     */
+    fun staticValuesOfClass(descriptor: String): List<DexStaticValue> {
+        return runCatching { readStaticValuesOfClass(descriptor) }
+            .getOrDefault(emptyList())
+    }
+
+    private fun readStaticValuesOfClass(descriptor: String): List<DexStaticValue> {
+        val defIndex = classDescriptors().indexOf(descriptor)
+        if (defIndex < 0) return emptyList()
+        val svOff = classDefStaticValuesOffsets[defIndex].toLong() and 0xFFFFFFFFL
+        if (svOff == 0L) return emptyList()
+        if (svOff < 0 || svOff >= fileLength) {
+            throw DexParseException("static values offset out of bounds")
+        }
+        val staticFields =
+            classDataParts(descriptor)?.fields?.filter { it.third } ?: emptyList()
+        // The array is small (one value per static field); cap
+        // the read so a corrupt offset cannot eat memory.
+        val cap = minOf(fileLength - svOff, 65536L).toInt()
+        val bytes = ByteArray(cap)
+        raf.seek(svOff)
+        raf.readFully(bytes)
+        val cursor = ByteCursor(bytes)
+        val size = cursor.uleb128()
+        if (size < 0 || size > 10_000) {
+            throw DexParseException("bad static values size")
+        }
+        val out = ArrayList<DexStaticValue>()
+        val paired = minOf(size, staticFields.size)
+        repeat(paired) { i ->
+            val value = decodeEncodedValue(cursor)
+            val fieldIdx = staticFields[i].first
+            if (fieldIdx < 0 || fieldIdx >= fieldNameIndices.size) {
+                throw DexParseException("field index out of range: $fieldIdx")
+            }
+            out.add(DexStaticValue(stringAt(fieldNameIndices[fieldIdx]), value))
+        }
+        // Values past the static field count have no field to pair
+        // with; decode them so the cursor stays honest, then drop
+        // them (a valid dex never has extras).
+        repeat(size - paired) { decodeEncodedValue(cursor) }
+        return out
     }
 
     private fun readAnnotationsOfClass(descriptor: String): DexClassAnnotations {

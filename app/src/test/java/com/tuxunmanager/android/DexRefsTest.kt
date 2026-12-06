@@ -556,6 +556,60 @@ class DexRefsTest {
     }
 
     @Test
+    fun `field annotation rows carry the field index, others carry -1`() {
+        // v0.1.52: the dex viewer needs the field to expand, so a
+        // field annotation row records its field_ids index; a
+        // class annotation row and a static-values row record -1.
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        classAnnotations = listOf(
+                            TestAnnotation(
+                                "LAnno;",
+                                members = listOf("v" to TestStr("hello"))
+                            )
+                        ),
+                        fields = listOf(
+                            TestField(
+                                "x", "I",
+                                annotations = listOf(
+                                    TestAnnotation(
+                                        "LAnno;",
+                                        members = listOf("v" to TestStr("hello"))
+                                    )
+                                )
+                            )
+                        ),
+                        staticValues = listOf(TestStr("hello"))
+                    )
+                )
+            )
+        )
+        val xIdx = DexFile.open(file).use { findField(it, "LA;->x:I") }
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        val refs = dexFindStringRefs(file, idx)
+        val ann = refs.filter { it.kind == DexRefKind.ANNOTATION }
+        assertEquals(3, ann.size)
+        val fieldRow = ann.single { it.ownerField >= 0 }
+        assertEquals(xIdx, fieldRow.ownerField)
+        assertEquals("LA;", fieldRow.ownerClass)
+        assertEquals("LAnno;", fieldRow.detail)
+        assertTrue(
+            ann.filter { it.ownerField == -1 }.size == 2
+        )
+        assertTrue(
+            ann.filter { it.detail == "static-values" }
+                .all { it.ownerField == -1 }
+        )
+        assertTrue(
+            ann.filter { it.detail == "LAnno;" && it.ownerField == -1 }
+                .all { it.ownerClass == "LA;" }
+        )
+    }
+
+    @Test
     fun `same string twice in one annotation lists two rows`() {
         val file = writeDex(
             buildDex(

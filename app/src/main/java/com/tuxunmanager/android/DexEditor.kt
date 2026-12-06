@@ -2933,7 +2933,11 @@ enum class DexRefKind {
  *  [opName] is the smali mnemonic (invoke-virtual, iget-wide, …),
  *  or "" when the reference is not an instruction. [detail] is the
  *  human-readable second line: the enclosing annotation's type, a
- *  handle kind + number, or the declaration kind + signature. */
+ *  handle kind + number, or the declaration kind + signature.
+ *  [ownerField] is the field_ids index of the field that holds an
+ *  annotation, or -1 (v0.1.52: only field annotation rows carry
+ *  one, so the dex viewer knows which field to expand; the finder
+ *  counts nothing differently for it). */
 data class DexRef(
     val kind: DexRefKind,
     val ownerClass: String,
@@ -2942,7 +2946,8 @@ data class DexRef(
     val pc: Int,
     val ordinal: Int,
     val opName: String,
-    val detail: String
+    val detail: String,
+    val ownerField: Int = -1
 )
 
 /** The smali mnemonic for a reference opcode, or "" for anything
@@ -3269,7 +3274,8 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
         itemOff: Int,
         ownerClass: String,
         ownerMethod: Int,
-        ownerCodeOff: Long
+        ownerCodeOff: Long,
+        ownerField: Int = -1
     ) {
         if (itemOff == 0 || itemOff + 1 > bytes.size) {
             throw DexEditException("annotation offset out of bounds")
@@ -3285,7 +3291,7 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
             out.add(
                 DexRef(
                     DexRefKind.ANNOTATION, ownerClass, ownerMethod,
-                    ownerCodeOff, -1, -1, "", annDesc
+                    ownerCodeOff, -1, -1, "", annDesc, ownerField
                 )
             )
         }
@@ -3326,7 +3332,7 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                                 DexRef(
                                     DexRefKind.ANNOTATION, ownerClass,
                                     ownerMethod, ownerCodeOff, -1, -1, "",
-                                    annDesc
+                                    annDesc, ownerField
                                 )
                             )
                         }
@@ -3339,7 +3345,7 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                                 DexRef(
                                     DexRefKind.ANNOTATION, ownerClass,
                                     ownerMethod, ownerCodeOff, -1, -1, "",
-                                    annDesc
+                                    annDesc, ownerField
                                 )
                             )
                         }
@@ -3353,7 +3359,7 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                                 DexRef(
                                     DexRefKind.ANNOTATION, ownerClass,
                                     ownerMethod, ownerCodeOff, -1, -1, "",
-                                    annDesc
+                                    annDesc, ownerField
                                 )
                             )
                         } else if (site.kind == DexSiteKind.ULEB) {
@@ -3363,7 +3369,7 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                                 DexRef(
                                     DexRefKind.ANNOTATION, ownerClass,
                                     ownerMethod, ownerCodeOff, -1, -1, "",
-                                    annDesc
+                                    annDesc, ownerField
                                 )
                             )
                         }
@@ -3385,7 +3391,7 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                                 DexRef(
                                     DexRefKind.ANNOTATION, ownerClass,
                                     ownerMethod, ownerCodeOff, -1, -1, "",
-                                    annDesc
+                                    annDesc, ownerField
                                 )
                             )
                         }
@@ -3399,7 +3405,8 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
         setOff: Int,
         ownerClass: String,
         ownerMethod: Int,
-        ownerCodeOff: Long
+        ownerCodeOff: Long,
+        ownerField: Int = -1
     ) {
         if (setOff == 0) return
         if (setOff + 4 > bytes.size) {
@@ -3413,7 +3420,7 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
         }
         for (i in 0 until size) {
             val itemOff = dexReadU32(bytes, setOff + 4 + i * 4)
-            walkAnnotationRefs(itemOff, ownerClass, ownerMethod, ownerCodeOff)
+            walkAnnotationRefs(itemOff, ownerClass, ownerMethod, ownerCodeOff, ownerField)
         }
     }
 
@@ -3473,10 +3480,13 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
             var p = dirOff + 16
             repeat(fieldSize) {
                 // field_idx is a 4-byte absolute index (never a
-                // delta, never uleb128).
+                // delta, never uleb128). v0.1.52: it is kept, not
+                // discarded, so a field annotation row knows which
+                // field to expand in the dex viewer.
+                val fieldIdx = dexReadU32(bytes, p)
                 p += 4
                 val setOff = dexReadU32(bytes, p)
-                walkAnnotationSet(setOff, ownerClass, -1, 0)
+                walkAnnotationSet(setOff, ownerClass, -1, 0, fieldIdx)
                 p += 4
             }
             repeat(methodSize) {

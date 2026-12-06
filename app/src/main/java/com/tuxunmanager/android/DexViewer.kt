@@ -1,6 +1,7 @@
 package com.tuxunmanager.android
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -47,6 +49,10 @@ import java.util.zip.ZipFile
 private const val PAGE_SIZE = 100
 private const val SEARCH_LIMIT = 200
 private const val METHOD_LIMIT = 200
+
+/** The jump highlight yellow, the same one the smali page uses
+ *  for a search match / jumped-to instruction (v0.1.52). */
+private val dexJumpYellow = Color(0xFFFFF9C4)
 
 private sealed interface DexLoadState {
     data object Loading : DexLoadState
@@ -205,6 +211,9 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
     var deleteTarget by remember { mutableStateOf<DexDeleteTarget?>(null) }
     // v0.1.48: the refs page target (null = no refs page).
     var refsTarget by remember { mutableStateOf<DexRefsTarget?>(null) }
+    // v0.1.52: the dex-viewer landing spot of a refs-page jump
+    // (null = no jump in progress).
+    var jumpTarget by remember { mutableStateOf<DexJumpTarget?>(null) }
     var expandedClass by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -374,6 +383,13 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         onOpenSmali = { entry, pc ->
                             smaliMethod = entry
                             smaliHighlightPc = pc
+                        },
+                        // v0.1.52: an annotation row jumps back to
+                        // the dex viewer — the refs page closes and
+                        // the jump target lands the class list.
+                        onOpenDex = { target ->
+                            refsTarget = null
+                            jumpTarget = target
                         }
                     )
                 } else {
@@ -527,6 +543,8 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         onEditString = { editStringIndex = it },
                         onRename = { renameTarget = it },
                         onSignature = { signatureTarget = it },
+                        jumpTarget = jumpTarget,
+                        onClearJump = { jumpTarget = null },
                         onOpenSmali = { entry, annotations, paramAnnotations ->
                             smaliMethod = entry
                             smaliAnnotations = annotations
@@ -702,6 +720,10 @@ private fun DexClassList(
     onEditString: (Int) -> Unit,
     onRename: (DexRenameTarget) -> Unit,
     onSignature: (DexSignatureTarget) -> Unit,
+    // v0.1.52: the refs-page jump landing spot (null = no jump),
+    // and a clear for it when the user taps a class row.
+    jumpTarget: DexJumpTarget? = null,
+    onClearJump: () -> Unit = {},
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
@@ -721,6 +743,49 @@ private fun DexClassList(
     val stringSearchResults = remember(stringQuery, dex) {
         if (stringQuery.isBlank()) emptyList()
         else dex.searchStrings(stringQuery.trim(), SEARCH_LIMIT)
+    }
+    // v0.1.52: the refs-page jump lands here. The refs page
+    // replaces this list in composition, so every remember above
+    // is fresh when the jump arrives — the effect rebuilds what
+    // the landing needs instead of trusting leftover state: no
+    // search, the strings group shut, the target class's package
+    // open, enough classes shown to include it, the class open.
+    val listState = rememberLazyListState()
+    LaunchedEffect(jumpTarget) {
+        val target = jumpTarget ?: return@LaunchedEffect
+        query = ""
+        stringsExpanded = false
+        val pkgName = dexPackageOf(target.classDescriptor)
+        expandedPackages[pkgName] = true
+        val pkg = packages.firstOrNull { it.name == pkgName }
+        if (pkg != null) {
+            val index = pkg.classes.indexOf(target.classDescriptor)
+            if (index >= 0) {
+                val shown = shownCounts[pkgName] ?: PAGE_SIZE
+                if (shown <= index) shownCounts[pkgName] = index + 1
+            }
+        }
+        onExpandClass(target.classDescriptor)
+    }
+    // The package rows, hoisted so the scroll effect below can
+    // find the target class row in the same list the LazyColumn
+    // shows.
+    val rows = buildRows(dex, packages, expandedPackages, shownCounts)
+    // The class row's position in the package list: the strings
+    // group header is item 0, the package rows follow (the
+    // strings group is shut by the jump effect above, so no
+    // string rows sit in between). -1 until everything the
+    // landing needs is in place.
+    val jumpRowIndex = if (jumpTarget != null && query.isBlank() && !stringsExpanded) {
+        val pos = rows.indexOfFirst {
+            it is DexRow.ClassRow && it.descriptor == jumpTarget.classDescriptor
+        }
+        if (pos < 0) -1 else pos + 1
+    } else {
+        -1
+    }
+    LaunchedEffect(jumpRowIndex) {
+        if (jumpRowIndex >= 0) listState.scrollToItem(jumpRowIndex)
     }
     Column(modifier.fillMaxSize()) {
         MtSearchField(
@@ -744,8 +809,7 @@ private fun DexClassList(
                 )
             }
         } else if (query.isBlank()) {
-            val rows = buildRows(dex, packages, expandedPackages, shownCounts)
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 item {
                     MtGroupHeader(
                         title = stringResource(R.string.dex_strings_title),
@@ -861,7 +925,11 @@ private fun DexClassList(
                             dex = dex,
                             expanded = expandedClass == row.descriptor,
                             editable = editable,
+                            jumpTarget = jumpTarget.takeIf {
+                                it.classDescriptor == row.descriptor
+                            },
                             onToggle = {
+                                onClearJump()
                                 onExpandClass(
                                     if (expandedClass == row.descriptor) null
                                     else row.descriptor
@@ -888,7 +956,7 @@ private fun DexClassList(
             }
         } else {
             val results = searchResults
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 items(results, key = { it }) { descriptor ->
                     ClassRow(
                         descriptor = descriptor,
@@ -896,6 +964,7 @@ private fun DexClassList(
                         expanded = expandedClass == descriptor,
                         editable = editable,
                         onToggle = {
+                            onClearJump()
                             onExpandClass(
                                 if (expandedClass == descriptor) null else descriptor
                             )
@@ -985,6 +1054,9 @@ private fun ClassRow(
     dex: DexFile,
     expanded: Boolean,
     editable: Boolean,
+    // v0.1.52: the refs-page jump landing on this class (null
+    // unless this row is the jump target).
+    jumpTarget: DexJumpTarget? = null,
     onToggle: () -> Unit,
     onDelete: (DexDeleteTarget) -> Unit,
     onRefs: (DexRefsTarget) -> Unit,
@@ -1007,13 +1079,29 @@ private fun ClassRow(
                     DexClassDetail(
                         fields = dex.fieldsOfClass(descriptor),
                         methods = dex.methodsWithCode(descriptor),
-                        annotations = dex.annotationsOfClass(descriptor)
+                        annotations = dex.annotationsOfClass(descriptor),
+                        staticValues = dex.staticValuesOfClass(descriptor)
                     )
                 }.fold(
                     onSuccess = { DexDetailState.Ready(it) },
                     onFailure = { DexDetailState.Failed }
                 )
             }
+        }
+    }
+    // v0.1.52: a field annotation jump expands the field that
+    // holds the annotation once its detail has loaded.
+    LaunchedEffect(detail, jumpTarget) {
+        val target = jumpTarget
+        val loaded = detail
+        if (target != null &&
+            target.kind == DexJumpKind.FIELD_ANNOTATION &&
+            loaded is DexDetailState.Ready
+        ) {
+            val pos = loaded.detail.fields.indexOfFirst {
+                it.fieldIndex == target.fieldIndex
+            }
+            if (pos >= 0) expandedField = pos
         }
     }
     Column(
@@ -1100,15 +1188,31 @@ private fun ClassRow(
                             modifier = Modifier.padding(start = 32.dp, top = 8.dp)
                         )
                         for (annotation in classAnnotations) {
-                            Text(
-                                text = annotation.render(),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(
-                                    start = 32.dp, top = 2.dp, bottom = 2.dp
+                            // v0.1.52: the jumped-to annotation
+                            // (same type) is highlighted yellow.
+                            val target = jumpTarget
+                            val highlighted = target != null &&
+                                target.kind == DexJumpKind.CLASS_ANNOTATION &&
+                                dexAnnotationTypeOf(annotation.text) ==
+                                target.annotationType
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        if (highlighted) dexJumpYellow
+                                        else Color.Transparent
+                                    )
+                                    .padding(
+                                        start = 32.dp, top = 2.dp, bottom = 2.dp
+                                    )
+                            ) {
+                                Text(
+                                    text = annotation.render(),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
-                            )
+                            }
                         }
                     }
                     if (fields.isNotEmpty()) {
@@ -1206,18 +1310,77 @@ private fun ClassRow(
                                         )
                                     } else {
                                         for (annotation in fieldAnnotations) {
-                                            Text(
-                                                text = annotation.render(),
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.padding(
-                                                    start = 8.dp, top = 2.dp
+                                            // v0.1.52: the jumped-to
+                                            // annotation (this field,
+                                            // same type) is
+                                            // highlighted yellow.
+                                            val target = jumpTarget
+                                            val highlighted = target != null &&
+                                                target.kind ==
+                                                DexJumpKind.FIELD_ANNOTATION &&
+                                                target.fieldIndex ==
+                                                field.fieldIndex &&
+                                                dexAnnotationTypeOf(annotation.text) ==
+                                                target.annotationType
+                                            Row(
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .background(
+                                                        if (highlighted) dexJumpYellow
+                                                        else Color.Transparent
+                                                    )
+                                                    .padding(
+                                                        start = 8.dp, top = 2.dp
+                                                    )
+                                            ) {
+                                                Text(
+                                                    text = annotation.render(),
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 12.sp,
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
-                                            )
+                                            }
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                    // v0.1.52: the class's static field initial
+                    // values, only when it has any. A static-values
+                    // jump from the refs page highlights this block.
+                    val staticValues = detail.staticValues
+                    if (staticValues.isNotEmpty()) {
+                        val target = jumpTarget
+                        val highlightedStatic = target != null &&
+                            target.kind == DexJumpKind.STATIC_VALUES
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (highlightedStatic) dexJumpYellow
+                                    else Color.Transparent
+                                )
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.dex_static_values_title,
+                                    staticValues.size
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 32.dp, top = 8.dp)
+                            )
+                            for (staticValue in staticValues) {
+                                Text(
+                                    text = "${staticValue.fieldName} = ${staticValue.value}",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(
+                                        start = 32.dp, top = 2.dp, bottom = 2.dp
+                                    )
+                                )
                             }
                         }
                     }
@@ -1390,11 +1553,13 @@ private fun ClassRow(
     }
 }
 
-/** One class's fields, methods and annotations, loaded together when it expands. */
+/** One class's fields, methods, annotations and static values,
+ *  loaded together when it expands. */
 private data class DexClassDetail(
     val fields: List<DexFieldEntry>,
     val methods: List<DexMethodEntry>,
-    val annotations: DexClassAnnotations
+    val annotations: DexClassAnnotations,
+    val staticValues: List<DexStaticValue> = emptyList()
 )
 
 /** What the delete dialog is about (v0.1.47). */

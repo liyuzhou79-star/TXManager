@@ -700,6 +700,119 @@ class DexParserTest {
     }
 
     @Test
+    fun `static values pair with static field names in order`() {
+        // v0.1.52: one value per static field, rendered the same
+        // way annotation values are (numbers hex, strings quoted,
+        // booleans as-is); the instance field gets no value.
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        fields = listOf(
+                            TestField("a", "I", isStatic = true),
+                            TestField("s", "Ljava/lang/String;", isStatic = true),
+                            TestField("b", "Z", isStatic = true),
+                            TestField("x", "I")
+                        ),
+                        staticValues = listOf(
+                            TestInt(7), TestStr("hi"), TestBool(true)
+                        )
+                    )
+                )
+            )
+        )
+        DexFile.open(file).use { dex ->
+            assertEquals(
+                listOf(
+                    DexStaticValue("a", "0x7"),
+                    DexStaticValue("s", "\"hi\""),
+                    DexStaticValue("b", "true")
+                ),
+                dex.staticValuesOfClass("LA;")
+            )
+            assertTrue(dex.staticValuesOfClass("LB;").isEmpty())
+        }
+    }
+
+    @Test
+    fun `bad static values offset reads as empty, not a crash`() {
+        // Corrupt the class's static_values_off to 0xFFFFFFFF:
+        // the reader must fail soft (empty list), like a broken
+        // annotations directory, and never take the class view down.
+        val bytes = buildDex(
+            listOf(
+                TestClass(
+                    "LA;",
+                    fields = listOf(TestField("a", "I", isStatic = true)),
+                    staticValues = listOf(TestInt(7))
+                )
+            )
+        )
+        val classDefsOff = readU32LE(bytes, 100)
+        for (i in 0 until 4) bytes[classDefsOff + 28 + i] = 0xFF.toByte()
+        val file = writeDex(bytes)
+        DexFile.open(file).use { dex ->
+            assertTrue(dex.staticValuesOfClass("LA;").isEmpty())
+        }
+    }
+
+    private fun readU32LE(bytes: ByteArray, off: Int): Int =
+        (bytes[off].toInt() and 0xFF) or
+            ((bytes[off + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[off + 2].toInt() and 0xFF) shl 16) or
+            ((bytes[off + 3].toInt() and 0xFF) shl 24)
+
+    @Test
+    fun `self dex static values decode to the census values`() {
+        // v0.1.52: the Python ground truth (census52.py) says the
+        // whole self dex has exactly three classes with static
+        // values, and all their payloads are numbers / null / bool.
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val dexFile = temp.newFile("classes.dex")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("classes.dex")
+            assertTrue("APK has no classes.dex", entry != null)
+            zip.getInputStream(entry).use { input ->
+                dexFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        DexFile.open(dexFile).use { dex ->
+            val offset = dex.staticValuesOfClass(
+                "Landroidx/compose/foundation/layout/OffsetKt;"
+            )
+            assertEquals(
+                listOf("0x6", "0xa", "null", "0x5", "null", "0x9", "0x30"),
+                offset.map { it.value }
+            )
+            assertTrue(offset.all { it.fieldName.isNotEmpty() })
+            assertEquals(
+                listOf("0x10301"),
+                dex.staticValuesOfClass(
+                    "Landroidx/compose/ui/text/style/LineBreak;"
+                ).map { it.value }
+            )
+            assertEquals(
+                listOf("null", "null", "null", "null", "false"),
+                dex.staticValuesOfClass(
+                    "Landroidx/core/view/WindowInsetsCompat\$Impl20;"
+                ).map { it.value }
+            )
+            var withStatic = 0
+            for (descriptor in dex.classDescriptors()) {
+                if (dex.staticValuesOfClass(descriptor).isNotEmpty()) withStatic++
+            }
+            assertEquals(3, withStatic)
+            assertTrue(
+                dex.staticValuesOfClass(
+                    "Lcom/tuxunmanager/android/MainActivity;"
+                ).isEmpty()
+            )
+        }
+    }
+
+    @Test
     fun `searchStrings returns pool indices in pool order`() {
         DexFile.open(writeDex(sampleDex())).use { dex ->
             // "onCreate" is a method name; "example" is in the class

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -58,8 +59,10 @@ private sealed interface DexRefsState {
  *  method / field (v0.1.50: or loads this string), grouped by
  *  kind (code / types / annotations / handles). A row jumps to
  *  the smali of the owning method when the reference sits in
- *  code the method actually has; rows without smali to jump to
- *  are not tappable. */
+ *  code the method actually has; an annotation row on a class, a
+ *  field or a static value jumps back to the dex viewer instead
+ *  (v0.1.52: [onOpenDex]); rows with nowhere to land are not
+ *  tappable. */
 @Composable
 fun DexRefsScreen(
     dex: DexFile,
@@ -67,7 +70,8 @@ fun DexRefsScreen(
     target: DexRefsTarget,
     dexCount: Int,
     onBack: () -> Unit,
-    onOpenSmali: (DexMethodEntry, Int) -> Unit
+    onOpenSmali: (DexMethodEntry, Int) -> Unit,
+    onOpenDex: (DexJumpTarget) -> Unit
 ) {
     // The string target is shown in quotes (so it reads as a
     // string value, not a signature), truncated like the string
@@ -151,7 +155,8 @@ fun DexRefsScreen(
                         targetText = targetText,
                         dexCount = dexCount,
                         isClassTarget = target is DexRefsTarget.Class,
-                        onOpenSmali = onOpenSmali
+                        onOpenSmali = onOpenSmali,
+                        onOpenDex = onOpenDex
                     )
                 }
             }
@@ -166,7 +171,8 @@ private fun DexRefsList(
     targetText: String,
     dexCount: Int,
     isClassTarget: Boolean,
-    onOpenSmali: (DexMethodEntry, Int) -> Unit
+    onOpenSmali: (DexMethodEntry, Int) -> Unit,
+    onOpenDex: (DexJumpTarget) -> Unit
 ) {
     // The finder returns the list in group order already; split
     // it into the non-empty groups for the section headers.
@@ -243,7 +249,8 @@ private fun DexRefsList(
                 DexRefRow(
                     dex = dex,
                     ref = ref,
-                    onOpenSmali = onOpenSmali
+                    onOpenSmali = onOpenSmali,
+                    onOpenDex = onOpenDex
                 )
             }
         }
@@ -264,7 +271,8 @@ private fun DexRefsList(
 private fun DexRefRow(
     dex: DexFile,
     ref: DexRef,
-    onOpenSmali: (DexMethodEntry, Int) -> Unit
+    onOpenSmali: (DexMethodEntry, Int) -> Unit,
+    onOpenDex: (DexJumpTarget) -> Unit
 ) {
     // First line: the owning method (full smali reference form),
     // or the owning class when the reference has no method.
@@ -288,12 +296,25 @@ private fun DexRefRow(
     // Only a reference inside a method that has code can jump to
     // smali: code refs highlight their instruction, annotation
     // refs on such a method open the method without a highlight.
-    val jumpable = ref.codeOff != 0L && ref.ownerMethod >= 0
+    // v0.1.52: an annotation on a class, on a field, or in the
+    // class's static values jumps back to the dex viewer instead.
+    // The two jumps never overlap (a dex jump needs ownerMethod
+    // == -1, a smali jump needs ownerMethod >= 0), so the dex
+    // jump goes first and costs no priority decision. Call-site
+    // rows have no dex page to land on and stay untappable.
+    val dexJump = remember(ref) { dexJumpTargetForRef(ref) }
+    val jumpableSmali = ref.codeOff != 0L && ref.ownerMethod >= 0
+    val jumpable = jumpableSmali || dexJump != null
     Column(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = jumpable) {
                 if (!jumpable) return@clickable
+                val target = dexJump
+                if (target != null) {
+                    onOpenDex(target)
+                    return@clickable
+                }
                 runCatching {
                     dex.methodsWithCode(ref.ownerClass)
                         .first { it.methodIndex == ref.ownerMethod }
