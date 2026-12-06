@@ -41,11 +41,12 @@ class RepackVerifyException(message: String) : RepackException(message)
 // Working copies and change journal
 // ------------------------------------------------------------------
 
-enum class RepackFile { ARSC, MANIFEST }
+enum class RepackFile { ARSC, MANIFEST, DEX }
 
 /** One recorded edit: which file, which item, old value -> new value.
  *  [itemKey] is stable across re-edits ("pool:<index>" for a pool
- *  string, "field:<name>" for a numeric attribute); [label] is the
+ *  string, "field:<name>" for a numeric attribute,
+ *  "<dex entry>:<string index>" for a dex string); [label] is the
  *  human-readable name shown in the change list. */
 data class RepackChange(
     val file: RepackFile,
@@ -72,6 +73,35 @@ fun arscWorkingCopyFile(cacheDir: File, apkFile: File): File {
 fun manifestWorkingCopyFile(cacheDir: File, apkFile: File): File {
     val dir = File(cacheDir, "manifest-view").apply { mkdirs() }
     return File(dir, "AndroidManifest-${workingCopyKey(apkFile)}.xml")
+}
+
+/** Path of the extracted dex working copy for one entry of
+ *  [apkFile] (v0.1.39). The entry name is part of the file name: a
+ *  dex has several entries, and each keeps its own copy. This is a
+ *  different file from the one DexViewer extracts on every open
+ *  (that one is overwritten each time and would wipe edits). */
+fun dexWorkingCopyFile(cacheDir: File, apkFile: File, entryName: String): File {
+    val dir = File(cacheDir, "dex-view").apply { mkdirs() }
+    val safe = entryName.replace('/', '_')
+    return File(dir, "dex-${workingCopyKey(apkFile)}-$safe")
+}
+
+/** Extract one dex entry out of the APK into its working copy on
+ *  first use; later calls reuse the copy so edits survive leaving
+ *  the page. Throws DexParseException when the APK has no such
+ *  entry. */
+fun resolveDexWorkingCopy(cacheDir: File, apkFile: File, entryName: String): File {
+    val out = dexWorkingCopyFile(cacheDir, apkFile, entryName)
+    if (!out.exists()) {
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry(entryName)
+                ?: throw DexParseException("dex entry not found in archive")
+            zip.getInputStream(entry).use { input ->
+                out.outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+    }
+    return out
 }
 
 /** Extract resources.arsc out of the APK into its working copy on
@@ -113,6 +143,22 @@ fun arscChangesFile(workingCopyFile: File): File =
 
 fun manifestChangesFile(workingCopyFile: File): File =
     File(workingCopyFile.absolutePath + ".changes")
+
+fun dexChangesFile(workingCopyFile: File): File =
+    File(workingCopyFile.absolutePath + ".changes")
+
+/** All dex change journals for [apkFile]: one per dex entry that
+ *  has been edited. The entry name lives in the journal itself
+ *  (each itemKey starts with "<entry>:"), so no name decoding is
+ *  needed here. */
+fun dexChangesFiles(cacheDir: File, apkFile: File): List<File> {
+    val dir = File(cacheDir, "dex-view")
+    if (!dir.isDirectory) return emptyList()
+    val prefix = "dex-${workingCopyKey(apkFile)}-"
+    return dir.listFiles { f ->
+        f.isFile && f.name.startsWith(prefix) && f.name.endsWith(".changes")
+    }?.sortedBy { it.name } ?: emptyList()
+}
 
 private fun escapeRepackField(value: String): String {
     val sb = StringBuilder(value.length)
@@ -205,14 +251,15 @@ fun clearRepackChanges(changesFile: File) {
     if (changesFile.exists()) changesFile.delete()
 }
 
-/** Whether this APK has any recorded edits (arsc or manifest). */
+/** Whether this APK has any recorded edits (arsc, manifest or dex). */
 fun hasRepackChanges(cacheDir: File, apkFile: File): Boolean {
     val arsc = readRepackChanges(arscChangesFile(arscWorkingCopyFile(cacheDir, apkFile)))
     if (arsc.isNotEmpty()) return true
     val manifest = readRepackChanges(
         manifestChangesFile(manifestWorkingCopyFile(cacheDir, apkFile))
     )
-    return manifest.isNotEmpty()
+    if (manifest.isNotEmpty()) return true
+    return dexChangesFiles(cacheDir, apkFile).any { readRepackChanges(it).isNotEmpty() }
 }
 
 /** The working copies that actually changed, or null when that file
@@ -229,6 +276,23 @@ fun repackModifiedManifest(cacheDir: File, apkFile: File): File? {
     if (!copy.exists()) return null
     if (readRepackChanges(manifestChangesFile(copy)).isEmpty()) return null
     return copy
+}
+
+/** The dex entries that actually changed, as entry name -> working
+ *  copy. The entry name comes from the journal (each itemKey starts
+ *  with "<entry>:"), so entries are found even when the working
+ *  copy file name was sanitized. */
+fun repackModifiedDexFiles(cacheDir: File, apkFile: File): Map<String, File> {
+    val out = LinkedHashMap<String, File>()
+    for (changesFile in dexChangesFiles(cacheDir, apkFile)) {
+        val changes = readRepackChanges(changesFile)
+        if (changes.isEmpty()) continue
+        val workingCopy = File(changesFile.absolutePath.removeSuffix(".changes"))
+        if (!workingCopy.exists()) continue
+        val entryName = changes.first().itemKey.substringBefore(':')
+        out[entryName] = workingCopy
+    }
+    return out
 }
 
 /** Output file for a repack: same folder, "<name>-repacked.apk". */
@@ -995,12 +1059,13 @@ fun rebuildRepackZip(
     originalApk: File,
     arscFile: File?,
     manifestFile: File?,
-    unsignedOut: File
+    unsignedOut: File,
+    dexFiles: Map<String, File> = emptyMap()
 ) {
-    val replacements = mapOf(
-        "resources.arsc" to arscFile,
-        "AndroidManifest.xml" to manifestFile
-    )
+    val replacements = HashMap<String, File?>()
+    replacements["resources.arsc"] = arscFile
+    replacements["AndroidManifest.xml"] = manifestFile
+    replacements.putAll(dexFiles)
     val replaced = HashSet<String>()
     val zipFile: ZipFile = try {
         ZipFile(originalApk)
@@ -1225,12 +1290,13 @@ fun repackApk(
     manifestFile: File?,
     outputFile: File,
     key: RepackSigningKey,
+    dexFiles: Map<String, File> = emptyMap(),
     onStep: (RepackStep) -> Unit = {}
 ): File {
     val unsigned = File.createTempFile("repack-unsigned", ".apk")
     try {
         onStep(RepackStep.REBUILD)
-        rebuildRepackZip(originalApk, arscFile, manifestFile, unsigned)
+        rebuildRepackZip(originalApk, arscFile, manifestFile, unsigned, dexFiles)
         if (outputFile.exists()) outputFile.delete()
         onStep(RepackStep.SIGN)
         signRepackApk(unsigned, outputFile, key)
@@ -1255,6 +1321,7 @@ fun repackApkWithBackup(
     manifestFile: File?,
     outputFile: File,
     key: RepackSigningKey,
+    dexFiles: Map<String, File> = emptyMap(),
     onStep: (RepackStep) -> Unit = {}
 ): File {
     onStep(RepackStep.BACKUP)
@@ -1266,5 +1333,5 @@ fun repackApkWithBackup(
             throw RepackWriteException("could not back up original APK: ${e.message}")
         }
     }
-    return repackApk(originalApk, arscFile, manifestFile, outputFile, key, onStep)
+    return repackApk(originalApk, arscFile, manifestFile, outputFile, key, dexFiles, onStep)
 }

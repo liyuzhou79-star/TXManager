@@ -91,8 +91,9 @@ class BatchRepackTest {
     }
 
     /** A small APK-shaped zip: one old META-INF signature, arsc +
-     *  manifest entries, one DEFLATED text file, one STORED .so. */
-    private fun buildSyntheticApk(file: File) {
+     *  manifest entries, one DEFLATED text file, one STORED .so.
+     *  When [dexBytes] is given, a classes.dex entry is added too. */
+    private fun buildSyntheticApk(file: File, dexBytes: ByteArray? = null) {
         ZipOutputStream(file.outputStream()).use { out ->
             val manifestMf = ZipEntry("META-INF/MANIFEST.MF")
             out.putNextEntry(manifestMf)
@@ -107,6 +108,9 @@ class BatchRepackTest {
             out.putNextEntry(text)
             out.write("hello world".toByteArray())
             out.closeEntry()
+            if (dexBytes != null) {
+                storedEntry(out, "classes.dex", dexBytes)
+            }
             val so = ByteArray(1000) { (it % 251).toByte() }
             storedEntry(out, "lib/arm64-v8a/libx.so", so)
         }
@@ -131,6 +135,17 @@ class BatchRepackTest {
         recordRepackChange(
             arscChangesFile(copy),
             RepackChange(RepackFile.ARSC, "pool:0", "app_name", "ORIG-ARSC-CONTENT", newContent)
+        )
+    }
+
+    /** Give a synthetic APK an edited dex working copy + journal, as
+     *  the dex editor would leave them after a save. */
+    private fun editSyntheticDex(cacheDir: File, apk: File, dexBytes: ByteArray) {
+        val copy = dexWorkingCopyFile(cacheDir, apk, "classes.dex")
+        copy.writeBytes(dexBytes)
+        recordRepackChange(
+            dexChangesFile(copy),
+            RepackChange(RepackFile.DEX, "classes.dex:0", "池编号 0", "old", "new")
         )
     }
 
@@ -180,6 +195,41 @@ class BatchRepackTest {
     }
 
     // ---- batchRepack over synthetic APKs ----
+
+    @Test
+    fun loadItemsIncludeDexChanges() {
+        val cacheDir = tempFolder.newFolder("cache")
+        val apk = tempFolder.newFile("Dex.apk")
+        buildSyntheticApk(apk, dexBytes = buildDex(listOf(TestClass("Lcom/test/Foo;"))))
+        editSyntheticDex(cacheDir, apk, buildDex(listOf(TestClass("Lcom/test/Bar;"))))
+        val items = loadBatchRepackItems(cacheDir, listOf(apk))
+        assertEquals(1, items.size)
+        assertEquals(1, items[0].changes.size)
+        assertEquals(RepackFile.DEX, items[0].changes[0].file)
+        assertEquals("classes.dex:0", items[0].changes[0].itemKey)
+    }
+
+    @Test
+    fun batchRepacksSyntheticApkWithDexChange() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val cacheDir = tempFolder.newFolder("cache")
+        val apk = tempFolder.newFile("Dex.apk")
+        buildSyntheticApk(apk, dexBytes = buildDex(listOf(TestClass("Lcom/test/Foo;"))))
+        val newDexBytes = buildDex(listOf(TestClass("Lcom/test/Bar;")))
+        editSyntheticDex(cacheDir, apk, newDexBytes)
+        val items = loadBatchRepackItems(cacheDir, listOf(apk))
+        val results = batchRepack(items, cacheDir, key!!)
+        assertEquals(1, results.size)
+        assertTrue(results[0].succeeded)
+        assertNull(results[0].error)
+        verifyRepackApk(results[0].output!!)
+        assertArrayEquals(newDexBytes, readEntryBytes(results[0].output!!, "classes.dex"))
+        assertArrayEquals(
+            "ORIG-ARSC-CONTENT".toByteArray(),
+            readEntryBytes(results[0].output!!, "resources.arsc")
+        )
+    }
 
     @Test
     fun batchSkipsUnchangedApk() {

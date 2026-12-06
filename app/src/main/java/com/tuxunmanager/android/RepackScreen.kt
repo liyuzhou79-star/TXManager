@@ -82,7 +82,9 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                 val manifest = readRepackChanges(
                     manifestChangesFile(manifestWorkingCopyFile(context.cacheDir, apkFile))
                 )
-                arsc + manifest
+                val dex = dexChangesFiles(context.cacheDir, apkFile)
+                    .flatMap { readRepackChanges(it) }
+                arsc + manifest + dex
             } catch (_: Exception) {
                 emptyList()
             }
@@ -107,8 +109,9 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                 }
                 val arsc = repackModifiedArsc(context.cacheDir, apkFile)
                 val manifest = repackModifiedManifest(context.cacheDir, apkFile)
+                val dex = repackModifiedDexFiles(context.cacheDir, apkFile)
                 val output = repackOutputFile(apkFile)
-                repackApkWithBackup(apkFile, arsc, manifest, output, key) { step ->
+                repackApkWithBackup(apkFile, arsc, manifest, output, key, dex) { step ->
                     val stepRes = stepStringRes(step)
                     packScope.launch(Dispatchers.Main) {
                         if (phase is RepackPhase.Packing) {
@@ -190,6 +193,30 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                             }
                             items(manifestChanges, key = { "manifest:${it.itemKey}" }) { change ->
                                 RepackChangeRow(change)
+                            }
+                        }
+                        val dexChanges = list.filter { it.file == RepackFile.DEX }
+                        if (dexChanges.isNotEmpty()) {
+                            // One group per dex entry, in first-seen
+                            // order; the entry name is the itemKey
+                            // prefix before the colon.
+                            val grouped = LinkedHashMap<String, MutableList<RepackChange>>()
+                            for (change in dexChanges) {
+                                val entry = change.itemKey.substringBefore(':')
+                                grouped.getOrPut(entry) { ArrayList() }.add(change)
+                            }
+                            for ((entry, changes) in grouped) {
+                                item {
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        text = entry,
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                items(changes, key = { "dex:${it.itemKey}" }) { change ->
+                                    RepackChangeRow(change)
+                                }
                             }
                         }
                         item {

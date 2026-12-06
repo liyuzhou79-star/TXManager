@@ -159,8 +159,9 @@ class RepackTest {
     }
 
     /** A small APK-shaped zip: old META-INF signatures, one STORED
-     *  .so, one DEFLATED text file, arsc + manifest entries. */
-    private fun buildSyntheticApk(file: File) {
+     *  .so, one DEFLATED text file, arsc + manifest entries. When
+     *  [dexBytes] is given, a classes.dex entry is added too. */
+    private fun buildSyntheticApk(file: File, dexBytes: ByteArray? = null) {
         ZipOutputStream(file.outputStream()).use { out ->
             val manifestMf = ZipEntry("META-INF/MANIFEST.MF")
             out.putNextEntry(manifestMf)
@@ -183,6 +184,9 @@ class RepackTest {
             out.putNextEntry(text)
             out.write("hello world".toByteArray())
             out.closeEntry()
+            if (dexBytes != null) {
+                storedEntry(out, "classes.dex", dexBytes)
+            }
             val so = ByteArray(100_000) { (it % 251).toByte() }
             storedEntry(out, "lib/arm64-v8a/libx.so", so)
         }
@@ -225,6 +229,52 @@ class RepackTest {
         assertArrayEquals("hello world".toByteArray(), readEntryBytes(unsigned, "assets/hello.txt"))
         val so = ByteArray(100_000) { (it % 251).toByte() }
         assertArrayEquals(so, readEntryBytes(unsigned, "lib/arm64-v8a/libx.so"))
+    }
+
+    @Test
+    fun repackModifiedDexFilesFindsEditedDexEntries() {
+        val cacheDir = tempFolder.newFolder("cache")
+        val apk = tempFolder.newFile("app.apk")
+        apk.writeBytes("fake-apk".toByteArray())
+        assertTrue(repackModifiedDexFiles(cacheDir, apk).isEmpty())
+        assertFalse(hasRepackChanges(cacheDir, apk))
+        val copy = dexWorkingCopyFile(cacheDir, apk, "classes.dex")
+        copy.writeBytes("dex-bytes".toByteArray())
+        recordRepackChange(
+            dexChangesFile(copy),
+            RepackChange(RepackFile.DEX, "classes.dex:12", "池编号 12", "old", "new")
+        )
+        assertTrue(hasRepackChanges(cacheDir, apk))
+        assertEquals(mapOf("classes.dex" to copy), repackModifiedDexFiles(cacheDir, apk))
+        // A second entry keeps its own copy and journal.
+        val copy2 = dexWorkingCopyFile(cacheDir, apk, "classes2.dex")
+        copy2.writeBytes("dex2-bytes".toByteArray())
+        recordRepackChange(
+            dexChangesFile(copy2),
+            RepackChange(RepackFile.DEX, "classes2.dex:3", "池编号 3", "a", "b")
+        )
+        assertEquals(
+            mapOf("classes.dex" to copy, "classes2.dex" to copy2),
+            repackModifiedDexFiles(cacheDir, apk)
+        )
+    }
+
+    @Test
+    fun rebuildRepackZipSwapsDexEntries() {
+        val original = tempFolder.newFile("orig.apk")
+        val oldDex = buildDex(listOf(TestClass("Lcom/test/Foo;")))
+        buildSyntheticApk(original, dexBytes = oldDex)
+        val newDexBytes = buildDex(listOf(TestClass("Lcom/test/Bar;")))
+        val newDex = tempFolder.newFile("new.dex")
+        newDex.writeBytes(newDexBytes)
+        val unsigned = tempFolder.newFile("unsigned.apk")
+        rebuildRepackZip(original, null, null, unsigned, mapOf("classes.dex" to newDex))
+        assertArrayEquals(newDexBytes, readEntryBytes(unsigned, "classes.dex"))
+        assertArrayEquals(
+            "ORIG-ARSC-CONTENT".toByteArray(),
+            readEntryBytes(unsigned, "resources.arsc")
+        )
+        assertArrayEquals("hello world".toByteArray(), readEntryBytes(unsigned, "assets/hello.txt"))
     }
 
     @Test

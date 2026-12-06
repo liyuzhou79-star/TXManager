@@ -760,6 +760,21 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         return out
     }
 
+    /** Pool indices of the strings containing [query]
+     *  (case-insensitive), in pool order. Indices, not values: the
+     *  value alone cannot identify a row for editing. */
+    fun searchStrings(query: String, limit: Int): List<Int> {
+        val q = query.lowercase()
+        val out = ArrayList<Int>()
+        for (i in 0 until stringCount) {
+            if (stringAt(i).lowercase().contains(q)) {
+                out.add(i)
+                if (out.size >= limit) break
+            }
+        }
+        return out
+    }
+
     /**
      * The methods of one class, in dex order (direct methods first,
      * then virtual methods). Only this class's class_data is read.

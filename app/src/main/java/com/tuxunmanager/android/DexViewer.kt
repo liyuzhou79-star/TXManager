@@ -14,24 +14,31 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.zip.ZipFile
@@ -42,7 +49,13 @@ private const val METHOD_LIMIT = 200
 
 private sealed interface DexLoadState {
     data object Loading : DexLoadState
-    data class Ready(val dex: DexFile) : DexLoadState
+    data class Ready(
+        val dex: DexFile,
+        val file: File,
+        val editable: Boolean,
+        val entryName: String?,
+        val hasBackup: Boolean
+    ) : DexLoadState
     data object Failed : DexLoadState
 }
 
@@ -92,6 +105,19 @@ private fun resolveDexFile(context: Context, source: DexSource): File {
     }
 }
 
+/** Whether a zip is an APK (it holds AndroidManifest.xml). Only a
+ *  dex from an APK can be edited: a standalone .dex file and a dex
+ *  inside a plain zip are view-only. */
+private fun isApkZip(zipFile: File): Boolean {
+    return try {
+        ZipFile(zipFile).use { zip ->
+            zip.getEntry("AndroidManifest.xml") != null
+        }
+    } catch (_: Exception) {
+        false
+    }
+}
+
 private fun buildRows(
     dex: DexFile,
     packages: List<DexPackage>,
@@ -119,24 +145,76 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
         is DexSource.File -> source.file.name
         is DexSource.ZipEntry -> source.entryName.substringAfterLast('/')
     }
+    // Bumped after a save or a restore so the list re-opens the file
+    // and shows the new values.
+    var reloadToken by remember { mutableStateOf(0) }
+    var editStringIndex by remember { mutableStateOf<Int?>(null) }
+    var showRestore by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Int?>(null) }
+    var snack by remember { mutableStateOf<MtSnack?>(null) }
+    val noticeScope = rememberCoroutineScope()
+    LaunchedEffect(snack) {
+        val current = snack ?: return@LaunchedEffect
+        delay(current.durationMs)
+        snack = null
+    }
     val loadState by produceState<DexLoadState>(
         initialValue = DexLoadState.Loading,
-        key1 = source
+        key1 = source,
+        key2 = reloadToken
     ) {
         var opened: DexFile? = null
         value = withContext(Dispatchers.IO) {
             try {
-                val file = resolveDexFile(context, source)
+                // A dex from an APK is edited through its working
+                // copy (v0.1.39): resolveDexFile re-extracts the
+                // entry on every open and would wipe edits.
+                val editable = source is DexSource.ZipEntry && isApkZip(source.zipFile)
+                val file = if (editable) {
+                    resolveDexWorkingCopy(context.cacheDir, source.zipFile, source.entryName)
+                } else {
+                    resolveDexFile(context, source)
+                }
                 opened = DexFile.open(file)
-                DexLoadState.Ready(opened!!)
+                DexLoadState.Ready(
+                    opened!!,
+                    file,
+                    editable,
+                    if (source is DexSource.ZipEntry) source.entryName else null,
+                    if (editable) dexBackupFile(file).exists() else false
+                )
             } catch (_: Exception) {
                 DexLoadState.Failed
             }
         }
         awaitDispose { opened?.close() }
     }
+    val state = loadState
+    val editing = editStringIndex
+    if (editing != null && state is DexLoadState.Ready) {
+        DexStringEditScreen(
+            dexFile = state.file,
+            entryName = state.entryName ?: "",
+            stringIndex = editing,
+            originalValue = state.dex.stringAt(editing),
+            onBack = { editStringIndex = null },
+            onSaved = {
+                editStringIndex = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val noticeRes = notice
+    if (noticeRes != null) {
+        LaunchedEffect(noticeRes, reloadToken) {
+            snack = MtSnack(context.getString(noticeRes))
+            notice = null
+        }
+    }
     Column(Modifier.fillMaxSize()) {
-        when (val state = loadState) {
+        when (val current = state) {
             DexLoadState.Loading -> {
                 MtTopBarOneLine(title = title, onBack = onBack)
                 MtSquareProgress(null, Modifier.padding(top = 8.dp))
@@ -167,7 +245,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                 val method = smaliMethod
                 if (method != null) {
                     SmaliViewer(
-                        dex = state.dex,
+                        dex = current.dex,
                         method = method,
                         annotations = smaliAnnotations,
                         paramAnnotations = smaliParamAnnotations,
@@ -178,20 +256,76 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         title = title,
                         subtitle = stringResource(
                             R.string.dex_classes_methods,
-                            state.dex.classCount, state.dex.methodCount
+                            current.dex.classCount, current.dex.methodCount
                         ),
-                        onBack = onBack
+                        onBack = onBack,
+                        actions = {
+                            if (current.hasBackup) {
+                                IconButton(onClick = { showRestore = true }) {
+                                    Icon(
+                                        Icons.Filled.Restore,
+                                        stringResource(R.string.dex_edit_restore),
+                                        tint = Color.White
+                                    )
+                                }
+                            }
+                        }
                     )
                     DexClassList(
-                        dex = state.dex,
+                        dex = current.dex,
+                        editable = current.editable,
+                        onEditString = { editStringIndex = it },
                         onOpenSmali = { entry, annotations, paramAnnotations ->
                             smaliMethod = entry
                             smaliAnnotations = annotations
                             smaliParamAnnotations = paramAnnotations
                         }
                     )
+                    MtSnackbar(snack = snack, onDismiss = { snack = null })
                 }
             }
+        }
+    }
+    if (showRestore && state is DexLoadState.Ready) {
+        val ready = state
+        MtDialog(
+            onDismiss = { showRestore = false },
+            title = stringResource(R.string.dex_edit_restore),
+            leftButton = {
+                MtTextButton(stringResource(R.string.cancel)) { showRestore = false }
+            },
+            rightButtons = {
+                MtTextButton(stringResource(R.string.confirm)) {
+                    showRestore = false
+                    noticeScope.launch(Dispatchers.IO) {
+                        val ok = try {
+                            val restored = restoreDexBackup(ready.file)
+                            if (restored) {
+                                // Restore undoes every edit, so the
+                                // change journal for this file goes
+                                // too (v0.1.39).
+                                clearRepackChanges(dexChangesFile(ready.file))
+                            }
+                            restored
+                        } catch (_: Exception) {
+                            false
+                        }
+                        withContext(Dispatchers.Main) {
+                            if (ok) {
+                                reloadToken += 1
+                                notice = R.string.dex_edit_restored
+                            } else {
+                                notice = R.string.dex_edit_restore_failed
+                            }
+                        }
+                    }
+                }
+            }
+        ) {
+            Text(
+                text = stringResource(R.string.dex_edit_restore_confirm),
+                fontSize = 14.sp
+            )
         }
     }
 }
@@ -200,12 +334,17 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
 private fun DexClassList(
     dex: DexFile,
     modifier: Modifier = Modifier,
+    editable: Boolean,
+    onEditString: (Int) -> Unit,
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var expandedClass by remember { mutableStateOf<String?>(null) }
     val expandedPackages = remember { mutableStateMapOf<String, Boolean>() }
     val shownCounts = remember { mutableStateMapOf<String, Int>() }
+    var stringsExpanded by remember { mutableStateOf(false) }
+    var stringQuery by remember { mutableStateOf("") }
+    var shownStringCount by remember { mutableStateOf(PAGE_SIZE) }
     val packages = remember(dex) { dex.packages() }
     // Hoisted out of the branch below on purpose: a remember call must
     // run in the same order on every recomposition, and the search
@@ -213,6 +352,10 @@ private fun DexClassList(
     val searchResults = remember(query, dex) {
         if (query.isBlank()) emptyList()
         else dex.searchClasses(query.trim(), SEARCH_LIMIT)
+    }
+    val stringSearchResults = remember(stringQuery, dex) {
+        if (stringQuery.isBlank()) emptyList()
+        else dex.searchStrings(stringQuery.trim(), SEARCH_LIMIT)
     }
     Column(modifier.fillMaxSize()) {
         MtSearchField(
@@ -224,7 +367,7 @@ private fun DexClassList(
             hint = stringResource(R.string.dex_search_hint),
             modifier = Modifier.fillMaxWidth()
         )
-        if (dex.classCount == 0) {
+        if (dex.classCount == 0 && dex.stringCount == 0) {
             Box(
                 Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -238,6 +381,93 @@ private fun DexClassList(
         } else if (query.isBlank()) {
             val rows = buildRows(dex, packages, expandedPackages, shownCounts)
             LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    MtGroupHeader(
+                        title = stringResource(R.string.dex_strings_title),
+                        countText = dex.stringCount.toString(),
+                        expanded = stringsExpanded,
+                        onClick = { stringsExpanded = !stringsExpanded }
+                    )
+                }
+                if (stringsExpanded) {
+                    item {
+                        MtSearchField(
+                            value = stringQuery,
+                            onValueChange = { stringQuery = it },
+                            hint = stringResource(R.string.dex_string_search_hint),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (!editable) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.dex_string_read_only),
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(
+                                    start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp
+                                )
+                            )
+                        }
+                    }
+                    if (dex.stringCount == 0) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.dex_string_empty),
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    } else if (stringQuery.isBlank()) {
+                        val shown = minOf(shownStringCount, dex.stringCount)
+                        items((0 until shown).toList(), key = { "str:$it" }) { index ->
+                            DexStringRow(
+                                dex = dex,
+                                index = index,
+                                editable = editable,
+                                onEdit = onEditString
+                            )
+                        }
+                        if (dex.stringCount > shown) {
+                            item {
+                                MtLoadMore(
+                                    text = stringResource(R.string.dex_load_more),
+                                    onClick = { shownStringCount += PAGE_SIZE }
+                                )
+                            }
+                        }
+                    } else {
+                        val results = stringSearchResults
+                        items(results, key = { "str:$it" }) { index ->
+                            DexStringRow(
+                                dex = dex,
+                                index = index,
+                                editable = editable,
+                                onEdit = onEditString
+                            )
+                        }
+                        if (results.isEmpty()) {
+                            item {
+                                Text(
+                                    text = stringResource(R.string.search_empty),
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        } else if (results.size >= SEARCH_LIMIT) {
+                            item {
+                                Text(
+                                    text = stringResource(R.string.dex_too_many),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                        }
+                    }
+                }
                 items(rows, key = { it.key() }) { row ->
                     when (row) {
                         is DexRow.PackageHeader -> {
@@ -318,6 +548,44 @@ private fun DexClassList(
                 }
             }
         }
+    }
+}
+
+/** One string-pool row: the value in monospace plus the pool index
+ *  in small grey text. Long values are cut at 120 chars in the list;
+ *  the edit page shows the full value. Rows are only clickable when
+ *  the dex is editable (an APK dex); otherwise they are greyed out. */
+@Composable
+private fun DexStringRow(
+    dex: DexFile,
+    index: Int,
+    editable: Boolean,
+    onEdit: (Int) -> Unit
+) {
+    val value = dex.stringAt(index)
+    val display = if (value.length > 120) value.take(120) + "…" else value
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = editable) { onEdit(index) }
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Text(
+            text = display,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 13.sp,
+            color = if (editable) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
+        Text(
+            text = stringResource(R.string.dex_string_index, index),
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp)
+        )
     }
 }
 

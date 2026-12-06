@@ -29,10 +29,10 @@ data class BatchRepackResult(
     val succeeded: Boolean get() = output != null
 }
 
-/** Load the batch: each APK reads its own arsc + manifest journals
- *  (the same journals the single-package page reads), in the order
- *  the APKs were given. A journal that cannot be read counts as no
- *  changes; it never fails the whole batch. */
+/** Load the batch: each APK reads its own arsc + manifest + dex
+ *  journals (the same journals the single-package page reads), in
+ *  the order the APKs were given. A journal that cannot be read
+ *  counts as no changes; it never fails the whole batch. */
 fun loadBatchRepackItems(cacheDir: File, apkFiles: List<File>): List<BatchRepackItem> {
     return apkFiles.map { apkFile ->
         val changes = try {
@@ -42,7 +42,9 @@ fun loadBatchRepackItems(cacheDir: File, apkFiles: List<File>): List<BatchRepack
             val manifest = readRepackChanges(
                 manifestChangesFile(manifestWorkingCopyFile(cacheDir, apkFile))
             )
-            arsc + manifest
+            val dex = dexChangesFiles(cacheDir, apkFile)
+                .flatMap { readRepackChanges(it) }
+            arsc + manifest + dex
         } catch (_: Exception) {
             emptyList()
         }
@@ -77,8 +79,9 @@ fun batchRepack(
         val result = try {
             val arsc = repackModifiedArsc(cacheDir, item.apkFile)
             val manifest = repackModifiedManifest(cacheDir, item.apkFile)
+            val dex = repackModifiedDexFiles(cacheDir, item.apkFile)
             val output = repackOutputFile(item.apkFile)
-            repackApkWithBackup(item.apkFile, arsc, manifest, output, key) { step ->
+            repackApkWithBackup(item.apkFile, arsc, manifest, output, key, dex) { step ->
                 onItemStep(index, step)
             }
             BatchRepackResult(
