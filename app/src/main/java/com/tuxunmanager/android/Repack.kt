@@ -1048,6 +1048,15 @@ fun verifyRepackPageAlignment(apkFile: File) {
  * zero bytes so the data starts on its boundary. The original APK is
  * only read, never written.
  *
+ * When [signingKey] is given (v0.1.41), a v1 (JAR) signature is
+ * written as well: MANIFEST.MF / TUXUNTES.SF / TUXUNTES.RSA,
+ * appended at the end of the zip, DEFLATED, in that order — the
+ * order apksigner writes them. The SHA-256 of every entry's
+ * uncompressed data is collected while staging, so the manifest
+ * needs no second pass over the files. The v1 files are DEFLATED,
+ * so they need no alignment padding, and appending them last does
+ * not move any STORED entry written before them.
+ *
  * The zip is written by hand instead of ZipOutputStream: alignment
  * needs the running file offset before each entry's header is
  * written, and the compressed size of a DEFLATED entry is only known
@@ -1060,7 +1069,8 @@ fun rebuildRepackZip(
     arscFile: File?,
     manifestFile: File?,
     unsignedOut: File,
-    dexFiles: Map<String, File> = emptyMap()
+    dexFiles: Map<String, File> = emptyMap(),
+    signingKey: RepackSigningKey? = null
 ) {
     val replacements = HashMap<String, File?>()
     replacements["resources.arsc"] = arscFile
@@ -1078,6 +1088,13 @@ fun rebuildRepackZip(
         FileOutputStream(unsignedOut).use { out ->
             var offset = 0L
             val written = ArrayList<WrittenZipEntry>()
+            // v1 manifest digests (v0.1.41): one SHA-256 per file
+            // entry, over its uncompressed data, collected while
+            // staging. Directory entries and dropped old signatures
+            // never reach here, so they are never listed.
+            val jarDigests = ArrayList<JarManifestEntry>()
+            var firstDosTime: Int? = null
+            var firstDosDate: Int? = null
             val entries = zipFile.entries().toList()
             for (entry in entries) {
                 if (isOldSignatureEntry(entry.name)) continue
@@ -1093,6 +1110,12 @@ fun rebuildRepackZip(
                 val centralExtra = entry.extra ?: ByteArray(0)
                 val dosTime = dosTimeOf(entry.time)
                 val dosDate = dosDateOf(entry.time)
+                if (firstDosTime == null) {
+                    // The v1 signature files take the first entry's
+                    // timestamp, the way apksigner does.
+                    firstDosTime = dosTime
+                    firstDosDate = dosDate
+                }
                 if (entry.isDirectory) {
                     // No data, nothing to align: zipalign reports
                     // directories as "(OK - directory)" and does not
@@ -1127,6 +1150,11 @@ fun rebuildRepackZip(
                 val stagedFile = File.createTempFile("repack-entry", ".bin")
                 staged.add(stagedFile)
                 val crc = CRC32()
+                val jarDigest = if (signingKey != null) {
+                    MessageDigest.getInstance("SHA-256")
+                } else {
+                    null
+                }
                 var size = 0L
                 var compressedSize: Long
                 val source: InputStream = if (replacement != null) {
@@ -1142,6 +1170,7 @@ fun rebuildRepackZip(
                                 val read = input.read(buffer)
                                 if (read < 0) break
                                 crc.update(buffer, 0, read)
+                                jarDigest?.update(buffer, 0, read)
                                 stagedOut.write(buffer, 0, read)
                                 size += read
                             }
@@ -1158,6 +1187,7 @@ fun rebuildRepackZip(
                                     val read = input.read(buffer)
                                     if (read < 0) break
                                     crc.update(buffer, 0, read)
+                                    jarDigest?.update(buffer, 0, read)
                                     defOut.write(buffer, 0, read)
                                     size += read
                                 }
@@ -1167,6 +1197,9 @@ fun rebuildRepackZip(
                         deflater.end()
                     }
                     compressedSize = stagedFile.length()
+                }
+                if (jarDigest != null) {
+                    jarDigests.add(JarManifestEntry(entry.name, jarDigest.digest()))
                 }
                 val method = entry.method
                 val localExtra: ByteArray = if (method == ZipEntry.STORED) {
@@ -1226,6 +1259,68 @@ fun rebuildRepackZip(
                     )
                 )
             }
+            // One DEFLATED entry straight from bytes (the v1
+            // signature files below): stage it so CRC and sizes are
+            // known before the header is written, then write it with
+            // no extra field and the UTF-8 flag set, the way
+            // apksigner writes its v1 files.
+            fun appendDeflatedBytesEntry(name: String, bytes: ByteArray, dosTime: Int, dosDate: Int) {
+                val entryNameBytes = name.toByteArray(Charsets.UTF_8)
+                val stagedFile = File.createTempFile("repack-entry", ".bin")
+                staged.add(stagedFile)
+                val crc = CRC32()
+                crc.update(bytes)
+                val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+                try {
+                    DeflaterOutputStream(stagedFile.outputStream(), deflater).use { defOut ->
+                        defOut.write(bytes)
+                    }
+                } finally {
+                    deflater.end()
+                }
+                val entryCompressedSize = stagedFile.length()
+                val headerStart = offset
+                writeLe32(out, 0x04034b50L)
+                writeLe16(out, 20)
+                writeLe16(out, 0x0800)
+                writeLe16(out, ZipEntry.DEFLATED)
+                writeLe16(out, dosTime)
+                writeLe16(out, dosDate)
+                writeLe32(out, crc.value)
+                writeLe32(out, entryCompressedSize)
+                writeLe32(out, bytes.size.toLong())
+                writeLe16(out, entryNameBytes.size)
+                writeLe16(out, 0)
+                out.write(entryNameBytes)
+                FileInputStream(stagedFile).use { input -> input.copyTo(out) }
+                offset = headerStart + 30 + entryNameBytes.size + entryCompressedSize
+                written.add(
+                    WrittenZipEntry(
+                        entryNameBytes, 0x0800, ZipEntry.DEFLATED,
+                        dosTime, dosDate, crc.value, entryCompressedSize,
+                        bytes.size.toLong(), ByteArray(0), headerStart
+                    )
+                )
+            }
+            // v1 (JAR) signature (v0.1.41): the three files go at
+            // the end of the zip, in the order apksigner writes
+            // them (.SF, .RSA, MANIFEST.MF). They are DEFLATED, so
+            // they need no alignment padding, and appending them
+            // here does not move any STORED entry written above.
+            if (signingKey != null) {
+                val manifest = buildJarManifest(jarDigests)
+                val sfBytes = buildJarSignatureFile(manifest)
+                val rsaBytes = buildJarSignatureBlock(sfBytes, signingKey)
+                val v1DosTime = firstDosTime ?: dosTimeOf(0)
+                val v1DosDate = firstDosDate ?: dosDateOf(0)
+                for ((name, bytes) in listOf(
+                    JAR_SIGNATURE_FILE_NAME to sfBytes,
+                    JAR_SIGNATURE_BLOCK_NAME to rsaBytes,
+                    JAR_MANIFEST_NAME to manifest.bytes
+                )) {
+                    appendDeflatedBytesEntry(name, bytes, v1DosTime, v1DosDate)
+                }
+            }
             // Central directory: the extra here is the original
             // central extra, never the padded local one.
             val cdStart = offset
@@ -1280,7 +1375,7 @@ fun rebuildRepackZip(
 enum class RepackStep { BACKUP, REBUILD, SIGN, VERIFY }
 
 /**
- * Full repack: rebuild the zip, v2-sign it, verify the result, and
+ * Full repack: rebuild the zip, v1+v2-sign it, verify the result, and
  * return the signed output file. The original APK is never written.
  * Throws RepackException with the reason on any failure.
  */
@@ -1296,7 +1391,7 @@ fun repackApk(
     val unsigned = File.createTempFile("repack-unsigned", ".apk")
     try {
         onStep(RepackStep.REBUILD)
-        rebuildRepackZip(originalApk, arscFile, manifestFile, unsigned, dexFiles)
+        rebuildRepackZip(originalApk, arscFile, manifestFile, unsigned, dexFiles, key)
         if (outputFile.exists()) outputFile.delete()
         onStep(RepackStep.SIGN)
         signRepackApk(unsigned, outputFile, key)
@@ -1304,6 +1399,11 @@ fun repackApk(
         verifyRepackApk(outputFile)
         verifyRepackAlignment(outputFile)
         verifyRepackPageAlignment(outputFile)
+        val v1Certificate = verifyJarSignature(outputFile)
+        val v2Certificate = parseRepackV2Block(outputFile).certificate
+        if (!v1Certificate.encoded.contentEquals(v2Certificate.encoded)) {
+            throw RepackVerifyException("v1 and v2 signatures use different certificates")
+        }
         return outputFile
     } finally {
         unsigned.delete()
