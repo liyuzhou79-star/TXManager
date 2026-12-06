@@ -322,6 +322,94 @@ class DexRefsTest {
     }
 
     @Test
+    fun `instance-of and new-array list as code type refs`() {
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        methods = listOf(TestMethod("foo", "V"))
+                    ),
+                    TestClass(
+                        "LB;",
+                        methods = listOf(
+                            TestMethod(
+                                "check", "V",
+                                codeTemplate = listOf(
+                                    // instance-of (0x20, 22c) at pc 0,
+                                    // new-array (0x23, 22c) at pc 2:
+                                    // both two units, type index at pc+1.
+                                    InstanceOfUnit("LA;"),
+                                    NewArrayUnit("[LA;")
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        val refs = dexFindClassRefs(file, "LA;")
+        assertEquals(1, refs.size)
+        assertEquals(DexRefKind.CODE_TYPE, refs[0].kind)
+        assertEquals("instance-of", refs[0].opName)
+        assertEquals("LB;", refs[0].ownerClass)
+        assertEquals(0, refs[0].pc)
+        assertEquals(1, refs[0].ordinal)
+        val arrayRefs = dexFindClassRefs(file, "[LA;")
+        assertEquals(1, arrayRefs.size)
+        assertEquals(DexRefKind.CODE_TYPE, arrayRefs[0].kind)
+        assertEquals("new-array", arrayRefs[0].opName)
+        assertEquals(2, arrayRefs[0].pc)
+        assertEquals(2, arrayRefs[0].ordinal)
+    }
+
+    @Test
+    fun `class counter agrees with finder for instance-of and new-array`() {
+        val file = writeDex(
+            buildDex(
+                listOf(
+                    TestClass(
+                        "LA;",
+                        methods = listOf(TestMethod("foo", "V"))
+                    ),
+                    TestClass(
+                        "LB;",
+                        methods = listOf(
+                            TestMethod(
+                                "check", "V",
+                                codeTemplate = listOf(
+                                    InstanceOfUnit("LA;"),
+                                    NewArrayUnit("[LA;")
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+        // LA; has 1 own method declaration, counted by the
+        // conservative delete counter but not listed by the
+        // finder; [LA; is not a class at all, so own is 0.
+        assertEquals(1, dexFindClassRefs(file, "LA;").size)
+        assertEquals(2, dexCountClassRefs(file, "LA;"))
+        assertEquals(1, dexFindClassRefs(file, "[LA;").size)
+        assertEquals(1, dexCountClassRefs(file, "[LA;"))
+    }
+
+    @Test
+    fun `remapping a type moves instance-of and new-array operands`() {
+        // intArrayOf: 0x20 instance-of type 2; 0x23 new-array
+        // type 3; 0x0e return-void. The type map moves 2 -> 5
+        // and 3 -> 7; without a type map both stay put.
+        val insns = intArrayOf(0x20, 2, 0x23, 3, 0x0e)
+        val typeOldToNew = intArrayOf(0, 1, 5, 7)
+        val remapped = dexRemapInsns(insns, intArrayOf(), typeOldToNew)
+        assertEquals(listOf(0x20, 5, 0x23, 7, 0x0e), remapped.toList())
+        val untouched = dexRemapInsns(insns, intArrayOf())
+        assertEquals(insns.toList(), untouched.toList())
+    }
+
+    @Test
     fun `counts agree with the delete counters`() {
         val file = writeDex(twoClassDex())
         val (foo, x) = DexFile.open(file).use {

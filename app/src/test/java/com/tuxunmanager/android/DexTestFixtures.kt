@@ -59,6 +59,10 @@ data class NewInstanceUnit(val desc: String) : TestCodeUnit
 /** filled-new-array (0x24, 22c): the array type, element count in
  *  the high byte of the first unit. v0.1.44. */
 data class FilledNewArrayUnit(val desc: String, val count: Int = 1) : TestCodeUnit
+/** instance-of (0x20, 22c): the type to test. v0.1.49. */
+data class InstanceOfUnit(val desc: String) : TestCodeUnit
+/** new-array (0x23, 22c): the array type to allocate. v0.1.49. */
+data class NewArrayUnit(val desc: String) : TestCodeUnit
 /** filled-new-array/range (0x25, 3rc): the array type, element
  *  count in the high byte of the first unit, first register in
  *  the third unit. v0.1.48 (0x25, not 0x26: 0x26 is
@@ -503,8 +507,16 @@ class DexBuilder {
                                 units.add(0x1c)
                                 units.add(type(unit.desc))
                             }
+                            is InstanceOfUnit -> {
+                                units.add(0x20)
+                                units.add(type(unit.desc))
+                            }
                             is NewInstanceUnit -> {
                                 units.add(0x22)
+                                units.add(type(unit.desc))
+                            }
+                            is NewArrayUnit -> {
+                                units.add(0x23)
                                 units.add(type(unit.desc))
                             }
                             is FilledNewArrayUnit -> {

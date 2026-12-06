@@ -477,7 +477,8 @@ private fun dexScanInsns(insns: IntArray, handle: (pc: Int, op: Int) -> Unit) {
  *  (opcode 0x1a const-string, 21c, 16-bit index; 0x1b
  *  const-string/jumbo, 31c, 32-bit index). v0.1.44: [typeOldToNew]
  *  also remaps the type operands (0x1c check-cast, 0x1f
- *  const-class, 0x22 new-instance, 0x24/0x25 filled-new-array,
+ *  const-class, 0x20 instance-of, 0x22 new-instance, 0x23
+ *  new-array, 0x24/0x25 filled-new-array,
  *  21c/22c/35c at insns[pc+1]) and [protoOldToNew] the
  *  invoke-polymorphic proto operands (0xf0/0xf1, 45cc/4rcc, at
  *  insns[pc+2]) and, v0.1.46, the const-method-type proto
@@ -513,10 +514,12 @@ internal fun dexRemapInsns(
                 out[pc + 1] = newIndex and 0xFFFF
                 out[pc + 2] = (newIndex ushr 16) and 0xFFFF
             }
-            0x1c, 0x1f, 0x22, 0x24, 0x25 -> {
+            0x1c, 0x1f, 0x20, 0x22, 0x23, 0x24, 0x25 -> {
                 // v0.1.44: type operand at insns[pc+1].
                 // v0.1.48: 0x25 is filled-new-array/range; 0x26 is
                 // fill-array-data (31t, a branch offset, not a type).
+                // v0.1.49: 0x20 instance-of and 0x23 new-array are
+                // 22c, type operand at insns[pc+1] like the rest.
                 val map = typeOldToNew ?: return@dexScanInsns
                 val oldIndex = insns[pc + 1]
                 if (oldIndex < 0 || oldIndex >= map.size) {
@@ -925,8 +928,9 @@ private fun dexWalkDebugInfo(
  *  opcode 0x1a (21c, 16-bit index) and 0x1b (31c, 32-bit index).
  *  The index field sits at codeOff + 16 + pc * 2 + 2.
  *  v0.1.44: when [typeSites] is non-null, the type references
- *  are collected too — 0x1c check-cast, 0x1f const-class, 0x22
- *  new-instance (21c, type index at pc+1) and 0x24
+ *  are collected too — 0x1c check-cast, 0x1f const-class, 0x20
+ *  instance-of, 0x22 new-instance (21c/22c, type index at pc+1),
+ *  0x23 new-array (22c, type index at pc+1) and 0x24
  *  filled-new-array / 0x25 filled-new-array/range (35c/3rc,
  *  type index at pc+1) — as U16 type sites; and when
  *  [protoCodeSites] is non-null, the proto references of
@@ -996,7 +1000,7 @@ private fun dexCollectCodeSites(
                     )
                 )
             }
-            0x1c, 0x1f, 0x22, 0x24, 0x25 -> {
+            0x1c, 0x1f, 0x20, 0x22, 0x23, 0x24, 0x25 -> {
                 if (typeSites != null) {
                     val index = insns[pc + 1]
                     if (index < 0 || index >= typeCount) {
@@ -2896,8 +2900,11 @@ enum class DexRefKind {
     CODE_FIELD_READ,
     /** A field write (iput/sput, 0x59-0x5f / 0x67-0x6d). */
     CODE_FIELD_WRITE,
-    /** A type instruction (check-cast / const-class / new-instance
-     *  / filled-new-array, 0x1c / 0x1f / 0x22 / 0x24 / 0x25). */
+    /** A type instruction (check-cast / const-class / instance-of
+     *  / new-instance / new-array / filled-new-array, 0x1c / 0x1f
+     *  / 0x20 / 0x22 / 0x23 / 0x24 / 0x25). v0.1.49: instance-of
+     *  (0x20) and new-array (0x23) were missing before — both are
+     *  22c with the type index at pc+1, like the rest here. */
     CODE_TYPE,
     /** A type in a declaration: superclass, interface, field
      *  type, proto return type or proto parameter. */
@@ -2939,7 +2946,9 @@ data class DexRef(
 private fun dexRefOpcodeName(op: Int): String = when (op) {
     0x1c -> "check-cast"
     0x1f -> "const-class"
+    0x20 -> "instance-of"
     0x22 -> "new-instance"
+    0x23 -> "new-array"
     0x24 -> "filled-new-array"
     0x25 -> "filled-new-array/range"
     0x52 -> "iget"
@@ -3193,8 +3202,9 @@ private fun dexFindRefsBytes(bytes: ByteArray, target: DexRefTarget): List<DexRe
                         }
                     }
                     is DexRefTarget.Class -> {
-                        if (op == 0x1c || op == 0x1f || op == 0x22 ||
-                            op == 0x24 || op == 0x25
+                        if (op == 0x1c || op == 0x1f || op == 0x20 ||
+                            op == 0x22 || op == 0x23 || op == 0x24 ||
+                            op == 0x25
                         ) {
                             if (index < 0 || index >= header.typeIdsSize) {
                                 throw DexEditException(
