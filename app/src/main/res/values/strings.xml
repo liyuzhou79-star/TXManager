@@ -259,6 +259,7 @@
     <string name="repack_note_backup">打包前先把原 APK 备份一份，放在同一个文件夹里（名字后面加 .txorig）</string>
     <string name="repack_note_output">新包存在同一个文件夹里，名字后面加 -repacked，原 APK 一个字不动</string>
     <string name="repack_note_signature">新包用测试签名重新签，签名和原包不一样——如果手机上已经装了这个 App 的原版，会装不上，要先卸载原版再装</string>
+    <string name="repack_note_align">新包里的未压缩文件按 4 字节对齐，装包更规范</string>
     <string name="repack_old_edits_note">在旧版本里改过的文件不会出现在这里，重新改一次就会有了</string>
     <string name="repack_start">开始打包</string>
     <string name="repack_packing_backup">正在备份原 APK…</string>

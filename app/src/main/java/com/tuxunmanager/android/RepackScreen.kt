@@ -213,6 +213,12 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
+                                text = stringResource(R.string.repack_note_align),
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
                                 text = stringResource(R.string.repack_old_edits_note),
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant

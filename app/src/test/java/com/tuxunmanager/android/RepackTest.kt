@@ -278,6 +278,137 @@ class RepackTest {
         assertArrayEquals(beforeHash, MessageDigest.getInstance("SHA-256").digest(original.readBytes()))
     }
 
+    // ---- zipalign (v0.1.36) ----
+
+    @Test
+    fun zipAlignPaddingValues() {
+        assertEquals(0, zipAlignPadding(0))
+        assertEquals(3, zipAlignPadding(1))
+        assertEquals(2, zipAlignPadding(2))
+        assertEquals(1, zipAlignPadding(3))
+        assertEquals(0, zipAlignPadding(4))
+        assertEquals(3, zipAlignPadding(5))
+        assertEquals(0, zipAlignPadding(100))
+        assertEquals(3, zipAlignPadding(101))
+        assertEquals(0, zipAlignPadding(3434008))
+    }
+
+    /** The old ZipOutputStream rebuild left STORED entries unaligned
+     *  (the synthetic .so came out BAD - 1 under zipalign -c); the
+     *  new hand-written rebuild must land every STORED file entry's
+     *  data on a 4-byte boundary, keep DEFLATED contents intact, and
+     *  keep the entry order. */
+    @Test
+    fun rebuildAlignsStoredEntries() {
+        val original = tempFolder.newFile("orig.apk")
+        buildSyntheticApk(original)
+        // The pre-rebuild zip itself is unaligned: the checker must
+        // say so, or the test proves nothing.
+        try {
+            verifyRepackAlignment(original)
+            throw AssertionError("synthetic APK should be unaligned before rebuild")
+        } catch (e: RepackVerifyException) {
+            // Expected: at least one STORED entry is off-alignment.
+        }
+        val arsc = tempFolder.newFile("new.arsc")
+        arsc.writeBytes("NEW-ARSC!!".toByteArray())
+        val manifest = tempFolder.newFile("new.xml")
+        manifest.writeBytes("NEW-MANIFEST!!".toByteArray())
+        val unsigned = tempFolder.newFile("unsigned.apk")
+        rebuildRepackZip(original, arsc, manifest, unsigned)
+        // No exception means every STORED file entry is 4-byte
+        // aligned now.
+        verifyRepackAlignment(unsigned)
+        val offsets = zipEntryDataOffsets(unsigned)
+        assertEquals(4, offsets.size)
+        for (entry in offsets) {
+            if (entry.method == ZipEntry.STORED) {
+                assertEquals(0L, entry.dataOffset % 4)
+            }
+        }
+        // Contents survived the hand-written rebuild.
+        assertArrayEquals("NEW-ARSC!!".toByteArray(), readEntryBytes(unsigned, "resources.arsc"))
+        assertArrayEquals(
+            "NEW-MANIFEST!!".toByteArray(),
+            readEntryBytes(unsigned, "AndroidManifest.xml")
+        )
+        assertArrayEquals("hello world".toByteArray(), readEntryBytes(unsigned, "assets/hello.txt"))
+        val so = ByteArray(100_000) { (it % 251).toByte() }
+        assertArrayEquals(so, readEntryBytes(unsigned, "lib/arm64-v8a/libx.so"))
+        // A DEFLATED entry keeps its extra field untouched (the
+        // synthetic one has none) and its content intact.
+        ZipFile(unsigned).use { zip ->
+            assertEquals(0, (zip.getEntry("assets/hello.txt").extra ?: ByteArray(0)).size)
+        }
+    }
+
+    /** Alignment is checked inside repackApk too: a full
+     *  rebuild + sign + verify of the synthetic APK must pass the
+     *  in-process alignment check, or repackApk throws. */
+    @Test
+    fun repackAlignsSyntheticApk() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val original = tempFolder.newFile("orig.apk")
+        buildSyntheticApk(original)
+        val arsc = tempFolder.newFile("new.arsc")
+        arsc.writeBytes("NEW-ARSC!!".toByteArray())
+        val output = File(tempFolder.root, "orig-repacked.apk")
+        repackApkWithBackup(original, arsc, null, output, key!!)
+        verifyRepackApk(output)
+        verifyRepackAlignment(output)
+        // Keep a copy where the shell can run zipalign over it.
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-align-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_ALIGN_TEST_APK=" + keep.absolutePath)
+    }
+
+    /** End to end (v0.1.36): rebuild + sign the self APK with no
+     *  edits and confirm the repacked APK is 4-byte aligned, still
+     *  verifies, and keeps the .so local extra (the page-alignment
+     *  padding) — while the original APK is untouched. */
+    @Test
+    fun repackAlignsRealApk() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        // The release APK is already aligned (AGP zipaligns the
+        // build); the checker must accept it, or the test proves
+        // nothing about the repack step.
+        verifyRepackAlignment(apk!!)
+        val original = File(tempFolder.root, "copy.apk")
+        apk.copyTo(original, overwrite = true)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val output = File(tempFolder.root, "copy-repacked.apk")
+        // repackApk runs verifyRepackAlignment inside its VERIFY
+        // step: returning at all means the repacked APK is aligned.
+        repackApkWithBackup(original, null, null, output, key!!)
+        assertTrue(output.isFile)
+        verifyRepackApk(output)
+        verifyRepackAlignment(output)
+        // The .so local extra (page-alignment padding) survived the
+        // rebuild: same length as in the original, and its data is
+        // still 4-byte aligned.
+        val soName = "lib/arm64-v8a/libandroidx.graphics.path.so"
+        val originalExtra = readZipLocalExtras(original)[soName]
+        assertNotNull("original .so must carry a local extra", originalExtra)
+        val repackedExtra = readZipLocalExtras(output)[soName]
+        assertNotNull("repacked .so must carry a local extra", repackedExtra)
+        assertEquals(originalExtra!!.size, repackedExtra!!.size)
+        val soOffset = zipEntryDataOffsets(output).single { it.name == soName }
+        assertEquals(0L, soOffset.dataOffset % 4)
+        // The original APK is untouched.
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        // Keep a copy where the shell can run zipalign over it.
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-align-real-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_ALIGN_REAL_TEST_APK=" + keep.absolutePath)
+    }
+
     // ---- real APK regression (same lookup as ArscEditorTest) ----
 
     @Test

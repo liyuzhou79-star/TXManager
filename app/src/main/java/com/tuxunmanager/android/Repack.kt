@@ -6,6 +6,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -13,10 +14,13 @@ import java.security.PrivateKey
 import java.security.Signature
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import java.util.Calendar
 import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
+import java.util.zip.ZipInputStream
 import kotlin.math.min
 
 // Repack + re-sign install (v0.1.11): take the edited working copies
@@ -736,12 +740,221 @@ private fun isOldSignatureEntry(name: String): Boolean {
         leaf.endsWith(".RSA") || leaf.endsWith(".DSA") || leaf.endsWith(".EC")
 }
 
+// ------------------------------------------------------------------
+// zipalign: 4-byte alignment of STORED entries (v0.1.36)
+// ------------------------------------------------------------------
+
+/** zipalign alignment: entry data starts on a 4-byte boundary. */
+const val ZIP_ALIGN_BYTES = 4
+
+/** Zero bytes to append to a local header's extra field so the entry
+ *  data starts on a 4-byte boundary. [dataOffset] is where the data
+ *  would start without the padding: already aligned means 0, one
+ *  short means 3, two short means 2, three short means 1. */
+fun zipAlignPadding(dataOffset: Long): Int {
+    val remainder = (dataOffset % ZIP_ALIGN_BYTES).toInt()
+    return if (remainder == 0) 0 else ZIP_ALIGN_BYTES - remainder
+}
+
+private fun dosTimeOf(millis: Long): Int {
+    if (millis <= 0) return 0
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
+    return (cal.get(Calendar.HOUR_OF_DAY) shl 11) or
+        (cal.get(Calendar.MINUTE) shl 5) or
+        (cal.get(Calendar.SECOND) / 2)
+}
+
+private fun dosDateOf(millis: Long): Int {
+    // 1980-01-01 when there is no usable time.
+    if (millis <= 0) return (1 shl 9) or (1 shl 5) or 1
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = millis
+    val year = (cal.get(Calendar.YEAR) - 1980).coerceIn(0, 127)
+    return (year shl 9) or ((cal.get(Calendar.MONTH) + 1) shl 5) or
+        cal.get(Calendar.DAY_OF_MONTH)
+}
+
+private fun writeLe16(out: OutputStream, value: Int) {
+    out.write(value and 0xFF)
+    out.write((value shr 8) and 0xFF)
+}
+
+private fun writeLe32(out: OutputStream, value: Long) {
+    out.write((value and 0xFF).toInt())
+    out.write(((value shr 8) and 0xFF).toInt())
+    out.write(((value shr 16) and 0xFF).toInt())
+    out.write(((value shr 24) and 0xFF).toInt())
+}
+
+/** One entry as written, for the central directory. The central
+ *  extra is the original central extra, never the padded local one:
+ *  zipalign does not mirror the padding into the central directory
+ *  (a zipalign-aligned APK has 0 central extras out of 84). */
+private data class WrittenZipEntry(
+    val name: ByteArray,
+    val flags: Int,
+    val method: Int,
+    val dosTime: Int,
+    val dosDate: Int,
+    val crc: Long,
+    val compressedSize: Long,
+    val size: Long,
+    val centralExtra: ByteArray,
+    val localHeaderOffset: Long
+)
+
+/** Local-header extra fields, read from the local headers (not the
+ *  central directory: the two can differ — zipalign pads the local
+ *  extra while the central one stays empty, and the .so page
+ *  alignment padding lives in the local extra). Keyed by entry name;
+ *  an entry missing from the map means "unreadable", and callers fall
+ *  back to the central extra — which is what the old ZipOutputStream
+ *  rebuild did. ZipInputStream parses local headers (and data
+ *  descriptors) in file order, so this stays correct even for zips
+ *  whose entries carry descriptors. */
+internal fun readZipLocalExtras(apkFile: File): Map<String, ByteArray> {
+    val out = LinkedHashMap<String, ByteArray>()
+    try {
+        FileInputStream(apkFile).use { raw ->
+            ZipInputStream(raw).use { zin ->
+                while (true) {
+                    val entry = zin.getNextEntry() ?: break
+                    if (!out.containsKey(entry.name)) {
+                        out[entry.name] = entry.extra ?: ByteArray(0)
+                    }
+                    zin.closeEntry()
+                }
+            }
+        }
+    } catch (_: Exception) {
+        return emptyMap()
+    }
+    return out
+}
+
+/** One entry's data offset, walked off the local headers. */
+data class ZipEntryDataOffset(
+    val name: String,
+    val method: Int,
+    val dataOffset: Long,
+    val size: Long
+)
+
+/** Walk the local headers of [apkFile] and return every entry's data
+ *  offset, in file order. The central directory supplies the
+ *  compressed sizes (the local header's own size field is 0 when the
+ *  entry carries a data descriptor). Throws RepackReadException when
+ *  the local headers cannot be walked. */
+fun zipEntryDataOffsets(apkFile: File): List<ZipEntryDataOffset> {
+    val out = ArrayList<ZipEntryDataOffset>()
+    val zipFile: ZipFile = try {
+        ZipFile(apkFile)
+    } catch (e: Exception) {
+        throw RepackReadException("could not open APK: ${e.message}")
+    }
+    try {
+        val cdEntries = zipFile.entries().toList()
+        RandomAccessFile(apkFile, "r").use { raf ->
+            val fileSize = apkFile.length()
+            var pos = 0L
+            for (cdEntry in cdEntries) {
+                if (pos + 30 > fileSize) {
+                    throw RepackReadException("truncated local header")
+                }
+                val header = ByteArray(30)
+                raf.seek(pos)
+                raf.readFully(header)
+                if (!(header[0] == 'P'.code.toByte() &&
+                        header[1] == 'K'.code.toByte() &&
+                        header[2] == 3.toByte() && header[3] == 4.toByte())
+                ) {
+                    throw RepackReadException("bad local header signature")
+                }
+                val flags = u16le(header, 6)
+                val method = u16le(header, 8)
+                val localCsize = u32le(header, 18)
+                val nameLen = u16le(header, 26)
+                val extraLen = u16le(header, 28)
+                if (pos + 30 + nameLen + extraLen > fileSize) {
+                    throw RepackReadException("truncated local header")
+                }
+                val nameBytes = ByteArray(nameLen)
+                raf.seek(pos + 30)
+                raf.readFully(nameBytes)
+                val name = String(nameBytes, Charsets.UTF_8)
+                if (name != cdEntry.name) {
+                    throw RepackReadException("local order does not match central directory")
+                }
+                val dataOffset = pos + 30 + nameLen + extraLen
+                out.add(ZipEntryDataOffset(name, method, dataOffset, cdEntry.size))
+                // Skip the data: the local size is 0 when a data
+                // descriptor follows the data, so take the central
+                // size then. A descriptor is 12 bytes without its
+                // PK\x07\x08 signature, 16 with it.
+                val hasDescriptor = (flags and 0x08) != 0
+                val csize = if (hasDescriptor) cdEntry.compressedSize else localCsize
+                pos = dataOffset + csize
+                if (hasDescriptor) {
+                    if (pos + 4 > fileSize) {
+                        throw RepackReadException("truncated data descriptor")
+                    }
+                    val peek = ByteArray(4)
+                    raf.seek(pos)
+                    raf.readFully(peek)
+                    pos += if (peek[0] == 'P'.code.toByte() &&
+                        peek[1] == 'K'.code.toByte() &&
+                        peek[2] == 7.toByte() && peek[3] == 8.toByte()
+                    ) 16 else 12
+                }
+            }
+        }
+    } catch (e: RepackException) {
+        throw e
+    } catch (e: Exception) {
+        throw RepackReadException("could not walk APK entries: ${e.message}")
+    } finally {
+        zipFile.close()
+    }
+    return out
+}
+
+/**
+ * Check that every STORED file entry in [apkFile] starts its data on
+ * a 4-byte boundary — the same check `zipalign -c -v 4` runs.
+ * Directory entries carry no data and are skipped, as is every
+ * DEFLATED entry (zipalign only aligns uncompressed data). Throws
+ * [RepackVerifyException] on the first misaligned entry.
+ */
+fun verifyRepackAlignment(apkFile: File) {
+    for (entry in zipEntryDataOffsets(apkFile)) {
+        if (entry.method != ZipEntry.STORED) continue
+        if (entry.name.endsWith("/")) continue
+        if (entry.dataOffset % ZIP_ALIGN_BYTES != 0L) {
+            throw RepackVerifyException(
+                "entry ${entry.name} is not 4-byte aligned " +
+                    "(data at ${entry.dataOffset})"
+            )
+        }
+    }
+}
+
 /**
  * Rewrite [originalApk] into [unsignedOut]: same entry order, old
  * META-INF signatures dropped, resources.arsc / AndroidManifest.xml
  * replaced with the edited working copies when given. Compression
- * method, time and extra fields are kept per entry. The original
- * APK is only read, never written.
+ * method, time and extra fields are kept per entry. STORED file
+ * entries are 4-byte aligned (zipalign): the local extra field keeps
+ * the original local extra and gains 0-3 zero bytes so the data
+ * starts on a 4-byte boundary. The original APK is only read, never
+ * written.
+ *
+ * The zip is written by hand instead of ZipOutputStream: alignment
+ * needs the running file offset before each entry's header is
+ * written, and the compressed size of a DEFLATED entry is only known
+ * once it has been compressed — so every file entry is staged to a
+ * temp file first and its header is written with the real CRC and
+ * sizes, with no data descriptors.
  */
 fun rebuildRepackZip(
     originalApk: File,
@@ -759,93 +972,178 @@ fun rebuildRepackZip(
     } catch (e: Exception) {
         throw RepackReadException("could not open original APK: ${e.message}")
     }
+    val localExtras = readZipLocalExtras(originalApk)
+    val staged = ArrayList<File>()
     try {
-        FileOutputStream(unsignedOut).use { rawOut ->
-            ZipOutputStream(rawOut).use { out ->
-                val entries = zipFile.entries().toList()
-                for (entry in entries) {
-                    if (isOldSignatureEntry(entry.name)) continue
-                    val replacement = replacements[entry.name]
-                    if (replacement != null) {
-                        replaced.add(entry.name)
-                        if (!replacement.exists()) {
-                            throw RepackReadException("edited file is gone: ${entry.name}")
-                        }
-                    }
-                    val newEntry = ZipEntry(entry.name)
-                    newEntry.time = entry.time
-                    newEntry.extra = entry.extra
-                    newEntry.method = entry.method
-                    if (entry.isDirectory) {
-                        if (entry.method == ZipEntry.STORED) {
-                            newEntry.size = 0
-                            newEntry.compressedSize = 0
-                            newEntry.crc = 0
-                        }
-                        out.putNextEntry(newEntry)
-                        out.closeEntry()
-                        continue
-                    }
-                    if (entry.method == ZipEntry.STORED) {
-                        // STORED needs size + CRC up front: stage
-                        // the bytes in a temp file first.
-                        val staged = File.createTempFile("repack-stored", ".bin")
-                        try {
-                            val crc = CRC32()
-                            var size = 0L
-                            if (replacement != null) {
-                                FileInputStream(replacement).use { input ->
-                                    staged.outputStream().use { stagedOut ->
-                                        val buffer = ByteArray(8192)
-                                        while (true) {
-                                            val read = input.read(buffer)
-                                            if (read < 0) break
-                                            crc.update(buffer, 0, read)
-                                            stagedOut.write(buffer, 0, read)
-                                            size += read
-                                        }
-                                    }
-                                }
-                            } else {
-                                zipFile.getInputStream(entry).use { input ->
-                                    staged.outputStream().use { stagedOut ->
-                                        val buffer = ByteArray(8192)
-                                        while (true) {
-                                            val read = input.read(buffer)
-                                            if (read < 0) break
-                                            crc.update(buffer, 0, read)
-                                            stagedOut.write(buffer, 0, read)
-                                            size += read
-                                        }
-                                    }
-                                }
-                            }
-                            newEntry.size = size
-                            newEntry.compressedSize = size
-                            newEntry.crc = crc.value
-                            out.putNextEntry(newEntry)
-                            FileInputStream(staged).use { input ->
-                                input.copyTo(out)
-                            }
-                            out.closeEntry()
-                        } finally {
-                            staged.delete()
-                        }
-                    } else {
-                        out.putNextEntry(newEntry)
-                        if (replacement != null) {
-                            FileInputStream(replacement).use { input ->
-                                input.copyTo(out)
-                            }
-                        } else {
-                            zipFile.getInputStream(entry).use { input ->
-                                input.copyTo(out)
-                            }
-                        }
-                        out.closeEntry()
+        FileOutputStream(unsignedOut).use { out ->
+            var offset = 0L
+            val written = ArrayList<WrittenZipEntry>()
+            val entries = zipFile.entries().toList()
+            for (entry in entries) {
+                if (isOldSignatureEntry(entry.name)) continue
+                val replacement = replacements[entry.name]
+                if (replacement != null) {
+                    replaced.add(entry.name)
+                    if (!replacement.exists()) {
+                        throw RepackReadException("edited file is gone: ${entry.name}")
                     }
                 }
+                val nameBytes = entry.name.toByteArray(Charsets.UTF_8)
+                val utf8Flag = if (entry.name.any { it.code > 127 }) 0x0800 else 0
+                val centralExtra = entry.extra ?: ByteArray(0)
+                val dosTime = dosTimeOf(entry.time)
+                val dosDate = dosDateOf(entry.time)
+                if (entry.isDirectory) {
+                    // No data, nothing to align: zipalign reports
+                    // directories as "(OK - directory)" and does not
+                    // pad them either.
+                    val headerStart = offset
+                    val localExtra = localExtras[entry.name] ?: centralExtra
+                    writeLe32(out, 0x04034b50L)
+                    writeLe16(out, 10)
+                    writeLe16(out, utf8Flag)
+                    writeLe16(out, ZipEntry.STORED)
+                    writeLe16(out, dosTime)
+                    writeLe16(out, dosDate)
+                    writeLe32(out, 0)
+                    writeLe32(out, 0)
+                    writeLe32(out, 0)
+                    writeLe16(out, nameBytes.size)
+                    writeLe16(out, localExtra.size)
+                    out.write(nameBytes)
+                    out.write(localExtra)
+                    offset = headerStart + 30 + nameBytes.size + localExtra.size
+                    written.add(
+                        WrittenZipEntry(
+                            nameBytes, utf8Flag, ZipEntry.STORED,
+                            dosTime, dosDate, 0, 0, 0,
+                            centralExtra, headerStart
+                        )
+                    )
+                    continue
+                }
+                // Stage the content so CRC and sizes are known before
+                // the header is written.
+                val stagedFile = File.createTempFile("repack-entry", ".bin")
+                staged.add(stagedFile)
+                val crc = CRC32()
+                var size = 0L
+                var compressedSize: Long
+                val source: InputStream = if (replacement != null) {
+                    FileInputStream(replacement)
+                } else {
+                    zipFile.getInputStream(entry)
+                }
+                if (entry.method == ZipEntry.STORED) {
+                    source.use { input ->
+                        stagedFile.outputStream().use { stagedOut ->
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                crc.update(buffer, 0, read)
+                                stagedOut.write(buffer, 0, read)
+                                size += read
+                            }
+                        }
+                    }
+                    compressedSize = size
+                } else {
+                    val deflater = Deflater(Deflater.DEFAULT_COMPRESSION, true)
+                    try {
+                        source.use { input ->
+                            DeflaterOutputStream(stagedFile.outputStream(), deflater).use { defOut ->
+                                val buffer = ByteArray(8192)
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read < 0) break
+                                    crc.update(buffer, 0, read)
+                                    defOut.write(buffer, 0, read)
+                                    size += read
+                                }
+                            }
+                        }
+                    } finally {
+                        deflater.end()
+                    }
+                    compressedSize = stagedFile.length()
+                }
+                val method = entry.method
+                val localExtra: ByteArray = if (method == ZipEntry.STORED) {
+                    // Keep the original local extra (the .so page
+                    // alignment padding lives there) and append 0-3
+                    // zero bytes so the data starts on a 4-byte
+                    // boundary. Zero bytes parse as empty extra
+                    // fields, the same padding zipalign itself
+                    // writes.
+                    val originalExtra = localExtras[entry.name] ?: centralExtra
+                    val dataOffsetWithoutPad =
+                        offset + 30 + nameBytes.size + originalExtra.size
+                    val pad = zipAlignPadding(dataOffsetWithoutPad)
+                    originalExtra + ByteArray(pad)
+                } else {
+                    localExtras[entry.name] ?: centralExtra
+                }
+                val headerStart = offset
+                writeLe32(out, 0x04034b50L)
+                writeLe16(out, if (method == ZipEntry.DEFLATED) 20 else 10)
+                writeLe16(out, utf8Flag)
+                writeLe16(out, method)
+                writeLe16(out, dosTime)
+                writeLe16(out, dosDate)
+                writeLe32(out, crc.value)
+                writeLe32(out, compressedSize)
+                writeLe32(out, size)
+                writeLe16(out, nameBytes.size)
+                writeLe16(out, localExtra.size)
+                out.write(nameBytes)
+                out.write(localExtra)
+                FileInputStream(stagedFile).use { input ->
+                    input.copyTo(out)
+                }
+                offset = headerStart + 30 + nameBytes.size + localExtra.size + compressedSize
+                written.add(
+                    WrittenZipEntry(
+                        nameBytes, utf8Flag, method,
+                        dosTime, dosDate, crc.value, compressedSize, size,
+                        centralExtra, headerStart
+                    )
+                )
             }
+            // Central directory: the extra here is the original
+            // central extra, never the padded local one.
+            val cdStart = offset
+            for (w in written) {
+                writeLe32(out, 0x02014b50L)
+                writeLe16(out, 20)
+                writeLe16(out, if (w.method == ZipEntry.DEFLATED) 20 else 10)
+                writeLe16(out, w.flags)
+                writeLe16(out, w.method)
+                writeLe16(out, w.dosTime)
+                writeLe16(out, w.dosDate)
+                writeLe32(out, w.crc)
+                writeLe32(out, w.compressedSize)
+                writeLe32(out, w.size)
+                writeLe16(out, w.name.size)
+                writeLe16(out, w.centralExtra.size)
+                writeLe16(out, 0)
+                writeLe16(out, 0)
+                writeLe16(out, 0)
+                writeLe32(out, 0)
+                writeLe32(out, w.localHeaderOffset)
+                out.write(w.name)
+                out.write(w.centralExtra)
+                offset += 46 + w.name.size + w.centralExtra.size
+            }
+            val cdSize = offset - cdStart
+            writeLe32(out, 0x06054b50L)
+            writeLe16(out, 0)
+            writeLe16(out, 0)
+            writeLe16(out, written.size)
+            writeLe16(out, written.size)
+            writeLe32(out, cdSize)
+            writeLe32(out, cdStart)
+            writeLe16(out, 0)
         }
     } catch (e: RepackException) {
         throw e
@@ -853,6 +1151,7 @@ fun rebuildRepackZip(
         throw RepackWriteException("could not rebuild APK: ${e.message}")
     } finally {
         zipFile.close()
+        for (stagedFile in staged) stagedFile.delete()
     }
     for ((name, file) in replacements) {
         if (file != null && name !in replaced) {
@@ -886,6 +1185,7 @@ fun repackApk(
         signRepackApk(unsigned, outputFile, key)
         onStep(RepackStep.VERIFY)
         verifyRepackApk(outputFile)
+        verifyRepackAlignment(outputFile)
         return outputFile
     } finally {
         unsigned.delete()
