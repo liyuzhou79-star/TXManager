@@ -1073,16 +1073,29 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     }
 
     /** Methods whose NAME contains [query] (case-insensitive), at
-     *  most [limit], in method_ids order (v0.1.54). Only the bare
-     *  method name is matched, not the rendered signature: the
-     *  user typed a name, and the return type / parameters are
-     *  not part of it. Only methods whose class is defined in
-     *  this dex are returned — a method_ids entry can name a
-     *  class the dex merely references, and such a row has no
-     *  class page to jump to. Reads only the in-memory
-     *  method_ids table and the string pool, no class_data walk,
-     *  so it stays cheap enough to run per keystroke like the
-     *  class search above. */
+     *  most [limit], in method_ids order (v0.1.54), or whose
+     *  rendered signature text contains [query] (v0.1.56):
+     *  [methodSigAt] renders "returnType name(p1, p2)", so a
+     *  query like "Bundle" or "int" hits methods whose return
+     *  type or parameters name it, even when the method name
+     *  itself does not. The name is checked first and the
+     *  signature only rendered when the name misses — the
+     *  render already contains the name, so a name hit is also
+     *  a signature hit and must be counted once. Only methods
+     *  whose class is defined in this dex AND that are actually
+     *  declared in that class's class_data are returned: a
+     *  method_ids entry can name a class the dex merely
+     *  references (no class page to jump to), and a few entries
+     *  even name a class the dex defines without being declared
+     *  in its class_data — a synthetic stub's constructor, or a
+     *  method R8 dropped while the reference survived (three
+     *  of them in the v0.1.55 dex) — and such a row has no
+     *  method row to highlight. Reads only the in-memory
+     *  method_ids / proto tables and the string pool, plus one
+     *  class_data parse per class that actually yields a
+     *  candidate hit (cached per class), no class_data walk
+     *  for queries with no hits, so it stays cheap enough to
+     *  run per keystroke like the class search above. */
     fun searchMethods(query: String, limit: Int): List<DexMethodSearchResult> {
         val q = query.lowercase()
         val defined = definedClassDescriptorsCache ?: run {
@@ -1092,15 +1105,36 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
         val out = ArrayList<DexMethodSearchResult>()
         for (i in 0 until methodCount) {
-            if (stringAt(methodNameIndices[i]).lowercase().contains(q)) {
-                val cls = typeDescriptor(methodClassIndices[i])
-                if (cls in defined) {
-                    out.add(DexMethodSearchResult(cls, i))
-                    if (out.size >= limit) break
-                }
-            }
+            val nameHit = stringAt(methodNameIndices[i]).lowercase().contains(q)
+            val sigHit = !nameHit &&
+                methodSigAt(i).render().lowercase().contains(q)
+            if (!nameHit && !sigHit) continue
+            val cls = typeDescriptor(methodClassIndices[i])
+            if (cls !in defined) continue
+            if (i !in declaredMethodsOfClass(cls)) continue
+            out.add(DexMethodSearchResult(cls, i))
+            if (out.size >= limit) break
         }
         return out
+    }
+
+    /** Method_ids indices actually declared in one class's
+     *  class_data, parsed lazily and cached per class
+     *  (v0.1.56): a search hit must land on a real method row
+     *  of its class page, and the class_data list is the only
+     *  place that row comes from. A class whose class_data
+     *  cannot be read contributes no declared methods rather
+     *  than taking the whole search down with it. */
+    private val declaredMethodsOfClassCache = HashMap<String, Set<Int>>()
+
+    private fun declaredMethodsOfClass(descriptor: String): Set<Int> {
+        declaredMethodsOfClassCache[descriptor]?.let { return it }
+        val set = runCatching { methodEntriesOfClass(descriptor) }
+            .getOrDefault(emptyList())
+            .map { it.first }
+            .toSet()
+        declaredMethodsOfClassCache[descriptor] = set
+        return set
     }
 
     /** A method's signature by its method_ids index (v0.1.54):

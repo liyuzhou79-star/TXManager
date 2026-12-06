@@ -102,9 +102,9 @@ class DexParserTest {
     @Test
     fun `searchMethods finds methods by name substring case-insensitively`() {
         DexFile.open(writeDex(sampleDex())).use { dex ->
-            // Only the bare name is matched, not the signature:
-            // "onCreate" matches, "Bundle" (a parameter type)
-            // does not.
+            // The bare name is matched, and so is the rendered
+            // signature (v0.1.56): "onCreate" matches by name,
+            // "Bundle" matches by its parameter type.
             val found = dex.searchMethods("oncreate", 10)
             assertEquals(1, found.size)
             assertEquals("Lcom/example/Foo;", found[0].classDescriptor)
@@ -114,8 +114,61 @@ class DexParserTest {
             val eNames = dex.searchMethods("e", 10)
                 .map { dex.methodName(it.methodIndex) }
             assertEquals(listOf("onCreate", "getName"), eNames)
-            assertTrue(dex.searchMethods("Bundle", 10).isEmpty())
             assertTrue(dex.searchMethods("zzz", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchMethods matches the rendered signature text`() {
+        DexFile.open(writeDex(sampleDex())).use { dex ->
+            // "Bundle" is only a parameter type here — no method
+            // is named Bundle — yet onCreate is found through
+            // its rendered signature "void onCreate(android.os.Bundle)".
+            val bundle = dex.searchMethods("Bundle", 10)
+            assertEquals(1, bundle.size)
+            assertEquals("onCreate", dex.methodName(bundle[0].methodIndex))
+            assertEquals("Lcom/example/Foo;", bundle[0].classDescriptor)
+            assertEquals(1, dex.searchMethods("BUNDLE", 10).size)
+            // "String" is only a return type here: getName
+            // returns java.lang.String and takes no parameters.
+            val stringRet = dex.searchMethods("String", 10)
+            assertEquals(
+                listOf("getName", "run"),
+                stringRet.map { dex.methodName(it.methodIndex) }
+            )
+            // "int" is a parameter type of run only.
+            val intParam = dex.searchMethods("int", 10)
+            assertEquals(1, intParam.size)
+            assertEquals("run", dex.methodName(intParam[0].methodIndex))
+            // "void" is the return type of onCreate and run.
+            val voidRet = dex.searchMethods("void", 10)
+                .map { dex.methodName(it.methodIndex) }
+            assertEquals(listOf("onCreate", "run"), voidRet)
+        }
+    }
+
+    @Test
+    fun `searchMethods counts a name and signature double hit once`() {
+        DexFile.open(writeDex(sampleDex())).use { dex ->
+            // onCreate matches "onCreate" by name and its render
+            // "void onCreate(android.os.Bundle)" contains the
+            // same word — it must appear exactly once.
+            val found = dex.searchMethods("onCreate", 10)
+            assertEquals(1, found.size)
+            // Same for "run": the name matches, and the render
+            // "void run(int, java.lang.String[])" contains it.
+            assertEquals(1, dex.searchMethods("run", 10).size)
+        }
+    }
+
+    @Test
+    fun `searchMethods signature hits respect the limit`() {
+        DexFile.open(writeDex(sampleDex())).use { dex ->
+            // "void" hits onCreate and run, in method_ids order.
+            val hits = dex.searchMethods("void", 1)
+            assertEquals(1, hits.size)
+            assertEquals("onCreate", dex.methodName(hits[0].methodIndex))
+            assertEquals(2, dex.searchMethods("void", 10).size)
         }
     }
 
