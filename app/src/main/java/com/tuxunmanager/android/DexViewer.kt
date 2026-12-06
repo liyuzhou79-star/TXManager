@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -1568,17 +1569,27 @@ private fun DexSearchHistoryRows(
     history.forEach { term ->
         Text(
             text = term,
+            // v0.1.63: one line, cut with an ellipsis — a long
+            // pasted term used to wrap and push the rows below
+            // down. And the padding goes BEFORE the
+            // combinedClickable, so the whole row (not just the
+            // text line) takes taps and long-presses: before,
+            // the 8dp strips above and below the text were dead
+            // zones and a long-press landing there deleted
+            // nothing.
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .fillMaxWidth()
-                .combinedClickable(
-                    onClick = { onPick(term) },
-                    onLongClick = { onDeleteOne(term) }
-                )
                 .padding(
                     start = 12.dp, end = 12.dp,
                     top = 8.dp, bottom = 8.dp
+                )
+                .combinedClickable(
+                    onClick = { onPick(term) },
+                    onLongClick = { onDeleteOne(term) }
                 )
         )
     }
