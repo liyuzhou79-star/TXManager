@@ -292,6 +292,10 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
      *  handle text, and it needs the counts to iterate them. */
     val callSiteCount: Int
     val methodHandleCount: Int
+    /** Whether the dex has a map list (v0.1.43: a signature edit
+     *  that must insert a proto or append a type_list refuses a
+     *  map-less dex). */
+    val hasMap: Boolean
 
     private val fileLength: Long
     private val stringOffsets: IntArray
@@ -365,6 +369,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         fieldCount = fieldIdsSize
         methodCount = methodIdsSize
         classCount = classDefsSize
+        hasMap = mapOff != 0L
 
         checkTable(stringIdsOff, stringIdsSize, 4)
         checkTable(typeIdsOff, typeIdsSize, 4)
@@ -506,6 +511,25 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
 
     override fun typeAt(index: Int): String = typeDescriptor(index)
 
+    /** The type index of a descriptor, or -1 when the dex has no
+     *  such type (v0.1.43: a signature edit may only use types
+     *  already in the dex). */
+    fun typeIndexOf(descriptor: String): Int {
+        for (i in 0 until typeCount) {
+            if (typeDescriptor(i) == descriptor) return i
+        }
+        return -1
+    }
+
+    /** The pool index of a string value, or -1 when it is not in
+     *  the pool (v0.1.43: a missing shorty is inserted). */
+    fun stringIndexOf(value: String): Int {
+        for (i in 0 until stringCount) {
+            if (stringAt(i) == value) return i
+        }
+        return -1
+    }
+
     /** All pool strings in pool order (v0.1.42): the rename page
      *  reads them once to refuse a new name that already exists
      *  anywhere in the pool (two identical values make dexdump
@@ -539,6 +563,35 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
             throw DexParseException("field index out of range: $fieldIndex")
         }
         return fieldNameIndices[fieldIndex]
+    }
+
+    /** A method's name string (v0.1.43). */
+    fun methodName(methodIndex: Int): String {
+        if (methodIndex < 0 || methodIndex >= methodCount) {
+            throw DexParseException("method index out of range: $methodIndex")
+        }
+        return stringAt(methodNameIndices[methodIndex])
+    }
+
+    /** A method's class descriptor (v0.1.43). */
+    fun methodClassDescriptor(methodIndex: Int): String {
+        if (methodIndex < 0 || methodIndex >= methodCount) {
+            throw DexParseException("method index out of range: $methodIndex")
+        }
+        return typeDescriptor(methodClassIndices[methodIndex])
+    }
+
+    /** A method's proto index (v0.1.43). */
+    fun methodProtoIndex(methodIndex: Int): Int {
+        if (methodIndex < 0 || methodIndex >= methodCount) {
+            throw DexParseException("method index out of range: $methodIndex")
+        }
+        return methodProtoIndices[methodIndex]
+    }
+
+    /** A method's proto as "(params)ret" (v0.1.43). */
+    fun methodProtoSig(methodIndex: Int): String {
+        return protoAt(methodProtoIndex(methodIndex))
     }
 
     /** How many methods share one name string (v0.1.42): renaming
@@ -600,6 +653,109 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
         val params = protoParamsRaw(index).joinToString("")
         return "($params)" + typeDescriptor(protoReturnTypeIndices[index])
+    }
+
+    /** One proto's return type as a raw descriptor (v0.1.43). */
+    fun protoReturnType(index: Int): String {
+        if (index < 0 || index >= protoReturnTypeIndices.size) {
+            throw DexParseException("proto index out of range: $index")
+        }
+        return typeDescriptor(protoReturnTypeIndices[index])
+    }
+
+    /** One proto's parameter type indices, in order (v0.1.43). */
+    fun protoParamTypeIndices(index: Int): List<Int> {
+        if (index < 0 || index >= protoParamsOffsets.size) {
+            throw DexParseException("proto index out of range: $index")
+        }
+        val off = protoParamsOffsets[index].toLong() and 0xFFFFFFFFL
+        if (off == 0L) return emptyList()
+        if (off < 0 || off + 4 > fileLength) {
+            throw DexParseException("type list offset out of bounds")
+        }
+        raf.seek(off)
+        val size = readU32(raf)
+        if (size < 0 || size > 10_000 || off + 4 + size.toLong() * 2 > fileLength) {
+            throw DexParseException("bad type list size")
+        }
+        val indices = IntArray(size)
+        for (i in 0 until size) indices[i] = readU16(raf)
+        return indices.toList()
+    }
+
+    /** One proto's parameter types as raw descriptors (v0.1.43). */
+    fun protoParamDescriptors(index: Int): List<String> {
+        return protoParamTypeIndices(index).map { typeDescriptor(it) }
+    }
+
+    /** How many methods use one proto (v0.1.43: the signature
+     *  page says a shared proto stays shared). */
+    fun protoRefCount(index: Int): Int {
+        var n = 0
+        for (i in methodProtoIndices.indices) {
+            if (methodProtoIndices[i] == index) n++
+        }
+        return n
+    }
+
+    /** Whether a method has debug_info (v0.1.43: changing the
+     *  parameter count is refused then — the debug parameter
+     *  names would no longer line up). */
+    fun methodHasDebugInfo(methodIndex: Int): Boolean {
+        if (methodIndex < 0 || methodIndex >= methodCount) {
+            throw DexParseException("method index out of range: $methodIndex")
+        }
+        val classDescriptor = methodClassDescriptor(methodIndex)
+        val entry = methodsWithCode(classDescriptor)
+            .firstOrNull { it.methodIndex == methodIndex } ?: return false
+        if (entry.codeOff == 0L) return false
+        raf.seek(entry.codeOff + 8)
+        return readU32(raf) != 0
+    }
+
+    /** Whether a method has parameter annotations (v0.1.43:
+     *  changing the parameter count is refused then too). */
+    fun methodHasParamAnnotations(methodIndex: Int): Boolean {
+        if (methodIndex < 0 || methodIndex >= methodCount) {
+            throw DexParseException("method index out of range: $methodIndex")
+        }
+        return annotationsOfClass(methodClassDescriptor(methodIndex))
+            .paramAnnotations.containsKey(methodIndex)
+    }
+
+    /** Whether the proto table is sorted by (return type,
+     *  params) (v0.1.43: a signature edit refuses an unsorted
+     *  table — it cannot find the insert position). */
+    fun protosSorted(): Boolean {
+        for (i in 1 until protoCount) {
+            val prevRet = protoReturnTypeIndices[i - 1]
+            val ret = protoReturnTypeIndices[i]
+            if (ret < prevRet) return false
+            if (ret == prevRet) {
+                val prevParams = protoParamTypeIndices(i - 1)
+                val params = protoParamTypeIndices(i)
+                val n = minOf(prevParams.size, params.size)
+                var cmp = 0
+                for (j in 0 until n) {
+                    if (prevParams[j] != params[j]) {
+                        cmp = prevParams[j].compareTo(params[j])
+                        break
+                    }
+                }
+                if (cmp == 0) cmp = prevParams.size.compareTo(params.size)
+                if (cmp > 0) return false
+            }
+        }
+        return true
+    }
+
+    /** Whether the string pool is sorted by value (v0.1.43: a
+     *  shorty insert refuses an unsorted pool). */
+    fun poolSorted(): Boolean {
+        for (i in 1 until stringCount) {
+            if (stringAt(i) < stringAt(i - 1)) return false
+        }
+        return true
     }
 
     /** One method handle: "<kind> <field or method reference>". */
@@ -881,6 +1037,13 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         return methodEntriesOfClass(descriptor).map { (methodIdx, _, _) ->
             methodSig(methodIdx)
         }
+    }
+
+    /** All method indices of one class, with or without code
+     *  (v0.1.43: the signature collision check must see
+     *  code-less siblings too). */
+    fun methodIndicesOfClass(descriptor: String): List<Int> {
+        return methodEntriesOfClass(descriptor).map { (methodIdx, _, _) -> methodIdx }
     }
 
     /**

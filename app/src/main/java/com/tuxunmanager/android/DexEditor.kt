@@ -541,7 +541,10 @@ private fun dexWalkEncodedValue(
     pos: Int,
     sites: MutableList<DexStringSite>,
     stringCount: Int,
-    depth: Int
+    depth: Int,
+    // v0.1.43: when non-null, VALUE_METHOD_TYPE (0x15) sites are
+    // collected here (payload position, width, proto index).
+    methodTypeSites: MutableList<Triple<Int, Int, Int>>? = null
 ): Int {
     if (depth > DEX_MAX_ENCODED_DEPTH) {
         throw DexEditException("encoded value nested too deep")
@@ -569,6 +572,13 @@ private fun dexWalkEncodedValue(
         // fixed payload, not a string index
         0x15, 0x16, 0x18, 0x19, 0x1a, 0x1b -> {
             need(payloadBytes)
+            if (valueType == 0x15 && methodTypeSites != null) {
+                var index = 0
+                for (b in 0 until payloadBytes) {
+                    index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
+                }
+                methodTypeSites.add(Triple(payloadPos, payloadBytes, index))
+            }
             payloadPos + payloadBytes
         }
         0x17 -> {
@@ -590,11 +600,11 @@ private fun dexWalkEncodedValue(
             }
             var p = afterCount
             repeat(count) {
-                p = dexWalkEncodedValue(bytes, p, sites, stringCount, depth + 1)
+                p = dexWalkEncodedValue(bytes, p, sites, stringCount, depth + 1, methodTypeSites)
             }
             p
         }
-        0x1d -> dexWalkEncodedAnnotation(bytes, payloadPos, sites, stringCount, depth + 1)
+        0x1d -> dexWalkEncodedAnnotation(bytes, payloadPos, sites, stringCount, depth + 1, methodTypeSites)
         0x1e -> payloadPos // null: no payload
         0x1f -> payloadPos // boolean: value_arg is the value
         else -> throw DexEditException("unknown encoded value type: $valueType")
@@ -610,7 +620,8 @@ private fun dexWalkEncodedAnnotation(
     pos: Int,
     sites: MutableList<DexStringSite>,
     stringCount: Int,
-    depth: Int
+    depth: Int,
+    methodTypeSites: MutableList<Triple<Int, Int, Int>>? = null
 ): Int {
     if (depth > DEX_MAX_ENCODED_DEPTH) {
         throw DexEditException("encoded annotation nested too deep")
@@ -629,7 +640,7 @@ private fun dexWalkEncodedAnnotation(
         }
         sites.add(DexStringSite(namePos, DexSiteKind.ULEB, nameIdx, afterName - namePos))
         p = afterName
-        p = dexWalkEncodedValue(bytes, p, sites, stringCount, depth + 1)
+        p = dexWalkEncodedValue(bytes, p, sites, stringCount, depth + 1, methodTypeSites)
     }
     return p
 }
@@ -642,13 +653,14 @@ private fun dexWalkAnnotationItem(
     itemOff: Int,
     sites: MutableList<DexStringSite>,
     seen: MutableSet<Int>,
-    stringCount: Int
+    stringCount: Int,
+    methodTypeSites: MutableList<Triple<Int, Int, Int>>? = null
 ) {
     if (itemOff == 0 || !seen.add(itemOff)) return
     if (itemOff + 1 > bytes.size) {
         throw DexEditException("annotation offset out of bounds")
     }
-    dexWalkEncodedAnnotation(bytes, itemOff + 1, sites, stringCount, 0)
+    dexWalkEncodedAnnotation(bytes, itemOff + 1, sites, stringCount, 0, methodTypeSites)
 }
 
 /** Walk one encoded_array at [arrayOff] (uleb128 count, then
@@ -659,7 +671,8 @@ private fun dexWalkEncodedArray(
     arrayOff: Int,
     sites: MutableList<DexStringSite>,
     seen: MutableSet<Int>,
-    stringCount: Int
+    stringCount: Int,
+    methodTypeSites: MutableList<Triple<Int, Int, Int>>? = null
 ) {
     if (arrayOff == 0 || !seen.add(arrayOff)) return
     if (arrayOff >= bytes.size) {
@@ -671,7 +684,7 @@ private fun dexWalkEncodedArray(
     }
     var p = afterCount
     repeat(count) {
-        p = dexWalkEncodedValue(bytes, p, sites, stringCount, 0)
+        p = dexWalkEncodedValue(bytes, p, sites, stringCount, 0, methodTypeSites)
     }
 }
 
@@ -826,6 +839,20 @@ private class DexOffsetWalk {
     // (file position, original value, byte length) of every uleb128
     // code_off inside a class_data item.
     val codeOffs = ArrayList<Triple<Int, Int, Int>>()
+    // v0.1.43: the end offset of every class_data item — a
+    // widening splice pads at the END OF THE SECTION (after the
+    // last item), never in the middle of it: the section must
+    // stay contiguous (dexdump walks it), and a pad after the
+    // widened item derails the walk ("Static/instance field not
+    // in expected list", caught 2026-12-06 by dexdump on the
+    // E2E repack; probeC pads at the section end and passes).
+    val classDataItemEnds = ArrayList<Int>()
+    // v0.1.43: (payload position, payload width, proto index) of
+    // every VALUE_METHOD_TYPE (0x15) encoded value — a proto
+    // insert must remap these too (method_ids are not the only
+    // proto references). The real dex has none; synthetic tests
+    // cover this path.
+    val methodTypeSites = ArrayList<Triple<Int, Int, Int>>()
     // Starts of every section we know about, for finding where the
     // string region ends.
     val sectionStarts = ArrayList<Int>()
@@ -963,6 +990,8 @@ private fun dexWalkOffsets(
                 }
             }
         }
+        // v0.1.43: p is the item end once the methods are parsed.
+        walk.classDataItemEnds.add(p)
     }
 
     // annotations: one directory per class that has any.
@@ -987,7 +1016,8 @@ private fun dexWalkOffsets(
             // indices (member names, VALUE_STRING values).
             dexWalkAnnotationItem(
                 bytes, itemOff, walk.stringSites,
-                seenAnnotationItems, header.stringIdsSize
+                seenAnnotationItems, header.stringIdsSize,
+                walk.methodTypeSites
             )
         }
     }
@@ -1054,7 +1084,8 @@ private fun dexWalkOffsets(
     for (staticOff in staticValuesOffs) {
         dexWalkEncodedArray(
             bytes, staticOff, walk.stringSites,
-            seenEncodedArrays, header.stringIdsSize
+            seenEncodedArrays, header.stringIdsSize,
+            walk.methodTypeSites
         )
     }
 
@@ -1097,7 +1128,8 @@ private fun dexWalkOffsets(
                 // indices (VALUE_STRING values inside it).
                 dexWalkEncodedArray(
                     bytes, arrayOff, walk.stringSites,
-                    seenEncodedArrays, header.stringIdsSize
+                    seenEncodedArrays, header.stringIdsSize,
+                    walk.methodTypeSites
                 )
             }
         }
@@ -1343,6 +1375,597 @@ private fun dexBytesNeeded(value: Int): Int {
  *  [pos] with [newBytes]. */
 private data class DexSplice(val pos: Int, val oldLen: Int, val newBytes: ByteArray)
 
+private fun dexReadU16(bytes: ByteArray, off: Int): Int {
+    if (off < 0 || off + 2 > bytes.size) {
+        throw DexEditException("dex offset out of bounds: $off")
+    }
+    return (bytes[off].toInt() and 0xFF) or ((bytes[off + 1].toInt() and 0xFF) shl 8)
+}
+
+private fun dexWriteU16(bytes: ByteArray, off: Int, value: Int) {
+    if (off < 0 || off + 2 > bytes.size) {
+        throw DexEditException("dex offset out of bounds: $off")
+    }
+    bytes[off] = (value and 0xFF).toByte()
+    bytes[off + 1] = ((value ushr 8) and 0xFF).toByte()
+}
+
+// ------------------------------------------------------------------
+// v0.1.43 generic insert: splice new bytes in anywhere in the file
+// (a proto record, a type_list, a string table entry, a string_data
+// item), shifting every stored offset through the same position
+// map the reorder uses. Extracted from dexReorderAndRemap so both
+// paths share one assembly and one offset shift; the reorder
+// path's behaviour is unchanged (its splices never move a table,
+// so the header table offsets map to themselves there).
+// ------------------------------------------------------------------
+
+/**
+ * Shared splice core: sort + overlap-check the splices, assemble
+ * the output in one pass, shift every stored offset through the
+ * position map, and rewrite the header table offsets. The caller
+ * does its own extra writes (string_ids table, in-place sites)
+ * with the returned map, then fixes the checksums last.
+ *
+ * [keepOffsetValue]: the original offset of the section being
+ * extended at its own start (a table insert at position 0): that
+ * header value stays put — the inserted record IS the new first
+ * entry — while every other offset at or past the insert point
+ * shifts. Null for ordinary inserts.
+ */
+private fun dexAssembleSplices(
+    bytes: ByteArray,
+    header: DexHeader,
+    walk: DexOffsetWalk,
+    splices: List<DexSplice>,
+    keepOffsetValue: Int? = null
+): Pair<ByteArray, (Int) -> Int> {
+    val ordered = splices.sortedBy { it.pos }
+    for (i in 0 until ordered.size - 1) {
+        if (ordered[i].pos + ordered[i].oldLen > ordered[i + 1].pos) {
+            throw DexEditException("overlapping string index edits")
+        }
+    }
+    val totalDelta = ordered.sumOf { it.newBytes.size - it.oldLen }
+    // Position map: where an original file position lands in the
+    // output. A stored offset landing inside a replaced range
+    // refuses the edit instead of writing a broken file.
+    val mapPosition: (Int) -> Int = { p ->
+        for (s in ordered) {
+            if (p >= s.pos && p < s.pos + s.oldLen) {
+                throw DexEditException("stored offset points inside a rewritten string index")
+            }
+        }
+        var d = 0
+        for (s in ordered) {
+            if (s.pos + s.oldLen <= p) d += s.newBytes.size - s.oldLen
+        }
+        p + d
+    }
+    // Assemble the output in one pass.
+    val out = ByteArray(bytes.size + totalDelta)
+    var srcPos = 0
+    var dstPos = 0
+    for (s in ordered) {
+        bytes.copyInto(out, dstPos, srcPos, s.pos)
+        dstPos += s.pos - srcPos
+        s.newBytes.copyInto(out, dstPos)
+        dstPos += s.newBytes.size
+        srcPos = s.pos + s.oldLen
+    }
+    bytes.copyInto(out, dstPos, srcPos, bytes.size)
+    // Header: file size grows by the splice delta; data grows only
+    // by the splices inside the data section; every table offset
+    // moves with its section.
+    fun mapHeaderOffset(value: Int): Int {
+        if (value == 0) return 0
+        if (keepOffsetValue != null && value == keepOffsetValue) return value
+        return mapPosition(value)
+    }
+    dexWriteU32(out, 32, out.size)
+    dexWriteU32(out, 60, mapHeaderOffset(header.stringIdsOff))
+    dexWriteU32(out, 68, mapHeaderOffset(header.typeIdsOff))
+    dexWriteU32(out, 76, mapHeaderOffset(header.protoIdsOff))
+    dexWriteU32(out, 84, mapHeaderOffset(header.fieldIdsOff))
+    dexWriteU32(out, 92, mapHeaderOffset(header.methodIdsOff))
+    dexWriteU32(out, 100, mapHeaderOffset(header.classDefsOff))
+    var dataDelta = 0
+    for (s in ordered) {
+        if (s.pos >= header.dataOff) dataDelta += s.newBytes.size - s.oldLen
+    }
+    dexWriteU32(out, 104, header.dataSize + dataDelta)
+    dexWriteU32(out, 108, mapHeaderOffset(header.dataOff))
+    if (header.mapOff != 0) dexWriteU32(out, 52, mapPosition(header.mapOff))
+    if (header.linkOff != 0) dexWriteU32(out, 48, mapPosition(header.linkOff))
+    // Every other stored offset.
+    for ((pos, value) in walk.fixedU32) {
+        dexWriteU32(out, mapPosition(pos), if (value == 0) 0 else mapPosition(value))
+    }
+    // uleb128 code_offs: same shift, but the byte width must not
+    // change — unless a widening splice already rewrote this one
+    // (the insert path), in which case the splice bytes stand.
+    // A width change refuses the edit instead of writing a broken
+    // file (v0.1.39 fail safe, kept for the reorder path).
+    for ((pos, value, byteLen) in walk.codeOffs) {
+        if (ordered.any { it.oldLen > 0 && pos >= it.pos && pos < it.pos + it.oldLen }) {
+            continue
+        }
+        val newPos = mapPosition(pos)
+        val newValue = if (value == 0) 0 else mapPosition(value)
+        if (dexUleb128Size(newValue) != dexUleb128Size(value) ||
+            byteLen != dexUleb128Size(value)
+        ) {
+            throw DexEditException("code offset would change uleb128 width")
+        }
+        dexWriteUleb128(out, newPos, newValue)
+    }
+    return out to mapPosition
+}
+
+/**
+ * Splice list for a generic byte insert: the insert itself, plus a
+ * fixed-point loop that widens any code_off whose shifted value
+ * needs a wider uleb128 (the v0.1.39 fail safe would refuse the
+ * whole edit; the real dex has exactly one such code_off,
+ * 2097148, so refusing is not an option). A widening splice
+ * shifts every byte after it by +1, which would break the 4-byte
+ * alignment of the next section — so the section's end (after
+ * the last class_data item) gets zero padding, bringing the
+ * cumulative shift back to a multiple of 4. The pad must NOT go
+ * at the widened item's end: the class_data section has to stay
+ * contiguous (dexdump walks it), and a pad in the middle derails
+ * the walk ("Static/instance field not in expected list",
+ * caught 2026-12-06 by dexdump on the E2E repack; probeC pads
+ * at the section end and passes).
+ */
+private fun dexBuildInsertSplices(
+    walk: DexOffsetWalk,
+    insertPos: Int,
+    newBytes: ByteArray
+): List<DexSplice> {
+    val splices = ArrayList<DexSplice>()
+    splices.add(DexSplice(insertPos, 0, newBytes))
+    fun mapPosition(p: Int): Int {
+        for (s in splices) {
+            if (p >= s.pos && p < s.pos + s.oldLen) {
+                throw DexEditException("stored offset points inside a rewritten string index")
+            }
+        }
+        var d = 0
+        for (s in splices) {
+            if (s.pos + s.oldLen <= p) d += s.newBytes.size - s.oldLen
+        }
+        return p + d
+    }
+    var rounds = 0
+    while (true) {
+        if (++rounds > 100) {
+            throw DexEditException("code offset widening did not converge")
+        }
+        var changed = false
+        for ((pos, value, byteLen) in walk.codeOffs) {
+            val newValue = mapPosition(value)
+            if (dexUleb128Size(newValue) != byteLen) {
+                val newUleb = dexUlebBytes(newValue)
+                val existing = splices.indexOfFirst { it.pos == pos && it.oldLen > 0 }
+                if (existing < 0) {
+                    splices.add(DexSplice(pos, byteLen, newUleb))
+                    changed = true
+                } else if (!splices[existing].newBytes.contentEquals(newUleb)) {
+                    splices[existing] = DexSplice(pos, byteLen, newUleb)
+                    changed = true
+                }
+            }
+        }
+        // Padding at the END OF THE CLASS_DATA SECTION (after the
+        // last item), sized from the shift WITHOUT any pad already
+        // there (a stale pad must shrink or go away, not stack).
+        // The pad must NOT go at the widened item's end: the
+        // section has to stay contiguous (dexdump walks it), and a
+        // pad in the middle derails the walk ("Static/instance
+        // field not in expected list", caught 2026-12-06 by
+        // dexdump on the E2E repack; probeC pads at the section
+        // end and passes). The pad brings the cumulative shift
+        // back to a multiple of 4 so every section after keeps
+        // its alignment.
+        val sectionEnd = walk.classDataItemEnds.maxOrNull()
+        // The pad is never splices[0] (the insert itself); only
+        // look past it, so an insert landing exactly on the
+        // section end cannot be mistaken for the pad.
+        val padIdx = splices.withIndex().indexOfFirst { (idx, it) ->
+            idx > 0 && it.oldLen == 0 && sectionEnd != null && it.pos == sectionEnd
+        }
+        if (sectionEnd == null ||
+            splices.none { it.oldLen > 0 }
+        ) {
+            if (padIdx >= 0) {
+                splices.removeAt(padIdx)
+                changed = true
+            }
+        } else {
+            val shiftWithoutPad = splices
+                .filterIndexed { idx, it ->
+                    idx != padIdx && it.pos + it.oldLen <= sectionEnd
+                }
+                .sumOf { it.newBytes.size - it.oldLen }
+            val pad = (4 - (shiftWithoutPad % 4)) % 4
+            if (pad == 0) {
+                if (padIdx >= 0) {
+                    splices.removeAt(padIdx)
+                    changed = true
+                }
+            } else if (padIdx < 0) {
+                splices.add(DexSplice(sectionEnd, 0, ByteArray(pad)))
+                changed = true
+            } else if (splices[padIdx].newBytes.size != pad) {
+                splices[padIdx] = DexSplice(sectionEnd, 0, ByteArray(pad))
+                changed = true
+            }
+        }
+        if (!changed) break
+    }
+    return splices
+}
+
+/**
+ * Generic byte insert: splice [newBytes] in at [insertPos],
+ * widening any code_off that needs it and keeping every stored
+ * offset (including the string_ids table, whose entries are file
+ * offsets, not indices) in step. Returns the new bytes and the
+ * position map for the caller's own writes. [items] is the string
+ * table read from [bytes] before the insert — the walk only uses
+ * it for section starts, so a chained insert may pass the items
+ * read before the first insert of the chain.
+ */
+private fun dexInsertBytes(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    insertPos: Int,
+    newBytes: ByteArray,
+    keepOffsetValue: Int? = null
+): Pair<ByteArray, (Int) -> Int> {
+    val header = dexReadHeader(bytes)
+    val walk = dexWalkOffsets(bytes, header, items)
+    val splices = dexBuildInsertSplices(walk, insertPos, newBytes)
+    val (out, mapPosition) = dexAssembleSplices(bytes, header, walk, splices, keepOffsetValue)
+    // The string_ids table holds FILE OFFSETS (not indices): every
+    // entry pointing at or past the insertion must shift too. The
+    // walk does not collect them (the string-edit paths rewrite
+    // the whole table explicitly), so the generic insert shifts
+    // them here. type_ids / field_ids / method_ids hold indices,
+    // not offsets, and need no shift. (Probe lesson: missing this
+    // made dexdump fail with "No data map entry found @ 22926e;
+    // expected 2002".)
+    for (i in 0 until header.stringIdsSize) {
+        val entryPos = header.stringIdsOff + i * 4
+        val value = dexReadU32(bytes, entryPos)
+        dexWriteU32(out, mapPosition(entryPos), mapPosition(value))
+    }
+    dexFixChecksums(out)
+    return out to mapPosition
+}
+
+/** Read one type_list at [off] (0 means empty): the u16 type indices. */
+private fun dexReadTypeList(bytes: ByteArray, off: Int): List<Int> {
+    if (off == 0) return emptyList()
+    val size = dexReadU32(bytes, off)
+    if (size < 0 || size > 10_000 || off + 4 + size.toLong() * 2 > bytes.size) {
+        throw DexEditException("bad type list size")
+    }
+    return List(size) { dexReadU16(bytes, off + 4 + it * 2) }
+}
+
+/** Proto sort order (dex spec): return type first, then the
+ *  parameter list, element by element (a prefix sorts first). */
+private fun dexCompareProtoKeys(
+    returnA: Int, paramsA: List<Int>,
+    returnB: Int, paramsB: List<Int>
+): Int {
+    if (returnA != returnB) return returnA.compareTo(returnB)
+    val n = minOf(paramsA.size, paramsB.size)
+    for (i in 0 until n) {
+        if (paramsA[i] != paramsB[i]) return paramsA[i].compareTo(paramsB[i])
+    }
+    return paramsA.size.compareTo(paramsB.size)
+}
+
+/** The proto index with exactly this (return, params), or -1. */
+private fun dexFindProto(
+    bytes: ByteArray,
+    header: DexHeader,
+    returnTypeIdx: Int,
+    params: List<Int>
+): Int {
+    for (i in 0 until header.protoIdsSize) {
+        val base = header.protoIdsOff + i * 12
+        if (dexReadU32(bytes, base + 4) != returnTypeIdx) continue
+        if (dexReadTypeList(bytes, dexReadU32(bytes, base + 8)) == params) return i
+    }
+    return -1
+}
+
+/** Where a new (return, params) proto sorts: the first existing
+ *  proto that is greater. */
+private fun dexProtoInsertPos(
+    bytes: ByteArray,
+    header: DexHeader,
+    returnTypeIdx: Int,
+    params: List<Int>
+): Int {
+    for (i in 0 until header.protoIdsSize) {
+        val base = header.protoIdsOff + i * 12
+        val ret = dexReadU32(bytes, base + 4)
+        val ps = dexReadTypeList(bytes, dexReadU32(bytes, base + 8))
+        if (dexCompareProtoKeys(returnTypeIdx, params, ret, ps) < 0) return i
+    }
+    return header.protoIdsSize
+}
+
+/** The offset of a type_list holding exactly [params], or -1.
+ *  Only lists referenced by a proto are found (an unreferenced
+ *  list with the same params cannot be found without walking the
+ *  whole data section; appending a duplicate is legal). */
+private fun dexFindTypeList(bytes: ByteArray, header: DexHeader, params: List<Int>): Int {
+    if (params.isEmpty()) return 0
+    for (i in 0 until header.protoIdsSize) {
+        val off = dexReadU32(bytes, header.protoIdsOff + i * 12 + 8)
+        if (off != 0 && dexReadTypeList(bytes, off) == params) return off
+    }
+    return -1
+}
+
+/** Increment the size of the map entry for [type] (proto_ids,
+ *  type_list). The map itself must exist; a missing entry means
+ *  the file is not what the editor thinks it is. */
+private fun dexBumpMapEntrySize(bytes: ByteArray, mapOff: Int, type: Int) {
+    val size = dexReadU32(bytes, mapOff)
+    if (size < 0 || size > 1_000 || mapOff + 4 + size.toLong() * 12 > bytes.size) {
+        throw DexEditException("bad map list size")
+    }
+    for (i in 0 until size) {
+        val base = mapOff + 4 + i * 12
+        if ((dexReadU32(bytes, base) and 0xFFFF) == type) {
+            dexWriteU32(bytes, base + 4, dexReadU32(bytes, base + 4) + 1)
+            return
+        }
+    }
+    throw DexEditException("map entry not found for type $type")
+}
+
+/** The (size, offset) of one map entry, or null when the map
+ *  has no such entry. */
+private fun dexMapEntry(bytes: ByteArray, mapOff: Int, type: Int): Pair<Int, Int>? {
+    if (mapOff == 0) return null
+    val size = dexReadU32(bytes, mapOff)
+    if (size < 0 || size > 1_000 || mapOff + 4 + size.toLong() * 12 > bytes.size) return null
+    for (i in 0 until size) {
+        val base = mapOff + 4 + i * 12
+        if ((dexReadU32(bytes, base) and 0xFFFF) == type) {
+            return dexReadU32(bytes, base + 4) to dexReadU32(bytes, base + 8)
+        }
+    }
+    return null
+}
+
+/**
+ * Where the contiguous type_list section ends. dexdump walks
+ * the section sequentially from the map's TYPE_LIST offset,
+ * reading [size] lists with each list padded to a multiple of
+ * 4 — so a new list must be appended at the section end, NOT
+ * before the map (the v0.1.43 first version did that, and
+ * dexdump read string_data bytes as the (size+1)-th list:
+ * "List too large for type_list", with the garbage count
+ * 16779521 matching the string_data bytes exactly; the
+ * pre-v0.1.43 probe note saying the lists were "not
+ * contiguous" was wrong — its walk never padded to 4).
+ * Returns the content end of the last list, or -1 when the
+ * section holds no lists. Throws when the section is present
+ * but cannot be walked (an insane count, an overrun).
+ */
+private fun dexTypeListSectionEnd(bytes: ByteArray, header: DexHeader): Int {
+    val entry = dexMapEntry(bytes, header.mapOff, 0x1001) ?: return -1
+    val (listSize, listOff) = entry
+    if (listSize <= 0) return -1
+    var pos = listOff
+    for (k in 0 until listSize) {
+        if (pos < 0 || pos + 4 > bytes.size) {
+            throw DexEditException("type list section is not contiguous")
+        }
+        val cnt = dexReadU32(bytes, pos)
+        if (cnt < 0 || cnt > 10_000 || pos + 4 + cnt.toLong() * 2 > bytes.size) {
+            throw DexEditException("type list section is not contiguous")
+        }
+        pos += 4 + cnt * 2
+        if (k + 1 < listSize) pos = (pos + 3) / 4 * 4
+    }
+    return pos
+}
+
+/**
+ * The type_list for [params] in [bytes]: the existing one when
+ * there is one, otherwise a new list appended at the end of
+ * the contiguous type_list section (see
+ * dexTypeListSectionEnd), with the map's TYPE_LIST size
+ * bumped. Returns the new bytes, the list's offset (0 when
+ * [params] is empty — a proto with no parameters stores
+ * parameters_off 0, never a list), and whether a list was
+ * appended. [items] is the string table of [bytes].
+ */
+private fun dexAppendTypeList(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    params: List<Int>
+): Triple<ByteArray, Int, Boolean> {
+    if (params.isEmpty()) return Triple(bytes, 0, false)
+    val header = dexReadHeader(bytes)
+    val existing = dexFindTypeList(bytes, header, params)
+    if (existing >= 0) return Triple(bytes, existing, false)
+    if (header.mapOff == 0) {
+        throw DexEditException("cannot append a type list without a map")
+    }
+    val raw = ByteArray(4 + params.size * 2)
+    dexWriteU32(raw, 0, params.size)
+    for (i in params.indices) dexWriteU16(raw, 4 + i * 2, params[i])
+    // Pad the list itself to a multiple of 4.
+    val paddedSize = (raw.size + 3) / 4 * 4
+    val listBytes = raw.copyOf(paddedSize)
+    // The new list goes at the end of the contiguous section.
+    // When the section is empty there is no end to append to,
+    // so fall back to before the map (a dex with no type_lists
+    // at all).
+    val sectionEnd = dexTypeListSectionEnd(bytes, header)
+    val insertPos: Int
+    val listOff: Int
+    val chunk: ByteArray
+    if (sectionEnd < 0) {
+        insertPos = header.mapOff
+        listOff = header.mapOff
+        chunk = listBytes
+    } else {
+        // The list must start 4-aligned; the pad before it and
+        // the pad after it keep the total inserted chunk a
+        // multiple of 4, so every section after keeps its
+        // alignment (the section end itself can sit at ≡2 mod 4
+        // — the last list's content end is where string_data
+        // starts in the real dex).
+        val padBefore = (4 - (sectionEnd % 4)) % 4
+        val padAfter = padBefore
+        chunk = ByteArray(padBefore) + listBytes + ByteArray(padAfter)
+        insertPos = sectionEnd
+        listOff = sectionEnd + padBefore
+    }
+    val (out, mapPosition) = dexInsertBytes(bytes, items, insertPos, chunk)
+    dexBumpMapEntrySize(out, mapPosition(header.mapOff), 0x1001)
+    dexFixChecksums(out)
+    return Triple(out, listOff, true)
+}
+
+/**
+ * Insert a proto record for (return, params) at its sorted
+ * position, remapping every method proto_idx at or past it (a
+ * dead proto still shifts them — forgetting that breaks
+ * constructors: probe C) and every VALUE_METHOD_TYPE site the
+ * same way. [paramsOff] is the type_list offset in [bytes]
+ * (0 for no parameters). Returns the new bytes and the new
+ * proto's index. [items] is the string table of [bytes].
+ */
+private fun dexInsertProto(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    shortyIdx: Int,
+    returnTypeIdx: Int,
+    paramsOff: Int
+): Pair<ByteArray, Int> {
+    val header = dexReadHeader(bytes)
+    if (header.mapOff == 0) {
+        throw DexEditException("cannot insert a proto without a map")
+    }
+    val params = dexReadTypeList(bytes, paramsOff)
+    val k = dexProtoInsertPos(bytes, header, returnTypeIdx, params)
+    // The record's parameters_off is written after the insert:
+    // its final value is the position-mapped old offset, which
+    // depends on the insert's total delta (probe D did the same).
+    val record = ByteArray(12)
+    dexWriteU32(record, 0, shortyIdx)
+    dexWriteU32(record, 4, returnTypeIdx)
+    val insertPos = header.protoIdsOff + k * 12
+    val (out, mapPosition) = dexInsertBytes(
+        bytes, items, insertPos, record,
+        keepOffsetValue = if (k == 0) header.protoIdsOff else null
+    )
+    // The new record sits at insertPos in the output (the insert
+    // splice put it there); only the parameters_off VALUE is a
+    // mapped old position. mapPosition(insertPos) would be
+    // insertPos + 12 — the record after the new one — and writing
+    // there would corrupt its parameters_off (caught 2026-12-06
+    // by the v0.1.43 insert tests: "proto table changed").
+    dexWriteU32(out, insertPos + 8, mapPosition(paramsOff))
+    // One more proto in the table and in the map.
+    val newHeader = dexReadHeader(out)
+    dexWriteU32(out, 72, newHeader.protoIdsSize + 1)
+    dexBumpMapEntrySize(out, mapPosition(header.mapOff), 0x0003)
+    // Every method at or past the insertion keeps pointing at the
+    // same proto it pointed at before.
+    for (i in 0 until newHeader.methodIdsSize) {
+        val pos = newHeader.methodIdsOff + i * 8 + 2
+        val v = dexReadU16(out, pos)
+        if (v >= k) dexWriteU16(out, pos, v + 1)
+    }
+    // VALUE_METHOD_TYPE sites hold proto indices too.
+    val walk = dexWalkOffsets(out, newHeader, dexReadStringItems(out, newHeader))
+    for ((payloadPos, width, protoIdx) in walk.methodTypeSites) {
+        if (protoIdx >= k) {
+            val newIdx = protoIdx + 1
+            if (newIdx >= (1 shl (width * 8))) {
+                throw DexEditException("method type index would outgrow its encoding")
+            }
+            for (b in 0 until width) {
+                out[payloadPos + b] = ((newIdx ushr (b * 8)) and 0xFF).toByte()
+            }
+        }
+    }
+    dexFixChecksums(out)
+    return out to k
+}
+
+/**
+ * Insert [newValue] as a new pool string at its sorted position
+ * (the pool must already be sorted) and remap every string index
+ * at or past it. The string bytes go in at the end of the
+ * string_data region first (so the table insert can point at
+ * them), then the table entry, then the index remap through the
+ * reorder machinery. Returns the new bytes and the new string's
+ * index. Shorty coverage on the real dex is only 52.2%, so this
+ * is not optional: refusing a missing shorty would fail about
+ * half of all plausible signature edits.
+ */
+private fun dexInsertPoolString(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    newValue: String
+): Pair<ByteArray, Int> {
+    val header = dexReadHeader(bytes)
+    val k = items.indexOfFirst { it.value > newValue }.let { if (it < 0) items.size else it }
+    // The new item goes at the end of the string_data region; its
+    // offset after the table insert below is regionEnd + 4.
+    val regionEnd = items.maxOf { it.offset + it.span }
+    val itemBytes = dexUlebBytes(newValue.length) +
+        arscEncodeMutf8(newValue) + byteArrayOf(0)
+    val paddedSize = (itemBytes.size + 3) / 4 * 4
+    val itemPadded = itemBytes.copyOf(paddedSize)
+    // Data first: the table insert below points at regionEnd + 4.
+    val (bytesB, _) = dexInsertBytes(bytes, items, regionEnd, itemPadded)
+    // Table entry: value regionEnd + 4 (the item moved by the
+    // 4-byte entry itself).
+    val entryBytes = ByteArray(4)
+    dexWriteU32(entryBytes, 0, regionEnd + 4)
+    val (bytesA, _) = dexInsertBytes(
+        bytesB, items, header.stringIdsOff + k * 4, entryBytes,
+        keepOffsetValue = if (k == 0) header.stringIdsOff else null
+    )
+    dexWriteU32(bytesA, 56, header.stringIdsSize + 1)
+    // The map tracks the pool too: its string_ids and
+    // string_data sizes grow by one as well (dexdump verifies
+    // them — a missing bump fails with "Bad size for section",
+    // caught 2026-12-06 by dexdump on the E2E repack).
+    val headerA0 = dexReadHeader(bytesA)
+    if (headerA0.mapOff != 0) {
+        dexBumpMapEntrySize(bytesA, headerA0.mapOff, 0x0001)
+        dexBumpMapEntrySize(bytesA, headerA0.mapOff, 0x2002)
+    }
+    dexFixChecksums(bytesA)
+    // Remap every string index at or past the insertion through
+    // the reorder machinery; the table is already in its new
+    // order, so the reorder is identity there and only the sites
+    // move.
+    val headerA = dexReadHeader(bytesA)
+    val itemsA = dexReadStringItems(bytesA, headerA)
+    val oldToNew = IntArray(header.stringIdsSize) { if (it < k) it else it + 1 }
+    val identity = IntArray(header.stringIdsSize + 1) { it }
+    val out = dexReorderAndRemap(bytesA, headerA, itemsA, identity, oldToNew)
+    return out to k
+}
+
 private fun dexReorderAndRemap(
     mid: ByteArray,
     header: DexHeader,
@@ -1392,40 +2015,9 @@ private fun dexReorderAndRemap(
             }
         }
     }
-    splices.sortBy { it.pos }
-    for (i in 0 until splices.size - 1) {
-        if (splices[i].pos + splices[i].oldLen > splices[i + 1].pos) {
-            throw DexEditException("overlapping string index edits")
-        }
-    }
-    val totalDelta = splices.sumOf { it.newBytes.size - it.oldLen }
-    // Position map: where an original file position lands in the
-    // output. A stored offset landing inside a replaced range
-    // refuses the edit instead of writing a broken file.
-    fun mapPosition(p: Int): Int {
-        for (s in splices) {
-            if (p >= s.pos && p < s.pos + s.oldLen) {
-                throw DexEditException("stored offset points inside a rewritten string index")
-            }
-        }
-        var d = 0
-        for (s in splices) {
-            if (s.pos + s.oldLen <= p) d += s.newBytes.size - s.oldLen
-        }
-        return p + d
-    }
-    // Assemble the output in one pass.
-    val out = ByteArray(mid.size + totalDelta)
-    var srcPos = 0
-    var dstPos = 0
-    for (s in splices) {
-        mid.copyInto(out, dstPos, srcPos, s.pos)
-        dstPos += s.pos - srcPos
-        s.newBytes.copyInto(out, dstPos)
-        dstPos += s.newBytes.size
-        srcPos = s.pos + s.oldLen
-    }
-    mid.copyInto(out, dstPos, srcPos, mid.size)
+    // v0.1.43: assembly, header, stored offsets and code_offs all
+    // go through the shared splice core now.
+    val (out, mapPosition) = dexAssembleSplices(mid, header, walk, splices)
     // string_ids table: the new order (string_data blocks do not
     // move; only the table is re-sorted).
     for (newIdx in newOrder.indices) {
@@ -1434,36 +2026,6 @@ private fun dexReorderAndRemap(
             out, header.stringIdsOff + newIdx * 4,
             mapPosition(items[oldIdx].offset)
         )
-    }
-    // Header: file size grows by the splice delta; data grows only
-    // by the splices inside the data section (all of them are:
-    // annotations, debug info, call sites and static values live
-    // there, never in the string region).
-    dexWriteU32(out, 32, mid.size + totalDelta)
-    var dataDelta = 0
-    for (s in splices) {
-        if (s.pos >= header.dataOff) dataDelta += s.newBytes.size - s.oldLen
-    }
-    dexWriteU32(out, 104, header.dataSize + dataDelta)
-    if (header.mapOff != 0) dexWriteU32(out, 52, mapPosition(header.mapOff))
-    if (header.linkOff != 0) dexWriteU32(out, 48, mapPosition(header.linkOff))
-    // Every other stored offset.
-    for ((pos, value) in walk.fixedU32) {
-        dexWriteU32(out, mapPosition(pos), if (value == 0) 0 else mapPosition(value))
-    }
-    // uleb128 code_offs: same shift, but the byte width must not
-    // change (rewriting a wider uleb128 would push the bytes after
-    // it and corrupt the class_data item). A width change refuses
-    // the edit instead of writing a broken file.
-    for ((pos, value, byteLen) in walk.codeOffs) {
-        val newPos = mapPosition(pos)
-        val newValue = if (value == 0) 0 else mapPosition(value)
-        if (dexUleb128Size(newValue) != dexUleb128Size(value) ||
-            byteLen != dexUleb128Size(value)
-        ) {
-            throw DexEditException("code offset would change uleb128 width")
-        }
-        dexWriteUleb128(out, newPos, newValue)
     }
     // In-place site rewrites (index values, not file offsets).
     for (site in inPlace) {
@@ -1520,6 +2082,9 @@ private class DexExpected(
     val annotationTexts: Map<Int, String>,
     val typeDescriptors: List<String>,
     val protoShorties: List<String>,
+    /** v0.1.43: one protoAt text per proto, so the signature
+     *  verifier can compare the proto table as resolved values. */
+    val protoSigs: List<String>,
     val fieldNames: List<String>,
     val methodNames: List<String>,
     val sourceFiles: List<String?>,
@@ -1715,6 +2280,7 @@ private fun dexCollectExpected(file: File): DexExpected {
             annotationTexts = annotationTexts,
             typeDescriptors = (0 until dex.typeCount).map { dex.typeAt(it) },
             protoShorties = (0 until dex.protoCount).map { dex.protoShorty(it) },
+            protoSigs = (0 until dex.protoCount).map { dex.protoAt(it) },
             fieldNames = (0 until dex.fieldCount).map { dex.fieldAt(it) },
             methodNames = (0 until dex.methodCount).map { dex.methodAt(it) },
             sourceFiles = dex.classDescriptors().map { dex.sourceFileOfClass(it) },
@@ -1850,6 +2416,177 @@ private fun dexVerifyEditedBytes(
     }
 }
 
+/**
+ * Verify a signature edit (v0.1.43): re-open the edited bytes
+ * with the real parser and compare everything that must not have
+ * changed. Unlike the string edit, the pool may have gained one
+ * shorty ([insertedShorty], at its sorted position) and the
+ * proto table may have gained one proto (the new signature at
+ * [newProtoIndex] when [protoInserted]); everything else must
+ * read the same, except the target method's own reference.
+ * [oldToNew] is the string-index remap of the shorty insert
+ * (identity when no shorty was inserted): code const-strings
+ * move with it.
+ */
+private fun dexVerifySignatureEditedBytes(
+    newBytes: ByteArray,
+    expected: DexExpected,
+    originalFile: File,
+    methodIndex: Int,
+    oldMethodRef: String,
+    newMethodRef: String,
+    newProtoSig: String,
+    newProtoIndex: Int,
+    newShorty: String,
+    protoInserted: Boolean,
+    insertedShorty: String?,
+    oldToNew: IntArray,
+    typeListAppended: Boolean
+) {
+    val tmp = File.createTempFile("dex-sig-verify", ".dex", originalFile.parentFile)
+    try {
+        tmp.writeBytes(newBytes)
+        DexFile.open(tmp).use { dex ->
+            // Strings: identical, except a possibly inserted shorty.
+            val wantStringCount = expected.strings.size + if (insertedShorty == null) 0 else 1
+            if (dex.stringCount != wantStringCount) {
+                throw DexEditException("string count changed after edit")
+            }
+            if (insertedShorty == null) {
+                for (i in expected.strings.indices) {
+                    if (dex.stringAt(i) != expected.strings[i]) {
+                        throw DexEditException("string $i mismatch after edit")
+                    }
+                }
+            } else {
+                val want = expected.strings.toMutableList()
+                val at = want.indexOfFirst { it > insertedShorty }
+                    .let { if (it < 0) want.size else it }
+                want.add(at, insertedShorty)
+                for (i in want.indices) {
+                    if (dex.stringAt(i) != want[i]) {
+                        throw DexEditException("string $i mismatch after edit")
+                    }
+                }
+            }
+            if (dex.classCount != expected.classCount) {
+                throw DexEditException("class count changed after edit")
+            }
+            if (dex.methodCount != expected.methodCount) {
+                throw DexEditException("method count changed after edit")
+            }
+            val typeDescriptors = (0 until dex.typeCount).map { dex.typeAt(it) }
+            if (typeDescriptors != expected.typeDescriptors) {
+                throw DexEditException("type descriptors changed after edit")
+            }
+            // Protos: the old table, plus the new proto at its
+            // index when one was inserted.
+            val wantProtos = expected.protoSigs.toMutableList()
+            if (protoInserted) wantProtos.add(newProtoIndex, newProtoSig)
+            val protoSigs = (0 until dex.protoCount).map { dex.protoAt(it) }
+            if (protoSigs != wantProtos) {
+                throw DexEditException("proto table changed after edit")
+            }
+            val wantShorties = expected.protoShorties.toMutableList()
+            if (protoInserted) wantShorties.add(newProtoIndex, newShorty)
+            val protoShorties = (0 until dex.protoCount).map { dex.protoShorty(it) }
+            if (protoShorties != wantShorties) {
+                throw DexEditException("proto shorties changed after edit")
+            }
+            val fieldNames = (0 until dex.fieldCount).map { dex.fieldAt(it) }
+            if (fieldNames != expected.fieldNames) {
+                throw DexEditException("field names changed after edit")
+            }
+            // Methods: identical except the target, whose
+            // reference carries the new signature — and no two
+            // methods may collide into one reference.
+            val methodNames = (0 until dex.methodCount).map { dex.methodAt(it) }
+            val wantMethods = expected.methodNames.toMutableList()
+            wantMethods[methodIndex] = newMethodRef
+            if (methodNames != wantMethods) {
+                throw DexEditException("method names changed after edit")
+            }
+            if (methodNames.toSet().size != methodNames.size) {
+                throw DexEditException("duplicate method after edit")
+            }
+            val sourceFiles =
+                dex.classDescriptors().map { dex.sourceFileOfClass(it) }
+            if (sourceFiles != expected.sourceFiles) {
+                throw DexEditException("class source files changed after edit")
+            }
+            val callSiteTexts = (0 until dex.callSiteCount).map { dex.callSiteAt(it) }
+            if (callSiteTexts != expected.callSiteTexts) {
+                throw DexEditException("call sites changed after edit")
+            }
+            val methodHandleTexts =
+                (0 until dex.methodHandleCount).map { dex.methodHandleAt(it) }
+            if (methodHandleTexts != expected.methodHandleTexts) {
+                throw DexEditException("method handles changed after edit")
+            }
+            for ((classIndex, descriptor) in dex.classDescriptors().withIndex()) {
+                val ann = dex.annotationsOfClass(descriptor)
+                val total = dexAnnotationTotal(ann)
+                val wantTotal = expected.annotationTotals[classIndex]
+                    ?: throw DexEditException("annotations changed after edit")
+                if (total != wantTotal) {
+                    throw DexEditException("annotations changed after edit")
+                }
+                // The target method's old reference reads as the
+                // new one now; every other annotation is untouched.
+                val wantText = (expected.annotationTexts[classIndex] ?: "")
+                    .replace(oldMethodRef, newMethodRef)
+                if (dexAnnotationText(ann) != wantText) {
+                    throw DexEditException("annotation text changed after edit")
+                }
+            }
+            for (sample in expected.codeSample) {
+                val entry = dex.methodsWithCode(sample.descriptor)
+                    .firstOrNull { it.methodIndex == sample.methodIndex }
+                    ?: throw DexEditException("method vanished after edit")
+                if (entry.codeOff == 0L) {
+                    throw DexEditException("method lost its code after edit")
+                }
+                val code = dex.readCode(entry.codeOff)
+                if (!code.insns.contentEquals(dexRemapInsns(sample.insns, oldToNew))) {
+                    throw DexEditException("method code changed after edit")
+                }
+                if (code.lineByPc != sample.lineByPc) {
+                    throw DexEditException("debug line numbers changed after edit")
+                }
+            }
+            // Map sizes dexdump checks (a wrong size is the first
+            // thing it reports: "Bad size for section"), and the
+            // type_list section must still walk cleanly when a
+            // list was appended — the v0.1.43 first version passed
+            // every check above while dexdump rejected the dex.
+            val newHeader = dexReadHeader(newBytes)
+            val mapChecks = listOf(
+                0x0001 to dex.stringCount,
+                0x0003 to dex.protoCount,
+                0x2002 to dex.stringCount
+            )
+            for ((type, want) in mapChecks) {
+                val entry = dexMapEntry(newBytes, newHeader.mapOff, type)
+                if (entry != null && entry.first != want) {
+                    throw DexEditException("map size changed after edit")
+                }
+            }
+            if (typeListAppended) {
+                val end = try {
+                    dexTypeListSectionEnd(newBytes, newHeader)
+                } catch (_: DexEditException) {
+                    -1
+                }
+                if (end < 0) {
+                    throw DexEditException("type list section changed after edit")
+                }
+            }
+        }
+    } finally {
+        tmp.delete()
+    }
+}
+
 // ------------------------------------------------------------------
 // Entry point
 // ------------------------------------------------------------------
@@ -1947,6 +2684,323 @@ fun renameDexName(
     val problem = validateDexRename(kind, oldValue, newValue, poolValues)
     if (problem != null) throw DexEditException("rename refused: $problem")
     editDexString(file, stringIndex, newValue)
+}
+
+// ------------------------------------------------------------------
+// Changing a method signature (v0.1.43): only the parameters /
+// return type change, never the name. The target (return, params)
+// either reuses an existing proto (just the method's proto_idx
+// moves) or inserts a new proto record at its sorted position
+// (method proto_idx values at or past it shift +1); a missing
+// type_list is appended before the map, and a missing shorty is
+// inserted into the pool first. Validation refuses an illegal
+// signature before anything is written.
+// ------------------------------------------------------------------
+
+/** A Java type as a dex descriptor: "int" -> "I",
+ *  "java.lang.String" -> "Ljava/lang/String;", "String[]" ->
+ *  "[Ljava/lang/String;", "int[][]" -> "[[I". A bare class name
+ *  means java.lang (so "String" is java.lang.String); anything
+ *  else must be fully qualified. Null when the text is not a
+ *  Java type. */
+fun javaToDescriptor(javaType: String): String? {
+    var t = javaType.trim()
+    if (t.isEmpty()) return null
+    var arrays = 0
+    while (t.endsWith("[]")) {
+        arrays++
+        t = t.substring(0, t.length - 2).trim()
+    }
+    if (t.isEmpty()) return null
+    val base: String = when (t) {
+        "boolean" -> "Z"
+        "byte" -> "B"
+        "short" -> "S"
+        "char" -> "C"
+        "int" -> "I"
+        "long" -> "J"
+        "float" -> "F"
+        "double" -> "D"
+        "void" -> "V"
+        else -> {
+            val segments = t.split('.')
+            if (segments.any { it.isEmpty() || !isValidDexMemberName(it) }) return null
+            val fq = if (segments.size == 1) "java.lang.$t" else t
+            "L" + fq.replace('.', '/') + ";"
+        }
+    }
+    return "[".repeat(arrays) + base
+}
+
+/** A legal dex type descriptor: primitives, "V" (bare only,
+ *  never an array), or "L" + '/'-separated identifiers + ";",
+ *  with any number of "[" array prefixes. */
+fun isValidDexDescriptor(desc: String): Boolean {
+    if (desc.isEmpty()) return false
+    var i = 0
+    while (i < desc.length && desc[i] == '[') i++
+    if (i >= desc.length) return false
+    val c = desc[i]
+    if (c == 'V') return i == 0 && i == desc.length - 1
+    if (c == 'L') {
+        if (i == desc.length - 1) return false
+        return desc.endsWith(";") && isValidDexClassDescriptor(desc.substring(i))
+    }
+    return (c == 'Z' || c == 'B' || c == 'S' || c == 'C' || c == 'I' ||
+        c == 'J' || c == 'F' || c == 'D') && i == desc.length - 1
+}
+
+/** The shorty letter of one type: its primitive letter, or 'L'
+ *  for any class or array type. */
+fun dexShortyChar(desc: String): Char {
+    if (desc.startsWith("[") || desc.startsWith("L")) return 'L'
+    if (desc.length == 1) return desc[0]
+    throw DexEditException("bad descriptor for shorty: $desc")
+}
+
+/** The shorty of a (return, params) signature: the return
+ *  letter first, then one letter per parameter. */
+fun dexShortyOf(returnType: String, paramTypes: List<String>): String {
+    val sb = StringBuilder()
+    sb.append(dexShortyChar(returnType))
+    for (p in paramTypes) sb.append(dexShortyChar(p))
+    return sb.toString()
+}
+
+enum class DexSignatureProblem {
+    EMPTY_TYPE,
+    INVALID_DESCRIPTOR,
+    VOID_PARAMETER,
+    TOO_MANY_PARAMS,
+    TYPE_NOT_IN_DEX,
+    COLLISION,
+    INIT_RETURN,
+    CLINIT,
+    DEBUG_INFO,
+    PARAM_ANNOTATIONS,
+    PROTO_UNSORTED,
+    POOL_UNSORTED,
+    NO_MAP
+}
+
+/** Validate a signature change before anything is written. The
+ *  descriptors are the new return type and parameters;
+ *  [siblingSignatures] is (name, "(params)ret") for every OTHER
+ *  method in the same class; [targetProtoExists] /
+ *  [targetTypeListExists] / [shortyExists] say whether the target
+ *  proto, its type_list, and its shorty already exist. Null means
+ *  the change may go ahead. */
+fun validateDexSignature(
+    methodName: String,
+    newReturnType: String,
+    newParamTypes: List<String>,
+    oldParamCount: Int,
+    newReturnIdx: Int,
+    newParamIdx: List<Int>,
+    siblingSignatures: List<Pair<String, String>>,
+    hasDebugInfo: Boolean,
+    hasParamAnnotations: Boolean,
+    protoSorted: Boolean,
+    poolSorted: Boolean,
+    hasMap: Boolean,
+    targetProtoExists: Boolean,
+    targetTypeListExists: Boolean,
+    shortyExists: Boolean
+): DexSignatureProblem? {
+    if (newReturnType.isEmpty() || newParamTypes.any { it.isEmpty() }) {
+        return DexSignatureProblem.EMPTY_TYPE
+    }
+    if (methodName == "<clinit>") return DexSignatureProblem.CLINIT
+    if (methodName == "<init>" && newReturnType != "V") {
+        return DexSignatureProblem.INIT_RETURN
+    }
+    if (!isValidDexDescriptor(newReturnType) ||
+        newParamTypes.any { !isValidDexDescriptor(it) }
+    ) {
+        return DexSignatureProblem.INVALID_DESCRIPTOR
+    }
+    if (newParamTypes.any { it == "V" }) return DexSignatureProblem.VOID_PARAMETER
+    if (newParamTypes.size > 32) return DexSignatureProblem.TOO_MANY_PARAMS
+    if (newReturnIdx < 0 || newParamIdx.any { it < 0 }) {
+        return DexSignatureProblem.TYPE_NOT_IN_DEX
+    }
+    val newProtoSig = "(" + newParamTypes.joinToString("") + ")" + newReturnType
+    if (siblingSignatures.any { (name, sig) -> name == methodName && sig == newProtoSig }) {
+        return DexSignatureProblem.COLLISION
+    }
+    if (newParamTypes.size != oldParamCount && hasDebugInfo) {
+        return DexSignatureProblem.DEBUG_INFO
+    }
+    if (newParamTypes.size != oldParamCount && hasParamAnnotations) {
+        return DexSignatureProblem.PARAM_ANNOTATIONS
+    }
+    if (!protoSorted) return DexSignatureProblem.PROTO_UNSORTED
+    if (!shortyExists && !poolSorted) return DexSignatureProblem.POOL_UNSORTED
+    val needsProtoInsert = !targetProtoExists
+    val needsTypeListAppend = newParamTypes.isNotEmpty() && !targetTypeListExists
+    if ((needsProtoInsert || needsTypeListAppend) && !hasMap) {
+        return DexSignatureProblem.NO_MAP
+    }
+    return null
+}
+
+/** Everything editDexMethodSignature reads through DexFile before
+ *  touching a byte: the method's identity, its old signature,
+ *  the validation context, and the type indices of the new
+ *  signature. */
+private data class DexSignatureEditContext(
+    val methodName: String,
+    val classDescriptor: String,
+    val oldProtoIndex: Int,
+    val oldReturnType: String,
+    val oldParamTypes: List<String>,
+    val oldMethodRef: String,
+    val siblingSignatures: List<Pair<String, String>>,
+    val hasDebugInfo: Boolean,
+    val hasParamAnnotations: Boolean,
+    val protoSorted: Boolean,
+    val poolSorted: Boolean,
+    val newReturnIdx: Int,
+    val newParamIdx: List<Int>,
+    val shortyIdx: Int,
+    val targetProtoExists: Boolean,
+    val targetTypeListExists: Boolean
+)
+
+private fun dexSignatureEditContext(
+    dex: DexFile,
+    header: DexHeader,
+    bytes: ByteArray,
+    methodIndex: Int,
+    newReturnType: String,
+    newParamTypes: List<String>
+): DexSignatureEditContext {
+    val methodName = dex.methodName(methodIndex)
+    val classDescriptor = dex.methodClassDescriptor(methodIndex)
+    val oldProtoIndex = dex.methodProtoIndex(methodIndex)
+    val siblingSignatures = dex.methodIndicesOfClass(classDescriptor)
+        .filter { it != methodIndex }
+        .map { dex.methodName(it) to dex.methodProtoSig(it) }
+    return DexSignatureEditContext(
+        methodName = methodName,
+        classDescriptor = classDescriptor,
+        oldProtoIndex = oldProtoIndex,
+        oldReturnType = dex.protoReturnType(oldProtoIndex),
+        oldParamTypes = dex.protoParamDescriptors(oldProtoIndex),
+        oldMethodRef = dex.methodAt(methodIndex),
+        siblingSignatures = siblingSignatures,
+        hasDebugInfo = dex.methodHasDebugInfo(methodIndex),
+        hasParamAnnotations = dex.methodHasParamAnnotations(methodIndex),
+        protoSorted = dex.protosSorted(),
+        poolSorted = dex.poolSorted(),
+        newReturnIdx = dex.typeIndexOf(newReturnType),
+        newParamIdx = newParamTypes.map { dex.typeIndexOf(it) },
+        shortyIdx = dex.stringIndexOf(dexShortyOf(newReturnType, newParamTypes)),
+        targetProtoExists = dexFindProto(bytes, header, dex.typeIndexOf(newReturnType),
+            newParamTypes.map { dex.typeIndexOf(it) }) >= 0,
+        targetTypeListExists = newParamTypes.isEmpty() ||
+            dexFindTypeList(bytes, header, newParamTypes.map { dex.typeIndexOf(it) }) >= 0
+    )
+}
+
+/**
+ * Change one method's signature (parameters / return type only;
+ * the name never changes). [newReturnType] and [newParamTypes]
+ * are descriptors ("I", "Ljava/lang/String;"). Five phases,
+ * each re-reading the header from the current bytes: (1) shorty
+ * into the pool when missing, (2) type_list for the new params
+ * when missing, (3) reuse or insert the proto, (4) point the
+ * method at it, (5) checksums, full verification, write. The
+ * file is only written once the new bytes already passed, so a
+ * refusal or a verification failure leaves it untouched.
+ */
+fun editDexMethodSignature(
+    file: File,
+    methodIndex: Int,
+    newReturnType: String,
+    newParamTypes: List<String>
+) {
+    val original = file.readBytes()
+    val header = dexReadHeader(original)
+    if (methodIndex < 0 || methodIndex >= header.methodIdsSize) {
+        throw DexEditException("method index out of range: $methodIndex")
+    }
+    val expected = dexCollectExpected(file)
+    val ctx = DexFile.open(file).use { dex ->
+        dexSignatureEditContext(dex, header, original, methodIndex, newReturnType, newParamTypes)
+    }
+    // No change is a no-op (the page disables save then, but the
+    // backstop must not refuse it either).
+    if (newReturnType == ctx.oldReturnType && newParamTypes == ctx.oldParamTypes) return
+    val problem = validateDexSignature(
+        methodName = ctx.methodName,
+        newReturnType = newReturnType,
+        newParamTypes = newParamTypes,
+        oldParamCount = ctx.oldParamTypes.size,
+        newReturnIdx = ctx.newReturnIdx,
+        newParamIdx = ctx.newParamIdx,
+        siblingSignatures = ctx.siblingSignatures,
+        hasDebugInfo = ctx.hasDebugInfo,
+        hasParamAnnotations = ctx.hasParamAnnotations,
+        protoSorted = ctx.protoSorted,
+        poolSorted = ctx.poolSorted,
+        hasMap = header.mapOff != 0,
+        targetProtoExists = ctx.targetProtoExists,
+        targetTypeListExists = ctx.targetTypeListExists,
+        shortyExists = ctx.shortyIdx >= 0
+    )
+    if (problem != null) throw DexEditException("signature refused: $problem")
+    val newShorty = dexShortyOf(newReturnType, newParamTypes)
+    val newProtoSig = "(" + newParamTypes.joinToString("") + ")" + newReturnType
+    val newMethodRef = ctx.classDescriptor + "->" + ctx.methodName + newProtoSig
+    var bytes = original
+    var shortyIdx = ctx.shortyIdx
+    var shortyInserted: String? = null
+    var stringOldToNew: IntArray? = null
+    // Phase 1: shorty into the pool when missing.
+    if (shortyIdx < 0) {
+        val header1 = dexReadHeader(bytes)
+        val items1 = dexReadStringItems(bytes, header1)
+        val (out, idx) = dexInsertPoolString(bytes, items1, newShorty)
+        bytes = out
+        shortyIdx = idx
+        shortyInserted = newShorty
+        stringOldToNew = IntArray(header1.stringIdsSize) { if (it < idx) it else it + 1 }
+    }
+    // Phase 2: type_list for the new params when missing.
+    val header2 = dexReadHeader(bytes)
+    val items2 = dexReadStringItems(bytes, header2)
+    val (bytes2, paramsOff, typeListAppended) =
+        dexAppendTypeList(bytes, items2, ctx.newParamIdx)
+    bytes = bytes2
+    // Phase 3: reuse or insert the proto.
+    val header3 = dexReadHeader(bytes)
+    val items3 = dexReadStringItems(bytes, header3)
+    val foundProto = dexFindProto(bytes, header3, ctx.newReturnIdx, ctx.newParamIdx)
+    var targetProtoIndex: Int
+    var protoInserted = false
+    if (foundProto >= 0) {
+        targetProtoIndex = foundProto
+    } else {
+        val (out, k) = dexInsertProto(bytes, items3, shortyIdx, ctx.newReturnIdx, paramsOff)
+        bytes = out
+        targetProtoIndex = k
+        protoInserted = true
+    }
+    // Phase 4: point the method at the target proto.
+    val header4 = dexReadHeader(bytes)
+    dexWriteU16(bytes, header4.methodIdsOff + methodIndex * 8 + 2, targetProtoIndex)
+    // Phase 5: checksums, verification, write.
+    dexFixChecksums(bytes)
+    dexVerifyChecksums(bytes)
+    val oldToNew = stringOldToNew ?: IntArray(header.stringIdsSize) { it }
+    dexVerifySignatureEditedBytes(
+        bytes, expected, file, methodIndex,
+        ctx.oldMethodRef, newMethodRef,
+        newProtoSig, targetProtoIndex, newShorty,
+        protoInserted, shortyInserted, oldToNew, typeListAppended
+    )
+    file.writeBytes(bytes)
 }
 
 fun editDexString(file: File, stringIndex: Int, newValue: String) {

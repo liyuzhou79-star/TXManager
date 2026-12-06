@@ -150,6 +150,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
     var reloadToken by remember { mutableStateOf(0) }
     var editStringIndex by remember { mutableStateOf<Int?>(null) }
     var renameTarget by remember { mutableStateOf<DexRenameTarget?>(null) }
+    var signatureTarget by remember { mutableStateOf<DexSignatureTarget?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -216,6 +217,21 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             onBack = { renameTarget = null },
             onSaved = {
                 renameTarget = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val signing = signatureTarget
+    if (signing != null && state is DexLoadState.Ready) {
+        DexSignatureScreen(
+            dexFile = state.file,
+            entryName = state.entryName ?: "",
+            target = signing,
+            onBack = { signatureTarget = null },
+            onSaved = {
+                signatureTarget = null
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -292,6 +308,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         editable = current.editable,
                         onEditString = { editStringIndex = it },
                         onRename = { renameTarget = it },
+                        onSignature = { signatureTarget = it },
                         onOpenSmali = { entry, annotations, paramAnnotations ->
                             smaliMethod = entry
                             smaliAnnotations = annotations
@@ -354,6 +371,7 @@ private fun DexClassList(
     editable: Boolean,
     onEditString: (Int) -> Unit,
     onRename: (DexRenameTarget) -> Unit,
+    onSignature: (DexSignatureTarget) -> Unit,
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
@@ -517,6 +535,7 @@ private fun DexClassList(
                                     if (expandedClass == row.descriptor) null else row.descriptor
                             },
                             onRename = onRename,
+                            onSignature = onSignature,
                             onOpenSmali = onOpenSmali
                         )
                         is DexRow.LoadMore -> {
@@ -546,6 +565,7 @@ private fun DexClassList(
                                 if (expandedClass == descriptor) null else descriptor
                         },
                         onRename = onRename,
+                        onSignature = onSignature,
                         onOpenSmali = onOpenSmali
                     )
                 }
@@ -619,6 +639,7 @@ private fun ClassRow(
     editable: Boolean,
     onToggle: () -> Unit,
     onRename: (DexRenameTarget) -> Unit,
+    onSignature: (DexSignatureTarget) -> Unit,
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     val shortName = remember(descriptor) { shortClassName(descriptor) }
@@ -873,6 +894,37 @@ private fun ClassRow(
                                                         )
                                                     )
                                                 }
+                                            }
+                                    )
+                                    // Signature entry (v0.1.43):
+                                    // the blue word next to the
+                                    // rename, same rule — offered
+                                    // even for a no-code method.
+                                    Text(
+                                        text = stringResource(R.string.dex_signature_button),
+                                        fontSize = 13.sp,
+                                        color = MtBlue,
+                                        modifier = Modifier
+                                            .padding(start = 8.dp)
+                                            .clickable {
+                                                runCatching {
+                                                    val protoIndex = dex.methodProtoIndex(
+                                                        method.methodIndex
+                                                    )
+                                                    DexSignatureTarget(
+                                                        methodIndex = method.methodIndex,
+                                                        methodName = method.sig.name,
+                                                        classDescriptor =
+                                                            dex.methodClassDescriptor(
+                                                                method.methodIndex
+                                                            ),
+                                                        oldReturnType = dex.protoReturnType(
+                                                            protoIndex
+                                                        ),
+                                                        oldParamTypes =
+                                                            dex.protoParamDescriptors(protoIndex)
+                                                    )
+                                                }.onSuccess { onSignature(it) }
                                             }
                                     )
                                 }

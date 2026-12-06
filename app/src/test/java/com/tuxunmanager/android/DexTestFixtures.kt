@@ -663,10 +663,24 @@ class DexBuilder {
             }
             data.padTo4()
             mapRel = data.size()
-            var mapSize = 0
+            // v0.1.43: the signature editor bumps the PROTO and
+            // TYPE_LIST map sizes when it inserts a proto or
+            // appends a type_list, and the STRING_IDS and
+            // STRING_DATA sizes when it inserts a shorty, so the
+            // fixture map carries those four entries (real dexes
+            // always do). Entries stay sorted by type.
+            var mapSize = 4
             if (callSites.isNotEmpty()) mapSize++
             if (methodHandles.isNotEmpty()) mapSize++
             data.u32(mapSize)
+            data.u16(0x0001)
+            data.u16(0)
+            data.u32(strings.size)
+            data.u32(stringIdsOff)
+            data.u16(0x0003)
+            data.u16(0)
+            data.u32(protos.size)
+            data.u32(protoIdsOff)
             if (callSites.isNotEmpty()) {
                 data.u16(0x0007)
                 data.u16(0)
@@ -679,6 +693,16 @@ class DexBuilder {
                 data.u32(methodHandles.size)
                 data.u32(dataOff + methodHandleIdsRel)
             }
+            val typeListCount = protos.count { it.params.isNotEmpty() }
+            val firstTypeListRel = protoParamsRel.filter { it >= 0 }.minOrNull()
+            data.u16(0x1001)
+            data.u16(0)
+            data.u32(typeListCount)
+            data.u32(if (firstTypeListRel == null) 0 else dataOff + firstTypeListRel)
+            data.u16(0x2002)
+            data.u16(0)
+            data.u32(strings.size)
+            data.u32(if (strings.isEmpty()) 0 else dataOff + stringDataRel[0])
         }
         val dataBytes = data.toByteArray()
         val fileSize = dataOff + dataBytes.size
