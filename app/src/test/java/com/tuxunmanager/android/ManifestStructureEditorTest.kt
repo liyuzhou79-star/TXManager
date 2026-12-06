@@ -334,6 +334,44 @@ class ManifestStructureEditorTest {
         return out.toByteArray()
     }
 
+    /** A manifest where one component's meta-data entries are not
+     *  next to each other in the file (v0.1.67): the activity has
+     *  meta-data A, then an intent-filter with one action, then
+     *  meta-data B. The two entries are neighbours in the list
+     *  but a whole filter sits between their byte ranges. */
+    private fun buildInterleavedManifest(utf8: Boolean): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, utf8))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 20, listOf(strAttr(17, 21), boolAttr(22, true)))
+        startElement(body, 34, listOf(strAttr(17, 35), strAttr(37, 36)))
+        endElement(body, 34)
+        startElement(body, 23, emptyList())
+        startElement(body, 24, listOf(strAttr(17, 47)))
+        endElement(body, 24)
+        endElement(body, 23)
+        startElement(body, 34, listOf(strAttr(17, 48), strAttr(37, 69)))
+        endElement(body, 34)
+        endElement(body, 20)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
     // ---- helpers ----
 
     private fun u16(bytes: ByteArray, pos: Int): Int {
@@ -925,6 +963,190 @@ class ManifestStructureEditorTest {
             val back = moveManifestFilterChild(moved, activityFilter0, 0, false)
             assertArrayEquals(before, back)
         }
+    }
+
+    // ---- move a component meta-data entry up / down (v0.1.67) ----
+
+    private fun activityMetaTarget(index: Int): ManifestMetaDataTarget {
+        return ManifestMetaDataTarget("component", "Activity", ".MainActivity", index)
+    }
+
+    @Test
+    fun moveMetaDataUpSwapsWithPrevious() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            // The activity has three meta-data entries; move the
+            // middle one (same name, different value) up and the
+            // first two trade places.
+            val beforePairs = activity(before).metaData.map { it.name to it.value }
+            assertEquals(3, beforePairs.size)
+            val after = moveManifestMetaData(before, activityMetaTarget(1), 1, true)
+            assertEquals(before.size, after.size)
+            assertEquals(
+                listOf(beforePairs[1], beforePairs[0], beforePairs[2]),
+                activity(after).metaData.map { it.name to it.value }
+            )
+            verifyManifestStructure(after)
+            // The other layers are untouched.
+            val parsed = parse(after)
+            assertEquals(3, parsed.data.applicationMetaData.size)
+            assertEquals(4, parsed.data.manifestMetaData.size)
+        }
+    }
+
+    @Test
+    fun moveMetaDataDownSwapsWithNext() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            val beforePairs = activity(before).metaData.map { it.name to it.value }
+            val after = moveManifestMetaData(before, activityMetaTarget(0), 0, false)
+            assertEquals(before.size, after.size)
+            assertEquals(
+                listOf(beforePairs[1], beforePairs[0], beforePairs[2]),
+                activity(after).metaData.map { it.name to it.value }
+            )
+            verifyManifestStructure(after)
+        }
+    }
+
+    @Test
+    fun moveMetaDataAcrossFilter() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildInterleavedManifest(utf8)
+            // The two entries are neighbours in the list but a
+            // whole intent-filter sits between their byte ranges:
+            // moving B up must trade the two entries and leave
+            // the filter exactly where it was.
+            assertEquals(
+                listOf("com.example.KEY", "com.example.META2"),
+                activity(before).metaData.map { it.name }
+            )
+            assertEquals(
+                listOf("android.intent.action.VIEW"),
+                activity(before).intentFilters[0].actions
+            )
+            val after = moveManifestMetaData(before, activityMetaTarget(1), 1, true)
+            assertEquals(before.size, after.size)
+            assertEquals(
+                listOf("com.example.META2", "com.example.KEY"),
+                activity(after).metaData.map { it.name }
+            )
+            assertEquals(
+                listOf("android.intent.action.VIEW"),
+                activity(after).intentFilters[0].actions
+            )
+            verifyManifestStructure(after)
+        }
+    }
+
+    @Test
+    fun moveMetaDataAtEndsRejected() {
+        val before = buildMetaManifest(false)
+        // The top entry cannot move up, the bottom entry cannot
+        // move down, and the function never touches the input.
+        try {
+            moveManifestMetaData(before, activityMetaTarget(0), 0, true)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestMetaData(before, activityMetaTarget(2), 2, false)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("already at the end"))
+        }
+        try {
+            moveManifestMetaData(before, activityMetaTarget(3), 3, true)
+            fail("expected a ManifestStructureException")
+        } catch (e: ManifestStructureException) {
+            assertTrue(e.message!!.contains("not found"))
+        }
+        assertEquals(3, activity(before).metaData.size)
+    }
+
+    @Test
+    fun moveMetaDataTwiceRestoresOriginalBytes() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            val moved = moveManifestMetaData(before, activityMetaTarget(1), 1, true)
+            val back = moveManifestMetaData(moved, activityMetaTarget(0), 0, false)
+            assertArrayEquals(before, back)
+            // Same across a filter: the middle stays put, so the
+            // round trip is exact there too.
+            val interleaved = buildInterleavedManifest(utf8)
+            val moved2 = moveManifestMetaData(interleaved, activityMetaTarget(1), 1, true)
+            val back2 = moveManifestMetaData(moved2, activityMetaTarget(0), 0, false)
+            assertArrayEquals(interleaved, back2)
+        }
+    }
+
+    @Test
+    fun moveMetaDataOnRealSelfApk() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        val provider = parsed.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.startup.InitializationProvider" }
+        assertEquals(
+            listOf(
+                "androidx.emoji2.text.EmojiCompatInitializer",
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            provider.metaData.map { it.name }
+        )
+        backupManifestFile(manifestFile)
+        val target0 = ManifestMetaDataTarget(
+            "component", "Provider",
+            "androidx.startup.InitializationProvider", 0
+        )
+        val target1 = ManifestMetaDataTarget(
+            "component", "Provider",
+            "androidx.startup.InitializationProvider", 1
+        )
+        // Move the first entry (EmojiCompatInitializer) down: it
+        // lands after ProcessLifecycleInitializer.
+        editManifestMoveMetaData(manifestFile, target0, 0, false)
+        var re = ManifestFile.open(manifestFile)
+        val moved = re.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.startup.InitializationProvider" }
+        assertEquals(
+            listOf(
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.emoji2.text.EmojiCompatInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            moved.metaData.map { it.name }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        // Move it back up and the file is byte-identical again.
+        editManifestMoveMetaData(manifestFile, target1, 1, true)
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        re = ManifestFile.open(manifestFile)
+        assertEquals(
+            listOf(
+                "androidx.emoji2.text.EmojiCompatInitializer",
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            re.data.groups.flatMap { it.components }
+                .single { it.name == "androidx.startup.InitializationProvider" }
+                .metaData.map { it.name }
+        )
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        println("REAL_PACKAGE_MOVE_META_DATA_OK")
     }
 
     // ---- delete a whole intent-filter (v0.1.26) ----

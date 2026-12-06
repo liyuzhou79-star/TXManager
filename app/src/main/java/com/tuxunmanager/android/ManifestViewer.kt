@@ -461,6 +461,47 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             }
                         }
                     },
+                    onMoveMetaData = { target, componentLabel, metaIndex, moveUp, metaName ->
+                        // Moving a meta-data entry needs no input
+                        // either (v0.1.67): the write happens here
+                        // like the filter-child move above.
+                        noticeScope.launch(Dispatchers.IO) {
+                            try {
+                                val file = readyState.file
+                                backupManifestFile(file)
+                                editManifestMoveMetaData(
+                                    file, target, metaIndex, moveUp
+                                )
+                                try {
+                                    recordRepackChange(
+                                        manifestChangesFile(file),
+                                        RepackChange(
+                                            RepackFile.MANIFEST,
+                                            "metaData:${target.componentName}:$metaName",
+                                            "$componentLabel · $metaName",
+                                            context.getString(
+                                                R.string.manifest_filter_position,
+                                                metaIndex + 1
+                                            ),
+                                            context.getString(
+                                                R.string.manifest_filter_position,
+                                                metaIndex + if (moveUp) 0 else 2
+                                            )
+                                        )
+                                    )
+                                } catch (_: Exception) {
+                                }
+                                withContext(Dispatchers.Main) {
+                                    reloadToken += 1
+                                    notice = R.string.manifest_filter_moved
+                                }
+                            } catch (_: Exception) {
+                                withContext(Dispatchers.Main) {
+                                    notice = R.string.manifest_edit_failed
+                                }
+                            }
+                        }
+                    },
                     onDeleteComponent = { target, componentLabel ->
                         // Deleting a whole component needs no input
                         // either, only the confirm dialog (v0.1.31):
@@ -709,6 +750,7 @@ private fun ManifestContent(
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
+    onMoveMetaData: (ManifestMetaDataTarget, String, Int, Boolean, String) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onAddExported: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
@@ -934,6 +976,7 @@ private fun ManifestContent(
                         onAddFilter = onAddFilter,
                         onDeleteFilter = onDeleteFilter,
                         onMoveFilterChild = onMoveFilterChild,
+                        onMoveMetaData = onMoveMetaData,
                         onDeleteComponent = onDeleteComponent,
                         onExportedChange = onExportedChange,
                         onAddExported = onAddExported,
@@ -1330,6 +1373,7 @@ private fun ManifestGroupRow(
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
+    onMoveMetaData: (ManifestMetaDataTarget, String, Int, Boolean, String) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onAddExported: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
@@ -1364,6 +1408,7 @@ private fun ManifestGroupRow(
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
                 onMoveFilterChild = onMoveFilterChild,
+                onMoveMetaData = onMoveMetaData,
                 onDeleteComponent = onDeleteComponent,
                 onExportedChange = onExportedChange,
                 onAddExported = onAddExported,
@@ -1396,6 +1441,7 @@ private fun ManifestComponentRow(
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
+    onMoveMetaData: (ManifestMetaDataTarget, String, Int, Boolean, String) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onAddExported: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
@@ -1468,6 +1514,7 @@ private fun ManifestComponentRow(
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
                 onMoveFilterChild = onMoveFilterChild,
+                onMoveMetaData = onMoveMetaData,
                 onDeleteComponent = onDeleteComponent,
                 onExportedChange = onExportedChange,
                 onAddExported = onAddExported,
@@ -1500,6 +1547,7 @@ private fun ManifestComponentDetail(
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
+    onMoveMetaData: (ManifestMetaDataTarget, String, Int, Boolean, String) -> Unit,
     onDeleteComponent: (ManifestComponentTarget, String) -> Unit,
     onExportedChange: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
     onAddExported: (ManifestComponentTarget, String, Boolean, () -> Unit) -> Unit,
@@ -1803,7 +1851,44 @@ private fun ManifestComponentDetail(
                     onEdit = onEdit,
                     onNumericEdit = onNumericEdit,
                     onDeleteMetaData = onDeleteMetaData,
-                    resolve = resolve
+                    resolve = resolve,
+                    // Move this entry one slot up or down (v0.1.67):
+                    // shown whenever the component itself is
+                    // editable — moving only needs the chunk
+                    // positions, not an editable value — and
+                    // greyed out at the ends, or next to an
+                    // entry without recorded positions.
+                    onMoveUp = if (component.isEditable) {
+                        {
+                            onMoveMetaData(
+                                ManifestMetaDataTarget(
+                                    "component", groupType, component.name, index
+                                ),
+                                component.name.substringAfterLast('.'),
+                                index, true, meta.name
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onMoveDown = if (component.isEditable) {
+                        {
+                            onMoveMetaData(
+                                ManifestMetaDataTarget(
+                                    "component", groupType, component.name, index
+                                ),
+                                component.name.substringAfterLast('.'),
+                                index, false, meta.name
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    canMoveUp = index > 0 && meta.isEditable &&
+                        component.metaData[index - 1].isEditable,
+                    canMoveDown = index < component.metaData.size - 1 &&
+                        meta.isEditable &&
+                        component.metaData[index + 1].isEditable
                 )
             }
         }
@@ -1960,7 +2045,11 @@ private fun ManifestComponentMetaDataRow(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
-    resolve: (Int) -> String? = { null }
+    resolve: (Int) -> String? = { null },
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false
 ) {
     var showDelete by remember { mutableStateOf(false) }
     // Which edit page the text opens, if any.
@@ -2052,6 +2141,22 @@ private fun ManifestComponentMetaDataRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        // Move this entry up or down (v0.1.67): two small blue
+        // buttons at the end of the row, greyed out at the ends
+        // of the list. They are their own click targets — a tap
+        // on one moves the row instead of opening the edit page
+        // — and they show even when the row itself is not
+        // clickable (moving needs only chunk positions).
+        if (onMoveUp != null && onMoveDown != null) {
+            MtTextButton(
+                text = stringResource(R.string.manifest_filter_move_up),
+                enabled = canMoveUp
+            ) { onMoveUp() }
+            MtTextButton(
+                text = stringResource(R.string.manifest_filter_move_down),
+                enabled = canMoveDown
+            ) { onMoveDown() }
         }
         if (meta.isEditable) {
             MtTextButton(text = stringResource(R.string.delete)) {

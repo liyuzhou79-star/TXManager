@@ -714,6 +714,147 @@ fun editManifestMoveFilterChild(
     ManifestFile.open(file)
 }
 
+/** The end of one meta-data entry's byte range: its end-element
+ *  chunk must really be an end-element chunk of at least 24
+ *  bytes, otherwise the recorded positions do not match the
+ *  file and the move is refused. */
+private fun stMetaEndExclusive(bytes: ByteArray, entry: ManifestMetaData): Int {
+    if (stU16(bytes, entry.endPos) != ST_CHUNK_END_ELEMENT) {
+        throw ManifestStructureException("meta-data end chunk is not an end element")
+    }
+    val endChunkSize = stU32(bytes, entry.endPos + 4)
+    if (endChunkSize < 24) {
+        throw ManifestStructureException("meta-data end chunk too small")
+    }
+    return entry.endPos + endChunkSize
+}
+
+/**
+ * Move one meta-data entry of a component one slot up or down
+ * (v0.1.67) and return the new bytes. The input bytes are never
+ * modified. The order is the component's metaData list in file
+ * order — the order the detail block shows. The move swaps the
+ * two neighbouring entries' byte ranges wholesale (start chunk
+ * plus end chunk each), so the file size does not change and the
+ * string pool is untouched — no pool strings are appended,
+ * nothing is re-parsed for moved positions. Unlike a filter's
+ * children, two meta-data entries need not sit directly next to
+ * each other: another element (an intent-filter, say) may sit
+ * between them, so the bytes between the two ranges are kept
+ * exactly where they are and only the two entries trade places.
+ * Steps: parse and locate the entry, check the index and the
+ * direction (the top entry cannot move up, the bottom entry
+ * cannot move down), verify both end chunks, swap the ranges
+ * around the middle, verify the structure, re-parse and check
+ * the two positions traded places and nothing else moved.
+ * Throws [ManifestStructureException] (or [ManifestParseException]
+ * for a file that is not a manifest at all) and returns nothing
+ * usable on failure — the caller's file is untouched.
+ */
+fun moveManifestMetaData(
+    bytes: ByteArray,
+    target: ManifestMetaDataTarget,
+    metaIndex: Int,
+    moveUp: Boolean
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    // Rejects a missing entry and one without recorded positions;
+    // the caller builds the target with index == metaIndex.
+    stFindMetaData(parsed, target)
+    val list: List<ManifestMetaData> = when (target.layer) {
+        "application" -> parsed.data.applicationMetaData
+        "manifest" -> parsed.data.manifestMetaData
+        "component" -> parsed.data.groups
+            .find { it.type == target.groupType }
+            ?.components?.find { it.name == target.componentName }
+            ?.metaData
+            ?: throw ManifestStructureException(
+                "component not found: ${target.componentName}"
+            )
+        else -> throw ManifestStructureException(
+            "unknown meta-data layer: ${target.layer}"
+        )
+    }
+    if (metaIndex < 0 || metaIndex >= list.size) {
+        throw ManifestStructureException("meta-data not found: #$metaIndex")
+    }
+    val otherIndex = if (moveUp) metaIndex - 1 else metaIndex + 1
+    if (otherIndex < 0 || otherIndex >= list.size) {
+        throw ManifestStructureException("meta-data is already at the end")
+    }
+    val other = list[otherIndex]
+    if (!other.isEditable) {
+        throw ManifestStructureException("meta-data has no recorded positions")
+    }
+    val first = list[minOf(metaIndex, otherIndex)]
+    val second = list[maxOf(metaIndex, otherIndex)]
+    val firstEnd = stMetaEndExclusive(bytes, first)
+    val secondEnd = stMetaEndExclusive(bytes, second)
+    if (stU16(bytes, first.startPos) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("meta-data start chunk is not a start element")
+    }
+    if (stU16(bytes, second.startPos) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("meta-data start chunk is not a start element")
+    }
+    // The two ranges trade places; the middle (anything between
+    // them, an intent-filter or nothing at all) stays exactly
+    // where it was, and so does everything outside the two.
+    val out = ByteArrayOutputStream(bytes.size)
+    out.write(bytes, 0, first.startPos)
+    out.write(bytes, second.startPos, secondEnd - second.startPos)
+    out.write(bytes, firstEnd, second.startPos - firstEnd)
+    out.write(bytes, first.startPos, firstEnd - first.startPos)
+    out.write(bytes, secondEnd, bytes.size - secondEnd)
+    val result = stPatchFileSize(out.toByteArray())
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val checkedList: List<ManifestMetaData> = when (target.layer) {
+        "application" -> checked.data.applicationMetaData
+        "manifest" -> checked.data.manifestMetaData
+        "component" -> checked.data.groups
+            .find { it.type == target.groupType }
+            ?.components?.find { it.name == target.componentName }
+            ?.metaData
+            ?: throw ManifestStructureException(
+                "component not found: ${target.componentName}"
+            )
+        else -> throw ManifestStructureException(
+            "unknown meta-data layer: ${target.layer}"
+        )
+    }
+    val before = list.map { it.name to it.value }
+    val expected = before.toMutableList()
+    val moved = expected.removeAt(metaIndex)
+    expected.add(otherIndex, moved)
+    val after = checkedList.map { it.name to it.value }
+    if (after != expected) {
+        throw ManifestStructureException("verify failed after move")
+    }
+    val countsBefore = stMetaDataCounts(parsed)
+    val countsAfter = stMetaDataCounts(checked)
+    if (countsBefore != countsAfter) {
+        throw ManifestStructureException("verify failed after move")
+    }
+    return result
+}
+
+/**
+ * Move one meta-data entry of a component in the manifest working
+ * copy [file] and write it back. The file is only written after
+ * [moveManifestMetaData] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestMoveMetaData(
+    file: File,
+    target: ManifestMetaDataTarget,
+    metaIndex: Int,
+    moveUp: Boolean
+) {
+    val edited = moveManifestMetaData(file.readBytes(), target, metaIndex, moveUp)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}
+
 /** Which component: its group label ("Activity", ...) and name.
  *  Used for adding a whole new intent-filter (v0.1.25) — the
  *  filter has no index yet, so [ManifestFilterTarget] does not
