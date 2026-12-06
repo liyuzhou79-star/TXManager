@@ -63,9 +63,14 @@ class DexEditorTest {
      * A dex with everything the rebuild has to shift: methods with
      * code and debug info (debug_info_off is a fixed u32, code_off
      * is a uleb128), class / field / method / parameter annotations,
-     * a call site and a method handle (map list entries). The
-     * string pool holds the edit targets: a method named "hello",
-     * an annotation value "short", and unicode values.
+     * a call site and a method handle (map list entries), a class
+     * source file, static values, and const-string / const-string
+     * jumbo in code. The string pool holds the edit targets: a
+     * method named "hello", an annotation value "short", and
+     * unicode values. v0.1.40: the "hello" method loads "short"
+     * with both const-string opcodes, takes one parameter named
+     * "count" in its debug info, and its class has source file
+     * "Foo.java" and static values ["short", 42].
      */
     private fun richDex(alignStrings: Boolean = true): ByteArray {
         val builder = DexBuilder()
@@ -75,9 +80,15 @@ class DexEditorTest {
                 "Lcom/test/Foo;",
                 methods = listOf(
                     TestMethod(
-                        "hello", "V",
-                        codeInsns = intArrayOf(0x0e00, 0x0e01),
-                        debugInfo = byteArrayOf(0x0A, 0x00, 0x0A, 0x00),
+                        "hello", "V", listOf("I"),
+                        codeTemplate = listOf(
+                            ConstStrUnit("short"),
+                            ConstStrJumboUnit("short"),
+                            RawUnit(0x0e)
+                        ),
+                        debugParamNames = listOf("count"),
+                        debugLineStart = 10,
+                        debugSetFile = "Foo.java",
                         annotations = listOf(
                             TestAnnotation(
                                 "Lcom/test/Ann;",
@@ -95,16 +106,19 @@ class DexEditorTest {
                 ),
                 fields = listOf(
                     TestField(
-                        "count", "I",
+                        "count", "I", isStatic = true,
                         annotations = listOf(TestAnnotation("Lcom/test/Ann;"))
-                    )
+                    ),
+                    TestField("flag", "Z", isStatic = true)
                 ),
                 classAnnotations = listOf(
                     TestAnnotation(
                         "Lcom/test/Ann;",
                         members = listOf("note" to TestStr("你好世界"))
                     )
-                )
+                ),
+                sourceFile = "Foo.java",
+                staticValues = listOf(TestStr("short"), TestInt(42))
             )
         )
         builder.addClass(
@@ -148,11 +162,20 @@ class DexEditorTest {
                     .flatMap { perParam -> perParam.values.flatten() }
                     .map { it.text }
         }
-        val codeOffs = dex.classDescriptors().associateWith { descriptor ->
-            dex.methodsWithCode(descriptor)
-                .filter { it.codeOff != 0L }
-                .associate { it.methodIndex to it.codeOff }
-        }
+        // v0.1.40: every resolved value a reorder must leave
+        // identical (types, protos, field/method names, source
+        // files, call sites, method handles).
+        val typeDescriptors = (0 until dex.typeCount).map { dex.typeAt(it) }
+        val protoShorties = (0 until dex.protoCount).map { dex.protoShorty(it) }
+        val fieldNames = (0 until dex.fieldCount).map { dex.fieldAt(it) }
+        val methodNames = (0 until dex.methodCount).map { dex.methodAt(it) }
+        val sourceFiles = dex.classDescriptors().map { dex.sourceFileOfClass(it) }
+        val callSiteTexts =
+            if (dex.callSiteCount > 0) (0 until dex.callSiteCount).map { dex.callSiteAt(it) }
+            else emptyList()
+        val methodHandleTexts =
+            if (dex.methodHandleCount > 0) (0 until dex.methodHandleCount).map { dex.methodHandleAt(it) }
+            else emptyList()
         val codeInsns = dex.classDescriptors().associateWith { descriptor ->
             dex.methodsWithCode(descriptor)
                 .filter { it.codeOff != 0L }
@@ -163,8 +186,6 @@ class DexEditorTest {
                 .filter { it.codeOff != 0L }
                 .associate { it.methodIndex to dex.readCode(it.codeOff).lineByPc }
         }
-        val callSite = dex.callSiteAt(0)
-        val methodHandle = dex.methodHandleAt(0)
     }
 
     private fun assertSnapshotUnchanged(
@@ -173,14 +194,68 @@ class DexEditorTest {
         changedIndex: Int,
         newValue: String
     ) {
+        val (newOrder, oldToNew) = dexNewOrder(before.strings, changedIndex, newValue)
         DexFile.open(file).use { dex ->
             assertEquals(before.strings.size, dex.stringCount)
-            for (i in before.strings.indices) {
-                val want = if (i == changedIndex) newValue else before.strings[i]
-                assertEquals("string $i", want, dex.stringAt(i))
+            // The pool is re-sorted: newOrder[newIdx] is the old
+            // index of the string now at newIdx.
+            for (newIdx in newOrder.indices) {
+                val oldIdx = newOrder[newIdx]
+                val want = if (oldIdx == changedIndex) newValue else before.strings[oldIdx]
+                assertEquals("string $newIdx", want, dex.stringAt(newIdx))
+            }
+            // The pool must read sorted after the edit.
+            for (i in 0 until dex.stringCount - 1) {
+                assertTrue(
+                    "pool not sorted at $i",
+                    dex.stringAt(i) <= dex.stringAt(i + 1)
+                )
             }
             assertEquals(before.classCount, dex.classCount)
             assertEquals(before.methodCount, dex.methodCount)
+            // Resolved values change only where the edited string
+            // itself is the value (a renamed method, a renamed
+            // type, a source file, a string inside a call site).
+            val oldValue = before.strings[changedIndex]
+            assertEquals(
+                "type descriptors",
+                before.typeDescriptors.map { if (it == oldValue) newValue else it },
+                (0 until dex.typeCount).map { dex.typeAt(it) }
+            )
+            assertEquals(
+                "proto shorties",
+                before.protoShorties.map { if (it == oldValue) newValue else it },
+                (0 until dex.protoCount).map { dex.protoShorty(it) }
+            )
+            assertEquals(
+                "field names",
+                before.fieldNames.map { dexSubstituteFieldRef(it, oldValue, newValue) },
+                (0 until dex.fieldCount).map { dex.fieldAt(it) }
+            )
+            assertEquals(
+                "method names",
+                before.methodNames.map { dexSubstituteMethodRef(it, oldValue, newValue) },
+                (0 until dex.methodCount).map { dex.methodAt(it) }
+            )
+            assertEquals(
+                "source files",
+                before.sourceFiles.map { if (it == oldValue) newValue else it },
+                dex.classDescriptors().map { dex.sourceFileOfClass(it) }
+            )
+            assertEquals(
+                "call sites",
+                before.callSiteTexts.map {
+                    dexSubstituteAnnotationText(it, oldValue, newValue)
+                },
+                (0 until dex.callSiteCount).map { dex.callSiteAt(it) }
+            )
+            assertEquals(
+                "method handles",
+                before.methodHandleTexts.map {
+                    dexSubstituteAnnotationText(it, oldValue, newValue)
+                },
+                (0 until dex.methodHandleCount).map { dex.methodHandleAt(it) }
+            )
             for (descriptor in before.annotationTexts.keys) {
                 val ann = dex.annotationsOfClass(descriptor)
                 val texts = ann.classAnnotations.map { it.text } +
@@ -189,8 +264,10 @@ class DexEditorTest {
                     ann.paramAnnotations.values
                         .flatMap { perParam -> perParam.values.flatten() }
                         .map { it.text }
-                // Annotation text changes only when the edited string
-                // itself is an annotation value.
+                // Annotation text changes only where the edited
+                // string itself appears (as a value or a member
+                // name); the fixture values are distinct, so a
+                // plain replace is exact here.
                 val expect = before.annotationTexts[descriptor]!!.map { text ->
                     if (changedIndex >= 0 && before.strings[changedIndex] in text) {
                         text.replace(before.strings[changedIndex], newValue)
@@ -200,25 +277,16 @@ class DexEditorTest {
                 }
                 assertEquals("annotations of $descriptor", expect, texts)
             }
-            val delta = file.length().toInt() - before.fileSize
-            for ((descriptor, offs) in before.codeOffs) {
-                val after = dex.methodsWithCode(descriptor)
-                    .filter { it.codeOff != 0L }
-                    .associate { it.methodIndex to it.codeOff }
-                for ((methodIndex, oldOff) in offs) {
-                    assertEquals(
-                        "code_off of $descriptor#$methodIndex",
-                        oldOff + delta, after[methodIndex]
-                    )
-                }
-            }
             for ((descriptor, insns) in before.codeInsns) {
                 for ((methodIndex, oldInsns) in insns) {
                     val entry = dex.methodsWithCode(descriptor)
                         .first { it.methodIndex == methodIndex }
+                    assertTrue("method lost its code: $descriptor#$methodIndex", entry.codeOff != 0L)
+                    val wantInsns = dexRemapInsns(oldInsns.toIntArray(), oldToNew)
                     assertEquals(
                         "code of $descriptor#$methodIndex",
-                        oldInsns, dex.readCode(entry.codeOff).insns.toList()
+                        wantInsns.toList(),
+                        dex.readCode(entry.codeOff).insns.toList()
                     )
                 }
             }
@@ -232,8 +300,6 @@ class DexEditorTest {
                     )
                 }
             }
-            assertEquals(before.callSite, dex.callSiteAt(0))
-            assertEquals(before.methodHandle, dex.methodHandleAt(0))
         }
     }
 
@@ -276,6 +342,11 @@ class DexEditorTest {
             assertEquals(7, info.oldSpan)
             assertEquals(7, dexNewStringTotalBytes("hello"))
             assertEquals(4, dexNewStringTotalBytes("hi"))
+            // v0.1.40: pool neighbours by index ("hello" is
+            // inserted after the "V" shorty and before the
+            // "value" annotation member name).
+            assertEquals("V", info.prevValue)
+            assertEquals("value", info.nextValue)
         }
     }
 
@@ -308,10 +379,11 @@ class DexEditorTest {
         assertTrue(idx >= 0)
         editDexString(file, idx, "hi")
         assertSnapshotUnchanged(before, file, idx, "hi")
-        // The rebuild shrinks the file by a multiple of 4.
+        // The rebuild shrinks the file (a reorder may also splice
+        // a few bytes, so only the sign is asserted, not the
+        // multiple-of-4 rounding).
         val delta = file.length() - beforeSize
         assertTrue(delta < 0)
-        assertEquals(0, delta % 4)
         assertChecksumsValid(file.readBytes())
     }
 
@@ -324,10 +396,10 @@ class DexEditorTest {
         assertTrue(idx >= 0)
         editDexString(file, idx, "a much longer annotation value here")
         assertSnapshotUnchanged(before, file, idx, "a much longer annotation value here")
-        // The rebuild grows the file by a multiple of 4.
+        // The rebuild grows the file (a reorder may also splice a
+        // few bytes, so only the sign is asserted).
         val delta = file.length() - beforeSize
         assertTrue(delta > 0)
-        assertEquals(0, delta % 4)
         assertChecksumsValid(file.readBytes())
     }
 
@@ -349,11 +421,11 @@ class DexEditorTest {
         assertTrue(idx >= 0)
         editDexString(file, idx, "你好世界😀再长一点点")
         DexFile.open(file).use { dex ->
-            assertEquals("你好世界😀再长一点点", dex.stringAt(idx))
-        }
-        DexFile.open(file).use { dex ->
-            val idx = findString(dex, "你好世界😀再长一点点")
-            assertTrue(idx >= 0)
+            // The value moves to a new pool index after a reorder:
+            // never read it back at the old index.
+            val newIdx = findString(dex, "你好世界😀再长一点点")
+            assertTrue(newIdx >= 0)
+            assertEquals("你好世界😀再长一点点", dex.stringAt(newIdx))
             assertEquals("😀笑", dex.stringAt(findString(dex, "😀笑")))
             assertEquals("a\u0000b", dex.stringAt(findString(dex, "a\u0000b")))
         }
@@ -505,6 +577,326 @@ class DexEditorTest {
         }
     }
 
+    // ---- v0.1.40: reorder tests ----
+
+    @Test
+    fun `reorder across neighbours remaps every reference`() {
+        // "hello" -> "nzzz" crosses "note" and "nul" (both
+        // annotation member names, uleb128 sites) and lands
+        // between "nul" and "run".
+        val file = writeDex(richDex())
+        val before = DexFile.open(file).use { dex -> DexSnapshot(dex, file.length()) }
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        assertTrue(idx >= 0)
+        editDexString(file, idx, "nzzz")
+        assertSnapshotUnchanged(before, file, idx, "nzzz")
+        assertChecksumsValid(file.readBytes())
+    }
+
+    @Test
+    fun `shorter value can jump to a far slot`() {
+        // "hello" -> "a-hello": shorter, and it jumps to the front
+        // of the pool (between "a\u0000b" and "call-string").
+        val file = writeDex(richDex())
+        val before = DexFile.open(file).use { dex -> DexSnapshot(dex, file.length()) }
+        val idx = DexFile.open(file).use { findString(it, "hello") }
+        assertTrue(idx >= 0)
+        editDexString(file, idx, "a-hello")
+        assertSnapshotUnchanged(before, file, idx, "a-hello")
+        assertChecksumsValid(file.readBytes())
+    }
+
+    @Test
+    fun `debug parameter names are remapped`() {
+        // "count" is the debug parameter name of Foo.hello (and a
+        // field name). "fount" crosses "e" and "emoji".
+        val file = writeDex(richDex())
+        val before = DexFile.open(file).use { dex -> DexSnapshot(dex, file.length()) }
+        val idx = DexFile.open(file).use { findString(it, "count") }
+        assertTrue(idx >= 0)
+        val helloIndex = DexFile.open(file).use { dex ->
+            (0 until dex.methodCount).first { dex.methodAt(it).contains("->hello(") }
+        }
+        DexFile.open(file).use { dex ->
+            val (names, setFile) =
+                debugInfoOf(file.readBytes(), dex, "Lcom/test/Foo;", helloIndex)
+            assertEquals(listOf("count"), names)
+            assertEquals("Foo.java", setFile)
+        }
+        editDexString(file, idx, "fount")
+        assertSnapshotUnchanged(before, file, idx, "fount")
+        DexFile.open(file).use { dex ->
+            val (names, setFile) =
+                debugInfoOf(file.readBytes(), dex, "Lcom/test/Foo;", helloIndex)
+            assertEquals(listOf("fount"), names)
+            assertEquals("Foo.java", setFile)
+        }
+        assertChecksumsValid(file.readBytes())
+    }
+
+    @Test
+    fun `debug set file and class source file are remapped`() {
+        // "Foo.java" is both the class source file and the
+        // DBG_SET_FILE of Foo.hello. "Zoo.java" lands between "VI"
+        // and "a\u0000b".
+        val file = writeDex(richDex())
+        val before = DexFile.open(file).use { dex -> DexSnapshot(dex, file.length()) }
+        val idx = DexFile.open(file).use { findString(it, "Foo.java") }
+        assertTrue(idx >= 0)
+        val helloIndex = DexFile.open(file).use { dex ->
+            (0 until dex.methodCount).first { dex.methodAt(it).contains("->hello(") }
+        }
+        editDexString(file, idx, "Zoo.java")
+        assertSnapshotUnchanged(before, file, idx, "Zoo.java")
+        DexFile.open(file).use { dex ->
+            assertEquals("Zoo.java", dex.sourceFileOfClass("Lcom/test/Foo;"))
+            val (names, setFile) =
+                debugInfoOf(file.readBytes(), dex, "Lcom/test/Foo;", helloIndex)
+            assertEquals(listOf("count"), names)
+            assertEquals("Zoo.java", setFile)
+        }
+        assertChecksumsValid(file.readBytes())
+    }
+
+    @Test
+    fun `static values are remapped`() {
+        val file = writeDex(richDex())
+        val before = DexFile.open(file).use { dex -> DexSnapshot(dex, file.length()) }
+        DexFile.open(file).use { dex ->
+            assertEquals(
+                listOf("short", 42),
+                staticValuesOf(file.readBytes(), dex, "Lcom/test/Foo;")
+            )
+        }
+        val idx = DexFile.open(file).use { findString(it, "short") }
+        assertTrue(idx >= 0)
+        editDexString(file, idx, "a much longer annotation value here")
+        assertSnapshotUnchanged(before, file, idx, "a much longer annotation value here")
+        DexFile.open(file).use { dex ->
+            assertEquals(
+                listOf("a much longer annotation value here", 42),
+                staticValuesOf(file.readBytes(), dex, "Lcom/test/Foo;")
+            )
+        }
+        assertChecksumsValid(file.readBytes())
+    }
+
+    /** A dex with [fillerCount] filler methods ("a000", "a001",
+     *  ...) and one annotated method, so the annotation's member
+     *  name and value sit at large pool indices. */
+    private fun manyStringsDex(
+        fillerCount: Int,
+        memberName: String,
+        annotatedValue: String
+    ): ByteArray {
+        val builder = DexBuilder()
+        val fillers = (0 until fillerCount).map { i ->
+            TestMethod("a%03d".format(i), "V")
+        }
+        builder.addClass(
+            TestClass(
+                "Lcom/test/Many;",
+                methods = fillers + TestMethod(
+                    "hello", "V",
+                    annotations = listOf(
+                        TestAnnotation(
+                            "Lcom/test/Ann;",
+                            members = listOf(memberName to TestStr(annotatedValue))
+                        )
+                    )
+                )
+            )
+        )
+        return builder.build()
+    }
+
+    @Test
+    fun `annotation member name uleb128 shrinks across 127-128`() {
+        // 130 fillers put the member name "member" at pool index
+        // 135 (2-byte uleb128). Editing it to "0member" moves it
+        // to index 0 (1-byte uleb128), so the annotation item
+        // shrinks by one byte and everything after it shifts.
+        val file = writeDex(manyStringsDex(130, "member", "short"))
+        val before = DexFile.open(file).use { dex -> DexSnapshot(dex, file.length()) }
+        val idx = DexFile.open(file).use { findString(it, "member") }
+        assertTrue(idx >= 0)
+        assertEquals(135, idx)
+        editDexString(file, idx, "0member")
+        assertSnapshotUnchanged(before, file, idx, "0member")
+        DexFile.open(file).use { dex ->
+            assertEquals(0, findString(dex, "0member"))
+        }
+        assertChecksumsValid(file.readBytes())
+    }
+
+    @Test
+    fun `annotation string value fixed width shrinks across 255-256`() {
+        // 260 fillers put the annotation value "mid-value" at pool
+        // index 266 (2-byte fixed payload). Editing it to
+        // "0mid-value" moves it to index 0 (1-byte payload), so
+        // the header byte's value_arg changes too.
+        val file = writeDex(manyStringsDex(260, "value", "mid-value"))
+        val before = DexFile.open(file).use { dex -> DexSnapshot(dex, file.length()) }
+        val idx = DexFile.open(file).use { findString(it, "mid-value") }
+        assertTrue(idx >= 0)
+        assertEquals(266, idx)
+        editDexString(file, idx, "0mid-value")
+        assertSnapshotUnchanged(before, file, idx, "0mid-value")
+        DexFile.open(file).use { dex ->
+            assertEquals(0, findString(dex, "0mid-value"))
+        }
+        assertChecksumsValid(file.readBytes())
+    }
+
+    // ---- v0.1.40: raw readers for things DexFile does not expose
+    // (debug parameter names / DBG_SET_FILE, static_values) ----
+
+    private fun testReadU32(bytes: ByteArray, off: Int): Int =
+        (bytes[off].toInt() and 0xFF) or
+            ((bytes[off + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[off + 2].toInt() and 0xFF) shl 16) or
+            ((bytes[off + 3].toInt() and 0xFF) shl 24)
+
+    private fun testReadUleb128(bytes: ByteArray, pos: Int): Pair<Int, Int> {
+        var result = 0L
+        var shift = 0
+        var p = pos
+        while (true) {
+            val b = bytes[p].toInt() and 0xFF
+            p++
+            result = result or ((b and 0x7F).toLong() shl shift)
+            if (b and 0x80 == 0) break
+            shift += 7
+        }
+        return result.toInt() to p
+    }
+
+    /** (parameter names, DBG_SET_FILE value) of one method's
+     *  debug_info, parsed straight from the file bytes. */
+    private fun debugInfoOf(
+        bytes: ByteArray,
+        dex: DexFile,
+        descriptor: String,
+        methodIndex: Int
+    ): Pair<List<String?>, String?> {
+        val entry = dex.methodsWithCode(descriptor)
+            .first { it.methodIndex == methodIndex }
+        val debugOff = testReadU32(bytes, entry.codeOff.toInt() + 8)
+        assertTrue("method has debug info", debugOff != 0)
+        var p = debugOff
+        val (_, afterLine) = testReadUleb128(bytes, p)
+        p = afterLine
+        val (paramCount, afterCount) = testReadUleb128(bytes, p)
+        p = afterCount
+        val names = ArrayList<String?>()
+        repeat(paramCount) {
+            val (stored, afterName) = testReadUleb128(bytes, p)
+            names.add(if (stored == 0) null else dex.stringAt(stored - 1))
+            p = afterName
+        }
+        var setFile: String? = null
+        while (true) {
+            val op = bytes[p].toInt() and 0xFF
+            p++
+            when (op) {
+                0x00 -> break
+                0x01 -> {
+                    val (_, q) = testReadUleb128(bytes, p)
+                    p = q
+                }
+                0x02 -> {
+                    // sleb128: same byte length as uleb128.
+                    var q = p
+                    while (bytes[q].toInt() and 0x80 != 0) q++
+                    p = q + 1
+                }
+                0x03 -> repeat(3) {
+                    val (_, q) = testReadUleb128(bytes, p)
+                    p = q
+                }
+                0x04 -> repeat(4) {
+                    val (_, q) = testReadUleb128(bytes, p)
+                    p = q
+                }
+                0x05, 0x06 -> {
+                    val (_, q) = testReadUleb128(bytes, p)
+                    p = q
+                }
+                0x07, 0x08 -> Unit
+                0x09 -> {
+                    val (idx, q) = testReadUleb128(bytes, p)
+                    setFile = dex.stringAt(idx)
+                    p = q
+                }
+                else -> Unit // 0x0A-0xFF: special opcodes
+            }
+        }
+        return names to setFile
+    }
+
+    /** One encoded_value from a static_values array, resolved to a
+     *  plain value (String / Int / Boolean / null). */
+    private fun testDecodeStaticValue(
+        bytes: ByteArray,
+        dex: DexFile,
+        pos: Int
+    ): Pair<Any?, Int> {
+        val first = bytes[pos].toInt() and 0xFF
+        val valueArg = (first ushr 5) and 0x7
+        val valueType = first and 0x1F
+        val payloadPos = pos + 1
+        val payloadBytes = valueArg + 1
+        fun unsigned(): Long {
+            var v = 0L
+            for (b in 0 until payloadBytes) {
+                v = v or ((bytes[payloadPos + b].toInt() and 0xFF).toLong() shl (b * 8))
+            }
+            return v
+        }
+        return when (valueType) {
+            0x17 -> dex.stringAt(unsigned().toInt()) to payloadPos + payloadBytes
+            0x04 -> {
+                var v = unsigned()
+                if (payloadBytes < 8 &&
+                    v and (1L shl (payloadBytes * 8 - 1)) != 0L
+                ) {
+                    v -= (1L shl (payloadBytes * 8))
+                }
+                v.toInt() to payloadPos + payloadBytes
+            }
+            0x1f -> (valueArg != 0) to payloadPos
+            0x1e -> null to payloadPos
+            else -> throw AssertionError("unsupported static value type: $valueType")
+        }
+    }
+
+    /** The static_values array of one class, as resolved values. */
+    private fun staticValuesOf(
+        bytes: ByteArray,
+        dex: DexFile,
+        descriptor: String
+    ): List<Any?> {
+        val classDefsSize = testReadU32(bytes, 96)
+        val classDefsOff = testReadU32(bytes, 100)
+        for (i in 0 until classDefsSize) {
+            val base = classDefsOff + i * 32
+            val typeIdx = testReadU32(bytes, base)
+            if (dex.typeAt(typeIdx) != descriptor) continue
+            val staticOff = testReadU32(bytes, base + 28)
+            assertTrue("class has static values", staticOff != 0)
+            val (count, afterCount) = testReadUleb128(bytes, staticOff)
+            var p = afterCount
+            val values = ArrayList<Any?>()
+            repeat(count) {
+                val (value, next) = testDecodeStaticValue(bytes, dex, p)
+                values.add(value)
+                p = next
+            }
+            return values
+        }
+        throw AssertionError("class not found: $descriptor")
+    }
+
     // ---- real-APK regression (same pattern as RepackTest) ----
 
     private fun findSelfApk(): File? {
@@ -559,7 +951,9 @@ class DexEditorTest {
 
     /** Copy the APK, extract its classes.dex, edit one string, and
      *  repack the copy with the edited dex. The original APK must
-     *  come out byte-identical. */
+     *  come out byte-identical. v0.1.40: the new value is looked
+     *  up at its NEW index (a reorder moves it), and the pool
+     *  must read sorted afterwards. */
     private fun realApkEdit(
         oldValue: String,
         newValue: String,
@@ -586,13 +980,18 @@ class DexEditorTest {
         assertTrue("target string not in pool: $oldValue", idx >= 0)
         editDexString(dexFile, idx, newValue)
         DexFile.open(dexFile).use { dex ->
-            assertEquals(newValue, dex.stringAt(idx))
-            assertTrue(findString(dex, newValue) >= 0)
+            val newIdx = findString(dex, newValue)
+            assertTrue("new value not in pool: $newValue", newIdx >= 0)
+            assertEquals(newValue, dex.stringAt(newIdx))
+            for (i in 0 until dex.stringCount - 1) {
+                assertTrue(
+                    "pool not sorted at $i",
+                    dex.stringAt(i) <= dex.stringAt(i + 1)
+                )
+            }
         }
         if (newValue.length > oldValue.length) {
             assertTrue("rebuild grows the dex", dexFile.length() > beforeSize)
-        } else {
-            assertEquals("in-place keeps the size", beforeSize, dexFile.length())
         }
         assertChecksumsValid(dexFile.readBytes())
         val out = File(work, "copy-repacked.apk")
@@ -629,27 +1028,25 @@ class DexEditorTest {
     }
 
     @Test
-    fun `real apk edit that would break the pool order is refused`() {
-        // "classes.dex" -> "cls.dex" sorts after the next pool
-        // entry ("classes\\d*\\.dex"), so the dex verifier would
-        // reject the file: refuse and leave the file untouched.
-        val apk = findSelfApk()
-        assumeTrue("self APK not present (local-only regression test)", apk != null)
-        val work = temp.newFolder("refuse")
-        val copy = File(work, "copy.apk")
-        apk!!.copyTo(copy)
-        val dexFile = File(work, "classes.dex")
-        ZipFile(copy).use { zip ->
-            zip.getInputStream(zip.getEntry("classes.dex")).use { input ->
-                dexFile.outputStream().use { output -> input.copyTo(output) }
-            }
-        }
-        val beforeBytes = dexFile.readBytes()
-        val idx = DexFile.open(dexFile).use { findString(it, "classes.dex") }
-        assertTrue(idx >= 0)
-        assertThrows(DexEditException::class.java) {
-            editDexString(dexFile, idx, "cls.dex")
-        }
-        assertTrue(beforeBytes.contentEquals(dexFile.readBytes()))
+    fun `real apk short edit can cross pool neighbours and repacks`() {
+        // v0.1.40: "classes.dex" -> "cls.dex" used to be refused
+        // (it sorts after the next pool entry
+        // "classes\\d*\\.dex"). Now the pool is re-sorted and the
+        // value lands about 62 slots later, between
+        // "closestValue\$delegate" and "cls:".
+        realApkEdit("classes.dex", "cls.dex", "cross-short")
+    }
+
+    @Test
+    fun `real apk long edit can cross pool neighbours and repacks`() {
+        // v0.1.40: "resources.arsc" -> a longer value that sorts
+        // far away (near the end of the pool, past
+        // "resources.arsc not found in archive" and thousands of
+        // other entries).
+        realApkEdit(
+            "resources.arsc",
+            "zzzz-resources-test-longer-value-0123456789",
+            "cross-long"
+        )
     }
 }

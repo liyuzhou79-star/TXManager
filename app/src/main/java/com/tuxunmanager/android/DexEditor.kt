@@ -6,13 +6,18 @@ import java.security.MessageDigest
 import java.util.zip.Adler32
 
 // Edit one string constant inside a dex file (v0.1.39: the first
-// dex edit; the arsc and Manifest edit chains were already done).
+// dex edit; v0.1.40: the pool is re-sorted and every string index
+// remapped, so the new value is unrestricted; the arsc and
+// Manifest edit chains were already done).
 // A string_data item is a uleb128 UTF-16 length, MUTF-8 bytes and a
-// NUL terminator. A shorter new value is rewritten in place; a
-// longer one rebuilds the whole string_ids region (same idea as the
-// v0.1.14 arsc pool rebuild) and shifts every stored offset that
-// points past the region. Method bodies are never touched. Pure
-// Kotlin, no third-party libraries.
+// NUL terminator. When the new value sorts into the same slot, a
+// same-size value is rewritten in place and anything else rebuilds
+// the whole string_ids region (same idea as the v0.1.14 arsc pool
+// rebuild) and shifts every stored offset that points past the
+// region. When the new value leaves its slot, the pool is re-sorted
+// and every string index site in the file is remapped old -> new.
+// Method bodies are never touched. Pure Kotlin, no third-party
+// libraries.
 
 /** Any edit that cannot be done safely. The file is left untouched. */
 open class DexEditException(message: String) : Exception(message)
@@ -20,11 +25,17 @@ open class DexEditException(message: String) : Exception(message)
 /** What the edit page shows about one pool string: the old value in
  *  characters and in MUTF-8 bytes, and the old item's total byte span
  *  (length header + payload + NUL). The new value fits in place
- *  exactly when dexNewStringTotalBytes(new) <= oldSpan. */
+ *  exactly when dexNewStringTotalBytes(new) <= oldSpan.
+ *  [prevValue] / [nextValue] are the pool neighbours in sorted
+ *  order (null at the ends, v0.1.40): the edit page uses them to
+ *  tell whether the new value would leave its slot and trigger a
+ *  pool reorder. */
 data class DexStringInfo(
     val oldCharLength: Int,
     val oldByteLength: Int,
-    val oldSpan: Int
+    val oldSpan: Int,
+    val prevValue: String? = null,
+    val nextValue: String? = null
 )
 
 /** One string_data item: its file offset, its total byte span, and
@@ -310,7 +321,489 @@ fun dexPoolStringInfo(file: File, stringIndex: Int): DexStringInfo {
     val headerSize = dexUleb128Size(item.value.length)
     val byteLength = item.span - headerSize - 1
     if (byteLength < 0) throw DexEditException("string item too short")
-    return DexStringInfo(item.value.length, byteLength, item.span)
+    fun neighbour(i: Int): String {
+        val neighbourOff = dexReadU32(bytes, header.stringIdsOff + i * 4)
+            .toLong() and 0xFFFFFFFFL
+        return dexReadStringItem(bytes, neighbourOff.toInt()).value
+    }
+    val prevValue = if (stringIndex > 0) neighbour(stringIndex - 1) else null
+    val nextValue =
+        if (stringIndex < header.stringIdsSize - 1) neighbour(stringIndex + 1) else null
+    return DexStringInfo(item.value.length, byteLength, item.span, prevValue, nextValue)
+}
+
+// ------------------------------------------------------------------
+// v0.1.40: string pool reorder + remap. The new value is no longer
+// confined to its old slot: the pool is re-sorted by the new
+// values, and every place that holds a string index is remapped
+// old -> new. A "site" is one such place.
+// ------------------------------------------------------------------
+
+/** How one string index is stored in the file. */
+private enum class DexSiteKind {
+    /** Fixed 4-byte little-endian (type/proto/field/method
+     *  name, source_file, const-string/jumbo index field). */
+    U32,
+    /** Fixed 2-byte little-endian (const-string index). */
+    U16,
+    /** uleb128 (annotation member name, debug source file). */
+    ULEB,
+    /** uleb128 storing index+1, where 0 means "no name"
+     *  (debug parameter names). */
+    ULEB_P1,
+    /** encoded_value VALUE_STRING payload: value_arg+1 fixed
+     *  little-endian bytes (NOT uleb128). */
+    FIXED_LE
+}
+
+/** One place in the file that holds a string index. [pos] is the
+ *  file offset of the index itself ([pos] - 1 is the header byte
+ *  for FIXED_LE). [width] is the old byte length for ULEB/ULEB_P1,
+ *  the payload byte count for FIXED_LE, and unused otherwise. */
+private data class DexStringSite(
+    val pos: Int,
+    val kind: DexSiteKind,
+    val oldIndex: Int,
+    val width: Int
+)
+
+/** Read one sleb128 at [pos]; returns the value and the position
+ *  just past it. Only used to skip debug_info payloads. */
+private fun dexReadSleb128(bytes: ByteArray, pos: Int): Pair<Int, Int> {
+    var result = 0L
+    var shift = 0
+    var p = pos
+    while (true) {
+        if (p >= bytes.size) {
+            throw DexEditException("sleb128 runs past end of file")
+        }
+        val b = bytes[p].toInt() and 0xFF
+        p++
+        result = result or ((b and 0x7F).toLong() shl shift)
+        shift += 7
+        if (shift >= 35) throw DexEditException("sleb128 too long")
+        if (b and 0x80 == 0) {
+            if (shift < 32 && b and 0x40 != 0) result = result or (-1L shl shift)
+            break
+        }
+    }
+    if (result > Int.MAX_VALUE || result < Int.MIN_VALUE) {
+        throw DexEditException("sleb128 value too large")
+    }
+    return result.toInt() to p
+}
+
+/** Instruction width in 16-bit units, by opcode. Transcribed from
+ *  the opcode table in SmaliDecoder.kt (the same source of truth
+ *  as the disassembler); unknown opcodes fall back to 1 unit, the
+ *  same fallback the decoder uses. */
+private fun dexInsnUnits(op: Int): Int = when (op) {
+    0x00, 0x01, 0x04, 0x07, 0x0e, 0x1d, 0x1e, 0x21, 0x27, 0x28,
+    in 0x0a..0x12, in 0x7b..0x8f, in 0xb0..0xcf -> 1
+    0x02, 0x05, 0x08, 0x13, 0x15, 0x16, 0x19, 0x1a, 0x1c, 0x1f, 0x20,
+    0x22, 0x23, 0x29,
+    in 0x2d..0x3d, in 0x44..0x6d, in 0x90..0xaf, in 0xd0..0xe2,
+    0xf4, 0xf5 -> 2
+    0x03, 0x06, 0x09, 0x14, 0x17, 0x1b, 0x24, 0x25, 0x26, 0x2a, 0x2b,
+    0x2c, 0xee, 0xef, 0xf2, 0xf3,
+    in 0x6e..0x72, in 0x74..0x78 -> 3
+    0xf0, 0xf1 -> 4
+    0x18 -> 5
+    else -> 1
+}
+
+/** Payload size in 16-bit units at [pc] (pc points at the pseudo
+ *  opcode 0x0100 packed-switch, 0x0200 sparse-switch, or 0x0300
+ *  fill-array-data). Same arithmetic as SmaliDecoder.payloadUnits. */
+private fun dexPayloadUnits(insns: IntArray, pc: Int): Int {
+    return when (insns[pc]) {
+        0x0100 -> {
+            if (pc + 1 >= insns.size) {
+                throw DexEditException("truncated packed-switch payload")
+            }
+            4 + insns[pc + 1] * 2
+        }
+        0x0200 -> {
+            if (pc + 1 >= insns.size) {
+                throw DexEditException("truncated sparse-switch payload")
+            }
+            2 + insns[pc + 1] * 4
+        }
+        else -> {
+            if (pc + 3 >= insns.size) {
+                throw DexEditException("truncated fill-array-data payload")
+            }
+            val width = insns[pc + 1]
+            val size = insns[pc + 2] or (insns[pc + 3] shl 16)
+            if (width != 1 && width != 2 && width != 4 && width != 8) {
+                throw DexEditException("bad fill-array-data element width: $width")
+            }
+            val total = 4 + (size.toLong() * width + 1) / 2
+            if (total > Int.MAX_VALUE) {
+                throw DexEditException("fill-array-data payload too large")
+            }
+            total.toInt()
+        }
+    }
+}
+
+/** Walk one code item's instructions, calling [handle] for every
+ *  real instruction (payload units are skipped, never decoded).
+ *  Corrupt code (an instruction or payload running past the end)
+ *  throws instead of being silently misread. */
+private fun dexScanInsns(insns: IntArray, handle: (pc: Int, op: Int) -> Unit) {
+    var pc = 0
+    while (pc < insns.size) {
+        val unit = insns[pc]
+        if (unit == 0x0100 || unit == 0x0200 || unit == 0x0300) {
+            val size = dexPayloadUnits(insns, pc)
+            if (size <= 0 || pc + size > insns.size) {
+                throw DexEditException("instruction payload runs past end of code")
+            }
+            pc += size
+            continue
+        }
+        val op = unit and 0xFF
+        handle(pc, op)
+        val width = dexInsnUnits(op)
+        if (width <= 0 || pc + width > insns.size) {
+            throw DexEditException("instruction runs past end of code")
+        }
+        pc += width
+    }
+}
+
+/** Remap the const-string operands of one method's instructions
+ *  (opcode 0x1a const-string, 21c, 16-bit index; 0x1b
+ *  const-string/jumbo, 31c, 32-bit index). Internal so the tests
+ *  can compare the editor's remap against the file it wrote. */
+internal fun dexRemapInsns(insns: IntArray, oldToNew: IntArray): IntArray {
+    val out = insns.copyOf()
+    dexScanInsns(insns) { pc, op ->
+        when (op) {
+            0x1a -> {
+                val oldIndex = insns[pc + 1]
+                if (oldIndex < 0 || oldIndex >= oldToNew.size) {
+                    throw DexEditException("const-string index out of range: $oldIndex")
+                }
+                val newIndex = oldToNew[oldIndex]
+                if (newIndex >= 65536) {
+                    throw DexEditException("const-string index no longer fits in 16 bits")
+                }
+                out[pc + 1] = newIndex
+            }
+            0x1b -> {
+                val oldIndex = insns[pc + 1] or (insns[pc + 2] shl 16)
+                if (oldIndex < 0 || oldIndex >= oldToNew.size) {
+                    throw DexEditException("const-string/jumbo index out of range: $oldIndex")
+                }
+                val newIndex = oldToNew[oldIndex]
+                out[pc + 1] = newIndex and 0xFFFF
+                out[pc + 2] = (newIndex ushr 16) and 0xFFFF
+            }
+        }
+    }
+    return out
+}
+
+/** New pool order after editing string [index] to [newValue].
+ *  Returns (newOrder, oldToNew): newOrder[newIdx] = oldIdx, and
+ *  oldToNew[oldIdx] = newIdx. The sort is by decoded value
+ *  (Kotlin String.compareTo, the same order dex requires), with
+ *  ties broken by old index so an edit that keeps its slot (or
+ *  only ties with a neighbour) is an identity order. Internal so
+ *  the tests can compute the expected order the same way. */
+internal fun dexNewOrder(
+    values: List<String>,
+    index: Int,
+    newValue: String
+): Pair<IntArray, IntArray> {
+    val newValues = values.toMutableList()
+    newValues[index] = newValue
+    val newOrder = newValues.indices
+        .sortedWith(compareBy<Int> { newValues[it] }.thenBy { it })
+        .toIntArray()
+    val oldToNew = IntArray(values.size)
+    for (newIdx in newOrder.indices) oldToNew[newOrder[newIdx]] = newIdx
+    return newOrder to oldToNew
+}
+
+private const val DEX_MAX_ENCODED_DEPTH = 32
+
+/** Walk one encoded_value at [pos], collecting string sites, and
+ *  return the position just past it. Reference payloads (type,
+ *  field, method, enum, method type, method handle) are value_arg+1
+ *  fixed little-endian bytes, NOT uleb128; only VALUE_STRING
+ *  (0x17) holds a string index. Arrays and annotations recurse.
+ *  Mirrors DexParser.decodeEncodedValue's value types. */
+private fun dexWalkEncodedValue(
+    bytes: ByteArray,
+    pos: Int,
+    sites: MutableList<DexStringSite>,
+    stringCount: Int,
+    depth: Int
+): Int {
+    if (depth > DEX_MAX_ENCODED_DEPTH) {
+        throw DexEditException("encoded value nested too deep")
+    }
+    if (pos >= bytes.size) {
+        throw DexEditException("encoded value runs past end of file")
+    }
+    val first = bytes[pos].toInt() and 0xFF
+    val valueArg = (first ushr 5) and 0x7
+    val valueType = first and 0x1F
+    val payloadPos = pos + 1
+    val payloadBytes = valueArg + 1
+    fun need(n: Int) {
+        if (payloadPos + n > bytes.size) {
+            throw DexEditException("encoded value runs past end of file")
+        }
+    }
+    return when (valueType) {
+        // byte, short, char, int, long, float, double: fixed payload
+        0x00, 0x02, 0x03, 0x04, 0x06, 0x10, 0x11 -> {
+            need(payloadBytes)
+            payloadPos + payloadBytes
+        }
+        // type, field, method, enum, method type, method handle:
+        // fixed payload, not a string index
+        0x15, 0x16, 0x18, 0x19, 0x1a, 0x1b -> {
+            need(payloadBytes)
+            payloadPos + payloadBytes
+        }
+        0x17 -> {
+            need(payloadBytes)
+            var index = 0
+            for (b in 0 until payloadBytes) {
+                index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
+            }
+            if (index < 0 || index >= stringCount) {
+                throw DexEditException("annotation string index out of range: $index")
+            }
+            sites.add(DexStringSite(payloadPos, DexSiteKind.FIXED_LE, index, payloadBytes))
+            payloadPos + payloadBytes
+        }
+        0x1c -> {
+            val (count, afterCount) = dexReadUleb128(bytes, payloadPos)
+            if (count < 0 || count > 10_000) {
+                throw DexEditException("bad encoded array size")
+            }
+            var p = afterCount
+            repeat(count) {
+                p = dexWalkEncodedValue(bytes, p, sites, stringCount, depth + 1)
+            }
+            p
+        }
+        0x1d -> dexWalkEncodedAnnotation(bytes, payloadPos, sites, stringCount, depth + 1)
+        0x1e -> payloadPos // null: no payload
+        0x1f -> payloadPos // boolean: value_arg is the value
+        else -> throw DexEditException("unknown encoded value type: $valueType")
+    }
+}
+
+/** Walk one encoded_annotation at [pos] (type_idx, then member
+ *  name_idx + value pairs), collecting string sites, and return
+ *  the position just past it. Member names are uleb128 string
+ *  indices. */
+private fun dexWalkEncodedAnnotation(
+    bytes: ByteArray,
+    pos: Int,
+    sites: MutableList<DexStringSite>,
+    stringCount: Int,
+    depth: Int
+): Int {
+    if (depth > DEX_MAX_ENCODED_DEPTH) {
+        throw DexEditException("encoded annotation nested too deep")
+    }
+    val (_, afterType) = dexReadUleb128(bytes, pos)
+    val (count, afterCount) = dexReadUleb128(bytes, afterType)
+    if (count < 0 || count > 10_000) {
+        throw DexEditException("bad encoded annotation size")
+    }
+    var p = afterCount
+    repeat(count) {
+        val namePos = p
+        val (nameIdx, afterName) = dexReadUleb128(bytes, p)
+        if (nameIdx < 0 || nameIdx >= stringCount) {
+            throw DexEditException("annotation member name index out of range: $nameIdx")
+        }
+        sites.add(DexStringSite(namePos, DexSiteKind.ULEB, nameIdx, afterName - namePos))
+        p = afterName
+        p = dexWalkEncodedValue(bytes, p, sites, stringCount, depth + 1)
+    }
+    return p
+}
+
+/** Walk one annotation_item at [itemOff] (visibility byte, then an
+ *  encoded_annotation), collecting string sites. Shared items are
+ *  walked once ([seen] dedupes). */
+private fun dexWalkAnnotationItem(
+    bytes: ByteArray,
+    itemOff: Int,
+    sites: MutableList<DexStringSite>,
+    seen: MutableSet<Int>,
+    stringCount: Int
+) {
+    if (itemOff == 0 || !seen.add(itemOff)) return
+    if (itemOff + 1 > bytes.size) {
+        throw DexEditException("annotation offset out of bounds")
+    }
+    dexWalkEncodedAnnotation(bytes, itemOff + 1, sites, stringCount, 0)
+}
+
+/** Walk one encoded_array at [arrayOff] (uleb128 count, then
+ *  values), collecting string sites. Used for call_site arrays
+ *  and static_values arrays. Shared arrays are walked once. */
+private fun dexWalkEncodedArray(
+    bytes: ByteArray,
+    arrayOff: Int,
+    sites: MutableList<DexStringSite>,
+    seen: MutableSet<Int>,
+    stringCount: Int
+) {
+    if (arrayOff == 0 || !seen.add(arrayOff)) return
+    if (arrayOff >= bytes.size) {
+        throw DexEditException("encoded array offset out of bounds")
+    }
+    val (count, afterCount) = dexReadUleb128(bytes, arrayOff)
+    if (count < 0 || count > 10_000) {
+        throw DexEditException("bad encoded array size")
+    }
+    var p = afterCount
+    repeat(count) {
+        p = dexWalkEncodedValue(bytes, p, sites, stringCount, 0)
+    }
+}
+
+/** Walk one debug_info item at [debugOff], collecting string
+ *  sites: parameter names (uleb128p1, stored value is index+1)
+ *  and DBG_SET_FILE (0x09) source file names (uleb128). Line
+ *  numbers are not string indices and are left alone. Shared
+ *  debug items are walked once. */
+private fun dexWalkDebugInfo(
+    bytes: ByteArray,
+    debugOff: Int,
+    sites: MutableList<DexStringSite>,
+    seen: MutableSet<Int>,
+    stringCount: Int
+) {
+    if (debugOff == 0 || !seen.add(debugOff)) return
+    if (debugOff >= bytes.size) {
+        throw DexEditException("debug info offset out of bounds")
+    }
+    var p = debugOff
+    val (_, afterLine) = dexReadUleb128(bytes, p)
+    p = afterLine
+    val (paramCount, afterCount) = dexReadUleb128(bytes, p)
+    p = afterCount
+    if (paramCount < 0 || paramCount > 10_000) {
+        throw DexEditException("bad debug info parameter count")
+    }
+    repeat(paramCount) {
+        val (stored, afterName) = dexReadUleb128(bytes, p)
+        if (stored != 0) {
+            val idx = stored - 1
+            if (idx < 0 || idx >= stringCount) {
+                throw DexEditException("debug parameter name index out of range: $idx")
+            }
+            sites.add(DexStringSite(p, DexSiteKind.ULEB_P1, idx, afterName - p))
+        }
+        p = afterName
+    }
+    var steps = 0
+    while (true) {
+        if (p >= bytes.size) {
+            throw DexEditException("debug info runs past end of file")
+        }
+        if (steps++ > 1_000_000) {
+            throw DexEditException("debug info too long")
+        }
+        val op = bytes[p].toInt() and 0xFF
+        p++
+        when (op) {
+            0x00 -> break // DBG_END_SEQUENCE
+            0x01 -> { // DBG_ADVANCE_PC
+                val (_, q) = dexReadUleb128(bytes, p)
+                p = q
+            }
+            0x02 -> { // DBG_ADVANCE_LINE
+                val (_, q) = dexReadSleb128(bytes, p)
+                p = q
+            }
+            0x03, 0x04 -> { // DBG_START_LOCAL / START_LOCAL_EXTENDED
+                repeat(if (op == 0x03) 3 else 4) {
+                    val (_, q) = dexReadUleb128(bytes, p)
+                    p = q
+                }
+            }
+            0x05, 0x06 -> { // DBG_END_LOCAL / RESTART_LOCAL
+                val (_, q) = dexReadUleb128(bytes, p)
+                p = q
+            }
+            0x07, 0x08 -> Unit // DBG_SET_PROLOGUE_END / SET_EPILOGUE_BEGIN
+            0x09 -> { // DBG_SET_FILE
+                val (idx, q) = dexReadUleb128(bytes, p)
+                if (idx < 0 || idx >= stringCount) {
+                    throw DexEditException("debug source file index out of range: $idx")
+                }
+                sites.add(DexStringSite(p, DexSiteKind.ULEB, idx, q - p))
+                p = q
+            }
+            else -> Unit // 0x0A..0xFF: special opcodes, no payload
+        }
+    }
+}
+
+/** Collect the const-string sites of one code item at [codeOff]:
+ *  opcode 0x1a (21c, 16-bit index) and 0x1b (31c, 32-bit index).
+ *  The index field sits at codeOff + 16 + pc * 2 + 2. */
+private fun dexCollectCodeSites(
+    bytes: ByteArray,
+    codeOff: Int,
+    sites: MutableList<DexStringSite>,
+    stringCount: Int
+) {
+    if (codeOff + 16 > bytes.size) {
+        throw DexEditException("code offset out of bounds")
+    }
+    val insnsSize = dexReadU32(bytes, codeOff + 12)
+    if (insnsSize < 0 || insnsSize > 1_000_000 ||
+        codeOff + 16 + insnsSize.toLong() * 2 > bytes.size
+    ) {
+        throw DexEditException("code size out of bounds")
+    }
+    val insns = IntArray(insnsSize)
+    for (i in 0 until insnsSize) {
+        val off = codeOff + 16 + i * 2
+        insns[i] = (bytes[off].toInt() and 0xFF) or
+            ((bytes[off + 1].toInt() and 0xFF) shl 8)
+    }
+    dexScanInsns(insns) { pc, op ->
+        when (op) {
+            0x1a -> {
+                val index = insns[pc + 1]
+                if (index < 0 || index >= stringCount) {
+                    throw DexEditException("const-string index out of range: $index")
+                }
+                sites.add(
+                    DexStringSite(
+                        codeOff + 16 + pc * 2 + 2, DexSiteKind.U16, index, 0
+                    )
+                )
+            }
+            0x1b -> {
+                val index = insns[pc + 1] or (insns[pc + 2] shl 16)
+                if (index < 0 || index >= stringCount) {
+                    throw DexEditException("const-string/jumbo index out of range: $index")
+                }
+                sites.add(
+                    DexStringSite(
+                        codeOff + 16 + pc * 2 + 2, DexSiteKind.U32, index, 0
+                    )
+                )
+            }
+        }
+    }
 }
 
 // ------------------------------------------------------------------
@@ -336,6 +829,10 @@ private class DexOffsetWalk {
     // Starts of every section we know about, for finding where the
     // string region ends.
     val sectionStarts = ArrayList<Int>()
+    // v0.1.40: every place in the file that holds a string index
+    // (id tables, code, annotations, debug info, call sites,
+    // static values), so a pool reorder can remap them all.
+    val stringSites = ArrayList<DexStringSite>()
 }
 
 private fun dexWalkOffsets(
@@ -363,6 +860,33 @@ private fun dexWalkOffsets(
         }
     }
 
+    // v0.1.40: one string index site in an id table (always a
+    // fixed u32). An out-of-range index means the file is corrupt,
+    // not a site to remap.
+    fun addStringSite(pos: Int, idx: Int) {
+        if (idx < 0 || idx >= header.stringIdsSize) {
+            throw DexEditException("string index out of range: $idx")
+        }
+        walk.stringSites.add(DexStringSite(pos, DexSiteKind.U32, idx, 0))
+    }
+
+    // type_ids: descriptor_idx (u32 at +0).
+    for (i in 0 until header.typeIdsSize) {
+        addStringSite(header.typeIdsOff + i * 4, dexReadU32(bytes, header.typeIdsOff + i * 4))
+    }
+    // proto_ids: shorty_idx (u32 at +0).
+    for (i in 0 until header.protoIdsSize) {
+        addStringSite(header.protoIdsOff + i * 12, dexReadU32(bytes, header.protoIdsOff + i * 12))
+    }
+    // field_ids: name_idx (u32 at +4).
+    for (i in 0 until header.fieldIdsSize) {
+        addStringSite(header.fieldIdsOff + i * 8 + 4, dexReadU32(bytes, header.fieldIdsOff + i * 8 + 4))
+    }
+    // method_ids: name_idx (u32 at +4).
+    for (i in 0 until header.methodIdsSize) {
+        addStringSite(header.methodIdsOff + i * 8 + 4, dexReadU32(bytes, header.methodIdsOff + i * 8 + 4))
+    }
+
     // proto_ids: parameters_off is the only offset in the record.
     for (i in 0 until header.protoIdsSize) {
         val pos = header.protoIdsOff + i * 12 + 8
@@ -373,22 +897,29 @@ private fun dexWalkOffsets(
     // static_values_off (at +12, +20, +24, +28).
     val classDataOffs = ArrayList<Int>(header.classDefsSize)
     val annotationsOffs = ArrayList<Int>(header.classDefsSize)
+    val staticValuesOffs = ArrayList<Int>(header.classDefsSize)
     for (i in 0 until header.classDefsSize) {
         val base = header.classDefsOff + i * 32
         addFixedU32(base + 12, dexReadU32(bytes, base + 12))
+        // v0.1.40: source_file_idx (u32 at +16); NO_INDEX is -1.
+        val sourceIdx = dexReadU32(bytes, base + 16)
+        if (sourceIdx != -1) addStringSite(base + 16, sourceIdx)
         val annOff = dexReadU32(bytes, base + 20)
         addFixedU32(base + 20, annOff)
         val dataOff = dexReadU32(bytes, base + 24)
         addFixedU32(base + 24, dataOff)
-        addFixedU32(base + 28, dexReadU32(bytes, base + 28))
+        val staticOff = dexReadU32(bytes, base + 28)
+        addFixedU32(base + 28, staticOff)
         if (dataOff != 0) classDataOffs.add(dataOff)
         if (annOff != 0) annotationsOffs.add(annOff)
+        if (staticOff != 0) staticValuesOffs.add(staticOff)
     }
 
     // class_data items: walk the entries, collect every code_off
     // (uleb128) and every code item's debug_info_off (fixed u32).
     val seenClassData = HashSet<Int>()
     val seenCode = HashSet<Int>()
+    val seenDebug = HashSet<Int>()
     for (dataOff in classDataOffs) {
         if (!seenClassData.add(dataOff)) continue
         var p = dataOff
@@ -423,7 +954,12 @@ private fun dexWalkOffsets(
                     if (codeOff + 16 > bytes.size) {
                         throw DexEditException("code offset out of bounds")
                     }
-                    addFixedU32(codeOff + 8, dexReadU32(bytes, codeOff + 8))
+                    val debugOff = dexReadU32(bytes, codeOff + 8)
+                    addFixedU32(codeOff + 8, debugOff)
+                    // v0.1.40: const-string sites in this code item,
+                    // and string sites in its debug_info.
+                    dexCollectCodeSites(bytes, codeOff, walk.stringSites, header.stringIdsSize)
+                    dexWalkDebugInfo(bytes, debugOff, walk.stringSites, seenDebug, header.stringIdsSize)
                 }
             }
         }
@@ -432,6 +968,8 @@ private fun dexWalkOffsets(
     // annotations: one directory per class that has any.
     val seenSets = HashSet<Int>()
     val seenRefLists = HashSet<Int>()
+    val seenAnnotationItems = HashSet<Int>()
+    val seenEncodedArrays = HashSet<Int>()
     fun walkAnnotationSet(setOff: Int) {
         if (setOff == 0 || !seenSets.add(setOff)) return
         if (setOff + 4 > bytes.size) {
@@ -443,7 +981,14 @@ private fun dexWalkOffsets(
         }
         for (i in 0 until size) {
             val pos = setOff + 4 + i * 4
-            addFixedU32(pos, dexReadU32(bytes, pos))
+            val itemOff = dexReadU32(bytes, pos)
+            addFixedU32(pos, itemOff)
+            // v0.1.40: the annotation item itself holds string
+            // indices (member names, VALUE_STRING values).
+            dexWalkAnnotationItem(
+                bytes, itemOff, walk.stringSites,
+                seenAnnotationItems, header.stringIdsSize
+            )
         }
     }
     fun walkRefList(refOff: Int) {
@@ -504,6 +1049,15 @@ private fun dexWalkOffsets(
         walkAnnotationSet(dexReadU32(bytes, dirOff))
     }
 
+    // v0.1.40: static_values encoded arrays hold string indices
+    // too (VALUE_STRING values inside them).
+    for (staticOff in staticValuesOffs) {
+        dexWalkEncodedArray(
+            bytes, staticOff, walk.stringSites,
+            seenEncodedArrays, header.stringIdsSize
+        )
+    }
+
     // map list: every entry's offset moves with its section; the
     // call_site / method_handle id tables (if any) hold offsets too.
     if (header.mapOff != 0) {
@@ -537,7 +1091,14 @@ private fun dexWalkOffsets(
             }
             for (i in 0 until callSiteCount) {
                 val pos = callSiteOff + i * 4
-                addFixedU32(pos, dexReadU32(bytes, pos))
+                val arrayOff = dexReadU32(bytes, pos)
+                addFixedU32(pos, arrayOff)
+                // v0.1.40: the call_site encoded array holds string
+                // indices (VALUE_STRING values inside it).
+                dexWalkEncodedArray(
+                    bytes, arrayOff, walk.stringSites,
+                    seenEncodedArrays, header.stringIdsSize
+                )
             }
         }
     }
@@ -746,6 +1307,188 @@ private fun dexRebuildString(
 }
 
 // ------------------------------------------------------------------
+// v0.1.40 reorder: re-sort the string_ids table by the new values
+// and remap every string index site old -> new. [mid] is the bytes
+// after Phase A (the region rebuild, when the edited item changed
+// size; otherwise the original bytes): the pool is still in old
+// order there, only the edited value is new. [items] are the
+// string_data items of [mid], indexed by old pool index. All byte
+// replacements are sorted by original file position and spliced
+// into a new file in one pass; after splicing, every stored offset
+// is recomputed through the position map, and any offset landing
+// inside a replaced range refuses the edit.
+// ------------------------------------------------------------------
+
+/** Minimal uleb128 bytes for [value]. */
+private fun dexUlebBytes(value: Int): ByteArray {
+    val buf = ByteArray(dexUleb128Size(value))
+    dexWriteUleb128(buf, 0, value)
+    return buf
+}
+
+/** Whether [value] fits in [bytes] fixed little-endian bytes. */
+private fun dexFitsInBytes(value: Int, bytes: Int): Boolean {
+    if (bytes <= 0 || bytes > 4) return false
+    return value ushr (bytes * 8) == 0
+}
+
+/** Smallest fixed little-endian byte count holding [value]. */
+private fun dexBytesNeeded(value: Int): Int {
+    var n = 1
+    while (n < 4 && value ushr (n * 8) != 0) n++
+    return n
+}
+
+/** One byte replacement inside the file: replace [oldLen] bytes at
+ *  [pos] with [newBytes]. */
+private data class DexSplice(val pos: Int, val oldLen: Int, val newBytes: ByteArray)
+
+private fun dexReorderAndRemap(
+    mid: ByteArray,
+    header: DexHeader,
+    items: List<DexStringItem>,
+    newOrder: IntArray,
+    oldToNew: IntArray
+): ByteArray {
+    val walk = dexWalkOffsets(mid, header, items)
+    val sites = walk.stringSites
+    val splices = ArrayList<DexSplice>()
+    val inPlace = ArrayList<DexStringSite>()
+    for (site in sites) {
+        val newIndex = oldToNew[site.oldIndex]
+        when (site.kind) {
+            DexSiteKind.U32 -> inPlace.add(site)
+            DexSiteKind.U16 -> {
+                if (newIndex >= 65536) {
+                    throw DexEditException("const-string index no longer fits in 16 bits")
+                }
+                inPlace.add(site)
+            }
+            DexSiteKind.ULEB -> {
+                if (dexUleb128Size(newIndex) == site.width) inPlace.add(site)
+                else splices.add(DexSplice(site.pos, site.width, dexUlebBytes(newIndex)))
+            }
+            DexSiteKind.ULEB_P1 -> {
+                if (dexUleb128Size(newIndex + 1) == site.width) inPlace.add(site)
+                else splices.add(
+                    DexSplice(site.pos, site.width, dexUlebBytes(newIndex + 1))
+                )
+            }
+            DexSiteKind.FIXED_LE -> {
+                if (dexFitsInBytes(newIndex, site.width)) {
+                    inPlace.add(site)
+                } else {
+                    // The payload no longer fits: grow it, and the
+                    // header byte's value_arg with it. The splice
+                    // covers the header byte too (pos - 1).
+                    val newWidth = dexBytesNeeded(newIndex)
+                    val newBytes = ByteArray(1 + newWidth)
+                    newBytes[0] = (((newWidth - 1) shl 5) or 0x17).toByte()
+                    for (b in 0 until newWidth) {
+                        newBytes[1 + b] = ((newIndex ushr (b * 8)) and 0xFF).toByte()
+                    }
+                    splices.add(DexSplice(site.pos - 1, site.width + 1, newBytes))
+                }
+            }
+        }
+    }
+    splices.sortBy { it.pos }
+    for (i in 0 until splices.size - 1) {
+        if (splices[i].pos + splices[i].oldLen > splices[i + 1].pos) {
+            throw DexEditException("overlapping string index edits")
+        }
+    }
+    val totalDelta = splices.sumOf { it.newBytes.size - it.oldLen }
+    // Position map: where an original file position lands in the
+    // output. A stored offset landing inside a replaced range
+    // refuses the edit instead of writing a broken file.
+    fun mapPosition(p: Int): Int {
+        for (s in splices) {
+            if (p >= s.pos && p < s.pos + s.oldLen) {
+                throw DexEditException("stored offset points inside a rewritten string index")
+            }
+        }
+        var d = 0
+        for (s in splices) {
+            if (s.pos + s.oldLen <= p) d += s.newBytes.size - s.oldLen
+        }
+        return p + d
+    }
+    // Assemble the output in one pass.
+    val out = ByteArray(mid.size + totalDelta)
+    var srcPos = 0
+    var dstPos = 0
+    for (s in splices) {
+        mid.copyInto(out, dstPos, srcPos, s.pos)
+        dstPos += s.pos - srcPos
+        s.newBytes.copyInto(out, dstPos)
+        dstPos += s.newBytes.size
+        srcPos = s.pos + s.oldLen
+    }
+    mid.copyInto(out, dstPos, srcPos, mid.size)
+    // string_ids table: the new order (string_data blocks do not
+    // move; only the table is re-sorted).
+    for (newIdx in newOrder.indices) {
+        val oldIdx = newOrder[newIdx]
+        dexWriteU32(
+            out, header.stringIdsOff + newIdx * 4,
+            mapPosition(items[oldIdx].offset)
+        )
+    }
+    // Header: file size grows by the splice delta; data grows only
+    // by the splices inside the data section (all of them are:
+    // annotations, debug info, call sites and static values live
+    // there, never in the string region).
+    dexWriteU32(out, 32, mid.size + totalDelta)
+    var dataDelta = 0
+    for (s in splices) {
+        if (s.pos >= header.dataOff) dataDelta += s.newBytes.size - s.oldLen
+    }
+    dexWriteU32(out, 104, header.dataSize + dataDelta)
+    if (header.mapOff != 0) dexWriteU32(out, 52, mapPosition(header.mapOff))
+    if (header.linkOff != 0) dexWriteU32(out, 48, mapPosition(header.linkOff))
+    // Every other stored offset.
+    for ((pos, value) in walk.fixedU32) {
+        dexWriteU32(out, mapPosition(pos), if (value == 0) 0 else mapPosition(value))
+    }
+    // uleb128 code_offs: same shift, but the byte width must not
+    // change (rewriting a wider uleb128 would push the bytes after
+    // it and corrupt the class_data item). A width change refuses
+    // the edit instead of writing a broken file.
+    for ((pos, value, byteLen) in walk.codeOffs) {
+        val newPos = mapPosition(pos)
+        val newValue = if (value == 0) 0 else mapPosition(value)
+        if (dexUleb128Size(newValue) != dexUleb128Size(value) ||
+            byteLen != dexUleb128Size(value)
+        ) {
+            throw DexEditException("code offset would change uleb128 width")
+        }
+        dexWriteUleb128(out, newPos, newValue)
+    }
+    // In-place site rewrites (index values, not file offsets).
+    for (site in inPlace) {
+        val newIndex = oldToNew[site.oldIndex]
+        val newPos = mapPosition(site.pos)
+        when (site.kind) {
+            DexSiteKind.U32 -> dexWriteU32(out, newPos, newIndex)
+            DexSiteKind.U16 -> {
+                out[newPos] = (newIndex and 0xFF).toByte()
+                out[newPos + 1] = ((newIndex ushr 8) and 0xFF).toByte()
+            }
+            DexSiteKind.ULEB -> dexWriteUleb128(out, newPos, newIndex)
+            DexSiteKind.ULEB_P1 -> dexWriteUleb128(out, newPos, newIndex + 1)
+            DexSiteKind.FIXED_LE -> {
+                for (b in 0 until site.width) {
+                    out[newPos + b] = ((newIndex ushr (b * 8)) and 0xFF).toByte()
+                }
+            }
+        }
+    }
+    dexFixChecksums(out)
+    return out
+}
+
+// ------------------------------------------------------------------
 // Verification: re-open the edited bytes with the real parser and
 // compare everything that must not have changed. Runs on a temp
 // file, so the target file is only written once the new bytes
@@ -755,7 +1498,9 @@ private fun dexRebuildString(
 private data class DexCodeSample(
     val descriptor: String,
     val methodIndex: Int,
-    val insns: IntArray
+    val insns: IntArray,
+    /** v0.1.40: debug line numbers must not move either. */
+    val lineByPc: Map<Int, Int>
 )
 
 private class DexExpected(
@@ -763,6 +1508,16 @@ private class DexExpected(
     val classCount: Int,
     val methodCount: Int,
     val annotationTotals: Map<String, Int>,
+    /** v0.1.40: everything a pool reorder must leave identical
+     *  (resolved values, not indices). */
+    val annotationTexts: Map<String, String>,
+    val typeDescriptors: List<String>,
+    val protoShorties: List<String>,
+    val fieldNames: List<String>,
+    val methodNames: List<String>,
+    val sourceFiles: List<String?>,
+    val callSiteTexts: List<String>,
+    val methodHandleTexts: List<String>,
     val codeSample: List<DexCodeSample>
 )
 
@@ -776,27 +1531,190 @@ private fun dexAnnotationTotal(ann: DexClassAnnotations): Int {
     return total
 }
 
+/** One canonical string for all annotations of a class, so the
+ *  verifier can compare them as text. */
+private fun dexAnnotationText(ann: DexClassAnnotations): String {
+    val sb = StringBuilder()
+    for (a in ann.classAnnotations) sb.append(a.render()).append('\n')
+    for ((k, v) in ann.fieldAnnotations.entries.sortedBy { it.key }) {
+        for (a in v) sb.append("f").append(k).append(':').append(a.render()).append('\n')
+    }
+    for ((k, v) in ann.methodAnnotations.entries.sortedBy { it.key }) {
+        for (a in v) sb.append("m").append(k).append(':').append(a.render()).append('\n')
+    }
+    for ((mk, perParam) in ann.paramAnnotations.entries.sortedBy { it.key }) {
+        for ((pk, v) in perParam.entries.sortedBy { it.key }) {
+            for (a in v) sb.append("p").append(mk).append('.').append(pk)
+                .append(':').append(a.render()).append('\n')
+        }
+    }
+    return sb.toString()
+}
+
+/** Escape a string the way DexParser renders it inside an
+ *  annotation string value (quotes, backslashes, control chars). */
+private fun dexEscapeForAnnotation(s: String): String {
+    val sb = StringBuilder()
+    for (ch in s) {
+        when (ch) {
+            '"' -> sb.append("\\\"")
+            '\\' -> sb.append("\\\\")
+            '\n' -> sb.append("\\n")
+            '\r' -> sb.append("\\r")
+            '\t' -> sb.append("\\t")
+            else -> if (ch.code < 0x20 || ch.code == 0x7F) {
+                sb.append("\\u")
+                sb.append(ch.code.toString(16).padStart(4, '0'))
+            } else {
+                sb.append(ch)
+            }
+        }
+    }
+    return sb.toString()
+}
+
+/** The annotation text a string edit should produce: the old
+ *  value, in every rendered form it can take (quoted string
+ *  value, member name, annotation type, type descriptor inside a
+ *  reference, field/method name inside a reference), replaced by
+ *  the new value. Each form is anchored (quotes, '=', '@', '->',
+ *  '(', ':') so a longer string that merely contains the old
+ *  value is not touched. Internal so the tests can compute the
+ *  same expected text. */
+internal fun dexSubstituteAnnotationText(
+    text: String,
+    oldValue: String,
+    newValue: String
+): String {
+    var out = text
+    val escapedOld = dexEscapeForAnnotation(oldValue)
+    val escapedNew = dexEscapeForAnnotation(newValue)
+    out = out.replace("\"$escapedOld\"", "\"$escapedNew\"")
+    if (oldValue.isNotEmpty()) {
+        out = out.replace("$oldValue=", "$newValue=")
+        out = out.replace("@$oldValue", "@$newValue")
+        if (oldValue.startsWith("L") && oldValue.endsWith(";")) {
+            out = out.replace(oldValue, newValue)
+        }
+        out = out.replace("->$oldValue(", "->$newValue(")
+        out = out.replace("->$oldValue:", "->$newValue:")
+    }
+    return out
+}
+
+/** Replace whole descriptors inside a concatenated descriptor
+ *  list (method parameters): "I" inside "(I)V" is a type, but
+ *  "I" inside "Lcom/test/IService;" is not. */
+private fun dexSubstituteDescriptorList(
+    text: String,
+    oldValue: String,
+    newValue: String
+): String {
+    val sb = StringBuilder()
+    var i = 0
+    while (i < text.length) {
+        val start = i
+        while (i < text.length && text[i] == '[') i++
+        if (i < text.length && text[i] == 'L') {
+            val semi = text.indexOf(';', i)
+            if (semi < 0) return text // malformed; leave alone
+            i = semi + 1
+        } else if (i < text.length) {
+            i++
+        }
+        val desc = text.substring(start, i)
+        sb.append(if (desc == oldValue) newValue else desc)
+    }
+    return sb.toString()
+}
+
+/** The field reference a string edit should produce:
+ *  "LClass;->name:Type", with the class, the name, or the type
+ *  replaced when it equals the old value. Internal so the tests
+ *  can compute the same expected reference. */
+internal fun dexSubstituteFieldRef(
+    ref: String,
+    oldValue: String,
+    newValue: String
+): String {
+    val arrow = ref.indexOf("->")
+    if (arrow < 0) return ref
+    val colon = ref.indexOf(':', arrow + 2)
+    if (colon < 0) return ref
+    val cls = ref.substring(0, arrow)
+    val name = ref.substring(arrow + 2, colon)
+    val type = ref.substring(colon + 1)
+    val newCls = if (cls == oldValue) newValue else cls
+    val newName = if (name == oldValue) newValue else name
+    val newType = if (type == oldValue) newValue else type
+    return "$newCls->$newName:$newType"
+}
+
+/** The method reference a string edit should produce:
+ *  "LClass;->name(params)ret", with the class, the name, a
+ *  parameter type, or the return type replaced when it equals
+ *  the old value. Internal so the tests can compute the same
+ *  expected reference. */
+internal fun dexSubstituteMethodRef(
+    ref: String,
+    oldValue: String,
+    newValue: String
+): String {
+    val arrow = ref.indexOf("->")
+    if (arrow < 0) return ref
+    val paren = ref.indexOf('(', arrow + 2)
+    if (paren < 0) return ref
+    val close = ref.indexOf(')', paren)
+    if (close < 0) return ref
+    val cls = ref.substring(0, arrow)
+    val name = ref.substring(arrow + 2, paren)
+    val params = ref.substring(paren + 1, close)
+    val ret = ref.substring(close + 1)
+    val newCls = if (cls == oldValue) newValue else cls
+    val newName = if (name == oldValue) newValue else name
+    val newParams = dexSubstituteDescriptorList(params, oldValue, newValue)
+    val newRet = if (ret == oldValue) newValue else ret
+    return "$newCls->$newName($newParams)$newRet"
+}
+
 private fun dexCollectExpected(file: File): DexExpected {
     DexFile.open(file).use { dex ->
         val strings = (0 until dex.stringCount).map { dex.stringAt(it) }
         val annotationTotals = LinkedHashMap<String, Int>()
+        val annotationTexts = LinkedHashMap<String, String>()
         val codeSample = ArrayList<DexCodeSample>()
         for (descriptor in dex.classDescriptors()) {
-            annotationTotals[descriptor] =
-                dexAnnotationTotal(dex.annotationsOfClass(descriptor))
+            val ann = dex.annotationsOfClass(descriptor)
+            annotationTotals[descriptor] = dexAnnotationTotal(ann)
+            annotationTexts[descriptor] = dexAnnotationText(ann)
             if (codeSample.size < 50) {
                 for (entry in dex.methodsWithCode(descriptor)) {
                     if (entry.codeOff == 0L) continue
                     if (codeSample.size >= 50) break
                     val code = dex.readCode(entry.codeOff)
                     codeSample.add(
-                        DexCodeSample(descriptor, entry.methodIndex, code.insns)
+                        DexCodeSample(
+                            descriptor, entry.methodIndex, code.insns, code.lineByPc
+                        )
                     )
                 }
             }
         }
         return DexExpected(
-            strings, dex.classCount, dex.methodCount, annotationTotals, codeSample
+            strings = strings,
+            classCount = dex.classCount,
+            methodCount = dex.methodCount,
+            annotationTotals = annotationTotals,
+            annotationTexts = annotationTexts,
+            typeDescriptors = (0 until dex.typeCount).map { dex.typeAt(it) },
+            protoShorties = (0 until dex.protoCount).map { dex.protoShorty(it) },
+            fieldNames = (0 until dex.fieldCount).map { dex.fieldAt(it) },
+            methodNames = (0 until dex.methodCount).map { dex.methodAt(it) },
+            sourceFiles = dex.classDescriptors().map { dex.sourceFileOfClass(it) },
+            callSiteTexts = (0 until dex.callSiteCount).map { dex.callSiteAt(it) },
+            methodHandleTexts =
+                (0 until dex.methodHandleCount).map { dex.methodHandleAt(it) },
+            codeSample = codeSample
         )
     }
 }
@@ -806,7 +1724,9 @@ private fun dexVerifyEditedBytes(
     expected: DexExpected,
     index: Int,
     newValue: String,
-    originalFile: File
+    originalFile: File,
+    newOrder: IntArray,
+    oldToNew: IntArray
 ) {
     val tmp = File.createTempFile("dex-edit-verify", ".dex", originalFile.parentFile)
     try {
@@ -815,10 +1735,13 @@ private fun dexVerifyEditedBytes(
             if (dex.stringCount != expected.strings.size) {
                 throw DexEditException("string count changed after edit")
             }
-            for (i in expected.strings.indices) {
-                val want = if (i == index) newValue else expected.strings[i]
-                if (dex.stringAt(i) != want) {
-                    throw DexEditException("string $i mismatch after edit")
+            // The pool is re-sorted: newOrder[newIdx] is the old
+            // index of the string now at newIdx.
+            for (newIdx in newOrder.indices) {
+                val oldIdx = newOrder[newIdx]
+                val want = if (oldIdx == index) newValue else expected.strings[oldIdx]
+                if (dex.stringAt(newIdx) != want) {
+                    throw DexEditException("string $newIdx mismatch after edit")
                 }
             }
             if (dex.classCount != expected.classCount) {
@@ -827,10 +1750,69 @@ private fun dexVerifyEditedBytes(
             if (dex.methodCount != expected.methodCount) {
                 throw DexEditException("method count changed after edit")
             }
+            // Every resolved reference must read the same as
+            // before, except where the edited string itself is
+            // the value (a renamed method, a renamed type, a
+            // source file, a string inside a call site).
+            val oldValue = expected.strings[index]
+            fun substWhole(list: List<String>): List<String> =
+                list.map { if (it == oldValue) newValue else it }
+            fun substNullable(list: List<String?>): List<String?> =
+                list.map { if (it == oldValue) newValue else it }
+            val typeDescriptors = (0 until dex.typeCount).map { dex.typeAt(it) }
+            if (typeDescriptors != substWhole(expected.typeDescriptors)) {
+                throw DexEditException("type descriptors changed after edit")
+            }
+            val protoShorties = (0 until dex.protoCount).map { dex.protoShorty(it) }
+            if (protoShorties != substWhole(expected.protoShorties)) {
+                throw DexEditException("proto shorties changed after edit")
+            }
+            val fieldNames = (0 until dex.fieldCount).map { dex.fieldAt(it) }
+            val wantFields = expected.fieldNames.map {
+                dexSubstituteFieldRef(it, oldValue, newValue)
+            }
+            if (fieldNames != wantFields) {
+                throw DexEditException("field names changed after edit")
+            }
+            val methodNames = (0 until dex.methodCount).map { dex.methodAt(it) }
+            val wantMethods = expected.methodNames.map {
+                dexSubstituteMethodRef(it, oldValue, newValue)
+            }
+            if (methodNames != wantMethods) {
+                throw DexEditException("method names changed after edit")
+            }
+            val sourceFiles =
+                dex.classDescriptors().map { dex.sourceFileOfClass(it) }
+            if (sourceFiles != substNullable(expected.sourceFiles)) {
+                throw DexEditException("class source files changed after edit")
+            }
+            val callSiteTexts = (0 until dex.callSiteCount).map { dex.callSiteAt(it) }
+            val wantCallSites = expected.callSiteTexts.map {
+                dexSubstituteAnnotationText(it, oldValue, newValue)
+            }
+            if (callSiteTexts != wantCallSites) {
+                throw DexEditException("call sites changed after edit")
+            }
+            val methodHandleTexts =
+                (0 until dex.methodHandleCount).map { dex.methodHandleAt(it) }
+            val wantHandles = expected.methodHandleTexts.map {
+                dexSubstituteAnnotationText(it, oldValue, newValue)
+            }
+            if (methodHandleTexts != wantHandles) {
+                throw DexEditException("method handles changed after edit")
+            }
             for (descriptor in dex.classDescriptors()) {
-                val total = dexAnnotationTotal(dex.annotationsOfClass(descriptor))
+                val ann = dex.annotationsOfClass(descriptor)
+                val total = dexAnnotationTotal(ann)
                 if (total != expected.annotationTotals[descriptor]) {
                     throw DexEditException("annotations changed after edit")
+                }
+                val wantText = dexSubstituteAnnotationText(
+                    expected.annotationTexts[descriptor] ?: "",
+                    oldValue, newValue
+                )
+                if (dexAnnotationText(ann) != wantText) {
+                    throw DexEditException("annotation text changed after edit")
                 }
             }
             for (sample in expected.codeSample) {
@@ -841,8 +1823,11 @@ private fun dexVerifyEditedBytes(
                     throw DexEditException("method lost its code after edit")
                 }
                 val code = dex.readCode(entry.codeOff)
-                if (!code.insns.contentEquals(sample.insns)) {
+                if (!code.insns.contentEquals(dexRemapInsns(sample.insns, oldToNew))) {
                     throw DexEditException("method code changed after edit")
+                }
+                if (code.lineByPc != sample.lineByPc) {
+                    throw DexEditException("debug line numbers changed after edit")
                 }
             }
         }
@@ -856,33 +1841,15 @@ private fun dexVerifyEditedBytes(
 // ------------------------------------------------------------------
 
 /**
- * The dex format requires string_ids sorted by value (the verifier
- * rejects an out-of-order pool, so a bad edit would ship a dex
- * that cannot run). When the pool is already sorted, the new value
- * must sort into the same slot: strictly between its pool
- * neighbours. A pool that is already unsorted is left alone — it
- * is unverifiable before the edit, and the editor does not make
- * it worse (the rest of the verification still runs).
- */
-private fun dexCheckPoolOrder(items: List<DexStringItem>, index: Int, newValue: String) {
-    for (i in 0 until items.size - 1) {
-        if (items[i].value >= items[i + 1].value) return
-    }
-    val prev = if (index > 0) items[index - 1].value else null
-    val next = if (index < items.size - 1) items[index + 1].value else null
-    if ((prev != null && newValue <= prev) || (next != null && newValue >= next)) {
-        throw DexEditException("new value would break the string pool order")
-    }
-}
-
-/**
- * Change one string constant in [file] to [newValue]. Only a value
- * whose total byte size exactly matches the old item is rewritten
- * in place; anything else (longer or shorter) rebuilds the
- * string_ids region. The dex format requires string_ids sorted by
- * value, so when the pool is already sorted the new value must
- * sort into the same slot (strictly between its pool neighbours),
- * or the edit is refused. The file is re-opened and fully verified
+ * Change one string constant in [file] to [newValue]. v0.1.40: the
+ * new value is unrestricted — the pool is re-sorted by the new
+ * values and every string index in the file is remapped old -> new
+ * (type/proto/field/method names, class source files, code
+ * const-string, annotation strings, debug parameter names and
+ * source files, call sites, static values). When the new value
+ * sorts into the same slot, the v0.1.39 route is used instead
+ * (exact-size in-place rewrite, otherwise a region rebuild) and
+ * no remap happens. The file is re-opened and fully verified
  * before it is written: on any mismatch the original bytes stay
  * put and a DexEditException is thrown.
  */
@@ -905,14 +1872,40 @@ fun editDexString(file: File, stringIndex: Int, newValue: String) {
             throw DexEditException("string table disagrees with parser")
         }
     }
-    dexCheckPoolOrder(items, stringIndex, newValue)
-    val newBytes = if (dexNewStringTotalBytes(newValue) == target.span) {
-        dexEditInPlace(original, target, newValue)
+    val (newOrder, oldToNew) = dexNewOrder(items.map { it.value }, stringIndex, newValue)
+    val identity = newOrder.indices.all { newOrder[it] == it }
+    val newBytes: ByteArray
+    if (identity) {
+        // v0.1.39 route, unchanged.
+        newBytes = if (dexNewStringTotalBytes(newValue) == target.span) {
+            dexEditInPlace(original, target, newValue)
+        } else {
+            dexRebuildString(original, header, items, stringIndex, newValue)
+        }
     } else {
-        dexRebuildString(original, header, items, stringIndex, newValue)
+        // Reorder route. Phase A: rebuild the region only when the
+        // edited item changes size (the v0.1.39 rebuild, which
+        // shifts every stored offset past the region); when the
+        // size is the same, write the new value in place instead
+        // (the region rebuild is skipped, but the new value still
+        // has to land in the string_data item). Phase B: re-sort
+        // the table and remap every string index site.
+        val mid: ByteArray
+        val midHeader: DexHeader
+        val midItems: List<DexStringItem>
+        if (dexNewStringTotalBytes(newValue) != target.span) {
+            mid = dexRebuildString(original, header, items, stringIndex, newValue)
+            midHeader = dexReadHeader(mid)
+            midItems = dexReadStringItems(mid, midHeader)
+        } else {
+            mid = dexEditInPlace(original, target, newValue)
+            midHeader = header
+            midItems = items
+        }
+        newBytes = dexReorderAndRemap(mid, midHeader, midItems, newOrder, oldToNew)
     }
     dexVerifyChecksums(newBytes)
-    dexVerifyEditedBytes(newBytes, expected, stringIndex, newValue, file)
+    dexVerifyEditedBytes(newBytes, expected, stringIndex, newValue, file, newOrder, oldToNew)
     file.writeBytes(newBytes)
 }
 

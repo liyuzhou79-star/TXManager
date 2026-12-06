@@ -28,15 +28,41 @@ data class TestMethod(
     val annotations: List<TestAnnotation> = emptyList(),
     /** One list per parameter (index = parameter number); an empty
      *  inner list means that parameter has no annotations. */
-    val paramAnnotations: List<List<TestAnnotation>> = emptyList()
+    val paramAnnotations: List<List<TestAnnotation>> = emptyList(),
+    /** v0.1.40: synthesized debug_info — parameter names (one per
+     *  parameter, written as uleb128p1) and an optional
+     *  DBG_SET_FILE source file name. When set (or debugInfo is
+     *  set), the method gets a debug_info item. */
+    val debugParamNames: List<String> = emptyList(),
+    val debugLineStart: Int = 1,
+    val debugSetFile: String? = null,
+    /** v0.1.40: code as a template; const-string units resolve
+     *  their string through the pool at addClass time (pool
+     *  indices are only known then). */
+    val codeTemplate: List<TestCodeUnit>? = null
 )
+
+/** One unit of a TestMethod.codeTemplate. */
+sealed interface TestCodeUnit
+/** A raw 16-bit unit (opcode or operand). */
+data class RawUnit(val value: Int) : TestCodeUnit
+/** const-string (0x1a, 21c): the string value to load. */
+data class ConstStrUnit(val value: String) : TestCodeUnit
+/** const-string/jumbo (0x1b, 31c): the string value to load. */
+data class ConstStrJumboUnit(val value: String) : TestCodeUnit
 
 data class TestClass(
     val descriptor: String,
     val methods: List<TestMethod> = emptyList(),
     val fields: List<TestField> = emptyList(),
     val superDescriptor: String = "Ljava/lang/Object;",
-    val classAnnotations: List<TestAnnotation> = emptyList()
+    val classAnnotations: List<TestAnnotation> = emptyList(),
+    /** v0.1.40: source file name (null = NO_INDEX, no source
+     *  file). Was hardcoded to string 0 before. */
+    val sourceFile: String? = null,
+    /** v0.1.40: static_values encoded array (written to the data
+     *  section, referenced by static_values_off). */
+    val staticValues: List<TestEncodedValue> = emptyList()
 )
 
 /** One annotation on a test class, field or method. */
@@ -175,6 +201,10 @@ class DexBuilder {
     private val callSites = ArrayList<List<ResolvedCallSiteValue>>()
     private val methodHandles = ArrayList<Pair<Int, Int>>() // (kind, field_or_method_idx)
     private val classAnnotations = ArrayList<List<ResolvedAnnotation>>() // per class def
+    /** v0.1.40: source file string index per class def (-1 = NO_INDEX). */
+    private val classSourceFiles = ArrayList<Int>()
+    /** v0.1.40: resolved static_values per class def. */
+    private val classStaticValues = ArrayList<List<ResolvedValue>>()
     private val fieldAnnotations = HashMap<Int, List<ResolvedAnnotation>>() // by global field idx
     private val methodAnnotations = HashMap<Int, List<ResolvedAnnotation>>() // by global method idx
     /** Per-parameter annotations, by global method idx: one list per
@@ -325,12 +355,55 @@ class DexBuilder {
                         list.map { resolveAnnotation(it) }
                     }
             }
+            // v0.1.40: synthesize debug_info from parameter names
+            // and DBG_SET_FILE when the test asks for it (raw
+            // debugInfo still wins when given).
+            val debugBytes = when {
+                m.debugInfo != null -> m.debugInfo
+                m.debugParamNames.isNotEmpty() || m.debugSetFile != null -> {
+                    val w = LEWriter()
+                    w.uleb128(m.debugLineStart)
+                    w.uleb128(m.debugParamNames.size)
+                    for (name in m.debugParamNames) w.uleb128(str(name) + 1)
+                    if (m.debugSetFile != null) {
+                        w.u8(0x09)
+                        w.uleb128(str(m.debugSetFile))
+                    }
+                    w.u8(0x00)
+                    w.toByteArray()
+                }
+                else -> null
+            }
+            val resolvedInsns = when {
+                m.codeTemplate != null -> {
+                    val units = ArrayList<Int>()
+                    for (unit in m.codeTemplate) {
+                        when (unit) {
+                            is RawUnit -> units.add(unit.value)
+                            is ConstStrUnit -> {
+                                units.add(0x1a)
+                                units.add(str(unit.value))
+                            }
+                            is ConstStrJumboUnit -> {
+                                val idx = str(unit.value)
+                                units.add(0x1b)
+                                units.add(idx and 0xFFFF)
+                                units.add((idx ushr 16) and 0xFFFF)
+                            }
+                        }
+                    }
+                    units.toIntArray()
+                }
+                else -> m.codeInsns
+            }
             methodCode.add(
-                if (m.codeInsns != null) TestCode(m.registers, m.codeInsns, m.debugInfo)
+                if (resolvedInsns != null) TestCode(m.registers, resolvedInsns, debugBytes)
                 else null
             )
         }
         classAnnotations.add(cls.classAnnotations.map { resolveAnnotation(it) })
+        classSourceFiles.add(if (cls.sourceFile != null) str(cls.sourceFile) else -1)
+        classStaticValues.add(cls.staticValues.map { resolveValue(it) })
         classDefs.add(
             ClassDefData(
                 classTypeIdx, superTypeIdx, methodIndices,
@@ -468,6 +541,17 @@ class DexBuilder {
                 val rel = codeRel[methodIdx]
                 data.uleb128(if (rel < 0) 0 else dataOff + rel)
             }
+        }
+        // v0.1.40: static_values encoded arrays (uleb128 count,
+        // then values), one per class that has any.
+        val staticValuesRel = IntArray(classDefs.size) { -1 }
+        for (i in classDefs.indices) {
+            val values = classStaticValues[i]
+            if (values.isEmpty()) continue
+            data.padTo4()
+            staticValuesRel[i] = data.size()
+            data.uleb128(values.size)
+            for (v in values) writeEncodedValue(data, v)
         }
         // Annotations: one annotations_directory_item per class that
         // has any, with its annotation sets written just before it.
@@ -647,7 +731,8 @@ class DexBuilder {
             out.u32(1) // access flags: public
             out.u32(def.superTypeIdx)
             out.u32(0) // interfaces_off
-            out.u32(0) // source_file_idx
+            val sourceIdx = classSourceFiles[i]
+            out.u32(if (sourceIdx < 0) -1 else sourceIdx)
             val annRel = annotationsDirRel[i]
             out.u32(
                 if (corruptFirstAnnotationsOff && i == 0) 0x7FFFFFFF
@@ -655,7 +740,8 @@ class DexBuilder {
             )
             val rel = classDataRel[i]
             out.u32(if (rel < 0) 0 else dataOff + rel)
-            out.u32(0) // static_values_off
+            val staticRel = staticValuesRel[i]
+            out.u32(if (staticRel < 0) 0 else dataOff + staticRel)
         }
         out.bytes(dataBytes)
         return out.toByteArray()

@@ -179,11 +179,16 @@ fun DexStringEditScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
                 )
-                // Any value whose total size differs from the old
-                // item rebuilds the whole string pool on save
-                // (v0.1.39) instead of being rejected: say so
-                // before the user presses save.
-                if (dexNewStringTotalBytes(text) != loadedInfo.oldSpan) {
+                // v0.1.40: the pool is rebuilt on save when the new
+                // value's total size differs from the old item, or
+                // when it leaves its slot (sorts before its previous
+                // neighbour or after its next one) and the pool is
+                // re-sorted. A value equal to a neighbour keeps its
+                // slot (stable sort), so no rebuild note for that.
+                val wouldReorder =
+                    (loadedInfo.prevValue != null && text < loadedInfo.prevValue) ||
+                        (loadedInfo.nextValue != null && text > loadedInfo.nextValue)
+                if (dexNewStringTotalBytes(text) != loadedInfo.oldSpan || wouldReorder) {
                     Text(
                         text = stringResource(R.string.pool_rebuild_note),
                         fontSize = 12.sp,

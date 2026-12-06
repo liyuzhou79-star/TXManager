@@ -282,13 +282,23 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
 
     val stringCount: Int
     val typeCount: Int
+    val protoCount: Int
+    val fieldCount: Int
     val methodCount: Int
     val classCount: Int
+    /** call_site_ids / method_handle_ids counts from the map list
+     *  (0 when absent). Public since v0.1.40: the dex editor's
+     *  post-edit verification compares every call site and method
+     *  handle text, and it needs the counts to iterate them. */
+    val callSiteCount: Int
+    val methodHandleCount: Int
 
     private val fileLength: Long
     private val stringOffsets: IntArray
     private val typeStringIndices: IntArray
     private val protoReturnTypeIndices: IntArray
+    /** proto shorty indices, parallel to proto_ids (v0.1.40). */
+    private val protoShortyIndices: IntArray
     private val protoParamsOffsets: IntArray
     private val fieldClassIndices: IntArray
     private val fieldTypeIndices: IntArray
@@ -297,14 +307,15 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     private val methodProtoIndices: IntArray
     private val methodNameIndices: IntArray
     private val classDefTypeIndices: IntArray
+    /** class_defs source_file_idx, parallel to class defs (v0.1.40).
+     *  NO_INDEX (0xFFFFFFFF) means "no source file". */
+    private val classDefSourceFileIndices: IntArray
     private val classDefDataOffsets: IntArray
     private val classDefAnnotationsOffsets: IntArray
 
     /** call_site_ids / method_handle_ids from the map list (0 when absent). */
     private val callSiteOff: Long
-    private val callSiteCount: Int
     private val methodHandleOff: Long
-    private val methodHandleCount: Int
 
     private val stringCache = HashMap<Int, String>()
     private var classDescriptorsCache: List<String>? = null
@@ -350,6 +361,8 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
 
         stringCount = stringIdsSize
         typeCount = typeIdsSize
+        protoCount = protoIdsSize
+        fieldCount = fieldIdsSize
         methodCount = methodIdsSize
         classCount = classDefsSize
 
@@ -364,11 +377,12 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         typeStringIndices = readU32Table(raf, typeIdsOff, typeIdsSize)
 
         protoReturnTypeIndices = IntArray(protoIdsSize)
+        protoShortyIndices = IntArray(protoIdsSize)
         protoParamsOffsets = IntArray(protoIdsSize)
         if (protoIdsSize > 0) {
             raf.seek(protoIdsOff)
             for (i in 0 until protoIdsSize) {
-                readU32(raf) // shorty_idx, not needed
+                protoShortyIndices[i] = readU32(raf)
                 protoReturnTypeIndices[i] = readU32(raf)
                 protoParamsOffsets[i] = readU32(raf)
             }
@@ -399,6 +413,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
 
         classDefTypeIndices = IntArray(classDefsSize)
+        classDefSourceFileIndices = IntArray(classDefsSize)
         classDefDataOffsets = IntArray(classDefsSize)
         classDefAnnotationsOffsets = IntArray(classDefsSize)
         if (classDefsSize > 0) {
@@ -408,7 +423,7 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 readU32(raf) // access_flags
                 readU32(raf) // superclass_idx
                 readU32(raf) // interfaces_off
-                readU32(raf) // source_file_idx
+                classDefSourceFileIndices[i] = readU32(raf)
                 classDefAnnotationsOffsets[i] = readU32(raf)
                 classDefDataOffsets[i] = readU32(raf)
                 readU32(raf) // static_values_off
@@ -508,6 +523,17 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
         return typeDescriptor(methodClassIndices[index]) + "->" +
             stringAt(methodNameIndices[index]) + protoAt(methodProtoIndices[index])
+    }
+
+    /** One proto's shorty string (v0.1.40): the raw shorty value,
+     *  e.g. "VI" for a method taking an int and returning void.
+     *  The editor's post-edit verification compares every proto
+     *  shorty before and after a reorder. */
+    fun protoShorty(index: Int): String {
+        if (index < 0 || index >= protoShortyIndices.size) {
+            throw DexParseException("proto index out of range: $index")
+        }
+        return stringAt(protoShortyIndices[index])
     }
 
     /** One proto as a smali signature: "(params)ret", raw descriptors. */
@@ -718,6 +744,21 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
         classDescriptorsCache = list
         return list
+    }
+
+    /** The source file name of one class (v0.1.40), or null when the
+     *  class_def has NO_INDEX for source_file_idx. The editor's
+     *  post-edit verification compares every class source file
+     *  before and after a reorder. */
+    fun sourceFileOfClass(descriptor: String): String? {
+        for (i in 0 until classCount) {
+            if (typeDescriptor(classDefTypeIndices[i]) == descriptor) {
+                val idx = classDefSourceFileIndices[i]
+                if (idx == -1) return null
+                return stringAt(idx)
+            }
+        }
+        throw DexParseException("class not found: $descriptor")
     }
 
     /** Classes grouped by package ("com.example" or "" for the default package). */
