@@ -197,11 +197,15 @@
     <string name="manifest_empty">Nothing in this APK\'s manifest</string>
     <string name="manifest_summary">Permissions: %1$d · Components: %2$d</string>
     <string name="manifest_entry_count">%1$d entries</string>
-    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries; you can add a new meta-data entry to the application, manifest or any component, and expand a component to add a new intent-filter to it; you can also add a new component below the component list; expanding a component also lets you flip its exported switch</string>
+    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries; you can add a new meta-data entry to the application, manifest or any component, and expand a component to add a new intent-filter to it; you can also add a new component below the component list; expanding a component also lets you flip its exported switch, and a component without an exported attribute can have one added</string>
     <string name="manifest_component_name">Component name</string>
     <string name="manifest_component_add">Add component</string>
     <string name="manifest_component_type">Type</string>
     <string name="manifest_component_exported">Exported</string>
+    <string name="manifest_component_add_exported">Add exported</string>
+    <string name="manifest_component_add_exported_text">Add an exported attribute to this component, on or off; you can still flip it with the switch afterwards.</string>
+    <string name="manifest_exported_on">On</string>
+    <string name="manifest_exported_off">Off</string>
     <string name="manifest_component_name_exists">A component with this name already exists</string>
     <string name="manifest_app_components">application components</string>
     <string name="manifest_permission_name">Permission name</string>

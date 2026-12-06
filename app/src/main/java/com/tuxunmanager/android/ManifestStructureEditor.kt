@@ -1453,3 +1453,194 @@ fun editManifestAddComponent(
     file.writeBytes(edited)
     ManifestFile.open(file)
 }
+
+/**
+ * Add an android:exported attribute to a component that does not
+ * declare one, and return the new bytes (v0.1.34). The input
+ * bytes are never modified. Steps: parse and locate the
+ * component, append the "exported" attribute name (and the
+ * android namespace URI when it is not in the pool yet),
+ * re-parse (the pool may have moved every chunk after it),
+ * rebuild the component's own start-element chunk from its
+ * recorded attributes plus the new exported attribute, splice
+ * the new chunk in place of the old one, fix the file-size
+ * field, verify the structure, re-parse and check the component
+ * now carries the new value while every other component,
+ * filter and meta-data entry is untouched.
+ *
+ * The old attributes are copied verbatim (namespace, name,
+ * raw value, type, data) — the name attribute's raw value is
+ * the component name's pool index, and rewriting it would
+ * corrupt the entry, so the old chunk is read, not rebuilt
+ * from the parsed values. A component that already declares
+ * exported in any type is rejected: flipping an existing value
+ * is the exported switch's job (v0.1.33), not this one, and a
+ * second exported attribute would leave two of them. Throws
+ * [ManifestStructureException] (or [ManifestParseException] for
+ * a file that is not a manifest at all) and returns nothing
+ * usable on failure — the caller's file is untouched.
+ */
+fun addManifestComponentExported(
+    bytes: ByteArray,
+    target: ManifestComponentTarget,
+    exported: Boolean
+): ByteArray {
+    val parsed = ManifestFile.parse(bytes)
+    val component = parsed.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException(
+            "component not found: ${target.componentName}"
+        )
+    if (component.exported != null) {
+        throw ManifestStructureException(
+            "component already has exported: ${target.componentName}"
+        )
+    }
+    if (!component.isEditable) {
+        throw ManifestStructureException("component has no recorded positions")
+    }
+    val groupSizesBefore = parsed.data.groups.associate { it.type to it.components.size }
+    val exportedBefore = parsed.data.groups
+        .flatMap { it.components }
+        .associate { it.name to it.exported }
+    val childrenBefore = parsed.data.groups
+        .flatMap { it.components }
+        .associate { it.name to (it.intentFilters.size to it.metaData.size) }
+    val topMetaBefore =
+        parsed.data.applicationMetaData.size to parsed.data.manifestMetaData.size
+
+    // ---- append any pool strings the new attribute needs, then
+    // re-parse: the pool may have moved every chunk after it, so
+    // the positions recorded before the append are stale. ----
+    val neededStrings = listOf("exported", ST_NS_ANDROID)
+    val poolStart = parsed.poolChunkStart
+    val (withPool, poolIndices) = try {
+        appendPoolStrings(bytes, poolStart, neededStrings)
+    } catch (e: PoolRebuildException) {
+        throw ManifestStructureException(e.message ?: "pool rebuild failed")
+    }
+    val exportedAttrIndex = poolIndices[0]
+    val nsIndex = poolIndices[1]
+    val reparsed = ManifestFile.parse(withPool)
+    val fresh = reparsed.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException(
+            "component not found: ${target.componentName}"
+        )
+    if (fresh.exported != null) {
+        throw ManifestStructureException(
+            "component already has exported: ${target.componentName}"
+        )
+    }
+    val compStart = fresh.startPos
+    if (compStart < 0 || stU16(withPool, compStart) != ST_CHUNK_START_ELEMENT) {
+        throw ManifestStructureException("component start chunk is not a start element")
+    }
+    val oldChunkSize = stU32(withPool, compStart + 4)
+    if (oldChunkSize < 36 || compStart + oldChunkSize > withPool.size) {
+        throw ManifestStructureException("component start chunk out of bounds")
+    }
+    val lineNumber = stU32(withPool, compStart + 8)
+    val elementNameIndex = stU32(withPool, compStart + 20)
+    val attrStart = stU16(withPool, compStart + 24)
+    val attrSize = stU16(withPool, compStart + 26)
+    val attrCount = stU16(withPool, compStart + 28)
+    if (attrSize != 20 || attrCount < 0 || attrCount > 10_000) {
+        throw ManifestStructureException("bad attribute table in component start chunk")
+    }
+    if (oldChunkSize != 36 + attrCount * 20) {
+        throw ManifestStructureException("component start chunk has unexpected size")
+    }
+    val idIndex = stU16(withPool, compStart + 30)
+    val classIndex = stU16(withPool, compStart + 32)
+    val styleIndex = stU16(withPool, compStart + 34)
+    val attrsPos = compStart + 16 + attrStart
+    val oldAttrs = ArrayList<StAttr>(attrCount)
+    for (i in 0 until attrCount) {
+        val ap = attrsPos + i * attrSize
+        val attrNs = stU32(withPool, ap)
+        val attrName = stU32(withPool, ap + 4)
+        // A non-boolean exported (a resource reference, say)
+        // leaves the parser's exported null, but the attribute
+        // is still there — adding a second one would leave two.
+        if (attrName == exportedAttrIndex && attrNs == nsIndex) {
+            throw ManifestStructureException(
+                "component already has exported: ${target.componentName}"
+            )
+        }
+        oldAttrs.add(
+            StAttr(
+                attrNs, attrName, stU32(withPool, ap + 8),
+                withPool[ap + 15].toInt() and 0xFF, stU32(withPool, ap + 16)
+            )
+        )
+    }
+    val newAttrs = oldAttrs + StAttr(
+        nsIndex, exportedAttrIndex, -1, ST_TYPE_INT_BOOLEAN,
+        if (exported) 0xFFFFFFFF.toInt() else 0
+    )
+    val newChunk = stBuildStartElementChunk(
+        elementNameIndex, lineNumber, idIndex, classIndex, styleIndex, newAttrs
+    )
+    // Swap the component's start chunk for the rebuilt one; the
+    // chunk grows by one attribute (20 bytes) and everything
+    // after it shifts by that much.
+    val result = stPatchFileSize(
+        stSplice(withPool, compStart, compStart + oldChunkSize, newChunk)
+    )
+
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val checkedComponent = checked.data.groups
+        .find { it.type == target.groupType }
+        ?.components?.find { it.name == target.componentName }
+        ?: throw ManifestStructureException("component not found after write")
+    if (checkedComponent.exported != exported ||
+        checkedComponent.exportedDataPos == null ||
+        !checkedComponent.isExportedEditable
+    ) {
+        throw ManifestStructureException("verify failed after write")
+    }
+    val groupSizesAfter = checked.data.groups.associate { it.type to it.components.size }
+    if (groupSizesAfter != groupSizesBefore) {
+        throw ManifestStructureException("component groups changed after write")
+    }
+    for (other in checked.data.groups.flatMap { it.components }) {
+        val before = exportedBefore[other.name]
+        if (other.name != target.componentName && other.exported != before) {
+            throw ManifestStructureException("another component changed after write")
+        }
+        val children = childrenBefore[other.name]
+        if (children != null &&
+            (other.intentFilters.size to other.metaData.size) != children
+        ) {
+            throw ManifestStructureException("component children changed after write")
+        }
+    }
+    val topMetaAfter =
+        checked.data.applicationMetaData.size to checked.data.manifestMetaData.size
+    if (topMetaAfter != topMetaBefore) {
+        throw ManifestStructureException("top-level meta-data changed after write")
+    }
+    return result
+}
+
+/**
+ * Add an android:exported attribute to a component in the
+ * manifest working copy [file] and write it back. The file is
+ * only written after [addManifestComponentExported] succeeds; a
+ * failure leaves it untouched. The written file is re-opened to
+ * confirm it parses.
+ */
+fun editManifestAddComponentExported(
+    file: File,
+    target: ManifestComponentTarget,
+    exported: Boolean
+) {
+    val edited = addManifestComponentExported(file.readBytes(), target, exported)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}

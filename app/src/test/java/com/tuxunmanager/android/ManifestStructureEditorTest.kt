@@ -2532,4 +2532,281 @@ class ManifestStructureEditorTest {
         assertNull(re.data.groups.find { it.type == "Service" })
         println("REAL_PACKAGE_ADD_COMPONENT_OK")
     }
+
+    // ---- add exported to a component without one (v0.1.34) ----
+
+    private fun serviceTarget() = ManifestComponentTarget("Service", ".SyncService")
+
+    private fun receiverTarget() = ManifestComponentTarget("Receiver", ".BootReceiver")
+
+    private fun activityTarget() = ManifestComponentTarget("Activity", ".MainActivity")
+
+    /** A manifest that stops right after the service's start
+     *  chunk: the service never gets its end chunk, so the
+     *  parser files it with endPos -1 and it is not editable. */
+    private fun buildTruncatedManifest(): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, true))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(-1, 5, 0x10, 42),
+                strAttr(6, 7)
+            )
+        )
+        startElement(body, 12, listOf(strAttr(13, 14), boolAttr(15, true)))
+        startElement(body, 28, listOf(strAttr(17, 29)))
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    private fun containsUtf16le(bytes: ByteArray, s: String): Boolean {
+        val needle = s.toByteArray(Charsets.UTF_16LE)
+        if (needle.isEmpty() || bytes.size < needle.size) return false
+        outer@ for (i in 0..bytes.size - needle.size) {
+            for (j in needle.indices) {
+                if (bytes[i + j] != needle[j]) continue@outer
+            }
+            return true
+        }
+        return false
+    }
+
+    private fun loadNoExportFixture(): File {
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("noexport.apk")?.readBytes()
+        assumeTrue("noexport.apk fixture not present", bytes != null)
+        val apkFile = tempFolder.newFile("noexport.apk")
+        apkFile.writeBytes(bytes!!)
+        return apkFile
+    }
+
+    @Test
+    fun addExportedToServiceOn() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildManifest(utf8)
+            val copy = before.copyOf()
+            val parsed = ManifestFile.parse(before)
+            val svcBefore = service(before)
+            assertNull("service must start without exported", svcBefore.exported)
+            assertEquals(1, svcBefore.intentFilters.size)
+            assertEquals(
+                mapOf("Activity" to 1, "Service" to 1, "Receiver" to 1),
+                groupSizes(parsed)
+            )
+            val after = addManifestComponentExported(before, serviceTarget(), true)
+            verifyManifestStructure(after)
+            val re = ManifestFile.parse(after)
+            assertEquals(
+                mapOf("Activity" to 1, "Service" to 1, "Receiver" to 1),
+                groupSizes(re)
+            )
+            val svc = service(after)
+            assertEquals(true, svc.exported)
+            assertNotNull(svc.exportedDataPos)
+            assertTrue(svc.isExportedEditable)
+            assertTrue(svc.isEditable)
+            assertEquals(1, svc.intentFilters.size)
+            assertTrue(svc.metaData.isEmpty())
+            // The old name attribute is copied verbatim (rawValue
+            // -1 as the builder writes it, type string, data is
+            // the name's pool index); the new attribute is second.
+            val (nameRaw, nameType, nameData) = componentAttr(after, svc, 0)
+            assertEquals(-1, nameRaw)
+            assertEquals(0x03, nameType)
+            assertEquals(29, nameData)
+            val (exportedRaw, exportedType, exportedData) =
+                componentAttr(after, svc, 1)
+            assertEquals(-1, exportedRaw)
+            assertEquals(0x12, exportedType)
+            assertEquals(0xFFFFFFFF.toInt(), exportedData)
+            // Every other component is untouched.
+            assertEquals(true, activity(after).exported)
+            assertNull(receiver(after).exported)
+            assertEquals(0, re.data.applicationMetaData.size)
+            assertEquals(0, re.data.manifestMetaData.size)
+            // The input bytes are untouched.
+            assertArrayEquals(copy, before)
+        }
+        println("ADD_EXPORTED_SERVICE_ON_OK")
+    }
+
+    @Test
+    fun addExportedToServiceOff() {
+        val before = buildManifest(true)
+        val after = addManifestComponentExported(before, serviceTarget(), false)
+        verifyManifestStructure(after)
+        val svc = service(after)
+        assertEquals(false, svc.exported)
+        assertNotNull(svc.exportedDataPos)
+        val (_, exportedType, exportedData) = componentAttr(after, svc, 1)
+        assertEquals(0x12, exportedType)
+        assertEquals(0, exportedData)
+        assertEquals(true, activity(after).exported)
+        println("ADD_EXPORTED_SERVICE_OFF_OK")
+    }
+
+    @Test
+    fun addExportedToReceiverWithNoChildren() {
+        val before = buildManifest(true)
+        val after = addManifestComponentExported(before, receiverTarget(), true)
+        verifyManifestStructure(after)
+        val rcv = receiver(after)
+        assertEquals(true, rcv.exported)
+        assertNotNull(rcv.exportedDataPos)
+        assertTrue(rcv.intentFilters.isEmpty())
+        assertTrue(rcv.metaData.isEmpty())
+        assertEquals(true, activity(after).exported)
+        assertNull(service(after).exported)
+        println("ADD_EXPORTED_RECEIVER_OK")
+    }
+
+    @Test
+    fun addExportedRejected() {
+        val before = buildManifest(true)
+        val copy = before.copyOf()
+        // The activity already declares exported: that is the
+        // switch's job (v0.1.33), not this one.
+        try {
+            addManifestComponentExported(before, activityTarget(), false)
+            fail("add must throw for a component that already has exported")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // Wrong group, and a component that is not there at all.
+        for (target in listOf(
+            ManifestComponentTarget("Service", ".MainActivity"),
+            ManifestComponentTarget("Service", ".NoSuchService")
+        )) {
+            try {
+                addManifestComponentExported(before, target, true)
+                fail("add must throw for $target")
+            } catch (e: ManifestStructureException) {
+                // expected
+            }
+        }
+        // A failed add leaves the input bytes untouched.
+        assertArrayEquals(copy, before)
+        println("ADD_EXPORTED_REJECTED_OK")
+    }
+
+    @Test
+    fun addExportedUnclosedComponentRejected() {
+        val before = buildTruncatedManifest()
+        val parsed = ManifestFile.parse(before)
+        val svc = service(before)
+        assertEquals(-1, svc.endPos)
+        assertFalse("unclosed component must not be editable", svc.isEditable)
+        assertNull(svc.exported)
+        try {
+            addManifestComponentExported(before, serviceTarget(), true)
+            fail("add must throw for an unclosed component")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        println("ADD_EXPORTED_UNCLOSED_REJECTED_OK")
+    }
+
+    /** Real package (v0.1.34): the aapt2-built noexport.apk
+     *  fixture — three components, none declaring exported, and
+     *  the string "exported" is not in its pool at all, so the
+     *  add has to append it. Add on to the activity and off to
+     *  the service, re-read to confirm both, restore from the
+     *  .bak and the bytes are identical to the original. */
+    @Test
+    fun addExportedToNoExportFixture() {
+        val apkFile = loadNoExportFixture()
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apkFile, manifestFile)
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        assertEquals("com.example.noexport", parsed.data.basic.packageName)
+        val all = parsed.data.groups.flatMap { it.components }
+        assertEquals(3, all.size)
+        assertTrue("fixture components must start without exported",
+            all.all { it.exported == null })
+        assertFalse(
+            "fixture pool must not carry 'exported' yet",
+            containsUtf16le(original, "exported")
+        )
+        val actBefore = all.single { it.name == ".MainActivity" }
+        assertEquals(1, actBefore.intentFilters.size)
+        backupManifestFile(manifestFile)
+        assertTrue(manifestBackupFile(manifestFile).exists())
+        editManifestAddComponentExported(
+            manifestFile, ManifestComponentTarget("Activity", ".MainActivity"), true
+        )
+        editManifestAddComponentExported(
+            manifestFile, ManifestComponentTarget("Service", ".SyncService"), false
+        )
+        val re = ManifestFile.open(manifestFile)
+        val act = re.data.groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        assertEquals(true, act.exported)
+        assertNotNull(act.exportedDataPos)
+        assertTrue(act.isExportedEditable)
+        assertEquals(1, act.intentFilters.size)
+        val svc = re.data.groups.flatMap { it.components }
+            .single { it.name == ".SyncService" }
+        assertEquals(false, svc.exported)
+        assertNotNull(svc.exportedDataPos)
+        val rcv = re.data.groups.flatMap { it.components }
+            .single { it.name == ".BootReceiver" }
+        assertNull("receiver must stay without exported", rcv.exported)
+        assertTrue(
+            "pool must have gained 'exported'",
+            containsUtf16le(manifestFile.readBytes(), "exported")
+        )
+        // The new attribute, read off the raw bytes: the second
+        // attribute of the activity, boolean, true as aapt2
+        // writes it (0xFFFFFFFF).
+        val (_, exportedType, exportedData) =
+            componentAttr(manifestFile.readBytes(), act, 1)
+        assertEquals(0x12, exportedType)
+        assertEquals(0xFFFFFFFF.toInt(), exportedData)
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        val restored = ManifestFile.open(manifestFile).data
+        assertTrue(restored.groups.flatMap { it.components }.all { it.exported == null })
+        println("ADD_EXPORTED_NOEXPORT_FIXTURE_OK")
+    }
+
+    /** Real-package regression (v0.1.34): our own APK declares
+     *  exported on all four components, so the add row must
+     *  never appear for it — adding to any of them throws. */
+    @Test
+    fun addExportedToRealSelfApkRejected() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val parsed = ManifestFile.open(manifestFile)
+        val all = parsed.data.groups.flatMap { it.components }
+        assertEquals(4, all.size)
+        assertTrue(all.all { it.exported != null })
+        for (group in parsed.data.groups) {
+            for (component in group.components) {
+                try {
+                    addManifestComponentExported(
+                        manifestFile.readBytes(),
+                        ManifestComponentTarget(group.type, component.name),
+                        true
+                    )
+                    fail("add must throw for ${component.name}")
+                } catch (e: ManifestStructureException) {
+                    // expected
+                }
+            }
+        }
+        println("REAL_PACKAGE_ADD_EXPORTED_REJECTED_OK")
+    }
 }

@@ -1156,4 +1156,85 @@ class RepackTest {
         output.copyTo(keep, overwrite = true)
         println("REPACK_META_ADD_TEST_APK=" + keep.absolutePath)
     }
+
+    /** End to end (v0.1.34): add an exported attribute to the
+     *  activity in the noexport.apk fixture's manifest working
+     *  copy, record the change, repack and re-sign, and confirm
+     *  the repacked APK verifies and carries the new attribute —
+     *  while the original fixture is untouched. */
+    @Test
+    fun repackAfterAddExported() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("noexport.apk")?.readBytes()
+        assumeTrue("noexport.apk fixture not present", bytes != null)
+        val original = File(tempFolder.root, "noexport.apk")
+        original.writeBytes(bytes!!)
+        val beforeHash = MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        val cacheDir = tempFolder.newFolder("cache")
+        val workingCopy = resolveManifestWorkingCopy(cacheDir, original)
+        val parsed = ManifestFile.open(workingCopy)
+        assertEquals("com.example.noexport", parsed.data.basic.packageName)
+        assertTrue(
+            parsed.data.groups.flatMap { it.components }.all { it.exported == null }
+        )
+        backupManifestFile(workingCopy)
+        editManifestAddComponentExported(
+            workingCopy,
+            ManifestComponentTarget("Activity", ".MainActivity"),
+            true
+        )
+        assertEquals(
+            true,
+            exportedOfComponent(
+                ManifestFile.open(workingCopy).data, ".MainActivity"
+            )
+        )
+        recordRepackChange(
+            manifestChangesFile(workingCopy),
+            RepackChange(
+                RepackFile.MANIFEST,
+                "componentExported:.MainActivity",
+                "MainActivity · Exported",
+                "(none)", "Yes"
+            )
+        )
+        assertTrue(
+            readRepackChanges(manifestChangesFile(workingCopy)).any {
+                it.itemKey == "componentExported:.MainActivity"
+            }
+        )
+        val output = File(tempFolder.root, "noexport-repacked.apk")
+        repackApkWithBackup(original, null, workingCopy, output, key!!)
+        assertTrue(output.isFile)
+        // In-process v2 verification: digest recomputed and matched,
+        // RSA signature verified with the certificate's public key.
+        verifyRepackApk(output)
+        // The repacked APK's manifest carries the new attribute.
+        val repackedManifest = tempFolder.newFile("repacked-manifest.xml")
+        ZipFile(output).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("repacked APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                repackedManifest.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val repacked = ManifestFile.open(repackedManifest)
+        assertEquals(
+            true,
+            exportedOfComponent(repacked.data, ".MainActivity")
+        )
+        assertNull(exportedOfComponent(repacked.data, ".SyncService"))
+        assertNull(exportedOfComponent(repacked.data, ".BootReceiver"))
+        // The original fixture is untouched.
+        assertArrayEquals(
+            beforeHash,
+            MessageDigest.getInstance("SHA-256").digest(original.readBytes())
+        )
+        // Keep a copy where the shell can run apksigner over it.
+        val keep = File(System.getProperty("java.io.tmpdir"), "repack-add-exported-test.apk")
+        output.copyTo(keep, overwrite = true)
+        println("REPACK_ADD_EXPORTED_TEST_APK=" + keep.absolutePath)
+    }
 }
