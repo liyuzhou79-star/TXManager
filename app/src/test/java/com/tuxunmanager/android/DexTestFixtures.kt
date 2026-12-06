@@ -66,6 +66,26 @@ data class InvokePolymorphicUnit(val returnType: String, val params: List<String
  *  opcode, then the proto index at pc+1 (not pc+2 like the
  *  45cc/4rcc pair above). v0.1.46. */
 data class ConstMethodTypeUnit(val returnType: String, val params: List<String>) : TestCodeUnit
+/** invoke-virtual (0x6e, 35c) or invoke-virtual/range (0x74,
+ *  3rc): the method index, resolved by class + name +
+ *  signature. The target class must be added BEFORE the class
+ *  that calls it (the index is looked up in the methods built
+ *  so far). v0.1.47. */
+data class InvokeUnit(
+    val classDescriptor: String,
+    val methodName: String,
+    val returnType: String,
+    val params: List<String> = emptyList(),
+    val isRange: Boolean = false
+) : TestCodeUnit
+/** iget (0x52, 22c) or sget (0x60, 22c): the field index,
+ *  resolved by class + name. The target class must be added
+ *  BEFORE the class that reads it. v0.1.47. */
+data class FieldAccessUnit(
+    val classDescriptor: String,
+    val fieldName: String,
+    val isStatic: Boolean = false
+) : TestCodeUnit
 
 data class TestClass(
     val descriptor: String,
@@ -98,6 +118,15 @@ object TestNull : TestEncodedValue
 data class TestArray(val items: List<TestEncodedValue>) : TestEncodedValue
 data class TestNested(val annotation: TestAnnotation) : TestEncodedValue
 data class TestEnumField(val fieldIndex: Int) : TestEncodedValue
+/** A VALUE_METHOD (0x1a) reference: the method index, resolved
+ *  by class + name + signature (the target method's class must
+ *  already be added, like InvokeUnit). v0.1.47. */
+data class TestMethodRef(
+    val classDescriptor: String,
+    val methodName: String,
+    val returnType: String,
+    val params: List<String> = emptyList()
+) : TestEncodedValue
 
 /** Values inside a synthetic call_site encoded array. */
 sealed interface CallSiteValue
@@ -128,6 +157,7 @@ object ResolvedNull : ResolvedValue
 data class ResolvedArray(val items: List<ResolvedValue>) : ResolvedValue
 data class ResolvedNested(val annotation: ResolvedAnnotation) : ResolvedValue
 data class ResolvedEnum(val fieldIndex: Int) : ResolvedValue
+data class ResolvedMethodRef(val index: Int) : ResolvedValue
 
 /** Little-endian writer for building a synthetic dex file. */
 class LEWriter {
@@ -251,6 +281,25 @@ class DexBuilder {
         is TestArray -> ResolvedArray(v.items.map { resolveValue(it) })
         is TestNested -> ResolvedNested(resolveAnnotation(v.annotation))
         is TestEnumField -> ResolvedEnum(v.fieldIndex)
+        is TestMethodRef -> {
+            // v0.1.47: like InvokeUnit, the target method must
+            // already be built (its class added first).
+            val targetClassIdx = type(v.classDescriptor)
+            val targetProtoIdx = proto(v.returnType, v.params)
+            val targetNameIdx = str(v.methodName)
+            val methodIdx = methods.indexOfFirst {
+                it.classTypeIdx == targetClassIdx &&
+                    it.protoIdx == targetProtoIdx &&
+                    it.nameStrIdx == targetNameIdx
+            }
+            if (methodIdx < 0) {
+                throw IllegalStateException(
+                    "method reference target not yet added: " +
+                        "${v.classDescriptor}->${v.methodName}"
+                )
+            }
+            ResolvedMethodRef(methodIdx)
+        }
     }
 
     /** An encoded-value reference index: fixed-width little-endian,
@@ -301,6 +350,7 @@ class DexBuilder {
                 writeEncodedAnnotation(data, v.annotation)
             }
             is ResolvedEnum -> writeRefIndex(data, 0x1b, v.fieldIndex)
+            is ResolvedMethodRef -> writeRefIndex(data, 0x1a, v.index)
         }
     }
 
@@ -434,6 +484,48 @@ class DexBuilder {
                                 val protoIdx = proto(unit.returnType, unit.params)
                                 units.add(0xf5)
                                 units.add(protoIdx)
+                            }
+                            is InvokeUnit -> {
+                                // v0.1.47: the target method must
+                                // already be built (its class added
+                                // first) — the index is resolved
+                                // here, not at build() time.
+                                val targetClassIdx = type(unit.classDescriptor)
+                                val targetProtoIdx = proto(unit.returnType, unit.params)
+                                val targetNameIdx = str(unit.methodName)
+                                val methodIdx = methods.indexOfFirst {
+                                    it.classTypeIdx == targetClassIdx &&
+                                        it.protoIdx == targetProtoIdx &&
+                                        it.nameStrIdx == targetNameIdx
+                                }
+                                if (methodIdx < 0) {
+                                    throw IllegalStateException(
+                                        "invoke target not yet added: " +
+                                            "${unit.classDescriptor}->${unit.methodName}"
+                                    )
+                                }
+                                units.add(if (unit.isRange) 0x74 else 0x6e)
+                                units.add(methodIdx)
+                                units.add(0)
+                            }
+                            is FieldAccessUnit -> {
+                                // v0.1.47: the target field must
+                                // already be built (its class added
+                                // first).
+                                val targetClassIdx = type(unit.classDescriptor)
+                                val targetNameIdx = str(unit.fieldName)
+                                val fieldIdx = fields.indexOfFirst {
+                                    it.classTypeIdx == targetClassIdx &&
+                                        it.nameStrIdx == targetNameIdx
+                                }
+                                if (fieldIdx < 0) {
+                                    throw IllegalStateException(
+                                        "field access target not yet added: " +
+                                            "${unit.classDescriptor}->${unit.fieldName}"
+                                    )
+                                }
+                                units.add(if (unit.isStatic) 0x60 else 0x52)
+                                units.add(fieldIdx)
                             }
                         }
                     }

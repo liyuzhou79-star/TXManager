@@ -594,7 +594,17 @@ private fun dexWalkEncodedValue(
     // collected here as FIXED_LE type sites (a type insert must
     // remap them too).
     typeSites: MutableList<DexStringSite>? = null,
-    typeCount: Int = 0
+    typeCount: Int = 0,
+    // v0.1.47: when non-null, VALUE_METHOD (0x1a) payloads are
+    // collected here (payload position, width, method index) and
+    // VALUE_FIELD (0x19) / VALUE_ENUM (0x1b) payloads in
+    // [fieldValueSites] — a method/field delete counts these as
+    // references, so deleting a method only named in an annotation
+    // is still refused.
+    methodValueSites: MutableList<Triple<Int, Int, Int>>? = null,
+    fieldValueSites: MutableList<Triple<Int, Int, Int>>? = null,
+    methodCount: Int = 0,
+    fieldCount: Int = 0
 ): Int {
     if (depth > DEX_MAX_ENCODED_DEPTH) {
         throw DexEditException("encoded value nested too deep")
@@ -641,6 +651,29 @@ private fun dexWalkEncodedValue(
                     DexStringSite(payloadPos, DexSiteKind.FIXED_LE, index, payloadBytes)
                 )
             }
+            // v0.1.47: a VALUE_METHOD (0x1a) names a method, a
+            // VALUE_FIELD (0x19) / VALUE_ENUM (0x1b) names a field
+            // — both count as a reference for the delete guard.
+            if (valueType == 0x1a && methodValueSites != null) {
+                var index = 0
+                for (b in 0 until payloadBytes) {
+                    index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
+                }
+                if (index < 0 || index >= methodCount) {
+                    throw DexEditException("annotation method index out of range: $index")
+                }
+                methodValueSites.add(Triple(payloadPos, payloadBytes, index))
+            }
+            if ((valueType == 0x19 || valueType == 0x1b) && fieldValueSites != null) {
+                var index = 0
+                for (b in 0 until payloadBytes) {
+                    index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
+                }
+                if (index < 0 || index >= fieldCount) {
+                    throw DexEditException("annotation field index out of range: $index")
+                }
+                fieldValueSites.add(Triple(payloadPos, payloadBytes, index))
+            }
             payloadPos + payloadBytes
         }
         0x17 -> {
@@ -664,14 +697,16 @@ private fun dexWalkEncodedValue(
             repeat(count) {
                 p = dexWalkEncodedValue(
                     bytes, p, sites, stringCount, depth + 1, methodTypeSites,
-                    typeSites, typeCount
+                    typeSites, typeCount, methodValueSites, fieldValueSites,
+                    methodCount, fieldCount
                 )
             }
             p
         }
         0x1d -> dexWalkEncodedAnnotation(
             bytes, payloadPos, sites, stringCount, depth + 1, methodTypeSites,
-            typeSites, typeCount
+            typeSites, typeCount, methodValueSites, fieldValueSites,
+            methodCount, fieldCount
         )
         0x1e -> payloadPos // null: no payload
         0x1f -> payloadPos // boolean: value_arg is the value
@@ -693,7 +728,13 @@ private fun dexWalkEncodedAnnotation(
     depth: Int,
     methodTypeSites: MutableList<Triple<Int, Int, Int>>? = null,
     typeSites: MutableList<DexStringSite>? = null,
-    typeCount: Int = 0
+    typeCount: Int = 0,
+    // v0.1.47: VALUE_METHOD / VALUE_FIELD / VALUE_ENUM sites, same
+    // shape as dexWalkEncodedValue.
+    methodValueSites: MutableList<Triple<Int, Int, Int>>? = null,
+    fieldValueSites: MutableList<Triple<Int, Int, Int>>? = null,
+    methodCount: Int = 0,
+    fieldCount: Int = 0
 ): Int {
     if (depth > DEX_MAX_ENCODED_DEPTH) {
         throw DexEditException("encoded annotation nested too deep")
@@ -722,7 +763,8 @@ private fun dexWalkEncodedAnnotation(
         p = afterName
         p = dexWalkEncodedValue(
             bytes, p, sites, stringCount, depth + 1, methodTypeSites,
-            typeSites, typeCount
+            typeSites, typeCount, methodValueSites, fieldValueSites,
+            methodCount, fieldCount
         )
     }
     return p
@@ -739,7 +781,13 @@ private fun dexWalkAnnotationItem(
     stringCount: Int,
     methodTypeSites: MutableList<Triple<Int, Int, Int>>? = null,
     typeSites: MutableList<DexStringSite>? = null,
-    typeCount: Int = 0
+    typeCount: Int = 0,
+    // v0.1.47: VALUE_METHOD / VALUE_FIELD / VALUE_ENUM sites, same
+    // shape as dexWalkEncodedValue.
+    methodValueSites: MutableList<Triple<Int, Int, Int>>? = null,
+    fieldValueSites: MutableList<Triple<Int, Int, Int>>? = null,
+    methodCount: Int = 0,
+    fieldCount: Int = 0
 ) {
     if (itemOff == 0 || !seen.add(itemOff)) return
     if (itemOff + 1 > bytes.size) {
@@ -747,13 +795,16 @@ private fun dexWalkAnnotationItem(
     }
     dexWalkEncodedAnnotation(
         bytes, itemOff + 1, sites, stringCount, 0, methodTypeSites,
-        typeSites, typeCount
+        typeSites, typeCount, methodValueSites, fieldValueSites,
+        methodCount, fieldCount
     )
 }
 
 /** Walk one encoded_array at [arrayOff] (uleb128 count, then
  *  values), collecting string sites. Used for call_site arrays
- *  and static_values arrays. Shared arrays are walked once. */
+ *  and static_values arrays. Shared arrays are walked once.
+ *  Returns the position just past the array (v0.1.47: the delete
+ *  code needs the span to cut a static_values array). */
 private fun dexWalkEncodedArray(
     bytes: ByteArray,
     arrayOff: Int,
@@ -762,9 +813,15 @@ private fun dexWalkEncodedArray(
     stringCount: Int,
     methodTypeSites: MutableList<Triple<Int, Int, Int>>? = null,
     typeSites: MutableList<DexStringSite>? = null,
-    typeCount: Int = 0
-) {
-    if (arrayOff == 0 || !seen.add(arrayOff)) return
+    typeCount: Int = 0,
+    // v0.1.47: VALUE_METHOD / VALUE_FIELD / VALUE_ENUM sites, same
+    // shape as dexWalkEncodedValue.
+    methodValueSites: MutableList<Triple<Int, Int, Int>>? = null,
+    fieldValueSites: MutableList<Triple<Int, Int, Int>>? = null,
+    methodCount: Int = 0,
+    fieldCount: Int = 0
+): Int {
+    if (arrayOff == 0 || !seen.add(arrayOff)) return arrayOff
     if (arrayOff >= bytes.size) {
         throw DexEditException("encoded array offset out of bounds")
     }
@@ -776,9 +833,11 @@ private fun dexWalkEncodedArray(
     repeat(count) {
         p = dexWalkEncodedValue(
             bytes, p, sites, stringCount, 0, methodTypeSites,
-            typeSites, typeCount
+            typeSites, typeCount, methodValueSites, fieldValueSites,
+            methodCount, fieldCount
         )
     }
+    return p
 }
 
 /** Walk one debug_info item at [debugOff], collecting string
@@ -873,7 +932,14 @@ private fun dexWalkDebugInfo(
  *  pc+2 — as (position, width 2, proto index). v0.1.46: the
  *  proto reference of const-method-type 0xf5 (21c) — proto
  *  index at pc+1, NOT pc+2 — goes into the same list, so a
- *  proto only referenced by a 0xf5 instruction counts as live. */
+ *  proto only referenced by a 0xf5 instruction counts as live.
+ *  v0.1.47: when [methodCodeSites] is non-null, the method
+ *  references of invoke 0x6e-0x72 (35c) / 0x74-0x78 (3rc) /
+ *  invoke-polymorphic 0xfa (45cc) — method index at pc+1 for
+ *  all three shapes — and when [fieldCodeSites] is non-null,
+ *  the field references of iget/iput/sget/sput 0x52-0x6d
+ *  (22c/21c, field index at pc+1). A method/field delete
+ *  counts these as references. */
 private fun dexCollectCodeSites(
     bytes: ByteArray,
     codeOff: Int,
@@ -881,7 +947,13 @@ private fun dexCollectCodeSites(
     stringCount: Int,
     typeSites: MutableList<DexStringSite>? = null,
     typeCount: Int = 0,
-    protoCodeSites: MutableList<Triple<Int, Int, Int>>? = null
+    protoCodeSites: MutableList<Triple<Int, Int, Int>>? = null,
+    // v0.1.47: method / field references in code, same
+    // (position, width, index) shape as protoCodeSites.
+    methodCodeSites: MutableList<Triple<Int, Int, Int>>? = null,
+    fieldCodeSites: MutableList<Triple<Int, Int, Int>>? = null,
+    methodCount: Int = 0,
+    fieldCount: Int = 0
 ) {
     if (codeOff + 16 > bytes.size) {
         throw DexEditException("code offset out of bounds")
@@ -954,6 +1026,33 @@ private fun dexCollectCodeSites(
                     )
                 }
             }
+            in 0x6e..0x72, in 0x74..0x78, 0xfa -> {
+                // v0.1.47: invoke method index at pc+1 for 35c,
+                // 3rc and 45cc alike (0xfa's proto is at pc+2,
+                // not here).
+                if (methodCodeSites != null) {
+                    val index = insns[pc + 1]
+                    if (index < 0 || index >= methodCount) {
+                        throw DexEditException("invoke method index out of range: $index")
+                    }
+                    methodCodeSites.add(
+                        Triple(codeOff + 16 + (pc + 1) * 2, 2, index)
+                    )
+                }
+            }
+            in 0x52..0x6d -> {
+                // v0.1.47: iget/iput/sget/sput field index at
+                // pc+1 (22c/21c).
+                if (fieldCodeSites != null) {
+                    val index = insns[pc + 1]
+                    if (index < 0 || index >= fieldCount) {
+                        throw DexEditException("field access index out of range: $index")
+                    }
+                    fieldCodeSites.add(
+                        Triple(codeOff + 16 + (pc + 1) * 2, 2, index)
+                    )
+                }
+            }
         }
     }
 }
@@ -1010,6 +1109,25 @@ private class DexOffsetWalk {
     // proto index sits at pc+1 (codeOff + 16 + (pc+1)*2), and a
     // proto only referenced by a 0xf5 counts as live.
     val protoCodeSites = ArrayList<Triple<Int, Int, Int>>()
+    // v0.1.47: (instruction unit position, width, method index)
+    // of every invoke (0x6e-0x72, 0x74-0x78, 0xfa) — the method
+    // index sits at pc+1 for all three shapes — and the same
+    // shape for every field read/write (0x52-0x6d, field index
+    // at pc+1). A method/field delete counts these as references.
+    val methodCodeSites = ArrayList<Triple<Int, Int, Int>>()
+    val fieldCodeSites = ArrayList<Triple<Int, Int, Int>>()
+    // v0.1.47: (payload position, width, method index) of every
+    // VALUE_METHOD (0x1a) encoded value, and the same shape for
+    // VALUE_FIELD (0x19) / VALUE_ENUM (0x1b) payloads — a method
+    // or field only named in an annotation still counts as used.
+    val methodValueSites = ArrayList<Triple<Int, Int, Int>>()
+    val fieldValueSites = ArrayList<Triple<Int, Int, Int>>()
+    // v0.1.47: method/field indices named by method_handle_ids
+    // entries (map 0x0008): kinds 4-8 name a method, kinds 0-3
+    // name a field. Positions are not kept: v0.1.47 never remaps
+    // them, it only counts.
+    val handleMethodRefs = ArrayList<Int>()
+    val handleFieldRefs = ArrayList<Int>()
     // Starts of every section we know about, for finding where the
     // string region ends.
     val sectionStarts = ArrayList<Int>()
@@ -1235,10 +1353,13 @@ private fun dexWalkOffsets(
                     // v0.1.40: const-string sites in this code item,
                     // and string sites in its debug_info. v0.1.44:
                     // type sites and invoke-polymorphic proto sites
-                    // in the same code item.
+                    // in the same code item. v0.1.47: method and
+                    // field references in the same code item.
                     dexCollectCodeSites(
                         bytes, codeOff, walk.stringSites, header.stringIdsSize,
-                        walk.typeSites, header.typeIdsSize, walk.protoCodeSites
+                        walk.typeSites, header.typeIdsSize, walk.protoCodeSites,
+                        walk.methodCodeSites, walk.fieldCodeSites,
+                        header.methodIdsSize, header.fieldIdsSize
                     )
                     dexWalkDebugInfo(bytes, debugOff, walk.stringSites, seenDebug, header.stringIdsSize)
                 }
@@ -1269,10 +1390,14 @@ private fun dexWalkOffsets(
             // v0.1.40: the annotation item itself holds string
             // indices (member names, VALUE_STRING values).
             // v0.1.44: and type indices (annotation type, VALUE_TYPE).
+            // v0.1.47: and method/field indices (VALUE_METHOD,
+            // VALUE_FIELD, VALUE_ENUM payloads).
             dexWalkAnnotationItem(
                 bytes, itemOff, walk.stringSites,
                 seenAnnotationItems, header.stringIdsSize,
-                walk.methodTypeSites, walk.typeSites, header.typeIdsSize
+                walk.methodTypeSites, walk.typeSites, header.typeIdsSize,
+                walk.methodValueSites, walk.fieldValueSites,
+                header.methodIdsSize, header.fieldIdsSize
             )
         }
     }
@@ -1336,12 +1461,16 @@ private fun dexWalkOffsets(
 
     // v0.1.40: static_values encoded arrays hold string indices
     // too (VALUE_STRING values inside them). v0.1.44: and type
-    // indices (annotation types, VALUE_TYPE values).
+    // indices (annotation types, VALUE_TYPE values). v0.1.47:
+    // and method/field indices (VALUE_METHOD / VALUE_FIELD /
+    // VALUE_ENUM payloads).
     for (staticOff in staticValuesOffs) {
         dexWalkEncodedArray(
             bytes, staticOff, walk.stringSites,
             seenEncodedArrays, header.stringIdsSize,
-            walk.methodTypeSites, walk.typeSites, header.typeIdsSize
+            walk.methodTypeSites, walk.typeSites, header.typeIdsSize,
+            walk.methodValueSites, walk.fieldValueSites,
+            header.methodIdsSize, header.fieldIdsSize
         )
     }
 
@@ -1360,6 +1489,11 @@ private fun dexWalkOffsets(
         }
         var callSiteOff = 0
         var callSiteCount = 0
+        // v0.1.47: the method_handle id table (0x0008) names
+        // methods (kinds 4-8) and fields (kinds 0-3) — a method
+        // or field only named here still counts as used.
+        var handleOff = 0
+        var handleCount = 0
         for (i in 0 until mapSize) {
             val base = mapOff + 4 + i * 12
             val type = dexReadU32(bytes, base) and 0xFFFF
@@ -1370,6 +1504,10 @@ private fun dexWalkOffsets(
             if (type == 0x0007) {
                 callSiteOff = off
                 callSiteCount = size
+            }
+            if (type == 0x0008) {
+                handleOff = off
+                handleCount = size
             }
         }
         if (callSiteOff != 0) {
@@ -1382,12 +1520,42 @@ private fun dexWalkOffsets(
                 addFixedU32(pos, arrayOff)
                 // v0.1.40: the call_site encoded array holds string
                 // indices (VALUE_STRING values inside it).
-                // v0.1.44: and type indices.
+                // v0.1.44: and type indices. v0.1.47: and
+                // method/field indices.
                 dexWalkEncodedArray(
                     bytes, arrayOff, walk.stringSites,
                     seenEncodedArrays, header.stringIdsSize,
-                    walk.methodTypeSites, walk.typeSites, header.typeIdsSize
+                    walk.methodTypeSites, walk.typeSites, header.typeIdsSize,
+                    walk.methodValueSites, walk.fieldValueSites,
+                    header.methodIdsSize, header.fieldIdsSize
                 )
+            }
+        }
+        if (handleOff != 0) {
+            if (handleOff + handleCount.toLong() * 8 > bytes.size) {
+                throw DexEditException("method handle table out of bounds")
+            }
+            for (i in 0 until handleCount) {
+                val base = handleOff + i * 8
+                val kind = dexReadU16(bytes, base)
+                val index = dexReadU16(bytes, base + 4)
+                // +2 is reserved, +6 is the unused field_id (v0.1.46
+                // probe: all zero on the real dex).
+                when (kind) {
+                    in 0..3 -> {
+                        if (index < 0 || index >= header.fieldIdsSize) {
+                            throw DexEditException("method handle field index out of range: $index")
+                        }
+                        walk.handleFieldRefs.add(index)
+                    }
+                    in 4..8 -> {
+                        if (index < 0 || index >= header.methodIdsSize) {
+                            throw DexEditException("method handle method index out of range: $index")
+                        }
+                        walk.handleMethodRefs.add(index)
+                    }
+                    else -> throw DexEditException("bad method handle kind: $kind")
+                }
             }
         }
     }
@@ -1664,22 +1832,27 @@ private fun dexWriteU16(bytes: ByteArray, off: Int, value: Int) {
  * does its own extra writes (string_ids table, in-place sites)
  * with the returned map, then fixes the checksums last.
  *
- * [keepOffsetValue]: the original offset of the section being
- * extended at its own start (a table insert at position 0): that
- * header value stays put — the inserted record IS the new first
- * entry — while every other offset at or past the insert point
- * shifts. Null for ordinary inserts.
+ * [keepOffsetValues]: the original offsets of sections being
+ * extended or cut at their own start (a table insert at position
+ * 0, or a delete that cuts the first item of a section): those
+ * header values stay put — the inserted record IS the new first
+ * entry, or the next item slides into the cut one's place —
+ * while every other offset at or past the splice point shifts.
+ * Empty for ordinary splices. v0.1.47: a set, not one value —
+ * dexDeleteClass can cut the first item of several sections
+ * (class_data, code, annotations, encoded arrays) in one pass.
  */
 private fun dexAssembleSplices(
     bytes: ByteArray,
     header: DexHeader,
     walk: DexOffsetWalk,
     splices: List<DexSplice>,
-    keepOffsetValue: Int? = null,
+    keepOffsetValues: Set<Int> = emptySet(),
     // v0.1.44: when a splice deletes a whole record, the fixed
     // u32 fields inside the deleted range are gone with it and
     // must not be written (their positions no longer exist).
-    dropFixedU32Range: IntRange? = null
+    // v0.1.47: a list — a class delete cuts several ranges at once.
+    dropFixedU32Ranges: List<IntRange> = emptyList()
 ): Pair<ByteArray, (Int) -> Int> {
     val ordered = splices.sortedBy { it.pos }
     for (i in 0 until ordered.size - 1) {
@@ -1720,7 +1893,7 @@ private fun dexAssembleSplices(
     // moves with its section.
     fun mapHeaderOffset(value: Int): Int {
         if (value == 0) return 0
-        if (keepOffsetValue != null && value == keepOffsetValue) return value
+        if (value in keepOffsetValues) return value
         return mapPosition(value)
     }
     dexWriteU32(out, 32, out.size)
@@ -1740,13 +1913,13 @@ private fun dexAssembleSplices(
     if (header.linkOff != 0) dexWriteU32(out, 48, mapPosition(header.linkOff))
     // Every other stored offset. v0.1.44: the VALUE goes through
     // mapHeaderOffset too, not plain mapPosition — a section
-    // start that a splice must keep (keepOffsetValue, e.g. a
+    // start that a splice must keep (keepOffsetValues, e.g. a
     // proto table inserted at position 0) is a value as well as
     // a header field, and mapping it would corrupt the map entry
     // that points at it (the v0.1.43 insert-at-0 case wrote
     // protoIdsOff+12 into the map).
     for ((pos, value) in walk.fixedU32) {
-        if (dropFixedU32Range != null && pos in dropFixedU32Range) continue
+        if (dropFixedU32Ranges.any { pos in it }) continue
         dexWriteU32(out, mapPosition(pos), mapHeaderOffset(value))
     }
     // uleb128 code_offs: same shift, but the byte width must not
@@ -1812,10 +1985,17 @@ private fun dexBuildDeleteSplices(
  *  paths: starting from [initial] splices, widen or narrow any
  *  code_off whose shifted value needs a different uleb128 width,
  *  and pad at the end of the class_data section so the cumulative
- *  shift stays a multiple of 4. */
+ *  shift stays a multiple of 4. [excludeCodeOffRanges] (v0.1.47):
+ *  code_offs whose POSITION or VALUE falls in one of these ranges
+ *  belong to a replaced or deleted item — the replace caller
+ *  computes their values itself, a delete drops the item — so
+ *  the widening loop must not touch them: a splice at a position
+ *  inside a replaced range would overlap, and mapPosition throws
+ *  on a value inside a deleted range. */
 private fun dexBuildSplices(
     walk: DexOffsetWalk,
-    initial: List<DexSplice>
+    initial: List<DexSplice>,
+    excludeCodeOffRanges: List<IntRange> = emptyList()
 ): List<DexSplice> {
     val splices = ArrayList(initial)
     fun mapPosition(p: Int): Int {
@@ -1837,6 +2017,9 @@ private fun dexBuildSplices(
         }
         var changed = false
         for ((pos, value, byteLen) in walk.codeOffs) {
+            // v0.1.47: a code_off of a replaced/deleted item is
+            // the caller's own business, not the loop's.
+            if (excludeCodeOffRanges.any { pos in it || value in it }) continue
             val newValue = mapPosition(value)
             if (dexUleb128Size(newValue) != byteLen) {
                 val newUleb = dexUlebBytes(newValue)
@@ -1920,7 +2103,10 @@ private fun dexInsertBytes(
     val header = dexReadHeader(bytes)
     val walk = dexWalkOffsets(bytes, header, items)
     val splices = dexBuildInsertSplices(walk, insertPos, newBytes)
-    val (out, mapPosition) = dexAssembleSplices(bytes, header, walk, splices, keepOffsetValue)
+    val (out, mapPosition) = dexAssembleSplices(
+        bytes, header, walk, splices,
+        keepOffsetValues = keepOffsetValue?.let { setOf(it) } ?: emptySet()
+    )
     // The string_ids table holds FILE OFFSETS (not indices): every
     // entry pointing at or past the insertion must shift too. The
     // walk does not collect them (the string-edit paths rewrite
@@ -1959,8 +2145,9 @@ private fun dexDeleteBytes(
     val walk = dexWalkOffsets(bytes, header, items)
     val splices = dexBuildDeleteSplices(walk, deletePos, deleteLen)
     val (out, mapPosition) = dexAssembleSplices(
-        bytes, header, walk, splices, keepOffsetValue,
-        dropFixedU32Range = deletePos until deletePos + deleteLen
+        bytes, header, walk, splices,
+        keepOffsetValues = keepOffsetValue?.let { setOf(it) } ?: emptySet(),
+        dropFixedU32Ranges = listOf(deletePos until deletePos + deleteLen)
     )
     // The string_ids table holds FILE OFFSETS: every entry
     // pointing at or past the deletion shifts down too.
@@ -2551,6 +2738,967 @@ internal fun dexPlantDeadType(file: File, descriptor: String): Int {
     dexVerifyChecksums(bytes)
     file.writeBytes(bytes)
     return k
+}
+
+// ------------------------------------------------------------------
+// Delete class / method / field (v0.1.47)
+//
+// A delete never shifts an index: method_ids / field_ids records
+// stay where they are (orphans), so no remap is ever needed and
+// every other absolute index in the file keeps meaning the same
+// thing. What goes away is the class_def record (delete class),
+// the class_data entry (delete method/field), the annotations
+// directory entry, the static_values entry (delete static field),
+// and — for a class — the class_data, annotations directory,
+// static_values and code item bytes themselves.
+// ------------------------------------------------------------------
+
+/** Lifecycle method names: deleting one of these from a class
+ *  the manifest does not list is a warning, deleting one from a
+ *  manifest component is a block (the UI owns the manifest set;
+ *  the editor only knows the names). */
+val DEX_LIFECYCLE_METHODS = setOf(
+    "onCreate", "onStart", "onResume", "onPause",
+    "onStop", "onDestroy", "onRestart", "onNewIntent"
+)
+
+/** True when [name] is an Android lifecycle method name. */
+fun dexIsLifecycleMethod(name: String): Boolean = name in DEX_LIFECYCLE_METHODS
+
+/** Resolve a manifest component name to a type descriptor:
+ *  ".Foo" takes the package in front, "Foo" takes the package
+ *  plus a dot, "com.x.Foo" is already complete. */
+fun dexManifestDescriptor(packageName: String, componentName: String): String {
+    val full = when {
+        componentName.startsWith(".") -> packageName + componentName
+        "." in componentName -> componentName
+        else -> "$packageName.$componentName"
+    }
+    return "L" + full.replace('.', '/') + ";"
+}
+
+/** Where one method/field is referenced from: code (invokes /
+ *  field reads and writes), method_handle table entries, and
+ *  encoded values (annotations, static values, call sites).
+ *  [total] is what the delete guard and the UI report. */
+class DexRefCounts(val code: Int, val handles: Int, val annotations: Int) {
+    val total: Int get() = code + handles + annotations
+}
+
+/** The class_def index for the type [typeIdx], or -1 when the
+ *  type has no class definition in this dex. */
+private fun dexFindClassDef(bytes: ByteArray, header: DexHeader, typeIdx: Int): Int {
+    for (i in 0 until header.classDefsSize) {
+        if (dexReadU32(bytes, header.classDefsOff + i * 32) == typeIdx) return i
+    }
+    return -1
+}
+
+/** The name string of method [methodIdx]. */
+private fun dexMethodName(bytes: ByteArray, header: DexHeader, methodIdx: Int): String {
+    val nameIdx = dexReadU32(bytes, header.methodIdsOff + methodIdx * 8 + 4)
+    val items = dexReadStringItems(bytes, header)
+    if (nameIdx < 0 || nameIdx >= items.size) {
+        throw DexEditException("method name index out of range: $nameIdx")
+    }
+    return items[nameIdx].value
+}
+
+/** The name string of field [fieldIdx]. */
+private fun dexFieldName(bytes: ByteArray, header: DexHeader, fieldIdx: Int): String {
+    val nameIdx = dexReadU32(bytes, header.fieldIdsOff + fieldIdx * 8 + 4)
+    val items = dexReadStringItems(bytes, header)
+    if (nameIdx < 0 || nameIdx >= items.size) {
+        throw DexEditException("field name index out of range: $nameIdx")
+    }
+    return items[nameIdx].value
+}
+
+/** Reference counts for method [methodIndex] on the given bytes:
+ *  code invokes (0x6e-0x72, 0x74-0x78, 0xfa), method_handle
+ *  entries (kinds 4-8), VALUE_METHOD encoded values. */
+private fun dexCountMethodRefsBytes(bytes: ByteArray, methodIndex: Int): DexRefCounts {
+    val header = dexReadHeader(bytes)
+    if (methodIndex < 0 || methodIndex >= header.methodIdsSize) {
+        throw DexEditException("method index out of range: $methodIndex")
+    }
+    val items = dexReadStringItems(bytes, header)
+    val walk = dexWalkOffsets(bytes, header, items)
+    return DexRefCounts(
+        code = walk.methodCodeSites.count { it.third == methodIndex },
+        handles = walk.handleMethodRefs.count { it == methodIndex },
+        annotations = walk.methodValueSites.count { it.third == methodIndex }
+    )
+}
+
+/** Reference counts for method [methodIndex] in [file]. */
+fun dexCountMethodRefs(file: File, methodIndex: Int): DexRefCounts =
+    dexCountMethodRefsBytes(file.readBytes(), methodIndex)
+
+/** Reference counts for field [fieldIndex] on the given bytes:
+ *  code field reads/writes (0x52-0x6d), method_handle entries
+ *  (kinds 0-3), VALUE_FIELD / VALUE_ENUM encoded values. */
+private fun dexCountFieldRefsBytes(bytes: ByteArray, fieldIndex: Int): DexRefCounts {
+    val header = dexReadHeader(bytes)
+    if (fieldIndex < 0 || fieldIndex >= header.fieldIdsSize) {
+        throw DexEditException("field index out of range: $fieldIndex")
+    }
+    val items = dexReadStringItems(bytes, header)
+    val walk = dexWalkOffsets(bytes, header, items)
+    return DexRefCounts(
+        code = walk.fieldCodeSites.count { it.third == fieldIndex },
+        handles = walk.handleFieldRefs.count { it == fieldIndex },
+        annotations = walk.fieldValueSites.count { it.third == fieldIndex }
+    )
+}
+
+/** Reference counts for field [fieldIndex] in [file]. */
+fun dexCountFieldRefs(file: File, fieldIndex: Int): DexRefCounts =
+    dexCountFieldRefsBytes(file.readBytes(), fieldIndex)
+
+/** How many type sites hold the type of [descriptor], minus the
+ *  class_def's own class_idx site: the number of places outside
+ *  the class itself that use it (superclass, field class/type,
+ *  method class, proto return/params, interfaces, annotation
+ *  types, VALUE_TYPE values, code type references — the v0.1.45
+ *  dead-type table). 0 when the type or the class is missing. */
+fun dexCountClassRefs(file: File, descriptor: String): Int {
+    val bytes = file.readBytes()
+    val header = dexReadHeader(bytes)
+    val items = dexReadStringItems(bytes, header)
+    val walk = dexWalkOffsets(bytes, header, items)
+    val typeIdx = dexCurrentTypeIndex(bytes, descriptor)
+    if (typeIdx < 0) return 0
+    val own = if (dexFindClassDef(bytes, header, typeIdx) < 0) 0 else 1
+    return walk.typeSites.count { it.oldIndex == typeIdx } - own
+}
+
+/** One class_data entry: a field ([fieldIdx] set) or a method
+ *  ([methodIdx] set) with its access flags and — for a method —
+ *  its code_off, the position of that code_off's uleb128 and the
+ *  uleb128's byte width. */
+private data class DexClassDataEntry(
+    val fieldIdx: Int,
+    val methodIdx: Int,
+    val accessFlags: Int,
+    val codeOff: Int,
+    val codePos: Int,
+    val codeWidth: Int
+)
+
+/** A parsed class_data item: the four groups in file order,
+ *  with absolute indices resolved from the uleb128 deltas
+ *  (each group restarts its delta base at 0). */
+private data class DexClassData(
+    val staticFields: List<DexClassDataEntry>,
+    val instanceFields: List<DexClassDataEntry>,
+    val directMethods: List<DexClassDataEntry>,
+    val virtualMethods: List<DexClassDataEntry>,
+    val span: Int,
+    val start: Int
+)
+
+/** Parse the class_data item at [off]. */
+private fun dexParseClassData(bytes: ByteArray, off: Int): DexClassData {
+    var p = off
+    val (staticCount, p1) = dexReadUleb128(bytes, p)
+    p = p1
+    val (instanceCount, p2) = dexReadUleb128(bytes, p)
+    p = p2
+    val (directCount, p3) = dexReadUleb128(bytes, p)
+    p = p3
+    val (virtualCount, p4) = dexReadUleb128(bytes, p)
+    p = p4
+    if (staticCount < 0 || staticCount > 100_000 ||
+        instanceCount < 0 || instanceCount > 100_000 ||
+        directCount < 0 || directCount > 100_000 ||
+        virtualCount < 0 || virtualCount > 100_000
+    ) {
+        throw DexEditException("class_data count too large")
+    }
+    fun readFields(count: Int): List<DexClassDataEntry> {
+        val out = ArrayList<DexClassDataEntry>(count)
+        var idx = 0
+        repeat(count) {
+            val (delta, afterDelta) = dexReadUleb128(bytes, p)
+            p = afterDelta
+            idx += delta
+            val (flags, afterFlags) = dexReadUleb128(bytes, p)
+            p = afterFlags
+            out.add(DexClassDataEntry(idx, -1, flags, 0, 0, 0))
+        }
+        return out
+    }
+    fun readMethods(count: Int): List<DexClassDataEntry> {
+        val out = ArrayList<DexClassDataEntry>(count)
+        var idx = 0
+        repeat(count) {
+            val (delta, afterDelta) = dexReadUleb128(bytes, p)
+            p = afterDelta
+            idx += delta
+            val (flags, afterFlags) = dexReadUleb128(bytes, p)
+            p = afterFlags
+            val codePos = p
+            val (codeOff, afterCode) = dexReadUleb128(bytes, p)
+            p = afterCode
+            out.add(DexClassDataEntry(-1, idx, flags, codeOff, codePos, afterCode - codePos))
+        }
+        return out
+    }
+    val staticFields = readFields(staticCount)
+    val instanceFields = readFields(instanceCount)
+    val directMethods = readMethods(directCount)
+    val virtualMethods = readMethods(virtualCount)
+    return DexClassData(
+        staticFields, instanceFields, directMethods, virtualMethods,
+        p - off, off
+    )
+}
+
+/** Serialise a parsed class_data item back to bytes: counts,
+ *  then each group with diffs from the previous absolute index
+ *  (each group restarts at 0). */
+private fun dexBuildClassData(data: DexClassData): ByteArray {
+    val out = ByteArrayOutputStream()
+    fun writeUleb(v: Int) {
+        out.write(dexUlebBytes(v))
+    }
+    writeUleb(data.staticFields.size)
+    writeUleb(data.instanceFields.size)
+    writeUleb(data.directMethods.size)
+    writeUleb(data.virtualMethods.size)
+    fun writeFields(list: List<DexClassDataEntry>) {
+        var prev = 0
+        for (e in list) {
+            writeUleb(e.fieldIdx - prev)
+            writeUleb(e.accessFlags)
+            prev = e.fieldIdx
+        }
+    }
+    fun writeMethods(list: List<DexClassDataEntry>) {
+        var prev = 0
+        for (e in list) {
+            writeUleb(e.methodIdx - prev)
+            writeUleb(e.accessFlags)
+            writeUleb(e.codeOff)
+            prev = e.methodIdx
+        }
+    }
+    writeFields(data.staticFields)
+    writeFields(data.instanceFields)
+    writeMethods(data.directMethods)
+    writeMethods(data.virtualMethods)
+    return out.toByteArray()
+}
+
+/** Byte span of the code item at [codeOff]: 16-byte header
+ *  (registers/ins/outs/tries at +0/+2/+4/+6, debug_info_off at
+ *  +8, insns_size u32 at +12), insns_size*2 bytes, padding to a
+ *  4-byte boundary when tries are present, tries*8 bytes, then
+ *  the catch-handler table (uleb128 count, then per handler a
+ *  sleb128 size — negative means a catch-all address follows —
+ *  and (type_idx, address) uleb128 pairs). Validated against the
+ *  real dex: span rounded up to 4 equals the stride to the next
+ *  code item for all 13,046 items. */
+private fun dexCodeItemSpan(bytes: ByteArray, codeOff: Int): Int {
+    if (codeOff < 0 || codeOff + 16 > bytes.size) {
+        throw DexEditException("code offset out of bounds")
+    }
+    val triesSize = dexReadU16(bytes, codeOff + 6)
+    val insnsSize = dexReadU32(bytes, codeOff + 12)
+    if (insnsSize < 0 || insnsSize > 1_000_000 ||
+        codeOff + 16 + insnsSize.toLong() * 2 > bytes.size
+    ) {
+        throw DexEditException("bad code size")
+    }
+    var p = codeOff + 16 + insnsSize * 2
+    if (triesSize > 0 && p % 4 != 0) p += 4 - (p % 4)
+    if (triesSize < 0 || triesSize > 10_000 ||
+        p + triesSize.toLong() * 8 > bytes.size
+    ) {
+        throw DexEditException("bad tries size")
+    }
+    p += triesSize * 8
+    if (triesSize > 0) {
+        val (size, afterSize) = dexReadUleb128(bytes, p)
+        p = afterSize
+        if (size < 0 || size > 10_000) {
+            throw DexEditException("bad catch handler size")
+        }
+        repeat(size) {
+            val (typeCount, afterCount) = dexReadSleb128(bytes, p)
+            p = afterCount
+            if (typeCount < -10_000 || typeCount > 10_000) {
+                throw DexEditException("bad catch handler type count")
+            }
+            repeat(kotlin.math.abs(typeCount)) {
+                val (_, afterType) = dexReadUleb128(bytes, p)
+                p = afterType
+                val (_, afterAddr) = dexReadUleb128(bytes, p)
+                p = afterAddr
+            }
+            if (typeCount <= 0) {
+                val (_, afterCatchAll) = dexReadUleb128(bytes, p)
+                p = afterCatchAll
+            }
+        }
+    }
+    return p - codeOff
+}
+
+/** Byte span of the annotations directory at [dirOff]: 16-byte
+ *  header plus 8 bytes per field/method/param table entry
+ *  (absolute index + set offset each). */
+private fun dexAnnotationsDirectorySpan(bytes: ByteArray, dirOff: Int): Int {
+    if (dirOff < 0 || dirOff + 16 > bytes.size) {
+        throw DexEditException("annotations directory offset out of bounds")
+    }
+    val fieldSize = dexReadU32(bytes, dirOff + 4)
+    val methodSize = dexReadU32(bytes, dirOff + 8)
+    val paramSize = dexReadU32(bytes, dirOff + 12)
+    if (fieldSize < 0 || fieldSize > 10_000 ||
+        methodSize < 0 || methodSize > 10_000 ||
+        paramSize < 0 || paramSize > 10_000
+    ) {
+        throw DexEditException("bad annotations directory size")
+    }
+    return 16 + (fieldSize + methodSize + paramSize) * 8
+}
+
+/** Byte span of the encoded array at [arrayOff]: uleb128 count
+ *  plus the values, walked with the same walker the offset walk
+ *  uses so the span is exact. */
+private fun dexEncodedArraySpan(bytes: ByteArray, arrayOff: Int): Int {
+    val header = dexReadHeader(bytes)
+    val end = dexWalkEncodedArray(
+        bytes, arrayOff, ArrayList(), HashSet(), header.stringIdsSize,
+        ArrayList(), ArrayList(), header.typeIdsSize,
+        ArrayList(), ArrayList(), header.methodIdsSize, header.fieldIdsSize
+    )
+    return end - arrayOff
+}
+
+/** The raw bytes of each value in the encoded array at
+ *  [arrayOff] (header byte + payload, exactly as stored), in
+ *  order — the p-th static field owns the p-th value. */
+private fun dexReadEncodedArrayValues(bytes: ByteArray, arrayOff: Int): List<ByteArray> {
+    val header = dexReadHeader(bytes)
+    val (count, afterCount) = dexReadUleb128(bytes, arrayOff)
+    if (count < 0 || count > 10_000) {
+        throw DexEditException("bad encoded array size")
+    }
+    val out = ArrayList<ByteArray>(count)
+    var p = afterCount
+    repeat(count) {
+        val end = dexWalkEncodedValue(
+            bytes, p, ArrayList(), header.stringIdsSize, 0,
+            null, null, 0, null, null, 0, 0
+        )
+        out.add(bytes.copyOfRange(p, end))
+        p = end
+    }
+    return out
+}
+
+/** Rebuild an encoded array from raw per-value bytes. */
+private fun dexBuildEncodedArray(values: List<ByteArray>): ByteArray {
+    val out = ByteArrayOutputStream()
+    out.write(dexUlebBytes(values.size))
+    for (v in values) out.write(v)
+    return out.toByteArray()
+}
+
+/**
+ * Generic byte replacement (v0.1.47): replace [oldLen] bytes at
+ * [replacePos] with [newBytes], widening/narrowing any code_off
+ * outside the replaced range that needs it and keeping every
+ * stored offset in step. The code_offs INSIDE the replaced range
+ * are the caller's own business — they are skipped by both the
+ * widening loop (via excludeCodeOffRanges) and the assemble step
+ * (which already skips code_offs inside a replaced range) — so
+ * the caller must have written the final values into [newBytes]
+ * itself. [keepOffsetValue] keeps one section-start value put
+ * (a class_data_off / annotations_off / static_values_off that
+ * points at the replaced item's own start). Returns the new
+ * bytes and the position map for the caller's own writes.
+ */
+private fun dexReplaceBytes(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    replacePos: Int,
+    oldLen: Int,
+    newBytes: ByteArray,
+    keepOffsetValue: Int? = null
+): Pair<ByteArray, (Int) -> Int> {
+    val header = dexReadHeader(bytes)
+    val walk = dexWalkOffsets(bytes, header, items)
+    val splices = dexBuildSplices(
+        walk, listOf(DexSplice(replacePos, oldLen, newBytes)),
+        excludeCodeOffRanges = listOf(replacePos until replacePos + oldLen)
+    )
+    val (out, mapPosition) = dexAssembleSplices(
+        bytes, header, walk, splices,
+        keepOffsetValues = keepOffsetValue?.let { setOf(it) } ?: emptySet(),
+        dropFixedU32Ranges = listOf(replacePos until replacePos + oldLen)
+    )
+    // The string_ids table holds FILE OFFSETS: every entry
+    // pointing at or past the replacement shifts too.
+    for (i in 0 until header.stringIdsSize) {
+        val entryPos = header.stringIdsOff + i * 4
+        val value = dexReadU32(bytes, entryPos)
+        dexWriteU32(out, mapPosition(entryPos), mapPosition(value))
+    }
+    dexFixChecksums(out)
+    return out to mapPosition
+}
+
+/**
+ * Replace the class_data item at [pos] (old length [oldLen])
+ * with [newData], recomputing every code_off inside it to its
+ * post-splice value. The code_offs start at their old values;
+ * each round rebuilds the bytes with the values the previous
+ * round's splice map produced for the ORIGINAL offsets, until
+ * they stop moving (a wider uleb shifts the code items after
+ * the replaced item, which moves the values). At most 10
+ * rounds; no convergence throws instead of writing a broken
+ * file. Returns the new bytes and the position map.
+ */
+private fun dexReplaceClassData(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    pos: Int,
+    oldLen: Int,
+    newData: DexClassData
+): Pair<ByteArray, (Int) -> Int> {
+    val origDirect = newData.directMethods.map { it.codeOff }
+    val origVirtual = newData.virtualMethods.map { it.codeOff }
+    var curDirect = origDirect
+    var curVirtual = origVirtual
+    var round = 0
+    while (true) {
+        if (++round > 10) {
+            throw DexEditException("class_data code offsets did not converge")
+        }
+        val working = DexClassData(
+            newData.staticFields, newData.instanceFields,
+            newData.directMethods.mapIndexed { i, e -> e.copy(codeOff = curDirect[i]) },
+            newData.virtualMethods.mapIndexed { i, e -> e.copy(codeOff = curVirtual[i]) },
+            newData.span, newData.start
+        )
+        val built = dexBuildClassData(working)
+        val (out, mapPosition) = dexReplaceBytes(
+            bytes, items, pos, oldLen, built,
+            keepOffsetValue = pos
+        )
+        val nextDirect = origDirect.map { if (it == 0) 0 else mapPosition(it) }
+        val nextVirtual = origVirtual.map { if (it == 0) 0 else mapPosition(it) }
+        if (nextDirect == curDirect && nextVirtual == curVirtual) return out to mapPosition
+        curDirect = nextDirect
+        curVirtual = nextVirtual
+    }
+}
+
+/** A parsed annotations directory: the class annotation set
+ *  offset and the three tables (absolute index + set offset,
+ *  or ref-list offset for params). */
+private data class DexAnnotationsDirectory(
+    val classAnnOff: Int,
+    val fieldEntries: List<Pair<Int, Int>>,
+    val methodEntries: List<Pair<Int, Int>>,
+    val paramEntries: List<Pair<Int, Int>>
+)
+
+/** Parse the annotations directory at [dirOff]. */
+private fun dexParseAnnotationsDirectory(
+    bytes: ByteArray,
+    dirOff: Int
+): DexAnnotationsDirectory {
+    val classAnnOff = dexReadU32(bytes, dirOff)
+    val fieldSize = dexReadU32(bytes, dirOff + 4)
+    val methodSize = dexReadU32(bytes, dirOff + 8)
+    val paramSize = dexReadU32(bytes, dirOff + 12)
+    if (fieldSize < 0 || fieldSize > 10_000 ||
+        methodSize < 0 || methodSize > 10_000 ||
+        paramSize < 0 || paramSize > 10_000
+    ) {
+        throw DexEditException("bad annotations directory size")
+    }
+    var p = dirOff + 16
+    fun readEntries(count: Int): List<Pair<Int, Int>> {
+        val out = ArrayList<Pair<Int, Int>>(count)
+        repeat(count) {
+            val idx = dexReadU32(bytes, p)
+            p += 4
+            val off = dexReadU32(bytes, p)
+            p += 4
+            out.add(idx to off)
+        }
+        return out
+    }
+    val fields = readEntries(fieldSize)
+    val methods = readEntries(methodSize)
+    val params = readEntries(paramSize)
+    return DexAnnotationsDirectory(classAnnOff, fields, methods, params)
+}
+
+/** Serialise a parsed annotations directory back to bytes. */
+private fun dexBuildAnnotationsDirectory(dir: DexAnnotationsDirectory): ByteArray {
+    val out = ByteArray(16 + (dir.fieldEntries.size + dir.methodEntries.size + dir.paramEntries.size) * 8)
+    dexWriteU32(out, 0, dir.classAnnOff)
+    dexWriteU32(out, 4, dir.fieldEntries.size)
+    dexWriteU32(out, 8, dir.methodEntries.size)
+    dexWriteU32(out, 12, dir.paramEntries.size)
+    var p = 16
+    fun writeEntries(list: List<Pair<Int, Int>>) {
+        for ((idx, off) in list) {
+            dexWriteU32(out, p, idx)
+            p += 4
+            dexWriteU32(out, p, off)
+            p += 4
+        }
+    }
+    writeEntries(dir.fieldEntries)
+    writeEntries(dir.methodEntries)
+    writeEntries(dir.paramEntries)
+    return out
+}
+
+/**
+ * Replace the annotations directory at [dirOff] with [newDir].
+ * The surviving set_off / ref_list_off values in the new
+ * directory still hold old positions: they are patched through
+ * the splice map after the replace (the replace itself drops
+ * the old directory's fixed-u32 fields, so nothing is written
+ * twice). The delta is exactly -8 per removed entry, a multiple
+ * of 4, so no padding is needed. Returns the new bytes and the
+ * position map.
+ */
+private fun dexReplaceAnnotationsDirectory(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    dirOff: Int,
+    newDir: DexAnnotationsDirectory
+): Pair<ByteArray, (Int) -> Int> {
+    val oldSpan = dexAnnotationsDirectorySpan(bytes, dirOff)
+    val built = dexBuildAnnotationsDirectory(newDir)
+    val (out, mapPosition) = dexReplaceBytes(
+        bytes, items, dirOff, oldSpan, built,
+        keepOffsetValue = dirOff
+    )
+    // The new directory sits at dirOff in the output (kept);
+    // patch each surviving offset through the map. The entries
+    // are laid out field, method, param, 8 bytes each, offset
+    // at +4 within the entry.
+    var p = dirOff + 16
+    fun patch(list: List<Pair<Int, Int>>) {
+        for ((_, off) in list) {
+            if (off != 0) {
+                dexWriteU32(out, p + 4, mapPosition(off))
+            }
+            p += 8
+        }
+    }
+    patch(newDir.fieldEntries)
+    patch(newDir.methodEntries)
+    patch(newDir.paramEntries)
+    if (newDir.classAnnOff != 0) {
+        dexWriteU32(out, dirOff, mapPosition(newDir.classAnnOff))
+    }
+    dexFixChecksums(out)
+    return out to mapPosition
+}
+
+/**
+ * Replace the static_values array at [staticOff] with
+ * [newBytes] (a rebuilt encoded array). The new array is zero
+ * padded so the total delta is a multiple of 4: encoded arrays
+ * are packed byte streams, not 4-byte aligned, and the sections
+ * after them (annotation sets, the map) are. Returns the new
+ * bytes and the position map.
+ */
+private fun dexReplaceStaticValues(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    staticOff: Int,
+    newBytes: ByteArray
+): Pair<ByteArray, (Int) -> Int> {
+    val oldSpan = dexEncodedArraySpan(bytes, staticOff)
+    val delta = newBytes.size - oldSpan
+    val pad = (4 - (delta % 4)) % 4
+    val padded = if (pad == 0) newBytes else newBytes + ByteArray(pad)
+    return dexReplaceBytes(
+        bytes, items, staticOff, oldSpan, padded,
+        keepOffsetValue = staticOff
+    )
+}
+
+/**
+ * Cut several byte ranges out of [bytes] in one pass (v0.1.47):
+ * one walk on the intact file, one splice table, one assemble.
+ * Cutting one range at a time and re-reading between cuts is
+ * wrong — after a code item is cut, the class_data code_off
+ * pointing at it is stale and the next walk reads garbage as
+ * a code item. [splices] are the cuts (a static_values cut
+ * carries its pad as replacement bytes — see dexDeleteClass);
+ * a code item cut must already be rounded up to a multiple of
+ * 4 (trailing pad bytes are zeros). [keepOffsetValues] are
+ * section-start values that stay put (a cut first item: the
+ * next item slides into its place). Returns the new bytes and
+ * the position map.
+ */
+private fun dexDeleteRanges(
+    bytes: ByteArray,
+    items: List<DexStringItem>,
+    splices: List<DexSplice>,
+    keepOffsetValues: Set<Int> = emptySet()
+): Pair<ByteArray, (Int) -> Int> {
+    val header = dexReadHeader(bytes)
+    val walk = dexWalkOffsets(bytes, header, items)
+    val ranges = splices.map { it.pos until it.pos + it.oldLen }
+    val built = dexBuildSplices(
+        walk, splices,
+        excludeCodeOffRanges = ranges
+    )
+    val (out, mapPosition) = dexAssembleSplices(
+        bytes, header, walk, built,
+        keepOffsetValues = keepOffsetValues,
+        dropFixedU32Ranges = ranges
+    )
+    // The string_ids table holds FILE OFFSETS: every entry
+    // pointing at or past a cut shifts too.
+    for (i in 0 until header.stringIdsSize) {
+        val entryPos = header.stringIdsOff + i * 4
+        val value = dexReadU32(bytes, entryPos)
+        dexWriteU32(out, mapPosition(entryPos), mapPosition(value))
+    }
+    dexFixChecksums(out)
+    return out to mapPosition
+}
+
+/**
+ * Remove the annotations-directory entry for [index] (a method
+ * when [isMethod], else a field) from [classDescriptor]'s
+ * directory, if the class has one and the entry is listed.
+ * Returns the new bytes, unchanged when there is nothing to
+ * drop — or when the directory is shared with another class
+ * (its entries belong to both classes). The parameter table
+ * entries for a deleted method stay as orphans (v0.1.44 rule).
+ */
+private fun dexDropAnnotationsEntry(
+    bytes: ByteArray,
+    classDescriptor: String,
+    isMethod: Boolean,
+    index: Int
+): ByteArray {
+    val header = dexReadHeader(bytes)
+    val typeIdx = dexCurrentTypeIndex(bytes, classDescriptor)
+    if (typeIdx < 0) return bytes
+    val classDefIdx = dexFindClassDef(bytes, header, typeIdx)
+    if (classDefIdx < 0) return bytes
+    val annOff = dexReadU32(bytes, header.classDefsOff + classDefIdx * 32 + 20)
+    if (annOff == 0) return bytes
+    val shared = (0 until header.classDefsSize).count {
+        dexReadU32(bytes, header.classDefsOff + it * 32 + 20) == annOff
+    } > 1
+    if (shared) return bytes
+    val dir = dexParseAnnotationsDirectory(bytes, annOff)
+    val list = if (isMethod) dir.methodEntries else dir.fieldEntries
+    if (list.none { it.first == index }) return bytes
+    val newDir = if (isMethod) {
+        dir.copy(methodEntries = dir.methodEntries.filter { it.first != index })
+    } else {
+        dir.copy(fieldEntries = dir.fieldEntries.filter { it.first != index })
+    }
+    val items = dexReadStringItems(bytes, header)
+    val (out, _) = dexReplaceAnnotationsDirectory(bytes, items, annOff, newDir)
+    return out
+}
+
+/** Verify a delete result before it is written: a full
+ *  structural re-walk (throws on any corruption), the app's own
+ *  parser opening the file, and valid checksums. */
+private fun dexVerifyDeleteResult(bytes: ByteArray, file: File) {
+    val header = dexReadHeader(bytes)
+    dexWalkOffsets(bytes, header, dexReadStringItems(bytes, header))
+    dexFixChecksums(bytes)
+    dexVerifyChecksums(bytes)
+    val tmp = File.createTempFile("dex-delete-verify", ".dex", file.parentFile)
+    try {
+        tmp.writeBytes(bytes)
+        DexFile.open(tmp).use { dex ->
+            dex.classCount
+        }
+    } finally {
+        tmp.delete()
+    }
+}
+
+/**
+ * Delete the class [descriptor] from [file] (v0.1.47): cut its
+ * class_def record, its class_data, its annotations directory,
+ * its static_values array and every method's code item, all in
+ * one splice pass on the intact bytes (see dexDeleteRanges).
+ * The type record, its strings, the method_ids / field_ids
+ * records, annotation sets and debug_info stay as orphans —
+ * indices never shift, so nothing else needs remapping.
+ * [protectedDescriptors] (manifest components, supplied by the
+ * UI) are refused. Reference counts do NOT block here — the UI
+ * confirms first; the counts are only for its dialog. Returns
+ * true; throws DexEditException and leaves the file untouched
+ * on any refusal or failure.
+ */
+fun dexDeleteClass(
+    file: File,
+    descriptor: String,
+    protectedDescriptors: Set<String> = emptySet()
+): Boolean {
+    if (descriptor in protectedDescriptors) {
+        throw DexEditException("class is protected: $descriptor")
+    }
+    val bytes = file.readBytes()
+    val header = dexReadHeader(bytes)
+    val typeIdx = dexCurrentTypeIndex(bytes, descriptor)
+    if (typeIdx < 0) throw DexEditException("class not found: $descriptor")
+    val classDefIdx = dexFindClassDef(bytes, header, typeIdx)
+    if (classDefIdx < 0) {
+        throw DexEditException("class has no definition: $descriptor")
+    }
+    val classDefBase = header.classDefsOff + classDefIdx * 32
+    val dataOff = dexReadU32(bytes, classDefBase + 24)
+    val annOff = dexReadU32(bytes, classDefBase + 20)
+    val staticOff = dexReadU32(bytes, classDefBase + 28)
+    val items = dexReadStringItems(bytes, header)
+    val walk = dexWalkOffsets(bytes, header, items)
+    // Sharing: another class using the same item means the bytes
+    // stay — only the class_def record goes. (A shared class_data
+    // also shares its methods' code items, so those stay too.)
+    fun sharedAt(fieldOff: Int, off: Int): Boolean =
+        off != 0 && (0 until header.classDefsSize).count {
+            dexReadU32(bytes, header.classDefsOff + it * 32 + fieldOff) == off
+        } > 1
+    val classDataShared = sharedAt(24, dataOff)
+    val annShared = sharedAt(20, annOff)
+    val staticShared = sharedAt(28, staticOff)
+    val codeUseCount = HashMap<Int, Int>()
+    for ((_, value, _) in walk.codeOffs) {
+        if (value != 0) codeUseCount[value] = (codeUseCount[value] ?: 0) + 1
+    }
+    val data = if (dataOff != 0) dexParseClassData(bytes, dataOff) else null
+    val splices = ArrayList<DexSplice>()
+    splices.add(DexSplice(classDefBase, 32, ByteArray(0)))
+    var cutClassData = false
+    if (data != null && !classDataShared) {
+        splices.add(DexSplice(dataOff, data.span, ByteArray(0)))
+        cutClassData = true
+    }
+    var cutAnnDir = false
+    if (annOff != 0 && !annShared) {
+        splices.add(DexSplice(annOff, dexAnnotationsDirectorySpan(bytes, annOff), ByteArray(0)))
+        cutAnnDir = true
+    }
+    var cutStatic = false
+    if (staticOff != 0 && !staticShared) {
+        // Encoded arrays are packed byte streams: replace the
+        // array with span%4 zero bytes so the total delta stays
+        // a multiple of 4 (the sections after are 4-aligned).
+        val span = dexEncodedArraySpan(bytes, staticOff)
+        splices.add(DexSplice(staticOff, span, ByteArray(span % 4)))
+        cutStatic = true
+    }
+    var cutCode = 0
+    if (data != null && !classDataShared) {
+        for (e in data.directMethods + data.virtualMethods) {
+            if (e.codeOff == 0) continue
+            if ((codeUseCount[e.codeOff] ?: 0) > 1) continue
+            // Round the cut up to a multiple of 4: the stride to
+            // the next code item is roundUp4(span) and the gap
+            // bytes are zeros (real dex: 13,046/13,046).
+            val span = dexCodeItemSpan(bytes, e.codeOff)
+            splices.add(DexSplice(e.codeOff, (span + 3) / 4 * 4, ByteArray(0)))
+            cutCode++
+        }
+    }
+    // Section starts that are cut keep their value: the next
+    // item slides into the cut one's place.
+    val keep = HashSet<Int>()
+    if (classDefIdx == 0) keep.add(header.classDefsOff)
+    val classDataStart = dexMapEntry(bytes, header.mapOff, 0x2000)?.second
+    if (cutClassData && classDataStart != null && classDataStart == dataOff) keep.add(dataOff)
+    val codeStart = dexMapEntry(bytes, header.mapOff, 0x2001)?.second
+    if (codeStart != null && splices.any { it.pos == codeStart }) keep.add(codeStart)
+    val encodedStart = dexMapEntry(bytes, header.mapOff, 0x2005)?.second
+    if (cutStatic && encodedStart != null && encodedStart == staticOff) keep.add(staticOff)
+    val annDirStart = dexMapEntry(bytes, header.mapOff, 0x2006)?.second
+    if (cutAnnDir && annDirStart != null && annDirStart == annOff) keep.add(annOff)
+    val (out, mapPosition) = dexDeleteRanges(bytes, items, splices, keep)
+    val newHeader = dexReadHeader(out)
+    dexWriteU32(out, 96, newHeader.classDefsSize - 1)
+    // Map sizes follow the bytes that actually went away. All
+    // bumps are required=false: a dex may have no map at all
+    // (mapOff == 0 — the synthetic fixture only writes one with
+    // call sites / method handles), and a map may lack an entry
+    // for an empty section; a missing entry has nothing for
+    // dexdump to check, so skipping it is safe. The real dex
+    // carries every entry, and the E2E repack proves the bumps
+    // land there.
+    if (header.mapOff != 0) {
+        val newMapOff = mapPosition(header.mapOff)
+        dexBumpMapEntrySize(out, newMapOff, 0x0006, -1, false)
+        if (cutClassData) dexBumpMapEntrySize(out, newMapOff, 0x2000, -1, false)
+        if (cutAnnDir) dexBumpMapEntrySize(out, newMapOff, 0x2006, -1, false)
+        if (cutStatic) dexBumpMapEntrySize(out, newMapOff, 0x2005, -1, false)
+        if (cutCode > 0) dexBumpMapEntrySize(out, newMapOff, 0x2001, -cutCode, false)
+    }
+    dexVerifyDeleteResult(out, file)
+    file.writeBytes(out)
+    return true
+}
+
+/**
+ * Delete method [methodIndex] from class [classDescriptor]
+ * (v0.1.47): rebuild the class's class_data without the entry
+ * (the next entry's diff absorbs the deleted diff) and drop
+ * the method's annotations-directory entry. The method's code
+ * bytes and its method_ids record stay as orphans; indices
+ * never shift. Refuses (file untouched) when the method is
+ * still referenced (code / handle / annotation), when its name
+ * is <init> or <clinit>, or when it is not in the class.
+ */
+fun dexDeleteMethod(file: File, classDescriptor: String, methodIndex: Int): Boolean {
+    val bytes = file.readBytes()
+    val header = dexReadHeader(bytes)
+    val typeIdx = dexCurrentTypeIndex(bytes, classDescriptor)
+    if (typeIdx < 0) throw DexEditException("class not found: $classDescriptor")
+    val classDefIdx = dexFindClassDef(bytes, header, typeIdx)
+    if (classDefIdx < 0) {
+        throw DexEditException("class has no definition: $classDescriptor")
+    }
+    val classDefBase = header.classDefsOff + classDefIdx * 32
+    val dataOff = dexReadU32(bytes, classDefBase + 24)
+    if (dataOff == 0) throw DexEditException("class has no code: $classDescriptor")
+    if ((0 until header.classDefsSize).count {
+            dexReadU32(bytes, header.classDefsOff + it * 32 + 24) == dataOff
+        } > 1
+    ) {
+        throw DexEditException("class data is shared with another class")
+    }
+    val data = dexParseClassData(bytes, dataOff)
+    val inDirect = data.directMethods.any { it.methodIdx == methodIndex }
+    val inVirtual = data.virtualMethods.any { it.methodIdx == methodIndex }
+    if (!inDirect && !inVirtual) {
+        throw DexEditException("method is not in this class")
+    }
+    val name = dexMethodName(bytes, header, methodIndex)
+    if (name == "<init>" || name == "<clinit>") {
+        throw DexEditException("cannot delete $name")
+    }
+    val refs = dexCountMethodRefsBytes(bytes, methodIndex)
+    if (refs.total > 0) {
+        throw DexEditException(
+            "method is still referenced (${refs.code} code, " +
+                "${refs.handles} handle, ${refs.annotations} annotation)"
+        )
+    }
+    val newData = DexClassData(
+        data.staticFields, data.instanceFields,
+        data.directMethods.filter { it.methodIdx != methodIndex },
+        data.virtualMethods.filter { it.methodIdx != methodIndex },
+        data.span, data.start
+    )
+    val items = dexReadStringItems(bytes, header)
+    val (bytes1, _) = dexReplaceClassData(bytes, items, dataOff, data.span, newData)
+    val bytes2 = dexDropAnnotationsEntry(bytes1, classDescriptor, true, methodIndex)
+    dexVerifyDeleteResult(bytes2, file)
+    file.writeBytes(bytes2)
+    return true
+}
+
+/**
+ * Delete field [fieldIndex] from class [classDescriptor]
+ * (v0.1.47): rebuild the class's class_data without the entry
+ * (the next entry's diff absorbs the deleted diff), drop the
+ * field's annotations-directory entry, and — for a static field
+ * — drop the matching value from the static_values array (the
+ * p-th static field owns the p-th value). The field_ids record
+ * stays as an orphan; indices never shift. Refuses (file
+ * untouched) when the field is still referenced, when it is not
+ * in the class, when the static_values array does not match the
+ * static fields, or when the array is shared with another class.
+ */
+fun dexDeleteField(file: File, classDescriptor: String, fieldIndex: Int): Boolean {
+    val bytes = file.readBytes()
+    val header = dexReadHeader(bytes)
+    val typeIdx = dexCurrentTypeIndex(bytes, classDescriptor)
+    if (typeIdx < 0) throw DexEditException("class not found: $classDescriptor")
+    val classDefIdx = dexFindClassDef(bytes, header, typeIdx)
+    if (classDefIdx < 0) {
+        throw DexEditException("class has no definition: $classDescriptor")
+    }
+    val classDefBase = header.classDefsOff + classDefIdx * 32
+    val dataOff = dexReadU32(bytes, classDefBase + 24)
+    if (dataOff == 0) throw DexEditException("class has no code: $classDescriptor")
+    if ((0 until header.classDefsSize).count {
+            dexReadU32(bytes, header.classDefsOff + it * 32 + 24) == dataOff
+        } > 1
+    ) {
+        throw DexEditException("class data is shared with another class")
+    }
+    val data = dexParseClassData(bytes, dataOff)
+    val isStatic = data.staticFields.any { it.fieldIdx == fieldIndex }
+    val isInstance = data.instanceFields.any { it.fieldIdx == fieldIndex }
+    if (!isStatic && !isInstance) {
+        throw DexEditException("field is not in this class")
+    }
+    val refs = dexCountFieldRefsBytes(bytes, fieldIndex)
+    if (refs.total > 0) {
+        throw DexEditException(
+            "field is still referenced (${refs.code} code, " +
+                "${refs.handles} handle, ${refs.annotations} annotation)"
+        )
+    }
+    // Static values first, on the original bytes: the rebuilt
+    // array holds only encoded values (no offsets), so it stays
+    // valid after the class_data replacement below.
+    var newStaticValues: ByteArray? = null
+    if (isStatic) {
+        val staticOff = dexReadU32(bytes, classDefBase + 28)
+        if (staticOff != 0) {
+            if ((0 until header.classDefsSize).count {
+                    dexReadU32(bytes, header.classDefsOff + it * 32 + 28) == staticOff
+                } > 1
+            ) {
+                throw DexEditException("static values are shared with another class")
+            }
+            val p = data.staticFields.indexOfFirst { it.fieldIdx == fieldIndex }
+            val values = dexReadEncodedArrayValues(bytes, staticOff)
+            if (values.size != data.staticFields.size) {
+                throw DexEditException("static values do not match static fields")
+            }
+            val kept = values.filterIndexed { i, _ -> i != p }
+            newStaticValues = dexBuildEncodedArray(kept)
+        }
+    }
+    val newData = DexClassData(
+        data.staticFields.filter { it.fieldIdx != fieldIndex },
+        data.instanceFields.filter { it.fieldIdx != fieldIndex },
+        data.directMethods, data.virtualMethods,
+        data.span, data.start
+    )
+    val items = dexReadStringItems(bytes, header)
+    val (bytes1, _) = dexReplaceClassData(bytes, items, dataOff, data.span, newData)
+    var out = dexDropAnnotationsEntry(bytes1, classDescriptor, false, fieldIndex)
+    if (newStaticValues != null) {
+        val header1 = dexReadHeader(out)
+        val typeIdx1 = dexCurrentTypeIndex(out, classDescriptor)
+        val classDefIdx1 = dexFindClassDef(out, header1, typeIdx1)
+        val staticOff1 = dexReadU32(out, header1.classDefsOff + classDefIdx1 * 32 + 28)
+        val items1 = dexReadStringItems(out, header1)
+        val (bytes2, _) = dexReplaceStaticValues(out, items1, staticOff1, newStaticValues)
+        out = bytes2
+    }
+    dexVerifyDeleteResult(out, file)
+    file.writeBytes(out)
+    return true
 }
 
 /**

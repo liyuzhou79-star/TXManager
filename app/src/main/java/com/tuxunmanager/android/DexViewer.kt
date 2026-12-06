@@ -55,7 +55,13 @@ private sealed interface DexLoadState {
         val file: File,
         val editable: Boolean,
         val entryName: String?,
-        val hasBackup: Boolean
+        val hasBackup: Boolean,
+        // v0.1.47: manifest components (as type descriptors)
+        // that must not be deleted, and how many dex files the
+        // APK holds (a multi-dex note is shown when it is more
+        // than 1 — the ref counts cover only this dex).
+        val protectedDescriptors: Set<String> = emptySet(),
+        val dexCount: Int = 1
     ) : DexLoadState
     data object Failed : DexLoadState
 }
@@ -119,6 +125,44 @@ private fun isApkZip(zipFile: File): Boolean {
     }
 }
 
+/** Manifest components as type descriptors (v0.1.47): the classes
+ *  a dex delete must refuse. Empty when the manifest cannot be
+ *  read (a missing or broken manifest protects nothing — the
+ *  delete dialog then treats every class as deletable). */
+private fun loadManifestProtection(zipFile: File): Set<String> {
+    return try {
+        ZipFile(zipFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml") ?: return emptySet()
+            val bytes = zip.getInputStream(entry).readBytes()
+            val manifest = ManifestFile.parse(bytes)
+            val pkg = manifest.data.basic.packageName
+            manifest.groups().flatMap { group ->
+                group.components.map { dexManifestDescriptor(pkg, it.name) }
+            }.toSet()
+        }
+    } catch (_: Exception) {
+        emptySet()
+    }
+}
+
+/** How many classes*.dex entries the archive holds (v0.1.47):
+ *  more than one means the ref counts cover only this dex. */
+private fun countDexEntries(zipFile: File): Int {
+    return try {
+        ZipFile(zipFile).use { zip ->
+            var count = 0
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val name = entries.nextElement().name
+                if (name.matches(Regex("^classes\\d*\\.dex$"))) count++
+            }
+            maxOf(count, 1)
+        }
+    } catch (_: Exception) {
+        1
+    }
+}
+
 private fun buildRows(
     dex: DexFile,
     packages: List<DexPackage>,
@@ -155,6 +199,11 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
     var showRestore by remember { mutableStateOf(false) }
     // v0.1.44: true while a dead-proto cleanup is running.
     var cleaning by remember { mutableStateOf(false) }
+    // v0.1.47: the delete dialog target (null = no dialog), and
+    // the expanded class — hoisted from DexClassList so a class
+    // delete can collapse it.
+    var deleteTarget by remember { mutableStateOf<DexDeleteTarget?>(null) }
+    var expandedClass by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
     val noticeScope = rememberCoroutineScope()
@@ -181,12 +230,28 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                     resolveDexFile(context, source)
                 }
                 opened = DexFile.open(file)
+                // v0.1.47: manifest components are protected from
+                // deletion; a multi-dex APK counts its dex files
+                // (the ref counts cover only this dex). Both read
+                // from the original archive, never the working copy.
+                val protected = if (source is DexSource.ZipEntry && isApkZip(source.zipFile)) {
+                    loadManifestProtection(source.zipFile)
+                } else {
+                    emptySet()
+                }
+                val dexCount = if (source is DexSource.ZipEntry) {
+                    countDexEntries(source.zipFile)
+                } else {
+                    1
+                }
                 DexLoadState.Ready(
                     opened!!,
                     file,
                     editable,
                     if (source is DexSource.ZipEntry) source.entryName else null,
-                    if (editable) dexBackupFile(file).exists() else false
+                    if (editable) dexBackupFile(file).exists() else false,
+                    protected,
+                    dexCount
                 )
             } catch (_: Exception) {
                 DexLoadState.Failed
@@ -430,6 +495,9 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                     DexClassList(
                         dex = current.dex,
                         editable = current.editable,
+                        expandedClass = expandedClass,
+                        onExpandClass = { expandedClass = it },
+                        onDelete = { deleteTarget = it },
                         onEditString = { editStringIndex = it },
                         onRename = { renameTarget = it },
                         onSignature = { signatureTarget = it },
@@ -440,6 +508,112 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         }
                     )
                     MtSnackbar(snack = snack, onDismiss = { snack = null })
+                    // v0.1.47: the delete dialog (class / method /
+                    // field). Counting runs on IO inside the dialog;
+                    // the actual delete runs here, on IO, following
+                    // the cleanup pattern (backup, delete, journal,
+                    // reload, snackbar).
+                    val deleting = deleteTarget
+                    if (deleting != null) {
+                        DexDeleteDialog(
+                            target = deleting,
+                            dexFile = current.file,
+                            protectedDescriptors = current.protectedDescriptors,
+                            dexCount = current.dexCount,
+                            onDismiss = { deleteTarget = null },
+                            onConfirm = { target ->
+                                deleteTarget = null
+                                noticeScope.launch(Dispatchers.IO) {
+                                    val ok = try {
+                                        backupDexFile(current.file)
+                                        val (kind, name, label) = when (target) {
+                                            is DexDeleteTarget.Class -> Triple(
+                                                "class",
+                                                target.descriptor,
+                                                context.getString(
+                                                    R.string.dex_delete_journal_class,
+                                                    target.descriptor
+                                                )
+                                            )
+                                            is DexDeleteTarget.Method -> Triple(
+                                                "method",
+                                                target.sig,
+                                                context.getString(
+                                                    R.string.dex_delete_journal_method,
+                                                    target.sig
+                                                )
+                                            )
+                                            is DexDeleteTarget.Field -> Triple(
+                                                "field",
+                                                target.render,
+                                                context.getString(
+                                                    R.string.dex_delete_journal_field,
+                                                    target.render
+                                                )
+                                            )
+                                        }
+                                        // The editor re-counts
+                                        // refs first and refuses
+                                        // (false) when something
+                                        // is still in use — the
+                                        // file is untouched then,
+                                        // so a refusal must show
+                                        // the failure snackbar, not
+                                        // "deleted".
+                                        val deleted = when (target) {
+                                            is DexDeleteTarget.Class -> dexDeleteClass(
+                                                current.file,
+                                                target.descriptor,
+                                                current.protectedDescriptors
+                                            )
+                                            is DexDeleteTarget.Method -> dexDeleteMethod(
+                                                current.file,
+                                                target.classDescriptor,
+                                                target.methodIndex
+                                            )
+                                            is DexDeleteTarget.Field -> dexDeleteField(
+                                                current.file,
+                                                target.classDescriptor,
+                                                target.fieldIndex
+                                            )
+                                        }
+                                        check(deleted) { "delete refused" }
+                                        try {
+                                            recordRepackChange(
+                                                dexChangesFile(current.file),
+                                                RepackChange(
+                                                    RepackFile.DEX,
+                                                    "${current.entryName ?: ""}:delete-$kind-$name",
+                                                    label,
+                                                    "",
+                                                    ""
+                                                )
+                                            )
+                                        } catch (_: Exception) {
+                                        }
+                                        true
+                                    } catch (_: Exception) {
+                                        false
+                                    }
+                                    withContext(Dispatchers.Main) {
+                                        if (ok) {
+                                            if (target is DexDeleteTarget.Class) {
+                                                expandedClass = null
+                                            }
+                                            reloadToken += 1
+                                            snack = MtSnack(
+                                                context.getString(R.string.dex_delete_done)
+                                            )
+                                        } else {
+                                            snack = MtSnack(
+                                                context.getString(R.string.dex_delete_failed)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -493,13 +667,17 @@ private fun DexClassList(
     dex: DexFile,
     modifier: Modifier = Modifier,
     editable: Boolean,
+    // v0.1.47: hoisted to DexViewer so a class delete can
+    // collapse the expanded class.
+    expandedClass: String?,
+    onExpandClass: (String?) -> Unit,
+    onDelete: (DexDeleteTarget) -> Unit,
     onEditString: (Int) -> Unit,
     onRename: (DexRenameTarget) -> Unit,
     onSignature: (DexSignatureTarget) -> Unit,
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    var expandedClass by remember { mutableStateOf<String?>(null) }
     val expandedPackages = remember { mutableStateMapOf<String, Boolean>() }
     val shownCounts = remember { mutableStateMapOf<String, Int>() }
     var stringsExpanded by remember { mutableStateOf(false) }
@@ -522,7 +700,7 @@ private fun DexClassList(
             value = query,
             onValueChange = {
                 query = it
-                expandedClass = null
+                onExpandClass(null)
             },
             hint = stringResource(R.string.dex_search_hint),
             modifier = Modifier.fillMaxWidth()
@@ -655,9 +833,12 @@ private fun DexClassList(
                             expanded = expandedClass == row.descriptor,
                             editable = editable,
                             onToggle = {
-                                expandedClass =
-                                    if (expandedClass == row.descriptor) null else row.descriptor
+                                onExpandClass(
+                                    if (expandedClass == row.descriptor) null
+                                    else row.descriptor
+                                )
                             },
+                            onDelete = onDelete,
                             onRename = onRename,
                             onSignature = onSignature,
                             onOpenSmali = onOpenSmali
@@ -685,9 +866,11 @@ private fun DexClassList(
                         expanded = expandedClass == descriptor,
                         editable = editable,
                         onToggle = {
-                            expandedClass =
+                            onExpandClass(
                                 if (expandedClass == descriptor) null else descriptor
+                            )
                         },
+                        onDelete = onDelete,
                         onRename = onRename,
                         onSignature = onSignature,
                         onOpenSmali = onOpenSmali
@@ -762,6 +945,7 @@ private fun ClassRow(
     expanded: Boolean,
     editable: Boolean,
     onToggle: () -> Unit,
+    onDelete: (DexDeleteTarget) -> Unit,
     onRename: (DexRenameTarget) -> Unit,
     onSignature: (DexSignatureTarget) -> Unit,
     onOpenSmali: (DexMethodEntry, List<DexAnnotation>, Map<Int, List<DexAnnotation>>) -> Unit
@@ -832,21 +1016,29 @@ private fun ClassRow(
                     // The pool index is looked up on tap (in-memory
                     // table reads, no disk IO at this point).
                     if (editable) {
-                        MtTextButton(
-                            text = stringResource(R.string.dex_rename_button),
-                            onClick = {
-                                runCatching { dex.stringIndexOfClass(descriptor) }
-                                    .onSuccess { index ->
-                                        onRename(
-                                            DexRenameTarget(
-                                                DexRenameKind.CLASS,
-                                                index,
-                                                descriptor
+                        Row {
+                            MtTextButton(
+                                text = stringResource(R.string.dex_rename_button),
+                                onClick = {
+                                    runCatching { dex.stringIndexOfClass(descriptor) }
+                                        .onSuccess { index ->
+                                            onRename(
+                                                DexRenameTarget(
+                                                    DexRenameKind.CLASS,
+                                                    index,
+                                                    descriptor
+                                                )
                                             )
-                                        )
-                                    }
-                            }
-                        )
+                                        }
+                                }
+                            )
+                            // Delete entry (v0.1.47): the blue word
+                            // next to Rename.
+                            MtTextButton(
+                                text = stringResource(R.string.dex_delete_button),
+                                onClick = { onDelete(DexDeleteTarget.Class(descriptor)) }
+                            )
+                        }
                     }
                     val classAnnotations = detail.annotations.classAnnotations
                     if (classAnnotations.isNotEmpty()) {
@@ -903,23 +1095,41 @@ private fun ClassRow(
                                         modifier = Modifier.padding(start = 8.dp, top = 2.dp)
                                     )
                                     if (editable) {
-                                        MtTextButton(
-                                            text = stringResource(R.string.dex_rename_button),
-                                            onClick = {
-                                                runCatching {
-                                                    dex.stringIndexOfField(field.fieldIndex)
-                                                }.onSuccess { index ->
-                                                    onRename(
-                                                        DexRenameTarget(
-                                                            DexRenameKind.FIELD,
-                                                            index,
+                                        Row {
+                                            MtTextButton(
+                                                text = stringResource(R.string.dex_rename_button),
+                                                onClick = {
+                                                    runCatching {
+                                                        dex.stringIndexOfField(field.fieldIndex)
+                                                    }.onSuccess { index ->
+                                                        onRename(
+                                                            DexRenameTarget(
+                                                                DexRenameKind.FIELD,
+                                                                index,
+                                                                field.name,
+                                                                field.render()
+                                                            )
+                                                        )
+                                                    }
+                                                }
+                                            )
+                                            // Delete entry (v0.1.47):
+                                            // the blue word next to
+                                            // Rename.
+                                            MtTextButton(
+                                                text = stringResource(R.string.dex_delete_button),
+                                                onClick = {
+                                                    onDelete(
+                                                        DexDeleteTarget.Field(
+                                                            descriptor,
+                                                            field.fieldIndex,
                                                             field.name,
                                                             field.render()
                                                         )
                                                     )
                                                 }
-                                            }
-                                        )
+                                            )
+                                        }
                                     }
                                     val fieldAnnotations =
                                         detail.annotations.fieldAnnotations[field.fieldIndex]
@@ -1051,6 +1261,26 @@ private fun ClassRow(
                                                 }.onSuccess { onSignature(it) }
                                             }
                                     )
+                                    // Delete entry (v0.1.47): the
+                                    // blue word next to the
+                                    // signature, same rule.
+                                    Text(
+                                        text = stringResource(R.string.dex_delete_button),
+                                        fontSize = 13.sp,
+                                        color = MtBlue,
+                                        modifier = Modifier
+                                            .padding(start = 8.dp)
+                                            .clickable {
+                                                onDelete(
+                                                    DexDeleteTarget.Method(
+                                                        descriptor,
+                                                        method.methodIndex,
+                                                        method.sig.name,
+                                                        method.sig.render()
+                                                    )
+                                                )
+                                            }
+                                    )
                                 }
                                 if (!hasCode) {
                                     Text(
@@ -1083,3 +1313,193 @@ private data class DexClassDetail(
     val methods: List<DexMethodEntry>,
     val annotations: DexClassAnnotations
 )
+
+/** What the delete dialog is about (v0.1.47). */
+private sealed interface DexDeleteTarget {
+    data class Class(val descriptor: String) : DexDeleteTarget
+    data class Method(
+        val classDescriptor: String,
+        val methodIndex: Int,
+        val name: String,
+        val sig: String
+    ) : DexDeleteTarget
+    data class Field(
+        val classDescriptor: String,
+        val fieldIndex: Int,
+        val name: String,
+        val render: String
+    ) : DexDeleteTarget
+}
+
+/** The ref counts for one delete target, loaded on IO (v0.1.47). */
+private sealed interface DexDeleteCounts {
+    data object Loading : DexDeleteCounts
+    data class Ready(
+        val total: Int,
+        val code: Int,
+        val handles: Int,
+        val annotations: Int
+    ) : DexDeleteCounts
+    data object Failed : DexDeleteCounts
+}
+
+/** The delete dialog (v0.1.47): counts refs on IO, then shows one
+ *  of three kinds — blocked (reason only, no confirm button),
+ *  warning-confirm (lifecycle method, "still delete"), or confirm.
+ *  The actual delete runs in the caller's onConfirm, on IO. */
+@Composable
+private fun DexDeleteDialog(
+    target: DexDeleteTarget,
+    dexFile: File,
+    protectedDescriptors: Set<String>,
+    dexCount: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (DexDeleteTarget) -> Unit
+) {
+    val title = when (target) {
+        is DexDeleteTarget.Class -> stringResource(R.string.dex_delete_title_class)
+        is DexDeleteTarget.Method -> stringResource(R.string.dex_delete_title_method)
+        is DexDeleteTarget.Field -> stringResource(R.string.dex_delete_title_field)
+    }
+    val counts by produceState<DexDeleteCounts>(
+        initialValue = DexDeleteCounts.Loading,
+        key1 = target
+    ) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                when (target) {
+                    is DexDeleteTarget.Class -> {
+                        val total = dexCountClassRefs(dexFile, target.descriptor)
+                        DexDeleteCounts.Ready(total, 0, 0, 0)
+                    }
+                    is DexDeleteTarget.Method -> {
+                        val refs = dexCountMethodRefs(dexFile, target.methodIndex)
+                        DexDeleteCounts.Ready(
+                            refs.total, refs.code, refs.handles, refs.annotations
+                        )
+                    }
+                    is DexDeleteTarget.Field -> {
+                        val refs = dexCountFieldRefs(dexFile, target.fieldIndex)
+                        DexDeleteCounts.Ready(
+                            refs.total, refs.code, refs.handles, refs.annotations
+                        )
+                    }
+                }
+            }.getOrElse { DexDeleteCounts.Failed }
+        }
+    }
+    // The dialog kind: blocked (no confirm), warning (confirm says
+    // "still delete"), confirm, or still counting / count failed.
+    val body: String
+    val confirmLabel: String?
+    when (val c = counts) {
+        DexDeleteCounts.Loading -> {
+            body = stringResource(R.string.dex_delete_counting)
+            confirmLabel = null
+        }
+        DexDeleteCounts.Failed -> {
+            body = stringResource(R.string.dex_delete_failed)
+            confirmLabel = null
+        }
+        is DexDeleteCounts.Ready -> when (target) {
+            is DexDeleteTarget.Class -> {
+                if (target.descriptor in protectedDescriptors) {
+                    body = stringResource(R.string.dex_delete_blocked_component)
+                    confirmLabel = null
+                } else if (c.total > 0) {
+                    body = stringResource(R.string.dex_delete_class_confirm, c.total)
+                    confirmLabel = stringResource(R.string.dex_delete_button)
+                } else {
+                    body = stringResource(R.string.dex_delete_class_confirm_no_refs)
+                    confirmLabel = stringResource(R.string.dex_delete_button)
+                }
+            }
+            is DexDeleteTarget.Method -> {
+                when {
+                    target.name == "<init>" -> {
+                        body = stringResource(R.string.dex_delete_blocked_init)
+                        confirmLabel = null
+                    }
+                    target.name == "<clinit>" -> {
+                        body = stringResource(R.string.dex_delete_blocked_clinit)
+                        confirmLabel = null
+                    }
+                    c.total > 0 -> {
+                        body = stringResource(
+                            R.string.dex_delete_blocked_refs,
+                            c.total, c.code, c.handles, c.annotations
+                        )
+                        confirmLabel = null
+                    }
+                    target.classDescriptor in protectedDescriptors &&
+                        dexIsLifecycleMethod(target.name) -> {
+                        body = stringResource(
+                            R.string.dex_delete_blocked_lifecycle, target.name
+                        )
+                        confirmLabel = null
+                    }
+                    dexIsLifecycleMethod(target.name) -> {
+                        body = stringResource(
+                            R.string.dex_delete_warn_lifecycle, target.name
+                        )
+                        confirmLabel = stringResource(R.string.dex_delete_still_delete)
+                    }
+                    else -> {
+                        body = stringResource(R.string.dex_delete_method_confirm, target.sig)
+                        confirmLabel = stringResource(R.string.dex_delete_button)
+                    }
+                }
+            }
+            is DexDeleteTarget.Field -> {
+                if (c.total > 0) {
+                    body = stringResource(
+                        R.string.dex_delete_blocked_refs,
+                        c.total, c.code, c.handles, c.annotations
+                    )
+                    confirmLabel = null
+                } else {
+                    body = stringResource(R.string.dex_delete_field_confirm, target.render)
+                    confirmLabel = stringResource(R.string.dex_delete_button)
+                }
+            }
+        }
+    }
+    // A multi-dex package may use the item from another dex — say
+    // so on every confirm body, not only when the count is zero.
+    val fullBody = if (confirmLabel != null && dexCount > 1) {
+        body + "\n" + stringResource(R.string.dex_delete_multidex_note)
+    } else {
+        body
+    }
+    MtDialog(
+        onDismiss = onDismiss,
+        title = title,
+        leftButton = {
+            if (confirmLabel != null) {
+                MtTextButton(
+                    text = stringResource(R.string.cancel),
+                    onClick = onDismiss
+                )
+            }
+        },
+        rightButtons = {
+            if (confirmLabel != null) {
+                MtTextButton(
+                    text = confirmLabel,
+                    onClick = { onConfirm(target) }
+                )
+            } else {
+                MtTextButton(
+                    text = stringResource(R.string.confirm),
+                    onClick = onDismiss
+                )
+            }
+        }
+    ) {
+        Text(
+            text = fullBody,
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
