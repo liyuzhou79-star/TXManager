@@ -747,13 +747,27 @@ private fun isOldSignatureEntry(name: String): Boolean {
 /** zipalign alignment: entry data starts on a 4-byte boundary. */
 const val ZIP_ALIGN_BYTES = 4
 
+/** zipalign page alignment (-P 16): a .so under lib/ starts its
+ *  data on a 16 KiB boundary. */
+const val ZIP_PAGE_ALIGN_BYTES = 16384
+
 /** Zero bytes to append to a local header's extra field so the entry
- *  data starts on a 4-byte boundary. [dataOffset] is where the data
- *  would start without the padding: already aligned means 0, one
- *  short means 3, two short means 2, three short means 1. */
-fun zipAlignPadding(dataOffset: Long): Int {
-    val remainder = (dataOffset % ZIP_ALIGN_BYTES).toInt()
-    return if (remainder == 0) 0 else ZIP_ALIGN_BYTES - remainder
+ *  data starts on an [alignment]-byte boundary (4 by default).
+ *  [dataOffset] is where the data would start without the padding:
+ *  already aligned means 0, one short means alignment - 1. */
+fun zipAlignPadding(dataOffset: Long, alignment: Int = ZIP_ALIGN_BYTES): Int {
+    val remainder = (dataOffset % alignment).toInt()
+    return if (remainder == 0) 0 else alignment - remainder
+}
+
+/** Whether this entry's data must be page-aligned (zipalign -P 16):
+ *  an uncompressed (.so) under lib/. DEFLATED .so entries are not
+ *  checked by zipalign, and neither are non-.so entries under lib/
+ *  or .so files elsewhere — those stay 4-byte aligned. Directory
+ *  entries end in "/" and never match. */
+fun isSoPageAlignEntry(name: String, method: Int): Boolean {
+    return method == ZipEntry.STORED &&
+        name.startsWith("lib/") && name.endsWith(".so")
 }
 
 private fun dosTimeOf(millis: Long): Int {
@@ -940,14 +954,35 @@ fun verifyRepackAlignment(apkFile: File) {
 }
 
 /**
+ * Check that every STORED .so entry under lib/ in [apkFile] starts its
+ * data on a 16 KiB boundary — the same check
+ * `zipalign -c -P 16 -v 4` runs on shared libraries. Other entries
+ * are not this function's business (the 4-byte check above covers
+ * them). Throws [RepackVerifyException] on the first misaligned
+ * .so entry.
+ */
+fun verifyRepackPageAlignment(apkFile: File) {
+    for (entry in zipEntryDataOffsets(apkFile)) {
+        if (!isSoPageAlignEntry(entry.name, entry.method)) continue
+        if (entry.dataOffset % ZIP_PAGE_ALIGN_BYTES != 0L) {
+            throw RepackVerifyException(
+                "entry ${entry.name} is not 16KB page aligned " +
+                    "(data at ${entry.dataOffset})"
+            )
+        }
+    }
+}
+
+/**
  * Rewrite [originalApk] into [unsignedOut]: same entry order, old
  * META-INF signatures dropped, resources.arsc / AndroidManifest.xml
  * replaced with the edited working copies when given. Compression
  * method, time and extra fields are kept per entry. STORED file
- * entries are 4-byte aligned (zipalign): the local extra field keeps
- * the original local extra and gains 0-3 zero bytes so the data
- * starts on a 4-byte boundary. The original APK is only read, never
- * written.
+ * entries are aligned (zipalign): 4-byte boundaries, except .so
+ * entries under lib/, whose data starts on a 16 KiB boundary (zipalign -P 16).
+ * The local extra field keeps the original local extra and gains
+ * zero bytes so the data starts on its boundary. The original APK is
+ * only read, never written.
  *
  * The zip is written by hand instead of ZipOutputStream: alignment
  * needs the running file offset before each entry's header is
@@ -1071,16 +1106,32 @@ fun rebuildRepackZip(
                 val method = entry.method
                 val localExtra: ByteArray = if (method == ZipEntry.STORED) {
                     // Keep the original local extra (the .so page
-                    // alignment padding lives there) and append 0-3
-                    // zero bytes so the data starts on a 4-byte
-                    // boundary. Zero bytes parse as empty extra
-                    // fields, the same padding zipalign itself
-                    // writes.
+                    // alignment padding lives there) and append zero
+                    // bytes so the data starts on its boundary: 16 KiB
+                    // for a .so under lib/ (zipalign -P 16), 4 bytes for
+                    // every other uncompressed entry. Zero bytes parse
+                    // as empty extra fields, the same padding zipalign
+                    // itself writes.
                     val originalExtra = localExtras[entry.name] ?: centralExtra
+                    val alignment = if (isSoPageAlignEntry(entry.name, method)) {
+                        ZIP_PAGE_ALIGN_BYTES
+                    } else {
+                        ZIP_ALIGN_BYTES
+                    }
                     val dataOffsetWithoutPad =
                         offset + 30 + nameBytes.size + originalExtra.size
-                    val pad = zipAlignPadding(dataOffsetWithoutPad)
-                    originalExtra + ByteArray(pad)
+                    val pad = zipAlignPadding(dataOffsetWithoutPad, alignment)
+                    val padded = originalExtra + ByteArray(pad)
+                    // The extra length is a u16 field: a padded extra
+                    // past 65535 would silently corrupt the header,
+                    // so refuse instead of writing a broken zip.
+                    if (padded.size > 0xFFFF) {
+                        throw RepackWriteException(
+                            "entry ${entry.name} extra field too large " +
+                                "after alignment padding (${padded.size} bytes)"
+                        )
+                    }
+                    padded
                 } else {
                     localExtras[entry.name] ?: centralExtra
                 }
@@ -1186,6 +1237,7 @@ fun repackApk(
         onStep(RepackStep.VERIFY)
         verifyRepackApk(outputFile)
         verifyRepackAlignment(outputFile)
+        verifyRepackPageAlignment(outputFile)
         return outputFile
     } finally {
         unsigned.delete()

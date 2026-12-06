@@ -259,7 +259,7 @@
     <string name="repack_note_backup">The original APK is backed up first, in the same folder (with .txorig added to its name)</string>
     <string name="repack_note_output">The new package is saved in the same folder (with -repacked added to its name). The original APK is left untouched</string>
     <string name="repack_note_signature">The new package is re-signed with a test key, so its signature differs from the original — if the original app is already installed, install will fail until you uninstall it first</string>
-    <string name="repack_note_align">Uncompressed files in the new package are aligned to 4 bytes, so the package is more standard</string>
+    <string name="repack_note_align">Uncompressed files in the new package are aligned to 4 bytes, and .so files to a 16KB page, so the package is more standard</string>
     <string name="repack_old_edits_note">Files edited in an older version do not show up here — edit them again and they will</string>
     <string name="repack_start">Start repacking</string>
     <string name="repack_packing_backup">Backing up the original APK…</string>
