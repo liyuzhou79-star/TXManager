@@ -1416,8 +1416,11 @@ private fun DexStringRow(
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = editable) { onEdit(index) }
+            // v0.1.64: padding BEFORE clickable, so the whole row
+            // (not just the text) opens the edit page — before,
+            // the 6dp strips above and below were dead zones.
             .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+            .clickable(enabled = editable) { onEdit(index) }
     ) {
         Text(
             text = display,
@@ -1612,6 +1615,10 @@ private fun DexMethodSearchRow(
     Column(
         Modifier
             .fillMaxWidth()
+            // v0.1.64: padding BEFORE clickable, so the whole row
+            // jumps on tap — before, the 6dp strips above and
+            // below were dead zones.
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
             .clickable {
                 onJump(
                     DexJumpTarget(
@@ -1621,7 +1628,6 @@ private fun DexMethodSearchRow(
                     )
                 )
             }
-            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
     ) {
         Text(
             text = sig.render(),
@@ -1657,6 +1663,10 @@ private fun DexFieldSearchRow(
     Column(
         Modifier
             .fillMaxWidth()
+            // v0.1.64: padding BEFORE clickable, so the whole row
+            // jumps on tap — before, the 6dp strips above and
+            // below were dead zones.
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
             .clickable {
                 onJump(
                     DexJumpTarget(
@@ -1666,7 +1676,6 @@ private fun DexFieldSearchRow(
                     )
                 )
             }
-            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
     ) {
         Text(
             text = typeAndName,
@@ -1719,6 +1728,10 @@ private fun DexAnnotationSearchRow(
     Column(
         Modifier
             .fillMaxWidth()
+            // v0.1.64: padding BEFORE clickable, so the whole row
+            // jumps on tap — before, the 6dp strips above and
+            // below were dead zones.
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
             .clickable {
                 onJump(
                     when (result.ownerKind) {
@@ -1742,7 +1755,6 @@ private fun DexAnnotationSearchRow(
                     }
                 )
             }
-            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
     ) {
         Text(
             text = typeName,
@@ -1818,8 +1830,13 @@ private fun ClassRow(
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable { onToggle() }
+            // v0.1.64: padding BEFORE clickable, so the whole row
+            // (not just the class name) expands / collapses —
+            // before, the 8dp strips above and below were dead
+            // zones. This row is shared by the browse branch and
+            // the search branch, so both get the fix.
             .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+            .clickable { onToggle() }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
