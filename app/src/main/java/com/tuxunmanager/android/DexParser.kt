@@ -512,8 +512,8 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     override fun typeAt(index: Int): String = typeDescriptor(index)
 
     /** The type index of a descriptor, or -1 when the dex has no
-     *  such type (v0.1.43: a signature edit may only use types
-     *  already in the dex). */
+     *  such type (v0.1.44: a signature edit inserts a missing
+     *  type instead of refusing it). */
     fun typeIndexOf(descriptor: String): Int {
         for (i in 0 until typeCount) {
             if (typeDescriptor(i) == descriptor) return i
@@ -745,6 +745,27 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 if (cmp == 0) cmp = prevParams.size.compareTo(params.size)
                 if (cmp > 0) return false
             }
+        }
+        return true
+    }
+
+    /** Whether the type table is sorted (v0.1.44: inserting a
+     *  new type needs the table sorted to find its position).
+     *  Sorted by descriptor VALUE — that is the order the
+     *  insertion maintains (dexInsertType picks the first
+     *  existing type whose descriptor is greater). The
+     *  descriptor string-index order is NOT checked here: it
+     *  only agrees with value order while the pool is sorted,
+     *  and the fixture pool is first-use order (unsorted), so
+     *  demanding both would fail a good table (caught
+     *  2026-12-06 by the v0.1.44 harness: Lzzz/Thing; sorts
+     *  last by value but its pool index 9 sits before Lz; 18).
+     *  On a real dex the pool is sorted, so value order
+     *  implies index order and dexdump's check still holds —
+     *  the real-package E2E is the gate for that. */
+    fun typesSorted(): Boolean {
+        for (i in 1 until typeCount) {
+            if (typeDescriptor(i) < typeDescriptor(i - 1)) return false
         }
         return true
     }

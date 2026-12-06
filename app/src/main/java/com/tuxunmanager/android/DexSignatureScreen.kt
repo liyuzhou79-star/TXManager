@@ -65,16 +65,22 @@ private data class DexSignatureInfo(
     val hasDebugInfo: Boolean,
     val hasParamAnnotations: Boolean,
     val protoSorted: Boolean,
+    // v0.1.44: whether the type table is sorted — a new type can
+    // only be inserted into a sorted table.
+    val typesSorted: Boolean,
     val poolSorted: Boolean,
     val hasMap: Boolean
 )
 
 /** Change one method's signature inside an extracted dex working
- *  copy (v0.1.43): parameters and return type only, never the
- *  name. The save path is the editDexMethodSignature machinery
- *  (reuse the proto when it exists, insert a new proto record at
- *  its sorted position when it does not, append a type_list and
- *  insert a missing shorty as needed), verified by re-reading;
+ *  copy (v0.1.43, new types v0.1.44): parameters and return type
+ *  only, never the name. The save path is the
+ *  editDexMethodSignature machinery (a type that is not in the
+ *  dex yet is inserted at its sorted position first, then reuse
+ *  the proto when it exists, insert a new proto record at its
+ *  sorted position when it does not, append a type_list and
+ *  insert a missing shorty as needed, and delete the old proto
+ *  when nothing references it any more), verified by re-reading;
  *  the caller reloads its list when [onSaved] fires. An illegal
  *  or colliding new signature is refused before anything is
  *  written, and the save button stays disabled until the
@@ -142,6 +148,7 @@ fun DexSignatureScreen(
                         hasParamAnnotations =
                             dex.methodHasParamAnnotations(target.methodIndex),
                         protoSorted = dex.protosSorted(),
+                        typesSorted = dex.typesSorted(),
                         poolSorted = dex.poolSorted(),
                         hasMap = dex.hasMap
                     )
@@ -184,6 +191,7 @@ fun DexSignatureScreen(
             hasDebugInfo = loaded.hasDebugInfo,
             hasParamAnnotations = loaded.hasParamAnnotations,
             protoSorted = loaded.protoSorted,
+            typesSorted = loaded.typesSorted,
             poolSorted = loaded.poolSorted,
             hasMap = loaded.hasMap,
             targetProtoExists = loaded.protoKeys.any {
@@ -191,7 +199,12 @@ fun DexSignatureScreen(
             },
             targetTypeListExists = params.isEmpty() ||
                 loaded.protoKeys.any { it.second == params },
-            shortyExists = loaded.poolValues.contains(dexShortyOf(ret, params))
+            shortyExists = loaded.poolValues.contains(dexShortyOf(ret, params)),
+            // v0.1.44: a new type also needs its descriptor string
+            // in the pool (unless it is already there).
+            needsPoolInsert = (listOf(ret) + params).any {
+                loaded.typeIndices[it] == null && !loaded.poolValues.contains(it)
+            }
         )
     } else {
         null
@@ -204,8 +217,8 @@ fun DexSignatureScreen(
             R.string.dex_signature_error_void_param
         DexSignatureProblem.TOO_MANY_PARAMS ->
             R.string.dex_signature_error_too_many
-        DexSignatureProblem.TYPE_NOT_IN_DEX ->
-            R.string.dex_signature_error_type_missing
+        DexSignatureProblem.TYPE_UNSORTED ->
+            R.string.dex_signature_error_type_unsorted
         DexSignatureProblem.COLLISION ->
             R.string.dex_signature_error_collision
         DexSignatureProblem.INIT_RETURN ->
@@ -240,6 +253,17 @@ fun DexSignatureScreen(
     ) {
         val ret = newReturnDesc
         val params = newParamDescs.map { it!! }
+        // v0.1.44: one note item per type that is not in the dex
+        // yet — it will be created on save.
+        for (desc in (listOf(ret) + params)
+            .filter { loaded.typeIndices[it] == null }.distinct()
+        ) {
+            createParts.add(
+                context.getString(
+                    R.string.dex_signature_new_type, descriptorToJava(desc)
+                )
+            )
+        }
         if (!loaded.protoKeys.any { it.first == ret && it.second == params }) {
             createParts.add(context.getString(R.string.dex_signature_new_proto))
         }

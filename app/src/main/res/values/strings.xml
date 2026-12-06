@@ -166,13 +166,14 @@
     <string name="dex_signature_new_proto">proto 记录</string>
     <string name="dex_signature_new_typelist">参数列表</string>
     <string name="dex_signature_new_shorty">shorty 字符串</string>
+    <string name="dex_signature_new_type">类型 %1$s</string>
     <string name="dex_signature_create_note">保存时会新建：%1$s</string>
     <string name="list_separator">、</string>
     <string name="dex_signature_error_empty">类型不能为空</string>
     <string name="dex_signature_error_invalid">类型不对，写 Java 类型，比如 int、java.lang.String、String[]</string>
     <string name="dex_signature_error_void_param">void 只能做返回类型，不能做参数</string>
     <string name="dex_signature_error_too_many">参数最多 32 个</string>
-    <string name="dex_signature_error_type_missing">这个类型不在 dex 里，现在还加不了新类型</string>
+    <string name="dex_signature_error_type_unsorted">这个 dex 的类型表没排好序，改不了签名</string>
     <string name="dex_signature_error_collision">同一个类里已经有这个签名的方法了</string>
     <string name="dex_signature_error_init_return">构造方法必须返回 void</string>
     <string name="dex_signature_error_clinit">类初始化方法不能改签名</string>
@@ -181,6 +182,9 @@
     <string name="dex_signature_error_proto_unsorted">这个 dex 的 proto 表没排好序，改不了签名</string>
     <string name="dex_signature_error_pool_unsorted">字符串池没排好序，改不了签名</string>
     <string name="dex_signature_error_no_map">这个 dex 没有 map，改不了签名</string>
+    <string name="dex_cleanup_title">清理死签名</string>
+    <string name="dex_cleanup_done">清掉了 %1$d 个没人用的签名</string>
+    <string name="dex_cleanup_none">没有没人用的签名</string>
     <string name="dex_edit_restore">恢复原文件</string>
     <string name="dex_edit_restore_confirm">恢复会把改过的字符串全部改回原来的样子</string>
     <string name="dex_edit_restored">已恢复到原来的样子</string>

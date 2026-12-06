@@ -50,6 +50,18 @@ data class RawUnit(val value: Int) : TestCodeUnit
 data class ConstStrUnit(val value: String) : TestCodeUnit
 /** const-string/jumbo (0x1b, 31c): the string value to load. */
 data class ConstStrJumboUnit(val value: String) : TestCodeUnit
+/** const-class (0x1f, 21c): the type to load. v0.1.44. */
+data class ConstClassUnit(val desc: String) : TestCodeUnit
+/** check-cast (0x1c, 21c): the type to check. v0.1.44. */
+data class CheckCastUnit(val desc: String) : TestCodeUnit
+/** new-instance (0x22, 21c): the type to instantiate. v0.1.44. */
+data class NewInstanceUnit(val desc: String) : TestCodeUnit
+/** filled-new-array (0x24, 22c): the array type, element count in
+ *  the high byte of the first unit. v0.1.44. */
+data class FilledNewArrayUnit(val desc: String, val count: Int = 1) : TestCodeUnit
+/** invoke-polymorphic (0xf0, 45cc): the proto, calling method 0.
+ *  v0.1.44. */
+data class InvokePolymorphicUnit(val returnType: String, val params: List<String>) : TestCodeUnit
 
 data class TestClass(
     val descriptor: String,
@@ -390,6 +402,30 @@ class DexBuilder {
                                 units.add(idx and 0xFFFF)
                                 units.add((idx ushr 16) and 0xFFFF)
                             }
+                            is ConstClassUnit -> {
+                                units.add(0x1f)
+                                units.add(type(unit.desc))
+                            }
+                            is CheckCastUnit -> {
+                                units.add(0x1c)
+                                units.add(type(unit.desc))
+                            }
+                            is NewInstanceUnit -> {
+                                units.add(0x22)
+                                units.add(type(unit.desc))
+                            }
+                            is FilledNewArrayUnit -> {
+                                units.add(0x24 or (unit.count shl 8))
+                                units.add(type(unit.desc))
+                                units.add(0)
+                            }
+                            is InvokePolymorphicUnit -> {
+                                val protoIdx = proto(unit.returnType, unit.params)
+                                units.add(0xf0)
+                                units.add(0) // method ref: method 0
+                                units.add(protoIdx)
+                                units.add(0)
+                            }
                         }
                     }
                     units.toIntArray()
@@ -667,9 +703,10 @@ class DexBuilder {
             // TYPE_LIST map sizes when it inserts a proto or
             // appends a type_list, and the STRING_IDS and
             // STRING_DATA sizes when it inserts a shorty, so the
-            // fixture map carries those four entries (real dexes
-            // always do). Entries stay sorted by type.
-            var mapSize = 4
+            // fixture map carries those entries (real dexes always
+            // do). v0.1.44: the TYPE_ID entry too — the type-insert
+            // path bumps it.
+            var mapSize = 5
             if (callSites.isNotEmpty()) mapSize++
             if (methodHandles.isNotEmpty()) mapSize++
             data.u32(mapSize)
@@ -677,6 +714,10 @@ class DexBuilder {
             data.u16(0)
             data.u32(strings.size)
             data.u32(stringIdsOff)
+            data.u16(0x0002)
+            data.u16(0)
+            data.u32(types.size)
+            data.u32(typeIdsOff)
             data.u16(0x0003)
             data.u16(0)
             data.u32(protos.size)

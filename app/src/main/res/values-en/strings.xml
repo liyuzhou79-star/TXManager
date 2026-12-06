@@ -166,13 +166,14 @@
     <string name="dex_signature_new_proto">proto record</string>
     <string name="dex_signature_new_typelist">parameter list</string>
     <string name="dex_signature_new_shorty">shorty string</string>
+    <string name="dex_signature_new_type">Type %1$s</string>
     <string name="dex_signature_create_note">Saving will create: %1$s</string>
     <string name="list_separator">, </string>
     <string name="dex_signature_error_empty">Type cannot be empty</string>
     <string name="dex_signature_error_invalid">Not a valid type; write a Java type, like int, java.lang.String or String[]</string>
     <string name="dex_signature_error_void_param">void can only be a return type, not a parameter</string>
     <string name="dex_signature_error_too_many">At most 32 parameters</string>
-    <string name="dex_signature_error_type_missing">This type is not in the dex; new types cannot be added yet</string>
+    <string name="dex_signature_error_type_unsorted">This dex has an unsorted type table; the signature cannot be changed</string>
     <string name="dex_signature_error_collision">Another method in this class already has this signature</string>
     <string name="dex_signature_error_init_return">A constructor must return void</string>
     <string name="dex_signature_error_clinit">A class initializer cannot change its signature</string>
@@ -181,6 +182,9 @@
     <string name="dex_signature_error_proto_unsorted">This dex has an unsorted proto table; the signature cannot be changed</string>
     <string name="dex_signature_error_pool_unsorted">The string pool is unsorted; the signature cannot be changed</string>
     <string name="dex_signature_error_no_map">This dex has no map; the signature cannot be changed</string>
+    <string name="dex_cleanup_title">Clean up unused signatures</string>
+    <string name="dex_cleanup_done">Removed %1$d unused signatures</string>
+    <string name="dex_cleanup_none">No unused signatures</string>
     <string name="dex_edit_restore">Restore original</string>
     <string name="dex_edit_restore_confirm">Restoring changes all edited strings back to the original</string>
     <string name="dex_edit_restored">Restored to the original</string>

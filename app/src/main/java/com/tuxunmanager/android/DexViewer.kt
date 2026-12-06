@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Restore
@@ -152,6 +153,8 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
     var renameTarget by remember { mutableStateOf<DexRenameTarget?>(null) }
     var signatureTarget by remember { mutableStateOf<DexSignatureTarget?>(null) }
     var showRestore by remember { mutableStateOf(false) }
+    // v0.1.44: true while a dead-proto cleanup is running.
+    var cleaning by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
     val noticeScope = rememberCoroutineScope()
@@ -292,6 +295,84 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         ),
                         onBack = onBack,
                         actions = {
+                            // v0.1.44: clean up dead protos, only
+                            // when the dex is editable (from an
+                            // APK). Runs on the IO thread, then
+                            // reloads the list; the Snackbar
+                            // reports how many were removed.
+                            if (current.editable) {
+                                IconButton(
+                                    onClick = {
+                                        cleaning = true
+                                        noticeScope.launch(Dispatchers.IO) {
+                                            val result = try {
+                                                // Backup first if
+                                                // there is no .bak
+                                                // yet (v0.1.39
+                                                // rule).
+                                                backupDexFile(current.file)
+                                                val count =
+                                                    dexDeleteDeadProtos(current.file)
+                                                if (count > 0) {
+                                                    // Record the
+                                                    // change for the
+                                                    // repack change
+                                                    // list. Recording
+                                                    // must never fail
+                                                    // the cleanup
+                                                    // itself.
+                                                    try {
+                                                        recordRepackChange(
+                                                            dexChangesFile(current.file),
+                                                            RepackChange(
+                                                                RepackFile.DEX,
+                                                                "${current.entryName ?: ""}:cleanup",
+                                                                context.getString(
+                                                                    R.string.dex_cleanup_title
+                                                                ),
+                                                                "",
+                                                                ""
+                                                            )
+                                                        )
+                                                    } catch (_: Exception) {
+                                                    }
+                                                }
+                                                count
+                                            } catch (_: Exception) {
+                                                -1
+                                            }
+                                            withContext(Dispatchers.Main) {
+                                                cleaning = false
+                                                if (result >= 0) {
+                                                    reloadToken += 1
+                                                    snack = MtSnack(
+                                                        if (result > 0) {
+                                                            context.getString(
+                                                                R.string.dex_cleanup_done,
+                                                                result
+                                                            )
+                                                        } else {
+                                                            context.getString(
+                                                                R.string.dex_cleanup_none
+                                                            )
+                                                        }
+                                                    )
+                                                } else {
+                                                    notice =
+                                                        R.string.arsc_edit_failed
+                                                }
+                                            }
+                                        }
+                                    },
+                                    enabled = !cleaning
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Delete,
+                                        stringResource(R.string.dex_cleanup_title),
+                                        tint = Color.White
+                                    )
+                                }
+                            }
                             if (current.hasBackup) {
                                 IconButton(onClick = { showRestore = true }) {
                                     Icon(

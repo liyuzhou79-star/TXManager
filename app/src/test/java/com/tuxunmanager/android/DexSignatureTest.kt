@@ -121,16 +121,19 @@ class DexSignatureTest {
         hasDebugInfo: Boolean = false,
         hasParamAnnotations: Boolean = false,
         protoSorted: Boolean = true,
+        typesSorted: Boolean = true,
         poolSorted: Boolean = true,
         hasMap: Boolean = true,
         targetProtoExists: Boolean = true,
         targetTypeListExists: Boolean = true,
-        shortyExists: Boolean = true
+        shortyExists: Boolean = true,
+        needsPoolInsert: Boolean = false
     ): DexSignatureProblem? = validateDexSignature(
         methodName, newReturnType, newParamTypes, oldParamCount,
         newReturnIdx, newParamIdx, siblingSignatures,
-        hasDebugInfo, hasParamAnnotations, protoSorted, poolSorted,
-        hasMap, targetProtoExists, targetTypeListExists, shortyExists
+        hasDebugInfo, hasParamAnnotations, protoSorted, typesSorted,
+        poolSorted, hasMap, targetProtoExists, targetTypeListExists,
+        shortyExists, needsPoolInsert
     )
 
     @Test
@@ -176,12 +179,26 @@ class DexSignatureTest {
     }
 
     @Test
-    fun `validate refuses a type that is not in the dex`() {
-        assertEquals(DexSignatureProblem.TYPE_NOT_IN_DEX, check(newReturnIdx = -1))
+    fun `validate allows a type that is not in the dex`() {
+        // v0.1.44: a missing type is inserted, not refused.
+        assertEquals(null, check(newReturnIdx = -1))
+        assertEquals(null, check(newParamIdx = listOf(3, -1)))
+        // But only into a sorted type table, a sorted pool when
+        // its string must be inserted, and with a map.
         assertEquals(
-            DexSignatureProblem.TYPE_NOT_IN_DEX,
-            check(newParamIdx = listOf(3, -1))
+            DexSignatureProblem.TYPE_UNSORTED,
+            check(newReturnIdx = -1, typesSorted = false)
         )
+        assertEquals(
+            DexSignatureProblem.POOL_UNSORTED,
+            check(newReturnIdx = -1, needsPoolInsert = true, poolSorted = false)
+        )
+        assertEquals(
+            DexSignatureProblem.NO_MAP,
+            check(newReturnIdx = -1, hasMap = false)
+        )
+        // An existing type needs none of that.
+        assertEquals(null, check(typesSorted = false))
     }
 
     @Test
@@ -476,8 +493,11 @@ class DexSignatureTest {
     }
 
     @Test
-    fun `unknown type refusal leaves the file untouched`() {
+    fun `new type refusal on unsorted type table leaves the file untouched`() {
+        // v0.1.44: a missing type is inserted, not refused — but
+        // only into a sorted type table, and this dex's is not.
         val file = writeDex(sortedDex())
+        DexFile.open(file).use { dex -> assertFalse(dex.typesSorted()) }
         val beforeSha = sha256(file)
         val idx = DexFile.open(file).use { dex ->
             findMethod(dex, "a", "(Ljava/lang/String;)I")
@@ -620,7 +640,14 @@ class DexSignatureTest {
             listOf("Ljava/lang/String;", "Ljava/lang/String;")
         )
         DexFile.open(file).use { dex ->
-            assertEquals(2, dex.protoCount)
+            // v0.1.44: the old proto (String,[String]) was m-only,
+            // so it goes dead on the repoint and is auto-deleted —
+            // insert one, delete one, count stays flat.
+            assertEquals(1, dex.protoCount)
+            assertEquals(
+                "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                dex.protoAt(0)
+            )
             assertEquals(6, dex.stringCount)
             assertTrue(dex.poolSorted())
             assertTrue(dex.protosSorted())
@@ -635,6 +662,545 @@ class DexSignatureTest {
             )
             assertChecksumsValid(file.readBytes())
         }
+    }
+
+    // ---- v0.1.44: new types ----
+
+    /** A dex with a SORTED type table (only class types, first-use
+     *  order is sorted), so a new type can be inserted. Types:
+     *  LA;(0), LAA;(1), LB;(2), Lcom/test/Ann;(3),
+     *  Ljava/lang/Object;(4), Ljava/lang/String;(5), Lz;(6).
+     *  Protos in sorted order: (LB;,[]), (Object,[]),
+     *  (String,[Object]), (String,[String]),
+     *  (String,[String,String]),
+     *  (String,[String,String,String]). Method "c" carries every
+     *  kind of code type reference; method "e" an
+     *  invoke-polymorphic instruction on (String,[String]); class
+     *  LA; has a static_values VALUE_TYPE (String) and a method
+     *  annotation of type String; the pool also holds the strings
+     *  of three types that are NOT types yet (NewThing, B,
+     *  Lzzz/Thing;) as const-strings, so those inserts need no
+     *  pool insert. One call site, so the dex has a map. */
+    private fun typeDex(): ByteArray {
+        val builder = DexBuilder()
+        builder.addClass(
+            TestClass(
+                "LA;",
+                superDescriptor = "LAA;",
+                fields = listOf(TestField("g", "LB;")),
+                methods = listOf(
+                    TestMethod(
+                        "a", "LB;", emptyList(),
+                        codeTemplate = listOf(
+                            ConstStrUnit("Lcom/test/NewThing;"),
+                            ConstStrUnit("B"),
+                            ConstStrUnit("Lzzz/Thing;"),
+                            RawUnit(0x0e00)
+                        ),
+                        annotations = listOf(TestAnnotation("Lcom/test/Ann;"))
+                    ),
+                    TestMethod(
+                        "b", "Ljava/lang/Object;", emptyList(),
+                        codeInsns = intArrayOf(0x0e00)
+                    ),
+                    TestMethod(
+                        "d", "Ljava/lang/String;",
+                        listOf("Ljava/lang/Object;"),
+                        codeInsns = intArrayOf(0x0e00)
+                    ),
+                    TestMethod(
+                        "c", "Ljava/lang/String;",
+                        listOf("Ljava/lang/String;"),
+                        codeTemplate = listOf(
+                            ConstClassUnit("Ljava/lang/String;"),
+                            CheckCastUnit("Ljava/lang/Object;"),
+                            NewInstanceUnit("Ljava/lang/String;"),
+                            FilledNewArrayUnit("Ljava/lang/String;", 2),
+                            RawUnit(0x0e00)
+                        ),
+                        annotations = listOf(TestAnnotation("Ljava/lang/String;"))
+                    ),
+                    TestMethod(
+                        "e", "Ljava/lang/String;",
+                        listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+                        codeTemplate = listOf(
+                            InvokePolymorphicUnit(
+                                "Ljava/lang/String;",
+                                listOf("Ljava/lang/String;")
+                            ),
+                            RawUnit(0x0e00)
+                        )
+                    )
+                ),
+                staticValues = listOf(TestType("Ljava/lang/String;"))
+            )
+        )
+        builder.addClass(
+            TestClass(
+                "Lz;",
+                superDescriptor = "Ljava/lang/Object;",
+                fields = listOf(TestField("f", "Ljava/lang/String;")),
+                methods = listOf(
+                    TestMethod(
+                        "z", "Ljava/lang/String;",
+                        listOf(
+                            "Ljava/lang/String;", "Ljava/lang/String;",
+                            "Ljava/lang/String;"
+                        ),
+                        codeInsns = intArrayOf(0x0e00)
+                    )
+                )
+            )
+        )
+        builder.addCallSite(listOf(CallSiteInt(0)))
+        return builder.build()
+    }
+
+    private fun findMethodInClass(
+        dex: DexFile,
+        classDesc: String,
+        name: String,
+        protoSig: String
+    ): Int {
+        return dex.methodsWithCode(classDesc)
+            .first { it.sig.name == name && dex.methodProtoSig(it.methodIndex) == protoSig }
+            .methodIndex
+    }
+
+    /** Little-endian u32 straight off the bytes (the parser's
+     *  readers are private, so the raw-byte checks below read
+     *  the header themselves). */
+    private fun u32le(bytes: ByteArray, off: Int): Int =
+        (bytes[off].toInt() and 0xFF) or
+            ((bytes[off + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[off + 2].toInt() and 0xFF) shl 16) or
+            ((bytes[off + 3].toInt() and 0xFF) shl 24)
+
+    private fun readUleb(bytes: ByteArray, pos: Int): Pair<Int, Int> {
+        var result = 0
+        var shift = 0
+        var p = pos
+        while (true) {
+            val b = bytes[p++].toInt() and 0xFF
+            result = result or ((b and 0x7F) shl shift)
+            if (b and 0x80 == 0) break
+            shift += 7
+        }
+        return result to p
+    }
+
+    /** The superclass descriptor and the static_values VALUE_TYPE
+     *  payloads of one class, read straight off the bytes (the
+     *  parser discards both, so the test reads them itself). */
+    private fun rawClassSuperAndStaticTypes(
+        bytes: ByteArray,
+        classDefIndex: Int
+    ): Pair<String, List<Int>> {
+        val classDefsOff = u32le(bytes, 100)
+        val base = classDefsOff + classDefIndex * 32
+        val superTypeIdx = u32le(bytes, base + 8)
+        val staticOff = u32le(bytes, base + 28)
+        fun typeDescriptor(idx: Int): String {
+            val typeIdsOff = u32le(bytes, 68)
+            val stringIdx = u32le(bytes, typeIdsOff + idx * 4)
+            val stringIdsOff = u32le(bytes, 60)
+            val dataOff = u32le(bytes, stringIdsOff + stringIdx * 4)
+            val (len, p) = readUleb(bytes, dataOff)
+            return String(bytes, p, len, Charsets.UTF_8)
+        }
+        val staticTypes = ArrayList<Int>()
+        if (staticOff != 0) {
+            val (count, p0) = readUleb(bytes, staticOff)
+            var p = p0
+            repeat(count) {
+                val header = bytes[p++].toInt() and 0xFF
+                val valueType = header and 0x1F
+                val valueArg = header ushr 5
+                if (valueType == 0x18) {
+                    var v = 0
+                    for (b in 0 until valueArg + 1) {
+                        v = v or ((bytes[p++].toInt() and 0xFF) shl (b * 8))
+                    }
+                    staticTypes.add(v)
+                } else {
+                    p += valueArg + 1
+                }
+            }
+        }
+        return typeDescriptor(superTypeIdx) to staticTypes
+    }
+
+    /** (value, width) of every code_off in the first class's
+     *  class_data, read straight off the bytes. */
+    private fun rawCodeOffs(bytes: ByteArray): List<Pair<Int, Int>> {
+        val classDefsOff = u32le(bytes, 100)
+        var p = u32le(bytes, classDefsOff + 24)
+        fun nextUleb(): Pair<Int, Int> {
+            val (v, n) = readUleb(bytes, p)
+            val w = n - p
+            p = n
+            return v to w
+        }
+        val staticFields = nextUleb().first
+        val instanceFields = nextUleb().first
+        val directMethods = nextUleb().first
+        nextUleb() // virtual methods
+        repeat(staticFields + instanceFields) { nextUleb(); nextUleb() }
+        val out = ArrayList<Pair<Int, Int>>()
+        repeat(directMethods) {
+            nextUleb() // method_idx delta
+            nextUleb() // access_flags
+            out.add(nextUleb()) // code_off (value, width)
+        }
+        return out
+    }
+
+    @Test
+    fun `new type insert keeps every reference pointing right`() {
+        val file = writeDex(typeDex())
+        DexFile.open(file).use { dex ->
+            assertTrue(dex.typesSorted())
+            assertTrue(dex.protosSorted())
+            assertTrue(dex.hasMap)
+            assertEquals(7, dex.typeCount)
+            assertEquals(6, dex.protoCount)
+        }
+        val idx = DexFile.open(file).use { dex ->
+            findMethodInClass(
+                dex, "LA;", "c", "(Ljava/lang/String;)Ljava/lang/String;"
+            )
+        }
+        // (String)->NewThing: the descriptor string is already
+        // in the pool (const-string), so only the type itself is
+        // new; shorty "LL" and type_list [String] exist.
+        editDexMethodSignature(
+            file, idx, "Lcom/test/NewThing;",
+            listOf("Ljava/lang/String;")
+        )
+        DexFile.open(file).use { dex ->
+            assertEquals(8, dex.typeCount)
+            assertEquals("Lcom/test/NewThing;", dex.typeAt(4))
+            assertEquals("Ljava/lang/Object;", dex.typeAt(5))
+            assertEquals("Ljava/lang/String;", dex.typeAt(6))
+            assertEquals("Lz;", dex.typeAt(7))
+            assertTrue(dex.typesSorted())
+            assertTrue(dex.protosSorted())
+            assertEquals(
+                "LA;->c(Ljava/lang/String;)Lcom/test/NewThing;",
+                dex.methodAt(idx)
+            )
+            // Field types: Lz;'s field moved (5 -> 6), LA;'s did not.
+            assertEquals("Lz;->f:Ljava/lang/String;", dex.fieldAt(1))
+            assertEquals("LA;->g:LB;", dex.fieldAt(0))
+            // Proto return / params moved with the types.
+            val bIdx = findMethodInClass(dex, "LA;", "b", "()Ljava/lang/Object;")
+            assertEquals(
+                "Ljava/lang/Object;",
+                dex.protoReturnType(dex.methodProtoIndex(bIdx))
+            )
+            val dIdx = findMethodInClass(
+                dex, "LA;", "d", "(Ljava/lang/Object;)Ljava/lang/String;"
+            )
+            assertEquals(
+                listOf("Ljava/lang/Object;"),
+                dex.protoParamDescriptors(dex.methodProtoIndex(dIdx))
+            )
+            // Method annotations still resolve to the same types.
+            val cIdx = findMethodInClass(
+                dex, "LA;", "c", "(Ljava/lang/String;)Lcom/test/NewThing;"
+            )
+            val anns = dex.annotationsOfClass("LA;")
+            val cAnns = anns.methodAnnotations[cIdx] ?: emptyList()
+            assertTrue(cAnns.any { it.text.startsWith("@Ljava/lang/String;") })
+            val aIdx = findMethodInClass(dex, "LA;", "a", "()LB;")
+            val aAnns = anns.methodAnnotations[aIdx] ?: emptyList()
+            assertTrue(aAnns.any { it.text.startsWith("@Lcom/test/Ann;") })
+            // Code type operands moved: String 5 -> 6, Object 4 -> 5.
+            val cCode = dex.readCode(
+                dex.methodsWithCode("LA;").first { it.methodIndex == cIdx }.codeOff
+            )
+            assertTrue(
+                intArrayOf(
+                    0x1f, 6, 0x1c, 5, 0x22, 6, 0x24 or (2 shl 8), 6, 0, 0x0e00
+                ).contentEquals(cCode.insns)
+            )
+            // The invoke-polymorphic proto site moved with the
+            // proto insert (proto (String,[String]) was index 3,
+            // the new proto went in at 1, so it is 4 now).
+            val eIdx = findMethodInClass(
+                dex, "LA;", "e",
+                "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+            )
+            val eCode = dex.readCode(
+                dex.methodsWithCode("LA;").first { it.methodIndex == eIdx }.codeOff
+            )
+            assertEquals(0xf0, eCode.insns[0])
+            assertEquals(4, eCode.insns[2])
+            // The old proto is still referenced by that
+            // instruction, so it was NOT auto-deleted.
+            assertEquals(7, dex.protoCount)
+            assertChecksumsValid(file.readBytes())
+        }
+        // Superclass and static_values VALUE_TYPE, off the bytes.
+        val bytes = file.readBytes()
+        val (superLA, staticLA) = rawClassSuperAndStaticTypes(bytes, 0)
+        assertEquals("LAA;", superLA)
+        assertEquals(
+            listOf(DexFile.open(file).use { it.typeIndexOf("Ljava/lang/String;") }),
+            staticLA
+        )
+        val (superLz, _) = rawClassSuperAndStaticTypes(bytes, 1)
+        assertEquals("Ljava/lang/Object;", superLz)
+    }
+
+    @Test
+    fun `new type as parameter deletes the dead old proto`() {
+        val file = writeDex(typeDex())
+        val idx = DexFile.open(file).use { dex ->
+            findMethodInClass(dex, "LA;", "a", "()LB;")
+        }
+        // (LB;,[]) -> (String,[NewThing]): new type as a
+        // parameter, a new type_list, a new proto — and the old
+        // proto (LB;,[]) had no other user, so it goes away.
+        // Proto count stays flat: +1 -1.
+        editDexMethodSignature(
+            file, idx, "Ljava/lang/String;",
+            listOf("Lcom/test/NewThing;")
+        )
+        DexFile.open(file).use { dex ->
+            assertEquals(8, dex.typeCount)
+            assertEquals(6, dex.protoCount)
+            assertEquals(
+                "LA;->a(Lcom/test/NewThing;)Ljava/lang/String;",
+                dex.methodAt(idx)
+            )
+            val protos = (0 until dex.protoCount).map {
+                dex.protoReturnType(it) to dex.protoParamDescriptors(it)
+            }
+            assertFalse(protos.any { it.first == "LB;" && it.second.isEmpty() })
+            assertTrue(dex.typesSorted())
+            assertTrue(dex.protosSorted())
+            assertChecksumsValid(file.readBytes())
+        }
+    }
+
+    @Test
+    fun `new type at the start shifts every type index`() {
+        val file = writeDex(typeDex())
+        val idx = DexFile.open(file).use { dex ->
+            findMethodInClass(dex, "LA;", "a", "()LB;")
+        }
+        // "B" sorts before every L type: insert at 0, and the new
+        // proto (B,[]) sorts first too. The old proto (LB;,[])
+        // goes dead and is deleted at 1.
+        editDexMethodSignature(file, idx, "B", emptyList())
+        DexFile.open(file).use { dex ->
+            assertEquals(8, dex.typeCount)
+            assertEquals("B", dex.typeAt(0))
+            assertEquals("LA;", dex.typeAt(1))
+            assertEquals("Lz;", dex.typeAt(7))
+            assertEquals(6, dex.protoCount)
+            assertEquals("LA;->a()B", dex.methodAt(idx))
+            assertEquals(
+                "LA;->c(Ljava/lang/String;)Ljava/lang/String;",
+                dex.methodAt(
+                    findMethodInClass(
+                        dex, "LA;", "c",
+                        "(Ljava/lang/String;)Ljava/lang/String;"
+                    )
+                )
+            )
+            assertEquals("Lz;->f:Ljava/lang/String;", dex.fieldAt(1))
+            assertTrue(dex.typesSorted())
+            assertTrue(dex.protosSorted())
+            assertChecksumsValid(file.readBytes())
+        }
+    }
+
+    @Test
+    fun `new type at the end shifts nothing`() {
+        val file = writeDex(typeDex())
+        val idx = DexFile.open(file).use { dex ->
+            findMethodInClass(dex, "LA;", "a", "()LB;")
+        }
+        // "Lzzz/Thing;" sorts after everything: insert at the
+        // end, no remap. The old proto (LB;,[]) still goes dead.
+        editDexMethodSignature(file, idx, "Lzzz/Thing;", emptyList())
+        DexFile.open(file).use { dex ->
+            assertEquals(8, dex.typeCount)
+            assertEquals("Lzzz/Thing;", dex.typeAt(7))
+            assertEquals("LA;", dex.typeAt(0))
+            assertEquals(6, dex.protoCount)
+            assertEquals("LA;->a()Lzzz/Thing;", dex.methodAt(idx))
+            assertTrue(dex.typesSorted())
+            assertTrue(dex.protosSorted())
+            assertChecksumsValid(file.readBytes())
+        }
+    }
+
+    @Test
+    fun `full new type path inserts the descriptor string too`() {
+        // sortedPoolDex has a sorted pool, so a descriptor string
+        // that is not in it can be inserted (phase 0a).
+        val file = writeDex(sortedPoolDex())
+        DexFile.open(file).use { dex ->
+            assertTrue(dex.poolSorted())
+            assertTrue(dex.typesSorted())
+        }
+        val idx = DexFile.open(file).use { dex ->
+            dex.methodsWithCode("LA;").first { it.sig.name == "m" }.methodIndex
+        }
+        // (String)->LB;: "LB;" is in neither the pool nor the
+        // types; shorty "LL" and type_list [String] exist; the
+        // old proto (String,[String]) had no other user.
+        editDexMethodSignature(
+            file, idx, "LB;", listOf("Ljava/lang/String;")
+        )
+        DexFile.open(file).use { dex ->
+            assertEquals(4, dex.typeCount)
+            assertEquals("LB;", dex.typeAt(2))
+            assertEquals(1, dex.protoCount)
+            assertEquals(6, dex.stringCount)
+            assertTrue(dex.poolSorted())
+            assertTrue(dex.typesSorted())
+            assertTrue(dex.protosSorted())
+            assertEquals(
+                "LA;->m(Ljava/lang/String;)LB;",
+                dex.methodAt(idx)
+            )
+            assertChecksumsValid(file.readBytes())
+        }
+    }
+
+    @Test
+    fun `old proto referenced by a call site is not deleted`() {
+        val file = writeDex(sortedDex())
+        val callSiteBefore = DexFile.open(file).use { it.callSiteAt(0) }
+        val idx = DexFile.open(file).use { dex ->
+            findMethod(dex, "e", "(Ljava/lang/String;)J")
+        }
+        // (J,[String]) -> (J,[Object]): the old proto is still
+        // referenced by the call site's VALUE_METHOD_TYPE, so it
+        // stays — proto count grows by one.
+        editDexMethodSignature(
+            file, idx, "J", listOf("Ljava/lang/Object;")
+        )
+        DexFile.open(file).use { dex ->
+            assertEquals(8, dex.protoCount)
+            assertEquals(callSiteBefore, dex.callSiteAt(0))
+            assertEquals(
+                "Lcom/test/Foo;->e(Ljava/lang/Object;)J",
+                dex.methodAt(idx)
+            )
+            assertChecksumsValid(file.readBytes())
+        }
+    }
+
+    @Test
+    fun `manual cleanup deletes planted dead protos`() {
+        val file = writeDex(typeDex())
+        val beforeSha = sha256(file)
+        // Nothing dead yet: 0, file untouched.
+        assertEquals(0, dexDeleteDeadProtos(file))
+        assertEquals(beforeSha, sha256(file))
+        // Plant two dead protos, one sorting first.
+        dexPlantDeadProto(file, "LB;", listOf("Ljava/lang/String;"))
+        dexPlantDeadProto(file, "B", emptyList())
+        DexFile.open(file).use { dex -> assertEquals(8, dex.protoCount) }
+        assertEquals(2, dexDeleteDeadProtos(file))
+        DexFile.open(file).use { dex ->
+            assertEquals(6, dex.protoCount)
+            assertTrue(dex.protosSorted())
+            assertTrue(dex.typesSorted())
+            assertChecksumsValid(file.readBytes())
+        }
+        // Second run finds nothing.
+        assertEquals(0, dexDeleteDeadProtos(file))
+    }
+
+    /** A tiny dex whose second method's code_off sits in a
+     *  narrowing window ([16384, 16395]): deleting 12 bytes
+     *  moves it to [16372, 16383], so its uleb128 must shrink
+     *  from 3 bytes to 2. */
+    private fun narrowingDex(fillerLen: Int): ByteArray {
+        val builder = DexBuilder()
+        builder.alignStrings = false
+        builder.addClass(
+            TestClass(
+                "LA;",
+                superDescriptor = "LAA;",
+                methods = listOf(
+                    TestMethod(
+                        "m0", "Ljava/lang/String;",
+                        listOf("Ljava/lang/String;"),
+                        codeTemplate = listOf(
+                            ConstStrUnit("x".repeat(fillerLen)),
+                            RawUnit(0x0e00)
+                        )
+                    ),
+                    TestMethod(
+                        "m1", "Ljava/lang/String;",
+                        listOf("Ljava/lang/String;"),
+                        codeInsns = intArrayOf(0x0e00)
+                    )
+                )
+            )
+        )
+        builder.addCallSite(listOf(CallSiteInt(0)))
+        return builder.build()
+    }
+
+    @Test
+    fun `proto delete narrows a code offset on the boundary`() {
+        var fillerLen = 16000
+        var valueBefore = -1
+        var file: File? = null
+        // Tune the filler until m1's code_off lands in the
+        // window (measured after planting, which is when the
+        // delete runs). Each round moves it by about the error.
+        for (round in 0 until 10) {
+            val candidate = writeDex(narrowingDex(fillerLen), "narrow$round.dex")
+            dexPlantDeadProto(candidate, "B", emptyList())
+            val offs = rawCodeOffs(candidate.readBytes())
+            valueBefore = offs[1].first
+            if (valueBefore in 16384..16395) {
+                file = candidate
+                break
+            }
+            fillerLen += 16389 - valueBefore
+            if (fillerLen < 0) throw AssertionError("filler went negative")
+        }
+        val target = file ?: throw AssertionError("code_off never landed in the window")
+        val widthBefore = rawCodeOffs(target.readBytes())[1].second
+        assertEquals(3, widthBefore)
+        assertEquals(1, dexDeleteDeadProtos(target))
+        val offsAfter = rawCodeOffs(target.readBytes())
+        assertEquals(2, offsAfter[1].second)
+        assertEquals(valueBefore - 12, offsAfter[1].first)
+        DexFile.open(target).use { dex ->
+            val entry = dex.methodsWithCode("LA;")
+                .first { it.sig.name == "m1" }
+            val code = dex.readCode(entry.codeOff)
+            assertTrue(intArrayOf(0x0e00).contentEquals(code.insns))
+            assertChecksumsValid(target.readBytes())
+        }
+    }
+
+    /** A method whose proto is used by no other method, with no
+     *  debug info and no parameter annotations, so changing its
+     *  parameter count is allowed and its old proto goes dead. */
+    private fun findUniqueProtoMethod(dex: DexFile): Int {
+        for (desc in dex.classDescriptors()) {
+            for (entry in dex.methodsWithCode(desc)) {
+                if (entry.sig.name == "<init>" || entry.sig.name == "<clinit>") continue
+                val proto = dex.methodProtoIndex(entry.methodIndex)
+                if (dex.protoRefCount(proto) != 1) continue
+                if (dex.methodHasDebugInfo(entry.methodIndex)) continue
+                if (dex.methodHasParamAnnotations(entry.methodIndex)) continue
+                return entry.methodIndex
+            }
+        }
+        throw AssertionError("no unique-proto method found")
     }
 
     // ---- real-APK regression (same pattern as DexRenameTest) ----
@@ -703,11 +1269,15 @@ class DexSignatureTest {
 
     /** Copy the APK, extract its classes.dex, change one method's
      *  signature, and repack the copy with the edited dex. The
-     *  original APK must come out byte-identical. */
+     *  original APK must come out byte-identical. [findMethodFn]
+     *  picks the target (default: dexNewStringTotalBytes); it
+     *  sits before [check] on purpose, so the trailing lambda
+     *  still binds to [check]. */
     private fun realApkSignature(
         newReturn: String,
         newParams: List<String>,
         workName: String,
+        findMethodFn: (DexFile) -> Int = { findTargetMethod(it) },
         check: (DexFile, Int, Int, Int) -> Unit
     ) {
         val apk = findSelfApk()
@@ -728,10 +1298,32 @@ class DexSignatureTest {
         }
         val protoCountBefore = DexFile.open(dexFile).use { it.protoCount }
         val stringCountBefore = DexFile.open(dexFile).use { it.stringCount }
-        val idx = DexFile.open(dexFile).use { findTargetMethod(it) }
+        val idx = DexFile.open(dexFile).use { findMethodFn(it) }
+        // The widening-danger code_off, located dynamically on
+        // the ORIGINAL dex (E2E43 does the same): a code_off
+        // whose uleb128 width changes on a shift of up to +32
+        // (the biggest shift a signature edit here can cause:
+        // type +4, shorty +4, type_list +8, proto +12, plus
+        // widening +1 and pad). The v0.1.42 dex has exactly one
+        // (method 14508, 18 insns); the v0.1.43 dex has none,
+        // so the check below is skipped when there is nothing
+        // to widen — never hardcode the method number again.
+        val danger = DexFile.open(dexFile).use { findWideningDanger(it) }
         editDexMethodSignature(dexFile, idx, newReturn, newParams)
         DexFile.open(dexFile).use { dex ->
             check(dex, idx, protoCountBefore, stringCountBefore)
+            if (danger != null) {
+                val (dangerMethod, dangerInsns) = danger
+                val owner = dex.classDescriptors().firstOrNull { desc ->
+                    dex.methodsWithCode(desc).any { it.methodIndex == dangerMethod }
+                } ?: throw AssertionError("widening-danger method $dangerMethod not found")
+                val entry = dex.methodsWithCode(owner)
+                    .first { it.methodIndex == dangerMethod }
+                assertEquals(
+                    "widened code_off reads wrong insns",
+                    dangerInsns, dex.readCode(entry.codeOff).insns.size
+                )
+            }
             assertChecksumsValid(dexFile.readBytes())
         }
         val out = File(work, "copy-repacked.apk")
@@ -787,16 +1379,119 @@ class DexSignatureTest {
                 listOf("J", "Ljava/lang/String;"),
                 dex.protoParamDescriptors(dex.methodProtoIndex(idx))
             )
-            // The one code_off that changes uleb128 width on a
-            // +12 shift (value 2,097,148, method 14508, probe43f):
-            // its code must still read, with the same 18 insns.
-            val owner = dex.classDescriptors().firstOrNull { desc ->
-                dex.methodsWithCode(desc).any { it.methodIndex == 14508 }
-            } ?: throw AssertionError("method 14508 not found in any class")
-            val entry = dex.methodsWithCode(owner)
-                .first { it.methodIndex == 14508 }
-            val code = dex.readCode(entry.codeOff)
-            assertEquals(18, code.insns.size)
         }
+    }
+
+    /** A code_off whose uleb128 width changes on a shift of up
+     *  to +32, located dynamically on the given dex. Returns
+     *  (methodIndex, insns) or null when there is nothing to
+     *  widen. */
+    private fun findWideningDanger(dex: DexFile): Pair<Int, Int>? {
+        fun ulebSize(v: Long): Int {
+            var n = 1
+            var x = v
+            while (x ushr 7 != 0L) {
+                x = x ushr 7
+                n++
+            }
+            return n
+        }
+        var found: Pair<Int, Int>? = null
+        for (desc in dex.classDescriptors()) {
+            for (entry in dex.methodsWithCode(desc)) {
+                if (entry.codeOff == 0L) continue
+                val v = entry.codeOff
+                if (ulebSize(v) != ulebSize(v + 32)) {
+                    found = entry.methodIndex to dex.readCode(v).insns.size
+                }
+            }
+        }
+        return found
+    }
+
+    @Test
+    fun `real apk new type full path`() {
+        // v0.1.44: (String)->I becomes (NewThing)->I — a new
+        // type, a new shorty ("LI"), a new type_list, a new
+        // proto. The old proto has 8 users, so it stays.
+        realApkSignature(
+            "I", listOf("Lcom/tuxunmanager/android/NewThing;"), "sig-newtype-full"
+        ) { dex, idx, protoCountBefore, _ ->
+            assertEquals(protoCountBefore + 1, dex.protoCount)
+            val newType = dex.typeIndexOf("Lcom/tuxunmanager/android/NewThing;")
+            assertTrue(newType >= 0)
+            assertEquals("Lcom/tuxunmanager/android/NewThing;", dex.typeAt(newType))
+            assertTrue(
+                dex.methodAt(idx)
+                    .endsWith("dexNewStringTotalBytes(Lcom/tuxunmanager/android/NewThing;)I")
+            )
+            assertEquals(
+                listOf("Lcom/tuxunmanager/android/NewThing;"),
+                dex.protoParamDescriptors(dex.methodProtoIndex(idx))
+            )
+        }
+    }
+
+    @Test
+    fun `real apk new type as parameter deletes the dead proto`() {
+        // v0.1.44: a method whose proto has exactly one user
+        // takes (NewThing,String)->I; its old proto goes dead
+        // and is auto-deleted, so the proto count stays flat.
+        realApkSignature(
+            "I",
+            listOf("Lcom/tuxunmanager/android/NewThing;", "Ljava/lang/String;"),
+            "sig-newtype-autodel",
+            findMethodFn = ::findUniqueProtoMethod
+        ) { dex, idx, protoCountBefore, _ ->
+            assertEquals(protoCountBefore, dex.protoCount)
+            assertTrue(
+                dex.typeIndexOf("Lcom/tuxunmanager/android/NewThing;") >= 0
+            )
+            assertTrue(
+                dex.methodAt(idx).endsWith(
+                    "(Lcom/tuxunmanager/android/NewThing;Ljava/lang/String;)I"
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `real apk manual cleanup removes a planted dead proto`() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val work = temp.newFolder("sig-cleanup")
+        val copy = File(work, "copy.apk")
+        apk!!.copyTo(copy)
+        val beforeSha = sha256(copy)
+        val dexFile = File(work, "classes.dex")
+        ZipFile(copy).use { zip ->
+            val entry = zip.getEntry("classes.dex")
+                ?: throw AssertionError("no classes.dex in APK")
+            zip.getInputStream(entry).use { input ->
+                dexFile.outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+        val protoCountBefore = DexFile.open(dexFile).use { it.protoCount }
+        val typeCountBefore = DexFile.open(dexFile).use { it.typeCount }
+        dexPlantDeadProto(dexFile, "Lcom/tuxunmanager/android/NewThing;", emptyList())
+        DexFile.open(dexFile).use { dex ->
+            assertEquals(protoCountBefore + 1, dex.protoCount)
+            assertEquals(typeCountBefore + 1, dex.typeCount)
+        }
+        assertEquals(1, dexDeleteDeadProtos(dexFile))
+        DexFile.open(dexFile).use { dex ->
+            assertEquals(protoCountBefore, dex.protoCount)
+            // Types are never deleted, only protos.
+            assertEquals(typeCountBefore + 1, dex.typeCount)
+            assertChecksumsValid(dexFile.readBytes())
+        }
+        val out = File(work, "copy-repacked.apk")
+        repackApkWithBackup(copy, null, null, out, key!!, mapOf("classes.dex" to dexFile))
+        assertTrue(out.exists())
+        assertTrue(out.length() > 0)
+        assertEquals("original APK untouched", beforeSha, sha256(copy))
+        assertEquals("original APK untouched", beforeSha, sha256(apk))
     }
 }
