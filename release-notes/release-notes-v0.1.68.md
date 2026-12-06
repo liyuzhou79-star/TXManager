@@ -11,7 +11,7 @@
 
 真包回归（拿 v0.1.67 的包实测，独立 Python 探针逐条对过）：六个字符串目标和上版基本没变——`nativeCanvas` 105 处、`(` 42 处、`Landroidx/compose/ui/node/ModifierNodeElement;` 57 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处，说明找引用的那套逻辑这版一个字没动；`)` 还是 160 处——这版没加新的结果类型，探针逐行对过。
 
-方法签名搜索、字段搜索、注解搜索、限定方法／字段／注解搜索照旧对上普查，数和上版的包基本相同（只多了新代码自己的几处引用，两边都对得上）。拿自己包实测：ProfileInstallReceiver 下面把第 1 个 filter 下移一位，重读确认 SKIP_FILE 跑到了 INSTALL_PROFILE 前面，再上移回来、文件和原来逐字节一样；改完跑一遍重新打包，apksigner 验过、aapt2 dump 出来的就是调完后的顺序。
+方法签名搜索、字段搜索、注解搜索、限定方法／字段／注解搜索照旧对上普查——Kotlin 和 Python 两边在新包上重算完全一致；和上版比数有小动：方法 get 1508→1506、int 4232→4236、void 5698→5703、String 1370→1367、boolean 2080→2082，字段 id 5208→5220、String 421→425、int 2908→2910、boolean 664→665——都是新回调穿过清单页时编译器把合成 lambda 的编号重排了一遍（新添的 onMoveFilter 协程 lambda 和它抓的那几个字段是真的新增），找引用的逻辑一个字没动；注解普查和上版逐字节相同。拿自己包实测：ProfileInstallReceiver 下面把第 1 个 filter 下移一位，重读确认 SKIP_FILE 跑到了 INSTALL_PROFILE 前面，再上移回来、文件和原来逐字节一样；改完跑一遍重新打包，apksigner 验过、aapt2 dump 出来的就是调完后的顺序。
 
 dex 字符串池里 `editManifestMoveFilter` 在，说明新接线进了包。
 
