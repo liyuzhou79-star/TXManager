@@ -243,8 +243,60 @@ data class ManifestSearchRow(
      *  "manifest"). The viewer uses these to open the same edit
      *  pages as the list rows; every other row leaves both null. */
     val metaEntry: ManifestMetaData? = null,
-    val metaLayer: String? = null
+    val metaLayer: String? = null,
+    /** The resolved display text (v0.1.35): when the row's value is
+     *  a resource reference that resolves in resources.arsc, this
+     *  is the display string with the real value in place of the
+     *  "@0x..." (a basic row holds just the value, a meta-data row
+     *  holds "name = value"); null when the row has no reference
+     *  or the id has no string value. The raw "@0x..." stays in
+     *  [text] either way. */
+    val resolvedText: String? = null
 )
+
+/** Parse a displayed resource reference ("@0x7f09000c") into its
+ *  resource id, or null when [text] is not exactly one reference:
+ *  "@0x" followed by one to eight hex digits, either case. The
+ *  display form the parser itself writes is always eight digits,
+ *  but short ids are accepted too. */
+fun parseResourceReference(text: String): Int? {
+    if (!text.startsWith("@0x")) return null
+    val hex = text.substring(3)
+    if (hex.isEmpty() || hex.length > 8) return null
+    if (hex.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) {
+        return null
+    }
+    return hex.toUIntOrNull(16)?.toInt()
+}
+
+/** All resource ids the manifest page can show as a reference:
+ *  the application label and every meta-data value (application,
+ *  manifest and component layers). Component names, permission
+ *  names and filter data values are pool strings, never
+ *  references, so they are not collected. */
+fun manifestReferenceIds(data: ManifestData): Set<Int> {
+    val out = HashSet<Int>()
+    fun add(raw: String?) {
+        if (raw != null) parseResourceReference(raw)?.let { out.add(it) }
+    }
+    add(data.basic.appLabel)
+    for (meta in data.applicationMetaData) add(meta.value)
+    for (meta in data.manifestMetaData) add(meta.value)
+    for (group in data.groups) {
+        for (component in group.components) {
+            for (meta in component.metaData) add(meta.value)
+        }
+    }
+    return out
+}
+
+/** The arsc value behind a displayed reference, or null when
+ *  [raw] is not a reference or the id has no string value
+ *  ([resolve] is the ArscFile lookup, or a test stub). */
+fun resolveReferenceText(raw: String, resolve: (Int) -> String?): String? {
+    val id = parseResourceReference(raw) ?: return null
+    return resolve(id)
+}
 
 /** Location of one fixed-size typed attribute value inside the
  *  manifest: [dataPos] is the absolute file offset of the 4-byte
@@ -305,8 +357,17 @@ class ManifestFile private constructor(
     }
 
     /** Rows whose text contains [query] (case-insensitive), at most
-     *  [limit]. Basic info is matched on its values. */
-    fun searchEntries(query: String, limit: Int): List<ManifestSearchRow> {
+     *  [limit]. Basic info is matched on its values. [resolve]
+     *  (v0.1.35) looks a resource id up in resources.arsc: when a
+     *  row's value is a "@0x..." reference, its real value is
+     *  matched too, and the row carries it as [ManifestSearchRow]
+     *  .resolvedText. The default (no resolver) behaves exactly
+     *  like before. */
+    fun searchEntries(
+        query: String,
+        limit: Int,
+        resolve: (Int) -> String? = { null }
+    ): List<ManifestSearchRow> {
         val q = query.lowercase()
         val out = ArrayList<ManifestSearchRow>()
         val basic = data.basic
@@ -328,15 +389,21 @@ class ManifestFile private constructor(
             "debuggable" to basic.debuggableDataPos
         )
         for ((field, value, poolIndex) in basicRows) {
-            if (value.isNotEmpty() && value.lowercase().contains(q)) {
-                out.add(
-                    ManifestSearchRow(
-                        "basic", field, value,
-                        poolIndex = poolIndex,
-                        dataPos = basicDataPos[field]
+            if (value.isNotEmpty()) {
+                val resolved = resolveReferenceText(value, resolve)
+                val resolvedHit = resolved != null &&
+                    resolved.lowercase().contains(q)
+                if (value.lowercase().contains(q) || resolvedHit) {
+                    out.add(
+                        ManifestSearchRow(
+                            "basic", field, value,
+                            poolIndex = poolIndex,
+                            dataPos = basicDataPos[field],
+                            resolvedText = resolved
+                        )
                     )
-                )
-                if (out.size >= limit) return out
+                    if (out.size >= limit) return out
+                }
             }
         }
         for (permission in data.permissions) {
@@ -356,8 +423,11 @@ class ManifestFile private constructor(
         // positions (v0.1.28), so the viewer can open the same
         // edit pages as the list rows.
         for (meta in data.applicationMetaData) {
+            val resolved = resolveReferenceText(meta.value, resolve)
+            val resolvedHit = resolved != null &&
+                resolved.lowercase().contains(q)
             if (meta.name.lowercase().contains(q) ||
-                meta.value.lowercase().contains(q)
+                meta.value.lowercase().contains(q) || resolvedHit
             ) {
                 out.add(
                     ManifestSearchRow(
@@ -365,15 +435,21 @@ class ManifestFile private constructor(
                         poolIndex = meta.valuePoolIndex,
                         dataPos = meta.valueDataPos,
                         metaEntry = meta,
-                        metaLayer = "application"
+                        metaLayer = "application",
+                        resolvedText = resolved?.let {
+                            meta.name + " = " + it
+                        }
                     )
                 )
                 if (out.size >= limit) return out
             }
         }
         for (meta in data.manifestMetaData) {
+            val resolved = resolveReferenceText(meta.value, resolve)
+            val resolvedHit = resolved != null &&
+                resolved.lowercase().contains(q)
             if (meta.name.lowercase().contains(q) ||
-                meta.value.lowercase().contains(q)
+                meta.value.lowercase().contains(q) || resolvedHit
             ) {
                 out.add(
                     ManifestSearchRow(
@@ -381,7 +457,10 @@ class ManifestFile private constructor(
                         poolIndex = meta.valuePoolIndex,
                         dataPos = meta.valueDataPos,
                         metaEntry = meta,
-                        metaLayer = "manifest"
+                        metaLayer = "manifest",
+                        resolvedText = resolved?.let {
+                            meta.name + " = " + it
+                        }
                     )
                 )
                 if (out.size >= limit) return out
@@ -389,7 +468,7 @@ class ManifestFile private constructor(
         }
         for (group in data.groups) {
             for (component in group.components) {
-                if (manComponentMatches(component, q)) {
+                if (manComponentMatches(component, q, resolve)) {
                     out.add(
                         ManifestSearchRow(
                             "component", group.type, component.name,
@@ -716,7 +795,11 @@ private fun manCoerceValue(dataType: Int, data: Int): String {
  *  or any of its intent-filter actions/categories/data, or any of
  *  its meta-data names/values. One component matches at most once,
  *  so it appears at most once in the search results. */
-private fun manComponentMatches(component: ManifestComponent, q: String): Boolean {
+private fun manComponentMatches(
+    component: ManifestComponent,
+    q: String,
+    resolve: (Int) -> String? = { null }
+): Boolean {
     if (component.name.lowercase().contains(q)) return true
     for (filter in component.intentFilters) {
         if (filter.actions.any { it.lowercase().contains(q) }) return true
@@ -726,6 +809,8 @@ private fun manComponentMatches(component: ManifestComponent, q: String): Boolea
     for (meta in component.metaData) {
         if (meta.name.lowercase().contains(q)) return true
         if (meta.value.lowercase().contains(q)) return true
+        val resolved = resolveReferenceText(meta.value, resolve)
+        if (resolved != null && resolved.lowercase().contains(q)) return true
     }
     return false
 }

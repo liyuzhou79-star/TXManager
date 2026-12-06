@@ -894,4 +894,144 @@ class ManifestParserTest {
         assertTrue(receiver.intentFilters.all { it.data.isEmpty() })
         assertTrue(receiver.metaData.isEmpty())
     }
+
+    /** A minimal manifest whose only meta-data entry lives on the
+     *  application element and whose value is a resource
+     *  reference (com.example.APP_REF = @0x7f0c0001). */
+    private fun buildAppRefMetaManifest(): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(stringPoolChunk(strings, false))
+        startNamespace(body, 1, 0)
+        startElement(body, 2, listOf(Attr(-1, 3, 0x03, 4)))
+        startElement(body, 12, emptyList())
+        startElement(
+            body, 34, listOf(
+                strAttr(17, 54), Attr(0, 38, 0x01, 0x7F0C0001)
+            )
+        )
+        endElement(body, 34)
+        endElement(body, 12)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+        val out = ByteArrayOutputStream()
+        chunkHeader(out, 0x0003, 8, 8 + body.size())
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    @Test
+    fun parseResourceReference_cases() {
+        assertEquals(0x7f09000c, parseResourceReference("@0x7f09000c"))
+        assertEquals(0x7f09000c, parseResourceReference("@0x7F09000C"))
+        assertEquals(0x7f0c0000, parseResourceReference("@0x7f0c0000"))
+        assertEquals(1, parseResourceReference("@0x1"))
+        assertNull(parseResourceReference("hello"))
+        assertNull(parseResourceReference(""))
+        assertNull(parseResourceReference("@0x"))
+        assertNull(parseResourceReference("0x7f09000c"))
+        assertNull(parseResourceReference("@0x7f09000cg"))
+        assertNull(parseResourceReference("@0x123456789"))
+        assertNull(parseResourceReference("@0x7f09000c "))
+    }
+
+    @Test
+    fun manifestReferenceIds_synthetic() {
+        val data = ManifestFile.parse(
+            buildManifest(utf8 = true, withResourceMap = false)
+        ).data
+        // The app label is a pool string ("Test App"); the only
+        // reference in this manifest is the provider's meta-data
+        // value. Component names and permission names are pool
+        // strings and are not collected.
+        assertEquals(setOf(0x7f0c0000), manifestReferenceIds(data))
+    }
+
+    @Test
+    fun searchEntries_matchesResolvedValue() {
+        val file = ManifestFile.parse(
+            buildManifest(utf8 = true, withResourceMap = false)
+        )
+        val resolve: (Int) -> String? =
+            { id -> if (id == 0x7f0c0000) "file_paths" else null }
+        // The real value finds the component; without the resolver
+        // the same query finds nothing.
+        val byResolved = file.searchEntries("file_paths", 200, resolve)
+        assertEquals(1, byResolved.size)
+        assertEquals("component", byResolved[0].kind)
+        assertEquals(".DataProvider", byResolved[0].text)
+        assertTrue(file.searchEntries("file_paths", 200).isEmpty())
+        // The raw reference still matches, with or without a
+        // resolver.
+        val byRaw = file.searchEntries("@0x7f0c0000", 200, resolve)
+        assertEquals(1, byRaw.size)
+        assertEquals(".DataProvider", byRaw[0].text)
+        // A value that resolves to nothing matches neither way.
+        val unresolvable: (Int) -> String? = { null }
+        assertTrue(
+            file.searchEntries("file_paths", 200, unresolvable).isEmpty()
+        )
+    }
+
+    @Test
+    fun searchEntries_topLevelMetaResolvedText() {
+        val file = ManifestFile.parse(buildAppRefMetaManifest())
+        val resolve: (Int) -> String? =
+            { id -> if (id == 0x7f0c0001) "res/xml/file_paths" else null }
+        val rows = file.searchEntries("file_paths", 200, resolve)
+        assertEquals(1, rows.size)
+        assertEquals("appMetaData", rows[0].kind)
+        // The raw reference stays in the row text; the resolved
+        // display string rides alongside it.
+        assertEquals("com.example.APP_REF = @0x7f0c0001", rows[0].text)
+        assertEquals(
+            "com.example.APP_REF = res/xml/file_paths",
+            rows[0].resolvedText
+        )
+        assertTrue(file.searchEntries("file_paths", 200).isEmpty())
+    }
+
+    @Test
+    fun realSelfApkReferenceResolution() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val arscFile = tempFolder.newFile("resources.arsc")
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val arscEntry = zip.getEntry("resources.arsc")
+            assertNotNull("APK has no resources.arsc", arscEntry)
+            zip.getInputStream(arscEntry).use { input ->
+                arscFile.outputStream().use { out -> input.copyTo(out) }
+            }
+            val manifestEntry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", manifestEntry)
+            zip.getInputStream(manifestEntry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val data = ManifestFile.open(manifestFile).data
+        // Ground truth, aapt2 dump xmltree on the v0.1.34 self
+        // APK: the only references the manifest page can show are
+        // the app label and the FileProvider resource.
+        assertEquals(
+            setOf(0x7f09000c, 0x7f0c0000),
+            manifestReferenceIds(data)
+        )
+        ArscFile.open(arscFile).use { arsc ->
+            val resolve: (Int) -> String? = { arsc.resolveReference(it) }
+            assertEquals("TX管理器", arsc.resolveReference(0x7f09000c))
+            // The FileProvider resource is xml/file_paths: its arsc
+            // value is the file path string, so it resolves too.
+            assertEquals("res/8K.xml", arsc.resolveReference(0x7f0c0000))
+            // Searching the real value finds the label row; without
+            // the resolver the same query finds nothing.
+            val file = ManifestFile.open(manifestFile)
+            val byValue = file.searchEntries("TX管理器", 200, resolve)
+            assertEquals(1, byValue.size)
+            assertEquals("basic", byValue[0].kind)
+            assertEquals("label", byValue[0].detail)
+            assertEquals("@0x7f09000c", byValue[0].text)
+            assertEquals("TX管理器", byValue[0].resolvedText)
+            assertTrue(file.searchEntries("TX管理器", 200).isEmpty())
+        }
+    }
 }

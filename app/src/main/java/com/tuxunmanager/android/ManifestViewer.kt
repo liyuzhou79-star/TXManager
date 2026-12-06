@@ -51,7 +51,12 @@ private sealed interface ManifestLoadState {
     data class Ready(
         val manifest: ManifestFile,
         val file: File,
-        val hasBackup: Boolean
+        val hasBackup: Boolean,
+        /** Resolved reference values (v0.1.35): resource id ->
+         *  the string it points at in resources.arsc. Empty when
+         *  the APK has no arsc or nothing resolved; the page then
+         *  shows the raw "@0x..." exactly like before. */
+        val resolved: Map<Int, String> = emptyMap()
     ) : ManifestLoadState
     data object Failed : ManifestLoadState
 }
@@ -139,8 +144,33 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
         value = withContext(Dispatchers.IO) {
             try {
                 val file = resolveManifestWorkingCopy(context.cacheDir, apkFile)
+                val manifest = ManifestFile.open(file)
+                // Resolve the "@0x..." references against the
+                // APK's own resources.arsc (v0.1.35): only the ids
+                // the manifest actually shows are looked up, and
+                // the arsc working copy is the same one the
+                // resources page edits, so an edited string shows
+                // up edited here too. Any failure (no arsc, bad
+                // table) leaves the map empty and the page shows
+                // the raw references, exactly like before.
+                val resolved = try {
+                    val ids = manifestReferenceIds(manifest.data)
+                    if (ids.isEmpty()) {
+                        emptyMap()
+                    } else {
+                        val arscFile =
+                            resolveArscWorkingCopy(context.cacheDir, apkFile)
+                        ArscFile.open(arscFile).use { arsc ->
+                            ids.mapNotNull { id ->
+                                arsc.resolveReference(id)?.let { id to it }
+                            }.toMap()
+                        }
+                    }
+                } catch (_: Exception) {
+                    emptyMap<Int, String>()
+                }
                 ManifestLoadState.Ready(
-                    ManifestFile.open(file), file, manifestBackupFile(file).exists()
+                    manifest, file, manifestBackupFile(file).exists(), resolved
                 )
             } catch (_: Exception) {
                 ManifestLoadState.Failed
@@ -319,6 +349,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 ManifestContent(
                     manifest = readyState.manifest,
                     modifier = Modifier.weight(1f),
+                    resolved = readyState.resolved,
                     onEdit = { editTarget = it },
                     onNumericEdit = { numericEditTarget = it },
                     onFilterEdit = { filterEditTarget = it },
@@ -626,6 +657,11 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
 private fun ManifestContent(
     manifest: ManifestFile,
     modifier: Modifier = Modifier,
+    /** Resolved reference values (v0.1.35): resource id -> the
+     *  string it points at in resources.arsc. Rows look their
+     *  "@0x..." up here; an empty map means "show the raw
+     *  reference", exactly like before. */
+    resolved: Map<Int, String> = emptyMap(),
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -650,15 +686,18 @@ private fun ManifestContent(
     // Hoisted out of the branch below on purpose: a remember call must
     // run in the same order on every recomposition, and the search
     // branch comes and goes as the query is typed or cleared.
-    val searchResults = remember(query, manifest) {
+    // The resolver (v0.1.35) is just a map lookup: a row's "@0x..."
+    // turns into its arsc value, an unknown id into null.
+    val resolve: (Int) -> String? = { resolved[it] }
+    val searchResults = remember(query, manifest, resolved) {
         if (query.isBlank()) emptyList()
-        else manifest.searchEntries(query.trim(), SEARCH_LIMIT)
+        else manifest.searchEntries(query.trim(), SEARCH_LIMIT, resolve)
     }
     val debuggableText = data.basic.debuggable?.let {
         stringResource(if (it) R.string.manifest_yes else R.string.manifest_no)
     }
-    val basicRows = remember(data.basic, debuggableText) {
-        manifestBasicRows(data.basic, debuggableText)
+    val basicRows = remember(data.basic, debuggableText, resolved) {
+        manifestBasicRows(data.basic, debuggableText, resolve)
     }
     val isEmpty = data.permissions.isEmpty() && groups.isEmpty() &&
         data.basic.packageName.isEmpty() && data.basic.versionName.isEmpty() &&
@@ -732,7 +771,8 @@ private fun ManifestContent(
                     items(data.applicationMetaData.size, key = { it }) { index ->
                         ManifestTopMetaDataRow(
                             data.applicationMetaData[index], "application",
-                            index, onEdit, onNumericEdit, onDeleteMetaData
+                            index, onEdit, onNumericEdit, onDeleteMetaData,
+                            resolve = resolve
                         )
                     }
                 }
@@ -779,7 +819,8 @@ private fun ManifestContent(
                     items(data.manifestMetaData.size, key = { it }) { index ->
                         ManifestTopMetaDataRow(
                             data.manifestMetaData[index], "manifest",
-                            index, onEdit, onNumericEdit, onDeleteMetaData
+                            index, onEdit, onNumericEdit, onDeleteMetaData,
+                            resolve = resolve
                         )
                     }
                 }
@@ -844,6 +885,7 @@ private fun ManifestContent(
                         expandedGroups = expandedGroups,
                         shownCounts = shownCounts,
                         detailExpanded = detailExpanded,
+                        resolve = resolve,
                         onEdit = onEdit,
                         onNumericEdit = onNumericEdit,
                         onFilterEdit = onFilterEdit,
@@ -918,12 +960,18 @@ private data class ManifestBasicRowData(
     val poolIndex: Int?,
     val numericField: String? = null,
     val numericValue: Int? = null,
-    val numericDataPos: Long? = null
+    val numericDataPos: Long? = null,
+    /** The arsc value behind [display] (v0.1.35): non-null only
+     *  when [display] is a "@0x..." reference that resolves. The
+     *  row shows this as the main text and [display] underneath
+     *  in small grey type, so the reference stays visible. */
+    val resolved: String? = null
 )
 
 private fun manifestBasicRows(
     basic: ManifestBasic,
-    debuggableText: String?
+    debuggableText: String?,
+    resolve: (Int) -> String? = { null }
 ): List<ManifestBasicRowData> {
     val rows = ArrayList<ManifestBasicRowData>()
     if (basic.packageName.isNotEmpty()) {
@@ -1008,7 +1056,12 @@ private fun manifestBasicRows(
             )
         )
     }
-    return rows
+    // A row whose display text is a resource reference shows its
+    // arsc value as the main text (v0.1.35); the raw "@0x..." stays
+    // as the small line underneath (ManifestBasicRow below).
+    return rows.map { row ->
+        row.copy(resolved = resolveReferenceText(row.display, resolve))
+    }
 }
 
 @Composable
@@ -1050,10 +1103,28 @@ private fun ManifestBasicRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(end = 8.dp)
         )
-        Text(
-            text = row.display,
-            fontSize = 14.sp
-        )
+        // A resolved reference (v0.1.35): the real value is the
+        // main text, the raw "@0x..." stays underneath in small
+        // grey type. Anything else shows exactly like before.
+        val resolved = row.resolved
+        if (resolved != null) {
+            Column {
+                Text(
+                    text = resolved,
+                    fontSize = 14.sp
+                )
+                Text(
+                    text = row.display,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            Text(
+                text = row.display,
+                fontSize = 14.sp
+            )
+        }
     }
 }
 
@@ -1106,11 +1177,21 @@ private fun ManifestTopMetaDataRow(
     index: Int,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
-    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
+    resolve: (Int) -> String? = { null }
 ) {
     var showDelete by remember { mutableStateOf(false) }
     val stringTarget = topMetaDataStringTarget(meta)
     val numericTarget = topMetaDataNumericTarget(meta, layer)
+    // A resolved reference (v0.1.35): "name = real value" on the
+    // main line, the raw "@0x..." underneath in small grey type.
+    // Unresolved, the row shows exactly like before.
+    val resolved = resolveReferenceText(meta.value, resolve)
+    val mainText = if (resolved != null) {
+        meta.name + " = " + resolved
+    } else {
+        meta.name + " = " + meta.value
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -1128,11 +1209,19 @@ private fun ManifestTopMetaDataRow(
                 .clickable { onNumericEdit(numericTarget) }
             else -> Modifier.weight(1f)
         }
-        Text(
-            text = meta.name + " = " + meta.value,
-            fontSize = 13.sp,
-            modifier = textModifier
-        )
+        Column(modifier = textModifier) {
+            Text(
+                text = mainText,
+                fontSize = 13.sp
+            )
+            if (resolved != null) {
+                Text(
+                    text = meta.value,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         if (meta.isEditable) {
             MtTextButton(text = stringResource(R.string.delete)) {
                 showDelete = true
@@ -1191,6 +1280,7 @@ private fun ManifestGroupRow(
     expandedGroups: MutableMap<String, Boolean>,
     shownCounts: MutableMap<String, Int>,
     detailExpanded: MutableMap<String, Boolean>,
+    resolve: (Int) -> String? = { null },
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1223,6 +1313,7 @@ private fun ManifestGroupRow(
                 onToggleDetail = {
                     detailExpanded[detailKey] = detailExpanded[detailKey] != true
                 },
+                resolve = resolve,
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
@@ -1253,6 +1344,7 @@ private fun ManifestComponentRow(
     groupType: String,
     detailOpen: Boolean,
     onToggleDetail: () -> Unit,
+    resolve: (Int) -> String? = { null },
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1323,6 +1415,7 @@ private fun ManifestComponentRow(
             ManifestComponentDetail(
                 component = component,
                 groupType = groupType,
+                resolve = resolve,
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
@@ -1353,6 +1446,7 @@ private fun ManifestComponentRow(
 private fun ManifestComponentDetail(
     component: ManifestComponent,
     groupType: String,
+    resolve: (Int) -> String? = { null },
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1628,7 +1722,8 @@ private fun ManifestComponentDetail(
                     index = index,
                     onEdit = onEdit,
                     onNumericEdit = onNumericEdit,
-                    onDeleteMetaData = onDeleteMetaData
+                    onDeleteMetaData = onDeleteMetaData,
+                    resolve = resolve
                 )
             }
         }
@@ -1784,7 +1879,8 @@ private fun ManifestComponentMetaDataRow(
     index: Int,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
-    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit
+    onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
+    resolve: (Int) -> String? = { null }
 ) {
     var showDelete by remember { mutableStateOf(false) }
     // Which edit page the text opens, if any.
@@ -1842,6 +1938,15 @@ private fun ManifestComponentMetaDataRow(
         else -> null
     }
     val textClick = onTextClick
+    // A resolved reference (v0.1.35): "name = real value" on the
+    // main line, the raw "@0x..." underneath in small grey type.
+    // Unresolved, the row shows exactly like before.
+    val resolved = resolveReferenceText(meta.value, resolve)
+    val mainText = if (resolved != null) {
+        meta.name + " = " + resolved
+    } else {
+        meta.name + " = " + meta.value
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -1855,11 +1960,19 @@ private fun ManifestComponentMetaDataRow(
         } else {
             Modifier.weight(1f)
         }
-        Text(
-            text = meta.name + " = " + meta.value,
-            fontSize = 13.sp,
-            modifier = textModifier
-        )
+        Column(modifier = textModifier) {
+            Text(
+                text = mainText,
+                fontSize = 13.sp
+            )
+            if (resolved != null) {
+                Text(
+                    text = meta.value,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         if (meta.isEditable) {
             MtTextButton(text = stringResource(R.string.delete)) {
                 showDelete = true
@@ -2084,8 +2197,12 @@ private fun ManifestSearchRowView(
         columnModifier
     }
     Column(clickableModifier) {
+        // A resolved reference (v0.1.35): the main line shows the
+        // real value, the raw "@0x..." is appended to the detail
+        // line below, so the reference stays visible. Anything
+        // else shows exactly like before.
         Text(
-            text = row.text,
+            text = row.resolvedText ?: row.text,
             fontSize = 14.sp
         )
         val detail = when (row.kind) {
@@ -2109,8 +2226,20 @@ private fun ManifestSearchRowView(
                 ""
             }
         }
+        // The raw reference behind a resolved row: the basic row's
+        // own text is the reference; a top-level meta-data row
+        // carries it on its entry.
+        val refText = if (row.resolvedText != null) {
+            when (row.kind) {
+                "basic" -> row.text
+                "appMetaData", "manifestMetaData" -> row.metaEntry?.value
+                else -> null
+            }
+        } else {
+            null
+        }
         Text(
-            text = detail,
+            text = detail + (refText?.let { " · $it" } ?: ""),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp)

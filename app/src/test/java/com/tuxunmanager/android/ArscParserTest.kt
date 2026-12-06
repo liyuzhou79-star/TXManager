@@ -312,6 +312,134 @@ class ArscParserTest {
         return apks.maxByOrNull { versionKey(it.name) }
     }
 
+    /** Like [typeChunk], but a null entry means "no entry here"
+     *  (offset 0xFFFFFFFF): the entry index still counts, so a
+     *  later entry keeps its own index. */
+    private fun typeChunkWithGaps(
+        typeId: Int,
+        entries: List<Triple<Int, Int, Int>?>
+    ): ByteArray {
+        val out = ByteArrayOutputStream()
+        val entryCount = entries.size
+        val present = entries.filterNotNull()
+        val entriesStart = 84 + entryCount * 4
+        val entriesSize = present.size * 16
+        val size = entriesStart + entriesSize
+        chunkHeader(out, 0x0201, 84, size)
+        putU8(out, typeId)
+        putU8(out, 0) // flags
+        putU16(out, 0) // reserved
+        putU32(out, entryCount)
+        putU32(out, entriesStart)
+        repeat(64) { out.write(0) } // config, all zeros
+        var dataOff = 0
+        for (entry in entries) {
+            if (entry == null) {
+                putU32(out, 0xFFFFFFFF.toInt())
+            } else {
+                putU32(out, dataOff)
+                dataOff += 16
+            }
+        }
+        for ((keyIndex, dataType, data) in present) {
+            putU16(out, 8) // entry size
+            putU16(out, 0) // entry flags: simple
+            putU32(out, keyIndex)
+            putU16(out, 8) // value size
+            putU8(out, 0) // res0
+            putU8(out, dataType)
+            putU32(out, data)
+        }
+        return out.toByteArray()
+    }
+
+    /** Table like [syntheticArsc], but the string type chunk has a
+     *  gap at entry index 1: entry 0 -> "hello", entry 2 ->
+     *  "world". The resource id follows the entry index, not the
+     *  order of the entries that exist. */
+    private fun gapsArsc(): ByteArray {
+        val globalPool = stringPoolChunk(listOf("hello", "world", "app_name"), utf8 = true)
+        val typePool = stringPoolChunk(listOf("string", "drawable"), utf8 = true)
+        val keyPool = stringPoolChunk(listOf("app_name", "title"), utf8 = true)
+        val spec = typeSpecChunk(1, 3)
+        val stringType = typeChunkWithGaps(
+            1,
+            listOf(Triple(0, 0x03, 0), null, Triple(1, 0x03, 1))
+        )
+        val pkgBodySize = 288 + typePool.size + keyPool.size +
+            spec.size + stringType.size
+        val pkg = ByteArrayOutputStream()
+        chunkHeader(pkg, 0x0200, 288, pkgBodySize)
+        putU32(pkg, 0x7f)
+        val nameBytes = "com.example.test".toByteArray(Charsets.UTF_16LE)
+        pkg.write(nameBytes)
+        repeat(256 - nameBytes.size) { pkg.write(0) }
+        putU32(pkg, 288) // typeStrings offset
+        putU32(pkg, 0) // lastPublicType
+        putU32(pkg, 288 + typePool.size) // keyStrings offset
+        putU32(pkg, 0) // lastPublicKey
+        putU32(pkg, 0) // typeIdOffset
+        pkg.write(typePool)
+        pkg.write(keyPool)
+        pkg.write(spec)
+        pkg.write(stringType)
+        val pkgBytes = pkg.toByteArray()
+
+        val table = ByteArrayOutputStream()
+        val totalSize = 12 + globalPool.size + pkgBytes.size
+        chunkHeader(table, 0x0002, 12, totalSize)
+        putU32(table, 1) // packageCount
+        table.write(globalPool)
+        table.write(pkgBytes)
+        return table.toByteArray()
+    }
+
+    /** Table like [syntheticArsc], but the string type appears in
+     *  two chunks (two configs): the first says app_name is
+     *  "hello", the second says it is "world". The id lookup keeps
+     *  the first config's value, like the (type, key) dedup. */
+    private fun twoConfigArsc(): ByteArray {
+        val globalPool = stringPoolChunk(listOf("hello", "world", "app_name"), utf8 = true)
+        val typePool = stringPoolChunk(listOf("string", "drawable"), utf8 = true)
+        val keyPool = stringPoolChunk(listOf("app_name", "title"), utf8 = true)
+        val spec = typeSpecChunk(1, 2)
+        val stringTypeFirst = typeChunk(
+            1,
+            listOf(Triple(0, 0x03, 0), Triple(1, 0x03, 1))
+        )
+        val stringTypeSecond = typeChunk(1, listOf(Triple(0, 0x03, 1)))
+        val drawableType = typeChunk(2, listOf(Triple(0, 0x10, 42)))
+        val pkgBodySize = 288 + typePool.size + keyPool.size +
+            spec.size + stringTypeFirst.size + stringTypeSecond.size +
+            drawableType.size
+        val pkg = ByteArrayOutputStream()
+        chunkHeader(pkg, 0x0200, 288, pkgBodySize)
+        putU32(pkg, 0x7f)
+        val nameBytes = "com.example.test".toByteArray(Charsets.UTF_16LE)
+        pkg.write(nameBytes)
+        repeat(256 - nameBytes.size) { pkg.write(0) }
+        putU32(pkg, 288) // typeStrings offset
+        putU32(pkg, 0) // lastPublicType
+        putU32(pkg, 288 + typePool.size) // keyStrings offset
+        putU32(pkg, 0) // lastPublicKey
+        putU32(pkg, 0) // typeIdOffset
+        pkg.write(typePool)
+        pkg.write(keyPool)
+        pkg.write(spec)
+        pkg.write(stringTypeFirst)
+        pkg.write(stringTypeSecond)
+        pkg.write(drawableType)
+        val pkgBytes = pkg.toByteArray()
+
+        val table = ByteArrayOutputStream()
+        val totalSize = 12 + globalPool.size + pkgBytes.size
+        chunkHeader(table, 0x0002, 12, totalSize)
+        putU32(table, 1) // packageCount
+        table.write(globalPool)
+        table.write(pkgBytes)
+        return table.toByteArray()
+    }
+
     @Test
     fun parseRealSelfApkResources() {
         val apk = findSelfApk()
@@ -335,6 +463,61 @@ class ArscParserTest {
                 "app name TX管理器 not readable from real arsc",
                 hits.any { it.value == "TX管理器" }
             )
+        }
+    }
+
+    @Test
+    fun resolveReference_synthetic() {
+        ArscFile.open(writeArsc(syntheticArsc())).use { arsc ->
+            // (package 0x7f, type 1 "string", entry 0) -> "hello".
+            assertEquals("hello", arsc.resolveReference(0x7f010000))
+            assertEquals("world", arsc.resolveReference(0x7f010001))
+            // A non-string value (the drawable int entry) is not
+            // in the table, and neither is an id that was never
+            // defined: both read as "no value", not an error.
+            assertNull(arsc.resolveReference(0x7f020000))
+            assertNull(arsc.resolveReference(0x7f010099))
+        }
+    }
+
+    @Test
+    fun resolveReference_firstConfigWins() {
+        ArscFile.open(writeArsc(twoConfigArsc())).use { arsc ->
+            assertEquals("hello", arsc.resolveReference(0x7f010000))
+            assertEquals("world", arsc.resolveReference(0x7f010001))
+        }
+    }
+
+    @Test
+    fun resolveReference_gapEntrySkipped() {
+        ArscFile.open(writeArsc(gapsArsc())).use { arsc ->
+            assertEquals("hello", arsc.resolveReference(0x7f010000))
+            // Entry index 1 has no entry at all.
+            assertNull(arsc.resolveReference(0x7f010001))
+            // Entry index 2 still resolves to its own value.
+            assertEquals("world", arsc.resolveReference(0x7f010002))
+        }
+    }
+
+    @Test
+    fun resolveRealSelfApkReferences() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val arscFile = tempFolder.newFile("resources.arsc")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("resources.arsc")
+            assertNotNull("APK has no resources.arsc", entry)
+            zip.getInputStream(entry).use { input ->
+                arscFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        ArscFile.open(arscFile).use { arsc ->
+            // Ground truth, aapt2 dump resources on the v0.1.34
+            // self APK: 0x7f09000c is string/app_name "TX管理器".
+            assertEquals("TX管理器", arsc.resolveReference(0x7f09000c))
+            // 0x7f0c0000 is xml/file_paths: its arsc value is the
+            // file path string, so it resolves too.
+            assertEquals("res/8K.xml", arsc.resolveReference(0x7f0c0000))
         }
     }
 }

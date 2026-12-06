@@ -295,6 +295,12 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
     private val fileLength: Long
     private val globalPool: ArscStringPool
     private val groupsCache: List<ArscGroup>
+    /** String values by resource id (v0.1.35): the id is
+     *  (package id << 24) | (type id << 16) | entry index, all read
+     *  out of the table, never assumed. Only string-typed values
+     *  are recorded, first config wins — the same rule as the
+     *  (type, key) dedup below. */
+    private val resIdToValueIndex = HashMap<Int, Int>()
 
     init {
         fileLength = raf.length()
@@ -416,7 +422,7 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
             }
             if (chunkType == CHUNK_TYPE) {
                 parseTypeChunk(
-                    pos, pos + chunkSize,
+                    pos, pos + chunkSize, pkgId,
                     typePool, keyPool, byType, seenKeys, referencedValues, onTypedEntry
                 )
             }
@@ -428,6 +434,7 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
     private fun parseTypeChunk(
         chunkStart: Long,
         chunkEnd: Long,
+        pkgId: Int,
         typePool: ArscStringPool,
         keyPool: ArscStringPool,
         byType: LinkedHashMap<String, ArrayList<ArscEntryRef>>,
@@ -487,6 +494,14 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
             val data = arscReadU32(raf)
             if (valueSize < 8 || dataType != VALUE_TYPE_STRING) continue
             if (data < 0 || data >= globalPool.count) continue
+            // The resource id of this entry: package id, type id
+            // and the entry's own index in this chunk's offset
+            // table — not the key index, not the pool index.
+            // Recorded before the (type, key) dedup below, so the
+            // first config's value wins even when the key is
+            // already known from another config.
+            val resId = (pkgId shl 24) or (typeId shl 16) or i
+            resIdToValueIndex.putIfAbsent(resId, data)
             val keyName = try {
                 keyPool.stringAt(keyIndex)
             } catch (_: Exception) {
@@ -498,6 +513,20 @@ class ArscFile private constructor(private val raf: RandomAccessFile) : AutoClos
                 .add(ArscEntryRef(keyName, data))
             referencedValues.add(data)
             onTypedEntry()
+        }
+    }
+
+    /** The string value behind one resource id (0xPPTTEEEE), or
+     *  null when the id has no string entry — a non-string value
+     *  (integer, color, xml, ...) or an id the table never
+     *  defines. Never throws: a bad pool index reads as "no
+     *  value", the same as a missing one. */
+    fun resolveReference(resId: Int): String? {
+        val index = resIdToValueIndex[resId] ?: return null
+        return try {
+            globalPool.stringAt(index)
+        } catch (_: Exception) {
+            null
         }
     }
 
