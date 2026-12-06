@@ -257,9 +257,9 @@ class DexParserTest {
     @Test
     fun `searchFields finds fields by name substring case-insensitively`() {
         DexFile.open(writeDex(fieldDex())).use { dex ->
-            // Only the bare name is matched, not the type:
-            // "MAX" matches, "String" (the field's type) does
-            // not.
+            // The name is matched, and since v0.1.57 the type
+            // is too: "String" (the type of the name field)
+            // finds it now.
             val found = dex.searchFields("max", 10)
             assertEquals(1, found.size)
             assertEquals("Lcom/example/Foo;", found[0].classDescriptor)
@@ -269,7 +269,11 @@ class DexParserTest {
             val counts = dex.searchFields("count", 10)
                 .map { dex.fieldNameAt(it.fieldIndex) }
             assertEquals(listOf("count", "counter"), counts)
-            assertTrue(dex.searchFields("String", 10).isEmpty())
+            assertEquals(1, dex.searchFields("String", 10).size)
+            assertEquals(
+                "name",
+                dex.fieldNameAt(dex.searchFields("String", 10)[0].fieldIndex)
+            )
             assertTrue(dex.searchFields("zzz", 10).isEmpty())
         }
     }
@@ -306,13 +310,52 @@ class DexParserTest {
     }
 
     @Test
-    fun `searchFields does not match the field type`() {
+    fun `searchFields matches the field type`() {
         DexFile.open(writeDex(fieldDex())).use { dex ->
             // "long" is count's Java type, "String" is name's
-            // type — neither is a field name.
-            assertTrue(dex.searchFields("long", 10).isEmpty())
-            assertTrue(dex.searchFields("String", 10).isEmpty())
-            assertTrue(dex.searchFields("int", 10).isEmpty())
+            // type, "int" is the type of MAX and counter.
+            assertEquals(
+                listOf("count"),
+                dex.searchFields("long", 10)
+                    .map { dex.fieldNameAt(it.fieldIndex) }
+            )
+            assertEquals(
+                listOf("name"),
+                dex.searchFields("String", 10)
+                    .map { dex.fieldNameAt(it.fieldIndex) }
+            )
+            assertEquals(
+                listOf("MAX", "counter"),
+                dex.searchFields("int", 10)
+                    .map { dex.fieldNameAt(it.fieldIndex) }
+            )
+            assertEquals(1, dex.searchFields("STRING", 10).size)
+            assertEquals(
+                listOf("name"),
+                dex.searchFields("STRING", 10)
+                    .map { dex.fieldNameAt(it.fieldIndex) }
+            )
+        }
+    }
+
+    @Test
+    fun `searchFields counts a name and type double hit once`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            // "a" is in the name field's name AND in its type
+            // ("java.lang.String" contains an 'a'), but the
+            // field still shows up once.
+            val hits = dex.searchFields("a", 10)
+                .map { dex.fieldNameAt(it.fieldIndex) }
+            assertEquals(listOf("MAX", "name"), hits)
+            assertEquals(2, dex.searchFields("a", 10).size)
+        }
+    }
+
+    @Test
+    fun `searchFields type hits respect the limit`() {
+        DexFile.open(writeDex(fieldDex())).use { dex ->
+            assertEquals(1, dex.searchFields("int", 1).size)
+            assertEquals(2, dex.searchFields("int", 10).size)
         }
     }
 

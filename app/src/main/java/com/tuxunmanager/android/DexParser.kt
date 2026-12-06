@@ -1143,15 +1143,22 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     fun methodSigAt(methodIndex: Int): DexMethodSig = methodSig(methodIndex)
 
     /** Fields whose NAME contains [query] (case-insensitive), at
-     *  most [limit], in field_ids order (v0.1.55). Only the bare
-     *  field name is matched, not the type: the user typed a
-     *  name, and the type is not part of it. Only fields whose
+     *  most [limit], in field_ids order (v0.1.55), or whose
+     *  rendered TYPE contains [query] (v0.1.57): the row shows
+     *  the type next to the name, so a query for a type word
+     *  such as String or int should find the fields of that
+     *  type. The name is checked first and the type only
+     *  rendered when the name misses — a field whose name and
+     *  type both match is counted once. Only fields whose
      *  class is defined in this dex are returned — a field_ids
      *  entry can name a class the dex merely references, and
-     *  such a row has no class page to jump to. Reads only the
-     *  in-memory field_ids table and the string pool, no
-     *  class_data walk, so it stays cheap enough to run per
-     *  keystroke like the method search above. */
+     *  such a row has no class page to jump to. No declared
+     *  check is needed: the v0.1.56 dex has zero phantom fields
+     *  (every defined-class field is declared in its class's
+     *  class_data). Reads only the in-memory field_ids table
+     *  and the string pool, no class_data walk, so it stays
+     *  cheap enough to run per keystroke like the method
+     *  search above. */
     fun searchFields(query: String, limit: Int): List<DexFieldSearchResult> {
         val q = query.lowercase()
         val defined = definedClassDescriptorsCache ?: run {
@@ -1161,12 +1168,14 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
         val out = ArrayList<DexFieldSearchResult>()
         for (i in 0 until fieldCount) {
-            if (stringAt(fieldNameIndices[i]).lowercase().contains(q)) {
-                val cls = typeDescriptor(fieldClassIndices[i])
-                if (cls in defined) {
-                    out.add(DexFieldSearchResult(cls, i))
-                    if (out.size >= limit) break
-                }
+            val nameHit = stringAt(fieldNameIndices[i]).lowercase().contains(q)
+            val typeHit = !nameHit &&
+                fieldTypeAt(i).lowercase().contains(q)
+            if (!nameHit && !typeHit) continue
+            val cls = typeDescriptor(fieldClassIndices[i])
+            if (cls in defined) {
+                out.add(DexFieldSearchResult(cls, i))
+                if (out.size >= limit) break
             }
         }
         return out
