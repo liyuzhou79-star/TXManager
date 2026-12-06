@@ -61,8 +61,9 @@ private sealed interface DexRefsState {
  *  the smali of the owning method when the reference sits in
  *  code the method actually has; an annotation row on a class, a
  *  field or a static value jumps back to the dex viewer instead
- *  (v0.1.52: [onOpenDex]); rows with nowhere to land are not
- *  tappable. */
+ *  (v0.1.52: [onOpenDex]); a call-site row jumps to the
+ *  call_site group there (v0.1.53). Rows with nowhere to land
+ *  are not tappable. */
 @Composable
 fun DexRefsScreen(
     dex: DexFile,
@@ -298,10 +299,10 @@ private fun DexRefRow(
     // refs on such a method open the method without a highlight.
     // v0.1.52: an annotation on a class, on a field, or in the
     // class's static values jumps back to the dex viewer instead.
-    // The two jumps never overlap (a dex jump needs ownerMethod
-    // == -1, a smali jump needs ownerMethod >= 0), so the dex
-    // jump goes first and costs no priority decision. Call-site
-    // rows have no dex page to land on and stay untappable.
+    // v0.1.53: a call-site row jumps there too, to the call_site
+    // group. The two jumps never overlap (a dex jump needs
+    // ownerMethod == -1, a smali jump needs ownerMethod >= 0),
+    // so the dex jump goes first and costs no priority decision.
     val dexJump = remember(ref) { dexJumpTargetForRef(ref) }
     val jumpableSmali = ref.codeOff != 0L && ref.ownerMethod >= 0
     val jumpable = jumpableSmali || dexJump != null

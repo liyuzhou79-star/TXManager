@@ -144,6 +144,9 @@
     <string name="dex_string_lengths">原值 %1$d 字 · %2$d 字节，新值 %3$d 字 · %4$d 字节</string>
     <string name="dex_string_read_only">这个 dex 只能看，不能改</string>
     <string name="dex_string_empty">这个 dex 里没有字符串</string>
+    <string name="dex_call_sites_title">call_site</string>
+    <string name="dex_call_sites_empty">这个 dex 里没有 call_site</string>
+    <string name="dex_call_site_unreadable">这条 call_site 读不出来</string>
     <string name="dex_rename_title_class">改类名</string>
     <string name="dex_rename_title_method">改方法名</string>
     <string name="dex_rename_title_field">改字段名</string>

@@ -730,6 +730,8 @@ private fun DexClassList(
     val expandedPackages = remember { mutableStateMapOf<String, Boolean>() }
     val shownCounts = remember { mutableStateMapOf<String, Int>() }
     var stringsExpanded by remember { mutableStateOf(false) }
+    // v0.1.53: the call_site group, below the strings group.
+    var callSitesExpanded by remember { mutableStateOf(false) }
     var stringQuery by remember { mutableStateOf("") }
     var shownStringCount by remember { mutableStateOf(PAGE_SIZE) }
     val packages = remember(dex) { dex.packages() }
@@ -750,11 +752,18 @@ private fun DexClassList(
     // the landing needs instead of trusting leftover state: no
     // search, the strings group shut, the target class's package
     // open, enough classes shown to include it, the class open.
+    // v0.1.53: a call-site jump lands on the call_site group
+    // instead — no class to expand, just open that group.
     val listState = rememberLazyListState()
     LaunchedEffect(jumpTarget) {
         val target = jumpTarget ?: return@LaunchedEffect
         query = ""
         stringsExpanded = false
+        if (target.kind == DexJumpKind.CALL_SITE) {
+            callSitesExpanded = true
+            return@LaunchedEffect
+        }
+        callSitesExpanded = false
         val pkgName = dexPackageOf(target.classDescriptor)
         expandedPackages[pkgName] = true
         val pkg = packages.firstOrNull { it.name == pkgName }
@@ -771,16 +780,28 @@ private fun DexClassList(
     // find the target class row in the same list the LazyColumn
     // shows.
     val rows = buildRows(dex, packages, expandedPackages, shownCounts)
-    // The class row's position in the package list: the strings
-    // group header is item 0, the package rows follow (the
-    // strings group is shut by the jump effect above, so no
-    // string rows sit in between). -1 until everything the
-    // landing needs is in place.
+    // The landing row's position in the LazyColumn: the strings
+    // group header is item 0 and the call_site group header is
+    // item 1, the package rows follow (both groups are shut by
+    // the jump effect above for a class jump, so no string or
+    // call-site rows sit in between — a class row is at pos + 2).
+    // A call-site row is at index + 2, with the call_site group
+    // open instead. -1 until everything the landing needs is in
+    // place.
     val jumpRowIndex = if (jumpTarget != null && query.isBlank() && !stringsExpanded) {
-        val pos = rows.indexOfFirst {
-            it is DexRow.ClassRow && it.descriptor == jumpTarget.classDescriptor
+        if (jumpTarget.kind == DexJumpKind.CALL_SITE) {
+            if (!callSitesExpanded) {
+                -1
+            } else {
+                val index = jumpTarget.callSiteIndex
+                if (index in 0 until dex.callSiteCount) index + 2 else -1
+            }
+        } else {
+            val pos = rows.indexOfFirst {
+                it is DexRow.ClassRow && it.descriptor == jumpTarget.classDescriptor
+            }
+            if (pos < 0) -1 else pos + 2
         }
-        if (pos < 0) -1 else pos + 1
     } else {
         -1
     }
@@ -896,6 +917,45 @@ private fun DexClassList(
                                     modifier = Modifier.padding(12.dp)
                                 )
                             }
+                        }
+                    }
+                }
+                // v0.1.53: the call_site group, right below the
+                // strings group. A real dex almost never has one
+                // (the call_site table is empty unless the dex
+                // uses invokedynamic), so the empty state is the
+                // normal case, not an error.
+                item {
+                    MtGroupHeader(
+                        title = stringResource(R.string.dex_call_sites_title),
+                        countText = dex.callSiteCount.toString(),
+                        expanded = callSitesExpanded,
+                        onClick = { callSitesExpanded = !callSitesExpanded }
+                    )
+                }
+                if (callSitesExpanded) {
+                    if (dex.callSiteCount == 0) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.dex_call_sites_empty),
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    } else {
+                        items(
+                            (0 until dex.callSiteCount).toList(),
+                            key = { "cs:$it" }
+                        ) { index ->
+                            val jump = jumpTarget
+                            DexCallSiteRow(
+                                dex = dex,
+                                index = index,
+                                highlighted = jump != null &&
+                                    jump.kind == DexJumpKind.CALL_SITE &&
+                                    jump.callSiteIndex == index
+                            )
                         }
                     }
                 }
@@ -1045,6 +1105,47 @@ private fun DexStringRow(
                 onClick = { onRefs(DexRefsTarget.StringRef(index, value)) }
             )
         }
+    }
+}
+
+/** One call_site row (v0.1.53): the entry number, then the
+ *  decoded encoded array — bootstrap handle, name, proto, and
+ *  any extra arguments. Read-only, not tappable; a refs-page
+ *  jump highlights the matching row in the same yellow the
+ *  annotation jumps use. A corrupt entry shows the unreadable
+ *  line instead of taking the whole page down. */
+@Composable
+private fun DexCallSiteRow(
+    dex: DexFile,
+    index: Int,
+    highlighted: Boolean
+) {
+    // The array is tiny (a handle, a name, a proto); reading it
+    // here is the same cost as DexStringRow reading one string.
+    val text = remember(dex, index) {
+        runCatching { dex.callSiteAt(index) }.getOrNull()
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(
+                if (highlighted) dexJumpYellow else Color.Transparent
+            )
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Text(
+            text = "#$index",
+            fontFamily = FontFamily.Monospace,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = text ?: stringResource(R.string.dex_call_site_unreadable),
+            fontFamily = FontFamily.Monospace,
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp)
+        )
     }
 }
 

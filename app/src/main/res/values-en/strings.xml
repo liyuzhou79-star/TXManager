@@ -144,6 +144,9 @@
     <string name="dex_string_lengths">Original %1$d chars · %2$d bytes, new %3$d chars · %4$d bytes</string>
     <string name="dex_string_read_only">This dex file is read-only</string>
     <string name="dex_string_empty">No strings in this dex file</string>
+    <string name="dex_call_sites_title">call_site</string>
+    <string name="dex_call_sites_empty">No call sites in this dex file</string>
+    <string name="dex_call_site_unreadable">This call site could not be read</string>
     <string name="dex_rename_title_class">Rename class</string>
     <string name="dex_rename_title_method">Rename method</string>
     <string name="dex_rename_title_field">Rename field</string>

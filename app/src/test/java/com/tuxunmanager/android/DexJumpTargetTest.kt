@@ -81,12 +81,24 @@ class DexJumpTargetTest {
     }
 
     @Test
-    fun `call site row has no dex jump`() {
-        assertNull(
+    fun `call site row jumps to the call site entry`() {
+        assertEquals(
+            DexJumpTarget("", DexJumpKind.CALL_SITE, callSiteIndex = 0),
             dexJumpTargetForRef(annRef("", detail = "call-site #0"))
         )
+        assertEquals(
+            DexJumpTarget("", DexJumpKind.CALL_SITE, callSiteIndex = 12),
+            dexJumpTargetForRef(annRef("", detail = "call-site #12"))
+        )
+    }
+
+    @Test
+    fun `call site row without a readable index has no dex jump`() {
         assertNull(
-            dexJumpTargetForRef(annRef("", detail = "call-site #3"))
+            dexJumpTargetForRef(annRef("", detail = "call-site"))
+        )
+        assertNull(
+            dexJumpTargetForRef(annRef("", detail = "call-site #x"))
         )
     }
 
@@ -225,8 +237,17 @@ class DexJumpTargetTest {
             DexJumpTarget("LA;", DexJumpKind.STATIC_VALUES),
             staticJump.single()
         )
-        // Method annotation and call site: no dex jump.
-        assertEquals(2, jumps.count { it == null })
+        // Method annotation: no dex jump. Call site: the
+        // call_site group, entry 0.
+        assertEquals(1, jumps.count { it == null })
+        val callSiteJump = jumps.filter {
+            it?.kind == DexJumpKind.CALL_SITE
+        }
+        assertEquals(1, callSiteJump.size)
+        assertEquals(
+            DexJumpTarget("", DexJumpKind.CALL_SITE, callSiteIndex = 0),
+            callSiteJump.single()
+        )
         assertTrue(
             ann.filter { dexJumpTargetForRef(it) == null }
                 .all { it.ownerMethod >= 0 || it.ownerClass.isEmpty() }

@@ -11,7 +11,10 @@ enum class DexJumpKind {
     /** An annotation on one of the class's fields. */
     FIELD_ANNOTATION,
     /** The class's static_values array. */
-    STATIC_VALUES
+    STATIC_VALUES,
+    /** One call_site entry (v0.1.53): no owning class, the
+     *  landing is the call_site group in the dex viewer. */
+    CALL_SITE
 }
 
 /** One dex-viewer landing spot: the class to expand, what to
@@ -19,26 +22,38 @@ enum class DexJumpKind {
  *  (its field_ids index) holds the annotation. [annotationType]
  *  is the DexRef detail (the outermost annotation's type
  *  descriptor); [fieldIndex] is -1 unless the kind is
- *  FIELD_ANNOTATION. */
+ *  FIELD_ANNOTATION. For a call site [classDescriptor] is empty
+ *  (a call site has no owning class) and [callSiteIndex] is the
+ *  entry's index in the call_site_ids table. */
 data class DexJumpTarget(
     val classDescriptor: String,
     val kind: DexJumpKind,
     val annotationType: String = "",
-    val fieldIndex: Int = -1
+    val fieldIndex: Int = -1,
+    val callSiteIndex: Int = -1
 )
 
 /** The dex-viewer jump for [ref], or null when the row has no dex
- *  page to land on. A row jumps to the dex viewer only when its
+ *  page to land on. A row jumps to the dex viewer when its
  *  annotation sits on a class, on a field, or in the class's
- *  static values: method and parameter annotations belong to the
- *  smali jump (or to nothing when the method has no code), and
- *  call-site rows have no owning class at all. */
+ *  static values — or when it is a call-site row, which lands on
+ *  the call_site group (v0.1.53). Method and parameter
+ *  annotations belong to the smali jump (or to nothing when the
+ *  method has no code). */
 fun dexJumpTargetForRef(ref: DexRef): DexJumpTarget? {
     if (ref.kind != DexRefKind.ANNOTATION) return null
     if (ref.detail == "static-values" && ref.ownerClass.isNotEmpty()) {
         return DexJumpTarget(ref.ownerClass, DexJumpKind.STATIC_VALUES)
     }
-    if (ref.detail.startsWith("call-site")) return null
+    // v0.1.53: a call-site row lands on the call_site group; the
+    // detail carries the entry index ("call-site #i"). No owning
+    // class, so the descriptor stays empty. A detail without a
+    // readable index has nowhere to land.
+    if (ref.detail.startsWith("call-site")) {
+        val index = ref.detail.removePrefix("call-site #").toIntOrNull()
+            ?: return null
+        return DexJumpTarget("", DexJumpKind.CALL_SITE, callSiteIndex = index)
+    }
     if (ref.ownerMethod >= 0) return null
     if (ref.ownerClass.isEmpty()) return null
     return if (ref.ownerField >= 0) {
