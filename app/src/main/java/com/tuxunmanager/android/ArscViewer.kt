@@ -491,10 +491,14 @@ private fun ArscEntryRow(
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
+                // v0.1.81: padding BEFORE clickable, so the whole
+                // 24dp (20dp glyph + 2dp ring) takes taps — before,
+                // the 2dp ring around the glyph was dead (same fix
+                // as BatchSelectCircle in MtUi.kt).
                 modifier = Modifier
-                    .clickable(onClick = toggle)
                     .padding(2.dp)
                     .size(20.dp)
+                    .clickable(onClick = toggle)
             )
             Spacer(Modifier.width(8.dp))
         }

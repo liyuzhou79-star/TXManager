@@ -214,28 +214,32 @@ fun HexViewer(file: File, onBack: () -> Unit) {
                     MtSquareProgress(null, Modifier.padding(horizontal = 12.dp))
                 }
             }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                MtTextButton(
-                    stringResource(R.string.hex_prev_page),
-                    enabled = page > 0
-                ) { page-- }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = stringResource(R.string.hex_page, page + 1, pageCount) +
-                        " · " + formatSize(reader.length),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.weight(1f))
-                MtTextButton(
-                    stringResource(R.string.hex_next_page),
-                    enabled = page < pageCount - 1
-                ) { page++ }
+            // v0.1.81: no pages, no pager — an empty file used to
+            // show "page 1 of 0" here.
+            if (pageCount > 0) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MtTextButton(
+                        stringResource(R.string.hex_prev_page),
+                        enabled = page > 0
+                    ) { page-- }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = stringResource(R.string.hex_page, page + 1, pageCount) +
+                            " · " + formatSize(reader.length),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.weight(1f))
+                    MtTextButton(
+                        stringResource(R.string.hex_next_page),
+                        enabled = page < pageCount - 1
+                    ) { page++ }
+                }
             }
             when (val ps = pageState) {
                 HexPageState.Loading -> MtSquareProgress(

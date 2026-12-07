@@ -1822,35 +1822,45 @@ private fun ManifestBasicRow(
     }
     val stringTarget = row.stringField != null && poolIndex != null &&
         editValue != null
-    Row(
+    val toggle = onToggleSelect
+    // v0.1.81: the click lives on the outer row (padding BEFORE
+    // clickable), so the whole row takes taps — before, the
+    // clickable sat on the inner text and the 4dp strips above
+    // and below plus the 12dp side margins were dead. The
+    // selection circle stays its own inner tap target: an inner
+    // clickable eats the tap first, the outer one never fires.
+    // A row is clickable when it has an edit target: a pool string
+    // (v0.1.8) or a fixed-size typed value with a recorded file
+    // position (v0.1.9). Rows without either stay plain text.
+    // In select mode a selectable row's text toggles instead of
+    // opening its single edit page.
+    val rowClick: (() -> Unit)? = when {
+        selectMode && toggle != null &&
+            (numericTarget != null || stringTarget) -> toggle
+        poolIndex != null && editValue != null ->
+            { onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue)) }
+        numericTarget != null -> { onNumericEdit(numericTarget) }
+        else -> null
+    }
+    val rowModifier = if (rowClick != null) {
         Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+            .clickable { rowClick() }
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+    }
+    Row(
+        rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val toggle = onToggleSelect
         if (toggle != null && (numericTarget != null || stringTarget)) {
             BatchSelectCircle(selected = selected, onToggle = toggle)
             Spacer(Modifier.width(8.dp))
         }
-        // A row is clickable when it has an edit target: a pool string
-        // (v0.1.8) or a fixed-size typed value with a recorded file
-        // position (v0.1.9). Rows without either stay plain text.
-        // In select mode a selectable row's text toggles instead of
-        // opening its single edit page.
-        val contentModifier = when {
-            selectMode && toggle != null &&
-                (numericTarget != null || stringTarget) ->
-                Modifier.weight(1f).clickable { toggle() }
-            poolIndex != null && editValue != null ->
-                Modifier.weight(1f).clickable {
-                    onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue))
-                }
-            numericTarget != null ->
-                Modifier.weight(1f).clickable { onNumericEdit(numericTarget) }
-            else -> Modifier.weight(1f)
-        }
-        Row(contentModifier) {
+        Row(Modifier.weight(1f)) {
             Text(
                 text = stringResource(row.labelRes),
                 fontSize = 12.sp,
@@ -1892,10 +1902,42 @@ private fun ManifestPermissionRow(
     onToggleSelect: (() -> Unit)? = null
 ) {
     val poolIndex = permission.poolIndex
-    Row(
+    val toggle = onToggleSelect
+    // v0.1.81: the click lives on the outer row (padding BEFORE
+    // clickable), so the whole row takes taps — before, the
+    // clickable sat on the inner text and the 2dp strips above
+    // and below plus the 12dp side margins were dead. The
+    // selection circle stays its own inner tap target.
+    // A permission row is clickable when its name is a pool
+    // string (v0.1.10); otherwise it stays plain text.
+    val rowClick: (() -> Unit)? = if (poolIndex != null) {
+        if (selectMode && toggle != null) {
+            toggle
+        } else {
+            {
+                onEdit(
+                    ManifestEditTarget(
+                        R.string.manifest_permission_name, poolIndex,
+                        permission.name
+                    )
+                )
+            }
+        }
+    } else {
+        null
+    }
+    val rowModifier = if (rowClick != null) {
         Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+            .clickable { rowClick() }
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+    }
+    Row(
+        rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Selection circle (v0.1.72): only on a row whose name
@@ -1903,35 +1945,14 @@ private fun ManifestPermissionRow(
         // no circle and cannot be selected. Once anything is
         // selected, tapping the name toggles instead of opening
         // the single-row edit page.
-        val toggle = onToggleSelect
         if (toggle != null && poolIndex != null) {
             BatchSelectCircle(selected = selected, onToggle = toggle)
             Spacer(Modifier.width(8.dp))
         }
-        // A permission row is clickable when its name is a pool
-        // string (v0.1.10); otherwise it stays plain text.
-        val textModifier = if (poolIndex != null) {
-            if (selectMode && toggle != null) {
-                Modifier.weight(1f).clickable { toggle() }
-            } else {
-                Modifier
-                    .weight(1f)
-                    .clickable {
-                        onEdit(
-                            ManifestEditTarget(
-                                R.string.manifest_permission_name, poolIndex,
-                                permission.name
-                            )
-                        )
-                    }
-            }
-        } else {
-            Modifier.weight(1f)
-        }
         Text(
             text = permission.name,
             fontSize = 13.sp,
-            modifier = textModifier
+            modifier = Modifier.weight(1f)
         )
     }
 }
@@ -2299,10 +2320,44 @@ private fun ManifestComponentRow(
     // previously had no arrow at all. A component with nothing in
     // it opens a detail block holding just the add row.
     Column(Modifier.fillMaxWidth()) {
-        Row(
+        val toggle = onToggleSelect
+        // v0.1.81: the click lives on the outer row (padding
+        // BEFORE clickable), so the whole row takes taps — before,
+        // the clickable sat on the name text alone and the 8dp
+        // strips above and below were dead. The arrow on the
+        // right still opens the detail block and the circle still
+        // toggles selection: inner tap targets eat the tap first,
+        // so the clicks never fight each other. The "入口" mark
+        // used to be plain text; it is now inside the clickable
+        // row and opens the same rename page as the name.
+        val nameClick: (() -> Unit)? = if (poolIndex != null) {
+            if (selectMode && toggle != null) {
+                toggle
+            } else {
+                {
+                    onEdit(
+                        ManifestEditTarget(
+                            R.string.manifest_component_name, poolIndex,
+                            component.name
+                        )
+                    )
+                }
+            }
+        } else {
+            null
+        }
+        val rowModifier = if (nameClick != null) {
             Modifier
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                .clickable { nameClick() }
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+        }
+        Row(
+            rowModifier,
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Selection circle (v0.1.71): only on a row whose name
@@ -2310,36 +2365,14 @@ private fun ManifestComponentRow(
             // no circle and cannot be selected. Once anything is
             // selected, tapping the name toggles instead of opening
             // the single-row edit page.
-            val toggle = onToggleSelect
             if (toggle != null && poolIndex != null) {
                 BatchSelectCircle(selected = selected, onToggle = toggle)
                 Spacer(Modifier.width(8.dp))
             }
-            // Only the name itself opens the edit page (v0.1.10);
-            // the arrow on the right opens the detail block, so the
-            // two clicks never fight each other.
-            val nameModifier = if (poolIndex != null) {
-                if (selectMode && toggle != null) {
-                    Modifier.weight(1f).clickable { toggle() }
-                } else {
-                    Modifier
-                        .weight(1f)
-                        .clickable {
-                            onEdit(
-                                ManifestEditTarget(
-                                    R.string.manifest_component_name, poolIndex,
-                                    component.name
-                                )
-                            )
-                        }
-                }
-            } else {
-                Modifier.weight(1f)
-            }
             Text(
                 text = component.name,
                 fontSize = 14.sp,
-                modifier = nameModifier
+                modifier = Modifier.weight(1f)
             )
             if (component.isLauncher) {
                 Text(

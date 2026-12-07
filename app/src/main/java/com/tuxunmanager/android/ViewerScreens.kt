@@ -760,9 +760,17 @@ private fun ApkViewer(
     onOpenRepack: (ViewerTarget.Repack) -> Unit
 ) {
     val context = LocalContext.current
-    val info by produceState<ApkInfo?>(initialValue = null, key1 = file) {
+    // v0.1.81: three states — null is still loading, failure is a
+    // failed parse. Before, both shared one null and every APK
+    // flashed "parse failed" for a frame while it was loading.
+    // Result is stdlib, so no new data class and the ")" baseline
+    // does not move.
+    val info by produceState<Result<ApkInfo>?>(initialValue = null, key1 = file) {
         value = withContext(Dispatchers.IO) {
-            loadApkInfo(context.packageManager, file)
+            runCatching {
+                loadApkInfo(context.packageManager, file)
+                    ?: throw IllegalStateException("apk info is null")
+            }
         }
     }
     val dexEntries by produceState<List<String>>(initialValue = emptyList(), key1 = file) {
@@ -803,7 +811,7 @@ private fun ApkViewer(
             }
         }
     }
-    val apk = info
+    val apk = info?.getOrNull()
     Column(Modifier.fillMaxSize()) {
         MtTopBarTwoLine(
             title = apk?.label ?: file.name,
@@ -812,6 +820,10 @@ private fun ApkViewer(
             } ?: "",
             onBack = onBack
         )
+        if (info == null) {
+            MtSquareProgress(null, Modifier.padding(top = 8.dp))
+            return@Column
+        }
         if (apk == null) {
             Box(
                 Modifier.fillMaxSize(),
@@ -870,8 +882,11 @@ private fun ApkViewer(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { launchApkInstall(context, file) }
+                        // v0.1.81: padding BEFORE clickable, so the
+                        // whole row takes taps — before, the 12dp
+                        // strips above and below were dead.
                         .padding(vertical = 12.dp)
+                        .clickable { launchApkInstall(context, file) }
                 )
                 Text(
                     text = stringResource(R.string.apk_install_hint),
@@ -919,6 +934,10 @@ private fun ApkViewer(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
+                            // v0.1.81: padding BEFORE clickable, so
+                            // the whole row takes taps — before, the
+                            // 10dp strips above and below were dead.
+                            .padding(vertical = 10.dp)
                             .clickable {
                                 onOpenDex(
                                     ViewerTarget.Dex(
@@ -926,7 +945,6 @@ private fun ApkViewer(
                                     )
                                 )
                             }
-                            .padding(vertical = 10.dp)
                     )
                 }
             }
@@ -946,8 +964,11 @@ private fun ApkViewer(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenArsc(ViewerTarget.Arsc(file)) }
+                            // v0.1.81: padding BEFORE clickable, so
+                            // the whole row takes taps — before, the
+                            // 10dp strips above and below were dead.
                             .padding(vertical = 10.dp)
+                            .clickable { onOpenArsc(ViewerTarget.Arsc(file)) }
                     )
                 }
             }
@@ -967,8 +988,11 @@ private fun ApkViewer(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenManifest(ViewerTarget.Manifest(file)) }
+                            // v0.1.81: padding BEFORE clickable, so
+                            // the whole row takes taps — before, the
+                            // 10dp strips above and below were dead.
                             .padding(vertical = 10.dp)
+                            .clickable { onOpenManifest(ViewerTarget.Manifest(file)) }
                     )
                 }
             }
@@ -994,8 +1018,11 @@ private fun ApkViewer(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenRepack(ViewerTarget.Repack(file)) }
+                            // v0.1.81: padding BEFORE clickable, so
+                            // the whole row takes taps — before, the
+                            // 12dp strips above and below were dead.
                             .padding(vertical = 12.dp)
+                            .clickable { onOpenRepack(ViewerTarget.Repack(file)) }
                     )
                 }
             }
@@ -1065,6 +1092,10 @@ private fun ZipViewer(
                     Column(
                         Modifier
                             .fillMaxWidth()
+                            // v0.1.81: padding BEFORE clickable, so
+                            // the whole row takes taps — before, the
+                            // 5dp strips above and below were dead.
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
                             .clickable {
                                 if (entry.name.lowercase().endsWith(".dex")) {
                                     onOpenDex(
@@ -1076,7 +1107,6 @@ private fun ZipViewer(
                                     openEntry = entry
                                 }
                             }
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
                     ) {
                         Text(
                             text = entry.name,

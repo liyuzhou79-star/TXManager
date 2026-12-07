@@ -185,10 +185,16 @@ fun BatchSelectCircle(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
+        // v0.1.81: padding BEFORE clickable, so the whole 24dp
+        // (20dp glyph + 2dp ring) takes taps — before, the 2dp
+        // ring around the glyph was dead and a tap landing there
+        // fell through to the row underneath (in select mode the
+        // row toggles anyway; outside select mode it opened the
+        // single edit page instead of selecting).
         modifier = Modifier
-            .clickable(onClick = onToggle)
             .padding(2.dp)
             .size(20.dp)
+            .clickable(onClick = onToggle)
     )
 }
 
@@ -317,8 +323,11 @@ fun MtGroupHeader(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            // v0.1.81: padding BEFORE clickable, so the whole row
+            // (not just the text line) takes taps — before, the
+            // 10dp strips above and below the header were dead.
+            .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -349,8 +358,11 @@ fun MtLoadMore(text: String, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 12.dp)
+            // v0.1.81: padding BEFORE clickable, so the whole row
+            // takes taps — before, the 12dp strips above and below
+            // the text were dead.
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(text = text, fontSize = 14.sp, color = MtBlue)
