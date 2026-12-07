@@ -125,6 +125,22 @@ class TextEditorLogicTest {
     }
 
     @Test
+    fun findAllMatchesIgnoresDefaultLocale() {
+        // v0.1.94 guard: Kotlin's no-arg lowercase() is Locale.ROOT,
+        // so a Turkish default locale must not break the search the
+        // way a locale-sensitive format did (v0.1.93 formatSize).
+        val old = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale("tr", "TR"))
+            val matches = findAllMatches("FILE", "file")
+            assertEquals(1, matches.size)
+            assertEquals(0 until 4, matches[0])
+        } finally {
+            java.util.Locale.setDefault(old)
+        }
+    }
+
+    @Test
     fun nextMatchIndexCycles() {
         val matches = listOf(0 until 1, 5 until 6, 9 until 10)
         assertEquals(0, nextMatchIndex(matches, -1))
