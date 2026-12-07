@@ -156,4 +156,38 @@ class FavoritesTest {
         assertEquals(MAX_DEX_SEARCH_HISTORY, capped.size)
         assertTrue(!capped.contains("s9"))
     }
+
+    @Test
+    fun addFavoriteAcceptsFilePath() {
+        // v0.1.74: a file path favorites the same way a directory
+        // does — the stored list never cared which kind it is.
+        val next = addFavorite(listOf("/dir"), "/notes/readme.txt")
+        assertEquals(listOf("/notes/readme.txt", "/dir"), next)
+        assertEquals(next, addFavorite(next, "/notes/readme.txt"))
+    }
+
+    @Test
+    fun addHistoryRecordsOpenedFile() {
+        // v0.1.74: opening a file records it in the same history
+        // the visited directories live in — newest first, one
+        // entry per path, re-opening moves it to the front.
+        val next = addHistory(listOf("/a", "/b"), "/notes/readme.txt")
+        assertEquals(listOf("/notes/readme.txt", "/a", "/b"), next)
+        val moved = addHistory(next, "/a")
+        assertEquals(listOf("/a", "/notes/readme.txt", "/b"), moved)
+    }
+
+    @Test
+    fun addHistoryMixesFilesAndDirsWithinCap() {
+        // v0.1.74: files and directories share the 20-entry cap —
+        // a full list drops the oldest entry whichever kind it is.
+        val full = (0 until MAX_HISTORY).map {
+            if (it % 2 == 0) "/dir$it" else "/file$it.txt"
+        }
+        val next = addHistory(full, "/new.apk")
+        assertEquals(MAX_HISTORY, next.size)
+        assertEquals("/new.apk", next.first())
+        assertTrue(!next.contains("/file19.txt"))
+        assertTrue(next.contains("/dir18"))
+    }
 }

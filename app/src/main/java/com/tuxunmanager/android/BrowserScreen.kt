@@ -107,6 +107,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -218,56 +219,60 @@ fun shareFiles(context: Context, files: List<File>): Boolean {
 }
 
 @Composable
-internal fun FileTypeIcon(type: FileType, modifier: Modifier = Modifier) {
+internal fun FileTypeIcon(
+    type: FileType,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 27.dp
+) {
     when (type) {
         FileType.FOLDER -> Icon(
             painter = painterResource(R.drawable.ic_folder),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
         FileType.ZIP -> Icon(
             painter = painterResource(R.drawable.ic_zip),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
         FileType.TEXT -> Icon(
             painter = painterResource(R.drawable.ic_text),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
         FileType.APK -> Icon(
             painter = painterResource(R.drawable.ic_apk),
             contentDescription = null,
             tint = Color.Unspecified,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
         FileType.DEX -> Icon(
             Icons.Filled.Code, null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
         FileType.IMAGE -> Icon(
             Icons.Filled.Image, null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
         FileType.VIDEO -> Icon(
             Icons.Filled.Videocam, null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
         FileType.AUDIO -> Icon(
             Icons.Filled.Audiotrack, null,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
         FileType.OTHER -> Icon(
             Icons.Filled.InsertDriveFile, null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.size(27.dp)
+            modifier = modifier.size(iconSize)
         )
     }
 }
@@ -615,12 +620,16 @@ private fun DrawerToolRow(title: String, icon: ImageVector, onClick: () -> Unit)
 }
 
 /** One favorites / history row in the drawer: icon, directory name,
- *  full path underneath. Tap to go there, long-press to remove. */
+ *  full path underneath. Tap to go there, long-press to remove.
+ *  Since v0.1.74 a row can also be a file: then [fileType] is set,
+ *  the row shows that type's icon instead of [painterRes], and the
+ *  tap opens the file instead of navigating. */
 @Composable
 private fun DrawerSavedRow(
     name: String,
     path: String,
     painterRes: Int,
+    fileType: FileType? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -631,11 +640,15 @@ private fun DrawerSavedRow(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            painter = painterResource(painterRes), null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (fileType != null) {
+            FileTypeIcon(fileType, iconSize = 24.dp)
+        } else {
+            Icon(
+                painter = painterResource(painterRes), null,
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -760,11 +773,11 @@ fun BrowserScreen(
         prevAccess = hasAccess
     }
 
-    // The drawer just opened: drop saved directories that no
+    // The drawer just opened: drop saved entries that no
     // longer exist, so stale favorites / history rows never linger.
     LaunchedEffect(drawerState) {
         snapshotFlow { drawerState.currentValue }.collect { value ->
-            if (value == DrawerValue.Open) vm.pruneDeadSavedDirs()
+            if (value == DrawerValue.Open) vm.pruneDeadSaved()
         }
     }
 
@@ -862,6 +875,11 @@ fun BrowserScreen(
     }
 
     fun openFile(item: FileItem) {
+        // v0.1.74: opening a file records it in history, same list
+        // the visited directories live in — newest first, one entry
+        // per path. Recorded before opening, so even a file the
+        // external app cannot open still shows up as "tried".
+        vm.recordFileHistory(item.file)
         when (item.type) {
             FileType.TEXT -> onOpenViewer(ViewerTarget.Text(item.file))
             FileType.IMAGE -> onOpenViewer(ViewerTarget.Image(item.file))
@@ -911,6 +929,27 @@ fun BrowserScreen(
             vm.navigate(activePane, dir)
         } else {
             showSnackbar(R.string.goto_not_found)
+        }
+    }
+
+    /** Open a saved entry (favorites/history, v0.1.74): a directory
+     *  navigates the active pane there, a file opens in its viewer
+     *  — the same openFile the file list uses, so the open is
+     *  recorded in history again and the row moves to the front.
+     *  A path deleted since the drawer pruned just gets a plain
+     *  "not found" toast. Declared here, before the drawer lambda
+     *  below that calls it. */
+    fun openSavedFile(path: String) {
+        val file = File(path)
+        scope.launch { drawerState.snapTo(DrawerValue.Closed) }
+        if (!file.exists()) {
+            showSnackbar(R.string.saved_not_found)
+        } else if (file.isDirectory) {
+            vm.navigate(activePane, file)
+        } else {
+            openFile(
+                FileItem(file, fileTypeOf(file), file.length(), file.lastModified())
+            )
         }
     }
 
@@ -973,12 +1012,19 @@ fun BrowserScreen(
                         DrawerEmptyHint(stringResource(R.string.fav_empty))
                     } else {
                         favorites.forEach { path ->
-                            val dir = File(path)
+                            val saved = File(path)
+                            // v0.1.74: a saved file shows its file icon and
+                            // opens in its viewer; a directory keeps the
+                            // star and navigates the active pane there.
+                            val isDir = saved.isDirectory
                             DrawerSavedRow(
-                                name = dir.name.ifEmpty { "/" },
+                                name = saved.name.ifEmpty { "/" },
                                 path = path,
                                 painterRes = R.drawable.ic_star,
-                                onClick = { goToSavedDir(path) },
+                                fileType = if (isDir) null else fileTypeOf(saved),
+                                onClick = {
+                                    if (isDir) goToSavedDir(path) else openSavedFile(path)
+                                },
                                 onLongClick = {
                                     vm.removeFavorite(path)
                                     Toast.makeText(
@@ -995,12 +1041,20 @@ fun BrowserScreen(
                         DrawerEmptyHint(stringResource(R.string.history_empty))
                     } else {
                         history.forEach { path ->
-                            val dir = File(path)
+                            val saved = File(path)
+                            // v0.1.74: an opened file shows its file icon
+                            // and re-opens in its viewer; a visited
+                            // directory keeps the history icon and
+                            // navigates the active pane there.
+                            val isDir = saved.isDirectory
                             DrawerSavedRow(
-                                name = dir.name.ifEmpty { "/" },
+                                name = saved.name.ifEmpty { "/" },
                                 path = path,
                                 painterRes = R.drawable.ic_history,
-                                onClick = { goToSavedDir(path) },
+                                fileType = if (isDir) null else fileTypeOf(saved),
+                                onClick = {
+                                    if (isDir) goToSavedDir(path) else openSavedFile(path)
+                                },
                                 onLongClick = {
                                     vm.removeHistory(path)
                                     Toast.makeText(
@@ -1470,7 +1524,6 @@ fun BrowserScreen(
     if (menuTargets.isNotEmpty()) {
         val single = menuTargets.size == 1
         val singleFile = if (single) File(menuTargets.first()) else null
-        val singleFolder = singleFile != null && singleFile.isDirectory
         val anyZip = menuTargets.any { fileTypeOf(File(it)) == FileType.ZIP }
         val anyApk = menuTargets.any { fileTypeOf(File(it)) == FileType.APK }
         Dialog(onDismissRequest = { menuTargets = emptyList() }) {
@@ -1522,7 +1575,10 @@ fun BrowserScreen(
                             }
                         }
                     }
-                    if (singleFolder) {
+                    // v0.1.74: favorite works on a single file too,
+                    // not just a single folder (multi-select still
+                    // gets no favorite entry).
+                    if (single && singleFile != null) {
                         item {
                             MenuCellPainter(R.drawable.ic_star, stringResource(R.string.fav_add)) {
                                 val targets = menuTargets

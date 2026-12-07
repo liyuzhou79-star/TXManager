@@ -69,7 +69,20 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         }
     }
 
-    /** Add a directory to favorites. False when it is already there. */
+    /** Record an opened file in history (v0.1.74): most recent
+     *  first, one entry per path, capped — the same list the
+     *  visited directories live in, so a file row and a
+     *  directory row share the history group. */
+    fun recordFileHistory(file: File) {
+        val next = addHistory(_history.value, file.absolutePath)
+        if (next != _history.value) {
+            _history.value = next
+            prefs.historyRaw = encodePaths(next)
+        }
+    }
+
+    /** Add a file or directory to favorites. False when it is
+     *  already there. */
     fun addFavorite(path: String): Boolean {
         if (_favorites.value.contains(path)) return false
         val next = addFavorite(_favorites.value, path)
@@ -100,9 +113,11 @@ class BrowserViewModel(startDir: File, private val trashRoot: File, private val 
         prefs.historyRaw = ""
     }
 
-    /** Drop saved directories that no longer exist (called when the
-     *  drawer opens, so stale rows never linger). */
-    fun pruneDeadSavedDirs() {
+    /** Drop saved entries that no longer exist (called when the
+     *  drawer opens, so stale rows never linger). Directories
+     *  and files share the two lists since v0.1.74, and the
+     *  filter is just exists() either way. */
+    fun pruneDeadSaved() {
         val liveFavs = _favorites.value.filter { File(it).exists() }
         if (liveFavs != _favorites.value) {
             _favorites.value = liveFavs
