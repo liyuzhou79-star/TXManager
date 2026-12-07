@@ -464,16 +464,16 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                     fontSize = 15.sp,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { menuOpen = false; findOpen = true }
                                         .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .clickable { menuOpen = false; findOpen = true }
                                 )
                                 Text(
                                     text = stringResource(R.string.text_editor_copy_all),
                                     fontSize = 15.sp,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { menuOpen = false; copyAll() }
                                         .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .clickable { menuOpen = false; copyAll() }
                                 )
                             }
                         }
