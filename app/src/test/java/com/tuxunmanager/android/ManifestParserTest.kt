@@ -1009,16 +1009,19 @@ class ManifestParserTest {
             }
         }
         val data = ManifestFile.open(manifestFile).data
-        // Ground truth, aapt2 dump xmltree on the v0.1.34 self
+        // Ground truth, aapt2 dump xmltree on the v0.1.87 self
         // APK: the only references the manifest page can show are
-        // the app label and the FileProvider resource.
+        // the app label and the FileProvider resource. The label
+        // id moved from 0x7f09000c (v0.1.34–v0.1.86) to 0x7f090019
+        // in v0.1.87 — that version added 13 about_* strings and
+        // aapt2 renumbered the string ids after them.
         assertEquals(
-            setOf(0x7f09000c, 0x7f0c0000),
+            setOf(0x7f090019, 0x7f0c0000),
             manifestReferenceIds(data)
         )
         ArscFile.open(arscFile).use { arsc ->
             val resolve: (Int) -> String? = { arsc.resolveReference(it) }
-            assertEquals("TX管理器", arsc.resolveReference(0x7f09000c))
+            assertEquals("TX管理器", arsc.resolveReference(0x7f090019))
             // The FileProvider resource is xml/file_paths: its arsc
             // value is the file path string, so it resolves too.
             assertEquals("res/8K.xml", arsc.resolveReference(0x7f0c0000))
@@ -1029,7 +1032,7 @@ class ManifestParserTest {
             assertEquals(1, byValue.size)
             assertEquals("basic", byValue[0].kind)
             assertEquals("label", byValue[0].detail)
-            assertEquals("@0x7f09000c", byValue[0].text)
+            assertEquals("@0x7f090019", byValue[0].text)
             assertEquals("TX管理器", byValue[0].resolvedText)
             assertTrue(file.searchEntries("TX管理器", 200).isEmpty())
         }

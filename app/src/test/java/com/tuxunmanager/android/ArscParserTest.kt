@@ -512,9 +512,11 @@ class ArscParserTest {
             }
         }
         ArscFile.open(arscFile).use { arsc ->
-            // Ground truth, aapt2 dump resources on the v0.1.34
-            // self APK: 0x7f09000c is string/app_name "TX管理器".
-            assertEquals("TX管理器", arsc.resolveReference(0x7f09000c))
+            // Ground truth, aapt2 dump resources on the v0.1.87
+            // self APK: 0x7f090019 is string/app_name "TX管理器"
+            // (0x7f09000c in v0.1.34–v0.1.86; v0.1.87 added 13
+            // about_* strings and aapt2 renumbered past them).
+            assertEquals("TX管理器", arsc.resolveReference(0x7f090019))
             // 0x7f0c0000 is xml/file_paths: its arsc value is the
             // file path string, so it resolves too.
             assertEquals("res/8K.xml", arsc.resolveReference(0x7f0c0000))
