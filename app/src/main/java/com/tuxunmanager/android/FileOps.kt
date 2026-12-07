@@ -16,14 +16,32 @@ import java.io.FileOutputStream
 fun isInsideDir(dir: File, parent: File): Boolean {
     val d = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
     val p = runCatching { parent.canonicalPath }.getOrDefault(parent.absolutePath)
+    // The root is every absolute path's parent (v0.1.92): p + "/" is
+    // "//" for p == "/", and no path starts with that.
+    if (p == "/") return true
     return d == p || d.startsWith(p + "/")
 }
 
+/** Target for a copy/move into [targetDir]: the plain name, unless
+ *  something already has it — then a " (2)" name, so a paste never
+ *  silently overwrites an existing file (v0.1.92). Same rule the
+ *  app already uses for compress/unzip destinations. */
+private fun freshTarget(targetDir: File, name: String): File {
+    val plain = File(targetDir, name)
+    return if (plain.exists()) uniqueName(targetDir, name) else plain
+}
+
 fun copyRecursively(source: File, targetDir: File): File {
-    val target = File(targetDir, source.name)
+    val target = freshTarget(targetDir, source.name)
     if (source.isDirectory) {
         target.mkdirs()
-        source.listFiles()?.forEach { child -> copyRecursively(child, target) }
+        // A directory we cannot list is not an empty directory
+        // (v0.1.92): copying it as empty and reporting success
+        // silently drops its contents. Every caller turns a throw
+        // here into a counted failure, never a crash.
+        val children = source.listFiles()
+            ?: throw IllegalStateException("Cannot list " + source.path)
+        children.forEach { child -> copyRecursively(child, target) }
     } else {
         FileInputStream(source).use { input ->
             FileOutputStream(target).use { output -> input.copyTo(output) }
@@ -33,7 +51,14 @@ fun copyRecursively(source: File, targetDir: File): File {
 }
 
 fun moveRecursively(source: File, targetDir: File): File {
-    val target = File(targetDir, source.name)
+    // Cutting and pasting in place (v0.1.92): the plain target IS
+    // the source, so there is nothing to do — without this the
+    // fresh-target rule below would duplicate it as " (2)".
+    val plain = File(targetDir, source.name)
+    val sourceCanon = runCatching { source.canonicalPath }.getOrDefault(source.absolutePath)
+    val plainCanon = runCatching { plain.canonicalPath }.getOrDefault(plain.absolutePath)
+    if (sourceCanon == plainCanon) return source
+    val target = freshTarget(targetDir, source.name)
     if (source.renameTo(target)) return target
     val copied = copyRecursively(source, targetDir)
     deleteRecursively(source)
@@ -42,9 +67,17 @@ fun moveRecursively(source: File, targetDir: File): File {
 
 fun deleteRecursively(file: File) {
     if (file.isDirectory) {
-        file.listFiles()?.forEach { deleteRecursively(it) }
+        // Same rule as copyRecursively (v0.1.92): an unreadable
+        // directory is not an empty one — silently "deleting" it
+        // would leave its contents behind while the caller
+        // reports success.
+        val children = file.listFiles()
+            ?: throw IllegalStateException("Cannot list " + file.path)
+        children.forEach { deleteRecursively(it) }
     }
-    file.delete()
+    if (!file.delete() && file.exists()) {
+        throw IllegalStateException("Cannot delete " + file.path)
+    }
 }
 
 /** Move files to the trash dir (for Undo) and return the mapping
@@ -67,14 +100,25 @@ fun trashFiles(
             onProgress?.invoke(index + 1, files.size)
             return@forEachIndexed
         }
-        val dest = File(batchDir, file.name)
-        if (file.renameTo(dest)) {
-            mapping[file.absolutePath] = dest.absolutePath
-        } else {
-            // Cross-volume move: copy then delete.
-            val copied = copyRecursively(file, batchDir)
-            deleteRecursively(file)
-            mapping[file.absolutePath] = copied.absolutePath
+        // Two files with the same name (v0.1.92): the plain target
+        // would let the second overwrite the first in the trash,
+        // and Undo could only bring back the second one.
+        // Unusable trash dir (v0.1.92): mkdirs() failing above
+        // used to throw out of here and crash the delete — now a
+        // failed file is skipped and stays where it was.
+        try {
+            val dest = uniqueName(batchDir, file.name)
+            if (file.renameTo(dest)) {
+                mapping[file.absolutePath] = dest.absolutePath
+            } else {
+                // Cross-volume move: copy then delete.
+                val copied = copyRecursively(file, batchDir)
+                deleteRecursively(file)
+                mapping[file.absolutePath] = copied.absolutePath
+            }
+        } catch (_: Exception) {
+            // Unusable trash dir, unreadable file, or a delete that
+            // failed: leave the file where it was.
         }
         onProgress?.invoke(index + 1, files.size)
     }
@@ -84,12 +128,23 @@ fun trashFiles(
 fun restoreTrash(mapping: Map<String, String>) {
     mapping.forEach { (original, trashed) ->
         val trashFile = File(trashed)
-        val dest = File(original)
+        val dest0 = File(original)
         if (!trashFile.exists()) return@forEach
-        dest.parentFile?.mkdirs()
+        val parent = dest0.parentFile ?: return@forEach
+        parent.mkdirs()
+        // Something new already sits at the original path (v0.1.92):
+        // restoring over it would silently destroy the new file,
+        // and restoring a file onto a directory crashed outright
+        // (FileOutputStream on a directory). Restore next to it.
+        val dest = if (dest0.exists()) uniqueName(parent, dest0.name) else dest0
         if (!trashFile.renameTo(dest)) {
-            copyRecursively(trashFile, dest.parentFile ?: return@forEach)
-            deleteRecursively(trashFile)
+            try {
+                copyRecursively(trashFile, parent)
+                deleteRecursively(trashFile)
+            } catch (_: Exception) {
+                // Copy or delete failed: leave the trashed copy
+                // where it is instead of crashing the Undo tap.
+            }
         }
     }
 }
