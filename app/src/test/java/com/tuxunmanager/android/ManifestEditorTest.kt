@@ -1490,6 +1490,11 @@ class ManifestEditorTest {
                         metaData = component.metaData.map { meta ->
                             meta.copy(
                                 valueDataPos = null,
+                                // v0.1.78: the name data position
+                                // moves with the pool rebuild too
+                                // (v0.1.77 records it) — strip it
+                                // like the value position.
+                                nameDataPos = null,
                                 startPos = -1, endPos = -1
                             )
                         }

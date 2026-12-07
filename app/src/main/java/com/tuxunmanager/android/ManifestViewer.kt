@@ -2,6 +2,7 @@ package com.tuxunmanager.android
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -112,6 +115,18 @@ private data class ManifestFilterEditTarget(
     val componentLabel: String
 )
 
+/** One meta-data name rename in progress (v0.1.78): which entry,
+ *  its current name, the sibling names in the same parent list
+ *  (the entry itself excluded) for the duplicate pre-check, the
+ *  parent's display name, and the pool slot the name points at. */
+private data class ManifestMetaDataNameEditTarget(
+    val target: ManifestMetaDataTarget,
+    val currentName: String,
+    val existingNames: List<String>,
+    val parentLabel: String,
+    val poolIndex: Int
+)
+
 /** One meta-data add in progress (v0.1.30): where the entry goes
  *  and the parent's display name for the add page. */
 private data class ManifestMetaDataAddTarget(
@@ -128,6 +143,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var editTarget by remember { mutableStateOf<ManifestEditTarget?>(null) }
     var numericEditTarget by remember { mutableStateOf<ManifestNumericEditTarget?>(null) }
     var filterEditTarget by remember { mutableStateOf<ManifestFilterEditTarget?>(null) }
+    var metaDataNameEditTarget by remember { mutableStateOf<ManifestMetaDataNameEditTarget?>(null) }
     var metaDataAddTarget by remember { mutableStateOf<ManifestMetaDataAddTarget?>(null) }
     var componentAdding by remember { mutableStateOf(false) }
     // Batch edit (v0.1.70): (layer, component name, index) of the
@@ -309,6 +325,24 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
         }
         return
     }
+    val metaDataNameEditing = metaDataNameEditTarget
+    if (metaDataNameEditing != null && state is ManifestLoadState.Ready) {
+        ManifestMetaDataNameEditScreen(
+            manifestFile = state.file,
+            target = metaDataNameEditing.target,
+            currentName = metaDataNameEditing.currentName,
+            existingNames = metaDataNameEditing.existingNames,
+            parentLabel = metaDataNameEditing.parentLabel,
+            poolIndex = metaDataNameEditing.poolIndex,
+            onBack = { metaDataNameEditTarget = null },
+            onSaved = {
+                metaDataNameEditTarget = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
     val metaDataAdding = metaDataAddTarget
     if (metaDataAdding != null && state is ManifestLoadState.Ready) {
         ManifestMetaDataAddScreen(
@@ -468,6 +502,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     onEdit = { editTarget = it },
                     onNumericEdit = { numericEditTarget = it },
                     onFilterEdit = { filterEditTarget = it },
+                    onRenameMetaDataName = { metaDataNameEditTarget = it },
                     onAddFilter = { target, componentLabel, newFilterIndex ->
                         // Adding a filter needs no input (an empty
                         // filter), so it happens right here instead
@@ -1057,6 +1092,10 @@ private fun ManifestContent(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
+    /** Single meta-data name rename (v0.1.78): tapping a
+     *  meta-data row's name opens the rename page. Search
+     *  results do not take part either. */
+    onRenameMetaDataName: (ManifestMetaDataNameEditTarget) -> Unit = {},
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
@@ -1168,7 +1207,9 @@ private fun ManifestContent(
                 // info and above permissions, in manifest order.
                 // The rows are clickable when the value can be
                 // edited in place (v0.1.28), same as the meta-data
-                // rows inside a component detail block.
+                // rows inside a component detail block; the name
+                // is clickable too when it is a pool string
+                // (v0.1.78), and opens the single rename page.
                 item {
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -1192,6 +1233,9 @@ private fun ManifestContent(
                         ManifestTopMetaDataRow(
                             data.applicationMetaData[index], "application",
                             index, onEdit, onNumericEdit, onDeleteMetaData,
+                            onRenameMetaDataName = onRenameMetaDataName,
+                            siblingNames = data.applicationMetaData.map { it.name },
+                            parentLabel = stringResource(R.string.manifest_app_meta_data),
                             resolve = resolve,
                             selected = Triple("application", null, index) in selectedMeta,
                             selectMode = anySelected,
@@ -1276,6 +1320,9 @@ private fun ManifestContent(
                         ManifestTopMetaDataRow(
                             data.manifestMetaData[index], "manifest",
                             index, onEdit, onNumericEdit, onDeleteMetaData,
+                            onRenameMetaDataName = onRenameMetaDataName,
+                            siblingNames = data.manifestMetaData.map { it.name },
+                            parentLabel = stringResource(R.string.manifest_manifest_meta_data),
                             resolve = resolve,
                             selected = Triple("manifest", null, index) in selectedMeta,
                             selectMode = anySelected,
@@ -1389,6 +1436,7 @@ private fun ManifestContent(
                         onEdit = onEdit,
                         onNumericEdit = onNumericEdit,
                         onFilterEdit = onFilterEdit,
+                        onRenameMetaDataName = onRenameMetaDataName,
                         onAddFilter = onAddFilter,
                         onDeleteFilter = onDeleteFilter,
                         onMoveFilterChild = onMoveFilterChild,
@@ -1745,6 +1793,14 @@ private fun ManifestTopMetaDataRow(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
+    /** Single name rename (v0.1.78): tapping the name opens
+     *  the rename page. [siblingNames] holds every name in
+     *  this parent list (the row itself included — the row
+     *  filters itself out); [parentLabel] is the parent's
+     *  display name for the rename page. */
+    onRenameMetaDataName: (ManifestMetaDataNameEditTarget) -> Unit = {},
+    siblingNames: List<String> = emptyList(),
+    parentLabel: String = "",
     resolve: (Int) -> String? = { null },
     selected: Boolean = false,
     selectMode: Boolean = false,
@@ -1761,11 +1817,6 @@ private fun ManifestTopMetaDataRow(
     // main line, the raw "@0x..." underneath in small grey type.
     // Unresolved, the row shows exactly like before.
     val resolved = resolveReferenceText(meta.value, resolve)
-    val mainText = if (resolved != null) {
-        meta.name + " = " + resolved
-    } else {
-        meta.name + " = " + meta.value
-    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -1791,19 +1842,74 @@ private fun ManifestTopMetaDataRow(
             selectMode && toggle != null && selectable -> Modifier
                 .weight(1f)
                 .clickable { toggle() }
-            stringTarget != null -> Modifier
-                .weight(1f)
-                .clickable { onEdit(stringTarget) }
-            numericTarget != null -> Modifier
-                .weight(1f)
-                .clickable { onNumericEdit(numericTarget) }
             else -> Modifier.weight(1f)
         }
         Column(modifier = textModifier) {
-            Text(
-                text = mainText,
-                fontSize = 13.sp
-            )
+            if (selectMode && toggle != null && selectable) {
+                Text(
+                    text = meta.name + " = " + (resolved ?: meta.value),
+                    fontSize = 13.sp
+                )
+            } else {
+                // The name and the value are separate tap targets
+                // (v0.1.78): tapping the name opens the single
+                // rename page, tapping "= value" opens the value
+                // edit page — the text itself stays one flow, so
+                // long names and values wrap exactly like before.
+                val annotated = buildAnnotatedString {
+                    val poolIndex = meta.namePoolIndex
+                    if (poolIndex != null) {
+                        pushStringAnnotation("name", "name")
+                    }
+                    append(meta.name)
+                    if (poolIndex != null) {
+                        pop()
+                    }
+                    append(" = ")
+                    if (stringTarget != null || numericTarget != null) {
+                        pushStringAnnotation("value", "value")
+                    }
+                    append(resolved ?: meta.value)
+                    if (stringTarget != null || numericTarget != null) {
+                        pop()
+                    }
+                }
+                ClickableText(
+                    text = annotated,
+                    style = TextStyle(
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    onClick = { offset ->
+                        val tag = annotated.getStringAnnotations(
+                            offset, offset
+                        ).firstOrNull()?.tag
+                        if (tag == "name") {
+                            meta.namePoolIndex?.let { poolIndex ->
+                                onRenameMetaDataName(
+                                    ManifestMetaDataNameEditTarget(
+                                        ManifestMetaDataTarget(
+                                            layer, index = index
+                                        ),
+                                        meta.name,
+                                        siblingNames.filterIndexed { i, _ ->
+                                            i != index
+                                        },
+                                        parentLabel,
+                                        poolIndex
+                                    )
+                                )
+                            }
+                        } else if (tag == "value") {
+                            if (stringTarget != null) {
+                                onEdit(stringTarget)
+                            } else if (numericTarget != null) {
+                                onNumericEdit(numericTarget)
+                            }
+                        }
+                    }
+                )
+            }
             if (resolved != null) {
                 Text(
                     text = meta.value,
@@ -1901,6 +2007,9 @@ private fun ManifestGroupRow(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
+    /** Single meta-data name rename (v0.1.78): tapping a
+     *  meta-data row's name opens the rename page. */
+    onRenameMetaDataName: (ManifestMetaDataNameEditTarget) -> Unit = {},
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
@@ -1944,6 +2053,7 @@ private fun ManifestGroupRow(
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
+                onRenameMetaDataName = onRenameMetaDataName,
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
                 onMoveFilterChild = onMoveFilterChild,
@@ -1991,6 +2101,9 @@ private fun ManifestComponentRow(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
+    /** Single meta-data name rename (v0.1.78): tapping a
+     *  meta-data row's name opens the rename page. */
+    onRenameMetaDataName: (ManifestMetaDataNameEditTarget) -> Unit = {},
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
@@ -2084,6 +2197,7 @@ private fun ManifestComponentRow(
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
+                onRenameMetaDataName = onRenameMetaDataName,
                 onAddFilter = onAddFilter,
                 onDeleteFilter = onDeleteFilter,
                 onMoveFilterChild = onMoveFilterChild,
@@ -2105,7 +2219,9 @@ private fun ManifestComponentRow(
  *  when its value can be edited in place (v0.1.23): a pool string
  *  opens the string edit page, a decimal integer or a boolean
  *  opens the numeric edit page; a resource reference, a float or
- *  a hex value stays plain text. An intent-filter row is
+ *  a hex value stays plain text. Its name is clickable too when
+ *  the name is a pool string (v0.1.78): tapping the name opens
+ *  the single rename page. An intent-filter row is
  *  clickable when its element can be edited structurally
  *  (v0.1.24): an action / category opens the name edit page, a
  *  data element opens the data edit page; each filter also gets
@@ -2128,6 +2244,9 @@ private fun ManifestComponentDetail(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
+    /** Single meta-data name rename (v0.1.78): tapping a
+     *  meta-data row's name opens the rename page. */
+    onRenameMetaDataName: (ManifestMetaDataNameEditTarget) -> Unit = {},
     onAddFilter: (ManifestComponentTarget, String, Int) -> Unit,
     onDeleteFilter: (ManifestFilterTarget, String, Int) -> Unit,
     onMoveFilterChild: (ManifestFilterTarget, String, Int, Boolean, String, String) -> Unit,
@@ -2483,6 +2602,9 @@ private fun ManifestComponentDetail(
                     onEdit = onEdit,
                     onNumericEdit = onNumericEdit,
                     onDeleteMetaData = onDeleteMetaData,
+                    onRenameMetaDataName = onRenameMetaDataName,
+                    siblingNames = component.metaData.map { it.name },
+                    parentLabel = component.name.substringAfterLast('.'),
                     resolve = resolve,
                     selected = Triple("component", component.name, index) in selectedMeta,
                     selectMode = selectMode,
@@ -2684,6 +2806,14 @@ private fun ManifestComponentMetaDataRow(
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
+    /** Single name rename (v0.1.78): tapping the name opens
+     *  the rename page. [siblingNames] holds every name in
+     *  this component's meta-data list (the row itself
+     *  included — the row filters itself out); [parentLabel]
+     *  is the component's short name for the rename page. */
+    onRenameMetaDataName: (ManifestMetaDataNameEditTarget) -> Unit = {},
+    siblingNames: List<String> = emptyList(),
+    parentLabel: String = "",
     resolve: (Int) -> String? = { null },
     selected: Boolean = false,
     selectMode: Boolean = false,
@@ -2753,11 +2883,6 @@ private fun ManifestComponentMetaDataRow(
     // main line, the raw "@0x..." underneath in small grey type.
     // Unresolved, the row shows exactly like before.
     val resolved = resolveReferenceText(meta.value, resolve)
-    val mainText = if (resolved != null) {
-        meta.name + " = " + resolved
-    } else {
-        meta.name + " = " + meta.value
-    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -2781,15 +2906,71 @@ private fun ManifestComponentMetaDataRow(
         val textModifier = when {
             selectMode && toggle != null && (textClick != null || nameSelectable) ->
                 Modifier.weight(1f).clickable { toggle() }
-            textClick != null ->
-                Modifier.weight(1f).clickable { textClick() }
             else -> Modifier.weight(1f)
         }
         Column(modifier = textModifier) {
-            Text(
-                text = mainText,
-                fontSize = 13.sp
-            )
+            if (selectMode && toggle != null && (textClick != null || nameSelectable)) {
+                Text(
+                    text = meta.name + " = " + (resolved ?: meta.value),
+                    fontSize = 13.sp
+                )
+            } else {
+                // The name and the value are separate tap targets
+                // (v0.1.78): tapping the name opens the single
+                // rename page, tapping "= value" opens the value
+                // edit page — the text itself stays one flow, so
+                // long names and values wrap exactly like before.
+                val annotated = buildAnnotatedString {
+                    val poolIndex = meta.namePoolIndex
+                    if (poolIndex != null) {
+                        pushStringAnnotation("name", "name")
+                    }
+                    append(meta.name)
+                    if (poolIndex != null) {
+                        pop()
+                    }
+                    append(" = ")
+                    if (textClick != null) {
+                        pushStringAnnotation("value", "value")
+                    }
+                    append(resolved ?: meta.value)
+                    if (textClick != null) {
+                        pop()
+                    }
+                }
+                ClickableText(
+                    text = annotated,
+                    style = TextStyle(
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    onClick = { offset ->
+                        val tag = annotated.getStringAnnotations(
+                            offset, offset
+                        ).firstOrNull()?.tag
+                        if (tag == "name") {
+                            meta.namePoolIndex?.let { poolIndex ->
+                                onRenameMetaDataName(
+                                    ManifestMetaDataNameEditTarget(
+                                        ManifestMetaDataTarget(
+                                            "component", groupType,
+                                            componentName, index
+                                        ),
+                                        meta.name,
+                                        siblingNames.filterIndexed { i, _ ->
+                                            i != index
+                                        },
+                                        parentLabel,
+                                        poolIndex
+                                    )
+                                )
+                            }
+                        } else if (tag == "value") {
+                            textClick?.invoke()
+                        }
+                    }
+                )
+            }
             if (resolved != null) {
                 Text(
                     text = meta.value,

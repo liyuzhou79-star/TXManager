@@ -2559,6 +2559,99 @@ class ManifestStructureEditorTest {
         assertEquals("@0x7f0c0000", entry.value)
     }
 
+    @Test
+    fun renameMetaDataNameOnRealSelfApk() {
+        // Single-entry rename through the file-level write the
+        // rename page calls (v0.1.78): one provider meta name,
+        // re-read, rename back, restore — byte-identical.
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        extractManifest(apk!!, manifestFile)
+        val original = manifestFile.readBytes()
+        val originalHash = MessageDigest.getInstance("SHA-256").digest(original)
+        val parsed = ManifestFile.open(manifestFile)
+        val provider = parsed.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.startup.InitializationProvider" }
+        assertEquals(
+            listOf(
+                "androidx.emoji2.text.EmojiCompatInitializer",
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            provider.metaData.map { it.name }
+        )
+        backupManifestFile(manifestFile)
+        val target = ManifestMetaDataTarget(
+            "component", "Provider",
+            "androidx.startup.InitializationProvider", 0
+        )
+        editManifestMetaDataName(
+            manifestFile, target,
+            "androidx.emoji2.text.EmojiCompatInitializerX"
+        )
+        var re = ManifestFile.open(manifestFile)
+        val renamed = re.data.groups.flatMap { it.components }
+            .single { it.name == "androidx.startup.InitializationProvider" }
+        assertEquals(
+            listOf(
+                "androidx.emoji2.text.EmojiCompatInitializerX",
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            renamed.metaData.map { it.name }
+        )
+        // The values are untouched — all three still share the
+        // one "androidx.startup" pool slot.
+        assertEquals(
+            listOf("androidx.startup", "androidx.startup", "androidx.startup"),
+            renamed.metaData.map { it.value }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        // Renaming onto a sibling's name is rejected and the
+        // file is left exactly as it was.
+        val beforeDup = manifestFile.readBytes()
+        try {
+            editManifestMetaDataName(
+                manifestFile, target,
+                "androidx.lifecycle.ProcessLifecycleInitializer"
+            )
+            fail("duplicate rename must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        assertArrayEquals(beforeDup, manifestFile.readBytes())
+        // Rename back to the original name: the pointer lands
+        // back on the original pool slot, and the names read
+        // back exactly as before. The file is NOT byte-identical
+        // here — the first rename appended the new name to the
+        // pool, and renaming back never shrinks the pool — so
+        // byte-identical is only expected after the restore
+        // below, which copies the backup back.
+        editManifestMetaDataName(
+            manifestFile, target,
+            "androidx.emoji2.text.EmojiCompatInitializer"
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        re = ManifestFile.open(manifestFile)
+        assertEquals(
+            listOf(
+                "androidx.emoji2.text.EmojiCompatInitializer",
+                "androidx.lifecycle.ProcessLifecycleInitializer",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            re.data.groups.flatMap { it.components }
+                .single { it.name == "androidx.startup.InitializationProvider" }
+                .metaData.map { it.name }
+        )
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(
+            originalHash,
+            MessageDigest.getInstance("SHA-256").digest(manifestFile.readBytes())
+        )
+        println("REAL_PACKAGE_RENAME_META_DATA_NAME_OK")
+    }
+
     // ---- structure verification ----
 
     @Test
