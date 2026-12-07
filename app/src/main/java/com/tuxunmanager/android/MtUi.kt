@@ -339,7 +339,18 @@ fun MtGroupHeader(
         Text(
             text = title,
             fontSize = 15.sp,
-            modifier = Modifier.padding(start = 4.dp)
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            // v0.1.89: weight BEFORE the count, so a very long
+            // title (a 100-char dex package name) truncates with
+            // an ellipsis instead of pushing the count off-screen
+            // — before, the title had no weight and no maxLines,
+            // so it wrapped to the full row width and the Spacer
+            // got 0. fill = false keeps short titles looking
+            // exactly the same.
+            modifier = Modifier
+                .padding(start = 4.dp)
+                .weight(1f, fill = false)
         )
         Spacer(Modifier.weight(1f))
         if (countText != null) {
