@@ -25,18 +25,23 @@ private val TEXT_EXTS = setOf(
 private val IMAGE_EXTS = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp", "heic")
 private val VIDEO_EXTS = setOf("mp4", "mkv", "avi", "mov", "webm", "3gp")
 private val AUDIO_EXTS = setOf("mp3", "wav", "flac", "aac", "ogg", "m4a")
-private val ZIP_EXTS = setOf("zip", "rar", "7z", "tar", "gz")
 
 fun fileTypeOf(file: File): FileType {
     if (file.isDirectory) return FileType.FOLDER
     return when (file.extension.lowercase(Locale.US)) {
         "apk" -> FileType.APK
         "dex" -> FileType.DEX
+        // v0.1.93: only a real .zip is ZIP. rar/7z/tar/gz used to be
+        // ZIP too, but the only zip reader in the app is
+        // java.util.zip.ZipFile, so tapping one opened the zip viewer
+        // and showed "this archive is empty" for a file that is not
+        // empty at all — it just is not a zip. They are OTHER now
+        // and open with an external app.
+        "zip" -> FileType.ZIP
         in TEXT_EXTS -> FileType.TEXT
         in IMAGE_EXTS -> FileType.IMAGE
         in VIDEO_EXTS -> FileType.VIDEO
         in AUDIO_EXTS -> FileType.AUDIO
-        in ZIP_EXTS -> FileType.ZIP
         else -> FileType.OTHER
     }
 }
@@ -104,12 +109,14 @@ fun symlinkTarget(file: File): String? {
 
 fun formatSize(bytes: Long): String {
     if (bytes < 1024) return "$bytes B"
+    // v0.1.93: Locale.US — without it a comma-decimal locale
+    // (de_DE, fr_FR) renders "1,5 KB".
     val kb = bytes / 1024.0
-    if (kb < 1024) return "%.1f KB".format(kb)
+    if (kb < 1024) return "%.1f KB".format(Locale.US, kb)
     val mb = kb / 1024.0
-    if (mb < 1024) return "%.1f MB".format(mb)
+    if (mb < 1024) return "%.1f MB".format(Locale.US, mb)
     val gb = mb / 1024.0
-    return "%.2f GB".format(gb)
+    return "%.2f GB".format(Locale.US, gb)
 }
 
 fun formatDate(millis: Long): String {
@@ -193,6 +200,17 @@ fun canonicalDir(dir: File): File {
 fun isTextType(type: FileType): Boolean = type == FileType.TEXT
 
 fun mimeFor(file: File): String {
+    // v0.1.93: archives first. Only .zip is a real zip for this app,
+    // but rar/7z/tar/gz still have their own MIME type when opened
+    // with an external app — sending them as application/zip makes
+    // the chooser match zip apps that cannot open them. Values are
+    // the Android MimeTypeMap / IANA common ones.
+    when (file.extension.lowercase(Locale.US)) {
+        "rar" -> return "application/x-rar-compressed"
+        "7z" -> return "application/x-7z-compressed"
+        "tar" -> return "application/x-tar"
+        "gz" -> return "application/gzip"
+    }
     return when (fileTypeOf(file)) {
         FileType.APK -> "application/vnd.android.package-archive"
         FileType.TEXT -> "text/plain"

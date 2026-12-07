@@ -98,4 +98,51 @@ class FileModelTest {
         )
         assertEquals("text/plain", mimeFor(File("x.txt")))
     }
+
+    @Test
+    fun `only a real zip is ZIP, other archives are OTHER`() {
+        // v0.1.93: rar/7z/tar/gz used to claim ZIP, but the only zip
+        // reader is java.util.zip.ZipFile — tapping one opened the
+        // zip viewer and showed "this archive is empty" for a file
+        // that is not empty at all.
+        assertEquals(FileType.OTHER, fileTypeOf(File("x.rar")))
+        assertEquals(FileType.OTHER, fileTypeOf(File("x.7z")))
+        assertEquals(FileType.OTHER, fileTypeOf(File("x.tar")))
+        assertEquals(FileType.OTHER, fileTypeOf(File("x.gz")))
+        assertEquals(FileType.OTHER, fileTypeOf(File("archive.tar.gz")))
+    }
+
+    @Test
+    fun `zip is still ZIP`() {
+        assertEquals(FileType.ZIP, fileTypeOf(File("x.zip")))
+        assertEquals(FileType.ZIP, fileTypeOf(File("x.ZIP")))
+    }
+
+    @Test
+    fun `formatSize uses dot decimal under a comma-decimal locale`() {
+        // v0.1.93: "%.1f KB".format without a locale renders "1,5 KB"
+        // under de_DE. Restore the default afterwards so other tests
+        // are not affected.
+        val previous = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            assertEquals("1.5 KB", formatSize(1536L))
+            assertEquals("1.50 GB", formatSize(1610612736L))
+        } finally {
+            java.util.Locale.setDefault(previous)
+        }
+    }
+
+    @Test
+    fun `mimeFor gives each archive its own MIME type`() {
+        // v0.1.93: mimeFor used to send every archive as
+        // application/zip, so the external-app chooser matched zip
+        // apps for a .rar. Values are the Android MimeTypeMap ones.
+        assertEquals("application/zip", mimeFor(File("x.zip")))
+        assertEquals("application/x-rar-compressed", mimeFor(File("x.rar")))
+        assertEquals("application/x-7z-compressed", mimeFor(File("x.7z")))
+        assertEquals("application/x-tar", mimeFor(File("x.tar")))
+        assertEquals("application/gzip", mimeFor(File("x.gz")))
+        assertEquals("application/gzip", mimeFor(File("archive.tar.gz")))
+    }
 }
