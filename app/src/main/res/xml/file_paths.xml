@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <external-path name="external" path="." />
+    <!-- v0.1.87: the About page exports the last-crash log, which
+         lives in the app-private files dir, not on external storage. -->
+    <files-path name="crash-logs" path="crash-logs/" />
 </paths>

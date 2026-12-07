@@ -47,6 +47,13 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_DEX_STRING_SEARCH_HISTORY, "") ?: ""
         set(value) { sp.edit().putString(KEY_DEX_STRING_SEARCH_HISTORY, value).apply() }
 
+    /** About page "save log" switch (v0.1.87): off means a crash
+     *  leaves no new record behind (the old record stays).
+     *  Default on: same behaviour as before this switch existed. */
+    var saveCrashLog: Boolean
+        get() = sp.getBoolean(KEY_SAVE_CRASH_LOG, true)
+        set(value) { sp.edit().putBoolean(KEY_SAVE_CRASH_LOG, value).apply() }
+
     companion object {
         const val LANGUAGE_SYSTEM = "system"
         const val LANGUAGE_ZH = "zh"
@@ -68,5 +75,6 @@ class Prefs(context: Context) {
         private const val KEY_HISTORY = "history"
         private const val KEY_DEX_SEARCH_HISTORY = "dex_search_history"
         private const val KEY_DEX_STRING_SEARCH_HISTORY = "dex_string_search_history"
+        private const val KEY_SAVE_CRASH_LOG = "save_crash_log"
     }
 }

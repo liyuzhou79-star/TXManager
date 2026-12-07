@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { screen = AppScreen.BROWSER }
                         )
                         AppScreen.ABOUT -> AboutScreen(
+                            prefs = prefs,
                             onBack = { screen = AppScreen.BROWSER }
                         )
                     }

@@ -23,7 +23,44 @@ object CrashLog {
     private const val DIR_NAME = "crash-logs"
     private const val FILE_NAME = "last-crash.txt"
 
-    fun file(context: Context): File = File(File(context.filesDir, DIR_NAME), FILE_NAME)
+    fun dir(context: Context): File = File(context.filesDir, DIR_NAME)
+
+    fun file(context: Context): File = File(dir(context), FILE_NAME)
+
+    /**
+     * Writes one crash record into [dir]. Pure file work, so it
+     * can be unit-tested with a temp dir. Returns false when the
+     * write fails (the caller still lets the crash through).
+     */
+    fun writeTo(dir: File, text: String): Boolean {
+        return try {
+            dir.mkdirs()
+            File(dir, FILE_NAME).writeText(text)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * The file the About page exports: the same last-crash file
+     * the handler writes. Null when there is no record yet.
+     */
+    fun exportFile(dir: File): File? {
+        val f = File(dir, FILE_NAME)
+        return if (f.exists()) f else null
+    }
+
+    /**
+     * The About page "save log" switch: when it is off, a crash
+     * leaves no new record behind (the old record stays, and the
+     * crash itself still goes through the system handler). Pure
+     * decision point so the switch can be unit-tested without
+     * Android.
+     */
+    fun recordIfEnabled(saveEnabled: Boolean, record: () -> Unit) {
+        if (saveEnabled) record()
+    }
 
     /** Pure text format, kept separate so it can be unit-tested. */
     fun formatLog(time: String, threadName: String, throwable: Throwable): String {
@@ -59,18 +96,21 @@ object CrashLog {
         val appContext = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            try {
-                val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-                    .format(Date())
-                val text = formatLog(time, thread.name, throwable)
-                val f = file(appContext)
-                f.parentFile?.mkdirs()
-                f.writeText(text)
-                val cm = appContext.getSystemService(Context.CLIPBOARD_SERVICE)
-                    as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("crash-log", text))
-            } catch (_: Exception) {
-                // Recording must never change how the crash itself behaves.
+            // v0.1.87: the About page "save log" switch. Off means
+            // no new record (and no clipboard paste); the crash
+            // itself still goes through the system handler below.
+            recordIfEnabled(Prefs(appContext).saveCrashLog) {
+                try {
+                    val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+                        .format(Date())
+                    val text = formatLog(time, thread.name, throwable)
+                    writeTo(dir(appContext), text)
+                    val cm = appContext.getSystemService(Context.CLIPBOARD_SERVICE)
+                        as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("crash-log", text))
+                } catch (_: Exception) {
+                    // Recording must never change how the crash itself behaves.
+                }
             }
             previous?.uncaughtException(thread, throwable)
         }
