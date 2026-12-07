@@ -1,6 +1,7 @@
 package com.tuxunmanager.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -522,4 +523,54 @@ class ArscParserTest {
             assertEquals("res/8K.xml", arsc.resolveReference(0x7f0c0000))
         }
     }
+
+    // v0.1.96: a pool string whose declared payload runs past the end
+    // of file must fail as ArscParseException, not as a raw
+    // EOFException from readFully. The length check used to count
+    // from the length prefix instead of from the data start, so a
+    // length that exactly reached EOF passed the check and died in
+    // the read.
+    private fun truncatedArscBytes(utf8: Boolean): ByteArray {
+        val poolData = ByteArrayOutputStream()
+        val payload = 8 // bytes actually present after the length fields
+        if (utf8) {
+            putU8(poolData, 3)
+            putU8(poolData, payload + 2)
+        } else {
+            putU16(poolData, 5)
+        }
+        repeat(payload) { poolData.write('a'.code) }
+        val data = poolData.toByteArray()
+        val chunkSize = 28 + 4 + data.size
+        val total = 12 + chunkSize
+        val out = ByteArrayOutputStream()
+        chunkHeader(out, 0x0002, 12, total)
+        putU32(out, 0) // packageCount
+        chunkHeader(out, 0x0001, 28, chunkSize)
+        putU32(out, 1) // count
+        putU32(out, 0) // styleCount
+        putU32(out, if (utf8) 0x100 else 0) // flags: UTF8_FLAG
+        putU32(out, 32) // stringsStart
+        putU32(out, 0) // stylesStart
+        putU32(out, 0) // offsets[0]
+        out.write(data)
+        return out.toByteArray()
+    }
+
+    @Test
+    fun truncatedUtf8String_throwsArscParseException() {
+        val file = writeArsc(truncatedArscBytes(utf8 = true))
+        assertThrows(ArscParseException::class.java) {
+            ArscFile.open(file).use { it.poolString(0) }
+        }
+    }
+
+    @Test
+    fun truncatedUtf16String_throwsArscParseException() {
+        val file = writeArsc(truncatedArscBytes(utf8 = false))
+        assertThrows(ArscParseException::class.java) {
+            ArscFile.open(file).use { it.poolString(0) }
+        }
+    }
+
 }

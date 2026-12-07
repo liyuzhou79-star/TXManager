@@ -714,53 +714,64 @@ internal fun parseRepackV2Block(apkFile: File): RepackV2Info {
             pos += (8 + pairLength).toInt()
         }
         val v2value = v2 ?: throw RepackVerifyException("no v2 signature block found")
-        // signers sequence -> first signer
-        val signersLength = u32le(v2value, 0).toInt()
-        val signers = v2value.copyOfRange(4, 4 + signersLength)
-        val signerLength = u32le(signers, 0).toInt()
-        val signer = signers.copyOfRange(4, 4 + signerLength)
-        var offset = 0
-        val signedDataLength = u32le(signer, offset).toInt()
-        val signedData = signer.copyOfRange(offset + 4, offset + 4 + signedDataLength)
-        offset += 4 + signedDataLength
-        val signaturesLength = u32le(signer, offset).toInt()
-        val signatures = signer.copyOfRange(offset + 4, offset + 4 + signaturesLength)
-        // digests inside signedData
-        val digestsLength = u32le(signedData, 0).toInt()
-        val digests = signedData.copyOfRange(4, 4 + digestsLength)
-        val digestEntryLength = u32le(digests, 0).toInt()
-        val digestEntry = digests.copyOfRange(4, 4 + digestEntryLength)
-        val digestAlgoId = u32le(digestEntry, 0).toInt()
-        if (digestAlgoId != REPACK_DIGEST_ALGO_ID) {
-            throw RepackVerifyException("unexpected digest algorithm 0x${digestAlgoId.toString(16)}")
+        // A malformed v2 value (bad length fields) must fail as a
+        // verification failure, not as a raw index error (v0.1.96
+        // probe): every structural failure here is a mismatch.
+        try {
+            // signers sequence -> first signer
+            val signersLength = u32le(v2value, 0).toInt()
+            val signers = v2value.copyOfRange(4, 4 + signersLength)
+            val signerLength = u32le(signers, 0).toInt()
+            val signer = signers.copyOfRange(4, 4 + signerLength)
+            var offset = 0
+            val signedDataLength = u32le(signer, offset).toInt()
+            val signedData = signer.copyOfRange(offset + 4, offset + 4 + signedDataLength)
+            offset += 4 + signedDataLength
+            val signaturesLength = u32le(signer, offset).toInt()
+            val signatures = signer.copyOfRange(offset + 4, offset + 4 + signaturesLength)
+            // digests inside signedData
+            val digestsLength = u32le(signedData, 0).toInt()
+            val digests = signedData.copyOfRange(4, 4 + digestsLength)
+            val digestEntryLength = u32le(digests, 0).toInt()
+            val digestEntry = digests.copyOfRange(4, 4 + digestEntryLength)
+            val digestAlgoId = u32le(digestEntry, 0).toInt()
+            if (digestAlgoId != REPACK_DIGEST_ALGO_ID) {
+                throw RepackVerifyException("unexpected digest algorithm 0x${digestAlgoId.toString(16)}")
+            }
+            val digestLength = u32le(digestEntry, 4).toInt()
+            val storedDigest = digestEntry.copyOfRange(8, 8 + digestLength)
+            // certificates inside signedData
+            var certOffset = 4 + digestsLength
+            val certsLength = u32le(signedData, certOffset).toInt()
+            val certs = signedData.copyOfRange(certOffset + 4, certOffset + 4 + certsLength)
+            val certLength = u32le(certs, 0).toInt()
+            val certBytes = certs.copyOfRange(4, 4 + certLength)
+            val certificate = try {
+                CertificateFactory.getInstance("X.509")
+                    .generateCertificate(ByteArrayInputStream(certBytes)) as X509Certificate
+            } catch (e: Exception) {
+                throw RepackVerifyException("bad certificate in signature block")
+            }
+            // signatures sequence -> first entry
+            val sigEntryLength = u32le(signatures, 0).toInt()
+            val sigEntry = signatures.copyOfRange(4, 4 + sigEntryLength)
+            val sigAlgoId = u32le(sigEntry, 0).toInt()
+            if (sigAlgoId != REPACK_SIGN_ALGO_ID) {
+                throw RepackVerifyException("unexpected signature algorithm 0x${sigAlgoId.toString(16)}")
+            }
+            val sigLength = u32le(sigEntry, 4).toInt()
+            val signature = sigEntry.copyOfRange(8, 8 + sigLength)
+            return RepackV2Info(
+                signedData, signature, certificate, storedDigest,
+                footprint, layout.cdOffset, layout.eocdOffset
+            )
+        } catch (e: RepackVerifyException) {
+            throw e
+        } catch (e: IndexOutOfBoundsException) {
+            throw RepackVerifyException("malformed v2 signature block")
+        } catch (e: IllegalArgumentException) {
+            throw RepackVerifyException("malformed v2 signature block")
         }
-        val digestLength = u32le(digestEntry, 4).toInt()
-        val storedDigest = digestEntry.copyOfRange(8, 8 + digestLength)
-        // certificates inside signedData
-        var certOffset = 4 + digestsLength
-        val certsLength = u32le(signedData, certOffset).toInt()
-        val certs = signedData.copyOfRange(certOffset + 4, certOffset + 4 + certsLength)
-        val certLength = u32le(certs, 0).toInt()
-        val certBytes = certs.copyOfRange(4, 4 + certLength)
-        val certificate = try {
-            CertificateFactory.getInstance("X.509")
-                .generateCertificate(ByteArrayInputStream(certBytes)) as X509Certificate
-        } catch (e: Exception) {
-            throw RepackVerifyException("bad certificate in signature block")
-        }
-        // signatures sequence -> first entry
-        val sigEntryLength = u32le(signatures, 0).toInt()
-        val sigEntry = signatures.copyOfRange(4, 4 + sigEntryLength)
-        val sigAlgoId = u32le(sigEntry, 0).toInt()
-        if (sigAlgoId != REPACK_SIGN_ALGO_ID) {
-            throw RepackVerifyException("unexpected signature algorithm 0x${sigAlgoId.toString(16)}")
-        }
-        val sigLength = u32le(sigEntry, 4).toInt()
-        val signature = sigEntry.copyOfRange(8, 8 + sigLength)
-        return RepackV2Info(
-            signedData, signature, certificate, storedDigest,
-            footprint, layout.cdOffset, layout.eocdOffset
-        )
     }
 }
 

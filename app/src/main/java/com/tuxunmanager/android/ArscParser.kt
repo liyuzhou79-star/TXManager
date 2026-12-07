@@ -186,7 +186,14 @@ private class ArscStringPool(
             // Each is one byte, or two bytes when the high bit is set.
             arscReadUtf8Length(raf)
             val byteLen = arscReadUtf8Length(raf)
-            if (byteLen < 0 || byteLen > 1_000_000 || pos + byteLen > fileLength) {
+            // The length check counts from the data start (where the
+            // file pointer is now), not from the length prefix: a
+            // length that exactly reaches the end of file would
+            // otherwise pass the check and die in readFully with a
+            // raw EOFException (v0.1.96 probe).
+            if (byteLen < 0 || byteLen > 1_000_000 ||
+                raf.filePointer + byteLen > fileLength
+            ) {
                 throw ArscParseException("utf8 string length out of bounds")
             }
             val bytes = ByteArray(byteLen)
@@ -194,7 +201,11 @@ private class ArscStringPool(
             arscDecodeMutf8(bytes, byteLen)
         } else {
             val len = arscReadUtf16Length(raf)
-            if (len < 0 || len > 1_000_000 || pos + len.toLong() * 2 > fileLength) {
+            // Same rule as the UTF-8 branch above: count from the
+            // data start, not from the length prefix (v0.1.96 probe).
+            if (len < 0 || len > 1_000_000 ||
+                raf.filePointer + len.toLong() * 2 > fileLength
+            ) {
                 throw ArscParseException("utf16 string length out of bounds")
             }
             val bytes = ByteArray(len * 2)

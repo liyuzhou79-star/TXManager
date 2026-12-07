@@ -2,6 +2,7 @@ package com.tuxunmanager.android
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -472,4 +473,24 @@ class StringPoolRebuildTest {
         assertArrayEquals(original, rebuilt)
         assertTrue(indices.isEmpty())
     }
+
+    // v0.1.96: a 2-byte UTF-8 length whose second byte is the last
+    // byte of the file must fail as PoolRebuildException, not as a
+    // raw ArrayIndexOutOfBoundsException from the length reader.
+    @Test
+    fun rebuildPool_eofLength_throwsPoolRebuildException() {
+        val out = ByteArrayOutputStream()
+        putU16(out, 0x0002); putU16(out, 8); putU32(out, 42)
+        // Pool chunk at 8, size 34 (ends at 42 == file size).
+        putU16(out, 0x0001); putU16(out, 28); putU32(out, 34)
+        putU32(out, 1); putU32(out, 0); putU32(out, 0x100)
+        putU32(out, 32); putU32(out, 0)
+        putU32(out, 0) // offsets[0] -> data at 8+32 = 40
+        putU8(out, 0x00) // charLen 0, 1 byte
+        putU8(out, 0x80) // byteLen high bit set -> second byte is at 42, past EOF
+        assertThrows(PoolRebuildException::class.java) {
+            rebuildPoolString(out.toByteArray(), 8, 0, "x")
+        }
+    }
+
 }

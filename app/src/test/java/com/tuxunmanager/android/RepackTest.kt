@@ -2,6 +2,7 @@ package com.tuxunmanager.android
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -1688,4 +1689,41 @@ class RepackTest {
         output.copyTo(keep, overwrite = true)
         println("REPACK_ADD_EXPORTED_TEST_APK=" + keep.absolutePath)
     }
+
+    // v0.1.96: a v2 block with a corrupt length must fail as
+    // RepackVerifyException, not as a raw IndexOutOfBoundsException
+    // from the length-prefixed slicing.
+    @Test
+    fun verifyCorruptV2Block_throwsRepackVerifyException() {
+        val key = loadTestKey()
+        assumeTrue("test keystore not present", key != null)
+        val original = tempFolder.newFile("orig.apk")
+        buildSyntheticApk(original)
+        val unsigned = tempFolder.newFile("unsigned.apk")
+        rebuildRepackZip(original, null, null, unsigned)
+        val signed = tempFolder.newFile("signed.apk")
+        signRepackApk(unsigned, signed, key!!)
+        verifyRepackApk(signed)
+        // Inflate the signers-sequence length inside the v2 value.
+        val layout = findApkZipLayout(signed)
+        val bytes = signed.readBytes()
+        val footerAt = layout.cdOffset.toInt() - 24
+        var blockSize = 0L
+        for (i in 0..7) {
+            blockSize = blockSize or ((bytes[footerAt + i].toLong() and 0xFF) shl (8 * i))
+        }
+        val blockStart = (layout.cdOffset - (blockSize + 8)).toInt()
+        val v2ValueAt = blockStart + 8 + 8 + 4
+        val bad = bytes.copyOf()
+        bad[v2ValueAt] = 0xFF.toByte()
+        bad[v2ValueAt + 1] = 0xFF.toByte()
+        bad[v2ValueAt + 2] = 0xFF.toByte()
+        bad[v2ValueAt + 3] = 0x00.toByte()
+        val badFile = tempFolder.newFile("signed-bad.apk")
+        badFile.writeBytes(bad)
+        assertThrows(RepackVerifyException::class.java) {
+            verifyRepackApk(badFile)
+        }
+    }
+
 }

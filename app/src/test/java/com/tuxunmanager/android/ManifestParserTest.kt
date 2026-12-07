@@ -1,6 +1,7 @@
 package com.tuxunmanager.android
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -1037,4 +1038,25 @@ class ManifestParserTest {
             assertTrue(file.searchEntries("TX管理器", 200).isEmpty())
         }
     }
+
+    // v0.1.96: same EOF length as the pool rebuild (StringPoolRebuild
+    // v0.1.96): a 2-byte UTF-8 length whose second byte is the last
+    // byte of the file must fail as ManifestParseException, not as a
+    // raw ArrayIndexOutOfBoundsException from the length reader.
+    @Test
+    fun poolStringInfo_eofLength_throwsManifestParseException() {
+        val out = ByteArrayOutputStream()
+        putU16(out, 0x0003); putU16(out, 8); putU32(out, 42)
+        // Pool chunk at 8, size 34 (ends at 42 == file size).
+        putU16(out, 0x0001); putU16(out, 28); putU32(out, 34)
+        putU32(out, 1); putU32(out, 0); putU32(out, 0x100)
+        putU32(out, 32); putU32(out, 0)
+        putU32(out, 0) // offsets[0] -> data at 8+32 = 40
+        putU8(out, 0x00) // charLen 0, 1 byte
+        putU8(out, 0x80) // byteLen high bit set -> second byte is at 42, past EOF
+        assertThrows(ManifestParseException::class.java) {
+            ManifestFile.parse(out.toByteArray()).poolStringInfo(0)
+        }
+    }
+
 }

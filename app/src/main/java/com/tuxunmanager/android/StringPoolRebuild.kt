@@ -78,8 +78,14 @@ private fun poolDecodeMutf8(bytes: ByteArray, start: Int, length: Int): String {
 }
 
 private fun poolReadUtf8Length(bytes: ByteArray, pos: Int): Int {
+    if (pos < 0 || pos >= bytes.size) {
+        throw PoolRebuildException("read past end of file at $pos")
+    }
     val b0 = bytes[pos].toInt() and 0xFF
     return if (b0 and 0x80 != 0) {
+        if (pos + 1 >= bytes.size) {
+            throw PoolRebuildException("read past end of file at ${pos + 1}")
+        }
         val b1 = bytes[pos + 1].toInt() and 0xFF
         ((b0 and 0x7F) shl 8) or b1
     } else {
@@ -88,6 +94,9 @@ private fun poolReadUtf8Length(bytes: ByteArray, pos: Int): Int {
 }
 
 private fun poolUtf8LengthEnd(pos: Int, bytes: ByteArray): Int {
+    if (pos < 0 || pos >= bytes.size) {
+        throw PoolRebuildException("read past end of file at $pos")
+    }
     val b0 = bytes[pos].toInt() and 0xFF
     return if (b0 and 0x80 != 0) pos + 2 else pos + 1
 }
