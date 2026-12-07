@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -2445,6 +2446,247 @@ class BatchEditTest {
         assertArrayEquals(original, file.readBytes())
     }
 
+    private fun dataLinesInFilter(file: File, filterIndex: Int): List<String> {
+        val data = readManifestData(file)
+        val component = data.groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        return component.intentFilters[filterIndex].children
+            .filter { it.kind == "data" }.map { it.value }
+    }
+
+    @Test
+    fun batchAddDataTargetsInManifestOrder() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-add-targets.xml")
+        val data = readManifestData(file)
+        // Selected in the opposite order — the result still
+        // follows the manifest's own order, filter 0 before
+        // filter 1.
+        val targets = manifestFilterAddDataTargets(
+            data,
+            linkedSetOf(
+                ManifestFilterTarget("Activity", ".MainActivity", 1),
+                ManifestFilterTarget("Activity", ".MainActivity", 0)
+            )
+        )
+        assertEquals(
+            listOf(
+                ManifestFilterTarget("Activity", ".MainActivity", 0),
+                ManifestFilterTarget("Activity", ".MainActivity", 1)
+            ),
+            targets
+        )
+        // A stale filter index is skipped, not crashed on.
+        assertTrue(
+            manifestFilterAddDataTargets(
+                data,
+                setOf(ManifestFilterTarget("Activity", ".MainActivity", 5))
+            ).isEmpty()
+        )
+        assertTrue(manifestFilterAddDataTargets(data, emptySet()).isEmpty())
+    }
+
+    @Test
+    fun batchAddsOneDataToTwoFiltersAtOnce() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-add-two-$utf8.xml")
+            assertBatchFixture(readManifestData(file))
+            val data = readManifestData(file)
+            val targets = manifestFilterAddDataTargets(
+                data,
+                setOf(
+                    ManifestFilterTarget("Activity", ".MainActivity", 0),
+                    ManifestFilterTarget("Activity", ".MainActivity", 1)
+                )
+            )
+            assertEquals(2, targets.size)
+            val errors = saveManifestBatchAddData(
+                file, targets,
+                listOf("scheme" to "ftp", "host" to "example.org")
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            // Filter 0 had no data at all; filter 1 gains a third.
+            assertEquals(
+                listOf("scheme=ftp, host=example.org"),
+                dataLinesInFilter(file, 0)
+            )
+            assertEquals(
+                listOf(
+                    "scheme=https",
+                    "scheme=https, host=example.com",
+                    "scheme=ftp, host=example.org"
+                ),
+                dataLinesInFilter(file, 1)
+            )
+            // Everything else in the manifest is untouched.
+            val after = readManifestData(file)
+            val component = after.groups.flatMap { it.components }
+                .single { it.name == ".MainActivity" }
+            assertEquals(
+                listOf(
+                    "android.intent.action.MAIN", "android.intent.action.VIEW",
+                    "android.intent.category.LAUNCHER"
+                ),
+                component.intentFilters[0].children
+                    .filter { it.kind != "data" }.map { it.value }
+            )
+            verifyManifestStructure(file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchAddDataDuplicateBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-add-dup.xml")
+        val data = readManifestData(file)
+        val targets = manifestFilterAddDataTargets(
+            data,
+            setOf(
+                ManifestFilterTarget("Activity", ".MainActivity", 0),
+                ManifestFilterTarget("Activity", ".MainActivity", 1)
+            )
+        )
+        // "scheme=https" already lives in filter 1; filter 0 is
+        // fine on its own — the batch still writes nothing.
+        val errors = saveManifestBatchAddData(
+            file, targets, listOf("scheme" to "https")
+        )
+        assertEquals(mapOf(1 to BatchValueError.DUPLICATE), errors)
+        assertArrayEquals("nothing may be written on duplicate", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchAddDataEmptyBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-add-empty.xml")
+        val data = readManifestData(file)
+        val targets = manifestFilterAddDataTargets(
+            data,
+            setOf(
+                ManifestFilterTarget("Activity", ".MainActivity", 0),
+                ManifestFilterTarget("Activity", ".MainActivity", 1)
+            )
+        )
+        val errors = saveManifestBatchAddData(file, targets, emptyList())
+        assertEquals(
+            mapOf(0 to BatchValueError.EMPTY, 1 to BatchValueError.EMPTY),
+            errors
+        )
+        assertArrayEquals("nothing may be written when empty", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchAddDataTooLongBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-add-long.xml")
+        val data = readManifestData(file)
+        val targets = manifestFilterAddDataTargets(
+            data,
+            setOf(
+                ManifestFilterTarget("Activity", ".MainActivity", 0),
+                ManifestFilterTarget("Activity", ".MainActivity", 1)
+            )
+        )
+        val errors = saveManifestBatchAddData(
+            file, targets, listOf("host" to "x".repeat(32768))
+        )
+        assertEquals(
+            mapOf(0 to BatchValueError.TOO_LONG, 1 to BatchValueError.TOO_LONG),
+            errors
+        )
+        assertArrayEquals("nothing may be written when too long", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchAddDataRestoreReturnsOriginalBytes() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-add-restore.xml")
+        val data = readManifestData(file)
+        val targets = manifestFilterAddDataTargets(
+            data,
+            setOf(
+                ManifestFilterTarget("Activity", ".MainActivity", 0),
+                ManifestFilterTarget("Activity", ".MainActivity", 1)
+            )
+        )
+        val errors = saveManifestBatchAddData(
+            file, targets,
+            listOf("scheme" to "ftp", "host" to "example.org")
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        assertFalse("edited bytes must differ", original.contentEquals(file.readBytes()))
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchDeletesTwoDataAtOnce() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-delete-two.xml")
+        val data = readManifestData(file)
+        val items = manifestFilterDataBatchItems(data, dataSelection())
+        assertEquals(2, items.size)
+        deleteManifestBatchData(file, items)
+        assertTrue("filter 1 must have no data left", dataLinesInFilter(file, 1).isEmpty())
+        // The other children are untouched, in both filters.
+        val after = readManifestData(file)
+        val component = after.groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        assertEquals(
+            listOf(
+                "android.intent.action.MAIN", "android.intent.action.VIEW",
+                "android.intent.category.LAUNCHER"
+            ),
+            component.intentFilters[0].children.map { it.value }
+        )
+        assertEquals(
+            listOf("android.intent.action.VIEW", "android.intent.category.DEFAULT"),
+            component.intentFilters[1].children.map { it.value }
+        )
+        verifyManifestStructure(file.readBytes())
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchDeletesOneDataLeavesTheOther() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-delete-one.xml")
+        val data = readManifestData(file)
+        val items = manifestFilterDataBatchItems(data, dataSelection())
+        deleteManifestBatchData(file, listOf(items[0]))
+        assertEquals(
+            listOf("scheme=https, host=example.com"),
+            dataLinesInFilter(file, 1)
+        )
+        verifyManifestStructure(file.readBytes())
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchDeleteDataStaleBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-delete-stale.xml")
+        val data = readManifestData(file)
+        val items = manifestFilterDataBatchItems(data, dataSelection())
+        // The first item points past the end of the filter: the
+        // whole batch must abort before anything is written.
+        val stale = items[0].copy(index = 9)
+        try {
+            deleteManifestBatchData(file, listOf(stale, items[1]))
+            fail("a stale item must abort the batch")
+        } catch (_: ManifestEditException) {
+            // Expected.
+        }
+        assertArrayEquals("nothing may be written when one item is stale", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
     // ---- real packages ----
 
     @Test
@@ -3004,6 +3246,116 @@ class BatchEditTest {
         assertTrue(restoreManifestBackup(manifestFile))
         assertArrayEquals(original, manifestFile.readBytes())
         println("REAL_PACKAGE_BATCH_DATA_OK")
+    }
+
+    @Test
+    fun batchRealDataTestApkDelete() {
+        // The same aapt2-built fixture (datatest.apk): delete the
+        // first two of its three data elements at once.
+        val bytes = javaClass.classLoader
+            ?.getResourceAsStream("datatest.apk")?.readBytes()
+        assumeTrue("datatest.apk fixture not present", bytes != null)
+        val apkFile = tempFolder.newFile("datatest.apk")
+        apkFile.writeBytes(bytes!!)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apkFile).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = readManifestData(manifestFile)
+        val group = data.groups
+            .single { it.components.any { it.name == ".MainActivity" } }
+        val items = manifestFilterDataBatchItems(
+            data, linkedSetOf(
+                ManifestFilterTarget(group.type, ".MainActivity", 0) to 2,
+                ManifestFilterTarget(group.type, ".MainActivity", 0) to 3
+            )
+        )
+        assertEquals(2, items.size)
+        deleteManifestBatchData(manifestFile, items)
+        val after = readManifestData(manifestFile)
+        val filterAfter = after.groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }.intentFilters.single()
+        assertEquals(
+            listOf(
+                "android.intent.action.MAIN",
+                "android.intent.category.LAUNCHER",
+                "pathPattern=/x.*"
+            ),
+            filterAfter.children.map { it.value }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_DATA_DELETE_OK")
+    }
+
+    @Test
+    fun batchRealSelfApkAddData() {
+        // The shipped APK has five intent-filters and no data
+        // elements at all: add one new data element to two of its
+        // filters at once — MainActivity's filter and the first
+        // ProfileInstallReceiver filter.
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = readManifestData(manifestFile)
+        val components = data.groups.flatMap { it.components }
+        val mainActivity = components.single { it.name.endsWith("MainActivity") }
+        val receiver = components.single { it.name.contains("ProfileInstallReceiver") }
+        val groupTypeOf = { name: String ->
+            data.groups.single { group ->
+                group.components.any { it.name == name }
+            }.type
+        }
+        assertTrue(
+            "shipped APK unexpectedly has data elements",
+            components.flatMap { it.intentFilters }
+                .flatMap { it.children }.none { it.kind == "data" }
+        )
+        val targets = manifestFilterAddDataTargets(
+            data,
+            setOf(
+                ManifestFilterTarget(groupTypeOf(mainActivity.name), mainActivity.name, 0),
+                ManifestFilterTarget(groupTypeOf(receiver.name), receiver.name, 0)
+            )
+        )
+        assertEquals(2, targets.size)
+        val errors = saveManifestBatchAddData(
+            manifestFile, targets,
+            listOf("scheme" to "https", "host" to "example.com")
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(manifestFile)
+        val afterComponents = after.groups.flatMap { it.components }
+        assertEquals(
+            listOf("scheme=https, host=example.com"),
+            afterComponents.single { it.name == mainActivity.name }
+                .intentFilters[0].children
+                .filter { it.kind == "data" }.map { it.value }
+        )
+        assertEquals(
+            listOf("scheme=https, host=example.com"),
+            afterComponents.single { it.name == receiver.name }
+                .intentFilters[0].children
+                .filter { it.kind == "data" }.map { it.value }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_ADD_DATA_OK")
     }
 
     @Test

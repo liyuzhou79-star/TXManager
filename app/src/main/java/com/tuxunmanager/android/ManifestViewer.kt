@@ -189,7 +189,26 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var selectedFilterChildren by remember {
         mutableStateOf<Set<Pair<ManifestFilterTarget, Int>>>(emptySet())
     }
+    // Batch add data (v0.1.80): the intent-filters whose
+    // group-header circle is on — one new data element is added
+    // to each of them at once. A filter with no data child at all
+    // has no row to circle, so the child selection above cannot
+    // express it; this seventh set is the add's own selection.
+    // Same page-local lifetime as the other six sets; all seven
+    // share one bottom bar.
+    var selectedFilters by remember {
+        mutableStateOf<Set<ManifestFilterTarget>>(emptySet())
+    }
     var batchMetaItems by remember { mutableStateOf<List<ManifestBatchEdit>?>(null) }
+    // Batch add data (v0.1.80): the filters the batch-add page is
+    // open for, or null when it is not open.
+    var batchAddDataTargets by remember {
+        mutableStateOf<List<ManifestFilterTarget>?>(null)
+    }
+    // Batch delete data (v0.1.80): whether the delete confirm
+    // dialog is open. The dialog lives next to the bottom bar,
+    // where the data items are in scope.
+    var showBatchDeleteData by remember { mutableStateOf(false) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
@@ -372,6 +391,42 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 selectedPermissions = emptySet()
                 selectedBasicStrings = emptySet()
                 selectedFilterChildren = emptySet()
+                selectedFilters = emptySet()
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val batchAddingData = batchAddDataTargets
+    if (batchAddingData != null && state is ManifestLoadState.Ready) {
+        // The journal label per target: "<short name> ·
+        // intent-filter [N]", the same label the single data page
+        // uses as its component label (v0.1.24).
+        val addDataLabels = batchAddingData.map { target ->
+            val component = state.manifest.data.groups
+                .find { it.type == target.groupType }
+                ?.components?.find { it.name == target.componentName }
+            val shortName = component?.name?.substringAfterLast('.')
+                ?: target.componentName
+            val header = if ((component?.intentFilters?.size ?: 1) == 1) {
+                stringResource(R.string.manifest_intent_filter)
+            } else {
+                stringResource(
+                    R.string.manifest_intent_filter_numbered,
+                    target.filterIndex + 1
+                )
+            }
+            "$shortName · $header"
+        }
+        ManifestBatchAddDataScreen(
+            manifestFile = state.file,
+            targets = batchAddingData,
+            labels = addDataLabels,
+            onBack = { batchAddDataTargets = null },
+            onSaved = {
+                batchAddDataTargets = null
+                selectedFilters = emptySet()
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -497,6 +552,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             selectedFilterChildren - key
                         } else {
                             selectedFilterChildren + key
+                        }
+                    },
+                    selectedFilters = selectedFilters,
+                    onToggleFilterSelect = { target ->
+                        selectedFilters = if (target in selectedFilters) {
+                            selectedFilters - target
+                        } else {
+                            selectedFilters + target
                         }
                     },
                     onEdit = { editTarget = it },
@@ -898,15 +961,18 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     onAddComponent = { componentAdding = true }
                 )
                 // Batch bar (v0.1.70, extended v0.1.71, v0.1.72,
-                // v0.1.75, v0.1.77, v0.1.79): same shape as the arsc page's
+                // v0.1.75, v0.1.77, v0.1.79, v0.1.80): same shape as the arsc page's
                 // bar — plain white, 1dp divider on top, plain blue
-                // text buttons on the right. One bar for all six
+                // text buttons on the right. One bar for all seven
                 // selections (meta-data, basic numeric, component
                 // names, permission names, basic-info strings,
-                // intent-filter children); the count is the total.
+                // intent-filter children, intent-filters); the count is the total.
                 // "Batch edit" edits values, "batch rename" edits
                 // names (v0.1.77), "batch edit data" rewrites whole
-                // data elements (v0.1.79) — each button only shows when
+                // data elements (v0.1.79), "batch add data" adds one
+                // new data element to each selected filter and
+                // "batch delete data" deletes the selected data
+                // elements (v0.1.80) — each button only shows when
                 // the current selection builds at least one item
                 // for it, so no button is ever a dead tap
                 // (v0.1.20: a button that does nothing gets
@@ -914,7 +980,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 val selectedTotal = selectedMeta.size +
                     selectedBasic.size + selectedComponents.size +
                     selectedPermissions.size + selectedBasicStrings.size +
-                    selectedFilterChildren.size
+                    selectedFilterChildren.size + selectedFilters.size
                 if (selectedTotal > 0) {
                     // Labels for the basic-info numeric rows, read
                     // here (composable context), not inside the
@@ -957,6 +1023,12 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     val dataItems = manifestFilterDataBatchItems(
                         barData, selectedFilterChildren
                     )
+                    // Batch add data (v0.1.80): the filters whose
+                    // group-header circle is on, in manifest
+                    // order; an empty list hides the button.
+                    val addDataTargets = manifestFilterAddDataTargets(
+                        barData, selectedFilters
+                    )
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -997,6 +1069,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 MtTextButton(stringResource(R.string.batch_edit_data)) {
                                     batchMetaItems = dataItems
                                 }
+                                MtTextButton(stringResource(R.string.batch_delete_data)) {
+                                    showBatchDeleteData = true
+                                }
+                            }
+                            if (addDataTargets.isNotEmpty()) {
+                                MtTextButton(stringResource(R.string.batch_add_data)) {
+                                    batchAddDataTargets = addDataTargets
+                                }
                             }
                             MtTextButton(stringResource(R.string.cancel)) {
                                 selectedMeta = emptySet()
@@ -1005,7 +1085,77 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 selectedPermissions = emptySet()
                                 selectedBasicStrings = emptySet()
                                 selectedFilterChildren = emptySet()
+                                selectedFilters = emptySet()
                             }
+                        }
+                    }
+                    // Batch delete data (v0.1.80): the confirm
+                    // dialog for the bottom bar's "batch delete
+                    // data" button. It lives here, inside the bar
+                    // block, so the data items are in scope. One
+                    // tap deletes every selected data element; the
+                    // journal records each one under the same key a
+                    // single delete uses (v0.1.24), and restoring
+                    // undoes the whole batch at once.
+                    if (showBatchDeleteData) {
+                        MtDialog(
+                            onDismiss = { showBatchDeleteData = false },
+                            title = stringResource(
+                                R.string.batch_delete_data_title,
+                                dataItems.size
+                            ),
+                            leftButton = {
+                                MtTextButton(stringResource(R.string.cancel)) {
+                                    showBatchDeleteData = false
+                                }
+                            },
+                            rightButtons = {
+                                MtTextButton(
+                                    stringResource(R.string.manifest_filter_delete)
+                                ) {
+                                    showBatchDeleteData = false
+                                    noticeScope.launch(Dispatchers.IO) {
+                                        try {
+                                            val file = readyState.file
+                                            deleteManifestBatchData(file, dataItems)
+                                            try {
+                                                val deleted = context.getString(
+                                                    R.string.manifest_change_deleted
+                                                )
+                                                for (item in dataItems) {
+                                                    recordRepackChange(
+                                                        manifestChangesFile(file),
+                                                        RepackChange(
+                                                            RepackFile.MANIFEST,
+                                                            "intentFilter:${item.componentName}:${item.filterIndex}:data:${item.oldValue}",
+                                                            item.recordLabel ?: item.name,
+                                                            item.oldValue,
+                                                            deleted
+                                                        )
+                                                    )
+                                                }
+                                            } catch (_: Exception) {
+                                            }
+                                            withContext(Dispatchers.Main) {
+                                                reloadToken += 1
+                                                selectedFilterChildren = emptySet()
+                                                notice = R.string.manifest_filter_deleted
+                                            }
+                                        } catch (_: Exception) {
+                                            withContext(Dispatchers.Main) {
+                                                notice = R.string.manifest_edit_failed
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.manifest_filter_delete_text
+                                ),
+                                fontSize = 14.sp
+                            )
                         }
                     }
                 }
@@ -1046,6 +1196,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 selectedPermissions = emptySet()
                                 selectedBasicStrings = emptySet()
                                 selectedFilterChildren = emptySet()
+                                selectedFilters = emptySet()
                                 notice = R.string.manifest_edit_restored
                             } else {
                                 notice = R.string.manifest_edit_restore_failed
@@ -1098,6 +1249,11 @@ private fun ManifestContent(
      *  take part either. */
     selectedFilterChildren: Set<Pair<ManifestFilterTarget, Int>> = emptySet(),
     onToggleFilterChildSelect: (Pair<ManifestFilterTarget, Int>) -> Unit = {},
+    /** Batch add data (v0.1.80): the intent-filters whose
+     *  group-header circle is on. Search results do not take part
+     *  either. */
+    selectedFilters: Set<ManifestFilterTarget> = emptySet(),
+    onToggleFilterSelect: (ManifestFilterTarget) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1146,12 +1302,12 @@ private fun ManifestContent(
         data.basic.packageName.isEmpty() && data.basic.versionName.isEmpty() &&
         data.applicationMetaData.isEmpty() && data.manifestMetaData.isEmpty()
     // Any selection anywhere puts every selectable row into select
-    // mode (v0.1.71, extended v0.1.72, v0.1.75, v0.1.77): tapping a
+    // mode (v0.1.71, extended v0.1.72, v0.1.75, v0.1.77, v0.1.80): tapping a
     // row's text toggles it instead of opening its single edit page.
     val anySelected = selectedMeta.isNotEmpty() ||
         selectedBasic.isNotEmpty() || selectedComponents.isNotEmpty() ||
         selectedPermissions.isNotEmpty() || selectedBasicStrings.isNotEmpty() ||
-        selectedFilterChildren.isNotEmpty()
+        selectedFilterChildren.isNotEmpty() || selectedFilters.isNotEmpty()
     Column(modifier.fillMaxSize()) {
         MtSearchField(
             value = query,
@@ -1442,6 +1598,8 @@ private fun ManifestContent(
                         onToggleComponentSelect = onToggleComponentSelect,
                         selectedFilterChildren = selectedFilterChildren,
                         onToggleFilterChildSelect = onToggleFilterChildSelect,
+                        selectedFilters = selectedFilters,
+                        onToggleFilterSelect = onToggleFilterSelect,
                         onEdit = onEdit,
                         onNumericEdit = onNumericEdit,
                         onFilterEdit = onFilterEdit,
@@ -2013,6 +2171,10 @@ private fun ManifestGroupRow(
      *  selected intent-filter child rows. */
     selectedFilterChildren: Set<Pair<ManifestFilterTarget, Int>> = emptySet(),
     onToggleFilterChildSelect: (Pair<ManifestFilterTarget, Int>) -> Unit = {},
+    /** Batch add data (v0.1.80): the intent-filters whose
+     *  group-header circle is on. */
+    selectedFilters: Set<ManifestFilterTarget> = emptySet(),
+    onToggleFilterSelect: (ManifestFilterTarget) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -2059,6 +2221,8 @@ private fun ManifestGroupRow(
                 onToggleSelect = { onToggleComponentSelect(component.name) },
                 selectedFilterChildren = selectedFilterChildren,
                 onToggleFilterChildSelect = onToggleFilterChildSelect,
+                selectedFilters = selectedFilters,
+                onToggleFilterSelect = onToggleFilterSelect,
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
@@ -2107,6 +2271,10 @@ private fun ManifestComponentRow(
      *  selected intent-filter child rows of this component. */
     selectedFilterChildren: Set<Pair<ManifestFilterTarget, Int>> = emptySet(),
     onToggleFilterChildSelect: (Pair<ManifestFilterTarget, Int>) -> Unit = {},
+    /** Batch add data (v0.1.80): the intent-filters whose
+     *  group-header circle is on. */
+    selectedFilters: Set<ManifestFilterTarget> = emptySet(),
+    onToggleFilterSelect: (ManifestFilterTarget) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -2203,6 +2371,8 @@ private fun ManifestComponentRow(
                 selectMode = selectMode,
                 selectedFilterChildren = selectedFilterChildren,
                 onToggleFilterChildSelect = onToggleFilterChildSelect,
+                selectedFilters = selectedFilters,
+                onToggleFilterSelect = onToggleFilterSelect,
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
@@ -2250,6 +2420,10 @@ private fun ManifestComponentDetail(
      *  selected intent-filter child rows of this component. */
     selectedFilterChildren: Set<Pair<ManifestFilterTarget, Int>> = emptySet(),
     onToggleFilterChildSelect: (Pair<ManifestFilterTarget, Int>) -> Unit = {},
+    /** Batch add data (v0.1.80): the intent-filters whose
+     *  group-header circle is on. */
+    selectedFilters: Set<ManifestFilterTarget> = emptySet(),
+    onToggleFilterSelect: (ManifestFilterTarget) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -2404,6 +2578,23 @@ private fun ManifestComponentDetail(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Selection circle for the batch add (v0.1.80):
+                // on a filter that can take a new data element.
+                // The circle selects the filter itself, not its
+                // children; the bottom bar's "batch add data"
+                // button adds one new data element to each
+                // selected filter. A filter that is not editable
+                // gets no circle.
+                if (filter.isEditable) {
+                    val filterTarget = ManifestFilterTarget(
+                        groupType, component.name, index
+                    )
+                    BatchSelectCircle(
+                        selected = filterTarget in selectedFilters,
+                        onToggle = { onToggleFilterSelect(filterTarget) }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
                 Text(
                     text = header,
                     fontSize = 12.sp,

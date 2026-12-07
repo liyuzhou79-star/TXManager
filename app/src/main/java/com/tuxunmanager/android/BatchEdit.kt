@@ -1187,3 +1187,156 @@ fun manifestFilterDataBatchItems(
     }
     return out
 }
+
+/** The filters a batch add of one data element goes to (v0.1.80).
+ *  [selected] holds the filter targets whose group-header circle
+ *  is on. A target that is no longer in the parsed data (a stale
+ *  selection) is skipped, like any stale selection. The result
+ *  follows the manifest's own order — groups, then components,
+ *  then filter index — not the selection set's order, so the
+ *  batch-add page lists its targets in list order. */
+fun manifestFilterAddDataTargets(
+    data: ManifestData,
+    selected: Set<ManifestFilterTarget>
+): List<ManifestFilterTarget> {
+    val out = ArrayList<ManifestFilterTarget>()
+    for (group in data.groups) {
+        for (component in group.components) {
+            for (filterIndex in component.intentFilters.indices) {
+                val target = ManifestFilterTarget(
+                    group.type, component.name, filterIndex
+                )
+                if (target in selected) out.add(target)
+            }
+        }
+    }
+    return out
+}
+
+/**
+ * Validate and add one new data element to each of [targets],
+ * all carrying the same attributes (v0.1.80). Returns an empty
+ * map when every target got its new element; otherwise a map of
+ * target position -> why it cannot be saved, and the file is
+ * left untouched (validation runs before any write).
+ *
+ * The attributes are the filled ones only — empty means absent,
+ * exactly like the single data page. A new element is all
+ * strings (aapt2 writes data attributes as strings, port
+ * included); there is no "original type" to keep, so unlike a
+ * rewrite there is nothing typed to validate beyond the pool
+ * length. A target whose filter already holds this display line
+ * is a duplicate; two targets taking the same line is fine —
+ * they are different filters, each with its own element.
+ *
+ * A target that is no longer in the file throws (the same rule
+ * as the other batch writers: validation failures are returned,
+ * anything else throws). Only a disk error mid-write can strand
+ * a partial batch — validation guarantees no target fails for a
+ * value reason once writing has started. The backup is taken
+ * once, before the first write, so restoring undoes the whole
+ * batch at once (v0.1.7 / v0.1.8).
+ */
+fun saveManifestBatchAddData(
+    file: File,
+    targets: List<ManifestFilterTarget>,
+    attrs: List<Pair<String, String>>
+): Map<Int, BatchValueError> {
+    val errors = LinkedHashMap<Int, BatchValueError>()
+    if (attrs.isEmpty()) {
+        for (index in targets.indices) {
+            errors[index] = BatchValueError.EMPTY
+        }
+        return errors
+    }
+    val manifest = ManifestFile.open(file)
+    val data = manifest.data
+    // The pool's encoding is file-wide; slot 0 always exists in
+    // a parsed manifest (element names live in the pool).
+    val poolIsUtf8 by lazy { manifest.poolStringInfo(0).isUtf8 }
+    val newLine = manifestDataValuesDisplayLine(attrs.toMap())
+    for ((index, target) in targets.withIndex()) {
+        val filter = data.groups
+            .find { it.type == target.groupType }
+            ?.components?.find { it.name == target.componentName }
+            ?.intentFilters?.getOrNull(target.filterIndex)
+            ?: throw ManifestEditException(
+                "filter not found: ${target.componentName}"
+            )
+        for ((_, value) in attrs) {
+            validatePoolStringValue(value, poolIsUtf8)?.let {
+                errors[index] = it
+            }
+            if (errors.containsKey(index)) break
+        }
+        if (!errors.containsKey(index)) {
+            val siblingLines = filter.children
+                .filter { it.kind == "data" }
+                .map { it.value }
+            if (newLine in siblingLines) {
+                errors[index] = BatchValueError.DUPLICATE
+            }
+        }
+    }
+    if (errors.isNotEmpty()) return errors
+    backupManifestFile(file)
+    for (target in targets) {
+        editManifestFilter(
+            file, target, ManifestFilterOp.AddData(attrs)
+        )
+    }
+    return emptyMap()
+}
+
+/**
+ * Delete every data element in [items] at once (v0.1.80).
+ * [items] are the batch items the data batch builder makes
+ * (v0.1.79) — they already carry the (group, component, filter,
+ * child index) position and the display line. Every item is
+ * resolved against a freshly parsed file first: any item that no
+ * longer points at a data element aborts the whole batch before
+ * anything is written and before the backup is taken (an expired
+ * selection never writes). Then the backup is taken once, and
+ * each filter's deletions run from the highest data ordinal
+ * down, so deleting one never moves the ordinal of the next —
+ * each [editManifestFilter] call re-reads the file anyway. The
+ * backup is taken once, so restoring undoes the whole batch at
+ * once (v0.1.7 / v0.1.8). A disk error mid-write can strand a
+ * partial batch; the caller records only the deletions that
+ * landed.
+ */
+fun deleteManifestBatchData(file: File, items: List<ManifestBatchEdit>) {
+    val manifest = ManifestFile.open(file)
+    val data = manifest.data
+    // Resolve every item up front, before the backup and before
+    // any write — a stale item aborts the batch, it never writes
+    // half of it.
+    val resolved = items.map { item ->
+        manifestFilterDataChild(data, item)
+            ?: throw ManifestEditException(
+                "data element not found: ${item.name}"
+            )
+        val filter = data.groups
+            .find { it.type == item.groupType }
+            ?.components?.find { it.name == item.componentName }
+            ?.intentFilters?.getOrNull(item.filterIndex)
+            ?: throw ManifestEditException("filter not found")
+        val ordinal = manifestFilterDataOrdinal(filter, item.index)
+        Triple(
+            item,
+            ManifestFilterTarget(
+                item.groupType!!, item.componentName!!, item.filterIndex
+            ),
+            ordinal
+        )
+    }
+    backupManifestFile(file)
+    val byFilter = resolved.groupBy { it.second }
+    for ((target, group) in byFilter) {
+        for ((_, _, ordinal) in group.sortedByDescending { it.third }) {
+            editManifestFilter(
+                file, target, ManifestFilterOp.Delete("data", ordinal)
+            )
+        }
+    }
+}

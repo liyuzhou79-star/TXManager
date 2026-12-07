@@ -23,6 +23,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -599,6 +600,241 @@ fun ManifestBatchEditScreen(
                         isBoolean = item.kind == ManifestBatchKind.BOOL
                     )
                 }
+            }
+            val failed = saveError
+            if (failed != null) {
+                Text(
+                    text = stringResource(failed),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            if (saving) {
+                MtSquareProgress(null, Modifier.padding(top = 16.dp))
+            }
+        }
+    }
+
+    if (showDiscard) {
+        MtDialog(
+            onDismiss = { showDiscard = false },
+            title = stringResource(R.string.manifest_edit_discard_title),
+            leftButton = {
+                MtTextButton(stringResource(R.string.cancel)) { showDiscard = false }
+            },
+            rightButtons = {
+                MtTextButton(stringResource(R.string.manifest_edit_discard)) {
+                    showDiscard = false; onBack()
+                }
+            }
+        ) {
+            Text(
+                text = stringResource(R.string.manifest_edit_discard_text),
+                fontSize = 14.sp
+            )
+        }
+    }
+}
+
+/** Batch-add one data element to several intent-filters at once
+ *  (v0.1.80). One set of seven fields is filled in once and the
+ *  same new element is added to every target filter — the batch
+ *  add, not one form per filter. A bad value anywhere (or a
+ *  filter that already holds this line) saves nothing. On success
+ *  each target is recorded in the repack change list under the
+ *  same key a single add uses
+ *  ("intentFilter:<component>:<filter>:data:(none)"), and the
+ *  caller reloads its list when [onSaved] fires. [labels] is the
+ *  journal label per target, in the same order as [targets]. */
+@Composable
+fun ManifestBatchAddDataScreen(
+    manifestFile: File,
+    targets: List<ManifestFilterTarget>,
+    labels: List<String>,
+    onBack: () -> Unit,
+    onSaved: () -> Unit
+) {
+    var values by remember {
+        mutableStateOf(manifestFilterDataAttrNames.associateWith { "" })
+    }
+    var errors by remember { mutableStateOf<Map<Int, BatchValueError>>(emptyMap()) }
+    var saving by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<Int?>(null) }
+    var showDiscard by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val saveScope = rememberCoroutineScope()
+
+    // The data lines each target filter already holds, for the
+    // live duplicate check (v0.1.24 single page does the same
+    // against its own filter). Loaded once; the file does not
+    // change while this page is open.
+    val existingLines by produceState(
+        initialValue = targets.map { emptySet<String>() },
+        key1 = manifestFile
+    ) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                val data = ManifestFile.open(manifestFile).data
+                targets.map { target ->
+                    data.groups
+                        .find { it.type == target.groupType }
+                        ?.components?.find { it.name == target.componentName }
+                        ?.intentFilters?.getOrNull(target.filterIndex)
+                        ?.children?.filter { it.kind == "data" }
+                        ?.map { it.value }?.toSet()
+                        ?: emptySet()
+                }
+            } catch (_: Exception) {
+                targets.map { emptySet() }
+            }
+        }
+    }
+
+    val filled = values.filter { it.value.isNotEmpty() }
+    val displayLine = manifestDataValuesDisplayLine(values)
+    val duplicateIndices = targets.indices.filter { index ->
+        displayLine.isNotEmpty() && displayLine in existingLines[index]
+    }.toSet()
+    val changed = filled.isNotEmpty()
+    val canSave = changed && duplicateIndices.isEmpty() && !saving
+
+    fun tryLeave() {
+        if (changed) showDiscard = true else onBack()
+    }
+    // System back must not skip the discard check or the edit page.
+    BackHandler(enabled = true) { tryLeave() }
+
+    fun doSave() {
+        saving = true
+        saveError = null
+        errors = emptyMap()
+        saveScope.launch(Dispatchers.IO) {
+            try {
+                val pairs = filled.map { it.key to it.value }
+                val found = saveManifestBatchAddData(manifestFile, targets, pairs)
+                withContext(Dispatchers.Main) {
+                    saving = false
+                    if (found.isEmpty()) {
+                        // Record one entry per target filter, under
+                        // the same key a single add uses
+                        // (v0.1.24). Recording must never fail the
+                        // save itself.
+                        try {
+                            val none = context.getString(
+                                R.string.manifest_change_none
+                            )
+                            for ((index, target) in targets.withIndex()) {
+                                recordRepackChange(
+                                    manifestChangesFile(manifestFile),
+                                    RepackChange(
+                                        RepackFile.MANIFEST,
+                                        "intentFilter:${target.componentName}:${target.filterIndex}:data:$none",
+                                        "${labels[index]} · data",
+                                        none,
+                                        displayLine
+                                    )
+                                )
+                            }
+                        } catch (_: Exception) {
+                        }
+                        onSaved()
+                    } else {
+                        errors = found
+                    }
+                }
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) {
+                    saving = false
+                    saveError = R.string.manifest_edit_failed
+                }
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarOneLine(
+            title = stringResource(R.string.batch_add_data),
+            onBack = { tryLeave() },
+            actions = {
+                IconButton(
+                    onClick = { doSave() },
+                    enabled = canSave
+                ) {
+                    Icon(
+                        Icons.Filled.Save, stringResource(R.string.save),
+                        tint = Color.White
+                    )
+                }
+            }
+        )
+        val scroll = rememberScrollState()
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(12.dp)
+        ) {
+            for ((index, label) in labels.withIndex()) {
+                Text(
+                    text = label,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = if (index == 0) 0.dp else 8.dp)
+                )
+                if (errors[index] == BatchValueError.DUPLICATE ||
+                    index in duplicateIndices
+                ) {
+                    Text(
+                        text = stringResource(R.string.batch_edit_data_duplicate),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            for (attrName in manifestFilterDataAttrNames) {
+                Text(
+                    text = attrName,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+                TextField(
+                    value = values[attrName] ?: "",
+                    onValueChange = { value ->
+                        values = values + (attrName to value)
+                        // The text just changed, so a stale error
+                        // no longer applies; the next save re-checks.
+                        if (errors.isNotEmpty()) errors = emptyMap()
+                    },
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = MtBlue,
+                        unfocusedIndicatorColor = MtBlue
+                    ),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (filled.isEmpty() ||
+                errors.values.any { it == BatchValueError.EMPTY }
+            ) {
+                Text(
+                    text = stringResource(R.string.manifest_filter_data_empty),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            if (errors.values.any { it == BatchValueError.TOO_LONG }) {
+                Text(
+                    text = stringResource(R.string.manifest_edit_too_long),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
             }
             val failed = saveError
             if (failed != null) {
