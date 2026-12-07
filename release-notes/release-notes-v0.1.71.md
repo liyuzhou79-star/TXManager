@@ -12,9 +12,9 @@
 
 这版是把 v0.1.70「不做」里写着「留以后」的那件收掉——批量改剩下的三页。纯逻辑先在本地验过：合成清单五条数字属性一次保存、非法值（写不成数字、版本号负数、SDK 写 0）整批不写、没改过的行不写、两个组件一次改名、两个组件共用一个名字池子位置时新值不一样整批不写、新值一样只写一次、恢复字节全等；合成 dex 三条字符串一次保存、其中一条跨邻居重排后另一条照样落在正确的字符串上、两条新值一样整批不写、新值撞上没改掉的池子字符串整批不写、新值等于另一条的旧值放行、恢复字节全等；真包回归拿本包 v0.1.70 实测，一次改两条数字属性、两个组件名、三条 dex 字符串、一次保存、重读全对、恢复字节全等、重新打包 apksigner／aapt2 全过。
 
-真包回归（拿 v0.1.70 的包实测，独立 Python 探针逐条对过）：（以下普查数待新包实测后补，写实测数、二推前补齐：六个字符串目标预计和上版一个没变——`nativeCanvas` 105 处、`(` 42 处、`Landroidx/compose/ui/node/ModifierNodeElement;` 57 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处；`)` 预计从 162 涨到 163——新加的一个 data class `DexBatchEdit` 带一个 `)`，探针逐行对过再写；上版实测——方法 get 1513、int 4266、void 5736、String 1380、boolean 2098，字段 id 5297、String 436、int 2949、boolean 677、name 105；method_ids 总数 16279、field_ids 11910、类 3261；注解普查和上版逐字节相同。）
+真包回归（拿 v0.1.70 的包实测，独立 Python 探针逐条对过）：六个字符串目标和上版一个没变——`nativeCanvas` 105 处、`(` 42 处、`Landroidx/compose/ui/node/ModifierNodeElement;` 57 处、`Invalid icon` 1 处、`Landroid/animation/Animator$AnimatorListener;` 0 处，说明找引用的那套逻辑这版一个字没动；`)` 从 162 涨到 164——新加的两个 data class 各带一个 `)`，探针逐行对过：多的两行正好是 `DexBatchEdit.toString()` 和 `ManifestBatchEdit` 定位用的 `ManifestBatchSpot.toString()` 里各一次（后者是这版重构 saveManifestBatch 时新加的私有 data class，v0.1.70 里还没有它）。
 
-方法签名搜索、字段搜索、注解搜索、限定方法／字段／注解搜索照旧对上普查——Kotlin 和 Python 两边在新包上重算完全一致；和上版比数有小动——都是新代码自己的引用（批量编辑页、两处选圈接线、纯批量逻辑，Compose 每个点按／输入框／开关都生成一个合成 lambda 类），找引用的逻辑一个字没动；注解普查和上版逐字节相同，限定搜索每条查询的数不变（只挪了池子下标）。
+方法签名搜索、字段搜索、注解搜索、限定方法／字段／注解搜索照旧对上普查——Kotlin 和 Python 两边在新包上重算完全一致；和上版比数有小动：方法 get 1513→1514、int 4266→4276、void 5736→5750、String 1380→1391、boolean 2098→2114，字段 id 5297→5299、String 436→451、int 2949→2962、boolean 677→691、name 105→107——都是新代码自己的引用（批量编辑页、两处选圈接线、纯批量逻辑，Compose 每个点按／输入框／开关都生成一个合成 lambda 类；method_ids 总数 16279→16318、field_ids 11910→11980、类 3261→3269），找引用的逻辑一个字没动；注解普查和上版逐字节相同，限定搜索每条查询的数不变（只挪了池子下标）。
 
 dex 字符串池里 `saveDexBatch` 和 `saveManifestBatch` 在，说明批量写的接线进了包。
 
