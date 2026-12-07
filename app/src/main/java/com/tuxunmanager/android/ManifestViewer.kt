@@ -898,16 +898,17 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     onAddComponent = { componentAdding = true }
                 )
                 // Batch bar (v0.1.70, extended v0.1.71, v0.1.72,
-                // v0.1.75, v0.1.77): same shape as the arsc page's
+                // v0.1.75, v0.1.77, v0.1.79): same shape as the arsc page's
                 // bar — plain white, 1dp divider on top, plain blue
                 // text buttons on the right. One bar for all six
                 // selections (meta-data, basic numeric, component
                 // names, permission names, basic-info strings,
                 // intent-filter children); the count is the total.
                 // "Batch edit" edits values, "batch rename" edits
-                // names (v0.1.77) — each button only shows when
+                // names (v0.1.77), "batch edit data" rewrites whole
+                // data elements (v0.1.79) — each button only shows when
                 // the current selection builds at least one item
-                // for it, so neither button is ever a dead tap
+                // for it, so no button is ever a dead tap
                 // (v0.1.20: a button that does nothing gets
                 // removed, not left in place).
                 val selectedTotal = selectedMeta.size +
@@ -953,6 +954,9 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     ) + manifestFilterChildBatchItems(
                         barData, selectedFilterChildren
                     )
+                    val dataItems = manifestFilterDataBatchItems(
+                        barData, selectedFilterChildren
+                    )
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -987,6 +991,11 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             if (nameItems.isNotEmpty()) {
                                 MtTextButton(stringResource(R.string.batch_edit_names)) {
                                     batchMetaItems = nameItems
+                                }
+                            }
+                            if (dataItems.isNotEmpty()) {
+                                MtTextButton(stringResource(R.string.batch_edit_data)) {
+                                    batchMetaItems = dataItems
                                 }
                             }
                             MtTextButton(stringResource(R.string.cancel)) {
@@ -2458,22 +2467,25 @@ private fun ManifestComponentDetail(
                     child.startPos >= 0 && child.endPos >= 0 &&
                     (child.kind == "data" ||
                         (child.namePoolIndex != null && child.nameDataPos != null))
-                // Selection circle (v0.1.77): only on an
-                // action / category row whose name can be
-                // renamed — a data row has no name to rename,
-                // so it never shows a circle. Once anything is
-                // selected, tapping the row toggles it instead
-                // of opening its single edit page.
+                // Selection circle (v0.1.77, extended v0.1.79):
+                // on an action / category row whose name can be
+                // renamed, and on a data row — a data row has no
+                // name to rename, so its circle selects the whole
+                // attribute set for a batch data rewrite instead.
+                // Once anything is selected, tapping the row
+                // toggles it instead of opening its single edit
+                // page.
                 val childKey = ManifestFilterTarget(
                     groupType, component.name, index
                 ) to childIndex
                 val nameSelectable = child.kind != "data" &&
                     child.namePoolIndex != null && child.nameDataPos != null
+                val dataSelectable = child.kind == "data"
                 ManifestFilterLine(
                     labelRes = labelRes, value = child.value,
                     selected = childKey in selectedFilterChildren,
                     selectMode = selectMode,
-                    onToggleSelect = if (nameSelectable) {
+                    onToggleSelect = if (nameSelectable || dataSelectable) {
                         { onToggleFilterChildSelect(childKey) }
                     } else {
                         null
@@ -3107,11 +3119,13 @@ private fun ManifestFilterLine(
     onMoveDown: (() -> Unit)? = null,
     canMoveUp: Boolean = false,
     canMoveDown: Boolean = false,
-    /** Batch rename (v0.1.77): this row's selected state, whether
-     *  any selection anywhere is active, and the toggle for it.
-     *  Only an action / category row with a renamable name gets a
-     *  circle — a data row has no name to rename, so its toggle
-     *  stays null and the row never selects. */
+    /** Batch rename (v0.1.77) and batch data rewrite (v0.1.79):
+     *  this row's selected state, whether any selection anywhere
+     *  is active, and the toggle for it. An action / category row
+     *  with a renamable name gets a circle, and so does a data
+     *  row (its circle selects the whole attribute set) — a data
+     *  row has no name to rename, so it never joins the rename
+     *  batch, only the data batch. */
     selected: Boolean = false,
     selectMode: Boolean = false,
     onToggleSelect: (() -> Unit)? = null
@@ -3121,7 +3135,7 @@ private fun ManifestFilterLine(
         .padding(top = 2.dp)
     // In select mode a selectable row toggles instead of opening
     // its single edit page (v0.1.71, same rule as every other
-    // batch row); a data row has no toggle and keeps its click.
+    // batch row); a row without a toggle keeps its click.
     val clickableModifier = when {
         selectMode && onToggleSelect != null ->
             rowModifier.clickable { onToggleSelect() }

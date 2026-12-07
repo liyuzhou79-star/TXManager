@@ -22,8 +22,15 @@ data class ArscBatchEdit(
  *  intent-filter child's android:name. It renders like a STRING
  *  row (label + old value + text field) but writes by pointer:
  *  the attribute's data field is pointed at a new pool slot
- *  instead of rewriting the pool string in place. */
-enum class ManifestBatchKind { STRING, INT, BOOL, NAME }
+ *  instead of rewriting the pool string in place.
+ *
+ *  DATA (v0.1.79) is a whole data element at once: all seven
+ *  attributes (scheme / host / port / path / pathPrefix /
+ *  pathPattern / mimeType) rewritten together. A data element has
+ *  no android:name, so the rename primitive cannot touch it —
+ *  the write path replays the single data rewrite
+ *  ([ManifestFilterOp.RewriteData], v0.1.24) for each item. */
+enum class ManifestBatchKind { STRING, INT, BOOL, NAME, DATA }
 
 /** One manifest meta-data entry in a batch edit. [layer] is
  *  "application", "manifest" or "component"; [componentName] is
@@ -66,7 +73,17 @@ enum class ManifestBatchKind { STRING, INT, BOOL, NAME }
  *  and the kind, and [recordLabel] is the journal label the
  *  single filter rename uses ("<short name> · intent-filter N ·
  *  action"), built by the caller because it knows the filter
- *  count. */
+ *  count.
+ *
+ *  Data rows (v0.1.79) use [kind] DATA and [layer] "filterData".
+ *  [name] is the journal label ("<short name> · intent-filter N
+ *  · data"), [oldValue] / [newValue] are the old / new display
+ *  lines (the filled attributes in fixed order, e.g.
+ *  "scheme=https, host=example.com"), and [dataAttrs] is the
+ *  attribute list to write — the batch page replaces it with the
+ *  edited list (same shape as the single data page builds) and
+ *  [newValue] with the new display line, so [saveManifestBatch]
+ *  can tell changed items apart by display line alone. */
 data class ManifestBatchEdit(
     val layer: String,
     val componentName: String?,
@@ -80,7 +97,8 @@ data class ManifestBatchEdit(
     val groupType: String? = null,
     val filterIndex: Int = -1,
     val childKind: String? = null,
-    val recordLabel: String? = null
+    val recordLabel: String? = null,
+    val dataAttrs: List<ManifestDataEdit> = emptyList()
 )
 
 /** Why one batch item cannot be saved. The whole batch is blocked
@@ -240,6 +258,18 @@ private fun manifestBatchSpot(data: ManifestData, item: ManifestBatchEdit): Mani
             null
         )
     }
+    // A data item (v0.1.79) is located by position, never by
+    // value: an earlier item in the same batch may have rewritten
+    // a data line to the one this item is looking for. The spot
+    // carries neither a pool slot nor a data field — the write
+    // path replays the whole-element rewrite, which re-locates
+    // the child itself. Locating here still throws for a stale
+    // selection, like every other branch.
+    if (item.kind == ManifestBatchKind.DATA) {
+        manifestFilterDataChild(data, item)
+            ?: throw ManifestEditException("data element not found: ${item.name}")
+        return ManifestBatchSpot(null, null)
+    }
     val meta = manifestBatchEntry(data, item)
         ?: throw ManifestEditException("meta-data entry not found: ${item.name}")
     return when (item.kind) {
@@ -327,7 +357,10 @@ private fun manifestBatchNameSiblings(
  * and component-name items (v0.1.71), permission items (v0.1.72),
  * basic-info string items (v0.1.75) and name items — meta-data
  * names and intent-filter child names (v0.1.77) — all go through
- * this one function, so one batch page can mix them.
+ * this one function, so one batch page can mix them. Data items
+ * (v0.1.79) go through it too: each one replays the single data
+ * rewrite for its element, so one save rewrites several data
+ * elements' whole attribute sets at once.
  *
  * Two string items that share one pool slot must agree on the new
  * value — the slot holds one string, so two different new values
@@ -412,11 +445,91 @@ fun saveManifestBatch(file: File, items: List<ManifestBatchEdit>): Map<Int, Batc
         // entry (v0.1.70 grouping). Only a different slot claiming
         // the same new name is a duplicate.
         val seenNameNew = HashMap<String, MutableMap<String, Int>>()
+        // New display lines claimed by changed data items, keyed
+        // by filter (v0.1.79): a later data item in the same
+        // filter cannot take a line an earlier one already
+        // claimed — the single data page refuses the same
+        // duplicates, so the batch does too.
+        val claimedDataLines = HashMap<String, MutableSet<String>>()
+        // The pool's encoding is file-wide; slot 0 always exists
+        // in a parsed manifest (element names live in the pool).
+        val poolIsUtf8 by lazy { manifest.poolStringInfo(0).isUtf8 }
         // Per-item value validation.
         for ((entry, spot) in located) {
             if (errors.containsKey(entry.index)) continue
             val item = entry.value
             when (item.kind) {
+                ManifestBatchKind.DATA -> {
+                    val newAttrs = item.dataAttrs
+                    if (newAttrs.isEmpty()) {
+                        errors[entry.index] = BatchValueError.EMPTY
+                        continue
+                    }
+                    val newLine = manifestDataDisplayLine(newAttrs)
+                    for (attr in newAttrs) {
+                        if (attr.name !in manifestFilterDataAttrNames) {
+                            throw ManifestEditException(
+                                "unknown data attribute: ${attr.name}"
+                            )
+                        }
+                        when (attr.dataType) {
+                            0x03 -> {
+                                validatePoolStringValue(
+                                    attr.value, poolIsUtf8
+                                )?.let { errors[entry.index] = it }
+                            }
+                            0x10 -> {
+                                if (attr.value.toIntOrNull() == null) {
+                                    errors[entry.index] = BatchValueError.NOT_INT
+                                }
+                            }
+                            0x12 -> {
+                                if (attr.value != "true" && attr.value != "false") {
+                                    errors[entry.index] = BatchValueError.NOT_INT
+                                }
+                            }
+                            else -> {
+                                // A type the editor cannot rewrite
+                                // is copied verbatim (v0.1.24); the
+                                // value text is never interpreted.
+                            }
+                        }
+                        if (errors.containsKey(entry.index)) break
+                    }
+                    if (!errors.containsKey(entry.index)) {
+                        // A new line must not match any other data
+                        // line in the filter — judged against the
+                        // siblings' CURRENT lines, not their new
+                        // ones: the parser dedupes identical
+                        // children on re-read
+                        // (ManFilterBuilder.build keeps the first
+                        // (kind, value)), so a transient duplicate
+                        // would make the second item unlocatable
+                        // when the write loop re-parses. A swap of
+                        // two lines is refused the same way (each
+                        // new line already exists in the filter),
+                        // exactly like the name batch. A line an
+                        // earlier item in this batch already
+                        // claimed counts too.
+                        val filterKey = "${item.groupType}:" +
+                            "${item.componentName}:${item.filterIndex}"
+                        val claimed = claimedDataLines
+                            .getOrPut(filterKey) { mutableSetOf() }
+                        val filter = data.groups
+                            .find { it.type == item.groupType }
+                            ?.components?.find { it.name == item.componentName }
+                            ?.intentFilters?.getOrNull(item.filterIndex)
+                        val siblingLines = filter?.children
+                            ?.filterIndexed { index, _ -> index != item.index }
+                            ?.filter { it.kind == "data" }
+                            ?.map { it.value } ?: emptyList()
+                        if (newLine in claimed || newLine in siblingLines) {
+                            errors[entry.index] = BatchValueError.DUPLICATE
+                        } else {
+                            claimed += newLine
+                        }
+                    }
+                }
                 ManifestBatchKind.STRING -> {
                     val info = manifest.poolStringInfo(spot.poolIndex!!)
                     validatePoolStringValue(item.newValue, info.isUtf8)?.let {
@@ -544,6 +657,41 @@ fun saveManifestBatch(file: File, items: List<ManifestBatchEdit>): Map<Int, Batc
                         item.newValue, allowExistingName
                     )
                 }
+            }
+            ManifestBatchKind.DATA -> {
+                // A whole-element rewrite (v0.1.79): re-locate the
+                // child in the freshly parsed file, recompute its
+                // data ordinal (rewriting never reorders children,
+                // but recomputing is the safest read), and take
+                // each attribute's type and raw data from the
+                // fresh child — a newly added attribute has
+                // neither, so it goes in as a string. The rewrite
+                // itself appends pool strings, re-parses and
+                // verifies, like the single data edit.
+                val child = manifestFilterDataChild(data, item)
+                    ?: throw ManifestEditException(
+                        "data element not found: ${item.name}"
+                    )
+                val filter = data.groups
+                    .find { it.type == item.groupType }
+                    ?.components?.find { it.name == item.componentName }
+                    ?.intentFilters?.getOrNull(item.filterIndex)
+                    ?: throw ManifestEditException("filter not found")
+                val ordinal = manifestFilterDataOrdinal(filter, item.index)
+                val edits = item.dataAttrs.map { attr ->
+                    val fresh = child.dataAttrs.find { it.name == attr.name }
+                    ManifestDataEdit(
+                        attr.name, attr.value,
+                        fresh?.dataType ?: 0x03, fresh?.data ?: -1
+                    )
+                }
+                editManifestFilter(
+                    file,
+                    ManifestFilterTarget(
+                        item.groupType!!, item.componentName!!, item.filterIndex
+                    ),
+                    ManifestFilterOp.RewriteData(ordinal, edits)
+                )
             }
             ManifestBatchKind.INT -> {
                 val parsed = item.newValue.toIntOrNull()
@@ -920,6 +1068,120 @@ fun manifestFilterChildBatchItems(
                 filterIndex = target.filterIndex,
                 childKind = child.kind,
                 recordLabel = "$shortName · $header · ${child.kind}"
+            )
+        )
+    }
+    return out
+}
+
+/** One data element's display line (v0.1.79): the filled
+ *  attributes in the fixed [manifestFilterDataAttrNames] order,
+ *  "scheme=https, host=example.com" — the same spelling the
+ *  single data page shows, and the same spelling the parser
+ *  produces for [ManifestFilterChild.value]. Empty values are
+ *  not written (an empty field means the element does not carry
+ *  that attribute). */
+fun manifestDataDisplayLine(attrs: List<ManifestDataEdit>): String {
+    return manifestFilterDataAttrNames.mapNotNull { name ->
+        attrs.find { it.name == name }
+            ?.takeIf { it.value.isNotEmpty() }
+            ?.let { "$name=${it.value}" }
+    }.joinToString(", ")
+}
+
+/** The same display line, from the batch page's per-attribute
+ *  values (v0.1.79). The page keeps one text per attribute name;
+ *  empty means absent, exactly like the single data page. */
+fun manifestDataValuesDisplayLine(values: Map<String, String>): String {
+    return manifestFilterDataAttrNames.mapNotNull { name ->
+        values[name]?.takeIf { it.isNotEmpty() }?.let { "$name=$it" }
+    }.joinToString(", ")
+}
+
+/** One parsed data attribute as a rewrite edit (v0.1.79): the
+ *  typed-value type and raw data ride along, so a rewrite keeps
+ *  an attribute's original type (aapt2 writes them all as
+ *  strings, but a hand-built manifest may hold an integer port
+ *  or a boolean) instead of forcing everything to strings. */
+fun manifestDataAttrToEdit(attr: ManifestDataAttr): ManifestDataEdit {
+    return ManifestDataEdit(attr.name, attr.value, attr.dataType, attr.data)
+}
+
+/** The data child one batch item points at, looked up by
+ *  (group type, component, filter index, child index) in freshly
+ *  parsed data — by position, never by name or value, so two
+ *  identical data elements never mix. Null when the component,
+ *  the filter or the child is not there, or the child is not a
+ *  data element. */
+fun manifestFilterDataChild(
+    data: ManifestData,
+    item: ManifestBatchEdit
+): ManifestFilterChild? {
+    val component = data.groups
+        .find { it.type == item.groupType }
+        ?.components?.find { it.name == item.componentName }
+        ?: return null
+    val filter = component.intentFilters.getOrNull(item.filterIndex)
+        ?: return null
+    val child = filter.children.getOrNull(item.index) ?: return null
+    if (child.kind != "data") return null
+    return child
+}
+
+/** The data child's ordinal among the filter's data children
+ *  (v0.1.79): how many data children come before [childIndex] in
+ *  the filter's full children list. Rewriting never reorders
+ *  children, but the ordinal is recomputed from the freshly
+ *  parsed filter before every write, never stored — the same
+ *  rule the name batch uses for its ordinals. */
+fun manifestFilterDataOrdinal(filter: ManifestIntentFilter, childIndex: Int): Int {
+    return filter.children.take(childIndex).count { it.kind == "data" }
+}
+
+/** Build the batch items for a set of selected intent-filter
+ *  data rows (v0.1.79). [selected] holds the same (filter
+ *  target, child index) pairs the name batch uses — one circle
+ *  selects the row, the bottom bar's three buttons decide
+ *  whether the batch edits values, names or data. Only data
+ *  children build an item here; an action / category child is
+ *  skipped, like any stale selection. The item's [name] is the
+ *  journal label, its old and new values are the display line,
+ *  and [dataAttrs] is the current attribute snapshot the batch
+ *  page edits from. */
+fun manifestFilterDataBatchItems(
+    data: ManifestData,
+    selected: Set<Pair<ManifestFilterTarget, Int>>
+): List<ManifestBatchEdit> {
+    val out = ArrayList<ManifestBatchEdit>()
+    for ((target, childIndex) in selected) {
+        val component = data.groups
+            .find { it.type == target.groupType }
+            ?.components?.find { it.name == target.componentName }
+            ?: continue
+        val filter = component.intentFilters.getOrNull(target.filterIndex)
+            ?: continue
+        val child = filter.children.getOrNull(childIndex) ?: continue
+        if (child.kind != "data") continue
+        val header = if (component.intentFilters.size == 1) {
+            "intent-filter"
+        } else {
+            "intent-filter ${target.filterIndex + 1}"
+        }
+        val shortName = component.name.substringAfterLast('.')
+        val label = "$shortName · $header · data"
+        val edits = child.dataAttrs.map { manifestDataAttrToEdit(it) }
+        val line = manifestDataDisplayLine(edits)
+        out.add(
+            ManifestBatchEdit(
+                layer = "filterData", componentName = target.componentName,
+                index = childIndex, name = label,
+                kind = ManifestBatchKind.DATA,
+                oldValue = line, newValue = line,
+                groupType = target.groupType,
+                filterIndex = target.filterIndex,
+                childKind = "data",
+                recordLabel = label,
+                dataAttrs = edits
             )
         )
     }

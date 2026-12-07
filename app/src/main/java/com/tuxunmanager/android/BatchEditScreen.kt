@@ -113,6 +113,58 @@ private fun BatchEditRow(
     }
 }
 
+/** One data element on a batch edit page (v0.1.79): the
+ *  journal label, its original display line, and one text field
+ *  per data attribute (seven, in fixed order) — the same fields
+ *  the single data page shows. An empty field means the element
+ *  does not carry that attribute. [errorRes] is the string shown
+ *  in red under the row, or null when the row is fine. */
+@Composable
+private fun BatchDataEditRow(
+    label: String,
+    oldValue: String,
+    values: Map<String, String>,
+    onValue: (String, String) -> Unit,
+    errorRes: Int?
+) {
+    Text(text = label, fontSize = 15.sp)
+    Text(
+        text = stringResource(R.string.batch_edit_original_value, oldValue),
+        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 2.dp)
+    )
+    for (attrName in manifestFilterDataAttrNames) {
+        Text(
+            text = attrName,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+        TextField(
+            value = values[attrName] ?: "",
+            onValueChange = { onValue(attrName, it) },
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = MtBlue,
+                unfocusedIndicatorColor = MtBlue
+            ),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+    val error = errorRes
+    if (error != null) {
+        Text(
+            text = stringResource(error),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+    }
+}
+
 /** Batch-edit several arsc strings at once (v0.1.70). Every row is
  *  one pool string; one save writes them all back together (one
  *  backup, one error map — a bad value anywhere saves nothing).
@@ -288,6 +340,15 @@ fun ManifestBatchEditScreen(
     onSaved: () -> Unit
 ) {
     var newValues by remember { mutableStateOf(items.map { it.newValue }) }
+    // One text per data attribute, for DATA rows (v0.1.79): the
+    // batch page edits seven fields per data element, not one
+    // value. The display line in newValues stays the source for
+    // "changed" — it is recomputed from this map below.
+    var newDataValues by remember {
+        mutableStateOf(items.map { item ->
+            item.dataAttrs.associate { it.name to it.value }
+        })
+    }
     var errors by remember { mutableStateOf<Map<Int, BatchValueError>>(emptyMap()) }
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<Int?>(null) }
@@ -296,7 +357,24 @@ fun ManifestBatchEditScreen(
     val saveScope = rememberCoroutineScope()
 
     val edited = items.mapIndexed { index, item ->
-        item.copy(newValue = newValues[index])
+        if (item.kind == ManifestBatchKind.DATA) {
+            val values = newDataValues[index]
+            val edits = manifestFilterDataAttrNames.mapNotNull { name ->
+                values[name]?.takeIf { it.isNotEmpty() }?.let { value ->
+                    val original = item.dataAttrs.find { it.name == name }
+                    ManifestDataEdit(
+                        name, value,
+                        original?.dataType ?: 0x03, original?.data ?: -1
+                    )
+                }
+            }
+            item.copy(
+                newValue = manifestDataValuesDisplayLine(values),
+                dataAttrs = edits
+            )
+        } else {
+            item.copy(newValue = newValues[index])
+        }
     }
     val changed = edited.any { it.newValue != it.oldValue }
 
@@ -339,6 +417,12 @@ fun ManifestBatchEditScreen(
                                     item.kind == ManifestBatchKind.NAME &&
                                         item.layer == "filterChild" ->
                                         "intentFilter:${item.componentName}:${item.filterIndex}:${item.childKind}:${item.oldValue}"
+                                    // A data rewrite is recorded
+                                    // under the same key the single
+                                    // data edit uses (v0.1.24), not
+                                    // a pool key.
+                                    item.kind == ManifestBatchKind.DATA ->
+                                        "intentFilter:${item.componentName}:${item.filterIndex}:data:${item.oldValue}"
                                     item.kind == ManifestBatchKind.STRING ||
                                         item.kind == ManifestBatchKind.NAME ->
                                         "pool:${item.valuePoolIndex}"
@@ -352,9 +436,13 @@ fun ManifestBatchEditScreen(
                                 // a meta-data name row "meta-data
                                 // name" (v0.1.77); a filter-child
                                 // rename carries the label the
-                                // single rename uses; every other
+                                // single rename uses; a data rewrite
+                                // carries the label the single data
+                                // edit uses (v0.1.79); every other
                                 // row is labelled by its own name.
                                 val itemLabel = when {
+                                    item.kind == ManifestBatchKind.DATA ->
+                                        item.recordLabel ?: item.name
                                     item.kind == ManifestBatchKind.NAME &&
                                         item.layer == "filterChild" ->
                                         item.recordLabel ?: item.name
@@ -450,37 +538,67 @@ fun ManifestBatchEditScreen(
             Spacer(Modifier.height(12.dp))
             for ((index, item) in edited.withIndex()) {
                 if (index > 0) Spacer(Modifier.height(16.dp))
-                BatchEditRow(
-                    label = item.name,
-                    oldValue = if (item.kind == ManifestBatchKind.BOOL) {
-                        stringResource(
-                            if (item.oldValue == "true") R.string.manifest_yes
-                            else R.string.manifest_no
-                        )
-                    } else {
-                        item.oldValue
-                    },
-                    newValue = newValues[index],
-                    onNewValue = { value ->
-                        newValues = newValues.toMutableList().also { it[index] = value }
-                        // A row the user just edited is no longer
-                        // necessarily wrong; the next save re-checks.
-                        if (errors.containsKey(index)) {
-                            errors = errors - index
+                if (item.kind == ManifestBatchKind.DATA) {
+                    BatchDataEditRow(
+                        label = item.name,
+                        oldValue = item.oldValue,
+                        values = newDataValues[index],
+                        onValue = { attrName, value ->
+                            newDataValues = newDataValues.toMutableList().also {
+                                it[index] = it[index] + (attrName to value)
+                            }
+                            // A row the user just edited is no
+                            // longer necessarily wrong; the next
+                            // save re-checks.
+                            if (errors.containsKey(index)) {
+                                errors = errors - index
+                            }
+                        },
+                        errorRes = when (errors[index]) {
+                            BatchValueError.EMPTY ->
+                                R.string.manifest_filter_data_empty
+                            BatchValueError.TOO_LONG ->
+                                R.string.manifest_edit_too_long
+                            BatchValueError.NOT_INT ->
+                                R.string.manifest_numeric_edit_invalid
+                            BatchValueError.DUPLICATE ->
+                                R.string.batch_edit_data_duplicate
+                            else -> null
                         }
-                    },
-                    errorRes = when (errors[index]) {
-                        BatchValueError.EMPTY -> R.string.batch_edit_empty
-                        BatchValueError.TOO_LONG -> R.string.manifest_edit_too_long
-                        BatchValueError.NOT_INT ->
-                            R.string.manifest_numeric_edit_invalid
-                        BatchValueError.CONFLICT -> R.string.batch_edit_conflict
-                        BatchValueError.DUPLICATE -> R.string.batch_edit_duplicate
-                        else -> null
-                    },
-                    isNumber = item.kind == ManifestBatchKind.INT,
-                    isBoolean = item.kind == ManifestBatchKind.BOOL
-                )
+                    )
+                } else {
+                    BatchEditRow(
+                        label = item.name,
+                        oldValue = if (item.kind == ManifestBatchKind.BOOL) {
+                            stringResource(
+                                if (item.oldValue == "true") R.string.manifest_yes
+                                else R.string.manifest_no
+                            )
+                        } else {
+                            item.oldValue
+                        },
+                        newValue = newValues[index],
+                        onNewValue = { value ->
+                            newValues = newValues.toMutableList().also { it[index] = value }
+                            // A row the user just edited is no longer
+                            // necessarily wrong; the next save re-checks.
+                            if (errors.containsKey(index)) {
+                                errors = errors - index
+                            }
+                        },
+                        errorRes = when (errors[index]) {
+                            BatchValueError.EMPTY -> R.string.batch_edit_empty
+                            BatchValueError.TOO_LONG -> R.string.manifest_edit_too_long
+                            BatchValueError.NOT_INT ->
+                                R.string.manifest_numeric_edit_invalid
+                            BatchValueError.CONFLICT -> R.string.batch_edit_conflict
+                            BatchValueError.DUPLICATE -> R.string.batch_edit_duplicate
+                            else -> null
+                        },
+                        isNumber = item.kind == ManifestBatchKind.INT,
+                        isBoolean = item.kind == ManifestBatchKind.BOOL
+                    )
+                }
             }
             val failed = saveError
             if (failed != null) {
