@@ -24,8 +24,12 @@ data class PaneState(
  * Copy [source]'s directory into this pane (the ⇄ button): the other pane
  * shows the same directory and scrolls to [scroll]; its own history keeps
  * the previous directory so back still works. Selection is cleared.
+ * Already showing the same directory (v0.1.91): only sync the scroll
+ * position — pushing a duplicate on the back stack made one back press
+ * go nowhere, and there is no selection to clear.
  */
 fun PaneState.copyDirFrom(source: PaneState, scroll: PaneScroll): PaneState {
+    if (source.current == current) return copy(scrollTarget = scroll)
     return copy(
         back = back + current,
         forward = emptyList(),
@@ -43,13 +47,18 @@ fun PaneState.consumeScrollTarget(): PaneState = copy(scrollTarget = null)
 /** Enter [dir]: push the current dir on the back stack, drop the
  *  forward stack, clear selection. The dir is canonicalized on
  *  entry, so a symlinked spelling (/sdcard) becomes the real path
- *  (/storage/emulated/0) and ".." walks the real chain. Pure — the
- *  ViewModel only wraps it in a StateFlow update. */
+ *  (/storage/emulated/0) and ".." walks the real chain. Entering
+ *  the directory you are already in (v0.1.91) changes nothing:
+ *  without this, tapping the drawer row for the current directory
+ *  pushed a duplicate on the back stack and one back press went
+ *  nowhere. Pure — the ViewModel only wraps it in a StateFlow update. */
 fun PaneState.navigateTo(dir: File): PaneState {
+    val target = canonicalDir(dir)
+    if (target == current) return this
     return copy(
         back = back + current,
         forward = emptyList(),
-        current = canonicalDir(dir),
+        current = target,
         selected = emptySet(),
         query = "",
         anchor = null,

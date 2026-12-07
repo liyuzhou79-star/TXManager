@@ -8,6 +8,17 @@ import java.io.FileOutputStream
  *  touches the UI. Results are plain: null means OK, otherwise the
  *  human-readable reason (already localised by the caller). */
 
+/** True when [dir] is [parent] itself or lives inside it (canonical
+ *  compare, so a symlinked spelling cannot slip past: /sdcard/x is
+ *  /storage/emulated/0/x). Paste uses it to refuse a folder into
+ *  its own subdir (v0.1.91) — copying there nests forever, moving
+ *  there deletes the source along with the copy. */
+fun isInsideDir(dir: File, parent: File): Boolean {
+    val d = runCatching { dir.canonicalPath }.getOrDefault(dir.absolutePath)
+    val p = runCatching { parent.canonicalPath }.getOrDefault(parent.absolutePath)
+    return d == p || d.startsWith(p + "/")
+}
+
 fun copyRecursively(source: File, targetDir: File): File {
     val target = File(targetDir, source.name)
     if (source.isDirectory) {
@@ -48,6 +59,14 @@ fun trashFiles(
     val stamp = System.currentTimeMillis()
     val batchDir = File(trashRoot, stamp.toString()).apply { mkdirs() }
     files.forEachIndexed { index, file ->
+        // Already gone (v0.1.91): skip it instead of crashing in the
+        // cross-volume fallback — copyRecursively throws on a file
+        // that does not exist, and nothing catches it up the chain.
+        // Progress still fires once, so done/total stays aligned.
+        if (!file.exists()) {
+            onProgress?.invoke(index + 1, files.size)
+            return@forEachIndexed
+        }
         val dest = File(batchDir, file.name)
         if (file.renameTo(dest)) {
             mapping[file.absolutePath] = dest.absolutePath

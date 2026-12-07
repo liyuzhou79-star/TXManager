@@ -153,4 +153,22 @@ class NavigationTest {
         assertTrue(state.query.isEmpty())
         assertNull(state.anchor)
     }
+
+    @Test
+    fun `navigateTo the same directory is a no-op`() {
+        val tree = fakeTree()
+        val state = PaneState(tree.zero, back = listOf(tree.emulated))
+            .copy(selected = setOf("/x"), query = "dl", anchor = "/x")
+        val next = state.navigateTo(tree.zero)
+        assertEquals(state, next)
+        assertEquals(listOf(tree.emulated), next.back)
+    }
+
+    @Test
+    fun `navigateTo the same directory through its alias is a no-op`() {
+        val tree = fakeTree()
+        val state = PaneState(tree.zero, back = listOf(tree.emulated))
+        val next = state.navigateTo(tree.sdcard)
+        assertEquals(state, next)
+    }
 }

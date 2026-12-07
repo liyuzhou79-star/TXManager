@@ -53,4 +53,20 @@ class DualPaneTest {
         assertEquals(File("/storage/emulated/0"), active.current)
         assertNull(active.scrollTarget)
     }
+
+    @Test
+    fun `copyDirFrom the same directory only syncs the scroll position`() {
+        val other = pane("/a", back = listOf("/")).copy(
+            selected = setOf("/a/x"),
+            anchor = "/a/x",
+            query = "dl"
+        )
+        val next = other.copyDirFrom(pane("/a"), PaneScroll(5, 60))
+        assertEquals(File("/a"), next.current)
+        assertEquals(listOf(File("/")), next.back)
+        assertEquals(setOf("/a/x"), next.selected)
+        assertEquals("/a/x", next.anchor)
+        assertEquals("dl", next.query)
+        assertEquals(PaneScroll(5, 60), next.scrollTarget)
+    }
 }
