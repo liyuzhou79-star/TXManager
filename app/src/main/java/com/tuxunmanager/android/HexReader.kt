@@ -126,7 +126,15 @@ class HexFileReader(private val file: File) : Closeable {
             while (true) {
                 val read = raf.read(chunk, carry, HEX_SEARCH_CHUNK)
                 val total = carry + maxOf(read, 0)
-                if (total < needle.size) return null
+                if (total < needle.size) {
+                    // Not enough bytes yet to hold the needle: a needle
+                    // longer than one 64KB chunk used to give up on the
+                    // first chunk and report "not found" without ever
+                    // reading further. Keep what we have and read more.
+                    if (read <= 0) return null
+                    carry = total
+                    continue
+                }
                 val idx = indexOfBytes(chunk, total, needle)
                 if (idx >= 0) return base + idx
                 if (read <= 0) return null

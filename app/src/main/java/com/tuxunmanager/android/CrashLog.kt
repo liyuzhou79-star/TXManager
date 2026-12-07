@@ -92,10 +92,20 @@ object CrashLog {
         }
     }
 
+    /**
+     * The handler install() registered, if any. Kept so a second
+     * install() — MainActivity.onCreate runs again on rotation or a
+     * language switch — can tell it is already there instead of
+     * stacking another layer that would write the log and paste the
+     * clipboard twice for one crash.
+     */
+    private var installedHandler: Thread.UncaughtExceptionHandler? = null
+
     fun install(context: Context) {
+        if (Thread.getDefaultUncaughtExceptionHandler() === installedHandler) return
         val appContext = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+        val handler = Thread.UncaughtExceptionHandler { thread, throwable ->
             // v0.1.87: the About page "save log" switch. Off means
             // no new record (and no clipboard paste); the crash
             // itself still goes through the system handler below.
@@ -114,5 +124,7 @@ object CrashLog {
             }
             previous?.uncaughtException(thread, throwable)
         }
+        installedHandler = handler
+        Thread.setDefaultUncaughtExceptionHandler(handler)
     }
 }

@@ -152,6 +152,30 @@ class HexReaderTest {
     }
 
     @Test
+    fun reader_findNeedleLongerThanChunk() {
+        // v0.1.95: a needle longer than the 64KB search chunk used to
+        // give up on the first chunk and report "not found".
+        val file = tempFolder.newFile("longneedle.bin")
+        val data = ByteArray(300_000) { 0 }
+        val needle = ByteArray(70_000) { 0x41 }
+        needle.copyInto(data, 100_000)
+        file.writeBytes(data)
+        val reader = HexFileReader(file)
+        assertEquals(100_000L, reader.find(needle, 0L) ?: -1L)
+    }
+
+    @Test
+    fun reader_findNeedleJustOverChunk() {
+        val file = tempFolder.newFile("overchunk.bin")
+        val data = ByteArray(300_000) { 0 }
+        val needle = ByteArray(65_537) { 0x43 }
+        needle.copyInto(data, 70_000)
+        file.writeBytes(data)
+        val reader = HexFileReader(file)
+        assertEquals(70_000L, reader.find(needle, 0L) ?: -1L)
+    }
+
+    @Test
     fun reader_emptyFile() {
         val file = tempFolder.newFile("empty.bin")
         val reader = HexFileReader(file)
