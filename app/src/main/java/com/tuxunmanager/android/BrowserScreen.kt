@@ -295,9 +295,12 @@ private fun FileRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(background)
+            // v0.1.83: padding BEFORE swipeSelect/combinedClickable, so
+            // the whole row (not just the text line) takes taps — before,
+            // the 5dp strips above and below the row were dead.
+            .padding(horizontal = 12.dp, vertical = 5.dp)
             .swipeSelect(onSwipe = onSwipe, onSwipeHold = onSwipeHold)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FileTypeIcon(item.type)
@@ -555,8 +558,11 @@ private fun DrawerLocalRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            // v0.1.83: padding BEFORE combinedClickable, so the whole
+            // row takes taps — before, the 10dp strips above and below
+            // the row were dead.
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -604,8 +610,10 @@ private fun DrawerToolRow(title: String, icon: ImageVector, onClick: () -> Unit)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            // v0.1.83: padding BEFORE clickable, so the whole row takes
+            // taps — before, the 12dp strips above and below were dead.
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -638,8 +646,11 @@ private fun DrawerSavedRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            // v0.1.83: padding BEFORE combinedClickable, so the whole
+            // row takes taps — before, the 10dp strips above and below
+            // the row were dead.
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (fileType != null) {
