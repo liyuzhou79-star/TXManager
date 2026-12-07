@@ -249,7 +249,16 @@ class BatchEditTest {
         "shared-two", // 29
         "com.example.KEY_INT", // 30
         "com.example.KEY_BOOL", // 31
-        "debuggable" // 32
+        "debuggable", // 32
+        // Appended at the end (v0.1.71) so the indices above never
+        // shift: the uses-sdk element and the compile SDK attr
+        // (numeric batch), and a second component (component
+        // batch).
+        "uses-sdk", // 33
+        "minSdkVersion", // 34
+        "targetSdkVersion", // 35
+        "compileSdkVersion", // 36
+        ".SecondActivity" // 37
     )
 
     /** Manifest with meta-data on all three layers. Component layer
@@ -264,8 +273,13 @@ class BatchEditTest {
         startElement(
             body, 2, listOf(
                 Attr(-1, 3, 0x03, 4),
-                Attr(-1, 5, 0x10, 42),
-                strAttr(7, 6)
+                // versionCode carries the android namespace (ns 0),
+                // like a real manifest: with ns -1 the parser never
+                // records it and the numeric batch has nothing to
+                // write (v0.1.71).
+                Attr(0, 5, 0x10, 42),
+                strAttr(7, 6),
+                Attr(0, 36, 0x10, 35)
             )
         )
         // Manifest layer.
@@ -275,6 +289,10 @@ class BatchEditTest {
         endElement(body, 14)
         startElement(body, 14, listOf(strAttr(15, 24), boolAttr(16, false)))
         endElement(body, 14)
+        // uses-sdk (v0.1.71): minSdk 29, targetSdk 35, both INT_DEC
+        // so the parser records their data positions.
+        startElement(body, 33, listOf(Attr(0, 34, 0x10, 29), Attr(0, 35, 0x10, 35)))
+        endElement(body, 33)
         // Application element.
         startElement(body, 8, listOf(strAttr(9, 10), boolAttr(32, true)))
         // Application layer.
@@ -298,6 +316,10 @@ class BatchEditTest {
         endElement(body, 14)
         startElement(body, 14, listOf(strAttr(15, 31), boolAttr(16, true)))
         endElement(body, 14)
+        endElement(body, 11)
+        // A second component (v0.1.71): the component batch needs
+        // two renames in one save.
+        startElement(body, 11, listOf(strAttr(15, 37), boolAttr(13, false)))
         endElement(body, 11)
         endElement(body, 8)
         endElement(body, 2)
@@ -357,6 +379,23 @@ class BatchEditTest {
         assertEquals(
             component.metaData[1].valuePoolIndex,
             component.metaData[3].valuePoolIndex
+        )
+        // Basic info (v0.1.71): all five numeric rows parse, each
+        // with a writable data position; the second component is
+        // there too.
+        assertEquals(42, data.basic.versionCode)
+        assertEquals(29, data.basic.minSdkVersion)
+        assertEquals(35, data.basic.targetSdkVersion)
+        assertEquals("35", data.basic.compileSdkVersion)
+        assertEquals(true, data.basic.debuggable)
+        assertNotNull(data.basic.versionCodeDataPos)
+        assertNotNull(data.basic.minSdkDataPos)
+        assertNotNull(data.basic.targetSdkDataPos)
+        assertNotNull(data.basic.compileSdkDataPos)
+        assertNotNull(data.basic.debuggableDataPos)
+        assertEquals(
+            listOf(".MainActivity", ".SecondActivity"),
+            data.groups.flatMap { it.components }.map { it.name }
         )
     }
 
@@ -794,6 +833,332 @@ class BatchEditTest {
         assertArrayEquals(original, file.readBytes())
     }
 
+    // ---- basic-info numeric batch (v0.1.71) ----
+
+    @Test
+    fun batchEditsAllFiveNumericFieldsAtOnce() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-numeric-$utf8.xml")
+            assertBatchFixture(readManifestData(file))
+            val errors = saveManifestBatch(
+                file,
+                listOf(
+                    ManifestBatchEdit(
+                        "basic", null, -1, "Version code",
+                        ManifestBatchKind.INT, "42", "43",
+                        field = "versionCode"
+                    ),
+                    ManifestBatchEdit(
+                        "basic", null, -1, "Min SDK",
+                        ManifestBatchKind.INT, "29", "30",
+                        field = "minSdk"
+                    ),
+                    ManifestBatchEdit(
+                        "basic", null, -1, "Target SDK",
+                        ManifestBatchKind.INT, "35", "36",
+                        field = "targetSdk"
+                    ),
+                    ManifestBatchEdit(
+                        "basic", null, -1, "Compile SDK",
+                        ManifestBatchKind.INT, "35", "34",
+                        field = "compileSdk"
+                    ),
+                    ManifestBatchEdit(
+                        "basic", null, -1, "Debuggable",
+                        ManifestBatchKind.BOOL, "true", "false",
+                        field = "debuggable"
+                    )
+                )
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            val basic = readManifestData(file).basic
+            assertEquals(43, basic.versionCode)
+            assertEquals(30, basic.minSdkVersion)
+            assertEquals(36, basic.targetSdkVersion)
+            assertEquals("34", basic.compileSdkVersion)
+            assertEquals(false, basic.debuggable)
+            verifyManifestStructure(file.readBytes())
+            assertTrue(restoreManifestBackup(file))
+            assertArrayEquals(original, file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchBadNumericBlocksWholeBatch() {
+        // Three bad values, each on a fresh file: not a number,
+        // a negative versionCode, and an SDK of 0. Each blocks the
+        // whole batch and leaves the file untouched.
+        val cases = listOf(
+            Triple("targetSdk", "35", "4x"),
+            Triple("versionCode", "42", "-1"),
+            Triple("minSdk", "29", "0")
+        )
+        for ((field, old, bad) in cases) {
+            val original = buildBatchManifest(true)
+            val file = writeManifest(original, "batch-numeric-bad-$field.xml")
+            assertBatchFixture(readManifestData(file))
+            val errors = saveManifestBatch(
+                file,
+                listOf(
+                    ManifestBatchEdit(
+                        "basic", null, -1, "Version code",
+                        ManifestBatchKind.INT, "42", "43",
+                        field = "versionCode"
+                    ),
+                    ManifestBatchEdit(
+                        "basic", null, -1, field,
+                        ManifestBatchKind.INT, old, bad,
+                        field = field
+                    )
+                )
+            )
+            // The bad item is the second one in the list.
+            assertEquals(mapOf(1 to BatchValueError.NOT_INT), errors)
+            assertArrayEquals(
+                "nothing may be written when one item fails",
+                original, file.readBytes()
+            )
+            assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+        }
+    }
+
+    @Test
+    fun batchNumericSkipsUnchangedItems() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-numeric-unchanged.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "basic", null, -1, "Version code",
+                    ManifestBatchKind.INT, "42", "42",
+                    field = "versionCode"
+                ),
+                ManifestBatchEdit(
+                    "basic", null, -1, "Target SDK",
+                    ManifestBatchKind.INT, "35", "35",
+                    field = "targetSdk"
+                ),
+                ManifestBatchEdit(
+                    "basic", null, -1, "Debuggable",
+                    ManifestBatchKind.BOOL, "true", "true",
+                    field = "debuggable"
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        assertArrayEquals("unchanged rows must not write", original, file.readBytes())
+        assertFalse("no backup when nothing changed", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchNumericItemsSnapshotFromSelection() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-numeric-snapshot.xml")
+        val data = readManifestData(file)
+        val labels = mapOf(
+            "versionCode" to "Version code",
+            "minSdk" to "Min SDK",
+            "targetSdk" to "Target SDK",
+            "compileSdk" to "Compile SDK",
+            "debuggable" to "Debuggable"
+        )
+        val items = manifestBasicBatchItems(
+            data,
+            linkedSetOf("versionCode", "minSdk", "targetSdk", "compileSdk", "debuggable"),
+            labels
+        )
+        assertEquals(5, items.size)
+        assertEquals(
+            listOf(
+                ManifestBatchKind.INT, ManifestBatchKind.INT,
+                ManifestBatchKind.INT, ManifestBatchKind.INT,
+                ManifestBatchKind.BOOL
+            ),
+            items.map { it.kind }
+        )
+        assertEquals(
+            listOf("42", "29", "35", "35", "true"),
+            items.map { it.oldValue }
+        )
+        assertEquals(
+            listOf("versionCode", "minSdk", "targetSdk", "compileSdk", "debuggable"),
+            items.map { it.field }
+        )
+        // A stale field and a missing label are skipped, not
+        // crashed on.
+        assertTrue(
+            manifestBasicBatchItems(data, setOf("nope"), labels).isEmpty()
+        )
+        assertTrue(
+            manifestBasicBatchItems(data, setOf("versionCode"), emptyMap()).isEmpty()
+        )
+    }
+
+    // ---- component-name batch (v0.1.71) ----
+
+    @Test
+    fun batchRenamesTwoComponentsAtOnce() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-component-$utf8.xml")
+            assertBatchFixture(readManifestData(file))
+            val errors = saveManifestBatch(
+                file,
+                listOf(
+                    ManifestBatchEdit(
+                        "componentName", ".MainActivity", -1, ".MainActivity",
+                        ManifestBatchKind.STRING, ".MainActivity", ".MainActivity2", 12
+                    ),
+                    ManifestBatchEdit(
+                        "componentName", ".SecondActivity", -1, ".SecondActivity",
+                        ManifestBatchKind.STRING, ".SecondActivity", ".SecondActivity2", 37
+                    )
+                )
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            assertEquals(
+                listOf(".MainActivity2", ".SecondActivity2"),
+                readManifestData(file).groups.flatMap { it.components }.map { it.name }
+            )
+            verifyManifestStructure(file.readBytes())
+            assertTrue(restoreManifestBackup(file))
+            assertArrayEquals(original, file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchComponentEmptyBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-component-empty.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "componentName", ".MainActivity", -1, ".MainActivity",
+                    ManifestBatchKind.STRING, ".MainActivity", ".MainActivity2", 12
+                ),
+                ManifestBatchEdit(
+                    "componentName", ".SecondActivity", -1, ".SecondActivity",
+                    ManifestBatchKind.STRING, ".SecondActivity", "", 37
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.EMPTY), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchComponentItemsSnapshotFromSelection() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-component-snapshot.xml")
+        val data = readManifestData(file)
+        val items = manifestComponentBatchItems(
+            data, linkedSetOf(".MainActivity", ".SecondActivity")
+        )
+        assertEquals(2, items.size)
+        assertEquals(
+            listOf(".MainActivity", ".SecondActivity"),
+            items.map { it.oldValue }
+        )
+        assertEquals(listOf(12, 37), items.map { it.valuePoolIndex })
+        assertTrue(items.all { it.layer == "componentName" })
+        // A stale name is skipped, not crashed on.
+        assertTrue(
+            manifestComponentBatchItems(data, setOf(".Nope")).isEmpty()
+        )
+    }
+
+    /** Two components sharing one name pool slot (v0.1.71): both
+     *  activity elements point at pool 12 (".MainActivity"), so
+     *  the two rows are one slot. Two different new values cannot
+     *  both land; the same new value is written once and both
+     *  rows read it. A dedicated builder: the main fixture's two
+     *  components have different names by design. */
+    private fun buildSharedComponentManifest(): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(manifestStringPoolChunk(batchStrings, true))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(0, 5, 0x10, 42),
+                strAttr(7, 6)
+            )
+        )
+        startElement(body, 8, listOf(strAttr(9, 10)))
+        startElement(body, 11, listOf(strAttr(15, 12), boolAttr(13, true)))
+        endElement(body, 11)
+        startElement(body, 11, listOf(strAttr(15, 12), boolAttr(13, false)))
+        endElement(body, 11)
+        endElement(body, 8)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    @Test
+    fun batchSharedComponentConflictBlocksWholeBatch() {
+        val original = buildSharedComponentManifest()
+        val file = writeManifest(original, "batch-component-shared-conflict.xml")
+        val data = readManifestData(file)
+        assertEquals(
+            listOf(".MainActivity", ".MainActivity"),
+            data.groups.flatMap { it.components }.map { it.name }
+        )
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "componentName", ".MainActivity", -1, ".MainActivity",
+                    ManifestBatchKind.STRING, ".MainActivity", ".One", 12
+                ),
+                ManifestBatchEdit(
+                    "componentName", ".MainActivity", -1, ".MainActivity",
+                    ManifestBatchKind.STRING, ".MainActivity", ".Two", 12
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.CONFLICT), errors)
+        assertArrayEquals("nothing may be written on conflict", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchSharedComponentSameValueWritesOnce() {
+        val original = buildSharedComponentManifest()
+        val file = writeManifest(original, "batch-component-shared.xml")
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "componentName", ".MainActivity", -1, ".MainActivity",
+                    ManifestBatchKind.STRING, ".MainActivity", ".Renamed", 12
+                ),
+                ManifestBatchEdit(
+                    "componentName", ".MainActivity", -1, ".MainActivity",
+                    ManifestBatchKind.STRING, ".MainActivity", ".Renamed", 12
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        assertEquals(
+            listOf(".Renamed", ".Renamed"),
+            readManifestData(file).groups.flatMap { it.components }.map { it.name }
+        )
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
     // ---- real packages ----
 
     @Test
@@ -988,5 +1353,92 @@ class BatchEditTest {
         assertTrue(restoreManifestBackup(manifestFile))
         assertArrayEquals(original, manifestFile.readBytes())
         println("REAL_PACKAGE_BATCH_TOPMETA_OK")
+    }
+
+    @Test
+    fun batchRealSelfApkNumeric() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = readManifestData(manifestFile)
+        // Current values are read, not pinned: the next version
+        // bumps versionCode and this test must still pass on it.
+        val versionCode = data.basic.versionCode
+        val targetSdk = data.basic.targetSdkVersion
+        assertNotNull("targetSdk must be present", targetSdk)
+        val errors = saveManifestBatch(
+            manifestFile,
+            listOf(
+                ManifestBatchEdit(
+                    "basic", null, -1, "Version code",
+                    ManifestBatchKind.INT, versionCode.toString(),
+                    (versionCode + 1).toString(),
+                    field = "versionCode"
+                ),
+                ManifestBatchEdit(
+                    "basic", null, -1, "Target SDK",
+                    ManifestBatchKind.INT, targetSdk.toString(),
+                    (targetSdk!! + 1).toString(),
+                    field = "targetSdk"
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(manifestFile)
+        assertEquals(versionCode + 1, after.basic.versionCode)
+        assertEquals(targetSdk!! + 1, after.basic.targetSdkVersion)
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_NUMERIC_OK")
+    }
+
+    @Test
+    fun batchRealSelfApkComponentNames() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = readManifestData(manifestFile)
+        val components = data.groups.flatMap { it.components }
+            .filter { it.poolIndex != null }.take(2)
+        assertEquals("need two renamable components", 2, components.size)
+        val errors = saveManifestBatch(
+            manifestFile,
+            components.map { component ->
+                ManifestBatchEdit(
+                    "componentName", component.name, -1, component.name,
+                    ManifestBatchKind.STRING, component.name,
+                    component.name + "X", component.poolIndex
+                )
+            }
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(manifestFile).groups.flatMap { it.components }
+        for (component in components) {
+            assertTrue(
+                "renamed component must read back: ${component.name}X",
+                after.any { it.name == component.name + "X" }
+            )
+        }
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_COMPONENT_OK")
     }
 }

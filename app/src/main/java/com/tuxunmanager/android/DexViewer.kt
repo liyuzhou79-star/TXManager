@@ -10,11 +10,13 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -224,6 +227,11 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
     // (null = no jump in progress).
     var jumpTarget by remember { mutableStateOf<DexJumpTarget?>(null) }
     var expandedClass by remember { mutableStateOf<String?>(null) }
+    // Batch string edit (v0.1.71): pool indices of the selected
+    // strings, and the items open on the batch page (null = the
+    // page is closed).
+    var selectedStrings by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var batchDexItems by remember { mutableStateOf<List<DexBatchEdit>?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
     val noticeScope = rememberCoroutineScope()
@@ -320,6 +328,22 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             onBack = { signatureTarget = null },
             onSaved = {
                 signatureTarget = null
+                reloadToken += 1
+                notice = R.string.saved
+            }
+        )
+        return
+    }
+    val batchDex = batchDexItems
+    if (batchDex != null && state is DexLoadState.Ready) {
+        DexBatchEditScreen(
+            dexFile = state.file,
+            entryName = state.entryName ?: "",
+            items = batchDex,
+            onBack = { batchDexItems = null },
+            onSaved = {
+                batchDexItems = null
+                selectedStrings = emptySet()
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -544,12 +568,25 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                     )
                     DexClassList(
                         dex = current.dex,
+                        // weight(1f) leaves room for the batch bar
+                        // below (v0.1.71); without it the list
+                        // fills the whole column and the bar is
+                        // pushed off-screen.
+                        modifier = Modifier.weight(1f),
                         editable = current.editable,
                         expandedClass = expandedClass,
                         onExpandClass = { expandedClass = it },
                         onDelete = { deleteTarget = it },
                         onRefs = { refsTarget = it },
                         onEditString = { editStringIndex = it },
+                        selectedStrings = selectedStrings,
+                        onToggleStringSelect = { index ->
+                            selectedStrings = if (index in selectedStrings) {
+                                selectedStrings - index
+                            } else {
+                                selectedStrings + index
+                            }
+                        },
                         onRename = { renameTarget = it },
                         onSignature = { signatureTarget = it },
                         jumpTarget = jumpTarget,
@@ -564,6 +601,61 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                             smaliParamAnnotations = paramAnnotations
                         }
                     )
+                    // Batch bar (v0.1.71): same shape as the
+                    // manifest / arsc pages' bar — plain white, 1dp
+                    // divider on top, two plain blue text buttons
+                    // on the right.
+                    if (selectedStrings.isNotEmpty()) {
+                        // Labels for the batch page, read here
+                        // (composable context), not inside the click
+                        // callback below (that lambda is plain
+                        // code). context.getString needs no
+                        // composable context at all.
+                        val dexLabels = HashMap<Int, String>()
+                        for (index in selectedStrings) {
+                            dexLabels[index] = context.getString(
+                                R.string.dex_string_index, index
+                            )
+                        }
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Color.White)
+                        ) {
+                            Divider(
+                                modifier = Modifier.fillMaxWidth(),
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant
+                            )
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = 12.dp, end = 4.dp,
+                                        top = 4.dp, bottom = 4.dp
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.batch_edit_selected,
+                                        selectedStrings.size
+                                    ),
+                                    fontSize = 14.sp
+                                )
+                                Spacer(Modifier.weight(1f))
+                                MtTextButton(stringResource(R.string.batch_edit)) {
+                                    val items = dexBatchItems(
+                                        current.dex, selectedStrings
+                                    ) { index -> dexLabels[index] ?: "" }
+                                    if (items.isNotEmpty()) batchDexItems = items
+                                }
+                                MtTextButton(stringResource(R.string.cancel)) {
+                                    selectedStrings = emptySet()
+                                }
+                            }
+                        }
+                    }
                     MtSnackbar(snack = snack, onDismiss = { snack = null })
                     // v0.1.47: the delete dialog (class / method /
                     // field). Counting runs on IO inside the dialog;
@@ -702,6 +794,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         withContext(Dispatchers.Main) {
                             if (ok) {
                                 reloadToken += 1
+                                selectedStrings = emptySet()
                                 notice = R.string.dex_edit_restored
                             } else {
                                 notice = R.string.dex_edit_restore_failed
@@ -731,6 +824,10 @@ private fun DexClassList(
     onDelete: (DexDeleteTarget) -> Unit,
     onRefs: (DexRefsTarget) -> Unit,
     onEditString: (Int) -> Unit,
+    // Batch string edit (v0.1.71): pool indices of the selected
+    // strings, and the toggle for one index.
+    selectedStrings: Set<Int> = emptySet(),
+    onToggleStringSelect: (Int) -> Unit = {},
     onRename: (DexRenameTarget) -> Unit,
     onSignature: (DexSignatureTarget) -> Unit,
     // v0.1.52: the refs-page jump landing spot (null = no jump),
@@ -768,6 +865,10 @@ private fun DexClassList(
     var callSitesExpanded by remember { mutableStateOf(false) }
     var stringQuery by remember { mutableStateOf("") }
     var shownStringCount by remember { mutableStateOf(PAGE_SIZE) }
+    // Any selection puts every string row into select mode
+    // (v0.1.71): tapping a row's text toggles it instead of
+    // opening its single edit page.
+    val anyStringSelected = selectedStrings.isNotEmpty()
     val packages = remember(dex) { dex.packages() }
     // v0.1.59: a "ClassName.member" query scopes the method
     // and field groups to that class (or those classes, when
@@ -1039,6 +1140,18 @@ private fun DexClassList(
                             )
                         }
                     }
+                    if (editable) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.dex_string_batch_hint),
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(
+                                    start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp
+                                )
+                            )
+                        }
+                    }
                     if (!editable) {
                         item {
                             Text(
@@ -1068,7 +1181,10 @@ private fun DexClassList(
                                 index = index,
                                 editable = editable,
                                 onEdit = onEditString,
-                                onRefs = onRefs
+                                onRefs = onRefs,
+                                selected = index in selectedStrings,
+                                selectMode = anyStringSelected,
+                                onToggleSelect = { onToggleStringSelect(index) }
                             )
                         }
                         if (dex.stringCount > shown) {
@@ -1089,8 +1205,14 @@ private fun DexClassList(
                                 // v0.1.62: a tap on a string
                                 // search hit counts as a real
                                 // search — record the term first.
+                                // A selection toggle is not a
+                                // search, so it records nothing
+                                // (v0.1.71).
                                 onEdit = { recordStringSearch(); onEditString(it) },
-                                onRefs = { recordStringSearch(); onRefs(it) }
+                                onRefs = { recordStringSearch(); onRefs(it) },
+                                selected = index in selectedStrings,
+                                selectMode = anyStringSelected,
+                                onToggleSelect = { onToggleStringSelect(index) }
                             )
                         }
                         if (results.isEmpty()) {
@@ -1409,43 +1531,63 @@ private fun DexStringRow(
     index: Int,
     editable: Boolean,
     onEdit: (Int) -> Unit,
-    onRefs: (DexRefsTarget) -> Unit
+    onRefs: (DexRefsTarget) -> Unit,
+    selected: Boolean = false,
+    selectMode: Boolean = false,
+    onToggleSelect: (() -> Unit)? = null
 ) {
     val value = dex.stringAt(index)
     val display = if (value.length > 120) value.take(120) + "…" else value
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
-            // v0.1.64: padding BEFORE clickable, so the whole row
-            // (not just the text) opens the edit page — before,
-            // the 6dp strips above and below were dead zones.
-            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
-            .clickable(enabled = editable) { onEdit(index) }
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = display,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 13.sp,
-            color = if (editable) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            }
-        )
-        Text(
-            text = stringResource(R.string.dex_string_index, index),
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-        // Refs entry (v0.1.50): read-only, offered for any dex,
-        // the blue word under the string, like the class / field /
-        // method rows.
-        Row {
-            MtTextButton(
-                text = stringResource(R.string.dex_refs_title),
-                onClick = { onRefs(DexRefsTarget.StringRef(index, value)) }
+        // Selection circle (v0.1.71): only on an editable row —
+        // a read-only dex has no circle and cannot be selected.
+        // A toggle records no search history.
+        val toggle = onToggleSelect
+        if (toggle != null && editable) {
+            BatchSelectCircle(selected = selected, onToggle = toggle)
+            Spacer(Modifier.width(8.dp))
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                // v0.1.64: padding BEFORE clickable, so the whole row
+                // (not just the text) opens the edit page — before,
+                // the 6dp strips above and below were dead zones.
+                // In select mode the same tap toggles instead.
+                .clickable(enabled = editable) {
+                    if (selectMode && toggle != null) toggle() else onEdit(index)
+                }
+        ) {
+            Text(
+                text = display,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                color = if (editable) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
+            Text(
+                text = stringResource(R.string.dex_string_index, index),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            // Refs entry (v0.1.50): read-only, offered for any dex,
+            // the blue word under the string, like the class / field /
+            // method rows.
+            Row {
+                MtTextButton(
+                    text = stringResource(R.string.dex_refs_title),
+                    onClick = { onRefs(DexRefsTarget.StringRef(index, value)) }
+                )
+            }
         }
     }
 }

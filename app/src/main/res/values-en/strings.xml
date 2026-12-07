@@ -146,6 +146,8 @@
     <string name="dex_string_new_value">New value</string>
     <string name="dex_string_lengths">Original %1$d chars · %2$d bytes, new %3$d chars · %4$d bytes</string>
     <string name="dex_string_read_only">This dex file is read-only</string>
+    <string name="dex_string_batch_hint">Tap the circle at the head of a row to select several, then edit them in a batch</string>
+    <string name="dex_batch_conflict">These two new values are the same</string>
     <string name="dex_string_empty">No strings in this dex file</string>
     <string name="dex_call_sites_title">call_site</string>
     <string name="dex_call_sites_empty">No call sites in this dex file</string>
@@ -301,7 +303,7 @@
     <string name="manifest_empty">Nothing in this APK\'s manifest</string>
     <string name="manifest_summary">Permissions: %1$d · Components: %2$d</string>
     <string name="manifest_entry_count">%1$d entries</string>
-    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries; you can add a new meta-data entry to the application, manifest or any component, and expand a component to add a new intent-filter to it; you can also add a new component below the component list; expanding a component also lets you flip its exported switch, and a component without an exported attribute can have one added; values written as @0x… also show the real value from resources.arsc underneath; the circle at the head of a meta-data row selects several, then edit them in a batch</string>
+    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries; you can add a new meta-data entry to the application, manifest or any component, and expand a component to add a new intent-filter to it; you can also add a new component below the component list; expanding a component also lets you flip its exported switch, and a component without an exported attribute can have one added; values written as @0x… also show the real value from resources.arsc underneath; the circle at the head of a meta-data row selects several, then edit them in a batch; numeric attributes and component names have the same circle at the head of their rows, and can be batch-edited the same way</string>
     <string name="manifest_component_name">Component name</string>
     <string name="manifest_component_add">Add component</string>
     <string name="manifest_component_type">Type</string>

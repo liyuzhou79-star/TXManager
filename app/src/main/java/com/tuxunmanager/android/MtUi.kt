@@ -25,10 +25,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -160,6 +162,34 @@ fun MtTextButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     ) {
         Text(text)
     }
+}
+
+/** The small selection circle at the head of a batch-editable row
+ *  (v0.1.70): an empty grey circle when unselected, a blue circle
+ *  with a white tick when selected. Shared by the arsc, manifest
+ *  and dex pages so the three batch selections look the same. */
+@Composable
+fun BatchSelectCircle(
+    selected: Boolean,
+    onToggle: () -> Unit
+) {
+    Icon(
+        imageVector = if (selected) {
+            Icons.Filled.CheckCircle
+        } else {
+            Icons.Outlined.RadioButtonUnchecked
+        },
+        contentDescription = null,
+        tint = if (selected) {
+            MtBlue
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier
+            .clickable(onClick = onToggle)
+            .padding(2.dp)
+            .size(20.dp)
+    )
 }
 
 /** MT-style dialog: white card, square corners + thin outline,

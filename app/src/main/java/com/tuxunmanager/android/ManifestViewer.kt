@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -138,6 +136,16 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     // clears it, and it is never written to disk.
     var selectedMeta by remember {
         mutableStateOf<Set<Triple<String, String?, Int>>>(emptySet())
+    }
+    // Batch edit (v0.1.71): field names of the selected basic-info
+    // numeric rows ("versionCode", "minSdk", ...) and names of the
+    // selected component rows. Same page-local lifetime as
+    // selectedMeta; the three sets share one bottom bar.
+    var selectedBasic by remember {
+        mutableStateOf<Set<String>>(emptySet())
+    }
+    var selectedComponents by remember {
+        mutableStateOf<Set<String>>(emptySet())
     }
     var batchMetaItems by remember { mutableStateOf<List<ManifestBatchEdit>?>(null) }
     var showRestore by remember { mutableStateOf(false) }
@@ -299,6 +307,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
             onSaved = {
                 batchMetaItems = null
                 selectedMeta = emptySet()
+                selectedBasic = emptySet()
+                selectedComponents = emptySet()
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -384,6 +394,22 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             selectedMeta - key
                         } else {
                             selectedMeta + key
+                        }
+                    },
+                    selectedBasic = selectedBasic,
+                    onToggleBasicSelect = { field ->
+                        selectedBasic = if (field in selectedBasic) {
+                            selectedBasic - field
+                        } else {
+                            selectedBasic + field
+                        }
+                    },
+                    selectedComponents = selectedComponents,
+                    onToggleComponentSelect = { name ->
+                        selectedComponents = if (name in selectedComponents) {
+                            selectedComponents - name
+                        } else {
+                            selectedComponents + name
                         }
                     },
                     onEdit = { editTarget = it },
@@ -783,10 +809,27 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     },
                     onAddComponent = { componentAdding = true }
                 )
-                // Batch bar (v0.1.70): same shape as the arsc page's
-                // bar — plain white, 1dp divider on top, two plain
-                // blue text buttons on the right.
-                if (selectedMeta.isNotEmpty()) {
+                // Batch bar (v0.1.70, extended v0.1.71): same shape
+                // as the arsc page's bar — plain white, 1dp divider
+                // on top, two plain blue text buttons on the right.
+                // One bar for all three selections (meta-data,
+                // basic numeric, component names); the count is the
+                // total, and "batch edit" opens one page with the
+                // three groups' items together.
+                val selectedTotal = selectedMeta.size +
+                    selectedBasic.size + selectedComponents.size
+                if (selectedTotal > 0) {
+                    // Labels for the basic-info numeric rows, read
+                    // here (composable context), not inside the
+                    // click callback below (that lambda is plain
+                    // code).
+                    val basicLabels = mapOf(
+                        "versionCode" to stringResource(R.string.manifest_version_code),
+                        "minSdk" to stringResource(R.string.manifest_min_sdk),
+                        "targetSdk" to stringResource(R.string.manifest_target_sdk),
+                        "compileSdk" to stringResource(R.string.manifest_compile_sdk),
+                        "debuggable" to stringResource(R.string.manifest_debuggable)
+                    )
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -808,19 +851,26 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         ) {
                             Text(
                                 text = stringResource(
-                                    R.string.batch_edit_selected, selectedMeta.size
+                                    R.string.batch_edit_selected, selectedTotal
                                 ),
                                 fontSize = 14.sp
                             )
                             Spacer(Modifier.weight(1f))
                             MtTextButton(stringResource(R.string.batch_edit)) {
-                                val items = manifestBatchItems(
-                                    readyState.manifest.data, selectedMeta
+                                val data = readyState.manifest.data
+                                val items = manifestBasicBatchItems(
+                                    data, selectedBasic, basicLabels
+                                ) + manifestBatchItems(
+                                    data, selectedMeta
+                                ) + manifestComponentBatchItems(
+                                    data, selectedComponents
                                 )
                                 if (items.isNotEmpty()) batchMetaItems = items
                             }
                             MtTextButton(stringResource(R.string.cancel)) {
                                 selectedMeta = emptySet()
+                                selectedBasic = emptySet()
+                                selectedComponents = emptySet()
                             }
                         }
                     }
@@ -857,6 +907,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             if (ok) {
                                 reloadToken += 1
                                 selectedMeta = emptySet()
+                                selectedBasic = emptySet()
+                                selectedComponents = emptySet()
                                 notice = R.string.manifest_edit_restored
                             } else {
                                 notice = R.string.manifest_edit_restore_failed
@@ -888,6 +940,13 @@ private fun ManifestContent(
      *  part — only the rows in the list do. */
     selectedMeta: Set<Triple<String, String?, Int>> = emptySet(),
     onToggleMetaSelect: (Triple<String, String?, Int>) -> Unit = {},
+    /** Batch selection (v0.1.71): field names of the selected
+     *  basic-info numeric rows, and names of the selected
+     *  component rows. Search results do not take part either. */
+    selectedBasic: Set<String> = emptySet(),
+    onToggleBasicSelect: (String) -> Unit = {},
+    selectedComponents: Set<String> = emptySet(),
+    onToggleComponentSelect: (String) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -931,6 +990,11 @@ private fun ManifestContent(
     val isEmpty = data.permissions.isEmpty() && groups.isEmpty() &&
         data.basic.packageName.isEmpty() && data.basic.versionName.isEmpty() &&
         data.applicationMetaData.isEmpty() && data.manifestMetaData.isEmpty()
+    // Any selection anywhere puts every selectable row into select
+    // mode (v0.1.71): tapping a row's text toggles it instead of
+    // opening its single edit page.
+    val anySelected = selectedMeta.isNotEmpty() ||
+        selectedBasic.isNotEmpty() || selectedComponents.isNotEmpty()
     Column(modifier.fillMaxSize()) {
         MtSearchField(
             value = query,
@@ -968,7 +1032,17 @@ private fun ManifestContent(
                     item {
                         ManifestBasicRow(
                             row = row, onEdit = onEdit,
-                            onNumericEdit = onNumericEdit
+                            onNumericEdit = onNumericEdit,
+                            // Only a numeric row is batch-selectable
+                            // (v0.1.71 scope); a string row (package
+                            // / version name / label) has no circle
+                            // and keeps opening its single edit page.
+                            selected = row.numericField != null &&
+                                row.numericField in selectedBasic,
+                            selectMode = anySelected,
+                            onToggleSelect = row.numericField?.let { field ->
+                                { onToggleBasicSelect(field) }
+                            }
                         )
                     }
                 }
@@ -1003,7 +1077,7 @@ private fun ManifestContent(
                             index, onEdit, onNumericEdit, onDeleteMetaData,
                             resolve = resolve,
                             selected = Triple("application", null, index) in selectedMeta,
-                            selectMode = selectedMeta.isNotEmpty(),
+                            selectMode = anySelected,
                             onToggleSelect = {
                                 onToggleMetaSelect(Triple("application", null, index))
                             },
@@ -1087,7 +1161,7 @@ private fun ManifestContent(
                             index, onEdit, onNumericEdit, onDeleteMetaData,
                             resolve = resolve,
                             selected = Triple("manifest", null, index) in selectedMeta,
-                            selectMode = selectedMeta.isNotEmpty(),
+                            selectMode = anySelected,
                             onToggleSelect = {
                                 onToggleMetaSelect(Triple("manifest", null, index))
                             },
@@ -1185,6 +1259,9 @@ private fun ManifestContent(
                         resolve = resolve,
                         selectedMeta = selectedMeta,
                         onToggleMetaSelect = onToggleMetaSelect,
+                        selectedComponents = selectedComponents,
+                        selectMode = anySelected,
+                        onToggleComponentSelect = onToggleComponentSelect,
                         onEdit = onEdit,
                         onNumericEdit = onNumericEdit,
                         onFilterEdit = onFilterEdit,
@@ -1370,62 +1447,81 @@ private fun manifestBasicRows(
 private fun ManifestBasicRow(
     row: ManifestBasicRowData,
     onEdit: (ManifestEditTarget) -> Unit,
-    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit,
+    selected: Boolean = false,
+    selectMode: Boolean = false,
+    onToggleSelect: (() -> Unit)? = null
 ) {
     val poolIndex = row.poolIndex
     val editValue = row.editValue
-    val rowModifier = Modifier
-        .fillMaxWidth()
-        .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
-    // A row is clickable when it has an edit target: a pool string
-    // (v0.1.8) or a fixed-size typed value with a recorded file
-    // position (v0.1.9). Rows without either stay plain text.
-    val clickableModifier = if (poolIndex != null && editValue != null) {
-        rowModifier.clickable {
-            onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue))
-        }
-    } else if (row.numericField != null && row.numericValue != null &&
+    // A numeric row is batch-selectable (v0.1.71); a string row
+    // (package / version name / label) is not.
+    val numericTarget = if (row.numericField != null && row.numericValue != null &&
         row.numericDataPos != null
     ) {
-        rowModifier.clickable {
-            onNumericEdit(
-                ManifestNumericEditTarget(
-                    row.labelRes, row.numericField, row.numericValue,
-                    row.numericDataPos
-                )
-            )
-        }
-    } else {
-        rowModifier
-    }
-    Row(clickableModifier) {
-        Text(
-            text = stringResource(row.labelRes),
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = 8.dp)
+        ManifestNumericEditTarget(
+            row.labelRes, row.numericField, row.numericValue,
+            row.numericDataPos
         )
-        // A resolved reference (v0.1.35): the real value is the
-        // main text, the raw "@0x..." stays underneath in small
-        // grey type. Anything else shows exactly like before.
-        val resolved = row.resolved
-        if (resolved != null) {
-            Column {
-                Text(
-                    text = resolved,
-                    fontSize = 14.sp
-                )
+    } else {
+        null
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val toggle = onToggleSelect
+        if (toggle != null && numericTarget != null) {
+            BatchSelectCircle(selected = selected, onToggle = toggle)
+            Spacer(Modifier.width(8.dp))
+        }
+        // A row is clickable when it has an edit target: a pool string
+        // (v0.1.8) or a fixed-size typed value with a recorded file
+        // position (v0.1.9). Rows without either stay plain text.
+        // In select mode a numeric row's text toggles instead of
+        // opening its single edit page.
+        val contentModifier = when {
+            selectMode && toggle != null && numericTarget != null ->
+                Modifier.weight(1f).clickable { toggle() }
+            poolIndex != null && editValue != null ->
+                Modifier.weight(1f).clickable {
+                    onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue))
+                }
+            numericTarget != null ->
+                Modifier.weight(1f).clickable { onNumericEdit(numericTarget) }
+            else -> Modifier.weight(1f)
+        }
+        Row(contentModifier) {
+            Text(
+                text = stringResource(row.labelRes),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+            // A resolved reference (v0.1.35): the real value is the
+            // main text, the raw "@0x..." stays underneath in small
+            // grey type. Anything else shows exactly like before.
+            val resolved = row.resolved
+            if (resolved != null) {
+                Column {
+                    Text(
+                        text = resolved,
+                        fontSize = 14.sp
+                    )
+                    Text(
+                        text = row.display,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
                 Text(
                     text = row.display,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = 14.sp
                 )
             }
-        } else {
-            Text(
-                text = row.display,
-                fontSize = 14.sp
-            )
         }
     }
 }
@@ -1477,29 +1573,6 @@ private fun ManifestPermissionRow(
  *  with a white tick when selected. Tapping it always toggles the
  *  row. */
 @Composable
-private fun BatchSelectCircle(
-    selected: Boolean,
-    onToggle: () -> Unit
-) {
-    Icon(
-        imageVector = if (selected) {
-            Icons.Filled.CheckCircle
-        } else {
-            Icons.Outlined.RadioButtonUnchecked
-        },
-        contentDescription = null,
-        tint = if (selected) {
-            MtBlue
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        modifier = Modifier
-            .clickable(onClick = onToggle)
-            .padding(2.dp)
-            .size(20.dp)
-    )
-}
-
 @Composable
 private fun ManifestTopMetaDataRow(
     meta: ManifestMetaData,
@@ -1650,6 +1723,11 @@ private fun ManifestGroupRow(
     resolve: (Int) -> String? = { null },
     selectedMeta: Set<Triple<String, String?, Int>> = emptySet(),
     onToggleMetaSelect: (Triple<String, String?, Int>) -> Unit = {},
+    /** Batch selection (v0.1.71): names of the selected component
+     *  rows, and whether any selection anywhere is active. */
+    selectedComponents: Set<String> = emptySet(),
+    selectMode: Boolean = false,
+    onToggleComponentSelect: (String) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1688,6 +1766,9 @@ private fun ManifestGroupRow(
                 resolve = resolve,
                 selectedMeta = selectedMeta,
                 onToggleMetaSelect = onToggleMetaSelect,
+                selected = component.name in selectedComponents,
+                selectMode = selectMode,
+                onToggleSelect = { onToggleComponentSelect(component.name) },
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
@@ -1724,6 +1805,13 @@ private fun ManifestComponentRow(
     resolve: (Int) -> String? = { null },
     selectedMeta: Set<Triple<String, String?, Int>> = emptySet(),
     onToggleMetaSelect: (Triple<String, String?, Int>) -> Unit = {},
+    /** Batch selection (v0.1.71): this component row's selected
+     *  state, whether any selection anywhere is active, and the
+     *  toggle for it. Only a row with a pool index can be
+     *  selected (v0.1.10). */
+    selected: Boolean = false,
+    selectMode: Boolean = false,
+    onToggleSelect: (() -> Unit)? = null,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1751,20 +1839,34 @@ private fun ManifestComponentRow(
                 .padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Selection circle (v0.1.71): only on a row whose name
+            // can be edited — a name that is not a pool string has
+            // no circle and cannot be selected. Once anything is
+            // selected, tapping the name toggles instead of opening
+            // the single-row edit page.
+            val toggle = onToggleSelect
+            if (toggle != null && poolIndex != null) {
+                BatchSelectCircle(selected = selected, onToggle = toggle)
+                Spacer(Modifier.width(8.dp))
+            }
             // Only the name itself opens the edit page (v0.1.10);
             // the arrow on the right opens the detail block, so the
             // two clicks never fight each other.
             val nameModifier = if (poolIndex != null) {
-                Modifier
-                    .weight(1f)
-                    .clickable {
-                        onEdit(
-                            ManifestEditTarget(
-                                R.string.manifest_component_name, poolIndex,
-                                component.name
+                if (selectMode && toggle != null) {
+                    Modifier.weight(1f).clickable { toggle() }
+                } else {
+                    Modifier
+                        .weight(1f)
+                        .clickable {
+                            onEdit(
+                                ManifestEditTarget(
+                                    R.string.manifest_component_name, poolIndex,
+                                    component.name
+                                )
                             )
-                        )
-                    }
+                        }
+                }
             } else {
                 Modifier.weight(1f)
             }
@@ -1800,6 +1902,7 @@ private fun ManifestComponentRow(
                 resolve = resolve,
                 selectedMeta = selectedMeta,
                 onToggleMetaSelect = onToggleMetaSelect,
+                selectMode = selectMode,
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
@@ -1836,6 +1939,10 @@ private fun ManifestComponentDetail(
     resolve: (Int) -> String? = { null },
     selectedMeta: Set<Triple<String, String?, Int>> = emptySet(),
     onToggleMetaSelect: (Triple<String, String?, Int>) -> Unit = {},
+    /** Whether any selection anywhere is active (v0.1.71): in
+     *  select mode a meta-data row's text toggles it instead of
+     *  opening its single edit page. */
+    selectMode: Boolean = false,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -2178,7 +2285,7 @@ private fun ManifestComponentDetail(
                     onDeleteMetaData = onDeleteMetaData,
                     resolve = resolve,
                     selected = Triple("component", component.name, index) in selectedMeta,
-                    selectMode = selectedMeta.isNotEmpty(),
+                    selectMode = selectMode,
                     onToggleSelect = {
                         onToggleMetaSelect(
                             Triple("component", component.name, index)

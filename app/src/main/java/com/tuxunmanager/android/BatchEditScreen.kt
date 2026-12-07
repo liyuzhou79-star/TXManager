@@ -323,11 +323,31 @@ fun ManifestBatchEditScreen(
                             for (item in edited) {
                                 if (item.newValue == item.oldValue) continue
                                 val scope = item.componentName ?: item.layer
-                                val itemKey = when (item.kind) {
-                                    ManifestBatchKind.STRING ->
+                                // The journal key is the same one a
+                                // single edit uses: a basic-info
+                                // numeric row is "field:<field>", a
+                                // component-name row is
+                                // "pool:<pool index>" (the STRING
+                                // branch below), a meta-data row is
+                                // "field:metaData:<scope>:<name>".
+                                val itemKey = when {
+                                    item.field != null -> "field:${item.field}"
+                                    item.kind == ManifestBatchKind.STRING ->
                                         "pool:${item.valuePoolIndex}"
                                     else ->
                                         "field:metaData:$scope:${item.name}"
+                                }
+                                // A component-name row is labelled
+                                // "component name" in the journal,
+                                // like a single component edit;
+                                // every other row is labelled by its
+                                // own name.
+                                val itemLabel = if (item.layer == "componentName") {
+                                    context.getString(
+                                        R.string.manifest_component_name
+                                    )
+                                } else {
+                                    item.name
                                 }
                                 val displayOld = if (item.kind == ManifestBatchKind.BOOL) {
                                     context.getString(
@@ -356,7 +376,7 @@ fun ManifestBatchEditScreen(
                                     RepackChange(
                                         RepackFile.MANIFEST,
                                         itemKey,
-                                        item.name,
+                                        itemLabel,
                                         displayOld,
                                         displayNew
                                     )
@@ -470,6 +490,172 @@ fun ManifestBatchEditScreen(
         ) {
             Text(
                 text = stringResource(R.string.manifest_edit_discard_text),
+                fontSize = 14.sp
+            )
+        }
+    }
+}
+
+/** Batch-edit several dex strings at once (v0.1.71). Same shape as
+ *  the arsc page: one save writes them all back together (one
+ *  backup, one error map — a bad value anywhere saves nothing).
+ *  On success each changed row is recorded in the repack change
+ *  list under the same key a single edit uses
+ *  ("<entry name>:<pool index>"), and the caller reloads its list
+ *  when [onSaved] fires. */
+@Composable
+fun DexBatchEditScreen(
+    dexFile: File,
+    entryName: String,
+    items: List<DexBatchEdit>,
+    onBack: () -> Unit,
+    onSaved: () -> Unit
+) {
+    var newValues by remember { mutableStateOf(items.map { it.newValue }) }
+    var errors by remember { mutableStateOf<Map<Int, BatchValueError>>(emptyMap()) }
+    var saving by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<Int?>(null) }
+    var showDiscard by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val saveScope = rememberCoroutineScope()
+
+    val edited = items.mapIndexed { index, item ->
+        item.copy(newValue = newValues[index])
+    }
+    val changed = edited.any { it.newValue != it.oldValue }
+
+    fun tryLeave() {
+        if (changed) showDiscard = true else onBack()
+    }
+    // System back must not skip the discard check or the edit page.
+    BackHandler(enabled = true) { tryLeave() }
+
+    fun doSave() {
+        saving = true
+        saveError = null
+        errors = emptyMap()
+        saveScope.launch(Dispatchers.IO) {
+            try {
+                val found = saveDexBatch(dexFile, edited)
+                withContext(Dispatchers.Main) {
+                    saving = false
+                    if (found.isEmpty()) {
+                        // Record each changed row for the repack
+                        // change list (v0.1.39). Recording must
+                        // never fail the save itself.
+                        try {
+                            for (item in edited) {
+                                if (item.newValue == item.oldValue) continue
+                                recordRepackChange(
+                                    dexChangesFile(dexFile),
+                                    RepackChange(
+                                        RepackFile.DEX,
+                                        "$entryName:${item.stringIndex}",
+                                        context.getString(
+                                            R.string.dex_string_index,
+                                            item.stringIndex
+                                        ),
+                                        item.oldValue,
+                                        item.newValue
+                                    )
+                                )
+                            }
+                        } catch (_: Exception) {
+                        }
+                        onSaved()
+                    } else {
+                        errors = found
+                    }
+                }
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) {
+                    saving = false
+                    saveError = R.string.arsc_edit_failed
+                }
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        MtTopBarOneLine(
+            title = stringResource(R.string.batch_edit_title, items.size),
+            onBack = { tryLeave() },
+            actions = {
+                IconButton(
+                    onClick = { doSave() },
+                    enabled = changed && !saving
+                ) {
+                    Icon(
+                        Icons.Filled.Save, stringResource(R.string.save),
+                        tint = Color.White
+                    )
+                }
+            }
+        )
+        val scroll = rememberScrollState()
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.batch_edit_hint),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            for ((index, item) in edited.withIndex()) {
+                if (index > 0) Spacer(Modifier.height(16.dp))
+                BatchEditRow(
+                    label = item.label,
+                    oldValue = item.oldValue,
+                    newValue = newValues[index],
+                    onNewValue = { value ->
+                        newValues = newValues.toMutableList().also { it[index] = value }
+                        // A row the user just edited is no longer
+                        // necessarily wrong; the next save re-checks.
+                        if (errors.containsKey(index)) {
+                            errors = errors - index
+                        }
+                    },
+                    errorRes = when (errors[index]) {
+                        BatchValueError.EMPTY -> R.string.batch_edit_empty
+                        BatchValueError.CONFLICT -> R.string.dex_batch_conflict
+                        else -> null
+                    }
+                )
+            }
+            val failed = saveError
+            if (failed != null) {
+                Text(
+                    text = stringResource(failed),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            if (saving) {
+                MtSquareProgress(null, Modifier.padding(top = 16.dp))
+            }
+        }
+    }
+
+    if (showDiscard) {
+        MtDialog(
+            onDismiss = { showDiscard = false },
+            title = stringResource(R.string.arsc_edit_discard_title),
+            leftButton = {
+                MtTextButton(stringResource(R.string.cancel)) { showDiscard = false }
+            },
+            rightButtons = {
+                MtTextButton(stringResource(R.string.arsc_edit_discard)) {
+                    showDiscard = false; onBack()
+                }
+            }
+        ) {
+            Text(
+                text = stringResource(R.string.arsc_edit_discard_text),
                 fontSize = 14.sp
             )
         }
