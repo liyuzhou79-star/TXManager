@@ -262,8 +262,10 @@
     <string name="batch_edit_title">Batch edit (%1$d items)</string>
     <string name="batch_edit_selected">%1$d selected</string>
     <string name="batch_edit">Batch edit</string>
+    <string name="batch_edit_names">Batch rename</string>
     <string name="batch_edit_empty">The new value cannot be empty</string>
     <string name="batch_edit_conflict">These two share one slot, so the new values must match</string>
+    <string name="batch_edit_duplicate">This name is already taken, pick another one</string>
     <string name="batch_edit_hint">Edit several at once and save them together; if any one is wrong, nothing is saved</string>
     <string name="batch_edit_original_value">Original value: %1$s</string>
     <string name="arsc_edit_title">Edit string</string>
@@ -303,7 +305,7 @@
     <string name="manifest_empty">Nothing in this APK\'s manifest</string>
     <string name="manifest_summary">Permissions: %1$d · Components: %2$d</string>
     <string name="manifest_entry_count">%1$d entries</string>
-    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries; you can add a new meta-data entry to the application, manifest or any component, and expand a component to add a new intent-filter to it; you can also add a new component below the component list; expanding a component also lets you flip its exported switch, and a component without an exported attribute can have one added; values written as @0x… also show the real value from resources.arsc underneath; the circle at the head of a meta-data row selects several, then edit them in a batch; numeric attributes and component names have the same circle at the head of their rows, and can be batch-edited the same way; permission names have the same circle at the head of their rows, and can be batch-edited the same way; package name, version name and app label rows have the same circle at the head of their rows, and can be batch-edited the same way</string>
+    <string name="manifest_edit_hint">Tap a basic info, permission, component, meta-data or intent-filter row to edit it, or add and delete entries; you can add a new meta-data entry to the application, manifest or any component, and expand a component to add a new intent-filter to it; you can also add a new component below the component list; expanding a component also lets you flip its exported switch, and a component without an exported attribute can have one added; values written as @0x… also show the real value from resources.arsc underneath; the circle at the head of a meta-data row selects several, then edit them in a batch; numeric attributes and component names have the same circle at the head of their rows, and can be batch-edited the same way; permission names have the same circle at the head of their rows, and can be batch-edited the same way; package name, version name and app label rows have the same circle at the head of their rows, and can be batch-edited the same way; meta-data names and intent-filter child names have the same circle at the head of their rows, and can be batch-edited the same way</string>
     <string name="manifest_component_name">Component name</string>
     <string name="manifest_component_add">Add component</string>
     <string name="manifest_component_type">Type</string>
@@ -318,6 +320,7 @@
     <string name="manifest_meta_data_value">meta-data value</string>
     <string name="manifest_meta_data_add">Add meta-data</string>
     <string name="manifest_meta_data_name">Name</string>
+    <string name="manifest_meta_data_name_label">Meta-data name</string>
     <string name="manifest_meta_data_value_type">Value type</string>
     <string name="manifest_meta_data_type_string">String</string>
     <string name="manifest_meta_data_type_int">Integer</string>

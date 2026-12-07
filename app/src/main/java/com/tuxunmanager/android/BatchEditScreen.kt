@@ -332,7 +332,15 @@ fun ManifestBatchEditScreen(
                                 // "field:metaData:<scope>:<name>".
                                 val itemKey = when {
                                     item.field != null -> "field:${item.field}"
-                                    item.kind == ManifestBatchKind.STRING ->
+                                    // A filter-child rename is
+                                    // recorded under the same key
+                                    // the single rename uses
+                                    // (v0.1.24), not a pool key.
+                                    item.kind == ManifestBatchKind.NAME &&
+                                        item.layer == "filterChild" ->
+                                        "intentFilter:${item.componentName}:${item.filterIndex}:${item.childKind}:${item.oldValue}"
+                                    item.kind == ManifestBatchKind.STRING ||
+                                        item.kind == ManifestBatchKind.NAME ->
                                         "pool:${item.valuePoolIndex}"
                                     else ->
                                         "field:metaData:$scope:${item.name}"
@@ -341,13 +349,23 @@ fun ManifestBatchEditScreen(
                                 // "component name" in the journal,
                                 // a permission row "permission name"
                                 // (v0.1.72), like their single edits;
-                                // every other row is labelled by its
-                                // own name.
-                                val itemLabel = when (item.layer) {
-                                    "componentName" -> context.getString(
+                                // a meta-data name row "meta-data
+                                // name" (v0.1.77); a filter-child
+                                // rename carries the label the
+                                // single rename uses; every other
+                                // row is labelled by its own name.
+                                val itemLabel = when {
+                                    item.kind == ManifestBatchKind.NAME &&
+                                        item.layer == "filterChild" ->
+                                        item.recordLabel ?: item.name
+                                    item.kind == ManifestBatchKind.NAME ->
+                                        context.getString(
+                                            R.string.manifest_meta_data_name_label
+                                        )
+                                    item.layer == "componentName" -> context.getString(
                                         R.string.manifest_component_name
                                     )
-                                    "permission" -> context.getString(
+                                    item.layer == "permission" -> context.getString(
                                         R.string.manifest_permission_name
                                     )
                                     else -> item.name
@@ -457,6 +475,7 @@ fun ManifestBatchEditScreen(
                         BatchValueError.NOT_INT ->
                             R.string.manifest_numeric_edit_invalid
                         BatchValueError.CONFLICT -> R.string.batch_edit_conflict
+                        BatchValueError.DUPLICATE -> R.string.batch_edit_duplicate
                         else -> null
                     },
                     isNumber = item.kind == ManifestBatchKind.INT,

@@ -116,10 +116,13 @@ data class ManifestIntentFilter(
  *  + [valueDataType] when it is a fixed-size typed value. A
  *  resource reference has neither and cannot be edited.
  *
- *  [startPos] / [endPos] are the file offsets of the element's own
- *  start-element and end-element chunks (v0.1.29): deleting the
- *  entry cuts exactly that span. -1 when the chunk was not seen
- *  (truncated file). */
+ *  Where the name lives, for renaming the entry itself (v0.1.77):
+ *  [namePoolIndex] is the pool slot of the android:name string,
+ *  [nameDataPos] the file offset of that attribute's data field —
+ *  renaming writes a new pool index there (4 bytes, the pool
+ *  string itself is shared and stays untouched, the same write
+ *  the filter-child rename uses in v0.1.24). A name that is not
+ *  a pool string leaves both null and cannot be renamed. */
 data class ManifestMetaData(
     val name: String,
     val value: String,
@@ -127,7 +130,9 @@ data class ManifestMetaData(
     val valueDataPos: Long? = null,
     val valueDataType: Int? = null,
     val startPos: Int = -1,
-    val endPos: Int = -1
+    val endPos: Int = -1,
+    val namePoolIndex: Int? = null,
+    val nameDataPos: Long? = null
 ) {
     /** True when the value is a pool string (v0.1.8 path). */
     val isStringValue: Boolean get() = valuePoolIndex != null
@@ -1228,7 +1233,18 @@ private fun manParseManifest(bytes: ByteArray): Triple<ManifestData, ManStringPo
                                             valuePoolIndex = manAttrs.stringAttrs["android:value"],
                                             valueDataPos = typedValue?.dataPos,
                                             valueDataType = typedValue?.dataType,
-                                            startPos = pos
+                                            startPos = pos,
+                                            // Where the name lives,
+                                            // for renaming the entry
+                                            // itself (v0.1.77): the
+                                            // pool slot of the
+                                            // android:name string
+                                            // and its data field.
+                                            // A name that is not a
+                                            // pool string leaves
+                                            // both null.
+                                            namePoolIndex = manAttrs.stringAttrs["android:name"],
+                                            nameDataPos = manAttrs.dataPositions["android:name"]
                                         )
                                     )
                                 }

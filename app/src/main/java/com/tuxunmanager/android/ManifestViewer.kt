@@ -163,6 +163,16 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var selectedBasicStrings by remember {
         mutableStateOf<Set<String>>(emptySet())
     }
+    // Batch rename (v0.1.77): (filter target, child index) of the
+    // selected intent-filter child rows. The child index is the
+    // position in the filter's full children list, kinds mixed;
+    // renaming never reorders children, so it stays put. Same
+    // page-local lifetime as the other five sets; all six share
+    // one bottom bar, and the bar's two buttons decide whether
+    // the batch edits values or names.
+    var selectedFilterChildren by remember {
+        mutableStateOf<Set<Pair<ManifestFilterTarget, Int>>>(emptySet())
+    }
     var batchMetaItems by remember { mutableStateOf<List<ManifestBatchEdit>?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
@@ -327,6 +337,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 selectedComponents = emptySet()
                 selectedPermissions = emptySet()
                 selectedBasicStrings = emptySet()
+                selectedFilterChildren = emptySet()
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -444,6 +455,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             selectedBasicStrings - field
                         } else {
                             selectedBasicStrings + field
+                        }
+                    },
+                    selectedFilterChildren = selectedFilterChildren,
+                    onToggleFilterChildSelect = { key ->
+                        selectedFilterChildren = if (key in selectedFilterChildren) {
+                            selectedFilterChildren - key
+                        } else {
+                            selectedFilterChildren + key
                         }
                     },
                     onEdit = { editTarget = it },
@@ -844,16 +863,22 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     onAddComponent = { componentAdding = true }
                 )
                 // Batch bar (v0.1.70, extended v0.1.71, v0.1.72,
-                // v0.1.75): same shape as the arsc page's bar —
-                // plain white, 1dp divider on top, two plain blue
-                // text buttons on the right. One bar for all five
+                // v0.1.75, v0.1.77): same shape as the arsc page's
+                // bar — plain white, 1dp divider on top, plain blue
+                // text buttons on the right. One bar for all six
                 // selections (meta-data, basic numeric, component
-                // names, permission names, basic-info strings);
-                // the count is the total, and "batch edit" opens
-                // one page with the five groups' items together.
+                // names, permission names, basic-info strings,
+                // intent-filter children); the count is the total.
+                // "Batch edit" edits values, "batch rename" edits
+                // names (v0.1.77) — each button only shows when
+                // the current selection builds at least one item
+                // for it, so neither button is ever a dead tap
+                // (v0.1.20: a button that does nothing gets
+                // removed, not left in place).
                 val selectedTotal = selectedMeta.size +
                     selectedBasic.size + selectedComponents.size +
-                    selectedPermissions.size + selectedBasicStrings.size
+                    selectedPermissions.size + selectedBasicStrings.size +
+                    selectedFilterChildren.size
                 if (selectedTotal > 0) {
                     // Labels for the basic-info numeric rows, read
                     // here (composable context), not inside the
@@ -872,6 +897,26 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         "packageName" to stringResource(R.string.apk_package),
                         "versionName" to stringResource(R.string.apk_version),
                         "appLabel" to stringResource(R.string.apk_label)
+                    )
+                    // Both batches are built here, not inside the
+                    // click callbacks, so the bar can hide a button
+                    // whose batch would come out empty.
+                    val barData = readyState.manifest.data
+                    val valueItems = manifestBasicBatchItems(
+                        barData, selectedBasic, basicLabels
+                    ) + manifestBasicStringBatchItems(
+                        barData, selectedBasicStrings, basicStringLabels
+                    ) + manifestBatchItems(
+                        barData, selectedMeta
+                    ) + manifestComponentBatchItems(
+                        barData, selectedComponents
+                    ) + manifestPermissionBatchItems(
+                        barData, selectedPermissions
+                    )
+                    val nameItems = manifestMetaDataNameBatchItems(
+                        barData, selectedMeta
+                    ) + manifestFilterChildBatchItems(
+                        barData, selectedFilterChildren
                     )
                     Column(
                         Modifier
@@ -899,20 +944,15 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 fontSize = 14.sp
                             )
                             Spacer(Modifier.weight(1f))
-                            MtTextButton(stringResource(R.string.batch_edit)) {
-                                val data = readyState.manifest.data
-                                val items = manifestBasicBatchItems(
-                                    data, selectedBasic, basicLabels
-                                ) + manifestBasicStringBatchItems(
-                                    data, selectedBasicStrings, basicStringLabels
-                                ) + manifestBatchItems(
-                                    data, selectedMeta
-                                ) + manifestComponentBatchItems(
-                                    data, selectedComponents
-                                ) + manifestPermissionBatchItems(
-                                    data, selectedPermissions
-                                )
-                                if (items.isNotEmpty()) batchMetaItems = items
+                            if (valueItems.isNotEmpty()) {
+                                MtTextButton(stringResource(R.string.batch_edit)) {
+                                    batchMetaItems = valueItems
+                                }
+                            }
+                            if (nameItems.isNotEmpty()) {
+                                MtTextButton(stringResource(R.string.batch_edit_names)) {
+                                    batchMetaItems = nameItems
+                                }
                             }
                             MtTextButton(stringResource(R.string.cancel)) {
                                 selectedMeta = emptySet()
@@ -920,6 +960,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 selectedComponents = emptySet()
                                 selectedPermissions = emptySet()
                                 selectedBasicStrings = emptySet()
+                                selectedFilterChildren = emptySet()
                             }
                         }
                     }
@@ -960,6 +1001,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 selectedComponents = emptySet()
                                 selectedPermissions = emptySet()
                                 selectedBasicStrings = emptySet()
+                                selectedFilterChildren = emptySet()
                                 notice = R.string.manifest_edit_restored
                             } else {
                                 notice = R.string.manifest_edit_restore_failed
@@ -1007,6 +1049,11 @@ private fun ManifestContent(
      *  "appLabel"). Search results do not take part either. */
     selectedBasicStrings: Set<String> = emptySet(),
     onToggleBasicStringSelect: (String) -> Unit = {},
+    /** Batch rename (v0.1.77): (filter target, child index) of the
+     *  selected intent-filter child rows. Search results do not
+     *  take part either. */
+    selectedFilterChildren: Set<Pair<ManifestFilterTarget, Int>> = emptySet(),
+    onToggleFilterChildSelect: (Pair<ManifestFilterTarget, Int>) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1051,11 +1098,12 @@ private fun ManifestContent(
         data.basic.packageName.isEmpty() && data.basic.versionName.isEmpty() &&
         data.applicationMetaData.isEmpty() && data.manifestMetaData.isEmpty()
     // Any selection anywhere puts every selectable row into select
-    // mode (v0.1.71, extended v0.1.72, v0.1.75): tapping a row's
-    // text toggles it instead of opening its single edit page.
+    // mode (v0.1.71, extended v0.1.72, v0.1.75, v0.1.77): tapping a
+    // row's text toggles it instead of opening its single edit page.
     val anySelected = selectedMeta.isNotEmpty() ||
         selectedBasic.isNotEmpty() || selectedComponents.isNotEmpty() ||
-        selectedPermissions.isNotEmpty() || selectedBasicStrings.isNotEmpty()
+        selectedPermissions.isNotEmpty() || selectedBasicStrings.isNotEmpty() ||
+        selectedFilterChildren.isNotEmpty()
     Column(modifier.fillMaxSize()) {
         MtSearchField(
             value = query,
@@ -1336,6 +1384,8 @@ private fun ManifestContent(
                         selectedComponents = selectedComponents,
                         selectMode = anySelected,
                         onToggleComponentSelect = onToggleComponentSelect,
+                        selectedFilterChildren = selectedFilterChildren,
+                        onToggleFilterChildSelect = onToggleFilterChildSelect,
                         onEdit = onEdit,
                         onNumericEdit = onNumericEdit,
                         onFilterEdit = onFilterEdit,
@@ -1722,13 +1772,15 @@ private fun ManifestTopMetaDataRow(
             .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Selection circle (v0.1.70): only on a row whose value
-        // can be edited — a resource reference, a float or a hex
-        // value has no circle and cannot be selected. Once
-        // anything is selected, tapping the text toggles instead
-        // of opening the single-row edit page.
+        // Selection circle (v0.1.70, extended v0.1.77): on a row
+        // whose value can be edited, or whose name can be renamed
+        // — a resource reference, a float or a hex value has no
+        // value circle, but its name can still be batch-renamed
+        // (v0.1.77). Once anything is selected, tapping the text
+        // toggles instead of opening the single-row edit page.
         val toggle = onToggleSelect
-        val selectable = stringTarget != null || numericTarget != null
+        val selectable = stringTarget != null || numericTarget != null ||
+            meta.namePoolIndex != null
         if (toggle != null && selectable) {
             BatchSelectCircle(selected = selected, onToggle = toggle)
             Spacer(Modifier.width(8.dp))
@@ -1842,6 +1894,10 @@ private fun ManifestGroupRow(
     selectedComponents: Set<String> = emptySet(),
     selectMode: Boolean = false,
     onToggleComponentSelect: (String) -> Unit = {},
+    /** Batch rename (v0.1.77): (filter target, child index) of the
+     *  selected intent-filter child rows. */
+    selectedFilterChildren: Set<Pair<ManifestFilterTarget, Int>> = emptySet(),
+    onToggleFilterChildSelect: (Pair<ManifestFilterTarget, Int>) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1883,6 +1939,8 @@ private fun ManifestGroupRow(
                 selected = component.name in selectedComponents,
                 selectMode = selectMode,
                 onToggleSelect = { onToggleComponentSelect(component.name) },
+                selectedFilterChildren = selectedFilterChildren,
+                onToggleFilterChildSelect = onToggleFilterChildSelect,
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
@@ -1926,6 +1984,10 @@ private fun ManifestComponentRow(
     selected: Boolean = false,
     selectMode: Boolean = false,
     onToggleSelect: (() -> Unit)? = null,
+    /** Batch rename (v0.1.77): (filter target, child index) of the
+     *  selected intent-filter child rows of this component. */
+    selectedFilterChildren: Set<Pair<ManifestFilterTarget, Int>> = emptySet(),
+    onToggleFilterChildSelect: (Pair<ManifestFilterTarget, Int>) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -2017,6 +2079,8 @@ private fun ManifestComponentRow(
                 selectedMeta = selectedMeta,
                 onToggleMetaSelect = onToggleMetaSelect,
                 selectMode = selectMode,
+                selectedFilterChildren = selectedFilterChildren,
+                onToggleFilterChildSelect = onToggleFilterChildSelect,
                 onEdit = onEdit,
                 onNumericEdit = onNumericEdit,
                 onFilterEdit = onFilterEdit,
@@ -2057,6 +2121,10 @@ private fun ManifestComponentDetail(
      *  select mode a meta-data row's text toggles it instead of
      *  opening its single edit page. */
     selectMode: Boolean = false,
+    /** Batch rename (v0.1.77): (filter target, child index) of the
+     *  selected intent-filter child rows of this component. */
+    selectedFilterChildren: Set<Pair<ManifestFilterTarget, Int>> = emptySet(),
+    onToggleFilterChildSelect: (Pair<ManifestFilterTarget, Int>) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -2271,8 +2339,26 @@ private fun ManifestComponentDetail(
                     child.startPos >= 0 && child.endPos >= 0 &&
                     (child.kind == "data" ||
                         (child.namePoolIndex != null && child.nameDataPos != null))
+                // Selection circle (v0.1.77): only on an
+                // action / category row whose name can be
+                // renamed — a data row has no name to rename,
+                // so it never shows a circle. Once anything is
+                // selected, tapping the row toggles it instead
+                // of opening its single edit page.
+                val childKey = ManifestFilterTarget(
+                    groupType, component.name, index
+                ) to childIndex
+                val nameSelectable = child.kind != "data" &&
+                    child.namePoolIndex != null && child.nameDataPos != null
                 ManifestFilterLine(
                     labelRes = labelRes, value = child.value,
+                    selected = childKey in selectedFilterChildren,
+                    selectMode = selectMode,
+                    onToggleSelect = if (nameSelectable) {
+                        { onToggleFilterChildSelect(childKey) }
+                    } else {
+                        null
+                    },
                     onClick = if (editable) {
                         {
                             val target = ManifestFilterTarget(
@@ -2678,19 +2764,22 @@ private fun ManifestComponentMetaDataRow(
             .padding(top = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Selection circle (v0.1.70): only on a row whose value
-        // can be edited, same rule as the top-level rows. Once
-        // anything is selected, tapping the text toggles instead
-        // of opening the single-row edit page.
+        // Selection circle (v0.1.70, extended v0.1.77): on a row
+        // whose value can be edited, or whose name can be renamed
+        // — a resource reference value has no value circle, but
+        // its name can still be batch-renamed. Once anything is
+        // selected, tapping the text toggles instead of opening
+        // the single-row edit page.
         val toggle = onToggleSelect
-        if (toggle != null && textClick != null) {
+        val nameSelectable = meta.namePoolIndex != null
+        if (toggle != null && (textClick != null || nameSelectable)) {
             BatchSelectCircle(selected = selected, onToggle = toggle)
             Spacer(Modifier.width(8.dp))
         }
         // Modifier.weight only resolves inside the Row's scope, so
         // the text modifier is built here, not before the Row.
         val textModifier = when {
-            selectMode && toggle != null && textClick != null ->
+            selectMode && toggle != null && (textClick != null || nameSelectable) ->
                 Modifier.weight(1f).clickable { toggle() }
             textClick != null ->
                 Modifier.weight(1f).clickable { textClick() }
@@ -2836,20 +2925,37 @@ private fun ManifestFilterLine(
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
     canMoveUp: Boolean = false,
-    canMoveDown: Boolean = false
+    canMoveDown: Boolean = false,
+    /** Batch rename (v0.1.77): this row's selected state, whether
+     *  any selection anywhere is active, and the toggle for it.
+     *  Only an action / category row with a renamable name gets a
+     *  circle — a data row has no name to rename, so its toggle
+     *  stays null and the row never selects. */
+    selected: Boolean = false,
+    selectMode: Boolean = false,
+    onToggleSelect: (() -> Unit)? = null
 ) {
     val rowModifier = Modifier
         .fillMaxWidth()
         .padding(top = 2.dp)
-    val clickableModifier = if (onClick != null) {
-        rowModifier.clickable { onClick() }
-    } else {
-        rowModifier
+    // In select mode a selectable row toggles instead of opening
+    // its single edit page (v0.1.71, same rule as every other
+    // batch row); a data row has no toggle and keeps its click.
+    val clickableModifier = when {
+        selectMode && onToggleSelect != null ->
+            rowModifier.clickable { onToggleSelect() }
+        onClick != null -> rowModifier.clickable { onClick() }
+        else -> rowModifier
     }
     Row(
         clickableModifier,
         verticalAlignment = Alignment.Top
     ) {
+        val toggle = onToggleSelect
+        if (toggle != null) {
+            BatchSelectCircle(selected = selected, onToggle = toggle)
+            Spacer(Modifier.width(8.dp))
+        }
         Text(
             text = stringResource(labelRes),
             fontSize = 12.sp,

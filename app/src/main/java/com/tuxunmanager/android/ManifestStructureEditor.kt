@@ -1298,11 +1298,14 @@ data class ManifestMetaDataTarget(
     val index: Int
 )
 
-private fun stFindMetaData(
+/** The meta-data list a target points into, by (layer,
+ *  component, index) — the same lookup [stFindMetaData] uses,
+ *  split out so the rename can also check the entry's siblings. */
+private fun stMetaDataList(
     parsed: ManifestFile,
     target: ManifestMetaDataTarget
-): ManifestMetaData {
-    val list: List<ManifestMetaData> = when (target.layer) {
+): List<ManifestMetaData> {
+    return when (target.layer) {
         "application" -> parsed.data.applicationMetaData
         "manifest" -> parsed.data.manifestMetaData
         "component" -> {
@@ -1326,6 +1329,13 @@ private fun stFindMetaData(
             "unknown meta-data layer: ${target.layer}"
         )
     }
+}
+
+private fun stFindMetaData(
+    parsed: ManifestFile,
+    target: ManifestMetaDataTarget
+): ManifestMetaData {
+    val list: List<ManifestMetaData> = stMetaDataList(parsed, target)
     if (target.index < 0 || target.index >= list.size) {
         throw ManifestStructureException("meta-data not found")
     }
@@ -1423,6 +1433,104 @@ fun deleteManifestMetaData(
  */
 fun editManifestDeleteMetaData(file: File, target: ManifestMetaDataTarget) {
     val edited = deleteManifestMetaData(file.readBytes(), target)
+    file.writeBytes(edited)
+    ManifestFile.open(file)
+}
+
+/**
+ * Rename one meta-data entry — change its android:name, not its
+ * value — and return the new bytes (v0.1.77). The input bytes are
+ * never modified. This is the write path the batch name edit is
+ * built on (the single-edit UI for a meta-data name does not
+ * exist yet; the batch page is the entry point). Same write as
+ * the filter-child rename in v0.1.24: only the name attribute's
+ * data field changes (4 bytes, a new pool index); the pool
+ * string itself is shared and stays untouched, so other entries
+ * pointing at the old name keep it. Steps: parse and locate the
+ * entry — [stFindMetaData] rejects a missing entry and one
+ * without recorded positions — then check the name is a pool
+ * string with a recorded data field, check no sibling in the
+ * same parent list already has the new name (the same rule the
+ * single filter rename enforces; [allowExistingName] skips that
+ * check — the batch caller passes true only when its own
+ * validation already approved the new name for a same-slot pair,
+ * two entries that share one name slot and take the same new
+ * name together, so the first write would otherwise trip the
+ * second one's check), append the new name to the
+ * pool when it is not there yet, re-parse (the pool may have
+ * moved every chunk after it, so the positions recorded before
+ * the append are stale), write the new pool index at the fresh
+ * data field, verify the structure, re-parse and check the
+ * entry's name is the new one and nothing else in its list
+ * changed. Throws [ManifestStructureException] (or
+ * [ManifestParseException] for a file that is not a manifest at
+ * all) and returns nothing usable on failure — the caller's file
+ * is untouched.
+ */
+fun renameManifestMetaDataName(
+    bytes: ByteArray,
+    target: ManifestMetaDataTarget,
+    newName: String,
+    allowExistingName: Boolean = false
+): ByteArray {
+    if (newName.isBlank()) {
+        throw ManifestStructureException("name must not be empty")
+    }
+    val parsed = ManifestFile.parse(bytes)
+    val entry = stFindMetaData(parsed, target)
+    if (entry.namePoolIndex == null || entry.nameDataPos == null) {
+        throw ManifestStructureException("this entry has no editable name")
+    }
+    val siblings = stMetaDataList(parsed, target)
+    if (!allowExistingName && siblings.filterIndexed { index, _ -> index != target.index }
+            .any { it.name == newName }
+    ) {
+        throw ManifestStructureException("name already exists: $newName")
+    }
+    val (withPool, poolIndices) = try {
+        appendPoolStrings(bytes, parsed.poolChunkStart, listOf(newName))
+    } catch (e: PoolRebuildException) {
+        throw ManifestStructureException(e.message ?: "pool rebuild failed")
+    }
+    val newIndex = poolIndices.first()
+    val reparsed = ManifestFile.parse(withPool)
+    val fresh = stFindMetaData(reparsed, target)
+    val dataPos = fresh.nameDataPos
+        ?: throw ManifestStructureException("this entry has no editable name")
+    val namesBefore = stMetaDataList(reparsed, target).map { it.name }
+    val out = withPool.copyOf()
+    stSetU32(out, dataPos.toInt(), newIndex)
+    val result = stPatchFileSize(out)
+    // ---- verify the structure, then verify the content. ----
+    verifyManifestStructure(result)
+    val checked = ManifestFile.parse(result)
+    val checkedList = stMetaDataList(checked, target)
+    val checkedEntry = stFindMetaData(checked, target)
+    if (checkedEntry.name != newName) {
+        throw ManifestStructureException("verify failed after write")
+    }
+    for ((index, before) in namesBefore.withIndex()) {
+        val expected = if (index == target.index) newName else before
+        if (checkedList.getOrNull(index)?.name != expected) {
+            throw ManifestStructureException("verify failed after write")
+        }
+    }
+    return result
+}
+
+/**
+ * Rename one meta-data entry in the manifest working copy [file]
+ * and write it back. The file is only written after
+ * [renameManifestMetaDataName] succeeds; a failure leaves it
+ * untouched. The written file is re-opened to confirm it parses.
+ */
+fun editManifestMetaDataName(
+    file: File, target: ManifestMetaDataTarget, newName: String,
+    allowExistingName: Boolean = false
+) {
+    val edited = renameManifestMetaDataName(
+        file.readBytes(), target, newName, allowExistingName
+    )
     file.writeBytes(edited)
     ManifestFile.open(file)
 }

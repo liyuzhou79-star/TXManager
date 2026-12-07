@@ -2396,6 +2396,169 @@ class ManifestStructureEditorTest {
         println("REAL_PACKAGE_MOVE_FILTER_CHILD_OK")
     }
 
+    // ---- rename a meta-data entry (v0.1.77) ----
+
+    @Test
+    fun metaDataNamePositionsRecorded() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            val parsed = parse(before)
+            val component = parsed.data.groups.flatMap { it.components }
+                .single { it.name == ".MainActivity" }
+            // Every meta-data name is a pool string with a recorded
+            // data field — the rename writes a new pool index
+            // there, the same write the filter-child rename uses.
+            for (entry in parsed.data.manifestMetaData +
+                parsed.data.applicationMetaData + component.metaData
+            ) {
+                assertNotNull(entry.namePoolIndex)
+                assertNotNull(entry.nameDataPos)
+            }
+            // The two same-named component entries share one name slot.
+            assertEquals(35, component.metaData[0].namePoolIndex)
+            assertEquals(35, component.metaData[1].namePoolIndex)
+            assertEquals(62, parsed.data.manifestMetaData[0].namePoolIndex)
+            assertEquals(58, parsed.data.applicationMetaData[0].namePoolIndex)
+        }
+    }
+
+    @Test
+    fun renameMetaDataName() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            // New string: appended to the pool.
+            val after = renameManifestMetaDataName(
+                before,
+                ManifestMetaDataTarget("component", "Activity", ".MainActivity", 0),
+                "com.example.KEY2"
+            )
+            verifyManifestStructure(after)
+            val comp = parse(after).data.groups.flatMap { it.components }
+                .single { it.name == ".MainActivity" }
+            assertEquals(
+                listOf("com.example.KEY2", "com.example.KEY", "com.example.META_REF"),
+                comp.metaData.map { it.name }
+            )
+            // Values are untouched — renaming the name never touches
+            // the value, not even when the value is shared.
+            assertEquals(
+                listOf("hello", "bye", "@0x7f0c0000"),
+                comp.metaData.map { it.value }
+            )
+            // The other layers are untouched.
+            assertEquals(4, parse(after).data.manifestMetaData.size)
+            assertEquals(3, parse(after).data.applicationMetaData.size)
+            // Rename to a string already in the pool: the pool does
+            // not grow, so the file size stays the same.
+            val renamed2 = renameManifestMetaDataName(
+                before,
+                ManifestMetaDataTarget("component", "Activity", ".MainActivity", 0),
+                "com.example.SHARED"
+            )
+            assertEquals(before.size, renamed2.size)
+            assertEquals(
+                "com.example.SHARED",
+                parse(renamed2).data.groups.flatMap { it.components }
+                    .single { it.name == ".MainActivity" }.metaData[0].name
+            )
+        }
+    }
+
+    @Test
+    fun renameMetaDataNameDuplicateRejected() {
+        val before = buildMetaManifest(false)
+        // The sibling (index 1) already has this name.
+        try {
+            renameManifestMetaDataName(
+                before,
+                ManifestMetaDataTarget("component", "Activity", ".MainActivity", 0),
+                "com.example.KEY"
+            )
+            fail("duplicate rename must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        try {
+            renameManifestMetaDataName(
+                before,
+                ManifestMetaDataTarget("component", "Activity", ".MainActivity", 0),
+                "com.example.META_REF"
+            )
+            fail("duplicate rename must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        // Blank, and a missing index, are rejected too.
+        try {
+            renameManifestMetaDataName(
+                before,
+                ManifestMetaDataTarget("component", "Activity", ".MainActivity", 0),
+                "   "
+            )
+            fail("blank rename must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+        try {
+            renameManifestMetaDataName(
+                before,
+                ManifestMetaDataTarget("component", "Activity", ".MainActivity", 9),
+                "com.example.KEY2"
+            )
+            fail("missing entry must throw")
+        } catch (e: ManifestStructureException) {
+            // expected
+        }
+    }
+
+    @Test
+    fun renameMetaDataNameTopLayers() {
+        for (utf8 in listOf(false, true)) {
+            val before = buildMetaManifest(utf8)
+            // The manifest and application layers each have a SHARED
+            // entry: renaming one to the same new name is fine, the
+            // scopes are different lists.
+            val after = renameManifestMetaDataName(
+                before, ManifestMetaDataTarget("manifest", index = 2),
+                "com.example.SHARED2"
+            )
+            val after2 = renameManifestMetaDataName(
+                after, ManifestMetaDataTarget("application", index = 2),
+                "com.example.SHARED2"
+            )
+            verifyManifestStructure(after2)
+            val re = parse(after2)
+            assertEquals("com.example.SHARED2", re.data.manifestMetaData[2].name)
+            assertEquals("com.example.SHARED2", re.data.applicationMetaData[2].name)
+            assertEquals("shared-top", re.data.manifestMetaData[2].value)
+            assertEquals("shared-app", re.data.applicationMetaData[2].value)
+            // The component layer is untouched.
+            assertEquals(
+                listOf("com.example.KEY", "com.example.KEY", "com.example.META_REF"),
+                re.data.groups.flatMap { it.components }
+                    .single { it.name == ".MainActivity" }.metaData.map { it.name }
+            )
+        }
+    }
+
+    @Test
+    fun renameMetaDataNameRefEntry() {
+        // The name of a resource-reference entry renames like any
+        // other: only the name pointer moves, the value stays a
+        // reference.
+        val before = buildMetaManifest(false)
+        val after = renameManifestMetaDataName(
+            before,
+            ManifestMetaDataTarget("component", "Activity", ".MainActivity", 2),
+            "com.example.META_REF2"
+        )
+        verifyManifestStructure(after)
+        val entry = parse(after).data.groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }.metaData[2]
+        assertEquals("com.example.META_REF2", entry.name)
+        assertEquals("@0x7f0c0000", entry.value)
+    }
+
     // ---- structure verification ----
 
     @Test

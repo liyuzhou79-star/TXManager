@@ -4,6 +4,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -264,7 +265,21 @@ class BatchEditTest {
         // names (permission batch).
         "uses-permission", // 38
         "android.permission.INTERNET", // 39
-        "android.permission.CAMERA" // 40
+        "android.permission.CAMERA", // 40
+        // Appended at the end (v0.1.77) so the indices above never
+        // shift: the intent-filter elements and child names (name
+        // batch). Filter 0 gets two actions (MAIN + VIEW) so the
+        // same-scope duplicate rule has something to bite on.
+        "intent-filter", // 41
+        "action", // 42
+        "category", // 43
+        "android.intent.action.MAIN", // 44
+        "android.intent.action.VIEW", // 45
+        "android.intent.category.LAUNCHER", // 46
+        "android.intent.category.DEFAULT", // 47
+        "data", // 48
+        "scheme", // 49
+        "https" // 50
     )
 
     /** Manifest with meta-data on all three layers. Component layer
@@ -328,6 +343,26 @@ class BatchEditTest {
         endElement(body, 14)
         startElement(body, 14, listOf(strAttr(15, 31), boolAttr(16, true)))
         endElement(body, 14)
+        // Two intent-filters (v0.1.77): filter 0 has two actions
+        // (MAIN + VIEW) and a LAUNCHER category; filter 1 has one
+        // action (VIEW), a DEFAULT category and a data element
+        // (scheme=https) — the data child has no name to rename.
+        startElement(body, 41, emptyList())
+        startElement(body, 42, listOf(strAttr(15, 44)))
+        endElement(body, 42)
+        startElement(body, 42, listOf(strAttr(15, 45)))
+        endElement(body, 42)
+        startElement(body, 43, listOf(strAttr(15, 46)))
+        endElement(body, 43)
+        endElement(body, 41)
+        startElement(body, 41, emptyList())
+        startElement(body, 42, listOf(strAttr(15, 45)))
+        endElement(body, 42)
+        startElement(body, 43, listOf(strAttr(15, 47)))
+        endElement(body, 43)
+        startElement(body, 48, listOf(strAttr(49, 50)))
+        endElement(body, 48)
+        endElement(body, 41)
         endElement(body, 11)
         // A second component (v0.1.71): the component batch needs
         // two renames in one save.
@@ -425,6 +460,51 @@ class BatchEditTest {
             data.permissions.map { it.name }
         )
         assertEquals(listOf(40, 39), data.permissions.map { it.poolIndex })
+        // Meta-data names (v0.1.77): every name is a pool string
+        // with a recorded data field — the rename writes a new
+        // pool index there.
+        assertEquals(
+            listOf(21, 23, 24),
+            data.manifestMetaData.map { it.namePoolIndex }
+        )
+        assertEquals(
+            listOf(17, 19, 20),
+            data.applicationMetaData.map { it.namePoolIndex }
+        )
+        assertEquals(
+            listOf(25, 27, 27, 27, 30, 31),
+            component.metaData.map { it.namePoolIndex }
+        )
+        for (entry in data.manifestMetaData + data.applicationMetaData +
+            component.metaData
+        ) {
+            assertNotNull(entry.nameDataPos)
+        }
+        // Intent-filters (v0.1.77): filter 0 has two actions and a
+        // category, filter 1 an action, a category and a data
+        // element. The data child has no name to rename.
+        assertEquals(2, component.intentFilters.size)
+        val filter0 = component.intentFilters[0]
+        assertEquals(
+            listOf(
+                "android.intent.action.MAIN", "android.intent.action.VIEW",
+                "android.intent.category.LAUNCHER"
+            ),
+            filter0.children.map { it.value }
+        )
+        assertEquals(listOf(44, 45, 46), filter0.children.map { it.namePoolIndex })
+        val filter1 = component.intentFilters[1]
+        assertEquals(
+            listOf(
+                "android.intent.action.VIEW",
+                "android.intent.category.DEFAULT", "scheme=https"
+            ),
+            filter1.children.map { it.value }
+        )
+        assertEquals(45, filter1.children[0].namePoolIndex)
+        assertEquals(47, filter1.children[1].namePoolIndex)
+        assertNull(filter1.children[2].namePoolIndex)
+        assertNull(filter1.children[2].nameDataPos)
     }
 
     private fun findSelfApk(): File? {
@@ -1597,6 +1677,468 @@ class BatchEditTest {
         assertArrayEquals(original, file.readBytes())
     }
 
+    // ---- meta-data / intent-filter name batch (v0.1.77) ----
+
+    /** A meta-data name item, as the batch page builder makes it. */
+    private fun metaNameItem(
+        layer: String, componentName: String?, index: Int,
+        oldName: String, newName: String, poolIndex: Int,
+        groupType: String? = null
+    ) = ManifestBatchEdit(
+        layer, componentName, index, oldName,
+        ManifestBatchKind.NAME, oldName, newName, poolIndex,
+        groupType = groupType
+    )
+
+    /** An intent-filter child name item, as the batch page builder makes it. */
+    private fun filterNameItem(
+        componentName: String, filterIndex: Int, childIndex: Int,
+        kind: String, oldValue: String, newValue: String, poolIndex: Int
+    ) = ManifestBatchEdit(
+        "filterChild", componentName, childIndex, oldValue,
+        ManifestBatchKind.NAME, oldValue, newValue, poolIndex,
+        groupType = "Activity", filterIndex = filterIndex,
+        childKind = kind
+    )
+
+    @Test
+    fun batchRenamesMetaNamesOnAllThreeLayers() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-names-$utf8.xml")
+            assertBatchFixture(readManifestData(file))
+            val errors = saveManifestBatch(
+                file,
+                listOf(
+                    metaNameItem(
+                        "manifest", null, 0,
+                        "com.example.TOP_STR", "com.example.TOP_STR2", 21
+                    ),
+                    metaNameItem(
+                        "application", null, 0,
+                        "com.example.APP_STR", "com.example.APP_STR2", 17
+                    ),
+                    metaNameItem(
+                        "component", ".MainActivity", 1,
+                        "com.example.SHARED", "com.example.SHARED2", 27,
+                        groupType = "Activity"
+                    )
+                )
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            val after = readManifestData(file)
+            assertEquals(
+                listOf("com.example.TOP_STR2", "com.example.TOP_INT", "com.example.TOP_BOOL"),
+                after.manifestMetaData.map { it.name }
+            )
+            // The values are untouched by a rename.
+            assertEquals("top-hello", after.manifestMetaData[0].value)
+            assertEquals(
+                listOf("com.example.APP_STR2", "com.example.APP_INT", "com.example.APP_BOOL"),
+                after.applicationMetaData.map { it.name }
+            )
+            assertEquals("app-hello", after.applicationMetaData[0].value)
+            val component = after.groups.flatMap { it.components }
+                .single { it.name == ".MainActivity" }
+            assertEquals(
+                listOf(
+                    "com.example.KEY", "com.example.SHARED2",
+                    "com.example.SHARED", "com.example.SHARED",
+                    "com.example.KEY_INT", "com.example.KEY_BOOL"
+                ),
+                component.metaData.map { it.name }
+            )
+            assertEquals("shared-one", component.metaData[1].value)
+            verifyManifestStructure(file.readBytes())
+            assertTrue(restoreManifestBackup(file))
+            assertArrayEquals(original, file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchRenamesFilterChildren() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-filter-names-$utf8.xml")
+            assertBatchFixture(readManifestData(file))
+            val errors = saveManifestBatch(
+                file,
+                listOf(
+                    filterNameItem(
+                        ".MainActivity", 0, 0, "action",
+                        "android.intent.action.MAIN",
+                        "android.intent.action.SEND", 44
+                    ),
+                    filterNameItem(
+                        ".MainActivity", 0, 2, "category",
+                        "android.intent.category.LAUNCHER",
+                        "android.intent.category.HOME", 46
+                    ),
+                    filterNameItem(
+                        ".MainActivity", 1, 0, "action",
+                        "android.intent.action.VIEW",
+                        "android.intent.action.PICK", 45
+                    )
+                )
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            val component = readManifestData(file).groups.flatMap { it.components }
+                .single { it.name == ".MainActivity" }
+            assertEquals(
+                listOf(
+                    "android.intent.action.SEND", "android.intent.action.VIEW",
+                    "android.intent.category.HOME"
+                ),
+                component.intentFilters[0].children.map { it.value }
+            )
+            assertEquals(
+                listOf(
+                    "android.intent.action.PICK",
+                    "android.intent.category.DEFAULT", "scheme=https"
+                ),
+                component.intentFilters[1].children.map { it.value }
+            )
+            verifyManifestStructure(file.readBytes())
+            assertTrue(restoreManifestBackup(file))
+            assertArrayEquals(original, file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchRenamesMetaNamesAndFilterChildrenTogether() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-names-mixed.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                metaNameItem(
+                    "manifest", null, 2,
+                    "com.example.TOP_BOOL", "com.example.TOP_BOOL2", 24
+                ),
+                metaNameItem(
+                    "component", ".MainActivity", 0,
+                    "com.example.KEY", "com.example.KEY2", 25,
+                    groupType = "Activity"
+                ),
+                filterNameItem(
+                    ".MainActivity", 1, 1, "category",
+                    "android.intent.category.DEFAULT",
+                    "android.intent.category.BROWSABLE", 47
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(file)
+        assertEquals("com.example.TOP_BOOL2", after.manifestMetaData[2].name)
+        val component = after.groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        assertEquals("com.example.KEY2", component.metaData[0].name)
+        assertEquals(
+            "android.intent.category.BROWSABLE",
+            component.intentFilters[1].children[1].value
+        )
+        verifyManifestStructure(file.readBytes())
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchNameEmptyBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-names-empty.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                metaNameItem(
+                    "component", ".MainActivity", 0,
+                    "com.example.KEY", "com.example.KEY2", 25,
+                    groupType = "Activity"
+                ),
+                metaNameItem(
+                    "manifest", null, 0,
+                    "com.example.TOP_STR", "", 21
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.EMPTY), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchNameTooLongBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-names-long.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                metaNameItem(
+                    "manifest", null, 0,
+                    "com.example.TOP_STR", "x".repeat(32768), 21
+                )
+            )
+        )
+        assertEquals(mapOf(0 to BatchValueError.TOO_LONG), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchNameSharedPoolConflictBlocksWholeBatch() {
+        // The two SHARED entries share name slot 27: two different
+        // new values cannot both land under one journal key.
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-names-shared-conflict.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                metaNameItem(
+                    "component", ".MainActivity", 1,
+                    "com.example.SHARED", "com.example.ONE", 27,
+                    groupType = "Activity"
+                ),
+                metaNameItem(
+                    "component", ".MainActivity", 2,
+                    "com.example.SHARED", "com.example.TWO", 27,
+                    groupType = "Activity"
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.CONFLICT), errors)
+        assertArrayEquals("nothing may be written on conflict", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchNameSharedPoolSameValueWritesBoth() {
+        // The same slot, the same new value: each pointer is
+        // rewritten, both entries read the new name — and the
+        // third SHARED entry, not in the batch, keeps the old one.
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-names-shared.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                metaNameItem(
+                    "component", ".MainActivity", 1,
+                    "com.example.SHARED", "com.example.SHARED2", 27,
+                    groupType = "Activity"
+                ),
+                metaNameItem(
+                    "component", ".MainActivity", 2,
+                    "com.example.SHARED", "com.example.SHARED2", 27,
+                    groupType = "Activity"
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val component = readManifestData(file).groups.flatMap { it.components }
+            .single { it.name == ".MainActivity" }
+        assertEquals(
+            listOf(
+                "com.example.KEY", "com.example.SHARED2",
+                "com.example.SHARED2", "com.example.SHARED",
+                "com.example.KEY_INT", "com.example.KEY_BOOL"
+            ),
+            component.metaData.map { it.name }
+        )
+        assertEquals(
+            listOf("hello", "shared-one", "shared-two", "shared-one"),
+            component.metaData.take(4).map { it.value }
+        )
+        verifyManifestStructure(file.readBytes())
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchNameDuplicateBlocksWholeBatch() {
+        // A: two actions in one filter take the same new name.
+        var original = buildBatchManifest(true)
+        var file = writeManifest(original, "batch-names-dup-a.xml")
+        var errors = saveManifestBatch(
+            file,
+            listOf(
+                filterNameItem(
+                    ".MainActivity", 0, 0, "action",
+                    "android.intent.action.MAIN",
+                    "android.intent.action.SEND", 44
+                ),
+                filterNameItem(
+                    ".MainActivity", 0, 1, "action",
+                    "android.intent.action.VIEW",
+                    "android.intent.action.SEND", 45
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.DUPLICATE), errors)
+        assertArrayEquals("nothing may be written on duplicate", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+        // B: two meta names in one list take the same new name.
+        original = buildBatchManifest(true)
+        file = writeManifest(original, "batch-names-dup-b.xml")
+        errors = saveManifestBatch(
+            file,
+            listOf(
+                metaNameItem(
+                    "manifest", null, 0,
+                    "com.example.TOP_STR", "com.example.X", 21
+                ),
+                metaNameItem(
+                    "manifest", null, 1,
+                    "com.example.TOP_INT", "com.example.X", 23
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.DUPLICATE), errors)
+        assertArrayEquals("nothing may be written on duplicate", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+        // C: a new name colliding with an unselected sibling.
+        original = buildBatchManifest(true)
+        file = writeManifest(original, "batch-names-dup-c.xml")
+        errors = saveManifestBatch(
+            file,
+            listOf(
+                filterNameItem(
+                    ".MainActivity", 0, 0, "action",
+                    "android.intent.action.MAIN",
+                    "android.intent.action.VIEW", 44
+                )
+            )
+        )
+        assertEquals(mapOf(0 to BatchValueError.DUPLICATE), errors)
+        assertArrayEquals("nothing may be written on duplicate", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchNameSwapBlocked() {
+        // [MAIN→VIEW, VIEW→MAIN] needs two batches: in one batch
+        // each new name collides with the other's current name.
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-names-swap.xml")
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                filterNameItem(
+                    ".MainActivity", 0, 0, "action",
+                    "android.intent.action.MAIN",
+                    "android.intent.action.VIEW", 44
+                ),
+                filterNameItem(
+                    ".MainActivity", 0, 1, "action",
+                    "android.intent.action.VIEW",
+                    "android.intent.action.MAIN", 45
+                )
+            )
+        )
+        assertEquals(
+            mapOf(0 to BatchValueError.DUPLICATE, 1 to BatchValueError.DUPLICATE),
+            errors
+        )
+        assertArrayEquals("nothing may be written on duplicate", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchNameItemsSnapshotFromSelection() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-names-snapshot.xml")
+        val data = readManifestData(file)
+        val metaItems = manifestMetaDataNameBatchItems(
+            data, linkedSetOf(
+                Triple("manifest", null, 2),
+                Triple("application", null, 0),
+                Triple("component", ".MainActivity", 1),
+                Triple("component", ".MainActivity", 5)
+            )
+        )
+        assertEquals(4, metaItems.size)
+        assertEquals(
+            listOf(
+                "com.example.TOP_BOOL", "com.example.APP_STR",
+                "com.example.SHARED", "com.example.KEY_BOOL"
+            ),
+            metaItems.map { it.oldValue }
+        )
+        assertEquals(listOf(24, 17, 27, 31), metaItems.map { it.valuePoolIndex })
+        assertEquals(
+            listOf("manifest", "application", "component", "component"),
+            metaItems.map { it.layer }
+        )
+        assertTrue(metaItems.all { it.kind == ManifestBatchKind.NAME })
+        // A stale selection is skipped, not crashed on.
+        assertTrue(
+            manifestMetaDataNameBatchItems(
+                data, setOf(Triple("manifest", null, 9))
+            ).isEmpty()
+        )
+        val filterItems = manifestFilterChildBatchItems(
+            data, linkedSetOf(
+                ManifestFilterTarget("Activity", ".MainActivity", 0) to 0,
+                ManifestFilterTarget("Activity", ".MainActivity", 0) to 2,
+                ManifestFilterTarget("Activity", ".MainActivity", 1) to 0,
+                // The data child has no name: skipped.
+                ManifestFilterTarget("Activity", ".MainActivity", 1) to 2
+            )
+        )
+        assertEquals(3, filterItems.size)
+        assertEquals(
+            listOf(
+                "android.intent.action.MAIN",
+                "android.intent.category.LAUNCHER",
+                "android.intent.action.VIEW"
+            ),
+            filterItems.map { it.oldValue }
+        )
+        assertEquals(listOf(44, 46, 45), filterItems.map { it.valuePoolIndex })
+        assertEquals(
+            listOf(
+                "MainActivity · intent-filter 1 · action",
+                "MainActivity · intent-filter 1 · category",
+                "MainActivity · intent-filter 2 · action"
+            ),
+            filterItems.map { it.recordLabel }
+        )
+        assertTrue(filterItems.all { it.layer == "filterChild" })
+        // A stale child index is skipped, not crashed on.
+        assertTrue(
+            manifestFilterChildBatchItems(
+                data,
+                setOf(ManifestFilterTarget("Activity", ".MainActivity", 0) to 9)
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun batchNameRestoreReturnsOriginalBytes() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-names-restore.xml")
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                metaNameItem(
+                    "component", ".MainActivity", 0,
+                    "com.example.KEY", "com.example.KEY2", 25,
+                    groupType = "Activity"
+                ),
+                filterNameItem(
+                    ".MainActivity", 0, 0, "action",
+                    "android.intent.action.MAIN",
+                    "android.intent.action.SEND", 44
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
     // ---- real packages ----
 
     @Test
@@ -1977,5 +2519,107 @@ class BatchEditTest {
         assertTrue(restoreManifestBackup(manifestFile))
         assertArrayEquals(original, manifestFile.readBytes())
         println("REAL_PACKAGE_BATCH_BASIC_STRING_OK")
+    }
+
+    @Test
+    fun batchRealSelfApkNames() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = readManifestData(manifestFile)
+        val components = data.groups.flatMap { it.components }
+        val receiver = components
+            .single { it.name == "androidx.profileinstaller.ProfileInstallReceiver" }
+        val receiverGroup = data.groups
+            .single { group -> group.components.any { it.name == receiver.name } }
+        // The receiver has four filters, one action each — find
+        // the (filter, child) pair for each action instead of
+        // assuming one filter holds them all.
+        fun findAction(suffix: String): Pair<Int, Int> {
+            for ((filterIndex, filter) in receiver.intentFilters.withIndex()) {
+                val childIndex = filter.children
+                    .indexOfFirst { it.value.endsWith(suffix) }
+                if (childIndex >= 0) return filterIndex to childIndex
+            }
+            return -1 to -1
+        }
+        val (skipFilter, skipIndex) = findAction("SKIP_FILE")
+        val (saveFilter, saveIndex) = findAction("SAVE_PROFILE")
+        assertTrue("receiver needs SKIP_FILE action", skipIndex >= 0)
+        assertTrue("receiver needs SAVE_PROFILE action", saveIndex >= 0)
+        val provider = components
+            .single { it.name == "androidx.startup.InitializationProvider" }
+        val providerGroup = data.groups
+            .single { group -> group.components.any { it.name == provider.name } }
+        val emojiIndex = provider.metaData
+            .indexOfFirst { it.name.endsWith("EmojiCompatInitializer") }
+        val lifecycleIndex = provider.metaData
+            .indexOfFirst { it.name.endsWith("ProcessLifecycleInitializer") }
+        assertTrue("provider needs EmojiCompatInitializer", emojiIndex >= 0)
+        assertTrue("provider needs ProcessLifecycleInitializer", lifecycleIndex >= 0)
+        // The launcher filter stays untouched: renaming MAIN or
+        // LAUNCHER would break the launcher entry.
+        val metaItems = manifestMetaDataNameBatchItems(
+            data, linkedSetOf(
+                Triple("component", provider.name, emojiIndex),
+                Triple("component", provider.name, lifecycleIndex)
+            )
+        )
+        val filterItems = manifestFilterChildBatchItems(
+            data, linkedSetOf(
+                ManifestFilterTarget(receiverGroup.type, receiver.name, skipFilter) to skipIndex,
+                ManifestFilterTarget(receiverGroup.type, receiver.name, saveFilter) to saveIndex
+            )
+        )
+        assertEquals(2, metaItems.size)
+        assertEquals(2, filterItems.size)
+        assertEquals(providerGroup.type, metaItems[0].groupType)
+        val edited = (metaItems + filterItems).map { item ->
+            item.copy(newValue = item.oldValue + "X")
+        }
+        val errors = saveManifestBatch(manifestFile, edited)
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(manifestFile)
+        val providerAfter = after.groups.flatMap { it.components }
+            .single { it.name == provider.name }
+        assertEquals(
+            setOf(
+                "androidx.emoji2.text.EmojiCompatInitializerX",
+                "androidx.lifecycle.ProcessLifecycleInitializerX",
+                "androidx.profileinstaller.ProfileInstallerInitializer"
+            ),
+            providerAfter.metaData.map { it.name }.toSet()
+        )
+        // The values are untouched: all three still share "androidx.startup".
+        assertTrue(providerAfter.metaData.all { it.value == "androidx.startup" })
+        val receiverAfter = after.groups.flatMap { it.components }
+            .single { it.name == receiver.name }
+        val actionValues = receiverAfter.intentFilters
+            .flatMap { it.children }.map { it.value }
+        assertTrue(actionValues.any { it.endsWith("SKIP_FILEX") })
+        assertTrue(actionValues.any { it.endsWith("SAVE_PROFILEX") })
+        assertTrue(actionValues.any { it.endsWith("INSTALL_PROFILE") })
+        assertTrue(actionValues.any { it.endsWith("BENCHMARK_OPERATION") })
+        val mainAfter = after.groups.flatMap { it.components }
+            .single { it.name == "com.tuxunmanager.android.MainActivity" }
+        assertEquals(
+            listOf(
+                "android.intent.action.MAIN",
+                "android.intent.category.LAUNCHER"
+            ),
+            mainAfter.intentFilters.single().children.map { it.value }
+        )
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_NAMES_OK")
     }
 }
