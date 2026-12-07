@@ -991,7 +991,7 @@ fun BrowserScreen(
                             )
                             Text(
                                 text = stringResource(R.string.version) +
-                                    " " + BuildConfig.VERSION_NAME,
+                                    ": " + BuildConfig.VERSION_NAME,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

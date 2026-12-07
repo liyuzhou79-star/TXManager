@@ -142,6 +142,19 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
     val subArsc = arscTarget
     val subManifest = manifestTarget
     val subRepack = repackTarget
+    // v0.1.90: system back from a sub-page steps back one level
+    // (to the APK / zip page), the same as the top-bar arrow.
+    // Without this, MainActivity's viewer handler fires and the
+    // back key skips a level straight to the file browser.
+    BackHandler(
+        enabled = subDex != null || subArsc != null ||
+            subManifest != null || subRepack != null
+    ) {
+        dexTarget = null
+        arscTarget = null
+        manifestTarget = null
+        repackTarget = null
+    }
     if (subDex != null) {
         DexViewer(source = subDex.source, onBack = { dexTarget = null })
     } else if (subArsc != null) {

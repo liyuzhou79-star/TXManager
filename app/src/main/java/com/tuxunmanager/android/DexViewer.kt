@@ -3,6 +3,7 @@
 package com.tuxunmanager.android
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -391,6 +392,19 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                 }
                 val method = smaliMethod
                 val refs = refsTarget
+                // v0.1.90: system back from the smali page steps back
+                // to the method list, and from the refs page back to
+                // the class list — the same as the top-bar arrow.
+                // (Smali opened from a refs row keeps refsTarget set,
+                // so going back lands on the refs page, not the list.)
+                BackHandler(enabled = method != null || refs != null) {
+                    if (method != null) {
+                        smaliMethod = null
+                        smaliHighlightPc = -1
+                    } else {
+                        refsTarget = null
+                    }
+                }
                 if (method != null) {
                     SmaliViewer(
                         dex = current.dex,
