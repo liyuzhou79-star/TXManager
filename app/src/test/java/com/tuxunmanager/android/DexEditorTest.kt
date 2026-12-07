@@ -167,6 +167,7 @@ class DexEditorTest {
         // files, call sites, method handles).
         val typeDescriptors = (0 until dex.typeCount).map { dex.typeAt(it) }
         val protoShorties = (0 until dex.protoCount).map { dex.protoShorty(it) }
+        val protoSigs = (0 until dex.protoCount).map { dex.protoAt(it) }
         val fieldNames = (0 until dex.fieldCount).map { dex.fieldAt(it) }
         val methodNames = (0 until dex.methodCount).map { dex.methodAt(it) }
         val sourceFiles = dex.classDescriptors().map { dex.sourceFileOfClass(it) }
@@ -186,6 +187,29 @@ class DexEditorTest {
                 .filter { it.codeOff != 0L }
                 .associate { it.methodIndex to dex.readCode(it.codeOff).lineByPc }
         }
+    }
+
+    /** "(params)ret" with a parameter type or the return type
+     *  replaced when it equals the old value. */
+    private fun substProtoSig(sig: String, oldValue: String, newValue: String): String {
+        val close = sig.indexOf(')')
+        if (close < 0) return sig
+        val params = sig.substring(1, close)
+        var out = ""
+        var i = 0
+        while (i < params.length) {
+            val start = i
+            while (i < params.length && params[i] == '[') i++
+            if (i < params.length && params[i] == 'L') {
+                i = params.indexOf(';', i) + 1
+            } else {
+                i++
+            }
+            val desc = params.substring(start, i)
+            out += if (desc == oldValue) newValue else desc
+        }
+        val ret = sig.substring(close + 1)
+        return "(" + out + ")" + (if (ret == oldValue) newValue else ret)
     }
 
     private fun assertSnapshotUnchanged(
@@ -213,35 +237,80 @@ class DexEditorTest {
             }
             assertEquals(before.classCount, dex.classCount)
             assertEquals(before.methodCount, dex.methodCount)
-            // Resolved values change only where the edited string
-            // itself is the value (a renamed method, a renamed
-            // type, a source file, a string inside a call site).
+            // v0.1.73: the id tables may have been re-sorted,
+            // so ordered lists are compared as sorted sets,
+            // sources and annotations per descriptor, and code
+            // per method reference with its operands remapped.
+            // Resolved values change only where the edited
+            // string itself is the value (a renamed method, a
+            // renamed type, a source file, a string inside a
+            // call site).
             val oldValue = before.strings[changedIndex]
+            fun subst(v: String): String = if (v == oldValue) newValue else v
+            val newTypes = (0 until dex.typeCount).map { dex.typeAt(it) }
+            val newProtos = (0 until dex.protoCount).map { dex.protoAt(it) }
+            val newFields = (0 until dex.fieldCount).map { dex.fieldAt(it) }
+            val newMethods = (0 until dex.methodCount).map { dex.methodAt(it) }
+            // old index -> new index, by looking the
+            // substituted reference up in the new table.
+            fun deriveMap(
+                beforeList: List<String>,
+                afterList: List<String>,
+                sub: (String) -> String
+            ): IntArray {
+                val map = IntArray(beforeList.size)
+                for (old in beforeList.indices) {
+                    val want = sub(beforeList[old])
+                    val new = afterList.indexOf(want)
+                    assertTrue("lost ref after reorder: $want", new >= 0)
+                    map[old] = new
+                }
+                return map
+            }
+            val typeMap = deriveMap(before.typeDescriptors, newTypes, ::subst)
+            val protoMap = deriveMap(before.protoSigs, newProtos) {
+                substProtoSig(it, oldValue, newValue)
+            }
+            val fieldMap = deriveMap(before.fieldNames, newFields) {
+                dexSubstituteFieldRef(it, oldValue, newValue)
+            }
+            val methodMap = deriveMap(before.methodNames, newMethods) {
+                dexSubstituteMethodRef(it, oldValue, newValue)
+            }
             assertEquals(
                 "type descriptors",
-                before.typeDescriptors.map { if (it == oldValue) newValue else it },
-                (0 until dex.typeCount).map { dex.typeAt(it) }
+                before.typeDescriptors.map(::subst).sorted(),
+                newTypes.sorted()
             )
             assertEquals(
                 "proto shorties",
-                before.protoShorties.map { if (it == oldValue) newValue else it },
-                (0 until dex.protoCount).map { dex.protoShorty(it) }
+                before.protoShorties.map(::subst).sorted(),
+                (0 until dex.protoCount).map { dex.protoShorty(it) }.sorted()
+            )
+            assertEquals(
+                "proto signatures",
+                before.protoSigs.map { substProtoSig(it, oldValue, newValue) }.sorted(),
+                newProtos.sorted()
             )
             assertEquals(
                 "field names",
-                before.fieldNames.map { dexSubstituteFieldRef(it, oldValue, newValue) },
-                (0 until dex.fieldCount).map { dex.fieldAt(it) }
+                before.fieldNames.map {
+                    dexSubstituteFieldRef(it, oldValue, newValue)
+                }.sorted(),
+                newFields.sorted()
             )
             assertEquals(
                 "method names",
-                before.methodNames.map { dexSubstituteMethodRef(it, oldValue, newValue) },
-                (0 until dex.methodCount).map { dex.methodAt(it) }
+                before.methodNames.map {
+                    dexSubstituteMethodRef(it, oldValue, newValue)
+                }.sorted(),
+                newMethods.sorted()
             )
-            assertEquals(
-                "source files",
-                before.sourceFiles.map { if (it == oldValue) newValue else it },
-                dex.classDescriptors().map { dex.sourceFileOfClass(it) }
-            )
+            val wantSources = before.annotationTexts.keys.zip(before.sourceFiles)
+                .associate { (d, s) -> subst(d) to s?.let(::subst) }
+            val gotSources = dex.classDescriptors()
+                .associateWith { dex.sourceFileOfClass(it) }
+            assertEquals("source files", wantSources, gotSources)
             assertEquals(
                 "call sites",
                 before.callSiteTexts.map {
@@ -257,7 +326,7 @@ class DexEditorTest {
                 (0 until dex.methodHandleCount).map { dex.methodHandleAt(it) }
             )
             for (descriptor in before.annotationTexts.keys) {
-                val ann = dex.annotationsOfClass(descriptor)
+                val ann = dex.annotationsOfClass(subst(descriptor))
                 val texts = ann.classAnnotations.map { it.text } +
                     ann.fieldAnnotations.values.flatten().map { it.text } +
                     ann.methodAnnotations.values.flatten().map { it.text } +
@@ -275,14 +344,22 @@ class DexEditorTest {
                         text
                     }
                 }
-                assertEquals("annotations of $descriptor", expect, texts)
+                assertEquals(
+                    "annotations of $descriptor",
+                    expect.sorted(),
+                    texts.sorted()
+                )
             }
             for ((descriptor, insns) in before.codeInsns) {
+                val newDescriptor = subst(descriptor)
                 for ((methodIndex, oldInsns) in insns) {
-                    val entry = dex.methodsWithCode(descriptor)
-                        .first { it.methodIndex == methodIndex }
+                    val entry = dex.methodsWithCode(newDescriptor)
+                        .first { it.methodIndex == methodMap[methodIndex] }
                     assertTrue("method lost its code: $descriptor#$methodIndex", entry.codeOff != 0L)
-                    val wantInsns = dexRemapInsns(oldInsns.toIntArray(), oldToNew)
+                    val wantInsns = dexRemapInsns(
+                        oldInsns.toIntArray(), oldToNew,
+                        typeMap, protoMap, methodMap, fieldMap
+                    )
                     assertEquals(
                         "code of $descriptor#$methodIndex",
                         wantInsns.toList(),
@@ -291,9 +368,10 @@ class DexEditorTest {
                 }
             }
             for ((descriptor, lines) in before.codeLines) {
+                val newDescriptor = subst(descriptor)
                 for ((methodIndex, oldLines) in lines) {
-                    val entry = dex.methodsWithCode(descriptor)
-                        .first { it.methodIndex == methodIndex }
+                    val entry = dex.methodsWithCode(newDescriptor)
+                        .first { it.methodIndex == methodMap[methodIndex] }
                     assertEquals(
                         "debug lines of $descriptor#$methodIndex",
                         oldLines, dex.readCode(entry.codeOff).lineByPc
@@ -626,8 +704,13 @@ class DexEditorTest {
         editDexString(file, idx, "fount")
         assertSnapshotUnchanged(before, file, idx, "fount")
         DexFile.open(file).use { dex ->
+            // v0.1.73: hello's method index moved with the
+            // re-sort — resolve it fresh, the old index names
+            // another method now.
+            val newHelloIndex = (0 until dex.methodCount)
+                .first { dex.methodAt(it).contains("->hello(") }
             val (names, setFile) =
-                debugInfoOf(file.readBytes(), dex, "Lcom/test/Foo;", helloIndex)
+                debugInfoOf(file.readBytes(), dex, "Lcom/test/Foo;", newHelloIndex)
             assertEquals(listOf("fount"), names)
             assertEquals("Foo.java", setFile)
         }
@@ -650,8 +733,12 @@ class DexEditorTest {
         assertSnapshotUnchanged(before, file, idx, "Zoo.java")
         DexFile.open(file).use { dex ->
             assertEquals("Zoo.java", dex.sourceFileOfClass("Lcom/test/Foo;"))
+            // v0.1.73: hello's method index moved with the
+            // re-sort — resolve it fresh.
+            val newHelloIndex = (0 until dex.methodCount)
+                .first { dex.methodAt(it).contains("->hello(") }
             val (names, setFile) =
-                debugInfoOf(file.readBytes(), dex, "Lcom/test/Foo;", helloIndex)
+                debugInfoOf(file.readBytes(), dex, "Lcom/test/Foo;", newHelloIndex)
             assertEquals(listOf("count"), names)
             assertEquals("Zoo.java", setFile)
         }

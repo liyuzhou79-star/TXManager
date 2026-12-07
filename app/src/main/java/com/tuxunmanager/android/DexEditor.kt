@@ -489,7 +489,10 @@ internal fun dexRemapInsns(
     insns: IntArray,
     oldToNew: IntArray,
     typeOldToNew: IntArray? = null,
-    protoOldToNew: IntArray? = null
+    protoOldToNew: IntArray? = null,
+    // v0.1.73: method/field index maps for an id-table reorder.
+    methodOldToNew: IntArray? = null,
+    fieldOldToNew: IntArray? = null
 ): IntArray {
     val out = insns.copyOf()
     dexScanInsns(insns) { pc, op ->
@@ -548,6 +551,26 @@ internal fun dexRemapInsns(
                 val oldIndex = insns[pc + 1]
                 if (oldIndex < 0 || oldIndex >= map.size) {
                     throw DexEditException("proto index out of range: $oldIndex")
+                }
+                out[pc + 1] = map[oldIndex]
+            }
+            in 0x6e..0x72, in 0x74..0x78, 0xfa -> {
+                // v0.1.73: invoke method index at pc+1 for 35c,
+                // 3rc and 45cc alike (0xfa's proto is at pc+2,
+                // handled in the branch above).
+                val map = methodOldToNew ?: return@dexScanInsns
+                val oldIndex = insns[pc + 1]
+                if (oldIndex < 0 || oldIndex >= map.size) {
+                    throw DexEditException("invoke method index out of range: $oldIndex")
+                }
+                out[pc + 1] = map[oldIndex]
+            }
+            in 0x52..0x6d -> {
+                // v0.1.73: field access index at pc+1 (22c/21c).
+                val map = fieldOldToNew ?: return@dexScanInsns
+                val oldIndex = insns[pc + 1]
+                if (oldIndex < 0 || oldIndex >= map.size) {
+                    throw DexEditException("field access index out of range: $oldIndex")
                 }
                 out[pc + 1] = map[oldIndex]
             }
@@ -1134,6 +1157,11 @@ private class DexOffsetWalk {
     // them, it only counts.
     val handleMethodRefs = ArrayList<Int>()
     val handleFieldRefs = ArrayList<Int>()
+    // v0.1.73: the same entries as (position, width, index)
+    // triples, so an id-table reorder can remap them in place
+    // (the index sits at record +4, a u16).
+    val handleMethodSites = ArrayList<Triple<Int, Int, Int>>()
+    val handleFieldSites = ArrayList<Triple<Int, Int, Int>>()
     // Starts of every section we know about, for finding where the
     // string region ends.
     val sectionStarts = ArrayList<Int>()
@@ -1553,12 +1581,14 @@ private fun dexWalkOffsets(
                             throw DexEditException("method handle field index out of range: $index")
                         }
                         walk.handleFieldRefs.add(index)
+                        walk.handleFieldSites.add(Triple(base + 4, 2, index))
                     }
                     in 4..8 -> {
                         if (index < 0 || index >= header.methodIdsSize) {
                             throw DexEditException("method handle method index out of range: $index")
                         }
                         walk.handleMethodRefs.add(index)
+                        walk.handleMethodSites.add(Triple(base + 4, 2, index))
                     }
                     else -> throw DexEditException("bad method handle kind: $kind")
                 }
@@ -4849,6 +4879,468 @@ private fun dexRemapTypeSites(
 }
 
 /**
+ * Remap every proto index in [bytes] by [oldToNew] (old index ->
+ * new index), for an id-table re-sort after a pool reorder.
+ * Sites: the proto_idx in every method_ids record (u16 at +2),
+ * every invoke-polymorphic / const-method-type proto operand in
+ * code (walk.protoCodeSites, u16), and every VALUE_METHOD_TYPE
+ * (0x15) encoded value (FIXED_LE, grown together with its header
+ * byte's value_arg when it no longer fits). Mirrors
+ * dexRemapTypeSites: the string_ids table holds file offsets,
+ * so it goes through the splice map too.
+ */
+private fun dexRemapProtoSites(
+    bytes: ByteArray,
+    oldToNew: IntArray
+): ByteArray {
+    val header = dexReadHeader(bytes)
+    val items = dexReadStringItems(bytes, header)
+    val walk = dexWalkOffsets(bytes, header, items)
+    val splices = ArrayList<DexSplice>()
+    val inPlace = ArrayList<DexStringSite>()
+    for (i in 0 until header.methodIdsSize) {
+        val pos = header.methodIdsOff + i * 8 + 2
+        val old = dexReadU16(bytes, pos)
+        if (old < 0 || old >= oldToNew.size) {
+            throw DexEditException("proto index out of range: $old")
+        }
+        if (oldToNew[old] >= 65536) {
+            throw DexEditException("proto index no longer fits in 16 bits")
+        }
+        inPlace.add(DexStringSite(pos, DexSiteKind.U16, old, 0))
+    }
+    for ((pos, _, old) in walk.protoCodeSites) {
+        if (oldToNew[old] >= 65536) {
+            throw DexEditException("proto index no longer fits in 16 bits")
+        }
+        inPlace.add(DexStringSite(pos, DexSiteKind.U16, old, 0))
+    }
+    for ((pos, width, old) in walk.methodTypeSites) {
+        val newIndex = oldToNew[old]
+        if (dexFitsInBytes(newIndex, width)) {
+            inPlace.add(DexStringSite(pos, DexSiteKind.FIXED_LE, old, width))
+        } else {
+            val newWidth = dexBytesNeeded(newIndex)
+            val newBytes = ByteArray(1 + newWidth)
+            newBytes[0] = (((newWidth - 1) shl 5) or 0x15).toByte()
+            for (b in 0 until newWidth) {
+                newBytes[1 + b] = ((newIndex ushr (b * 8)) and 0xFF).toByte()
+            }
+            splices.add(DexSplice(pos - 1, width + 1, newBytes))
+        }
+    }
+    val (out, mapPosition) = dexAssembleSplices(bytes, header, walk, splices)
+    for (i in 0 until header.stringIdsSize) {
+        val entryPos = header.stringIdsOff + i * 4
+        val value = dexReadU32(bytes, entryPos)
+        dexWriteU32(out, mapPosition(entryPos), mapPosition(value))
+    }
+    for (site in inPlace) {
+        val newIndex = oldToNew[site.oldIndex]
+        val newPos = mapPosition(site.pos)
+        when (site.kind) {
+            DexSiteKind.U16 -> {
+                out[newPos] = (newIndex and 0xFF).toByte()
+                out[newPos + 1] = ((newIndex ushr 8) and 0xFF).toByte()
+            }
+            DexSiteKind.FIXED_LE -> {
+                for (b in 0 until site.width) {
+                    out[newPos + b] = ((newIndex ushr (b * 8)) and 0xFF).toByte()
+                }
+            }
+            else -> throw DexEditException("unexpected proto site kind")
+        }
+    }
+    dexFixChecksums(out)
+    return out
+}
+
+/**
+ * Remap every method and field index in [bytes] by
+ * [methodOldToNew] / [fieldOldToNew], for an id-table re-sort
+ * after a pool reorder. Sites: every invoke method operand and
+ * every field read/write operand in code (u16), every method /
+ * field index named by a method_handle record (u16), and every
+ * VALUE_METHOD (0x1a) / VALUE_FIELD (0x19) / VALUE_ENUM (0x1b)
+ * encoded value (FIXED_LE, grown together with its header
+ * byte's value_arg when it no longer fits — the header byte's
+ * value type is read from the file, not assumed). Annotation
+ * directory entries are NOT in here: the directory rewrite in
+ * dexReorderIdTables changes their indices and re-sorts them in
+ * one step, and a second remap would move them twice.
+ */
+private fun dexRemapFieldMethodSites(
+    bytes: ByteArray,
+    fieldOldToNew: IntArray,
+    methodOldToNew: IntArray
+): ByteArray {
+    val header = dexReadHeader(bytes)
+    val items = dexReadStringItems(bytes, header)
+    val walk = dexWalkOffsets(bytes, header, items)
+    val splices = ArrayList<DexSplice>()
+    // Each in-place site carries the map it remaps with, in the
+    // parallel list below — method and field sites share the
+    // same shapes, so the position alone cannot tell them apart.
+    val inPlace = ArrayList<DexStringSite>()
+    val inPlaceMaps = ArrayList<IntArray>()
+    fun addU16(pos: Int, old: Int, map: IntArray) {
+        if (old < 0 || old >= map.size) {
+            throw DexEditException("method or field index out of range: $old")
+        }
+        if (map[old] >= 65536) {
+            throw DexEditException("method or field index no longer fits in 16 bits")
+        }
+        inPlace.add(DexStringSite(pos, DexSiteKind.U16, old, 0))
+        inPlaceMaps.add(map)
+    }
+    fun addFixed(pos: Int, width: Int, old: Int, map: IntArray) {
+        val newIndex = map[old]
+        if (dexFitsInBytes(newIndex, width)) {
+            inPlace.add(DexStringSite(pos, DexSiteKind.FIXED_LE, old, width))
+            inPlaceMaps.add(map)
+        } else {
+            val valueType = bytes[pos - 1].toInt() and 0x1F
+            val newWidth = dexBytesNeeded(newIndex)
+            val newBytes = ByteArray(1 + newWidth)
+            newBytes[0] = (((newWidth - 1) shl 5) or valueType).toByte()
+            for (b in 0 until newWidth) {
+                newBytes[1 + b] = ((newIndex ushr (b * 8)) and 0xFF).toByte()
+            }
+            splices.add(DexSplice(pos - 1, width + 1, newBytes))
+        }
+    }
+    for ((pos, _, old) in walk.methodCodeSites) addU16(pos, old, methodOldToNew)
+    for ((pos, _, old) in walk.fieldCodeSites) addU16(pos, old, fieldOldToNew)
+    for ((pos, _, old) in walk.handleMethodSites) addU16(pos, old, methodOldToNew)
+    for ((pos, _, old) in walk.handleFieldSites) addU16(pos, old, fieldOldToNew)
+    for ((pos, width, old) in walk.methodValueSites) addFixed(pos, width, old, methodOldToNew)
+    for ((pos, width, old) in walk.fieldValueSites) addFixed(pos, width, old, fieldOldToNew)
+    val (out, mapPosition) = dexAssembleSplices(bytes, header, walk, splices)
+    for (i in 0 until header.stringIdsSize) {
+        val entryPos = header.stringIdsOff + i * 4
+        val value = dexReadU32(bytes, entryPos)
+        dexWriteU32(out, mapPosition(entryPos), mapPosition(value))
+    }
+    for ((site, map) in inPlace.zip(inPlaceMaps)) {
+        val newIndex = map[site.oldIndex]
+        val newPos = mapPosition(site.pos)
+        when (site.kind) {
+            DexSiteKind.U16 -> {
+                out[newPos] = (newIndex and 0xFF).toByte()
+                out[newPos + 1] = ((newIndex ushr 8) and 0xFF).toByte()
+            }
+            DexSiteKind.FIXED_LE -> {
+                for (b in 0 until site.width) {
+                    out[newPos + b] = ((newIndex ushr (b * 8)) and 0xFF).toByte()
+                }
+            }
+            else -> throw DexEditException("unexpected method or field site kind")
+        }
+    }
+    dexFixChecksums(out)
+    return out
+}
+
+/**
+ * Re-sort the four groups of every class_data item whose order
+ * moved under the field/method re-sort, and permute the
+ * static_values array of the same class so each value stays
+ * attached to its field. Classes whose relative order did not
+ * change are left byte-identical. A static_values array whose
+ * entry count does not match the static field count refuses the
+ * edit instead of mis-attaching values.
+ */
+private fun dexReorderClassData(
+    bytes: ByteArray,
+    fieldOldToNew: IntArray,
+    methodOldToNew: IntArray
+): ByteArray {
+    val header0 = dexReadHeader(bytes)
+    val plans = ArrayList<Triple<Int, DexClassData, Int>>()
+    val staticNewValues = HashMap<Int, List<ByteArray>>()
+    for (def in 0 until header0.classDefsSize) {
+        val base = header0.classDefsOff + def * 32
+        val dataOff = dexReadU32(bytes, base + 24)
+        if (dataOff == 0) continue
+        val data = dexParseClassData(bytes, dataOff)
+        val newStatic = data.staticFields.sortedBy { fieldOldToNew[it.fieldIdx] }
+        val newInstance = data.instanceFields.sortedBy { fieldOldToNew[it.fieldIdx] }
+        val newDirect = data.directMethods.sortedBy { methodOldToNew[it.methodIdx] }
+        val newVirtual = data.virtualMethods.sortedBy { methodOldToNew[it.methodIdx] }
+        // dexBuildClassData writes diffs of the indices the
+        // entries carry, so the entries must hold the NEW
+        // indices here — sorting old indices into new order
+        // and writing them as-is would emit a negative delta
+        // the moment two entries swap (count/flag -> flag/count
+        // wrote -1 and the next walk died on the uleb128).
+        val renamedStatic =
+            newStatic.map { it.copy(fieldIdx = fieldOldToNew[it.fieldIdx]) }
+        val renamedInstance =
+            newInstance.map { it.copy(fieldIdx = fieldOldToNew[it.fieldIdx]) }
+        val renamedDirect =
+            newDirect.map { it.copy(methodIdx = methodOldToNew[it.methodIdx]) }
+        val renamedVirtual =
+            newVirtual.map { it.copy(methodIdx = methodOldToNew[it.methodIdx]) }
+        // Skip only when nothing moved at all: a group whose
+        // relative order did not change still has to be
+        // rewritten when its indices moved (the table was
+        // permuted under it — Foo's [hello, run] keeps its
+        // order but hello is no longer method 0, and leaving
+        // the old indices in class_data points the code at
+        // the wrong method).
+        if (renamedStatic == data.staticFields &&
+            renamedInstance == data.instanceFields &&
+            renamedDirect == data.directMethods &&
+            renamedVirtual == data.virtualMethods
+        ) {
+            continue
+        }
+        val staticOff = dexReadU32(bytes, base + 28)
+        if (staticOff != 0) {
+            val values = dexReadEncodedArrayValues(bytes, staticOff)
+            if (values.size != data.staticFields.size) {
+                throw DexEditException("static values count does not match static field count")
+            }
+            val oldPosByField =
+                data.staticFields.mapIndexed { i, e -> e.fieldIdx to i }.toMap()
+            staticNewValues[def] =
+                newStatic.map { values[oldPosByField[it.fieldIdx]!!] }
+        }
+        plans.add(
+            Triple(
+                def,
+                DexClassData(
+                    renamedStatic, renamedInstance, renamedDirect, renamedVirtual,
+                    data.span, data.start
+                ),
+                staticOff
+            )
+        )
+    }
+    if (plans.isEmpty()) return bytes
+    var cur = bytes
+    for ((def, data, _) in plans) {
+        val header = dexReadHeader(cur)
+        val items = dexReadStringItems(cur, header)
+        val dataOff = dexReadU32(cur, header.classDefsOff + def * 32 + 24)
+        val (out, _) = dexReplaceClassData(cur, items, dataOff, data.span, data)
+        cur = out
+    }
+    for ((def, newValues) in staticNewValues) {
+        val header = dexReadHeader(cur)
+        val items = dexReadStringItems(cur, header)
+        val staticOff = dexReadU32(cur, header.classDefsOff + def * 32 + 28)
+        val (out, _) = dexReplaceStaticValues(
+            cur, items, staticOff, dexBuildEncodedArray(newValues)
+        )
+        cur = out
+    }
+    return cur
+}
+
+/**
+ * Re-sort the field/method/param tables of every annotations
+ * directory whose entries moved under the field/method re-sort,
+ * remapping the absolute indices at the same time. Directories
+ * whose entries did not move are left byte-identical. The
+ * annotation sets themselves are untouched.
+ */
+private fun dexReorderAnnotationDirs(
+    bytes: ByteArray,
+    fieldOldToNew: IntArray,
+    methodOldToNew: IntArray
+): ByteArray {
+    val header0 = dexReadHeader(bytes)
+    val plans = ArrayList<Pair<Int, DexAnnotationsDirectory>>()
+    for (def in 0 until header0.classDefsSize) {
+        val annOff = dexReadU32(bytes, header0.classDefsOff + def * 32 + 20)
+        if (annOff == 0) continue
+        val dir = dexParseAnnotationsDirectory(bytes, annOff)
+        val newFields = dir.fieldEntries
+            .map { (idx, off) -> fieldOldToNew[idx] to off }.sortedBy { it.first }
+        val newMethods = dir.methodEntries
+            .map { (idx, off) -> methodOldToNew[idx] to off }.sortedBy { it.first }
+        val newParams = dir.paramEntries
+            .map { (idx, off) -> methodOldToNew[idx] to off }.sortedBy { it.first }
+        if (newFields == dir.fieldEntries &&
+            newMethods == dir.methodEntries && newParams == dir.paramEntries
+        ) {
+            continue
+        }
+        plans.add(
+            def to DexAnnotationsDirectory(
+                dir.classAnnOff, newFields, newMethods, newParams
+            )
+        )
+    }
+    var cur = bytes
+    for ((def, dir) in plans) {
+        val header = dexReadHeader(cur)
+        val items = dexReadStringItems(cur, header)
+        val annOff = dexReadU32(cur, header.classDefsOff + def * 32 + 20)
+        val (out, _) = dexReplaceAnnotationsDirectory(cur, items, annOff, dir)
+        cur = out
+    }
+    return cur
+}
+
+/**
+ * Permute the id-table records into their new order, in place:
+ * the records' index fields were already remapped by the
+ * remap passes, so this only moves whole records. class_defs
+ * do NOT move: their order is not sorted by class index (R8's
+ * own output has 237 class_idx inversions and passes dexdump)
+ * — the rule dexdump enforces is superclass-before-subclass,
+ * and sorting by class index would break it the moment a
+ * subclass descriptor sorts before its superclass's.
+ * Leaving the records in place keeps that order intact: the
+ * (class, super) pairs still name the same types, only
+ * renumbered.
+ */
+private fun dexPermuteIdTables(
+    bytes: ByteArray,
+    typeOldToNew: IntArray,
+    protoOldToNew: IntArray,
+    fieldOldToNew: IntArray,
+    methodOldToNew: IntArray
+): ByteArray {
+    val header = dexReadHeader(bytes)
+    val out = bytes.copyOf()
+    for (old in 0 until header.typeIdsSize) {
+        val new = typeOldToNew[old]
+        bytes.copyInto(
+            out, header.typeIdsOff + new * 4,
+            header.typeIdsOff + old * 4, header.typeIdsOff + old * 4 + 4
+        )
+    }
+    for (old in 0 until header.protoIdsSize) {
+        val new = protoOldToNew[old]
+        bytes.copyInto(
+            out, header.protoIdsOff + new * 12,
+            header.protoIdsOff + old * 12, header.protoIdsOff + old * 12 + 12
+        )
+    }
+    for (old in 0 until header.fieldIdsSize) {
+        val new = fieldOldToNew[old]
+        bytes.copyInto(
+            out, header.fieldIdsOff + new * 8,
+            header.fieldIdsOff + old * 8, header.fieldIdsOff + old * 8 + 8
+        )
+    }
+    for (old in 0 until header.methodIdsSize) {
+        val new = methodOldToNew[old]
+        bytes.copyInto(
+            out, header.methodIdsOff + new * 8,
+            header.methodIdsOff + old * 8, header.methodIdsOff + old * 8 + 8
+        )
+    }
+    return out
+}
+
+/** The result of an id-table reorder: the new bytes and the
+ *  four old -> new index maps. A plain class, not a data class:
+ *  no generated toString, so the dex pool paren count does not
+ *  move. */
+private class DexIdReorder(
+    val bytes: ByteArray,
+    val typeOldToNew: IntArray,
+    val protoOldToNew: IntArray,
+    val fieldOldToNew: IntArray,
+    val methodOldToNew: IntArray
+)
+
+/** Inverse of an old -> new permutation: inv[new] = old. */
+private fun dexInvertOrder(oldToNew: IntArray): IntArray {
+    val inv = IntArray(oldToNew.size)
+    for (old in oldToNew.indices) inv[oldToNew[old]] = old
+    return inv
+}
+
+/**
+ * Re-sort the id tables after a pool reorder moved their sort
+ * keys, and remap every method/field/type/proto reference to
+ * follow. The pool itself must already be re-sorted (the string
+ * indices in the file are the new ones when this runs, so the
+ * sort keys are read straight from the current records). Order
+ * of work matters: class_data and annotation directories are
+ * rewritten first (variable-length rewrites through the splice
+ * machinery), then the type/proto/field/method reference sites
+ * are remapped in place, and only then are the table records
+ * permuted — remapping after a permutation would move the new
+ * values a second time. When all four maps are identity the
+ * input bytes are returned untouched.
+ */
+private fun dexReorderIdTables(bytes: ByteArray): DexIdReorder {
+    val header = dexReadHeader(bytes)
+    val items = dexReadStringItems(bytes, header)
+    // Types sort by descriptor string value (the pool is already
+    // in its new order, so the descriptor index in each record
+    // is the new one).
+    val typeOrder = (0 until header.typeIdsSize).sortedWith(
+        compareBy<Int> {
+            items[dexReadU32(bytes, header.typeIdsOff + it * 4)].value
+        }.thenBy { it }
+    )
+    val typeOldToNew = IntArray(header.typeIdsSize)
+    for (newIdx in typeOrder.indices) typeOldToNew[typeOrder[newIdx]] = newIdx
+    // Protos sort by (new return type, new parameter list).
+    val protoKeys = (0 until header.protoIdsSize).map { i ->
+        val base = header.protoIdsOff + i * 12
+        val ret = typeOldToNew[dexReadU32(bytes, base + 4)]
+        val params = dexReadTypeList(bytes, dexReadU32(bytes, base + 8))
+            .map { typeOldToNew[it] }
+        ret to params
+    }
+    val protoOrder = protoKeys.indices.sortedWith { a, b ->
+        val c = dexCompareProtoKeys(
+            protoKeys[a].first, protoKeys[a].second,
+            protoKeys[b].first, protoKeys[b].second
+        )
+        if (c != 0) c else a.compareTo(b)
+    }
+    val protoOldToNew = IntArray(header.protoIdsSize)
+    for (newIdx in protoOrder.indices) protoOldToNew[protoOrder[newIdx]] = newIdx
+    // Fields sort by (new class, new name string index, new type).
+    val fieldOrder = (0 until header.fieldIdsSize).sortedWith(
+        compareBy<Int> { typeOldToNew[dexReadU16(bytes, header.fieldIdsOff + it * 8)] }
+            .thenBy { dexReadU32(bytes, header.fieldIdsOff + it * 8 + 4) }
+            .thenBy { typeOldToNew[dexReadU16(bytes, header.fieldIdsOff + it * 8 + 2)] }
+            .thenBy { it }
+    )
+    val fieldOldToNew = IntArray(header.fieldIdsSize)
+    for (newIdx in fieldOrder.indices) fieldOldToNew[fieldOrder[newIdx]] = newIdx
+    // Methods sort by (new class, new name string index, new proto).
+    val methodOrder = (0 until header.methodIdsSize).sortedWith(
+        compareBy<Int> { typeOldToNew[dexReadU16(bytes, header.methodIdsOff + it * 8)] }
+            .thenBy { dexReadU32(bytes, header.methodIdsOff + it * 8 + 4) }
+            .thenBy { protoOldToNew[dexReadU16(bytes, header.methodIdsOff + it * 8 + 2)] }
+            .thenBy { it }
+    )
+    val methodOldToNew = IntArray(header.methodIdsSize)
+    for (newIdx in methodOrder.indices) methodOldToNew[methodOrder[newIdx]] = newIdx
+    fun isIdentity(map: IntArray): Boolean = map.indices.all { map[it] == it }
+    if (isIdentity(typeOldToNew) && isIdentity(protoOldToNew) &&
+        isIdentity(fieldOldToNew) && isIdentity(methodOldToNew)
+    ) {
+        return DexIdReorder(
+            bytes, typeOldToNew, protoOldToNew, fieldOldToNew, methodOldToNew
+        )
+    }
+    var cur = dexReorderClassData(bytes, fieldOldToNew, methodOldToNew)
+    cur = dexReorderAnnotationDirs(cur, fieldOldToNew, methodOldToNew)
+    cur = dexRemapTypeSites(cur, typeOldToNew)
+    cur = dexRemapProtoSites(cur, protoOldToNew)
+    cur = dexRemapFieldMethodSites(cur, fieldOldToNew, methodOldToNew)
+    cur = dexPermuteIdTables(
+        cur, typeOldToNew, protoOldToNew, fieldOldToNew, methodOldToNew
+    )
+    dexFixChecksums(cur)
+    return DexIdReorder(
+        cur, typeOldToNew, protoOldToNew, fieldOldToNew, methodOldToNew
+    )
+}
+
+/**
  * Insert [descriptor] as a new type at its sorted position in
  * type_ids and remap every type index at or past it. The
  * descriptor's string must already be in the pool (the caller
@@ -5013,6 +5505,11 @@ private class DexExpected(
      *  (resolved values, not indices). Keyed by class-def
      *  index, same reason as annotationTotals. */
     val annotationTexts: Map<Int, String>,
+    /** v0.1.73: class descriptors in class-def order, so the
+     *  string-edit verifier can find a class by descriptor when
+     *  the class-def table itself was re-sorted (the index keys
+     *  above no longer mean the same class). */
+    val descriptors: List<String>,
     val typeDescriptors: List<String>,
     val protoShorties: List<String>,
     /** v0.1.43: one protoAt text per proto, so the signature
@@ -5211,6 +5708,7 @@ private fun dexCollectExpected(file: File): DexExpected {
             methodCount = dex.methodCount,
             annotationTotals = annotationTotals,
             annotationTexts = annotationTexts,
+            descriptors = dex.classDescriptors(),
             typeDescriptors = (0 until dex.typeCount).map { dex.typeAt(it) },
             protoShorties = (0 until dex.protoCount).map { dex.protoShorty(it) },
             protoSigs = (0 until dex.protoCount).map { dex.protoAt(it) },
@@ -5225,6 +5723,25 @@ private fun dexCollectExpected(file: File): DexExpected {
     }
 }
 
+/** The proto signature a string edit should produce:
+ *  "(params)ret", with a parameter type or the return type
+ *  replaced when it equals the old value. Built from slices of
+ *  the original text, so no paren literals are introduced. */
+private fun dexSubstituteProtoSig(
+    sig: String,
+    oldValue: String,
+    newValue: String
+): String {
+    val close = sig.indexOf(')')
+    if (close < 0) return sig
+    val params = dexSubstituteDescriptorList(
+        sig.substring(1, close), oldValue, newValue
+    )
+    val ret = sig.substring(close + 1)
+    return sig.substring(0, 1) + params + sig.substring(close, close + 1) +
+        (if (ret == oldValue) newValue else ret)
+}
+
 private fun dexVerifyEditedBytes(
     newBytes: ByteArray,
     expected: DexExpected,
@@ -5232,7 +5749,13 @@ private fun dexVerifyEditedBytes(
     newValue: String,
     originalFile: File,
     newOrder: IntArray,
-    oldToNew: IntArray
+    oldToNew: IntArray,
+    // v0.1.73: id-table reorder maps (null means identity — the
+    // fast path, where the tables did not move).
+    typeOldToNew: IntArray? = null,
+    protoOldToNew: IntArray? = null,
+    fieldOldToNew: IntArray? = null,
+    methodOldToNew: IntArray? = null
 ) {
     val tmp = File.createTempFile("dex-edit-verify", ".dex", originalFile.parentFile)
     try {
@@ -5261,35 +5784,65 @@ private fun dexVerifyEditedBytes(
             // the value (a renamed method, a renamed type, a
             // source file, a string inside a call site).
             val oldValue = expected.strings[index]
-            fun substWhole(list: List<String>): List<String> =
-                list.map { if (it == oldValue) newValue else it }
-            fun substNullable(list: List<String?>): List<String?> =
-                list.map { if (it == oldValue) newValue else it }
+            fun substOne(value: String): String =
+                if (value == oldValue) newValue else value
+            // v0.1.73: the id tables may have been re-sorted, so
+            // every ordered comparison below goes through the
+            // inverse maps (new index -> old index). A null map
+            // is the identity (the fast path).
+            val typeMap = typeOldToNew
+                ?: IntArray(expected.typeDescriptors.size) { it }
+            val protoMap = protoOldToNew
+                ?: IntArray(expected.protoShorties.size) { it }
+            val fieldMap = fieldOldToNew
+                ?: IntArray(expected.fieldNames.size) { it }
+            val methodMap = methodOldToNew
+                ?: IntArray(expected.methodNames.size) { it }
+            val invType = dexInvertOrder(typeMap)
+            val invProto = dexInvertOrder(protoMap)
+            val invField = dexInvertOrder(fieldMap)
+            val invMethod = dexInvertOrder(methodMap)
             val typeDescriptors = (0 until dex.typeCount).map { dex.typeAt(it) }
-            if (typeDescriptors != substWhole(expected.typeDescriptors)) {
+            val wantTypes = invType.map { substOne(expected.typeDescriptors[it]) }
+            if (typeDescriptors != wantTypes) {
                 throw DexEditException("type descriptors changed after edit")
             }
             val protoShorties = (0 until dex.protoCount).map { dex.protoShorty(it) }
-            if (protoShorties != substWhole(expected.protoShorties)) {
+            val wantShorties = invProto.map { substOne(expected.protoShorties[it]) }
+            if (protoShorties != wantShorties) {
                 throw DexEditException("proto shorties changed after edit")
             }
+            val protoSigs = (0 until dex.protoCount).map { dex.protoAt(it) }
+            val wantProtos = invProto.map {
+                dexSubstituteProtoSig(expected.protoSigs[it], oldValue, newValue)
+            }
+            if (protoSigs != wantProtos) {
+                throw DexEditException("proto table changed after edit")
+            }
             val fieldNames = (0 until dex.fieldCount).map { dex.fieldAt(it) }
-            val wantFields = expected.fieldNames.map {
-                dexSubstituteFieldRef(it, oldValue, newValue)
+            val wantFields = invField.map {
+                dexSubstituteFieldRef(expected.fieldNames[it], oldValue, newValue)
             }
             if (fieldNames != wantFields) {
                 throw DexEditException("field names changed after edit")
             }
             val methodNames = (0 until dex.methodCount).map { dex.methodAt(it) }
-            val wantMethods = expected.methodNames.map {
-                dexSubstituteMethodRef(it, oldValue, newValue)
+            val wantMethods = invMethod.map {
+                dexSubstituteMethodRef(expected.methodNames[it], oldValue, newValue)
             }
             if (methodNames != wantMethods) {
                 throw DexEditException("method names changed after edit")
             }
-            val sourceFiles =
-                dex.classDescriptors().map { dex.sourceFileOfClass(it) }
-            if (sourceFiles != substNullable(expected.sourceFiles)) {
+            // The class-def table may have been re-sorted, so
+            // source files are compared per descriptor, not per
+            // position.
+            val wantSources = expected.descriptors.mapIndexed { i, desc ->
+                (if (desc == oldValue) newValue else desc) to
+                    expected.sourceFiles[i]?.let { substOne(it) }
+            }.toMap()
+            val newSources = dex.classDescriptors()
+                .associateWith { dex.sourceFileOfClass(it) }
+            if (newSources != wantSources) {
                 throw DexEditException("class source files changed after edit")
             }
             val callSiteTexts = (0 until dex.callSiteCount).map { dex.callSiteAt(it) }
@@ -5307,7 +5860,17 @@ private fun dexVerifyEditedBytes(
             if (methodHandleTexts != wantHandles) {
                 throw DexEditException("method handles changed after edit")
             }
-            for ((classIndex, descriptor) in dex.classDescriptors().withIndex()) {
+            for (descriptor in dex.classDescriptors()) {
+                // The class-def table may have been re-sorted, so
+                // the expected entry is found by descriptor, not
+                // by class-def index. A renamed class looks up
+                // under its old descriptor.
+                val oldDescriptor =
+                    if (descriptor == newValue) oldValue else descriptor
+                val classIndex = expected.descriptors.indexOf(oldDescriptor)
+                if (classIndex < 0) {
+                    throw DexEditException("annotations changed after edit")
+                }
                 val ann = dex.annotationsOfClass(descriptor)
                 val total = dexAnnotationTotal(ann)
                 val wantTotal = expected.annotationTotals[classIndex]
@@ -5319,25 +5882,70 @@ private fun dexVerifyEditedBytes(
                     expected.annotationTexts[classIndex] ?: "",
                     oldValue, newValue
                 )
-                if (dexAnnotationText(ann) != wantText) {
+                // Annotation text lines carry the field/method
+                // index as a prefix (f12: / m12: / p12.3:). The
+                // expected text still holds the old indices, so
+                // they are remapped to the new ones before the
+                // lines are compared as a sorted set (the line
+                // order moved with the re-sort too).
+                fun remapAnnLine(line: String): String {
+                    val colon = line.indexOf(':')
+                    if (colon <= 1) return line
+                    if (line.startsWith("f")) {
+                        val oldIdx = line.substring(1, colon).toIntOrNull()
+                            ?: return line
+                        return "f" + fieldMap[oldIdx] + line.substring(colon)
+                    }
+                    if (line.startsWith("m")) {
+                        val oldIdx = line.substring(1, colon).toIntOrNull()
+                            ?: return line
+                        return "m" + methodMap[oldIdx] + line.substring(colon)
+                    }
+                    if (line.startsWith("p")) {
+                        val dot = line.indexOf('.')
+                        if (dot !in 1 until colon) return line
+                        val oldIdx = line.substring(1, dot).toIntOrNull()
+                            ?: return line
+                        return "p" + methodMap[oldIdx] + line.substring(dot)
+                    }
+                    return line
+                }
+                val newLines = dexAnnotationText(ann)
+                    .split('\n').filter { it.isNotEmpty() }.sorted()
+                val wantLines = wantText
+                    .split('\n').filter { it.isNotEmpty() }
+                    .map { remapAnnLine(it) }.sorted()
+                if (newLines != wantLines) {
                     throw DexEditException("annotation text changed after edit")
                 }
             }
             for (sample in expected.codeSample) {
                 // A renamed class changes its own descriptor:
                 // look the sample up under the new name, or the
-                // verifier reports the method as vanished.
+                // verifier reports the method as vanished. The
+                // method index itself moved with the re-sort.
                 val sampleDescriptor =
                     if (sample.descriptor == oldValue) newValue else sample.descriptor
                 val entry = dex.methodsWithCode(sampleDescriptor)
-                    .firstOrNull { it.methodIndex == sample.methodIndex }
+                    .firstOrNull { it.methodIndex == methodMap[sample.methodIndex] }
                     ?: throw DexEditException("method vanished after edit")
                 if (entry.codeOff == 0L) {
                     throw DexEditException("method lost its code after edit")
                 }
                 val code = dex.readCode(entry.codeOff)
-                if (!code.insns.contentEquals(dexRemapInsns(sample.insns, oldToNew))) {
-                    throw DexEditException("method code changed after edit")
+                val wantInsns = dexRemapInsns(
+                    sample.insns, oldToNew,
+                    typeMap, protoMap, methodMap, fieldMap
+                )
+                if (!code.insns.contentEquals(wantInsns)) {
+                    throw DexEditException(
+                        "method code changed after edit: " +
+                            sample.descriptor + " method " +
+                            sample.methodIndex + " -> " +
+                            methodMap[sample.methodIndex] +
+                            " want " + wantInsns.contentToString() +
+                            " got " + code.insns.contentToString()
+                    )
                 }
                 if (code.lineByPc != sample.lineByPc) {
                     throw DexEditException("debug line numbers changed after edit")
@@ -6153,6 +6761,10 @@ fun editDexString(file: File, stringIndex: Int, newValue: String) {
     val (newOrder, oldToNew) = dexNewOrder(items.map { it.value }, stringIndex, newValue)
     val identity = newOrder.indices.all { newOrder[it] == it }
     val newBytes: ByteArray
+    var typeMap: IntArray? = null
+    var protoMap: IntArray? = null
+    var fieldMap: IntArray? = null
+    var methodMap: IntArray? = null
     if (identity) {
         // v0.1.39 route, unchanged.
         newBytes = if (dexNewStringTotalBytes(newValue) == target.span) {
@@ -6180,10 +6792,21 @@ fun editDexString(file: File, stringIndex: Int, newValue: String) {
             midHeader = header
             midItems = items
         }
-        newBytes = dexReorderAndRemap(mid, midHeader, midItems, newOrder, oldToNew)
+        val stringRemapped = dexReorderAndRemap(mid, midHeader, midItems, newOrder, oldToNew)
+        // v0.1.73: the pool reorder moved the sort keys of the
+        // id tables — re-sort them too, with every reference.
+        val idReorder = dexReorderIdTables(stringRemapped)
+        newBytes = idReorder.bytes
+        typeMap = idReorder.typeOldToNew
+        protoMap = idReorder.protoOldToNew
+        fieldMap = idReorder.fieldOldToNew
+        methodMap = idReorder.methodOldToNew
     }
     dexVerifyChecksums(newBytes)
-    dexVerifyEditedBytes(newBytes, expected, stringIndex, newValue, file, newOrder, oldToNew)
+    dexVerifyEditedBytes(
+        newBytes, expected, stringIndex, newValue, file, newOrder, oldToNew,
+        typeMap, protoMap, fieldMap, methodMap
+    )
     file.writeBytes(newBytes)
 }
 
