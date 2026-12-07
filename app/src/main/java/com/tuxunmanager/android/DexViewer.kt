@@ -551,7 +551,16 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                                     Icon(
                                         Icons.Filled.Delete,
                                         stringResource(R.string.dex_cleanup_title),
-                                        tint = Color.White
+                                        // v0.1.84: dim while cleaning,
+                                        // like EditorBarIcon — a fixed
+                                        // white tint stays white when
+                                        // the button is disabled, so
+                                        // it looked tappable mid-clean.
+                                        tint = if (cleaning) {
+                                            Color.White.copy(alpha = 0.38f)
+                                        } else {
+                                            Color.White
+                                        }
                                     )
                                 }
                             }
@@ -1538,16 +1547,29 @@ private fun DexStringRow(
 ) {
     val value = dex.stringAt(index)
     val display = if (value.length > 120) value.take(120) + "…" else value
+    // A toggle records no search history.
+    val toggle = onToggleSelect
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 24.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+            // v0.1.84: the click lives on the outer row (padding
+            // BEFORE clickable), so the whole row takes taps — the
+            // v0.1.64 note here used to claim this, but the
+            // clickable only ever sat on the inner column, so the
+            // 6dp strips above and below (plus the 24dp start
+            // strip with no circle, and the 8dp gap by the
+            // circle) stayed dead until now. In select mode the
+            // same tap toggles instead. The circle and the
+            // "refs" word keep their own inner tap targets: an
+            // inner clickable eats the tap first.
+            .clickable(enabled = editable) {
+                if (selectMode && toggle != null) toggle() else onEdit(index)
+            },
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Selection circle (v0.1.71): only on an editable row —
         // a read-only dex has no circle and cannot be selected.
-        // A toggle records no search history.
-        val toggle = onToggleSelect
         if (toggle != null && editable) {
             BatchSelectCircle(selected = selected, onToggle = toggle)
             Spacer(Modifier.width(8.dp))
@@ -1555,13 +1577,6 @@ private fun DexStringRow(
         Column(
             Modifier
                 .weight(1f)
-                // v0.1.64: padding BEFORE clickable, so the whole row
-                // (not just the text) opens the edit page — before,
-                // the 6dp strips above and below were dead zones.
-                // In select mode the same tap toggles instead.
-                .clickable(enabled = editable) {
-                    if (selectMode && toggle != null) toggle() else onEdit(index)
-                }
         ) {
             Text(
                 text = display,

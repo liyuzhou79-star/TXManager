@@ -2014,10 +2014,69 @@ private fun ManifestTopMetaDataRow(
     // main line, the raw "@0x..." underneath in small grey type.
     // Unresolved, the row shows exactly like before.
     val resolved = resolveReferenceText(meta.value, resolve)
-    Row(
+    val toggle = onToggleSelect
+    val selectable = stringTarget != null || numericTarget != null ||
+        meta.namePoolIndex != null
+    // The value edit (v0.1.84): the row's main action, used by the
+    // value span, by taps on unannotated text, and by the outer
+    // row click below.
+    var valueClick: (() -> Unit)? = null
+    if (stringTarget != null) {
+        valueClick = { onEdit(stringTarget) }
+    } else if (numericTarget != null) {
+        valueClick = { onNumericEdit(numericTarget) }
+    }
+    // The name rename (v0.1.78, factored out in v0.1.84 so the
+    // name span and the outer row click share it): the target is
+    // built exactly as the ClickableText used to build it inline.
+    var renameClick: (() -> Unit)? = null
+    val namePool = meta.namePoolIndex
+    if (namePool != null) {
+        renameClick = {
+            onRenameMetaDataName(
+                ManifestMetaDataNameEditTarget(
+                    ManifestMetaDataTarget(layer, index = index),
+                    meta.name,
+                    siblingNames.filterIndexed { i, _ -> i != index },
+                    parentLabel,
+                    namePool
+                )
+            )
+        }
+    }
+    // v0.1.84: the click lives on the outer row (padding BEFORE
+    // clickable), so the whole row takes taps — before, only the
+    // name/value spans inside the ClickableText did, and the 2dp
+    // strips above and below plus the 12dp side margins were dead.
+    // The two entries stay separate: a tap on a span is eaten by
+    // the inner ClickableText first and opens its own page; only
+    // taps outside the spans fall through to this row click, which
+    // runs the row's main action (value edit, or rename when the
+    // value cannot be edited). In select mode it toggles instead.
+    // A when returning lambdas does not compile here (the branches
+    // mix a bare function value with lambda literals — see the
+    // basic-info row above), so the click is picked with plain
+    // if/else assignments instead.
+    var rowClick: (() -> Unit)? = null
+    if (selectMode && toggle != null && selectable) {
+        rowClick = toggle
+    } else if (valueClick != null) {
+        rowClick = valueClick
+    } else if (renameClick != null) {
+        rowClick = renameClick
+    }
+    val rowModifier = if (rowClick != null) {
         Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+            .clickable { rowClick() }
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
+    }
+    Row(
+        rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Selection circle (v0.1.70, extended v0.1.77): on a row
@@ -2026,9 +2085,6 @@ private fun ManifestTopMetaDataRow(
         // value circle, but its name can still be batch-renamed
         // (v0.1.77). Once anything is selected, tapping the text
         // toggles instead of opening the single-row edit page.
-        val toggle = onToggleSelect
-        val selectable = stringTarget != null || numericTarget != null ||
-            meta.namePoolIndex != null
         if (toggle != null && selectable) {
             BatchSelectCircle(selected = selected, onToggle = toggle)
             Spacer(Modifier.width(8.dp))
@@ -2082,27 +2138,16 @@ private fun ManifestTopMetaDataRow(
                             offset, offset
                         ).firstOrNull()?.tag
                         if (tag == "name") {
-                            meta.namePoolIndex?.let { poolIndex ->
-                                onRenameMetaDataName(
-                                    ManifestMetaDataNameEditTarget(
-                                        ManifestMetaDataTarget(
-                                            layer, index = index
-                                        ),
-                                        meta.name,
-                                        siblingNames.filterIndexed { i, _ ->
-                                            i != index
-                                        },
-                                        parentLabel,
-                                        poolIndex
-                                    )
-                                )
-                            }
+                            renameClick?.invoke()
                         } else if (tag == "value") {
-                            if (stringTarget != null) {
-                                onEdit(stringTarget)
-                            } else if (numericTarget != null) {
-                                onNumericEdit(numericTarget)
-                            }
+                            valueClick?.invoke()
+                        } else {
+                            // v0.1.84: taps on the " = " and on a
+                            // name that cannot be renamed land here —
+                            // the row's main action, editing the
+                            // value. The two entries stay separate:
+                            // the name span still renames.
+                            valueClick?.invoke()
                         }
                     }
                 )
@@ -3130,10 +3175,62 @@ private fun ManifestComponentMetaDataRow(
     // main line, the raw "@0x..." underneath in small grey type.
     // Unresolved, the row shows exactly like before.
     val resolved = resolveReferenceText(meta.value, resolve)
-    Row(
+    val toggle = onToggleSelect
+    val nameSelectable = meta.namePoolIndex != null
+    // The name rename (v0.1.78, factored out in v0.1.84 so the
+    // name span and the outer row click share it): the target is
+    // built exactly as the ClickableText used to build it inline.
+    var renameClick: (() -> Unit)? = null
+    val namePool = meta.namePoolIndex
+    if (namePool != null) {
+        renameClick = {
+            onRenameMetaDataName(
+                ManifestMetaDataNameEditTarget(
+                    ManifestMetaDataTarget(
+                        "component", groupType, componentName, index
+                    ),
+                    meta.name,
+                    siblingNames.filterIndexed { i, _ -> i != index },
+                    parentLabel,
+                    namePool
+                )
+            )
+        }
+    }
+    // v0.1.84: the click lives on the outer row (padding BEFORE
+    // clickable), so the whole row takes taps — before, only the
+    // name/value spans inside the ClickableText did, and the 2dp
+    // strip above the row was dead. The two entries stay separate:
+    // a tap on a span is eaten by the inner ClickableText first
+    // and opens its own page; only taps outside the spans fall
+    // through to this row click, which runs the row's main action
+    // (value edit, or rename when the value cannot be edited).
+    // In select mode it toggles instead. A when returning lambdas
+    // does not compile here (the branches mix a bare function
+    // value with lambda literals — see the basic-info row above),
+    // so the click is picked with plain if/else assignments.
+    var rowClick: (() -> Unit)? = null
+    if (selectMode && toggle != null &&
+        (textClick != null || nameSelectable)
+    ) {
+        rowClick = toggle
+    } else if (textClick != null) {
+        rowClick = textClick
+    } else if (renameClick != null) {
+        rowClick = renameClick
+    }
+    val rowModifier = if (rowClick != null) {
         Modifier
             .fillMaxWidth()
-            .padding(top = 2.dp),
+            .padding(top = 2.dp)
+            .clickable { rowClick() }
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp)
+    }
+    Row(
+        rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Selection circle (v0.1.70, extended v0.1.77): on a row
@@ -3142,8 +3239,6 @@ private fun ManifestComponentMetaDataRow(
         // its name can still be batch-renamed. Once anything is
         // selected, tapping the text toggles instead of opening
         // the single-row edit page.
-        val toggle = onToggleSelect
-        val nameSelectable = meta.namePoolIndex != null
         if (toggle != null && (textClick != null || nameSelectable)) {
             BatchSelectCircle(selected = selected, onToggle = toggle)
             Spacer(Modifier.width(8.dp))
@@ -3196,23 +3291,15 @@ private fun ManifestComponentMetaDataRow(
                             offset, offset
                         ).firstOrNull()?.tag
                         if (tag == "name") {
-                            meta.namePoolIndex?.let { poolIndex ->
-                                onRenameMetaDataName(
-                                    ManifestMetaDataNameEditTarget(
-                                        ManifestMetaDataTarget(
-                                            "component", groupType,
-                                            componentName, index
-                                        ),
-                                        meta.name,
-                                        siblingNames.filterIndexed { i, _ ->
-                                            i != index
-                                        },
-                                        parentLabel,
-                                        poolIndex
-                                    )
-                                )
-                            }
+                            renameClick?.invoke()
                         } else if (tag == "value") {
+                            textClick?.invoke()
+                        } else {
+                            // v0.1.84: taps on the " = " and on a
+                            // name that cannot be renamed land here —
+                            // the row's main action, editing the
+                            // value. The two entries stay separate:
+                            // the name span still renames.
                             textClick?.invoke()
                         }
                     }
