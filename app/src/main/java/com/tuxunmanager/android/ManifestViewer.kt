@@ -1573,7 +1573,6 @@ private fun ManifestPermissionRow(
  *  with a white tick when selected. Tapping it always toggles the
  *  row. */
 @Composable
-@Composable
 private fun ManifestTopMetaDataRow(
     meta: ManifestMetaData,
     layer: String,
