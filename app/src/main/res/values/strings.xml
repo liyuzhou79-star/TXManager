@@ -303,7 +303,7 @@
     <string name="manifest_empty">这个 APK 的 Manifest 里什么都没有</string>
     <string name="manifest_summary">权限：%1$d 个 · 组件：%2$d 个</string>
     <string name="manifest_entry_count">共 %1$d 个</string>
-    <string name="manifest_edit_hint">点基本信息、权限、组件、meta-data、intent-filter 里的一条可以改它，也可以添加或删除；application、manifest 和组件里都能新建一条 meta-data，点组件的箭头展开还能给它新建一个 intent-filter；清单下面还能添加一个组件；展开组件还能拨它的可导出开关，没有写可导出的组件可以给它加一个；写 @0x… 的地方会顺带显示 arsc 里的真值；meta-data 行首的圆圈可以多选，再批量改；数字属性和组件名行首也有圆圈，同样可以多选批量改</string>
+    <string name="manifest_edit_hint">点基本信息、权限、组件、meta-data、intent-filter 里的一条可以改它，也可以添加或删除；application、manifest 和组件里都能新建一条 meta-data，点组件的箭头展开还能给它新建一个 intent-filter；清单下面还能添加一个组件；展开组件还能拨它的可导出开关，没有写可导出的组件可以给它加一个；写 @0x… 的地方会顺带显示 arsc 里的真值；meta-data 行首的圆圈可以多选，再批量改；数字属性和组件名行首也有圆圈，同样可以多选批量改；权限名行首也有圆圈，同样可以多选批量改</string>
     <string name="manifest_component_name">组件名</string>
     <string name="manifest_component_add">添加组件</string>
     <string name="manifest_component_type">类型</string>

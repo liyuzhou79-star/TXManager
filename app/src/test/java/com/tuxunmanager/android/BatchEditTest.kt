@@ -258,7 +258,13 @@ class BatchEditTest {
         "minSdkVersion", // 34
         "targetSdkVersion", // 35
         "compileSdkVersion", // 36
-        ".SecondActivity" // 37
+        ".SecondActivity", // 37
+        // Appended at the end (v0.1.72) so the indices above never
+        // shift: the uses-permission element and two permission
+        // names (permission batch).
+        "uses-permission", // 38
+        "android.permission.INTERNET", // 39
+        "android.permission.CAMERA" // 40
     )
 
     /** Manifest with meta-data on all three layers. Component layer
@@ -293,6 +299,12 @@ class BatchEditTest {
         // so the parser records their data positions.
         startElement(body, 33, listOf(Attr(0, 34, 0x10, 29), Attr(0, 35, 0x10, 35)))
         endElement(body, 33)
+        // uses-permission (v0.1.72): two permissions, direct
+        // children of the manifest element.
+        startElement(body, 38, listOf(strAttr(15, 39)))
+        endElement(body, 38)
+        startElement(body, 38, listOf(strAttr(15, 40)))
+        endElement(body, 38)
         // Application element.
         startElement(body, 8, listOf(strAttr(9, 10), boolAttr(32, true)))
         // Application layer.
@@ -397,6 +409,13 @@ class BatchEditTest {
             listOf(".MainActivity", ".SecondActivity"),
             data.groups.flatMap { it.components }.map { it.name }
         )
+        // Permissions (v0.1.72): two rows, both pool strings. The
+        // parser sorts them by name, so CAMERA comes first.
+        assertEquals(
+            listOf("android.permission.CAMERA", "android.permission.INTERNET"),
+            data.permissions.map { it.name }
+        )
+        assertEquals(listOf(40, 39), data.permissions.map { it.poolIndex })
     }
 
     private fun findSelfApk(): File? {
@@ -1159,6 +1178,178 @@ class BatchEditTest {
         assertArrayEquals(original, file.readBytes())
     }
 
+    // ---- permission-name batch (v0.1.72) ----
+
+    @Test
+    fun batchRenamesTwoPermissionsAtOnce() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-permission-$utf8.xml")
+            assertBatchFixture(readManifestData(file))
+            val errors = saveManifestBatch(
+                file,
+                listOf(
+                    ManifestBatchEdit(
+                        "permission", null, -1, "android.permission.INTERNET",
+                        ManifestBatchKind.STRING, "android.permission.INTERNET",
+                        "android.permission.INTERNET2", 39
+                    ),
+                    ManifestBatchEdit(
+                        "permission", null, -1, "android.permission.CAMERA",
+                        ManifestBatchKind.STRING, "android.permission.CAMERA",
+                        "android.permission.CAMERA2", 40
+                    )
+                )
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            assertEquals(
+                listOf("android.permission.CAMERA2", "android.permission.INTERNET2"),
+                readManifestData(file).permissions.map { it.name }
+            )
+            verifyManifestStructure(file.readBytes())
+            assertTrue(restoreManifestBackup(file))
+            assertArrayEquals(original, file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchPermissionEmptyBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-permission-empty.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "permission", null, -1, "android.permission.INTERNET",
+                    ManifestBatchKind.STRING, "android.permission.INTERNET",
+                    "android.permission.INTERNET2", 39
+                ),
+                ManifestBatchEdit(
+                    "permission", null, -1, "android.permission.CAMERA",
+                    ManifestBatchKind.STRING, "android.permission.CAMERA",
+                    "", 40
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.EMPTY), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchPermissionItemsSnapshotFromSelection() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-permission-snapshot.xml")
+        val data = readManifestData(file)
+        val items = manifestPermissionBatchItems(
+            data, linkedSetOf(
+                "android.permission.INTERNET", "android.permission.CAMERA"
+            )
+        )
+        assertEquals(2, items.size)
+        assertEquals(
+            listOf("android.permission.INTERNET", "android.permission.CAMERA"),
+            items.map { it.oldValue }
+        )
+        assertEquals(listOf(39, 40), items.map { it.valuePoolIndex })
+        assertTrue(items.all { it.layer == "permission" })
+        // A stale name is skipped, not crashed on.
+        assertTrue(
+            manifestPermissionBatchItems(data, setOf("android.permission.NOPE")).isEmpty()
+        )
+    }
+
+    /** Two uses-permission elements with the same name (v0.1.72):
+     *  both point at pool 39 ("android.permission.INTERNET"), so
+     *  the two rows are one slot. The parser dedupes them into one
+     *  row, but the batch save works on items: two different new
+     *  values cannot both land; the same new value is written once
+     *  and both read it. */
+    private fun buildSharedPermissionManifest(): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(manifestStringPoolChunk(batchStrings, true))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(0, 5, 0x10, 42),
+                strAttr(7, 6)
+            )
+        )
+        startElement(body, 38, listOf(strAttr(15, 39)))
+        endElement(body, 38)
+        startElement(body, 38, listOf(strAttr(15, 39)))
+        endElement(body, 38)
+        startElement(body, 8, listOf(strAttr(9, 10)))
+        endElement(body, 8)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    @Test
+    fun batchSharedPermissionConflictBlocksWholeBatch() {
+        val original = buildSharedPermissionManifest()
+        val file = writeManifest(original, "batch-permission-shared-conflict.xml")
+        val data = readManifestData(file)
+        assertEquals(
+            listOf("android.permission.INTERNET"),
+            data.permissions.map { it.name }
+        )
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "permission", null, -1, "android.permission.INTERNET",
+                    ManifestBatchKind.STRING, "android.permission.INTERNET",
+                    "android.permission.ONE", 39
+                ),
+                ManifestBatchEdit(
+                    "permission", null, -1, "android.permission.INTERNET",
+                    ManifestBatchKind.STRING, "android.permission.INTERNET",
+                    "android.permission.TWO", 39
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.CONFLICT), errors)
+        assertArrayEquals("nothing may be written on conflict", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchSharedPermissionSameValueWritesOnce() {
+        val original = buildSharedPermissionManifest()
+        val file = writeManifest(original, "batch-permission-shared.xml")
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "permission", null, -1, "android.permission.INTERNET",
+                    ManifestBatchKind.STRING, "android.permission.INTERNET",
+                    "android.permission.RENAMED", 39
+                ),
+                ManifestBatchEdit(
+                    "permission", null, -1, "android.permission.INTERNET",
+                    ManifestBatchKind.STRING, "android.permission.INTERNET",
+                    "android.permission.RENAMED", 39
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        assertEquals(
+            listOf("android.permission.RENAMED"),
+            readManifestData(file).permissions.map { it.name }
+        )
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
     // ---- real packages ----
 
     @Test
@@ -1440,5 +1631,46 @@ class BatchEditTest {
         assertTrue(restoreManifestBackup(manifestFile))
         assertArrayEquals(original, manifestFile.readBytes())
         println("REAL_PACKAGE_BATCH_COMPONENT_OK")
+    }
+
+    @Test
+    fun batchRealSelfApkPermissions() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = readManifestData(manifestFile)
+        val permissions = data.permissions
+            .filter { it.poolIndex != null }.take(3)
+        assertEquals("need three renamable permissions", 3, permissions.size)
+        val errors = saveManifestBatch(
+            manifestFile,
+            permissions.map { permission ->
+                ManifestBatchEdit(
+                    "permission", null, -1, permission.name,
+                    ManifestBatchKind.STRING, permission.name,
+                    permission.name + "X", permission.poolIndex
+                )
+            }
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(manifestFile).permissions
+        for (permission in permissions) {
+            assertTrue(
+                "renamed permission must read back: ${permission.name}X",
+                after.any { it.name == permission.name + "X" }
+            )
+        }
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_PERMISSION_OK")
     }
 }

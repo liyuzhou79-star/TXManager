@@ -33,7 +33,11 @@ enum class ManifestBatchKind { STRING, INT, BOOL }
  *  display label, because the field name itself locates the row.
  *  Component-name rows (v0.1.71) use [layer] "componentName":
  *  [componentName] and [name] are both the component name, and
- *  [index] is unused (-1); the pool index locates the row. */
+ *  [index] is unused (-1); the pool index locates the row.
+ *  Permission rows (v0.1.72) use [layer] "permission": [name] is
+ *  the permission name (names never repeat — the parser dedupes
+ *  them, v0.1.10), [index] is unused (-1); the pool index locates
+ *  the row, exactly like a component name. */
 data class ManifestBatchEdit(
     val layer: String,
     val componentName: String?,
@@ -154,21 +158,22 @@ private data class ManifestBatchSpot(val poolIndex: Int?, val dataPos: Long?)
 
 /** Locate one batch item in freshly parsed [data]. A meta-data
  *  item is found by (layer, component, index); a basic-info item
- *  by its field name; a component-name item carries its pool index
- *  already — it is never located by name, because an earlier item
- *  in the same batch may have renamed a component to the name this
- *  item is looking for (the pool index does not move when a pool
- *  rebuild shifts offsets). Throws when the item is not there. */
+ *  by its field name; a component-name or permission item carries
+ *  its pool index already — it is never located by name, because
+ *  an earlier item in the same batch may have renamed a component
+ *  or a permission to the name this item is looking for (the pool
+ *  index does not move when a pool rebuild shifts offsets).
+ *  Throws when the item is not there. */
 private fun manifestBatchSpot(data: ManifestData, item: ManifestBatchEdit): ManifestBatchSpot {
     if (item.field != null) {
         val pos = manifestBasicDataPos(data.basic, item.field)
             ?: throw ManifestEditException("numeric field not found: ${item.field}")
         return ManifestBatchSpot(null, pos)
     }
-    if (item.layer == "componentName") {
+    if (item.layer == "componentName" || item.layer == "permission") {
         val poolIndex = item.valuePoolIndex
             ?: throw ManifestEditException(
-                "component name is not a pool string: ${item.name}"
+                "name is not a pool string: ${item.name}"
             )
         return ManifestBatchSpot(poolIndex, null)
     }
@@ -380,6 +385,32 @@ fun manifestComponentBatchItems(
         out.add(
             ManifestBatchEdit(
                 layer = "componentName", componentName = name, index = -1,
+                name = name, kind = ManifestBatchKind.STRING,
+                oldValue = name, newValue = name,
+                valuePoolIndex = poolIndex
+            )
+        )
+    }
+    return out
+}
+
+/** Build the batch items for a set of selected permission rows
+ *  (v0.1.72). [selected] holds permission names — names never
+ *  repeat in a manifest (the parser dedupes them, v0.1.10), so
+ *  the name identifies the row. A permission whose name is not a
+ *  pool string has no selection circle and is skipped, like any
+ *  stale selection. */
+fun manifestPermissionBatchItems(
+    data: ManifestData,
+    selected: Set<String>
+): List<ManifestBatchEdit> {
+    val out = ArrayList<ManifestBatchEdit>()
+    for (name in selected) {
+        val permission = data.permissions.find { it.name == name } ?: continue
+        val poolIndex = permission.poolIndex ?: continue
+        out.add(
+            ManifestBatchEdit(
+                layer = "permission", componentName = null, index = -1,
                 name = name, kind = ManifestBatchKind.STRING,
                 oldValue = name, newValue = name,
                 valuePoolIndex = poolIndex

@@ -147,6 +147,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var selectedComponents by remember {
         mutableStateOf<Set<String>>(emptySet())
     }
+    // Batch edit (v0.1.72): names of the selected permission
+    // rows. Permission names never repeat (the parser dedupes
+    // them), so the name identifies the row, like a component
+    // name. Same page-local lifetime as the other three sets;
+    // all four share one bottom bar.
+    var selectedPermissions by remember {
+        mutableStateOf<Set<String>>(emptySet())
+    }
     var batchMetaItems by remember { mutableStateOf<List<ManifestBatchEdit>?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
@@ -309,6 +317,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 selectedMeta = emptySet()
                 selectedBasic = emptySet()
                 selectedComponents = emptySet()
+                selectedPermissions = emptySet()
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -410,6 +419,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             selectedComponents - name
                         } else {
                             selectedComponents + name
+                        }
+                    },
+                    selectedPermissions = selectedPermissions,
+                    onTogglePermissionSelect = { name ->
+                        selectedPermissions = if (name in selectedPermissions) {
+                            selectedPermissions - name
+                        } else {
+                            selectedPermissions + name
                         }
                     },
                     onEdit = { editTarget = it },
@@ -809,15 +826,17 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     },
                     onAddComponent = { componentAdding = true }
                 )
-                // Batch bar (v0.1.70, extended v0.1.71): same shape
-                // as the arsc page's bar — plain white, 1dp divider
-                // on top, two plain blue text buttons on the right.
-                // One bar for all three selections (meta-data,
-                // basic numeric, component names); the count is the
-                // total, and "batch edit" opens one page with the
-                // three groups' items together.
+                // Batch bar (v0.1.70, extended v0.1.71, v0.1.72):
+                // same shape as the arsc page's bar — plain white,
+                // 1dp divider on top, two plain blue text buttons
+                // on the right. One bar for all four selections
+                // (meta-data, basic numeric, component names,
+                // permission names); the count is the total, and
+                // "batch edit" opens one page with the four groups'
+                // items together.
                 val selectedTotal = selectedMeta.size +
-                    selectedBasic.size + selectedComponents.size
+                    selectedBasic.size + selectedComponents.size +
+                    selectedPermissions.size
                 if (selectedTotal > 0) {
                     // Labels for the basic-info numeric rows, read
                     // here (composable context), not inside the
@@ -864,6 +883,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                     data, selectedMeta
                                 ) + manifestComponentBatchItems(
                                     data, selectedComponents
+                                ) + manifestPermissionBatchItems(
+                                    data, selectedPermissions
                                 )
                                 if (items.isNotEmpty()) batchMetaItems = items
                             }
@@ -871,6 +892,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 selectedMeta = emptySet()
                                 selectedBasic = emptySet()
                                 selectedComponents = emptySet()
+                                selectedPermissions = emptySet()
                             }
                         }
                     }
@@ -909,6 +931,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 selectedMeta = emptySet()
                                 selectedBasic = emptySet()
                                 selectedComponents = emptySet()
+                                selectedPermissions = emptySet()
                                 notice = R.string.manifest_edit_restored
                             } else {
                                 notice = R.string.manifest_edit_restore_failed
@@ -947,6 +970,10 @@ private fun ManifestContent(
     onToggleBasicSelect: (String) -> Unit = {},
     selectedComponents: Set<String> = emptySet(),
     onToggleComponentSelect: (String) -> Unit = {},
+    /** Batch selection (v0.1.72): names of the selected
+     *  permission rows. Search results do not take part either. */
+    selectedPermissions: Set<String> = emptySet(),
+    onTogglePermissionSelect: (String) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -991,10 +1018,11 @@ private fun ManifestContent(
         data.basic.packageName.isEmpty() && data.basic.versionName.isEmpty() &&
         data.applicationMetaData.isEmpty() && data.manifestMetaData.isEmpty()
     // Any selection anywhere puts every selectable row into select
-    // mode (v0.1.71): tapping a row's text toggles it instead of
-    // opening its single edit page.
+    // mode (v0.1.71, extended v0.1.72): tapping a row's text
+    // toggles it instead of opening its single edit page.
     val anySelected = selectedMeta.isNotEmpty() ||
-        selectedBasic.isNotEmpty() || selectedComponents.isNotEmpty()
+        selectedBasic.isNotEmpty() || selectedComponents.isNotEmpty() ||
+        selectedPermissions.isNotEmpty()
     Column(modifier.fillMaxSize()) {
         MtSearchField(
             value = query,
@@ -1236,7 +1264,12 @@ private fun ManifestContent(
                     items(data.permissions, key = { it.name }) { permission ->
                         ManifestPermissionRow(
                             permission = permission,
-                            onEdit = onEdit
+                            onEdit = onEdit,
+                            selected = permission.name in selectedPermissions,
+                            selectMode = anySelected,
+                            onToggleSelect = {
+                                onTogglePermissionSelect(permission.name)
+                            }
                         )
                     }
                 }
@@ -1529,31 +1562,54 @@ private fun ManifestBasicRow(
 @Composable
 private fun ManifestPermissionRow(
     permission: ManifestPermission,
-    onEdit: (ManifestEditTarget) -> Unit
+    onEdit: (ManifestEditTarget) -> Unit,
+    selected: Boolean = false,
+    selectMode: Boolean = false,
+    onToggleSelect: (() -> Unit)? = null
 ) {
     val poolIndex = permission.poolIndex
-    val rowModifier = Modifier
-        .fillMaxWidth()
-        .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp)
-    // A permission row is clickable when its name is a pool string
-    // (v0.1.10); otherwise it stays plain text.
-    val clickableModifier = if (poolIndex != null) {
-        rowModifier.clickable {
-            onEdit(
-                ManifestEditTarget(
-                    R.string.manifest_permission_name, poolIndex,
-                    permission.name
-                )
-            )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Selection circle (v0.1.72): only on a row whose name
+        // can be edited — a name that is not a pool string has
+        // no circle and cannot be selected. Once anything is
+        // selected, tapping the name toggles instead of opening
+        // the single-row edit page.
+        val toggle = onToggleSelect
+        if (toggle != null && poolIndex != null) {
+            BatchSelectCircle(selected = selected, onToggle = toggle)
+            Spacer(Modifier.width(8.dp))
         }
-    } else {
-        rowModifier
+        // A permission row is clickable when its name is a pool
+        // string (v0.1.10); otherwise it stays plain text.
+        val textModifier = if (poolIndex != null) {
+            if (selectMode && toggle != null) {
+                Modifier.weight(1f).clickable { toggle() }
+            } else {
+                Modifier
+                    .weight(1f)
+                    .clickable {
+                        onEdit(
+                            ManifestEditTarget(
+                                R.string.manifest_permission_name, poolIndex,
+                                permission.name
+                            )
+                        )
+                    }
+            }
+        } else {
+            Modifier.weight(1f)
+        }
+        Text(
+            text = permission.name,
+            fontSize = 13.sp,
+            modifier = textModifier
+        )
     }
-    Text(
-        text = permission.name,
-        fontSize = 13.sp,
-        modifier = clickableModifier
-    )
 }
 
 /** One top-level meta-data row (v0.1.27): "name = value", the

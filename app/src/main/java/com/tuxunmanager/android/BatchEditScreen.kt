@@ -339,15 +339,18 @@ fun ManifestBatchEditScreen(
                                 }
                                 // A component-name row is labelled
                                 // "component name" in the journal,
-                                // like a single component edit;
+                                // a permission row "permission name"
+                                // (v0.1.72), like their single edits;
                                 // every other row is labelled by its
                                 // own name.
-                                val itemLabel = if (item.layer == "componentName") {
-                                    context.getString(
+                                val itemLabel = when (item.layer) {
+                                    "componentName" -> context.getString(
                                         R.string.manifest_component_name
                                     )
-                                } else {
-                                    item.name
+                                    "permission" -> context.getString(
+                                        R.string.manifest_permission_name
+                                    )
+                                    else -> item.name
                                 }
                                 val displayOld = if (item.kind == ManifestBatchKind.BOOL) {
                                     context.getString(
