@@ -1834,13 +1834,20 @@ private fun ManifestBasicRow(
     // position (v0.1.9). Rows without either stay plain text.
     // In select mode a selectable row's text toggles instead of
     // opening its single edit page.
-    val rowClick: (() -> Unit)? = when {
-        selectMode && toggle != null &&
-            (numericTarget != null || stringTarget) -> toggle
-        poolIndex != null && editValue != null ->
-            { onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue)) }
-        numericTarget != null -> { onNumericEdit(numericTarget) }
-        else -> null
+    // A when returning lambdas does not compile here (the
+    // branches mix a bare function value with lambda literals
+    // and the when infers Any?), so the click is picked with
+    // plain if/else assignments instead — each assignment has
+    // the declared (() -> Unit)? type to infer against.
+    var rowClick: (() -> Unit)? = null
+    if (selectMode && toggle != null &&
+        (numericTarget != null || stringTarget)
+    ) {
+        rowClick = toggle
+    } else if (poolIndex != null && editValue != null) {
+        rowClick = { onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue)) }
+    } else if (numericTarget != null) {
+        rowClick = { onNumericEdit(numericTarget) }
     }
     val rowModifier = if (rowClick != null) {
         Modifier
@@ -1910,11 +1917,15 @@ private fun ManifestPermissionRow(
     // selection circle stays its own inner tap target.
     // A permission row is clickable when its name is a pool
     // string (v0.1.10); otherwise it stays plain text.
-    val rowClick: (() -> Unit)? = if (poolIndex != null) {
+    // A when returning lambdas does not compile here (see the
+    // basic-info row above), so the click is picked with plain
+    // if assignments instead.
+    var rowClick: (() -> Unit)? = null
+    if (poolIndex != null) {
         if (selectMode && toggle != null) {
-            toggle
+            rowClick = toggle
         } else {
-            {
+            rowClick = {
                 onEdit(
                     ManifestEditTarget(
                         R.string.manifest_permission_name, poolIndex,
@@ -1923,8 +1934,6 @@ private fun ManifestPermissionRow(
                 )
             }
         }
-    } else {
-        null
     }
     val rowModifier = if (rowClick != null) {
         Modifier
@@ -2330,11 +2339,15 @@ private fun ManifestComponentRow(
         // so the clicks never fight each other. The "入口" mark
         // used to be plain text; it is now inside the clickable
         // row and opens the same rename page as the name.
-        val nameClick: (() -> Unit)? = if (poolIndex != null) {
+        // A when returning lambdas does not compile here (see the
+        // basic-info row above), so the click is picked with plain
+        // if assignments instead.
+        var nameClick: (() -> Unit)? = null
+        if (poolIndex != null) {
             if (selectMode && toggle != null) {
-                toggle
+                nameClick = toggle
             } else {
-                {
+                nameClick = {
                     onEdit(
                         ManifestEditTarget(
                             R.string.manifest_component_name, poolIndex,
@@ -2343,8 +2356,6 @@ private fun ManifestComponentRow(
                     )
                 }
             }
-        } else {
-            null
         }
         val rowModifier = if (nameClick != null) {
             Modifier
