@@ -395,6 +395,15 @@ class BatchEditTest {
         // Basic info (v0.1.71): all five numeric rows parse, each
         // with a writable data position; the second component is
         // there too.
+        // Basic-info strings (v0.1.75): package, version name and
+        // app label are all pool strings — package pool 4,
+        // version name pool 6, label pool 10 (batchStrings above).
+        assertEquals("com.example.test", data.basic.packageName)
+        assertEquals("1.2.3", data.basic.versionName)
+        assertEquals("Test App", data.basic.appLabel)
+        assertEquals(4, data.basic.packagePoolIndex)
+        assertEquals(6, data.basic.versionNamePoolIndex)
+        assertEquals(10, data.basic.appLabelPoolIndex)
         assertEquals(42, data.basic.versionCode)
         assertEquals(29, data.basic.minSdkVersion)
         assertEquals(35, data.basic.targetSdkVersion)
@@ -1350,6 +1359,244 @@ class BatchEditTest {
         assertArrayEquals(original, file.readBytes())
     }
 
+    // ---- basic-info string batch (v0.1.75) ----
+
+    @Test
+    fun batchEditsBasicStringsAtOnce() {
+        for (utf8 in listOf(false, true)) {
+            val original = buildBatchManifest(utf8)
+            val file = writeManifest(original, "batch-basic-string-$utf8.xml")
+            assertBatchFixture(readManifestData(file))
+            val errors = saveManifestBatch(
+                file,
+                listOf(
+                    ManifestBatchEdit(
+                        "basicString", null, -1, "Package name",
+                        ManifestBatchKind.STRING, "com.example.test",
+                        "com.example.batch", 4
+                    ),
+                    ManifestBatchEdit(
+                        "basicString", null, -1, "Version name",
+                        ManifestBatchKind.STRING, "1.2.3",
+                        "9.9.9-batch-longer-value", 6
+                    ),
+                    ManifestBatchEdit(
+                        "basicString", null, -1, "App label",
+                        ManifestBatchKind.STRING, "Test App",
+                        "Batch App", 10
+                    )
+                )
+            )
+            assertTrue("errors: $errors", errors.isEmpty())
+            val after = readManifestData(file)
+            assertEquals("com.example.batch", after.basic.packageName)
+            assertEquals("9.9.9-batch-longer-value", after.basic.versionName)
+            assertEquals("Batch App", after.basic.appLabel)
+            // The version name is longer than the original, so the
+            // pool was rebuilt mid-batch — the label after it must
+            // still land on the right slot.
+            verifyManifestStructure(file.readBytes())
+            assertTrue(restoreManifestBackup(file))
+            assertArrayEquals(original, file.readBytes())
+        }
+    }
+
+    @Test
+    fun batchBasicStringEmptyBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-basic-string-empty.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Package name",
+                    ManifestBatchKind.STRING, "com.example.test",
+                    "com.example.ok", 4
+                ),
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Version name",
+                    ManifestBatchKind.STRING, "1.2.3", "", 6
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.EMPTY), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchBasicStringTooLongBlocksWholeBatch() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-basic-string-long.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Package name",
+                    ManifestBatchKind.STRING, "com.example.test",
+                    "com.example.ok", 4
+                ),
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Version name",
+                    ManifestBatchKind.STRING, "1.2.3", "x".repeat(32768), 6
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.TOO_LONG), errors)
+        assertArrayEquals("nothing may be written when one item fails", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchBasicStringMixedWithNumeric() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-basic-string-mixed.xml")
+        assertBatchFixture(readManifestData(file))
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Package name",
+                    ManifestBatchKind.STRING, "com.example.test",
+                    "com.example.batch", 4
+                ),
+                ManifestBatchEdit(
+                    "basic", null, -1, "Version code",
+                    ManifestBatchKind.INT, "42", "43",
+                    field = "versionCode"
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(file)
+        assertEquals("com.example.batch", after.basic.packageName)
+        assertEquals(43, after.basic.versionCode)
+        verifyManifestStructure(file.readBytes())
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test
+    fun batchBasicStringItemsSnapshotFromSelection() {
+        val original = buildBatchManifest(true)
+        val file = writeManifest(original, "batch-basic-string-snapshot.xml")
+        val data = readManifestData(file)
+        val items = manifestBasicStringBatchItems(
+            data,
+            linkedSetOf("packageName", "versionName", "appLabel"),
+            mapOf(
+                "packageName" to "Package name",
+                "versionName" to "Version name",
+                "appLabel" to "App label"
+            )
+        )
+        assertEquals(3, items.size)
+        assertEquals(
+            listOf("Package name", "Version name", "App label"),
+            items.map { it.name }
+        )
+        assertEquals(
+            listOf("com.example.test", "1.2.3", "Test App"),
+            items.map { it.oldValue }
+        )
+        assertEquals(listOf(4, 6, 10), items.map { it.valuePoolIndex })
+        assertTrue(items.all { it.layer == "basicString" })
+        assertTrue(items.all { it.kind == ManifestBatchKind.STRING })
+        // A stale field is skipped, not crashed on.
+        assertTrue(
+            manifestBasicStringBatchItems(
+                data, setOf("packageName", "noSuchField"),
+                mapOf("packageName" to "Package name")
+            ).map { it.name } == listOf("Package name")
+        )
+    }
+
+    /** Package name and version name sharing one pool slot
+     *  (v0.1.75): both attributes point at pool 4
+     *  ("com.example.test"), so the two rows are one slot. Two
+     *  different new values cannot both land; the same new value
+     *  is written once and both read it. */
+    private fun buildSharedBasicStringManifest(): ByteArray {
+        val body = ByteArrayOutputStream()
+        body.write(manifestStringPoolChunk(batchStrings, true))
+        startNamespace(body, 1, 0)
+        startElement(
+            body, 2, listOf(
+                Attr(-1, 3, 0x03, 4),
+                Attr(0, 5, 0x10, 42),
+                strAttr(7, 4)
+            )
+        )
+        startElement(body, 8, listOf(strAttr(9, 10)))
+        endElement(body, 8)
+        endElement(body, 2)
+        endNamespace(body, 1, 0)
+
+        val out = ByteArrayOutputStream()
+        val total = 8 + body.size()
+        chunkHeader(out, 0x0003, 8, total)
+        out.write(body.toByteArray())
+        return out.toByteArray()
+    }
+
+    @Test
+    fun batchSharedBasicStringConflictBlocksWholeBatch() {
+        val original = buildSharedBasicStringManifest()
+        val file = writeManifest(original, "batch-basic-string-shared-conflict.xml")
+        val data = readManifestData(file)
+        assertEquals("com.example.test", data.basic.packageName)
+        assertEquals("com.example.test", data.basic.versionName)
+        assertEquals(4, data.basic.packagePoolIndex)
+        assertEquals(4, data.basic.versionNamePoolIndex)
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Package name",
+                    ManifestBatchKind.STRING, "com.example.test",
+                    "com.example.one", 4
+                ),
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Version name",
+                    ManifestBatchKind.STRING, "com.example.test",
+                    "com.example.two", 4
+                )
+            )
+        )
+        assertEquals(mapOf(1 to BatchValueError.CONFLICT), errors)
+        assertArrayEquals("nothing may be written on conflict", original, file.readBytes())
+        assertFalse("no backup when validation fails", manifestBackupFile(file).exists())
+    }
+
+    @Test
+    fun batchSharedBasicStringSameValueWritesOnce() {
+        val original = buildSharedBasicStringManifest()
+        val file = writeManifest(original, "batch-basic-string-shared.xml")
+        val errors = saveManifestBatch(
+            file,
+            listOf(
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Package name",
+                    ManifestBatchKind.STRING, "com.example.test",
+                    "com.example.shared", 4
+                ),
+                ManifestBatchEdit(
+                    "basicString", null, -1, "Version name",
+                    ManifestBatchKind.STRING, "com.example.test",
+                    "com.example.shared", 4
+                )
+            )
+        )
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(file)
+        assertEquals("com.example.shared", after.basic.packageName)
+        assertEquals("com.example.shared", after.basic.versionName)
+        assertTrue(restoreManifestBackup(file))
+        assertArrayEquals(original, file.readBytes())
+    }
+
     // ---- real packages ----
 
     @Test
@@ -1672,5 +1919,63 @@ class BatchEditTest {
         assertTrue(restoreManifestBackup(manifestFile))
         assertArrayEquals(original, manifestFile.readBytes())
         println("REAL_PACKAGE_BATCH_PERMISSION_OK")
+    }
+
+    @Test
+    fun batchRealSelfApkBasicStrings() {
+        val apk = findSelfApk()
+        assumeTrue("self APK not present (local-only regression test)", apk != null)
+        val manifestFile = tempFolder.newFile("AndroidManifest.xml")
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("AndroidManifest.xml")
+            assertNotNull("APK has no AndroidManifest.xml", entry)
+            zip.getInputStream(entry).use { input ->
+                manifestFile.outputStream().use { out -> input.copyTo(out) }
+            }
+        }
+        val original = manifestFile.readBytes()
+        val data = readManifestData(manifestFile)
+        assertNotNull("package name must be a pool string", data.basic.packagePoolIndex)
+        assertNotNull("version name must be a pool string", data.basic.versionNamePoolIndex)
+        // The app label in our own APK is a resource reference, so
+        // it has no pool index and the batch builder must skip it
+        // — the batch page shows no selection circle on that row.
+        val items = manifestBasicStringBatchItems(
+            data,
+            setOf("packageName", "versionName", "appLabel"),
+            mapOf(
+                "packageName" to "Package name",
+                "versionName" to "Version name",
+                "appLabel" to "App label"
+            )
+        )
+        if (data.basic.appLabelPoolIndex == null) {
+            assertEquals(
+                "label is a reference, so only two rows are batchable",
+                listOf("Package name", "Version name"),
+                items.map { it.name }
+            )
+        }
+        assertTrue("need two batchable basic strings", items.size >= 2)
+        val oldPackage = data.basic.packageName
+        val oldVersion = data.basic.versionName
+        val edited = items.map { item ->
+            item.copy(
+                newValue = when (item.name) {
+                    "Package name" -> item.oldValue + "X"
+                    "Version name" -> item.oldValue + "-batch"
+                    else -> item.oldValue + "X"
+                }
+            )
+        }
+        val errors = saveManifestBatch(manifestFile, edited)
+        assertTrue("errors: $errors", errors.isEmpty())
+        val after = readManifestData(manifestFile)
+        assertEquals(oldPackage + "X", after.basic.packageName)
+        assertEquals(oldVersion + "-batch", after.basic.versionName)
+        verifyManifestStructure(manifestFile.readBytes())
+        assertTrue(restoreManifestBackup(manifestFile))
+        assertArrayEquals(original, manifestFile.readBytes())
+        println("REAL_PACKAGE_BATCH_BASIC_STRING_OK")
     }
 }

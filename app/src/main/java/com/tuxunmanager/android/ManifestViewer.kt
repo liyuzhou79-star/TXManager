@@ -155,6 +155,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var selectedPermissions by remember {
         mutableStateOf<Set<String>>(emptySet())
     }
+    // Batch edit (v0.1.75): field names of the selected
+    // basic-info string rows ("packageName", "versionName",
+    // "appLabel"). Each of the three rows appears once, so the
+    // field name identifies the row. Same page-local lifetime
+    // as the other four sets; all five share one bottom bar.
+    var selectedBasicStrings by remember {
+        mutableStateOf<Set<String>>(emptySet())
+    }
     var batchMetaItems by remember { mutableStateOf<List<ManifestBatchEdit>?>(null) }
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
@@ -318,6 +326,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 selectedBasic = emptySet()
                 selectedComponents = emptySet()
                 selectedPermissions = emptySet()
+                selectedBasicStrings = emptySet()
                 reloadToken += 1
                 notice = R.string.saved
             }
@@ -427,6 +436,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             selectedPermissions - name
                         } else {
                             selectedPermissions + name
+                        }
+                    },
+                    selectedBasicStrings = selectedBasicStrings,
+                    onToggleBasicStringSelect = { field ->
+                        selectedBasicStrings = if (field in selectedBasicStrings) {
+                            selectedBasicStrings - field
+                        } else {
+                            selectedBasicStrings + field
                         }
                     },
                     onEdit = { editTarget = it },
@@ -826,17 +843,17 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     },
                     onAddComponent = { componentAdding = true }
                 )
-                // Batch bar (v0.1.70, extended v0.1.71, v0.1.72):
-                // same shape as the arsc page's bar — plain white,
-                // 1dp divider on top, two plain blue text buttons
-                // on the right. One bar for all four selections
-                // (meta-data, basic numeric, component names,
-                // permission names); the count is the total, and
-                // "batch edit" opens one page with the four groups'
-                // items together.
+                // Batch bar (v0.1.70, extended v0.1.71, v0.1.72,
+                // v0.1.75): same shape as the arsc page's bar —
+                // plain white, 1dp divider on top, two plain blue
+                // text buttons on the right. One bar for all five
+                // selections (meta-data, basic numeric, component
+                // names, permission names, basic-info strings);
+                // the count is the total, and "batch edit" opens
+                // one page with the five groups' items together.
                 val selectedTotal = selectedMeta.size +
                     selectedBasic.size + selectedComponents.size +
-                    selectedPermissions.size
+                    selectedPermissions.size + selectedBasicStrings.size
                 if (selectedTotal > 0) {
                     // Labels for the basic-info numeric rows, read
                     // here (composable context), not inside the
@@ -848,6 +865,13 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         "targetSdk" to stringResource(R.string.manifest_target_sdk),
                         "compileSdk" to stringResource(R.string.manifest_compile_sdk),
                         "debuggable" to stringResource(R.string.manifest_debuggable)
+                    )
+                    // Labels for the basic-info string rows
+                    // (v0.1.75): same place, same reason.
+                    val basicStringLabels = mapOf(
+                        "packageName" to stringResource(R.string.apk_package),
+                        "versionName" to stringResource(R.string.apk_version),
+                        "appLabel" to stringResource(R.string.apk_label)
                     )
                     Column(
                         Modifier
@@ -879,6 +903,8 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 val data = readyState.manifest.data
                                 val items = manifestBasicBatchItems(
                                     data, selectedBasic, basicLabels
+                                ) + manifestBasicStringBatchItems(
+                                    data, selectedBasicStrings, basicStringLabels
                                 ) + manifestBatchItems(
                                     data, selectedMeta
                                 ) + manifestComponentBatchItems(
@@ -893,6 +919,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 selectedBasic = emptySet()
                                 selectedComponents = emptySet()
                                 selectedPermissions = emptySet()
+                                selectedBasicStrings = emptySet()
                             }
                         }
                     }
@@ -932,6 +959,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 selectedBasic = emptySet()
                                 selectedComponents = emptySet()
                                 selectedPermissions = emptySet()
+                                selectedBasicStrings = emptySet()
                                 notice = R.string.manifest_edit_restored
                             } else {
                                 notice = R.string.manifest_edit_restore_failed
@@ -974,6 +1002,11 @@ private fun ManifestContent(
      *  permission rows. Search results do not take part either. */
     selectedPermissions: Set<String> = emptySet(),
     onTogglePermissionSelect: (String) -> Unit = {},
+    /** Batch selection (v0.1.75): field names of the selected
+     *  basic-info string rows ("packageName", "versionName",
+     *  "appLabel"). Search results do not take part either. */
+    selectedBasicStrings: Set<String> = emptySet(),
+    onToggleBasicStringSelect: (String) -> Unit = {},
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onFilterEdit: (ManifestFilterEditTarget) -> Unit,
@@ -1018,11 +1051,11 @@ private fun ManifestContent(
         data.basic.packageName.isEmpty() && data.basic.versionName.isEmpty() &&
         data.applicationMetaData.isEmpty() && data.manifestMetaData.isEmpty()
     // Any selection anywhere puts every selectable row into select
-    // mode (v0.1.71, extended v0.1.72): tapping a row's text
-    // toggles it instead of opening its single edit page.
+    // mode (v0.1.71, extended v0.1.72, v0.1.75): tapping a row's
+    // text toggles it instead of opening its single edit page.
     val anySelected = selectedMeta.isNotEmpty() ||
         selectedBasic.isNotEmpty() || selectedComponents.isNotEmpty() ||
-        selectedPermissions.isNotEmpty()
+        selectedPermissions.isNotEmpty() || selectedBasicStrings.isNotEmpty()
     Column(modifier.fillMaxSize()) {
         MtSearchField(
             value = query,
@@ -1061,14 +1094,22 @@ private fun ManifestContent(
                         ManifestBasicRow(
                             row = row, onEdit = onEdit,
                             onNumericEdit = onNumericEdit,
-                            // Only a numeric row is batch-selectable
-                            // (v0.1.71 scope); a string row (package
-                            // / version name / label) has no circle
-                            // and keeps opening its single edit page.
-                            selected = row.numericField != null &&
-                                row.numericField in selectedBasic,
+                            // A numeric row is batch-selectable
+                            // (v0.1.71); a string row is too
+                            // (v0.1.75) — its field name is the
+                            // selection key. A row with neither a
+                            // numeric target nor a string target
+                            // (a resource reference, a codename)
+                            // has no circle and keeps opening its
+                            // single edit page.
+                            selected = (row.stringField != null &&
+                                row.stringField in selectedBasicStrings) ||
+                                (row.numericField != null &&
+                                row.numericField in selectedBasic),
                             selectMode = anySelected,
-                            onToggleSelect = row.numericField?.let { field ->
+                            onToggleSelect = row.stringField?.let { field ->
+                                { onToggleBasicStringSelect(field) }
+                            } ?: row.numericField?.let { field ->
                                 { onToggleBasicSelect(field) }
                             }
                         )
@@ -1377,7 +1418,14 @@ private data class ManifestBasicRowData(
      *  when [display] is a "@0x..." reference that resolves. The
      *  row shows this as the main text and [display] underneath
      *  in small grey type, so the reference stays visible. */
-    val resolved: String? = null
+    val resolved: String? = null,
+    /** The batch-selection key of a string row (v0.1.75):
+     *  "packageName", "versionName" or "appLabel". Null on a
+     *  numeric row and on a string row that has no selectable
+     *  value — the row data alone does not know whether the
+     *  value is a pool string, so ManifestBasicRow checks the
+     *  pool index and the edit value too. */
+    val stringField: String? = null
 )
 
 private fun manifestBasicRows(
@@ -1390,7 +1438,8 @@ private fun manifestBasicRows(
         rows.add(
             ManifestBasicRowData(
                 R.string.apk_package, basic.packageName,
-                basic.packageName, basic.packagePoolIndex
+                basic.packageName, basic.packagePoolIndex,
+                stringField = "packageName"
             )
         )
     }
@@ -1404,7 +1453,8 @@ private fun manifestBasicRows(
             ManifestBasicRowData(
                 R.string.apk_version, version,
                 if (basic.versionName.isNotEmpty()) basic.versionName else null,
-                basic.versionNamePoolIndex
+                basic.versionNamePoolIndex,
+                stringField = "versionName"
             )
         )
     }
@@ -1455,7 +1505,10 @@ private fun manifestBasicRows(
     }
     basic.appLabel?.let {
         rows.add(
-            ManifestBasicRowData(R.string.apk_label, it, it, basic.appLabelPoolIndex)
+            ManifestBasicRowData(
+                R.string.apk_label, it, it, basic.appLabelPoolIndex,
+                stringField = "appLabel"
+            )
         )
     }
     debuggableText?.let {
@@ -1488,7 +1541,10 @@ private fun ManifestBasicRow(
     val poolIndex = row.poolIndex
     val editValue = row.editValue
     // A numeric row is batch-selectable (v0.1.71); a string row
-    // (package / version name / label) is not.
+    // (package / version name / label) is too (v0.1.75) — but
+    // only when its value really is a pool string: a label that
+    // is a resource reference has a pool index of null and no
+    // circle, exactly like the single edit page.
     val numericTarget = if (row.numericField != null && row.numericValue != null &&
         row.numericDataPos != null
     ) {
@@ -1499,6 +1555,8 @@ private fun ManifestBasicRow(
     } else {
         null
     }
+    val stringTarget = row.stringField != null && poolIndex != null &&
+        editValue != null
     Row(
         Modifier
             .fillMaxWidth()
@@ -1506,17 +1564,18 @@ private fun ManifestBasicRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         val toggle = onToggleSelect
-        if (toggle != null && numericTarget != null) {
+        if (toggle != null && (numericTarget != null || stringTarget)) {
             BatchSelectCircle(selected = selected, onToggle = toggle)
             Spacer(Modifier.width(8.dp))
         }
         // A row is clickable when it has an edit target: a pool string
         // (v0.1.8) or a fixed-size typed value with a recorded file
         // position (v0.1.9). Rows without either stay plain text.
-        // In select mode a numeric row's text toggles instead of
+        // In select mode a selectable row's text toggles instead of
         // opening its single edit page.
         val contentModifier = when {
-            selectMode && toggle != null && numericTarget != null ->
+            selectMode && toggle != null &&
+                (numericTarget != null || stringTarget) ->
                 Modifier.weight(1f).clickable { toggle() }
             poolIndex != null && editValue != null ->
                 Modifier.weight(1f).clickable {

@@ -37,7 +37,15 @@ enum class ManifestBatchKind { STRING, INT, BOOL }
  *  Permission rows (v0.1.72) use [layer] "permission": [name] is
  *  the permission name (names never repeat — the parser dedupes
  *  them, v0.1.10), [index] is unused (-1); the pool index locates
- *  the row, exactly like a component name. */
+ *  the row, exactly like a component name.
+ *  Basic-info string rows (v0.1.75) use [layer] "basicString":
+ *  [name] is the display label ("package name" / "version name"
+ *  / "app label"), [index] is unused (-1); the pool index
+ *  locates the row, exactly like a component name — each of the
+ *  three rows appears once, so the field name identifies it, but
+ *  the write path never locates by name (an earlier item in the
+ *  same batch may have renamed the value this item is looking
+ *  for). */
 data class ManifestBatchEdit(
     val layer: String,
     val componentName: String?,
@@ -158,11 +166,12 @@ private data class ManifestBatchSpot(val poolIndex: Int?, val dataPos: Long?)
 
 /** Locate one batch item in freshly parsed [data]. A meta-data
  *  item is found by (layer, component, index); a basic-info item
- *  by its field name; a component-name or permission item carries
- *  its pool index already — it is never located by name, because
- *  an earlier item in the same batch may have renamed a component
- *  or a permission to the name this item is looking for (the pool
- *  index does not move when a pool rebuild shifts offsets).
+ *  by its field name; a component-name, permission or basic-info
+ *  string item carries its pool index already — it is never
+ *  located by name, because an earlier item in the same batch
+ *  may have renamed a component, a permission or a basic-info
+ *  value to the name this item is looking for (the pool index
+ *  does not move when a pool rebuild shifts offsets).
  *  Throws when the item is not there. */
 private fun manifestBatchSpot(data: ManifestData, item: ManifestBatchEdit): ManifestBatchSpot {
     if (item.field != null) {
@@ -170,7 +179,9 @@ private fun manifestBatchSpot(data: ManifestData, item: ManifestBatchEdit): Mani
             ?: throw ManifestEditException("numeric field not found: ${item.field}")
         return ManifestBatchSpot(null, pos)
     }
-    if (item.layer == "componentName" || item.layer == "permission") {
+    if (item.layer == "componentName" || item.layer == "permission" ||
+        item.layer == "basicString"
+    ) {
         val poolIndex = item.valuePoolIndex
             ?: throw ManifestEditException(
                 "name is not a pool string: ${item.name}"
@@ -216,7 +227,8 @@ private fun manifestBatchVerify(
  * item landed; a non-empty map means nothing was written;
  * anything else throws. Items whose new value equals the old one
  * are skipped. Meta-data items (v0.1.70), basic-info numeric items
- * and component-name items (v0.1.71) all go through this one
+ * and component-name items (v0.1.71), permission items (v0.1.72)
+ * and basic-info string items (v0.1.75) all go through this one
  * function, so one batch page can mix them.
  *
  * Two string items that share one pool slot must agree on the new
@@ -362,6 +374,45 @@ fun manifestBasicBatchItems(
                 layer = "basic", componentName = null, index = -1,
                 name = label, kind = kind, oldValue = value, newValue = value,
                 field = field
+            )
+        )
+    }
+    return out
+}
+
+/** Build the batch items for a set of selected basic-info string
+ *  rows (v0.1.75). [selected] holds field names ("packageName",
+ *  "versionName", "appLabel") — each of the three rows appears
+ *  once, so the field name identifies the row. [labels] maps each
+ *  field to the display label the batch page shows. A row whose
+ *  value is not a pool string (an app label that is a resource
+ *  reference, for example) has no selection circle and is
+ *  skipped, like any stale selection. */
+fun manifestBasicStringBatchItems(
+    data: ManifestData,
+    selected: Set<String>,
+    labels: Map<String, String>
+): List<ManifestBatchEdit> {
+    val out = ArrayList<ManifestBatchEdit>()
+    for (field in selected) {
+        val label = labels[field] ?: continue
+        val valueAndPool: Pair<String, Int?>? = when (field) {
+            "packageName" -> data.basic.packageName to data.basic.packagePoolIndex
+            "versionName" -> data.basic.versionName to data.basic.versionNamePoolIndex
+            "appLabel" -> {
+                val current = data.basic.appLabel ?: continue
+                current to data.basic.appLabelPoolIndex
+            }
+            else -> continue
+        }
+        val (value, poolIndex) = valueAndPool ?: continue
+        if (poolIndex == null) continue
+        out.add(
+            ManifestBatchEdit(
+                layer = "basicString", componentName = null, index = -1,
+                name = label, kind = ManifestBatchKind.STRING,
+                oldValue = value, newValue = value,
+                valuePoolIndex = poolIndex
             )
         )
     }
