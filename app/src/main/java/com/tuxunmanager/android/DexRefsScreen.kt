@@ -309,6 +309,9 @@ private fun DexRefRow(
     Column(
         Modifier
             .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
+            // v0.1.86: padding before clickable — the 12dp sides
+            // and 6dp top/bottom were outside the tap area.
             .clickable(enabled = jumpable) {
                 if (!jumpable) return@clickable
                 val target = dexJump
@@ -323,7 +326,6 @@ private fun DexRefRow(
                     onOpenSmali(entry, if (ref.pc >= 0) ref.pc else -1)
                 }
             }
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
     ) {
         if (ownerText.isNotEmpty()) {
             Text(
