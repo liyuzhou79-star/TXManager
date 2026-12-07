@@ -340,7 +340,15 @@ fun DexSignatureScreen(
                 ) {
                     Icon(
                         Icons.Filled.Save, stringResource(R.string.save),
-                        tint = Color.White
+                        // v0.1.85: dim when disabled, like
+                        // EditorBarIcon — a fixed white tint stays
+                        // white when the button is disabled, so it
+                        // looked tappable with nothing changed.
+                        tint = if (changed && loaded != null && problem == null && !saving) {
+                            Color.White
+                        } else {
+                            Color.White.copy(alpha = 0.38f)
+                        }
                     )
                 }
             }
