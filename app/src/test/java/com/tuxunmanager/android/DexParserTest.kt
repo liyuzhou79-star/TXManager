@@ -487,9 +487,10 @@ class DexParserTest {
             // "com.example" hits, "Ljava" does not.
             assertEquals(4, dex.searchAnnotations("com.example", 10).size)
             assertTrue(dex.searchAnnotations("Ljava", 10).isEmpty())
-            // A member name or value does not count: "plain" is
-            // a field and a method name here, not an annotation
-            // type.
+            // A member name does not count: "plain" is a field
+            // and a method name here, not an annotation member
+            // value (v0.1.76: values DO count — see the
+            // annotationValueDex tests below).
             assertTrue(dex.searchAnnotations("plain", 10).isEmpty())
         }
     }
@@ -524,6 +525,287 @@ class DexParserTest {
                 dex.searchAnnotations("zzz-no-such-annotation", 10).isEmpty()
             )
             assertTrue(dex.searchAnnotations("Nullable", 10).isEmpty())
+        }
+    }
+
+    // ---- annotation member-value search (v0.1.76) ----
+
+    private fun annotationValueDex(): ByteArray = buildDex(
+        listOf(
+            TestClass(
+                "Lcom/example/Foo;",
+                methods = listOf(
+                    TestMethod(
+                        "run", "V",
+                        annotations = listOf(
+                            TestAnnotation(
+                                "Lcom/example/Note;", 1,
+                                members = listOf(
+                                    "text" to TestStr("find-me-please")
+                                )
+                            )
+                        )
+                    ),
+                    TestMethod(
+                        "greet", "V",
+                        params = listOf("Ljava/lang/String;"),
+                        paramAnnotations = listOf(
+                            listOf(
+                                TestAnnotation(
+                                    "Lcom/example/Tag;", 1,
+                                    members = listOf(
+                                        "hint" to TestStr("p7")
+                                    )
+                                )
+                            )
+                        )
+                    )
+                ),
+                fields = listOf(
+                    TestField(
+                        "MAX", "I", 0x19, true,
+                        annotations = listOf(
+                            TestAnnotation(
+                                "Lcom/example/Tag;", 1,
+                                members = listOf(
+                                    "code" to TestStr("f9")
+                                )
+                            ),
+                            TestAnnotation(
+                                "Lcom/example/Tag;", 1,
+                                members = listOf(
+                                    "code" to TestStr("g7")
+                                )
+                            )
+                        )
+                    )
+                ),
+                classAnnotations = listOf(
+                    TestAnnotation(
+                        "Lcom/example/Tag;", 1,
+                        members = listOf(
+                            "label" to TestStr("hello-world"),
+                            "count" to TestInt(42),
+                            "flag" to TestBool(true),
+                            "kind" to TestType("Ljava/lang/String;"),
+                            "items" to TestArray(
+                                (1..9).map { TestStr("a$it") } +
+                                    listOf(TestStr("ninth-secret"))
+                            ),
+                            "inner" to TestNested(
+                                TestAnnotation(
+                                    "Lcom/example/Inner;", 1,
+                                    members = listOf(
+                                        "mark" to TestStr("deep-value")
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            ),
+            TestClass(
+                "Lcom/example/Bar;",
+                classAnnotations = listOf(
+                    TestAnnotation(
+                        "Lcom/example/Tag;", 1,
+                        members = listOf(
+                            "label" to TestStr("hello-world")
+                        )
+                    )
+                )
+            )
+        )
+    )
+
+    @Test
+    fun `searchAnnotations matches string number boolean and type values`() {
+        DexFile.open(writeDex(annotationValueDex())).use { dex ->
+            // String value, case-insensitive.
+            val hello = dex.searchAnnotations("hello-world", 10)
+            assertEquals(2, hello.size)
+            assertEquals(
+                listOf("Lcom/example/Foo;", "Lcom/example/Bar;"),
+                hello.map { it.classDescriptor }
+            )
+            assertTrue(hello.all { it.ownerKind == DexAnnotationOwnerKind.CLASS })
+            assertEquals(2, dex.searchAnnotations("HELLO-WORLD", 10).size)
+            // Int values render in hex (0x2a), not decimal:
+            // "42" does not match, "0x2a" does.
+            assertTrue(dex.searchAnnotations("42", 10).isEmpty())
+            val hex = dex.searchAnnotations("0x2a", 10)
+            assertEquals(1, hex.size)
+            assertEquals("Lcom/example/Foo;", hex[0].classDescriptor)
+            // Boolean value.
+            val flag = dex.searchAnnotations("true", 10)
+            assertEquals(1, flag.size)
+            assertEquals(DexAnnotationOwnerKind.CLASS, flag[0].ownerKind)
+            // Type value: the descriptor, not the Java name.
+            val type = dex.searchAnnotations("java/lang/String", 10)
+            assertEquals(1, type.size)
+            assertEquals("Lcom/example/Foo;", type[0].classDescriptor)
+            // Method and field values land on their owners.
+            val note = dex.searchAnnotations("find-me-please", 10)
+            assertEquals(1, note.size)
+            assertEquals(DexAnnotationOwnerKind.METHOD, note[0].ownerKind)
+            val field = dex.searchAnnotations("f9", 10)
+            assertEquals(1, field.size)
+            assertEquals(DexAnnotationOwnerKind.FIELD, field[0].ownerKind)
+            assertEquals("MAX", dex.fieldNameAt(field[0].fieldIndex))
+            val param = dex.searchAnnotations("p7", 10)
+            assertEquals(1, param.size)
+            assertEquals(DexAnnotationOwnerKind.PARAM, param[0].ownerKind)
+            assertEquals(0, param[0].paramIndex)
+        }
+    }
+
+    @Test
+    fun `searchAnnotations matches array values only up to the eighth`() {
+        DexFile.open(writeDex(annotationValueDex())).use { dex ->
+            // The first eight elements are shown and searchable.
+            assertEquals(1, dex.searchAnnotations("a1", 10).size)
+            assertEquals(1, dex.searchAnnotations("a8", 10).size)
+            // The ninth element is past the display truncation,
+            // so it is not searchable either — the same rule the
+            // page shows.
+            assertTrue(dex.searchAnnotations("a9", 10).isEmpty())
+            assertTrue(dex.searchAnnotations("ninth-secret", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchAnnotations matches nested annotation values not their names`() {
+        DexFile.open(writeDex(annotationValueDex())).use { dex ->
+            // The nested annotation's own value is searchable.
+            val deep = dex.searchAnnotations("deep-value", 10)
+            assertEquals(1, deep.size)
+            assertEquals("Lcom/example/Foo;", deep[0].classDescriptor)
+            assertEquals(DexAnnotationOwnerKind.CLASS, deep[0].ownerKind)
+            // The nested annotation's TYPE is part of its value,
+            // so it matches too.
+            assertEquals(1, dex.searchAnnotations("Inner", 10).size)
+            // But the nested annotation's MEMBER NAME is not a
+            // value and never matches.
+            assertTrue(dex.searchAnnotations("mark", 10).isEmpty())
+        }
+    }
+
+    @Test
+    fun `searchAnnotations never matches a member name`() {
+        DexFile.open(writeDex(annotationValueDex())).use { dex ->
+            // Every member name in the fixture, none of which
+            // appears in any member value: "inner" is the one
+            // exception — it matches through the nested
+            // annotation's type, which IS part of the value.
+            for (name in listOf(
+                "label", "count", "flag", "kind", "items",
+                "text", "code", "hint"
+            )) {
+                assertTrue(
+                    "member name $name must not match",
+                    dex.searchAnnotations(name, 10).isEmpty()
+                )
+            }
+            assertEquals(1, dex.searchAnnotations("inner", 10).size)
+        }
+    }
+
+    @Test
+    fun `annotationsOfClass records member values rendered for search`() {
+        DexFile.open(writeDex(annotationValueDex())).use { dex ->
+            val annotations =
+                dex.annotationsOfClass("Lcom/example/Foo;").classAnnotations
+            assertEquals(1, annotations.size)
+            assertEquals(
+                listOf(
+                    "\"hello-world\"",
+                    "0x2a",
+                    "true",
+                    "Ljava/lang/String;",
+                    "{\"a1\", \"a2\", \"a3\", \"a4\", \"a5\", \"a6\", " +
+                        "\"a7\", \"a8\", …（共 10 个）}",
+                    "@Lcom/example/Inner;{\"deep-value\"}"
+                ),
+                annotations[0].values
+            )
+            // The display text still shows the names.
+            assertTrue(annotations[0].text.contains("label=\"hello-world\""))
+            assertTrue(annotations[0].text.contains("count=0x2a"))
+        }
+    }
+
+    @Test
+    fun `searchAnnotations counts the same type twice on one member once even by value`() {
+        DexFile.open(writeDex(annotationValueDex())).use { dex ->
+            // MAX carries @Tag twice with different values.
+            // Each value still finds the member, but only once.
+            assertEquals(1, dex.searchAnnotations("f9", 10).size)
+            assertEquals(1, dex.searchAnnotations("g7", 10).size)
+            assertEquals(1, dex.searchAnnotations("Tag", 10)
+                .count { it.ownerKind == DexAnnotationOwnerKind.FIELD })
+        }
+    }
+
+    @Test
+    fun `searchAnnotations still matches the type name on the value fixture`() {
+        DexFile.open(writeDex(annotationValueDex())).use { dex ->
+            // "Tag" sits on Foo itself, on MAX, on greet's
+            // parameter 0, and on Bar itself.
+            val tags = dex.searchAnnotations("Tag", 10)
+            assertEquals(4, tags.size)
+            assertEquals(
+                listOf(
+                    DexAnnotationOwnerKind.CLASS,
+                    DexAnnotationOwnerKind.FIELD,
+                    DexAnnotationOwnerKind.PARAM,
+                    DexAnnotationOwnerKind.CLASS
+                ),
+                tags.map { it.ownerKind }
+            )
+            assertEquals(1, dex.searchAnnotations("Note", 10).size)
+            assertEquals(0, dex.searchAnnotations("Inner", 10)
+                .count { it.annotationType == "Lcom/example/Inner;" })
+        }
+    }
+
+    @Test
+    fun `searchAnnotationsQualified matches member values in the named class`() {
+        DexFile.open(writeDex(annotationValueDex())).use { dex ->
+            val fooHello = dex.searchAnnotationsQualified(
+                "Foo", "hello-world", 10
+            )
+            assertEquals(1, fooHello.size)
+            assertEquals("Lcom/example/Foo;", fooHello[0].classDescriptor)
+            val barHello = dex.searchAnnotationsQualified(
+                "Bar", "hello-world", 10
+            )
+            assertEquals(1, barHello.size)
+            assertEquals("Lcom/example/Bar;", barHello[0].classDescriptor)
+            val fooNote = dex.searchAnnotationsQualified(
+                "Foo", "find-me-please", 10
+            )
+            assertEquals(1, fooNote.size)
+            assertEquals(DexAnnotationOwnerKind.METHOD, fooNote[0].ownerKind)
+            val fooParam = dex.searchAnnotationsQualified("Foo", "p7", 10)
+            assertEquals(1, fooParam.size)
+            assertEquals(DexAnnotationOwnerKind.PARAM, fooParam[0].ownerKind)
+            val fooDeep = dex.searchAnnotationsQualified(
+                "Foo", "deep-value", 10
+            )
+            assertEquals(1, fooDeep.size)
+            assertEquals(DexAnnotationOwnerKind.CLASS, fooDeep[0].ownerKind)
+            // A value in another class does not leak in, and a
+            // member name does not match even qualified.
+            assertTrue(
+                dex.searchAnnotationsQualified("Foo", "zzz", 10).isEmpty()
+            )
+            assertTrue(
+                dex.searchAnnotationsQualified("zzz", "hello-world", 10)
+                    .isEmpty()
+            )
+            assertTrue(
+                dex.searchAnnotationsQualified("Foo", "label", 10).isEmpty()
+            )
         }
     }
 

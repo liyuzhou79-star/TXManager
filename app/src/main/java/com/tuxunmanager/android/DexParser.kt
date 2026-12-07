@@ -81,9 +81,18 @@ data class DexFieldEntry(
 }
 
 /** One annotation on a class, field or method: its visibility
- *  ("构建时" / "运行时" / "系统") and its rendered text
- *  ("@Ltype;{name=value, ...}"). */
-data class DexAnnotation(val visibility: String, val text: String) {
+ *  ("构建时" / "运行时" / "系统"), its rendered text
+ *  ("@Ltype;{name=value, ...}"), and its member VALUES, each
+ *  rendered the way [decodeEncodedValue] renders it but with
+ *  member names stripped (v0.1.76: nested annotations render as
+ *  "@Ltype;{v1, v2}", arrays keep the first-8 truncation) — the
+ *  search matches a query against these values, never against a
+ *  member name. */
+data class DexAnnotation(
+    val visibility: String,
+    val text: String,
+    val values: List<String> = emptyList()
+) {
     /** One display line: "[运行时] @Ltype;{...}". */
     fun render(): String = "[$visibility] $text"
 }
@@ -892,7 +901,10 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
      *  ModifierNodeElement;"), and the stream then desyncs into
      *  bogus value types, so a whole annotation set is lost.
      */
-    private fun decodeEncodedValue(cursor: ByteCursor): String {
+    private fun decodeEncodedValue(
+        cursor: ByteCursor,
+        stripNames: Boolean = false
+    ): String {
         val first = cursor.u8()
         val valueArg = (first ushr 5) and 0x7
         val valueType = first and 0x1F
@@ -926,20 +938,28 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
                 // total. The rest still has to be decoded, or the
                 // cursor would land in the middle of the array.
                 val shown = minOf(count, 8)
-                val values = (0 until shown).map { decodeEncodedValue(cursor) }
-                repeat(count - shown) { decodeEncodedValue(cursor) }
+                val values = (0 until shown).map {
+                    decodeEncodedValue(cursor, stripNames)
+                }
+                repeat(count - shown) { decodeEncodedValue(cursor, stripNames) }
                 val tail = if (count > shown) ", …（共 $count 个）" else ""
                 "{" + values.joinToString(", ") + tail + "}"
             }
-            0x1d -> decodeEncodedAnnotation(cursor) // annotation: type, count, (name, value) pairs
+            0x1d -> decodeEncodedAnnotation(cursor, stripNames) // annotation: type, count, (name, value) pairs
             0x1e -> "null"
             0x1f -> if (valueArg != 0) "true" else "false"
             else -> throw DexParseException("bad encoded value type: $valueType")
         }
     }
 
-    /** One encoded_annotation body: type, count, (name, value) pairs. */
-    private fun decodeEncodedAnnotation(cursor: ByteCursor): String {
+    /** One encoded_annotation body: type, count, (name, value) pairs.
+     *  With [stripNames] (v0.1.76, for the search's value list) a
+     *  nested annotation renders as "@Ltype;{v1, v2}" — member
+     *  names are not values, so they are left out. */
+    private fun decodeEncodedAnnotation(
+        cursor: ByteCursor,
+        stripNames: Boolean = false
+    ): String {
         val typeIdx = cursor.uleb128()
         val count = cursor.uleb128()
         if (count < 0 || count > 10_000) {
@@ -947,9 +967,32 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         }
         val parts = (0 until count).map {
             val nameIdx = cursor.uleb128()
-            stringAt(nameIdx) + "=" + decodeEncodedValue(cursor)
+            if (stripNames) {
+                decodeEncodedValue(cursor, stripNames = true)
+            } else {
+                stringAt(nameIdx) + "=" + decodeEncodedValue(cursor)
+            }
         }
         return "@" + typeAt(typeIdx) + "{" + parts.joinToString(", ") + "}"
+    }
+
+    /** One encoded_annotation body's member VALUES (v0.1.76), in
+     *  member order, names stripped: each value rendered the way
+     *  [decodeEncodedValue] renders it, nested annotations
+     *  values-only, so a search query can match a value without
+     *  ever matching a member name. The name index of each member
+     *  is read and dropped — it is a uleb128 name index, not a
+     *  value, the same rule the reference finder uses. */
+    private fun decodeAnnotationMemberValues(cursor: ByteCursor): List<String> {
+        cursor.uleb128() // type index
+        val count = cursor.uleb128()
+        if (count < 0 || count > 10_000) {
+            throw DexParseException("bad encoded annotation size")
+        }
+        return (0 until count).map {
+            cursor.uleb128() // member name index: not a value
+            decodeEncodedValue(cursor, stripNames = true)
+        }
     }
 
     /** One annotation_set_item: every annotation in it, rendered. */
@@ -985,7 +1028,17 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
             }
             var text = decodeEncodedAnnotation(cursor)
             if (text.length > 1000) text = text.take(1000) + "…"
-            DexAnnotation(visibility, text)
+            // The member VALUES (v0.1.76, for the annotation
+            // search): a second pass over the same bytes, names
+            // stripped. Annotations are garnish — if this pass
+            // fails the display text above still stands and the
+            // search just cannot match this annotation's values.
+            val values = runCatching {
+                val valueCursor = ByteCursor(bytes)
+                valueCursor.u8() // visibility byte
+                decodeAnnotationMemberValues(valueCursor)
+            }.getOrDefault(emptyList())
+            DexAnnotation(visibility, text, values)
         }
     }
 
@@ -1305,8 +1358,11 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     /** One annotation search hit, or null when this annotation
      *  does not match [q]: the type descriptor out of the
      *  annotation text, rendered the Java way, must contain the
-     *  query (case-insensitive). Only the type name is matched —
-     *  an annotation's member names or values do not count. */
+     *  query (case-insensitive) — or one of the annotation's
+     *  member VALUES must (v0.1.76: strings, numbers, booleans,
+     *  types, arrays, nested annotations). A member NAME never
+     *  counts: it is a uleb128 name index, not a value, the same
+     *  rule the reference finder uses. */
     private fun annotationHit(
         descriptor: String,
         annotation: DexAnnotation,
@@ -1318,19 +1374,22 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     ): DexAnnotationSearchResult? {
         val type = dexAnnotationTypeOf(annotation.text)
         if (type.isEmpty()) return null
-        if (!descriptorToJava(type).lowercase().contains(q)) return null
+        val typeHit = descriptorToJava(type).lowercase().contains(q)
+        val valueHit = annotation.values.any { it.lowercase().contains(q) }
+        if (!typeHit && !valueHit) return null
         return DexAnnotationSearchResult(
             descriptor, type, kind, fieldIndex, methodIndex, paramIndex
         )
     }
 
     /** Annotations whose TYPE's Java-style name contains [query]
-     *  (case-insensitive), at most [limit] (v0.1.58): the row
-     *  shows the annotation type, so a query like "Deprecated"
-     *  or "Signature" finds every member carrying an annotation
-     *  of that type. Only the type name is matched — an
-     *  annotation's member names or values do not count (a member
-     *  name is a uleb128 name index, not a VALUE_STRING, the same
+     *  (case-insensitive), or whose member VALUES do (v0.1.76),
+     *  at most [limit] (v0.1.58): the row shows the annotation
+     *  type, so a query like "Deprecated" or "Signature" finds
+     *  every member carrying an annotation of that type — and a
+     *  query like "Function1" finds every annotation whose
+     *  member values mention it. A member NAME never counts
+     *  (it is a uleb128 name index, not a VALUE_STRING, the same
      *  rule the reference finder uses). One row per distinct
      *  annotation type per member: the same type twice on one
      *  member counts once. Only classes this dex defines can
@@ -1354,11 +1413,11 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
      *  [classMatchesQualified] — a short name, a full name, a
      *  dotted suffix, or an inner name — and [annotationQuery]
      *  is matched exactly the way [searchAnnotations] matches
-     *  it (the annotation type's Java-style name, substring,
-     *  case-insensitive). When the class part names several
-     *  classes, every one of them contributes its hits, in
-     *  class-definition order; when it names none, the result
-     *  is empty. */
+     *  it (the annotation type's Java-style name or a member
+     *  value, substring, case-insensitive; v0.1.76). When the
+     *  class part names several classes, every one of them
+     *  contributes its hits, in class-definition order; when it
+     *  names none, the result is empty. */
     fun searchAnnotationsQualified(
         classPart: String,
         annotationQuery: String,
