@@ -302,12 +302,15 @@ private fun opcodeInfo(op: Int): SmaliOp? {
         0xe2 -> SmaliOp("ushr-int/lit8", SmaliFmt.F22b, none)
         0xee -> SmaliOp("execute-inline", SmaliFmt.F35mi, SmaliRef.INLINE)
         0xef -> SmaliOp("execute-inline/range", SmaliFmt.F3rmi, SmaliRef.INLINE)
-        0xf0 -> SmaliOp("invoke-polymorphic", SmaliFmt.F45cc, SmaliRef.METHOD)
-        0xf1 -> SmaliOp("invoke-polymorphic/range", SmaliFmt.F4rcc, SmaliRef.METHOD)
-        0xf2 -> SmaliOp("invoke-custom", SmaliFmt.F35c, SmaliRef.CALL_SITE)
-        0xf3 -> SmaliOp("invoke-custom/range", SmaliFmt.F3rc, SmaliRef.CALL_SITE)
-        0xf4 -> SmaliOp("const-method-handle", SmaliFmt.F21c, SmaliRef.METHOD_HANDLE)
-        0xf5 -> SmaliOp("const-method-type", SmaliFmt.F21c, SmaliRef.PROTO)
+        // v0.1.97: the real opcodes are 0xfa-0xff (AOSP Dalvik
+        // bytecode reference); 0xf0-0xf5 are unused. 45cc/4rcc
+        // proto is the 4th unit (pc+3), not pc+2.
+        0xfa -> SmaliOp("invoke-polymorphic", SmaliFmt.F45cc, SmaliRef.METHOD)
+        0xfb -> SmaliOp("invoke-polymorphic/range", SmaliFmt.F4rcc, SmaliRef.METHOD)
+        0xfc -> SmaliOp("invoke-custom", SmaliFmt.F35c, SmaliRef.CALL_SITE)
+        0xfd -> SmaliOp("invoke-custom/range", SmaliFmt.F3rc, SmaliRef.CALL_SITE)
+        0xfe -> SmaliOp("const-method-handle", SmaliFmt.F21c, SmaliRef.METHOD_HANDLE)
+        0xff -> SmaliOp("const-method-type", SmaliFmt.F21c, SmaliRef.PROTO)
         else -> null
     }
 }
@@ -317,8 +320,14 @@ private fun s32(lo: Int, hi: Int): Int = lo or (hi shl 16)
 private fun s8(v: Int): Int = if (v and 0x80 != 0) v - 0x100 else v
 
 /** Hex like baksmali: non-negative as 0x.., negative as -0x... */
+// v0.1.97: -Long.MIN_VALUE overflows back to Long.MIN_VALUE, so
+// it gets its own branch instead of rendering "-0x-8000...".
 private fun formatLit(value: Long): String =
-    if (value < 0) "-0x${(-value).toString(16)}" else "0x${value.toString(16)}"
+    when {
+        value == Long.MIN_VALUE -> "-0x8000000000000000"
+        value < 0 -> "-0x${(-value).toString(16)}"
+        else -> "0x${value.toString(16)}"
+    }
 
 private fun escapeSmaliString(s: String): String {
     val sb = StringBuilder()
@@ -638,7 +647,15 @@ object SmaliDecoder {
             else -> {
                 val width = insns[pc + 1]
                 val size = s32(insns[pc + 2], insns[pc + 3])
-                4 + (size * width + 1) / 2
+                // v0.1.97: same Long arithmetic as parsePayload
+                // (only reached after parsePayload validated, but
+                // cheap to keep the two in step).
+                if (size < 0) {
+                    throw DexParseException(
+                        "fill-array-data payload has a negative element count: $size"
+                    )
+                }
+                (4 + (size.toLong() * width + 1) / 2).toInt()
             }
         }
     }
@@ -681,11 +698,21 @@ object SmaliDecoder {
                 }
                 val width = insns[pc + 1]
                 val size = s32(insns[pc + 2], insns[pc + 3])
+                // v0.1.97: Long arithmetic — size * width overflows
+                // Int for huge sizes (0x40000000 x 8 wraps to 0,
+                // the bounds check passes, LongArray then tries an
+                // 8GB allocation). A negative size is corrupt, not
+                // an empty array.
+                if (size < 0) {
+                    throw DexParseException(
+                        "fill-array-data payload has a negative element count: $size"
+                    )
+                }
                 if (width != 1 && width != 2 && width != 4 && width != 8) {
                     throw DexParseException("bad fill-array-data element width: $width")
                 }
-                val dataUnits = (size * width + 1) / 2
-                if (pc + 4 + dataUnits > insns.size) {
+                val dataUnits = (size.toLong() * width + 1) / 2
+                if (pc + 4L + dataUnits > insns.size) {
                     throw DexParseException("fill-array-data payload runs past end of code")
                 }
                 val values = LongArray(size) { i ->

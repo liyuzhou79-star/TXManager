@@ -72,12 +72,15 @@ data class FilledNewArrayRangeUnit(
     val count: Int = 1,
     val firstReg: Int = 0
 ) : TestCodeUnit
-/** invoke-polymorphic (0xf0, 45cc): the proto, calling method 0.
- *  v0.1.44. */
+/** invoke-polymorphic (0xfa, 45cc): the proto, calling method 0.
+ *  v0.1.44; v0.1.97: the spec layout — unit0 holds the register
+ *  count, unit1 the method, unit2 the register nibbles, unit3
+ *  the proto. The first register is the method handle, then one
+ *  per parameter. */
 data class InvokePolymorphicUnit(val returnType: String, val params: List<String>) : TestCodeUnit
-/** const-method-type (0xf5, 21c): the proto. Two units —
- *  opcode, then the proto index at pc+1 (not pc+2 like the
- *  45cc/4rcc pair above). v0.1.46. */
+/** const-method-type (0xff, 21c): the proto. Two units —
+ *  opcode, then the proto index at pc+1 (not pc+3 like the
+ *  45cc/4rcc pair above). v0.1.46; v0.1.97: 0xf5 -> 0xff. */
 data class ConstMethodTypeUnit(val returnType: String, val params: List<String>) : TestCodeUnit
 /** invoke-virtual (0x6e, 35c) or invoke-virtual/range (0x74,
  *  3rc): the method index, resolved by class + name +
@@ -128,6 +131,10 @@ data class TestAnnotation(
 sealed interface TestEncodedValue
 data class TestStr(val value: String) : TestEncodedValue
 data class TestInt(val value: Int) : TestEncodedValue
+/** A VALUE_LONG (0x06) annotation value. v0.1.97 (probe): the
+ *  fixture had no long value, so Long.MIN_VALUE rendering could
+ *  not be probed. */
+data class TestLong(val value: Long) : TestEncodedValue
 data class TestBool(val value: Boolean) : TestEncodedValue
 data class TestType(val desc: String) : TestEncodedValue
 object TestNull : TestEncodedValue
@@ -175,6 +182,7 @@ data class ResolvedAnnotation(
 sealed interface ResolvedValue
 data class ResolvedStr(val index: Int) : ResolvedValue
 data class ResolvedIntVal(val value: Int) : ResolvedValue
+data class ResolvedLongVal(val value: Long) : ResolvedValue
 data class ResolvedBool(val value: Boolean) : ResolvedValue
 data class ResolvedType(val index: Int) : ResolvedValue
 object ResolvedNull : ResolvedValue
@@ -300,6 +308,7 @@ class DexBuilder {
     private fun resolveValue(v: TestEncodedValue): ResolvedValue = when (v) {
         is TestStr -> ResolvedStr(str(v.value))
         is TestInt -> ResolvedIntVal(v.value)
+        is TestLong -> ResolvedLongVal(v.value)
         is TestBool -> ResolvedBool(v.value)
         is TestType -> ResolvedType(type(v.desc))
         TestNull -> ResolvedNull
@@ -378,6 +387,20 @@ class DexBuilder {
                 }
                 data.u8(((n - 1) shl 5) or 0x04)
                 for (b in 0 until n) data.u8((v.value ushr (b * 8)) and 0xFF)
+            }
+            is ResolvedLongVal -> {
+                val n = when {
+                    v.value in -128L..127L -> 1
+                    v.value in -32768L..32767L -> 2
+                    v.value in -8388608L..8388607L -> 3
+                    v.value in Int.MIN_VALUE..Int.MAX_VALUE -> 4
+                    v.value in -549755813888L..549755813887L -> 5
+                    v.value in -140737488355328L..140737488355327L -> 6
+                    v.value in -36028797018963968L..36028797018963967L -> 7
+                    else -> 8
+                }
+                data.u8(((n - 1) shl 5) or 0x06)
+                for (b in 0 until n) data.u8(((v.value ushr (b * 8)) and 0xFF).toInt())
             }
             is ResolvedBool -> data.u8((if (v.value) 1 else 0) shl 5 or 0x1f)
             is ResolvedType -> writeRefIndex(data, 0x18, v.index)
@@ -531,14 +554,25 @@ class DexBuilder {
                             }
                             is InvokePolymorphicUnit -> {
                                 val protoIdx = proto(unit.returnType, unit.params)
-                                units.add(0xf0)
+                                // v0.1.97: spec layout (AOSP 45cc).
+                                val count = unit.params.size + 1
+                                require(count in 1..5) {
+                                    "invoke-polymorphic takes 1-5 registers"
+                                }
+                                var unit0 = 0xfa or (count shl 8)
+                                var unit2 = 0
+                                for (i in 0 until count) {
+                                    if (i < 4) unit2 = unit2 or (i shl (i * 4))
+                                    else unit0 = unit0 or (i shl 12)
+                                }
+                                units.add(unit0)
                                 units.add(0) // method ref: method 0
+                                units.add(unit2)
                                 units.add(protoIdx)
-                                units.add(0)
                             }
                             is ConstMethodTypeUnit -> {
                                 val protoIdx = proto(unit.returnType, unit.params)
-                                units.add(0xf5)
+                                units.add(0xff)
                                 units.add(protoIdx)
                             }
                             is InvokeUnit -> {

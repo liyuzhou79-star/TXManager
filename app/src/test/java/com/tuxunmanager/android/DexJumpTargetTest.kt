@@ -103,6 +103,15 @@ class DexJumpTargetTest {
     }
 
     @Test
+    fun `call site row with a negative index has no dex jump`() {
+        // v0.1.97: a negative call-site index has no page to land
+        // on; the viewer would index call_site_ids at -1.
+        assertNull(
+            dexJumpTargetForRef(annRef("", detail = "call-site #-1"))
+        )
+    }
+
+    @Test
     fun `method annotation row has no dex jump`() {
         // With code it jumps to smali; without code it jumps
         // nowhere. Either way the dex viewer is not the landing.

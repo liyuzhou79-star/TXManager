@@ -2125,4 +2125,78 @@ class DexParserTest {
             assertEquals("Lcom/many/C0;", dex.stringAt(found.first()))
         }
     }
+
+    // v0.1.97 sweep: corrupt-file holes the parser used to let
+    // through as a raw ArrayIndexOutOfBoundsException (or, for
+    // the class-data counts, as a silent wander into garbage).
+
+    private fun u32(bytes: ByteArray, off: Int): Int =
+        (bytes[off].toInt() and 0xFF) or ((bytes[off + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[off + 2].toInt() and 0xFF) shl 16) or
+            ((bytes[off + 3].toInt() and 0xFF) shl 24)
+
+    private fun putU16(bytes: ByteArray, off: Int, v: Int) {
+        bytes[off] = (v and 0xFF).toByte()
+        bytes[off + 1] = ((v ushr 8) and 0xFF).toByte()
+    }
+
+    private fun oneMethodDex(): ByteArray {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                methods = listOf(TestMethod("m", "V", codeInsns = intArrayOf(0x000e)))
+            )
+        )
+        b.addCallSite(listOf(CallSiteString("dummy")))
+        return b.build()
+    }
+
+    @Test
+    fun `method signature with a proto index past the table throws`() {
+        val bytes = oneMethodDex()
+        val patched = bytes.copyOf()
+        val protoCount = u32(patched, 72)
+        putU16(patched, u32(patched, 92) + 2, protoCount)
+        assertThrows(DexParseException::class.java) {
+            DexFile.open(writeDex(patched)).use { it.methodSigAt(0) }
+        }
+    }
+
+    @Test
+    fun `class data with a huge field count throws`() {
+        val bytes = oneMethodDex()
+        val patched = bytes.copyOf()
+        val dataOff = u32(patched, u32(patched, 100) + 24)
+        // static_fields = 0xFFFFFFFF as a 5-byte uleb; the parser
+        // reads the counts first, so the first count alone decides.
+        byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0x0F)
+            .copyInto(patched, dataOff)
+        val ex = assertThrows(DexParseException::class.java) {
+            DexFile.open(writeDex(patched)).use { it.fieldsOfClass("LA;") }
+        }
+        assertTrue((ex.message ?: "").contains("count out of range"))
+    }
+
+    @Test
+    fun `Long MIN_VALUE annotation value renders`() {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                classAnnotations = listOf(
+                    TestAnnotation(
+                        "Lann;",
+                        members = listOf("v" to TestLong(Long.MIN_VALUE))
+                    )
+                )
+            )
+        )
+        DexFile.open(writeDex(b.build())).use { dex ->
+            val text = dex.annotationsOfClass("LA;").classAnnotations
+                .joinToString("\n") { it.render() }
+            assertTrue(text.contains("-0x8000000000000000"))
+            assertTrue(!text.contains("-0x-8000000000000000"))
+        }
+    }
 }

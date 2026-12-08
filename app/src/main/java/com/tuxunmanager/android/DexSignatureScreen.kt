@@ -106,22 +106,6 @@ fun DexSignatureScreen(
     val saveScope = rememberCoroutineScope()
     val oldReturnText = descriptorToJava(target.oldReturnType)
     val oldParamTexts = target.oldParamTypes.map { descriptorToJava(it) }
-    // Changed means the descriptors differ, not the text: typing
-    // "String" where the old type shows "java.lang.String" is the
-    // same type, and saving it would record a change that never
-    // happened. While the text does not convert yet, fall back to
-    // the text comparison (save stays disabled by the validation
-    // error either way).
-    val newReturnDescEarly = javaToDescriptor(returnText)
-    val newParamDescsEarly = paramTexts.map { javaToDescriptor(it) }
-    val changed = if (newReturnDescEarly != null &&
-        newParamDescsEarly.all { it != null }
-    ) {
-        newReturnDescEarly != target.oldReturnType ||
-            newParamDescsEarly != target.oldParamTypes
-    } else {
-        returnText != oldReturnText || paramTexts != oldParamTexts
-    }
 
     val info by produceState<DexSignatureInfo?>(
         initialValue = null,
@@ -157,6 +141,29 @@ fun DexSignatureScreen(
                 null
             }
         }
+    }
+
+    // Changed means the descriptors differ, not the text: typing
+    // "String" where the old type shows "java.lang.String" is the
+    // same type, and saving it would record a change that never
+    // happened. While the text does not convert yet, fall back to
+    // the text comparison (save stays disabled by the validation
+    // error either way).
+    // v0.1.97: pass the dex's known types once loaded, so a dotted
+    // inner-class name converts to the nested class the dex has
+    // ("java.util.Map.Entry" -> "Ljava/util/Map$Entry;") instead of
+    // a phantom top-level type. While info is still loading the
+    // plain slash form is used, as before.
+    val knownTypes = info?.typeIndices?.keys
+    val newReturnDescEarly = javaToDescriptor(returnText, knownTypes)
+    val newParamDescsEarly = paramTexts.map { javaToDescriptor(it, knownTypes) }
+    val changed = if (newReturnDescEarly != null &&
+        newParamDescsEarly.all { it != null }
+    ) {
+        newReturnDescEarly != target.oldReturnType ||
+            newParamDescsEarly != target.oldParamTypes
+    } else {
+        returnText != oldReturnText || paramTexts != oldParamTexts
     }
 
     // Live validation: convert the Java-style texts to

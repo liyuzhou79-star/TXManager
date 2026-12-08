@@ -1063,8 +1063,14 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
     }
 
     /** Hex like baksmali: non-negative as 0x.., negative as -0x... */
+    // v0.1.97: -Long.MIN_VALUE overflows back to Long.MIN_VALUE, so
+    // it gets its own branch instead of rendering "-0x-8000...".
     private fun formatDexLit(value: Long): String =
-        if (value < 0) "-0x${(-value).toString(16)}" else "0x${value.toString(16)}"
+        when {
+            value == Long.MIN_VALUE -> "-0x8000000000000000"
+            value < 0 -> "-0x${(-value).toString(16)}"
+            else -> "0x${value.toString(16)}"
+        }
 
     /** All class descriptors in the dex, in class-def order. */
     fun classDescriptors(): List<String> {
@@ -1576,6 +1582,23 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
         val instanceFields = readUleb128(raf)
         val directMethods = readUleb128(raf)
         val virtualMethods = readUleb128(raf)
+        // v0.1.97: the four counts come from the file unchecked.
+        // Kotlin repeat(-1) is a no-op (0 until -1 is empty), so a
+        // huge/negative count was not caught here at all — the
+        // parser wandered off reading garbage entries and only died
+        // incidentally on EOF (or silently returned garbage when
+        // the file was big enough). Check up front, same cap as
+        // the class_data walk in dexWalkOffsets.
+        for ((name, count) in listOf(
+            "static fields" to staticFields,
+            "instance fields" to instanceFields,
+            "direct methods" to directMethods,
+            "virtual methods" to virtualMethods
+        )) {
+            if (count < 0 || count > 100_000) {
+                throw DexParseException("class data count out of range: $name = $count")
+            }
+        }
         val fields = ArrayList<Triple<Int, Int, Boolean>>(staticFields + instanceFields)
         var fieldIdx = 0
         repeat(staticFields) {
@@ -1952,6 +1975,12 @@ class DexFile private constructor(private val raf: RandomAccessFile) :
             throw DexParseException("method index out of range: $methodIndex")
         }
         val protoIdx = methodProtoIndices[methodIndex]
+        // v0.1.97: proto_idx comes from the file unchecked — a
+        // corrupt method record indexed the proto tables out of
+        // range and threw ArrayIndexOutOfBoundsException.
+        if (protoIdx < 0 || protoIdx >= protoCount) {
+            throw DexParseException("method proto index out of range: $protoIdx")
+        }
         val name = stringAt(methodNameIndices[methodIndex])
         val returnType = descriptorToJava(typeDescriptor(protoReturnTypeIndices[protoIdx]))
         val params = protoParams(protoIdx)

@@ -110,7 +110,10 @@ private fun dexReadUleb128(bytes: ByteArray, pos: Int): Pair<Int, Int> {
     var shift = 0
     var p = pos
     while (true) {
-        if (p >= bytes.size) {
+        // v0.1.97: a file offset read as a u32 can be >= 0x80000000
+        // and arrive here negative — reject it instead of indexing
+        // bytes[-1].
+        if (p < 0 || p >= bytes.size) {
             throw DexEditException("uleb128 runs past end of file")
         }
         val b = bytes[p].toInt() and 0xFF
@@ -318,7 +321,11 @@ fun dexPoolStringInfo(file: File, stringIndex: Int): DexStringInfo {
     val off = dexReadU32(bytes, header.stringIdsOff + stringIndex * 4)
         .toLong() and 0xFFFFFFFFL
     val item = dexReadStringItem(bytes, off.toInt())
-    val headerSize = dexUleb128Size(item.value.length)
+    // v0.1.97: the length header is not always minimal — measure
+    // the actual header instead of assuming dexUleb128Size, or a
+    // hand-built/non-minimal dex reports the wrong byte length.
+    val (_, afterHeader) = dexReadUleb128(bytes, off.toInt())
+    val headerSize = afterHeader - off.toInt()
     val byteLength = item.span - headerSize - 1
     if (byteLength < 0) throw DexEditException("string item too short")
     fun neighbour(i: Int): String {
@@ -374,7 +381,8 @@ private fun dexReadSleb128(bytes: ByteArray, pos: Int): Pair<Int, Int> {
     var shift = 0
     var p = pos
     while (true) {
-        if (p >= bytes.size) {
+        // v0.1.97: same negative-position guard as dexReadUleb128.
+        if (p < 0 || p >= bytes.size) {
             throw DexEditException("sleb128 runs past end of file")
         }
         val b = bytes[p].toInt() and 0xFF
@@ -403,11 +411,13 @@ private fun dexInsnUnits(op: Int): Int = when (op) {
     0x02, 0x05, 0x08, 0x13, 0x15, 0x16, 0x19, 0x1a, 0x1c, 0x1f, 0x20,
     0x22, 0x23, 0x29,
     in 0x2d..0x3d, in 0x44..0x6d, in 0x90..0xaf, in 0xd0..0xe2,
-    0xf4, 0xf5 -> 2
+    0xfe, 0xff -> 2
     0x03, 0x06, 0x09, 0x14, 0x17, 0x1b, 0x24, 0x25, 0x26, 0x2a, 0x2b,
-    0x2c, 0xee, 0xef, 0xf2, 0xf3,
+    0x2c, 0xee, 0xef, 0xfc, 0xfd,
     in 0x6e..0x72, in 0x74..0x78 -> 3
-    0xf0, 0xf1 -> 4
+    // v0.1.97: the real opcodes are 0xfa-0xff (AOSP); 0xf0-0xf5
+    // are unused and fall through to the 1-unit default below.
+    0xfa, 0xfb -> 4
     0x18 -> 5
     else -> 1
 }
@@ -437,6 +447,14 @@ private fun dexPayloadUnits(insns: IntArray, pc: Int): Int {
             val size = insns[pc + 2] or (insns[pc + 3] shl 16)
             if (width != 1 && width != 2 && width != 4 && width != 8) {
                 throw DexEditException("bad fill-array-data element width: $width")
+            }
+            // v0.1.97: a negative element count is corrupt, not an
+            // empty payload — without this the total below stays
+            // small and the walker silently mis-reads the file.
+            if (size < 0) {
+                throw DexEditException(
+                    "fill-array-data payload has a negative element count: $size"
+                )
             }
             val total = 4 + (size.toLong() * width + 1) / 2
             if (total > Int.MAX_VALUE) {
@@ -480,11 +498,13 @@ private fun dexScanInsns(insns: IntArray, handle: (pc: Int, op: Int) -> Unit) {
  *  const-class, 0x20 instance-of, 0x22 new-instance, 0x23
  *  new-array, 0x24/0x25 filled-new-array,
  *  21c/22c/35c at insns[pc+1]) and [protoOldToNew] the
- *  invoke-polymorphic proto operands (0xf0/0xf1, 45cc/4rcc, at
- *  insns[pc+2]) and, v0.1.46, the const-method-type proto
- *  operand (0xf5, 21c, at insns[pc+1]). Both maps are optional;
- *  existing string-only callers pass neither. Internal so the
- *  tests can compare the editor's remap against the file it wrote. */
+ *  invoke-polymorphic proto operands (0xfa/0xfb, 45cc/4rcc, at
+ *  insns[pc+3] — the 4th unit, per the AOSP instruction-formats
+ *  doc; NOT pc+2, which is the register nibbles) and, v0.1.46,
+ *  the const-method-type proto operand (0xff, 21c, at
+ *  insns[pc+1]). Both maps are optional; existing string-only
+ *  callers pass neither. Internal so the tests can compare the
+ *  editor's remap against the file it wrote. */
 internal fun dexRemapInsns(
     insns: IntArray,
     oldToNew: IntArray,
@@ -534,17 +554,20 @@ internal fun dexRemapInsns(
                 }
                 out[pc + 1] = newIndex
             }
-            0xf0, 0xf1 -> {
-                // v0.1.44: invoke-polymorphic proto operand at
-                // insns[pc+2].
+            0xfa, 0xfb -> {
+                // v0.1.97: invoke-polymorphic proto operand at
+                // insns[pc+3] (45cc/4rcc: A|G|op BBBB F|E|D|C
+                // HHHH — the proto is the 4th unit; pc+2 holds
+                // the register nibbles). The v0.1.44 code read
+                // pc+2 and remapped the registers as a proto.
                 val map = protoOldToNew ?: return@dexScanInsns
-                val oldIndex = insns[pc + 2]
+                val oldIndex = insns[pc + 3]
                 if (oldIndex < 0 || oldIndex >= map.size) {
                     throw DexEditException("proto index out of range: $oldIndex")
                 }
-                out[pc + 2] = map[oldIndex]
+                out[pc + 3] = map[oldIndex]
             }
-            0xf5 -> {
+            0xff -> {
                 // v0.1.46: const-method-type proto operand at
                 // insns[pc+1] (21c, not the 45cc/4rcc pair above).
                 val map = protoOldToNew ?: return@dexScanInsns
@@ -556,7 +579,7 @@ internal fun dexRemapInsns(
             }
             in 0x6e..0x72, in 0x74..0x78, 0xfa -> {
                 // v0.1.73: invoke method index at pc+1 for 35c,
-                // 3rc and 45cc alike (0xfa's proto is at pc+2,
+                // 3rc and 45cc alike (0xfa's proto is at pc+3,
                 // handled in the branch above).
                 val map = methodOldToNew ?: return@dexScanInsns
                 val oldIndex = insns[pc + 1]
@@ -632,7 +655,10 @@ private fun dexWalkEncodedValue(
     methodValueSites: MutableList<Triple<Int, Int, Int>>? = null,
     fieldValueSites: MutableList<Triple<Int, Int, Int>>? = null,
     methodCount: Int = 0,
-    fieldCount: Int = 0
+    fieldCount: Int = 0,
+    // v0.1.97: proto table size, for range-checking VALUE_METHOD_TYPE
+    // (0x15) indices — 0 when the caller does not collect them.
+    protoCount: Int = 0
 ): Int {
     if (depth > DEX_MAX_ENCODED_DEPTH) {
         throw DexEditException("encoded value nested too deep")
@@ -650,6 +676,23 @@ private fun dexWalkEncodedValue(
             throw DexEditException("encoded value runs past end of file")
         }
     }
+    // v0.1.97: reference payloads are value_arg+1 fixed
+    // little-endian bytes. Kotlin Int shl masks the shift by 31,
+    // so bytes 4-7 landed at the wrong bit positions (a 5-byte
+    // payload [0x05,0,0,0,0x01] read as 5 instead of
+    // 0x100000005). Read with a Long and refuse an index that
+    // does not fit in an Int.
+    fun fixedLeIndex(): Int {
+        var longIndex = 0L
+        for (b in 0 until payloadBytes) {
+            longIndex = longIndex or
+                ((bytes[payloadPos + b].toInt() and 0xFF).toLong() shl (b * 8))
+        }
+        if (longIndex > Int.MAX_VALUE) {
+            throw DexEditException("annotation index too large: $longIndex")
+        }
+        return longIndex.toInt()
+    }
     return when (valueType) {
         // byte, short, char, int, long, float, double: fixed payload
         0x00, 0x02, 0x03, 0x04, 0x06, 0x10, 0x11 -> {
@@ -661,17 +704,18 @@ private fun dexWalkEncodedValue(
         0x15, 0x16, 0x18, 0x19, 0x1a, 0x1b -> {
             need(payloadBytes)
             if (valueType == 0x15 && methodTypeSites != null) {
-                var index = 0
-                for (b in 0 until payloadBytes) {
-                    index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
+                val index = fixedLeIndex()
+                // v0.1.97: VALUE_METHOD_TYPE had no range check —
+                // a corrupt 5-byte payload read as a small live
+                // index and a dead proto looked live. Check it
+                // like the other reference payloads below.
+                if (protoCount > 0 && (index < 0 || index >= protoCount)) {
+                    throw DexEditException("annotation proto index out of range: $index")
                 }
                 methodTypeSites.add(Triple(payloadPos, payloadBytes, index))
             }
             if (valueType == 0x18 && typeSites != null) {
-                var index = 0
-                for (b in 0 until payloadBytes) {
-                    index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
-                }
+                val index = fixedLeIndex()
                 if (index < 0 || index >= typeCount) {
                     throw DexEditException("annotation type index out of range: $index")
                 }
@@ -683,20 +727,14 @@ private fun dexWalkEncodedValue(
             // VALUE_FIELD (0x19) / VALUE_ENUM (0x1b) names a field
             // — both count as a reference for the delete guard.
             if (valueType == 0x1a && methodValueSites != null) {
-                var index = 0
-                for (b in 0 until payloadBytes) {
-                    index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
-                }
+                val index = fixedLeIndex()
                 if (index < 0 || index >= methodCount) {
                     throw DexEditException("annotation method index out of range: $index")
                 }
                 methodValueSites.add(Triple(payloadPos, payloadBytes, index))
             }
             if ((valueType == 0x19 || valueType == 0x1b) && fieldValueSites != null) {
-                var index = 0
-                for (b in 0 until payloadBytes) {
-                    index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
-                }
+                val index = fixedLeIndex()
                 if (index < 0 || index >= fieldCount) {
                     throw DexEditException("annotation field index out of range: $index")
                 }
@@ -706,10 +744,7 @@ private fun dexWalkEncodedValue(
         }
         0x17 -> {
             need(payloadBytes)
-            var index = 0
-            for (b in 0 until payloadBytes) {
-                index = index or ((bytes[payloadPos + b].toInt() and 0xFF) shl (b * 8))
-            }
+            val index = fixedLeIndex()
             if (index < 0 || index >= stringCount) {
                 throw DexEditException("annotation string index out of range: $index")
             }
@@ -726,7 +761,7 @@ private fun dexWalkEncodedValue(
                 p = dexWalkEncodedValue(
                     bytes, p, sites, stringCount, depth + 1, methodTypeSites,
                     typeSites, typeCount, methodValueSites, fieldValueSites,
-                    methodCount, fieldCount
+                    methodCount, fieldCount, protoCount
                 )
             }
             p
@@ -734,7 +769,7 @@ private fun dexWalkEncodedValue(
         0x1d -> dexWalkEncodedAnnotation(
             bytes, payloadPos, sites, stringCount, depth + 1, methodTypeSites,
             typeSites, typeCount, methodValueSites, fieldValueSites,
-            methodCount, fieldCount
+            methodCount, fieldCount, protoCount
         )
         0x1e -> payloadPos // null: no payload
         0x1f -> payloadPos // boolean: value_arg is the value
@@ -762,7 +797,9 @@ private fun dexWalkEncodedAnnotation(
     methodValueSites: MutableList<Triple<Int, Int, Int>>? = null,
     fieldValueSites: MutableList<Triple<Int, Int, Int>>? = null,
     methodCount: Int = 0,
-    fieldCount: Int = 0
+    fieldCount: Int = 0,
+    // v0.1.97: proto table size, threaded to dexWalkEncodedValue.
+    protoCount: Int = 0
 ): Int {
     if (depth > DEX_MAX_ENCODED_DEPTH) {
         throw DexEditException("encoded annotation nested too deep")
@@ -792,7 +829,7 @@ private fun dexWalkEncodedAnnotation(
         p = dexWalkEncodedValue(
             bytes, p, sites, stringCount, depth + 1, methodTypeSites,
             typeSites, typeCount, methodValueSites, fieldValueSites,
-            methodCount, fieldCount
+            methodCount, fieldCount, protoCount
         )
     }
     return p
@@ -815,16 +852,21 @@ private fun dexWalkAnnotationItem(
     methodValueSites: MutableList<Triple<Int, Int, Int>>? = null,
     fieldValueSites: MutableList<Triple<Int, Int, Int>>? = null,
     methodCount: Int = 0,
-    fieldCount: Int = 0
+    fieldCount: Int = 0,
+    // v0.1.97: proto table size, threaded to dexWalkEncodedAnnotation.
+    protoCount: Int = 0
 ) {
     if (itemOff == 0 || !seen.add(itemOff)) return
-    if (itemOff + 1 > bytes.size) {
+    // v0.1.97: a negative offset is corrupt, not the file header —
+    // itemOff + 1 wraps to 0 for Int.MAX_VALUE too, so check the
+    // sign first instead of only comparing against the size.
+    if (itemOff < 0 || itemOff + 1 > bytes.size) {
         throw DexEditException("annotation offset out of bounds")
     }
     dexWalkEncodedAnnotation(
         bytes, itemOff + 1, sites, stringCount, 0, methodTypeSites,
         typeSites, typeCount, methodValueSites, fieldValueSites,
-        methodCount, fieldCount
+        methodCount, fieldCount, protoCount
     )
 }
 
@@ -847,10 +889,14 @@ private fun dexWalkEncodedArray(
     methodValueSites: MutableList<Triple<Int, Int, Int>>? = null,
     fieldValueSites: MutableList<Triple<Int, Int, Int>>? = null,
     methodCount: Int = 0,
-    fieldCount: Int = 0
+    fieldCount: Int = 0,
+    // v0.1.97: proto table size, threaded to dexWalkEncodedValue.
+    protoCount: Int = 0
 ): Int {
     if (arrayOff == 0 || !seen.add(arrayOff)) return arrayOff
-    if (arrayOff >= bytes.size) {
+    // v0.1.97: a negative offset is corrupt (a u32 file offset
+    // >= 0x80000000 arrives here negative).
+    if (arrayOff < 0 || arrayOff >= bytes.size) {
         throw DexEditException("encoded array offset out of bounds")
     }
     val (count, afterCount) = dexReadUleb128(bytes, arrayOff)
@@ -862,7 +908,7 @@ private fun dexWalkEncodedArray(
         p = dexWalkEncodedValue(
             bytes, p, sites, stringCount, 0, methodTypeSites,
             typeSites, typeCount, methodValueSites, fieldValueSites,
-            methodCount, fieldCount
+            methodCount, fieldCount, protoCount
         )
     }
     return p
@@ -881,7 +927,9 @@ private fun dexWalkDebugInfo(
     stringCount: Int
 ) {
     if (debugOff == 0 || !seen.add(debugOff)) return
-    if (debugOff >= bytes.size) {
+    // v0.1.97: a negative offset is corrupt (a u32 file offset
+    // >= 0x80000000 arrives here negative).
+    if (debugOff < 0 || debugOff >= bytes.size) {
         throw DexEditException("debug info offset out of bounds")
     }
     var p = debugOff
@@ -957,11 +1005,13 @@ private fun dexWalkDebugInfo(
  *  filled-new-array / 0x25 filled-new-array/range (35c/3rc,
  *  type index at pc+1) — as U16 type sites; and when
  *  [protoCodeSites] is non-null, the proto references of
- *  invoke-polymorphic 0xf0 (45cc) / 0xf1 (4rcc) — proto index at
- *  pc+2 — as (position, width 2, proto index). v0.1.46: the
- *  proto reference of const-method-type 0xf5 (21c) — proto
- *  index at pc+1, NOT pc+2 — goes into the same list, so a
- *  proto only referenced by a 0xf5 instruction counts as live.
+ *  invoke-polymorphic 0xfa (45cc) / 0xfb (4rcc) — proto index at
+ *  pc+3 (the 4th unit; v0.1.97 fixed the v0.1.44 pc+2 read,
+ *  which collected the register nibbles as a proto) — as
+ *  (position, width 2, proto index). v0.1.46: the proto
+ *  reference of const-method-type 0xff (21c) — proto index at
+ *  pc+1, NOT pc+3 — goes into the same list, so a proto only
+ *  referenced by a 0xff instruction counts as live.
  *  v0.1.47: when [methodCodeSites] is non-null, the method
  *  references of invoke 0x6e-0x72 (35c) / 0x74-0x78 (3rc) /
  *  invoke-polymorphic 0xfa (45cc) — method index at pc+1 for
@@ -982,7 +1032,10 @@ private fun dexCollectCodeSites(
     methodCodeSites: MutableList<Triple<Int, Int, Int>>? = null,
     fieldCodeSites: MutableList<Triple<Int, Int, Int>>? = null,
     methodCount: Int = 0,
-    fieldCount: Int = 0
+    fieldCount: Int = 0,
+    // v0.1.97: proto table size, for range-checking the proto
+    // indices collected below (0 when the caller does not care).
+    protoCount: Int = 0
 ) {
     if (codeOff + 16 > bytes.size) {
         throw DexEditException("code offset out of bounds")
@@ -1036,20 +1089,29 @@ private fun dexCollectCodeSites(
                     )
                 }
             }
-            0xf0, 0xf1 -> {
+            0xfa, 0xfb -> {
+                // v0.1.97: proto at pc+3 (45cc/4rcc 4th unit),
+                // range-checked like every other code operand —
+                // the v0.1.44 code read pc+2 (registers) unchecked.
                 if (protoCodeSites != null) {
-                    val index = insns[pc + 2]
+                    val index = insns[pc + 3]
+                    if (index < 0 || index >= protoCount) {
+                        throw DexEditException("code proto index out of range: $index")
+                    }
                     protoCodeSites.add(
-                        Triple(codeOff + 16 + (pc + 2) * 2, 2, index)
+                        Triple(codeOff + 16 + (pc + 3) * 2, 2, index)
                     )
                 }
             }
-            0xf5 -> {
+            0xff -> {
                 // v0.1.46: const-method-type is 21c, two units —
-                // the proto index sits at pc+1, not pc+2 like
+                // the proto index sits at pc+1, not pc+3 like
                 // the 45cc/4rcc invoke-polymorphic pair above.
                 if (protoCodeSites != null) {
                     val index = insns[pc + 1]
+                    if (index < 0 || index >= protoCount) {
+                        throw DexEditException("code proto index out of range: $index")
+                    }
                     protoCodeSites.add(
                         Triple(codeOff + 16 + (pc + 1) * 2, 2, index)
                     )
@@ -1057,7 +1119,7 @@ private fun dexCollectCodeSites(
             }
             in 0x6e..0x72, in 0x74..0x78, 0xfa -> {
                 // v0.1.47: invoke method index at pc+1 for 35c,
-                // 3rc and 45cc alike (0xfa's proto is at pc+2,
+                // 3rc and 45cc alike (0xfa's proto is at pc+3,
                 // not here).
                 if (methodCodeSites != null) {
                     val index = insns[pc + 1]
@@ -1129,14 +1191,14 @@ private class DexOffsetWalk {
     // splice machinery. A type insert remaps all of these.
     val typeSites = ArrayList<DexStringSite>()
     // v0.1.44: (instruction unit position, width, proto index)
-    // of every invoke-polymorphic (0xf0) / -range (0xf1)
+    // of every invoke-polymorphic (0xfa) / -range (0xfb)
     // instruction — a proto insert or delete must remap these
     // too (v0.1.43 missed them; the real dex has none, synthetic
     // tests cover this path). The position is the file offset of
-    // the proto index field (codeOff + 16 + (pc+2)*2). v0.1.46:
-    // const-method-type (0xf5, 21c) joins the same list — its
+    // the proto index field (codeOff + 16 + (pc+3)*2). v0.1.46:
+    // const-method-type (0xff, 21c) joins the same list — its
     // proto index sits at pc+1 (codeOff + 16 + (pc+1)*2), and a
-    // proto only referenced by a 0xf5 counts as live.
+    // proto only referenced by a 0xff counts as live.
     val protoCodeSites = ArrayList<Triple<Int, Int, Int>>()
     // v0.1.47: (instruction unit position, width, method index)
     // of every invoke (0x6e-0x72, 0x74-0x78, 0xfa) — the method
@@ -1174,9 +1236,19 @@ private class DexOffsetWalk {
 private fun dexWalkOffsets(
     bytes: ByteArray,
     header: DexHeader,
-    items: List<DexStringItem>
+    items: List<DexStringItem>,
+    // v0.1.97: the proto bound for the range checks below. Normally
+    // the header count — except in dexDeleteProto, where the header
+    // was already decremented but the method-type / code proto sites
+    // still hold pre-remap indices (up to the old count - 1), so
+    // the caller passes the old count instead.
+    protoCountOverride: Int = -1
 ): DexOffsetWalk {
     val walk = DexOffsetWalk()
+    // The proto bound for the checks below: the header count,
+    // unless the caller says the operands still use an older one.
+    val protoBound =
+        if (protoCountOverride >= 0) protoCountOverride else header.protoIdsSize
     walk.sectionStarts.add(bytes.size)
     walk.sectionStarts.add(header.stringIdsOff)
     walk.sectionStarts.add(header.typeIdsOff)
@@ -1393,7 +1465,8 @@ private fun dexWalkOffsets(
                         bytes, codeOff, walk.stringSites, header.stringIdsSize,
                         walk.typeSites, header.typeIdsSize, walk.protoCodeSites,
                         walk.methodCodeSites, walk.fieldCodeSites,
-                        header.methodIdsSize, header.fieldIdsSize
+                        header.methodIdsSize, header.fieldIdsSize,
+                        protoBound
                     )
                     dexWalkDebugInfo(bytes, debugOff, walk.stringSites, seenDebug, header.stringIdsSize)
                 }
@@ -1431,7 +1504,8 @@ private fun dexWalkOffsets(
                 seenAnnotationItems, header.stringIdsSize,
                 walk.methodTypeSites, walk.typeSites, header.typeIdsSize,
                 walk.methodValueSites, walk.fieldValueSites,
-                header.methodIdsSize, header.fieldIdsSize
+                header.methodIdsSize, header.fieldIdsSize,
+                protoBound
             )
         }
     }
@@ -1504,7 +1578,8 @@ private fun dexWalkOffsets(
             seenEncodedArrays, header.stringIdsSize,
             walk.methodTypeSites, walk.typeSites, header.typeIdsSize,
             walk.methodValueSites, walk.fieldValueSites,
-            header.methodIdsSize, header.fieldIdsSize
+            header.methodIdsSize, header.fieldIdsSize,
+            protoBound
         )
     }
 
@@ -1561,7 +1636,8 @@ private fun dexWalkOffsets(
                     seenEncodedArrays, header.stringIdsSize,
                     walk.methodTypeSites, walk.typeSites, header.typeIdsSize,
                     walk.methodValueSites, walk.fieldValueSites,
-                    header.methodIdsSize, header.fieldIdsSize
+                    header.methodIdsSize, header.fieldIdsSize,
+                    protoBound
                 )
             }
         }
@@ -2466,10 +2542,10 @@ private fun dexInsertProto(
         }
     }
     // v0.1.44: invoke-polymorphic instructions hold proto indices
-    // too (0xf0/0xf1, at pc+2). The v0.1.43 code never remapped
+    // too (0xfa/0xfb, at pc+3). The v0.1.43 code never remapped
     // them; the real dex has none of these instructions, so it
     // never fired there, but the gap is real. v0.1.46:
-    // const-method-type (0xf5, at pc+1) rides the same list.
+    // const-method-type (0xff, at pc+1) rides the same list.
     for ((pos, _, protoIdx) in walk.protoCodeSites) {
         if (protoIdx >= k) dexWriteU16(out, pos, protoIdx + 1)
     }
@@ -2522,7 +2598,17 @@ private fun dexDeleteProto(
         val v = dexReadU16(out, pos)
         if (v > protoIdx) dexWriteU16(out, pos, v - 1)
     }
-    val walk = dexWalkOffsets(out, newHeader, dexReadStringItems(out, newHeader))
+    // v0.1.97: the walk runs on the decremented header, but the
+    // method-type / code proto sites still hold pre-remap indices
+    // (up to the old count - 1) — the remap loop below is what
+    // brings them down. Pass the old count as the bound, or the
+    // range check refuses a file that is only mid-delete (caught
+    // by the v0.1.97 harness: methodTypeDex, "code proto index
+    // out of range: 2").
+    val walk = dexWalkOffsets(
+        out, newHeader, dexReadStringItems(out, newHeader),
+        protoCountOverride = newHeader.protoIdsSize + 1
+    )
     for ((payloadPos, width, idx) in walk.methodTypeSites) {
         if (idx > protoIdx) {
             val newIdx = idx - 1
@@ -2532,7 +2618,7 @@ private fun dexDeleteProto(
         }
     }
     // v0.1.44: invoke-polymorphic code sites hold proto indices too.
-    // v0.1.46: const-method-type (0xf5) rides the same list.
+    // v0.1.46: const-method-type (0xff) rides the same list.
     for ((pos, _, idx) in walk.protoCodeSites) {
         if (idx > protoIdx) dexWriteU16(out, pos, idx - 1)
     }
@@ -2610,8 +2696,8 @@ internal fun dexPlantDeadProto(
 /**
  * Delete every dead proto in [file] (v0.1.44). A proto is dead
  * when no method references it AND no VALUE_METHOD_TYPE encoded
- * value references it AND no invoke-polymorphic (0xf0/0xf1) or
- * const-method-type (0xf5, v0.1.46) instruction references it —
+ * value references it AND no invoke-polymorphic (0xfa/0xfb) or
+ * const-method-type (0xff, v0.1.46) instruction references it —
  * counting only the method table is not enough. Deletes highest
  * index first, re-reading and re-computing after each deletion,
  * then verifies once (checksums + a full structural re-walk) and
@@ -3031,6 +3117,13 @@ private fun dexRefOpcodeName(op: Int): String = when (op) {
     0x77 -> "invoke-static/range"
     0x78 -> "invoke-interface/range"
     0xfa -> "invoke-polymorphic"
+    // v0.1.97: the real opcodes are 0xfa-0xff (AOSP); 0xfb-0xff
+    // were missing here, so a reference from one rendered as "".
+    0xfb -> "invoke-polymorphic/range"
+    0xfc -> "invoke-custom"
+    0xfd -> "invoke-custom/range"
+    0xfe -> "const-method-handle"
+    0xff -> "const-method-type"
     else -> ""
 }
 
@@ -4237,7 +4330,12 @@ private data class DexAnnotationsDirectory(
 /** Parse the annotations directory at [dirOff]. */
 private fun dexParseAnnotationsDirectory(
     bytes: ByteArray,
-    dirOff: Int
+    dirOff: Int,
+    // v0.1.97: field/method table sizes, for range-checking the
+    // directory entries (0 = do not check, for callers that only
+    // read the sizes).
+    fieldCount: Int = 0,
+    methodCount: Int = 0
 ): DexAnnotationsDirectory {
     val classAnnOff = dexReadU32(bytes, dirOff)
     val fieldSize = dexReadU32(bytes, dirOff + 4)
@@ -4250,20 +4348,26 @@ private fun dexParseAnnotationsDirectory(
         throw DexEditException("bad annotations directory size")
     }
     var p = dirOff + 16
-    fun readEntries(count: Int): List<Pair<Int, Int>> {
+    fun readEntries(count: Int, limit: Int, what: String): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>(count)
         repeat(count) {
             val idx = dexReadU32(bytes, p)
             p += 4
             val off = dexReadU32(bytes, p)
             p += 4
+            // v0.1.97: the entries' indices come from the file
+            // unchecked — the reorder below indexed the maps with
+            // them and threw ArrayIndexOutOfBoundsException.
+            if (limit > 0 && (idx < 0 || idx >= limit)) {
+                throw DexEditException("annotation directory $what index out of range: $idx")
+            }
             out.add(idx to off)
         }
         return out
     }
-    val fields = readEntries(fieldSize)
-    val methods = readEntries(methodSize)
-    val params = readEntries(paramSize)
+    val fields = readEntries(fieldSize, fieldCount, "field")
+    val methods = readEntries(methodSize, methodCount, "method")
+    val params = readEntries(paramSize, methodCount, "parameter")
     return DexAnnotationsDirectory(classAnnOff, fields, methods, params)
 }
 
@@ -4427,7 +4531,9 @@ private fun dexDropAnnotationsEntry(
         dexReadU32(bytes, header.classDefsOff + it * 32 + 20) == annOff
     } > 1
     if (shared) return bytes
-    val dir = dexParseAnnotationsDirectory(bytes, annOff)
+    val dir = dexParseAnnotationsDirectory(
+        bytes, annOff, header.fieldIdsSize, header.methodIdsSize
+    )
     val list = if (isMethod) dir.methodEntries else dir.fieldEntries
     if (list.none { it.first == index }) return bytes
     val newDir = if (isMethod) {
@@ -4910,12 +5016,22 @@ private fun dexRemapProtoSites(
         inPlace.add(DexStringSite(pos, DexSiteKind.U16, old, 0))
     }
     for ((pos, _, old) in walk.protoCodeSites) {
+        // v0.1.97: the collection step range-checks now, but this
+        // is the last line of defence for a site built elsewhere.
+        if (old < 0 || old >= oldToNew.size) {
+            throw DexEditException("proto index out of range: $old")
+        }
         if (oldToNew[old] >= 65536) {
             throw DexEditException("proto index no longer fits in 16 bits")
         }
         inPlace.add(DexStringSite(pos, DexSiteKind.U16, old, 0))
     }
     for ((pos, width, old) in walk.methodTypeSites) {
+        // v0.1.97: same range check — an unchecked old here
+        // indexed the map out of range on a corrupt dex.
+        if (old < 0 || old >= oldToNew.size) {
+            throw DexEditException("proto index out of range: $old")
+        }
         val newIndex = oldToNew[old]
         if (dexFitsInBytes(newIndex, width)) {
             inPlace.add(DexStringSite(pos, DexSiteKind.FIXED_LE, old, width))
@@ -5155,7 +5271,9 @@ private fun dexReorderAnnotationDirs(
     for (def in 0 until header0.classDefsSize) {
         val annOff = dexReadU32(bytes, header0.classDefsOff + def * 32 + 20)
         if (annOff == 0) continue
-        val dir = dexParseAnnotationsDirectory(bytes, annOff)
+        val dir = dexParseAnnotationsDirectory(
+            bytes, annOff, header0.fieldIdsSize, header0.methodIdsSize
+        )
         val newFields = dir.fieldEntries
             .map { (idx, off) -> fieldOldToNew[idx] to off }.sortedBy { it.first }
         val newMethods = dir.methodEntries
@@ -6265,8 +6383,14 @@ fun renameDexName(
  *  "[Ljava/lang/String;", "int[][]" -> "[[I". A bare class name
  *  means java.lang (so "String" is java.lang.String); anything
  *  else must be fully qualified. Null when the text is not a
- *  Java type. */
-fun javaToDescriptor(javaType: String): String? {
+ *  Java type. [knownTypes], when given, is the set of type
+ *  descriptors the dex actually has: a dotted name is ambiguous
+ *  ("java.util.Map.Entry" may be the nested class Map$Entry),
+ *  so the conversion tries the plain form first, then replaces
+ *  dots with '$' right to left, and the first candidate the dex
+ *  has wins. Without it the plain slash form is returned, as
+ *  before. */
+fun javaToDescriptor(javaType: String, knownTypes: Set<String>? = null): String? {
     var t = javaType.trim()
     if (t.isEmpty()) return null
     var arrays = 0
@@ -6289,7 +6413,32 @@ fun javaToDescriptor(javaType: String): String? {
             val segments = t.split('.')
             if (segments.any { it.isEmpty() || !isValidDexMemberName(it) }) return null
             val fq = if (segments.size == 1) "java.lang.$t" else t
-            "L" + fq.replace('.', '/') + ";"
+            val slash = "L" + fq.replace('.', '/') + ";"
+            if (knownTypes == null) {
+                slash
+            } else {
+                // v0.1.97: try the plain form, then one '$' at a
+                // time from the rightmost dot leftward; the first
+                // candidate the dex actually has wins.
+                var candidate: String? = null
+                if (slash in knownTypes) {
+                    candidate = slash
+                } else {
+                    val parts = fq.split('.')
+                    for (dollarAt in parts.size - 1 downTo 1) {
+                        val nested = "L" +
+                            parts.subList(0, dollarAt).joinToString("/") +
+                            "$" +
+                            parts.subList(dollarAt, parts.size).joinToString("$") +
+                            ";"
+                        if (nested in knownTypes) {
+                            candidate = nested
+                            break
+                        }
+                    }
+                }
+                candidate ?: slash
+            }
         }
     }
     return "[".repeat(arrays) + base
@@ -6674,7 +6823,7 @@ fun editDexMethodSignature(
     dexWriteU16(bytes, header4.methodIdsOff + methodIndex * 8 + 2, targetProtoIndex)
     // Phase 4b: the old proto is dead when nothing references it
     // any more — no method, no VALUE_METHOD_TYPE value, no
-    // invoke-polymorphic / const-method-type (0xf5, v0.1.46)
+    // invoke-polymorphic / const-method-type (0xff, v0.1.46)
     // instruction — so delete it. Its current index moved up
     // one if the new proto was inserted at or before it.
     var oldProtoCurrent = ctx.oldProtoIndex

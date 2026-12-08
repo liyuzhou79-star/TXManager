@@ -1136,4 +1136,289 @@ class DexEditorTest {
             "cross-long"
         )
     }
+
+    // ---- v0.1.97 sweep: dex "改" chain regressions. ----
+
+    private fun u16(bytes: ByteArray, off: Int): Int =
+        (bytes[off].toInt() and 0xFF) or ((bytes[off + 1].toInt() and 0xFF) shl 8)
+
+    private fun u32(bytes: ByteArray, off: Int): Int =
+        (bytes[off].toInt() and 0xFF) or ((bytes[off + 1].toInt() and 0xFF) shl 8) or
+            ((bytes[off + 2].toInt() and 0xFF) shl 16) or
+            ((bytes[off + 3].toInt() and 0xFF) shl 24)
+
+    private fun putU16(bytes: ByteArray, off: Int, v: Int) {
+        bytes[off] = (v and 0xFF).toByte()
+        bytes[off + 1] = ((v ushr 8) and 0xFF).toByte()
+    }
+
+    private fun putU32(bytes: ByteArray, off: Int, v: Int) {
+        bytes[off] = (v and 0xFF).toByte()
+        bytes[off + 1] = ((v ushr 8) and 0xFF).toByte()
+        bytes[off + 2] = ((v ushr 16) and 0xFF).toByte()
+        bytes[off + 3] = ((v ushr 24) and 0xFF).toByte()
+    }
+
+    private fun classDefsOff(bytes: ByteArray): Int = u32(bytes, 100)
+
+    private fun classDefField(bytes: ByteArray, defIdx: Int, fieldOff: Int): Int =
+        u32(bytes, classDefsOff(bytes) + defIdx * 32 + fieldOff)
+
+    private fun codeOffOfMethod(bytes: ByteArray, descriptor: String): Int {
+        val f = writeDex(bytes, "tmp-codeoff.dex")
+        DexFile.open(f).use { dex ->
+            val entry = dex.methodsWithCode(descriptor).firstOrNull()
+                ?: throw AssertionError("no code for $descriptor")
+            return entry.codeOff.toInt()
+        }
+    }
+
+    /** One class LA; with one method m ()V whose code is [codeInsns]
+     *  (raw units), plus a dummy string-only call site so the dex
+     *  has a map (the proto delete path needs one). */
+    private fun oneMethodDex97(codeInsns: IntArray): ByteArray {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                methods = listOf(TestMethod("m", "V", codeInsns = codeInsns))
+            )
+        )
+        b.addCallSite(listOf(CallSiteString("dummy")))
+        return b.build()
+    }
+
+    /** One class LA; with one method m ()V whose code is built from
+     *  a code template, plus the same dummy call site. */
+    private fun oneTemplateDex97(template: List<TestCodeUnit>): ByteArray {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                methods = listOf(TestMethod("m", "V", codeTemplate = template))
+            )
+        )
+        b.addCallSite(listOf(CallSiteString("dummy")))
+        return b.build()
+    }
+
+    @Test
+    fun `dexRemapInsns remaps the 0xfa proto at pc+3 and leaves the registers`() {
+        // 45cc layout: [count|op, method 0, regs 0x0010, proto 0],
+        // then return-void. protoMap swaps proto 0 and 1.
+        val insns = intArrayOf(0x02fa, 0, 0x0010, 0, 0x000e)
+        // No const-string in the code, so the string map is never
+        // indexed; the proto map swaps proto 0 and 1.
+        val out = dexRemapInsns(insns, intArrayOf(0), protoOldToNew = intArrayOf(1, 0))
+        assertEquals(1, out[3])
+        assertEquals(0x0010, out[2])
+        assertEquals(0x000e, out[4])
+    }
+
+    @Test
+    fun `dexDeleteDeadProtos keeps a proto referenced only by invoke-polymorphic`() {
+        val bytes = oneTemplateDex97(
+            listOf(InvokePolymorphicUnit("Ljava/lang/String;", listOf("I")))
+        )
+        val f = writeDex(bytes, "poly-live.dex")
+        assertEquals(0, dexDeleteDeadProtos(f))
+    }
+
+    @Test
+    fun `negative static values offset is refused`() {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                methods = listOf(TestMethod("m", "V", codeInsns = intArrayOf(0x000e))),
+                staticValues = listOf(TestInt(1))
+            )
+        )
+        b.addCallSite(listOf(CallSiteString("dummy")))
+        val patched = b.build().copyOf()
+        putU32(patched, classDefsOff(patched) + 28, -1)
+        val f = writeDex(patched, "neg-static-values.dex")
+        assertThrows(DexEditException::class.java) { dexDeleteDeadProtos(f) }
+    }
+
+    @Test
+    fun `negative debug info offset is refused`() {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                methods = listOf(
+                    TestMethod(
+                        "m", "V",
+                        codeInsns = intArrayOf(0x000e),
+                        debugParamNames = listOf("p0")
+                    )
+                )
+            )
+        )
+        b.addCallSite(listOf(CallSiteString("dummy")))
+        val bytes = b.build()
+        val patched = bytes.copyOf()
+        putU32(patched, codeOffOfMethod(bytes, "LA;") + 8, -1)
+        val f = writeDex(patched, "neg-debug.dex")
+        assertThrows(DexEditException::class.java) { dexDeleteDeadProtos(f) }
+    }
+
+    @Test
+    fun `negative class data offset is refused`() {
+        val patched = oneMethodDex97(intArrayOf(0x000e)).copyOf()
+        putU32(patched, classDefsOff(patched) + 24, -1)
+        val f = writeDex(patched, "neg-class-data.dex")
+        assertThrows(DexEditException::class.java) { dexDeleteDeadProtos(f) }
+    }
+
+    @Test
+    fun `negative annotation item offset is refused`() {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                fields = listOf(
+                    TestField(
+                        "x", "I", isStatic = true,
+                        annotations = listOf(
+                            TestAnnotation("Lann;", members = listOf("v" to TestInt(1)))
+                        )
+                    )
+                )
+            )
+        )
+        b.addCallSite(listOf(CallSiteString("dummy")))
+        val bytes = b.build()
+        val patched = bytes.copyOf()
+        val dirOff = classDefField(bytes, 0, 20)
+        // field entry 0: [field_idx u32][set_off u32] at dir+16;
+        // the set is [size u32][item_off u32] — patch the ITEM
+        // offset (setOff+4) to -1.
+        val setOff = u32(bytes, dirOff + 20)
+        putU32(patched, setOff + 4, -1)
+        val f = writeDex(patched, "neg-ann-item.dex")
+        val ex = assertThrows(DexEditException::class.java) {
+            dexDeleteDeadProtos(f)
+        }
+        assertTrue((ex.message ?: "").contains("annotation offset"))
+    }
+
+    @Test
+    fun `five-byte method-type payload with an out-of-range index is refused`() {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                methods = listOf(TestMethod("m", "V", codeInsns = intArrayOf(0x000e)))
+            )
+        )
+        b.addCallSite(listOf(CallSiteString("dummy")))
+        b.addCallSite(listOf(CallSiteProto("I", emptyList())))
+        val bytes = b.build()
+        // Find the call-site array: first [0x01, 0x15, 0x01] at or
+        // after dataOff (count=1, header 0x15, proto index 1).
+        val start = u32(bytes, 108)
+        var hdr = -1
+        for (i in start until bytes.size - 2) {
+            if (bytes[i] == 0x01.toByte() && bytes[i + 1] == 0x15.toByte() &&
+                bytes[i + 2] == 0x01.toByte() && i + 6 < bytes.size &&
+                bytes[i + 3] == 0.toByte() && bytes[i + 4] == 0.toByte() &&
+                bytes[i + 5] == 0.toByte() && bytes[i + 6] == 0x01.toByte()
+            ) {
+                hdr = i + 1
+                break
+            }
+        }
+        assertTrue(hdr >= 0)
+        val patched = bytes.copyOf()
+        patched[hdr] = 0x95.toByte() // value_arg 4 -> 5 payload bytes
+        val f = writeDex(patched, "five-byte-type.dex")
+        assertThrows(DexEditException::class.java) { dexDeleteDeadProtos(f) }
+    }
+
+    @Test
+    fun `pool string info measures the real header size`() {
+        val bytes = oneMethodDex97(intArrayOf(0x000e))
+        // String "m" (the method name): 1-char item [0x01]['m'][0],
+        // followed by 1 pad byte (alignStrings). Expand the length
+        // header to the non-minimal 2-byte form in place.
+        val f0 = writeDex(bytes, "pool-hdr-src.dex")
+        val idx = DexFile.open(f0).use { it.stringIndexOf("m") }
+        val off = u32(bytes, u32(bytes, 60) + idx * 4)
+        val patched = bytes.copyOf()
+        patched[off] = 0x81.toByte()
+        patched[off + 1] = 0x00.toByte()
+        patched[off + 2] = 'm'.code.toByte()
+        patched[off + 3] = 0x00.toByte()
+        val f = writeDex(patched, "pool-hdr.dex")
+        assertEquals(1, dexPoolStringInfo(f, idx).oldByteLength)
+    }
+
+    @Test
+    fun `out-of-range proto operand in code is refused on a reorder edit`() {
+        val raw = oneTemplateDex97(listOf(ConstMethodTypeUnit("I", emptyList())))
+        val codeOff = codeOffOfMethod(raw, "LA;")
+        val patched = raw.copyOf()
+        putU16(patched, codeOff + 16 + 2, 99)
+        val src = writeDex(patched, "bad-proto-src.dex")
+        val strIdx = DexFile.open(src).use { it.stringIndexOf("LA;") }
+        val f = writeDex(patched, "bad-proto.dex")
+        assertThrows(DexEditException::class.java) {
+            editDexString(f, strIdx, "Lz;")
+        }
+    }
+
+    @Test
+    fun `out-of-range annotation directory method index is refused on a reorder edit`() {
+        val b = DexBuilder()
+        b.addClass(
+            TestClass(
+                "LA;",
+                methods = listOf(
+                    TestMethod(
+                        "m", "V",
+                        codeInsns = intArrayOf(0x000e),
+                        annotations = listOf(
+                            TestAnnotation("Lann;", members = listOf("v" to TestInt(1)))
+                        )
+                    )
+                )
+            )
+        )
+        b.addCallSite(listOf(CallSiteString("dummy")))
+        val bytes = b.build()
+        val patched = bytes.copyOf()
+        val dirOff = classDefField(bytes, 0, 20)
+        // method entry 0 (fieldSize is 0): index at dir+16.
+        putU32(patched, dirOff + 16, 99)
+        val src = writeDex(patched, "bad-ann-dir-src.dex")
+        val strIdx = DexFile.open(src).use { it.stringIndexOf("LA;") }
+        val f = writeDex(patched, "bad-ann-dir.dex")
+        assertThrows(DexEditException::class.java) {
+            editDexString(f, strIdx, "Lz;")
+        }
+    }
+
+    @Test
+    fun `fill-array-data payload with a negative size is refused`() {
+        val bytes = oneMethodDex97(
+            intArrayOf(0x0026, 3, 0, 0x0300, 1, 0xFFFF, 0xFFFF, 0x000e)
+        )
+        val f = writeDex(bytes, "neg-fill-array.dex")
+        assertThrows(DexEditException::class.java) { dexDeleteDeadProtos(f) }
+    }
+
+    @Test
+    fun `javaToDescriptor prefers the known inner-class form`() {
+        val b = DexBuilder()
+        b.addClass(TestClass("Ljava/util/Map\$Entry;"))
+        val known = DexFile.open(writeDex(b.build(), "inner-known.dex")).use { d ->
+            (0 until d.typeCount).map { d.typeAt(it) }.toSet()
+        }
+        assertEquals(
+            "Ljava/util/Map\$Entry;",
+            javaToDescriptor("java.util.Map.Entry", known)
+        )
+    }
 }

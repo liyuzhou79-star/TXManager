@@ -715,11 +715,12 @@ class DexReorderTablesTest {
             val entry = dex.methodsWithCode("Lcom/test/Holder;")
                 .first { dex.methodAt(it.methodIndex).contains("->poly(") }
             val code = dex.readCode(entry.codeOff)
-            // invoke-polymorphic: [0xf0, method 0, proto, 0];
-            // const-method-type: [0xf5, proto]; then return.
-            assertEquals(0xf0, code.insns[0])
-            assertEquals("()Lzzzz/A;", dex.protoAt(code.insns[2]))
-            assertEquals(0xf5, code.insns[4])
+            // invoke-polymorphic: [0x01fa, method 0, regs 0, proto]
+            // (one register: the method handle); const-method-type:
+            // [0x00ff, proto]; then return.
+            assertEquals(0x01fa, code.insns[0])
+            assertEquals("()Lzzzz/A;", dex.protoAt(code.insns[3]))
+            assertEquals(0x00ff, code.insns[4])
             assertEquals("()Lzzzz/A;", dex.protoAt(code.insns[5]))
         }
     }

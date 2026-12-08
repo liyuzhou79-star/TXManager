@@ -67,6 +67,9 @@ fun dexJumpTargetForRef(ref: DexRef): DexJumpTarget? {
     if (ref.detail.startsWith("call-site")) {
         val index = ref.detail.removePrefix("call-site #").toIntOrNull()
             ?: return null
+        // v0.1.97: a negative index has no page to land on (the
+        // viewer would index call_site_ids at -1).
+        if (index < 0) return null
         return DexJumpTarget("", DexJumpKind.CALL_SITE, callSiteIndex = index)
     }
     if (ref.ownerMethod >= 0) return null

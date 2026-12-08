@@ -934,8 +934,8 @@ class DexSignatureTest {
             val eCode = dex.readCode(
                 dex.methodsWithCode("LA;").first { it.methodIndex == eIdx }.codeOff
             )
-            assertEquals(0xf0, eCode.insns[0])
-            assertEquals(4, eCode.insns[2])
+            assertEquals(0x02fa, eCode.insns[0])
+            assertEquals(4, eCode.insns[3])
             // The old proto is still referenced by that
             // instruction, so it was NOT auto-deleted.
             assertEquals(7, dex.protoCount)
@@ -1118,7 +1118,7 @@ class DexSignatureTest {
         assertEquals(0, dexDeleteDeadProtos(file))
     }
 
-    /** A tiny dex whose only code is one const-method-type (0xf5)
+    /** A tiny dex whose only code is one const-method-type (0xff)
      *  instruction referencing a proto no method uses: the proto
      *  (Z)->Z is alive only because of that instruction. Types
      *  and protos land in sorted order by construction (types:
@@ -1155,11 +1155,11 @@ class DexSignatureTest {
         return -1
     }
 
-    /** The proto index held by the 0xf5 instruction of method m. */
+    /** The proto index held by the 0xff instruction of method m. */
     private fun methodTypeSite(dex: DexFile): Int {
         val entry = dex.methodsWithCode("LA;").first()
         val code = dex.readCode(entry.codeOff)
-        assertEquals(0xf5, code.insns[0])
+        assertEquals(0x00ff, code.insns[0])
         return code.insns[1]
     }
 
@@ -1178,7 +1178,7 @@ class DexSignatureTest {
         assertEquals(0, dexDeleteDeadProtos(file))
         assertEquals(beforeSha, sha256(file))
         // Plant a truly dead proto; cleanup must take only that
-        // one and leave the 0xf5-referenced proto alone.
+        // one and leave the 0xff-referenced proto alone.
         dexPlantDeadProto(file, "LB;", listOf("Ljava/lang/String;"))
         DexFile.open(file).use { dex -> assertEquals(3, dex.protoCount) }
         assertEquals(1, dexDeleteDeadProtos(file))
@@ -1203,8 +1203,8 @@ class DexSignatureTest {
             assertEquals(1, methodTypeSite(dex))
             1
         }
-        // Plant a dead proto that sorts before the 0xf5 proto
-        // (its return type LB; sorts before Z): the 0xf5 site
+        // Plant a dead proto that sorts before the 0xff proto
+        // (its return type LB; sorts before Z): the 0xff site
         // must move up one with the insert.
         dexPlantDeadProto(file, "LB;", listOf("Ljava/lang/String;"))
         DexFile.open(file).use { dex ->

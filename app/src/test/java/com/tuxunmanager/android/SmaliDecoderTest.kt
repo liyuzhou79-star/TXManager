@@ -335,11 +335,14 @@ class SmaliDecoderTest {
 
     @Test
     fun `unknown opcode renders a comment and decoding continues`() {
-        val result = decode(1, intArrayOf(0x00ff, 0x000e))
+        // v0.1.97: 0xf0 is genuinely unused (the real
+        // invoke-polymorphic is 0xfa); 0xff used to be the
+        // unknown-opcode stand-in here and is const-method-type now.
+        val result = decode(1, intArrayOf(0x00f0, 0x000e))
         assertEquals(
             listOf(
                 ".registers 1",
-                "    # unknown opcode 0xff",
+                "    # unknown opcode 0xf0",
                 "    return-void"
             ),
             result.lines
@@ -366,7 +369,7 @@ class SmaliDecoderTest {
     fun `invoke-polymorphic renders method and proto`() {
         val result = decode(
             2,
-            intArrayOf(0x02f0, 0, 0x0010, 0)
+            intArrayOf(0x02fa, 0, 0x0010, 0)
         )
         assertEquals(
             listOf(
@@ -378,8 +381,23 @@ class SmaliDecoderTest {
     }
 
     @Test
+    fun `invoke-polymorphic-range renders method and proto`() {
+        val result = decode(
+            2,
+            intArrayOf(0x02fb, 0, 0, 0)
+        )
+        assertEquals(
+            listOf(
+                ".registers 2",
+                "    invoke-polymorphic/range {v0 .. v1}, Ljava/lang/String;->length()I, (I)Ljava/lang/String;"
+            ),
+            result.lines
+        )
+    }
+
+    @Test
     fun `invoke-custom renders the expanded call site`() {
-        val result = decode(1, intArrayOf(0x01f2, 0, 0x0000))
+        val result = decode(1, intArrayOf(0x01fc, 0, 0x0000))
         assertEquals(
             listOf(
                 ".registers 1",
@@ -391,14 +409,66 @@ class SmaliDecoderTest {
     }
 
     @Test
+    fun `invoke-custom-range renders the expanded call site`() {
+        val result = decode(1, intArrayOf(0x01fd, 0, 0))
+        assertEquals(
+            listOf(
+                ".registers 1",
+                "    invoke-custom/range {v0}, " +
+                    "{invoke-static Ljava/lang/String;->length()I, \"run\", ()V}"
+            ),
+            result.lines
+        )
+    }
+
+    @Test
     fun `const-method-handle renders the expanded handle`() {
-        val result = decode(1, intArrayOf(0x00f4, 0))
+        val result = decode(1, intArrayOf(0x00fe, 0))
         assertEquals(
             listOf(
                 ".registers 1",
                 "    const-method-handle v0, invoke-static Ljava/lang/String;->length()I"
             ),
             result.lines
+        )
+    }
+
+    @Test
+    fun `const-method-type renders the proto`() {
+        val result = decode(1, intArrayOf(0x00ff, 0))
+        assertEquals(
+            listOf(
+                ".registers 1",
+                "    const-method-type v0, (I)Ljava/lang/String;"
+            ),
+            result.lines
+        )
+    }
+
+    @Test
+    fun `fill-array-data with a negative size throws`() {
+        assertThrows(DexParseException::class.java) {
+            decode(1, intArrayOf(0x0300, 1, 0xFFFF, 0xFFFF))
+        }
+    }
+
+    @Test
+    fun `fill-array-data with a huge size throws instead of allocating`() {
+        // 0x40000000 elements of 8 bytes would overflow Int math
+        // and try an 8 GiB array; the parser must refuse it.
+        assertThrows(DexParseException::class.java) {
+            decode(1, intArrayOf(0x0300, 8, 0x0000, 0x4000))
+        }
+    }
+
+    @Test
+    fun `const-wide Long MIN_VALUE renders`() {
+        val result = decode(1, intArrayOf(0x0018, 0, 0, 0, 0x8000))
+        assertTrue(
+            result.lines.any { it.contains("-0x8000000000000000") }
+        )
+        assertTrue(
+            result.lines.none { it.contains("-0x-8000000000000000") }
         )
     }
 
