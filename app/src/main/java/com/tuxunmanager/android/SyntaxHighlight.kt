@@ -18,21 +18,22 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * Which language the editor colors the current file as (v0.1.115,
  * KOTLIN added in v0.1.116, JAVA added in v0.1.117, JAVASCRIPT
  * added in v0.1.118, TYPESCRIPT added in v0.1.119, CPLUSPLUS
- * added in v0.1.120, JSON added in v0.1.121). AUTO follows
+ * added in v0.1.120, JSON added in v0.1.121, XML added in
+ * v0.1.122). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
  * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
- * JSON, anything else
+ * JSON, .xml gets XML, anything else
  * stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / PLAIN are
+ * JSON / XML / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -59,6 +60,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".cxx", ignoreCase = true) ||
             fileName.endsWith(".hpp", ignoreCase = true) -> SyntaxLanguage.CPLUSPLUS
         fileName.endsWith(".json", ignoreCase = true) -> SyntaxLanguage.JSON
+        fileName.endsWith(".xml", ignoreCase = true) -> SyntaxLanguage.XML
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -70,7 +72,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * spans, JavaScript source gets the [highlightJavaScript] spans,
  * TypeScript source gets the [highlightTypeScript] spans,
  * C/C++ source gets the [highlightCPlusPlus] spans, JSON source
- * gets the [highlightJson] spans,
+ * gets the [highlightJson] spans, XML source gets the
+ * [highlightXml] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -85,6 +88,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.TYPESCRIPT -> highlightTypeScript(text)
         SyntaxLanguage.CPLUSPLUS -> highlightCPlusPlus(text)
         SyntaxLanguage.JSON -> highlightJson(text)
+        SyntaxLanguage.XML -> highlightXml(text)
         else -> emptyList()
     }
 
@@ -972,6 +976,225 @@ fun highlightJson(text: String): List<PythonSpan> {
                 if (word in JSON_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** First character of an XML name: a letter, '_' or ':'. */
+private fun isXmlNameStart(c: Char): Boolean =
+    c.isLetter() || c == '_' || c == ':'
+
+/** Later characters of an XML name: name-start plus digits, '-' and '.'. */
+private fun isXmlNameChar(c: Char): Boolean =
+    isXmlNameStart(c) || c.isDigit() || c == '-' || c == '.'
+
+/**
+ * Scan one XML comment starting at the '<' at [ltAt]: from <!-- to
+ * the first -->, or to the end of the file when it never closes.
+ * Returns the offset just past the comment.
+ */
+private fun scanXmlComment(
+    text: String,
+    ltAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = ltAt + 4
+    while (j < n) {
+        if (text[j] == '-' && j + 2 < n &&
+            text[j + 1] == '-' && text[j + 2] == '>'
+        ) {
+            j += 3
+            out.add(PythonSpan(ltAt, j, PythonSpanKind.Comment))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(ltAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Scan one CDATA section starting at the '<' at [ltAt]: from
+ * <![CDATA[ to the first ]]>, or to the end of the file when it
+ * never closes. The whole section is one String span — its
+ * contents are literal character data. Returns the offset just
+ * past the section.
+ */
+private fun scanXmlCdata(
+    text: String,
+    ltAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = ltAt + 9
+    while (j < n) {
+        if (text[j] == ']' && j + 2 < n &&
+            text[j + 1] == ']' && text[j + 2] == '>'
+        ) {
+            j += 3
+            out.add(PythonSpan(ltAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(ltAt, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one processing instruction starting at the '<' at [ltAt]:
+ * from <? to the first ?>, or to the end of the file when it
+ * never closes. The whole instruction is one Keyword span —
+ * what looks like an attribute inside it is not split out.
+ * Returns the offset just past the instruction.
+ */
+private fun scanXmlProcessingInstruction(
+    text: String,
+    ltAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = ltAt + 2
+    while (j < n) {
+        if (text[j] == '?' && j + 1 < n && text[j + 1] == '>') {
+            j += 2
+            out.add(PythonSpan(ltAt, j, PythonSpanKind.Keyword))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(ltAt, n, PythonSpanKind.Keyword))
+    return n
+}
+
+/**
+ * Scan one <!...> markup declaration starting at the '<' at
+ * [ltAt] — a DOCTYPE or anything else that is not a comment or
+ * a CDATA section: to the first '>', or to the end of the file
+ * when it never closes. One Keyword span. A DOCTYPE with an
+ * internal subset [...] that holds another '>' ends early —
+ * a known small flaw, those are vanishingly rare in files
+ * opened here. Returns the offset just past the declaration.
+ */
+private fun scanXmlMarkup(
+    text: String,
+    ltAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = ltAt + 2
+    while (j < n) {
+        if (text[j] == '>') {
+            j++
+            out.add(PythonSpan(ltAt, j, PythonSpanKind.Keyword))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(ltAt, n, PythonSpanKind.Keyword))
+    return n
+}
+
+/**
+ * Scan one XML attribute value starting at the quote at
+ * [quoteAt]: a double or single quote runs to the matching
+ * quote on the same line. XML has no backslash escapes —
+ * escaping is done with &...; entities, which never hold the
+ * quote, so the value simply runs to the matching quote; a
+ * backslash before a quote does not save it, unlike C++.
+ * Returns the offset just past the value. A value is never
+ * an error: unclosed runs to the end of the line.
+ */
+private fun scanXmlString(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    val quote = text[quoteAt]
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\n') {
+        if (text[j] == quote) {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Highlight XML source in one linear pass: comments, CDATA
+ * sections, processing instructions and markup declarations
+ * first, then tag names and attribute names as keywords and
+ * attribute values as strings; the text between tags stays the
+ * default color. A '<' that does not start a tag, a comment, a
+ * CDATA section, an instruction or a declaration is ordinary
+ * text. Attribute values take single or double quotes; the
+ * entities inside them never end the value early. Numbers stay
+ * the default color — the colors are provisional, copied from
+ * the Python set, until a screenshot of MT opening a .xml file
+ * says otherwise. AndroidManifest is binary XML and never
+ * reaches this highlighter: only .xml text files opened in the
+ * text viewer do.
+ */
+fun highlightXml(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    var inTag = false
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '<' && i + 3 < n && text[i + 1] == '!' &&
+                text[i + 2] == '-' && text[i + 3] == '-' -> {
+                i = scanXmlComment(text, i, out)
+            }
+            c == '<' && text.startsWith("<![CDATA[", i) -> {
+                i = scanXmlCdata(text, i, out)
+            }
+            c == '<' && i + 1 < n && text[i + 1] == '?' -> {
+                i = scanXmlProcessingInstruction(text, i, out)
+            }
+            c == '<' && i + 1 < n && text[i + 1] == '!' -> {
+                i = scanXmlMarkup(text, i, out)
+            }
+            c == '<' && i + 1 < n && text[i + 1] == '/' &&
+                i + 2 < n && isXmlNameStart(text[i + 2]) -> {
+                var j = i + 2
+                while (j < n && isXmlNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c == '<' && i + 1 < n && isXmlNameStart(text[i + 1]) -> {
+                var j = i + 1
+                while (j < n && isXmlNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                inTag = true
+                i = j
+            }
+            inTag && c == '>' -> {
+                inTag = false
+                i++
+            }
+            inTag && c == '/' && i + 1 < n && text[i + 1] == '>' -> {
+                inTag = false
+                i += 2
+            }
+            inTag && (c == '"' || c == '\'') -> {
+                i = scanXmlString(text, i, out)
+            }
+            inTag && isXmlNameStart(c) -> {
+                var j = i
+                while (j < n && isXmlNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
             else -> i++

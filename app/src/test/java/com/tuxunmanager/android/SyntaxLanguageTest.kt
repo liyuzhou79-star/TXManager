@@ -1456,4 +1456,223 @@ class SyntaxLanguageTest {
             ).isNotEmpty()
         )
     }
+
+    @Test
+    fun autoXmlExtension() {
+        assertEquals(
+            SyntaxLanguage.XML,
+            resolveSyntaxLanguage("layout.xml", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.XML,
+            resolveSyntaxLanguage("LAYOUT.XML", SyntaxLanguage.AUTO)
+        )
+        // Only the trailing extension counts: a backup of a
+        // .xml file is plain text.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("layout.xml.bak", SyntaxLanguage.AUTO)
+        )
+        // JSON still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.JSON,
+            resolveSyntaxLanguage("data.json", SyntaxLanguage.AUTO)
+        )
+        // C/C++ still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.CPLUSPLUS,
+            resolveSyntaxLanguage("main.cpp", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualXmlBeatsExtension() {
+        // A .txt read as XML, for a look.
+        assertEquals(
+            SyntaxLanguage.XML,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.XML)
+        )
+        // A .xml read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("layout.xml", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as XML.
+        assertEquals(
+            SyntaxLanguage.XML,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.XML)
+        )
+    }
+
+    @Test
+    fun xmlSpansCoverTagAttributeAndText() {
+        val text = "<LinearLayout android:layout_width=\"match_parent\">Hello</LinearLayout>"
+        val spans = spansForLanguage(text, SyntaxLanguage.XML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "<LinearLayout"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "android:layout_width"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"match_parent\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "</LinearLayout"
+            }
+        )
+        // The text between the tags stays plain: no span
+        // covers the H of Hello.
+        assertTrue(spans.none { it.start <= 50 && 50 < it.end })
+        // A single-quoted attribute value is a string too.
+        val single = "<a title='yes'/>"
+        val singleSpans = spansForLanguage(single, SyntaxLanguage.XML)
+        assertTrue(
+            singleSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    single.substring(it.start, it.end) == "'yes'"
+            }
+        )
+    }
+
+    @Test
+    fun xmlCommentAndUnclosedComment() {
+        val text = "<!-- a note --><a/>"
+        val spans = spansForLanguage(text, SyntaxLanguage.XML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "<!-- a note -->"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "<a"
+            }
+        )
+        // A keyword-looking word inside a comment is not dyed.
+        val inComment = "<!-- true class -->"
+        val commentSpans = spansForLanguage(inComment, SyntaxLanguage.XML)
+        assertTrue(commentSpans.none { it.kind == PythonSpanKind.Keyword })
+        // An unclosed comment runs to the end of the file.
+        val unclosed = "<a><!-- never closed"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.XML)
+        assertTrue(unclosedSpans.size == 2)
+        assertTrue(unclosedSpans[1].kind == PythonSpanKind.Comment)
+        assertTrue(unclosedSpans[1].start == 3)
+        assertTrue(unclosedSpans[1].end == unclosed.length)
+    }
+
+    @Test
+    fun xmlCdataProcessingInstructionAndDoctype() {
+        // A CDATA section is one String span, angle brackets
+        // and all.
+        val cdata = "<![CDATA[ some <text> ]]>"
+        val cdataSpans = spansForLanguage(cdata, SyntaxLanguage.XML)
+        assertTrue(cdataSpans.size == 1)
+        assertTrue(cdataSpans[0].kind == PythonSpanKind.String)
+        assertTrue(cdataSpans[0].start == 0)
+        assertTrue(cdataSpans[0].end == cdata.length)
+        // A processing instruction is one Keyword span: what
+        // looks like an attribute inside it is not split out.
+        val pi = "<?xml version=\"1.0\"?>"
+        val piSpans = spansForLanguage(pi, SyntaxLanguage.XML)
+        assertTrue(piSpans.size == 1)
+        assertTrue(piSpans[0].kind == PythonSpanKind.Keyword)
+        assertTrue(piSpans[0].start == 0)
+        assertTrue(piSpans[0].end == pi.length)
+        // A DOCTYPE runs to the first '>' as one Keyword span.
+        val doctype = "<!DOCTYPE manifest>"
+        val doctypeSpans = spansForLanguage(doctype, SyntaxLanguage.XML)
+        assertTrue(doctypeSpans.size == 1)
+        assertTrue(doctypeSpans[0].kind == PythonSpanKind.Keyword)
+        assertTrue(doctypeSpans[0].start == 0)
+        assertTrue(doctypeSpans[0].end == doctype.length)
+    }
+
+    @Test
+    fun xmlAttributeValueEscapes() {
+        // An entity never ends the value early: the whole
+        // value, entity included, is one String span.
+        val text = "<a title=\"a &quot; b\"/>"
+        val spans = spansForLanguage(text, SyntaxLanguage.XML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"a &quot; b\""
+            }
+        )
+        // XML has no backslash escapes: a backslash before a
+        // quote does not save it, unlike C++.
+        val backslash = "<a title=\"a\\\"b\"/>"
+        val backslashSpans = spansForLanguage(backslash, SyntaxLanguage.XML)
+        assertTrue(
+            backslashSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    backslash.substring(it.start, it.end) == "\"a\\\""
+            }
+        )
+        assertTrue(backslashSpans.count { it.kind == PythonSpanKind.String } == 2)
+        // An unclosed value runs to the end of the line.
+        val unclosed = "<a title=\"oops"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.XML)
+        assertTrue(unclosedSpans.size == 3)
+        assertTrue(unclosedSpans[2].kind == PythonSpanKind.String)
+        assertTrue(unclosedSpans[2].start == 9)
+        assertTrue(unclosedSpans[2].end == unclosed.length)
+    }
+
+    @Test
+    fun xmlNumbersStayPlain() {
+        // Numbers are not dyed: this version dyes tags,
+        // attribute names and attribute values only. A number
+        // inside quotes is a string and is dyed green.
+        val text = "<a n=\"1\" count=\"42\">123</a>"
+        val spans = spansForLanguage(text, SyntaxLanguage.XML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"42\""
+            }
+        )
+        // The 123 text content is covered by no span at all.
+        assertTrue(spans.none { it.start <= 20 && 20 < it.end })
+        assertTrue(spans.none { it.start <= 21 && 21 < it.end })
+        assertTrue(spans.none { it.start <= 22 && 22 < it.end })
+    }
+
+    @Test
+    fun resolvedLanguageDrivesXmlSpans() {
+        val text = "<a title=\"x\"/>"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("layout.xml", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("layout.xml", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.XML)
+            ).isNotEmpty()
+        )
+    }
 }
