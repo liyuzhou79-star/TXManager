@@ -200,6 +200,10 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                 ArscStringList(
                     arsc = state.arsc,
                     modifier = Modifier.weight(1f),
+                    // v0.1.112: while a restore is being written,
+                    // row taps that open the edit page are greyed
+                    // out (same shape as the restore button above).
+                    busy = restoreBusy,
                     selected = selected,
                     onToggleSelect = { row ->
                         selected = if (row.valueIndex in selected) {
@@ -240,7 +244,10 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                                 fontSize = 14.sp
                             )
                             Spacer(Modifier.weight(1f))
-                            MtTextButton(stringResource(R.string.batch_edit)) {
+                            MtTextButton(
+                                stringResource(R.string.batch_edit),
+                                enabled = !restoreBusy
+                            ) {
                                 // Snapshot the selected rows: key
                                 // names come from the group refs (no
                                 // value decoding), values are decoded
@@ -332,6 +339,11 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
 private fun ArscStringList(
     arsc: ArscFile,
     modifier: Modifier = Modifier,
+    /** v0.1.112: whether a restore is being written — while it
+     *  is, row taps that open the edit page are greyed out.
+     *  Kept last so the call sites' positional arguments
+     *  still bind. */
+    busy: Boolean = false,
     selected: Set<Int> = emptySet(),
     onToggleSelect: (ArscStringRow) -> Unit = {},
     onEdit: (ArscStringRow) -> Unit
@@ -380,6 +392,7 @@ private fun ArscStringList(
                 expandedGroups = expandedGroups,
                 shownCounts = shownCounts,
                 groupKey = ::groupKey,
+                busy = busy,
                 selected = selected,
                 onToggleSelect = onToggleSelect,
                 onEdit = onEdit
@@ -393,6 +406,8 @@ private fun ArscStringList(
                     val row = results[index]
                     ArscEntryRow(
                         row = row,
+                        busy = busy,
+                        selectMode = selected.isNotEmpty(),
                         onClick = {
                             if (selected.isNotEmpty()) onToggleSelect(row)
                             else onEdit(row)
@@ -432,6 +447,10 @@ private fun ArscGroupList(
     expandedGroups: MutableMap<String, Boolean>,
     shownCounts: MutableMap<String, Int>,
     groupKey: (ArscGroup) -> String,
+    /** v0.1.112: whether a restore is being written — passed
+     *  through to the rows below. Kept after groupKey so the
+     *  call site's positional arguments still bind. */
+    busy: Boolean = false,
     selected: Set<Int> = emptySet(),
     onToggleSelect: (ArscStringRow) -> Unit = {},
     onEdit: (ArscStringRow) -> Unit
@@ -457,6 +476,8 @@ private fun ArscGroupList(
                 for (row in arsc.entriesInGroup(group, 0, shown)) {
                     ArscEntryRow(
                         row = row,
+                        busy = busy,
+                        selectMode = selected.isNotEmpty(),
                         onClick = {
                             if (selected.isNotEmpty()) onToggleSelect(row)
                             else onEdit(row)
@@ -488,6 +509,13 @@ private fun ArscGroupList(
 @Composable
 private fun ArscEntryRow(
     row: ArscStringRow,
+    /** v0.1.112: whether a restore is being written — while it
+     *  is, the row tap that opens the edit page is greyed out.
+     *  In select mode the tap only toggles selection (no write),
+     *  so it stays live. Kept last so the call sites' positional
+     *  arguments still bind. */
+    busy: Boolean = false,
+    selectMode: Boolean = false,
     onClick: (() -> Unit)? = null,
     selected: Boolean = false,
     onToggleSelect: (() -> Unit)? = null
@@ -496,7 +524,9 @@ private fun ArscEntryRow(
         .fillMaxWidth()
         .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
     val clickableModifier = if (onClick != null) {
-        rowModifier.clickable(onClick = onClick)
+        // v0.1.112: a disabled clickable shows no ripple, so a
+        // row mid-restore looks as dead as it is.
+        rowModifier.clickable(enabled = !busy || selectMode, onClick = onClick)
     } else {
         rowModifier
     }
@@ -531,7 +561,15 @@ private fun ArscEntryRow(
             if (key != null) {
                 Text(
                     text = key,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    // v0.1.112: dim while a restore is running
+                    // (and the row tap is dead) — in select mode
+                    // the tap still toggles, so it stays black.
+                    color = if (busy && !selectMode) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
                 )
             }
             Text(

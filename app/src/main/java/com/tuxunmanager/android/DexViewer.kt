@@ -729,7 +729,14 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                                     fontSize = 14.sp
                                 )
                                 Spacer(Modifier.weight(1f))
-                                MtTextButton(stringResource(R.string.batch_edit)) {
+                                // v0.1.112: greyed out while a
+                                // cleanup / delete / restore write is
+                                // running — the batch page saves back
+                                // to the same file.
+                                MtTextButton(
+                                    stringResource(R.string.batch_edit),
+                                    enabled = !busy
+                                ) {
                                     val items = dexBatchItems(
                                         current.dex, selectedStrings
                                     ) { index -> dexLabels[index] ?: "" }
@@ -1305,7 +1312,8 @@ private fun DexClassList(
                                 onRefs = onRefs,
                                 selected = index in selectedStrings,
                                 selectMode = anyStringSelected,
-                                onToggleSelect = { onToggleStringSelect(index) }
+                                onToggleSelect = { onToggleStringSelect(index) },
+                                busy = busy
                             )
                         }
                         if (dex.stringCount > shown) {
@@ -1333,7 +1341,8 @@ private fun DexClassList(
                                 onRefs = { recordStringSearch(); onRefs(it) },
                                 selected = index in selectedStrings,
                                 selectMode = anyStringSelected,
-                                onToggleSelect = { onToggleStringSelect(index) }
+                                onToggleSelect = { onToggleStringSelect(index) },
+                                busy = busy
                             )
                         }
                         if (results.isEmpty()) {
@@ -1657,7 +1666,13 @@ private fun DexStringRow(
     onRefs: (DexRefsTarget) -> Unit,
     selected: Boolean = false,
     selectMode: Boolean = false,
-    onToggleSelect: (() -> Unit)? = null
+    onToggleSelect: (() -> Unit)? = null,
+    /** v0.1.112: whether a cleanup / delete / restore write is
+     *  running — while it is, the row tap that opens the string
+     *  edit page is greyed out. In select mode the tap only
+     *  toggles selection (no write), so it stays live. Kept last
+     *  so the call sites' positional arguments still bind. */
+    busy: Boolean = false
 ) {
     val value = dex.stringAt(index)
     val display = if (value.length > 120) value.take(120) + "…" else value
@@ -1677,7 +1692,9 @@ private fun DexStringRow(
             // same tap toggles instead. The circle and the
             // "refs" word keep their own inner tap targets: an
             // inner clickable eats the tap first.
-            .clickable(enabled = editable) {
+            // v0.1.112: a disabled clickable shows no ripple, so
+            // a row mid-write looks as dead as it is.
+            .clickable(enabled = editable && (!busy || selectMode)) {
                 if (selectMode && toggle != null) toggle() else onEdit(index)
             },
         verticalAlignment = Alignment.CenterVertically
@@ -1696,7 +1713,10 @@ private fun DexStringRow(
                 text = display,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
-                color = if (editable) {
+                // v0.1.112: dim while a write is running (and the
+                // row tap is dead) — in select mode the tap still
+                // toggles, so it stays black.
+                color = if (editable && !(busy && !selectMode)) {
                     MaterialTheme.colorScheme.onSurface
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -2152,8 +2172,13 @@ private fun ClassRow(
                     // offered for any dex, next to Delete.
                     Row {
                         if (editable) {
+                            // v0.1.112: greyed out while a cleanup /
+                            // delete / restore write is running —
+                            // the rename page saves back to the same
+                            // file.
                             MtTextButton(
                                 text = stringResource(R.string.dex_rename_button),
+                                enabled = !busy,
                                 onClick = {
                                     runCatching { dex.stringIndexOfClass(descriptor) }
                                         .onSuccess { index ->
@@ -2273,8 +2298,13 @@ private fun ClassRow(
                                     // offered for any dex, next to Delete.
                                     Row {
                                         if (editable) {
+                                            // v0.1.112: greyed out
+                                            // while a write is
+                                            // running (same shape as
+                                            // the class rename above).
                                             MtTextButton(
                                                 text = stringResource(R.string.dex_rename_button),
+                                                enabled = !busy,
                                                 onClick = {
                                                     runCatching {
                                                         dex.stringIndexOfField(field.fieldIndex)
@@ -2491,13 +2521,24 @@ private fun ClassRow(
                                 // the rename even though it cannot
                                 // open smali.
                                 if (editable) {
+                                    // v0.1.112: a plain Text with a
+                                    // clickable has no enabled flag
+                                    // of its own, so the click is
+                                    // disabled here and the word
+                                    // turns grey while a write is
+                                    // running (same shape as the
+                                    // delete word below, v0.1.110).
                                     Text(
                                         text = stringResource(R.string.dex_rename_button),
                                         fontSize = 13.sp,
-                                        color = MtBlue,
+                                        color = if (busy) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MtBlue
+                                        },
                                         modifier = Modifier
                                             .padding(start = 8.dp)
-                                            .clickable {
+                                            .clickable(enabled = !busy) {
                                                 runCatching {
                                                     dex.stringIndexOfMethod(method.methodIndex)
                                                 }.onSuccess { index ->
@@ -2519,10 +2560,14 @@ private fun ClassRow(
                                     Text(
                                         text = stringResource(R.string.dex_signature_button),
                                         fontSize = 13.sp,
-                                        color = MtBlue,
+                                        color = if (busy) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MtBlue
+                                        },
                                         modifier = Modifier
                                             .padding(start = 8.dp)
-                                            .clickable {
+                                            .clickable(enabled = !busy) {
                                                 runCatching {
                                                     val protoIndex = dex.methodProtoIndex(
                                                         method.methodIndex

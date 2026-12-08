@@ -1107,17 +1107,29 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             )
                             Spacer(Modifier.weight(1f))
                             if (valueItems.isNotEmpty()) {
-                                MtTextButton(stringResource(R.string.batch_edit)) {
+                                // v0.1.112: greyed out while a
+                                // write is running — the batch page
+                                // saves back to the same file.
+                                MtTextButton(
+                                    stringResource(R.string.batch_edit),
+                                    enabled = !writeBusy
+                                ) {
                                     batchMetaItems = valueItems
                                 }
                             }
                             if (nameItems.isNotEmpty()) {
-                                MtTextButton(stringResource(R.string.batch_edit_names)) {
+                                MtTextButton(
+                                    stringResource(R.string.batch_edit_names),
+                                    enabled = !writeBusy
+                                ) {
                                     batchMetaItems = nameItems
                                 }
                             }
                             if (dataItems.isNotEmpty()) {
-                                MtTextButton(stringResource(R.string.batch_edit_data)) {
+                                MtTextButton(
+                                    stringResource(R.string.batch_edit_data),
+                                    enabled = !writeBusy
+                                ) {
                                     batchMetaItems = dataItems
                                 }
                                 MtTextButton(
@@ -1128,7 +1140,10 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 }
                             }
                             if (addDataTargets.isNotEmpty()) {
-                                MtTextButton(stringResource(R.string.batch_add_data)) {
+                                MtTextButton(
+                                    stringResource(R.string.batch_add_data),
+                                    enabled = !writeBusy
+                                ) {
                                     batchAddDataTargets = addDataTargets
                                 }
                             }
@@ -1409,6 +1424,7 @@ private fun ManifestContent(
                         ManifestBasicRow(
                             row = row, onEdit = onEdit,
                             onNumericEdit = onNumericEdit,
+                            busy = busy,
                             // A numeric row is batch-selectable
                             // (v0.1.71); a string row is too
                             // (v0.1.75) — its field name is the
@@ -1517,7 +1533,12 @@ private fun ManifestContent(
                         val parentLabel =
                             stringResource(R.string.manifest_app_meta_data)
                         MtTextButton(
-                            text = stringResource(R.string.manifest_meta_data_add)
+                            text = stringResource(R.string.manifest_meta_data_add),
+                            // v0.1.112: greyed out while a write is
+                            // running — the add page saves back to
+                            // the same file. (busy, not writeBusy:
+                            // this row lives in ManifestContent.)
+                            enabled = !busy
                         ) {
                             onAddMetaData(
                                 ManifestMetaDataParentTarget("application"),
@@ -1599,7 +1620,8 @@ private fun ManifestContent(
                         val parentLabel =
                             stringResource(R.string.manifest_manifest_meta_data)
                         MtTextButton(
-                            text = stringResource(R.string.manifest_meta_data_add)
+                            text = stringResource(R.string.manifest_meta_data_add),
+                            enabled = !busy
                         ) {
                             onAddMetaData(
                                 ManifestMetaDataParentTarget("manifest"),
@@ -1631,6 +1653,7 @@ private fun ManifestContent(
                         ManifestPermissionRow(
                             permission = permission,
                             onEdit = onEdit,
+                            busy = busy,
                             selected = permission.name in selectedPermissions,
                             selectMode = anySelected,
                             onToggleSelect = {
@@ -1689,7 +1712,12 @@ private fun ManifestContent(
                 if (data.isComponentAddable()) {
                     item {
                         MtTextButton(
-                            text = stringResource(R.string.manifest_component_add)
+                            text = stringResource(R.string.manifest_component_add),
+                            // v0.1.112: greyed out while a write is
+                            // running — the add page saves back to
+                            // the same file. (busy, not writeBusy:
+                            // this row lives in ManifestContent.)
+                            enabled = !busy
                         ) {
                             onAddComponent()
                         }
@@ -1702,7 +1730,8 @@ private fun ManifestContent(
                 items(results.size, key = { it }) { index ->
                     ManifestSearchRowView(
                         row = results[index], onEdit = onEdit,
-                        onNumericEdit = onNumericEdit
+                        onNumericEdit = onNumericEdit,
+                        busy = busy
                     )
                 }
                 if (results.isEmpty()) {
@@ -1867,7 +1896,13 @@ private fun ManifestBasicRow(
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     selected: Boolean = false,
     selectMode: Boolean = false,
-    onToggleSelect: (() -> Unit)? = null
+    onToggleSelect: (() -> Unit)? = null,
+    /** v0.1.112: whether a direct write is running — while it
+     *  is, the row tap that opens the edit page is greyed out.
+     *  In select mode the tap only toggles selection (no write),
+     *  so it stays live. Kept last so the call site's positional
+     *  arguments still bind. */
+    busy: Boolean = false
 ) {
     val poolIndex = row.poolIndex
     val editValue = row.editValue
@@ -1910,9 +1945,9 @@ private fun ManifestBasicRow(
         (numericTarget != null || stringTarget)
     ) {
         rowClick = toggle
-    } else if (poolIndex != null && editValue != null) {
+    } else if (!busy && poolIndex != null && editValue != null) {
         rowClick = { onEdit(ManifestEditTarget(row.labelRes, poolIndex, editValue)) }
-    } else if (numericTarget != null) {
+    } else if (!busy && numericTarget != null) {
         rowClick = { onNumericEdit(numericTarget) }
     }
     val rowModifier = if (rowClick != null) {
@@ -1948,7 +1983,16 @@ private fun ManifestBasicRow(
                 Column {
                     Text(
                         text = resolved,
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
+                        // v0.1.112: dim while a write is running
+                        // (and the row tap is dead) — in select
+                        // mode the tap still toggles, so it stays
+                        // black.
+                        color = if (busy && !selectMode) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     )
                     Text(
                         text = row.display,
@@ -1959,7 +2003,12 @@ private fun ManifestBasicRow(
             } else {
                 Text(
                     text = row.display,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    color = if (busy && !selectMode) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
                 )
             }
         }
@@ -1972,7 +2021,13 @@ private fun ManifestPermissionRow(
     onEdit: (ManifestEditTarget) -> Unit,
     selected: Boolean = false,
     selectMode: Boolean = false,
-    onToggleSelect: (() -> Unit)? = null
+    onToggleSelect: (() -> Unit)? = null,
+    /** v0.1.112: whether a direct write is running — while it
+     *  is, the row tap that opens the edit page is greyed out.
+     *  In select mode the tap only toggles selection (no write),
+     *  so it stays live. Kept last so the call site's positional
+     *  arguments still bind. */
+    busy: Boolean = false
 ) {
     val poolIndex = permission.poolIndex
     val toggle = onToggleSelect
@@ -1990,7 +2045,7 @@ private fun ManifestPermissionRow(
     if (poolIndex != null) {
         if (selectMode && toggle != null) {
             rowClick = toggle
-        } else {
+        } else if (!busy) {
             rowClick = {
                 onEdit(
                     ManifestEditTarget(
@@ -2027,6 +2082,14 @@ private fun ManifestPermissionRow(
         Text(
             text = permission.name,
             fontSize = 13.sp,
+            // v0.1.112: dim while a write is running (and the row
+            // tap is dead) — in select mode the tap still toggles,
+            // so it stays black.
+            color = if (busy && !selectMode) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
             modifier = Modifier.weight(1f)
         )
     }
@@ -2091,9 +2154,15 @@ private fun ManifestTopMetaDataRow(
     // value span, by taps on unannotated text, and by the outer
     // row click below.
     var valueClick: (() -> Unit)? = null
-    if (stringTarget != null) {
+    // v0.1.112: while a write is running the value / name taps
+    // that open an edit page stay shut — the inner ClickableText
+    // spans and the outer row click share these two callbacks,
+    // so guarding them here closes both layers at once. In
+    // select mode the row tap only toggles (the spans are not
+    // rendered), so nothing here needs a select-mode carve-out.
+    if (!busy && stringTarget != null) {
         valueClick = { onEdit(stringTarget) }
-    } else if (numericTarget != null) {
+    } else if (!busy && numericTarget != null) {
         valueClick = { onNumericEdit(numericTarget) }
     }
     // The name rename (v0.1.78, factored out in v0.1.84 so the
@@ -2101,7 +2170,7 @@ private fun ManifestTopMetaDataRow(
     // built exactly as the ClickableText used to build it inline.
     var renameClick: (() -> Unit)? = null
     val namePool = meta.namePoolIndex
-    if (namePool != null) {
+    if (!busy && namePool != null) {
         renameClick = {
             onRenameMetaDataName(
                 ManifestMetaDataNameEditTarget(
@@ -2201,7 +2270,13 @@ private fun ManifestTopMetaDataRow(
                     text = annotated,
                     style = TextStyle(
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        // v0.1.112: dim while a write is running
+                        // (and the name / value taps are dead).
+                        color = if (busy) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     ),
                     onClick = { offset ->
                         val tag = annotated.getStringAnnotations(
@@ -2471,7 +2546,7 @@ private fun ManifestComponentRow(
         if (poolIndex != null) {
             if (selectMode && toggle != null) {
                 nameClick = toggle
-            } else {
+            } else if (!busy) {
                 nameClick = {
                     onEdit(
                         ManifestEditTarget(
@@ -2508,6 +2583,14 @@ private fun ManifestComponentRow(
             Text(
                 text = component.name,
                 fontSize = 14.sp,
+                // v0.1.112: dim while a write is running (and the
+                // name tap is dead) — in select mode the tap still
+                // toggles, so it stays black.
+                color = if (busy && !selectMode) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 modifier = Modifier.weight(1f)
             )
             if (component.isLauncher) {
@@ -3044,7 +3127,8 @@ private fun ManifestComponentDetail(
             val parentLabel = "${component.name.substringAfterLast('.')} · " +
                 stringResource(R.string.manifest_meta_data)
             MtTextButton(
-                text = stringResource(R.string.manifest_meta_data_add)
+                text = stringResource(R.string.manifest_meta_data_add),
+                enabled = !busy
             ) {
                 onAddMetaData(
                     ManifestMetaDataParentTarget(
@@ -3263,7 +3347,11 @@ private fun ManifestComponentMetaDataRow(
         }
         else -> null
     }
-    val textClick = onTextClick
+    // v0.1.112: while a write is running the text tap that opens
+    // the edit page stays shut — the inner ClickableText spans
+    // and the outer row click share this callback, so nulling it
+    // here closes both layers at once.
+    val textClick = if (busy) null else onTextClick
     // A resolved reference (v0.1.35): "name = real value" on the
     // main line, the raw "@0x..." underneath in small grey type.
     // Unresolved, the row shows exactly like before.
@@ -3275,7 +3363,7 @@ private fun ManifestComponentMetaDataRow(
     // built exactly as the ClickableText used to build it inline.
     var renameClick: (() -> Unit)? = null
     val namePool = meta.namePoolIndex
-    if (namePool != null) {
+    if (!busy && namePool != null) {
         renameClick = {
             onRenameMetaDataName(
                 ManifestMetaDataNameEditTarget(
@@ -3377,7 +3465,13 @@ private fun ManifestComponentMetaDataRow(
                     text = annotated,
                     style = TextStyle(
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        // v0.1.112: dim while a write is running
+                        // (and the name / value taps are dead).
+                        color = if (busy) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                     ),
                     onClick = { offset ->
                         val tag = annotated.getStringAnnotations(
@@ -3557,10 +3651,12 @@ private fun ManifestFilterLine(
     // In select mode a selectable row toggles instead of opening
     // its single edit page (v0.1.71, same rule as every other
     // batch row); a row without a toggle keeps its click.
+    // v0.1.112: while a write is running the click that opens the
+    // filter edit page stays shut (the toggle still works).
     val clickableModifier = when {
         selectMode && onToggleSelect != null ->
             rowModifier.clickable { onToggleSelect() }
-        onClick != null -> rowModifier.clickable { onClick() }
+        onClick != null && !busy -> rowModifier.clickable { onClick() }
         else -> rowModifier
     }
     Row(
@@ -3581,6 +3677,14 @@ private fun ManifestFilterLine(
         Text(
             text = value,
             fontSize = 13.sp,
+            // v0.1.112: dim while a write is running (and the row
+            // tap is dead) — in select mode the tap still toggles,
+            // so it stays black.
+            color = if (busy && !(selectMode && onToggleSelect != null)) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
             modifier = Modifier.weight(1f)
         )
         // Move this child up or down (v0.1.66): two small blue
@@ -3606,7 +3710,13 @@ private fun ManifestFilterLine(
 private fun ManifestSearchRowView(
     row: ManifestSearchRow,
     onEdit: (ManifestEditTarget) -> Unit,
-    onNumericEdit: (ManifestNumericEditTarget) -> Unit
+    onNumericEdit: (ManifestNumericEditTarget) -> Unit,
+    /** v0.1.112: whether a direct write is running — while it
+     *  is, the row tap that opens the edit page is greyed out.
+     *  Search results never take part in selection, so there is
+     *  no select-mode carve-out. Kept last so the call site's
+     *  positional arguments still bind. */
+    busy: Boolean = false
 ) {
     // Basic rows that point at a pool string are editable; the edit
     // page needs the field label, so map the detail back to it.
@@ -3679,13 +3789,15 @@ private fun ManifestSearchRowView(
     val columnModifier = Modifier
         .fillMaxWidth()
         .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
-    val clickableModifier = if (editTarget != null) {
+    // v0.1.112: while a write is running the row tap that opens
+    // the edit page stays shut.
+    val clickableModifier = if (!busy && editTarget != null) {
         columnModifier.clickable { onEdit(editTarget) }
-    } else if (numericEditTarget != null) {
+    } else if (!busy && numericEditTarget != null) {
         columnModifier.clickable { onNumericEdit(numericEditTarget) }
-    } else if (topMetaEditTarget != null) {
+    } else if (!busy && topMetaEditTarget != null) {
         columnModifier.clickable { onEdit(topMetaEditTarget) }
-    } else if (topMetaNumericEditTarget != null) {
+    } else if (!busy && topMetaNumericEditTarget != null) {
         columnModifier.clickable { onNumericEdit(topMetaNumericEditTarget) }
     } else {
         columnModifier
@@ -3697,7 +3809,12 @@ private fun ManifestSearchRowView(
         // else shows exactly like before.
         Text(
             text = row.resolvedText ?: row.text,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            color = if (busy) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
         )
         val detail = when (row.kind) {
             "basic" -> when (row.detail) {
