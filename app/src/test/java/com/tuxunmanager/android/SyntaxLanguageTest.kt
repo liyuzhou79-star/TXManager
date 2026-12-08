@@ -276,4 +276,196 @@ class SyntaxLanguageTest {
             ).isNotEmpty()
         )
     }
+
+    @Test
+    fun autoJavaExtension() {
+        assertEquals(
+            SyntaxLanguage.JAVA,
+            resolveSyntaxLanguage("Main.java", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.JAVA,
+            resolveSyntaxLanguage("MAIN.JAVA", SyntaxLanguage.AUTO)
+        )
+        // Kotlin still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.KOTLIN,
+            resolveSyntaxLanguage("Main.kt", SyntaxLanguage.AUTO)
+        )
+        // Python still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualJavaBeatsExtension() {
+        // A .txt read as Java, for a look.
+        assertEquals(
+            SyntaxLanguage.JAVA,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.JAVA)
+        )
+        // A .java read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Main.java", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as Java.
+        assertEquals(
+            SyntaxLanguage.JAVA,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.JAVA)
+        )
+    }
+
+    @Test
+    fun javaSpansCoverKeywordStringComment() {
+        val text = "public class Foo // hello"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVA)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "public"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// hello"
+            }
+        )
+        val withString = "public String s = \"hi\""
+        val stringSpans = spansForLanguage(withString, SyntaxLanguage.JAVA)
+        assertTrue(
+            stringSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    withString.substring(it.start, it.end) == "public"
+            }
+        )
+        assertTrue(
+            stringSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    withString.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+    }
+
+    @Test
+    fun javaBlockCommentDoesNotNest() {
+        // Java block comments do not nest: the first closing mark
+        // ends it, and the class after it is dyed.
+        val text = "/* a /* b */ class Foo"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVA)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    it.start == 0 && it.end == 12
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "class"
+            }
+        )
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "/* oops class Foo"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.JAVA)
+        assertTrue(unclosedSpans.size == 1)
+        assertTrue(unclosedSpans[0].kind == PythonSpanKind.Comment)
+        assertTrue(unclosedSpans[0].start == 0)
+        assertTrue(unclosedSpans[0].end == unclosed.length)
+    }
+
+    @Test
+    fun javaTripleQuotedTextBlockSpansLines() {
+        val text = "\"\"\"a\nb\"\"\" class Foo"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVA)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    it.start == 0 && it.end == 9
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "class"
+            }
+        )
+    }
+
+    @Test
+    fun javaEscapedQuoteAndCharLiteral() {
+        // An escaped quote does not end the string.
+        val text = "String s = \"a\\\"b\" class Foo"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVA)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"a\\\"b\""
+            }
+        )
+        // A char literal is dyed like a string.
+        val charText = "char c = 'a'"
+        val charSpans = spansForLanguage(charText, SyntaxLanguage.JAVA)
+        assertTrue(
+            charSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    charText.substring(it.start, it.end) == "char"
+            }
+        )
+        assertTrue(
+            charSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    charText.substring(it.start, it.end) == "'a'"
+            }
+        )
+    }
+
+    @Test
+    fun javaAnnotationAndWordBoundary() {
+        val text = "@Override public class Foo"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVA)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "@Override"
+            }
+        )
+        // "class" inside "classifier" is not dyed.
+        val classifier = "classifier"
+        assertTrue(
+            spansForLanguage(classifier, SyntaxLanguage.JAVA)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // A keyword inside a string is not dyed.
+        val inString = "\"class\""
+        val stringSpans = spansForLanguage(inString, SyntaxLanguage.JAVA)
+        assertTrue(stringSpans.size == 1)
+        assertTrue(stringSpans[0].kind == PythonSpanKind.String)
+    }
+
+    @Test
+    fun resolvedLanguageDrivesJavaSpans() {
+        val text = "public class Foo"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("Main.java", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("Main.java", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.JAVA)
+            ).isNotEmpty()
+        )
+    }
 }

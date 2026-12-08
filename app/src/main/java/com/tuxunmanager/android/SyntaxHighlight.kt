@@ -16,14 +16,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
 
 /**
  * Which language the editor colors the current file as (v0.1.115,
- * KOTLIN added in v0.1.116). AUTO follows the extension: .py gets
- * Python, .kt / .kts gets Kotlin, anything else stays plain.
- * PYTHON / KOTLIN / PLAIN are the manual override from the ⋮ menu's
- * 语法 item and only cover the file that is open right now — they
- * never touch the file itself. Languages come one version at a
- * time, never several stuffed into one.
+ * KOTLIN added in v0.1.116, JAVA added in v0.1.117). AUTO follows
+ * the extension: .py gets Python, .kt / .kts gets Kotlin, .java
+ * gets Java, anything else stays plain.
+ * PYTHON / KOTLIN / JAVA / PLAIN are the manual override from the
+ * ⋮ menu's 语法 item and only cover the file that is open right
+ * now — they never touch the file itself. Languages come one
+ * version at a time, never several stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -35,6 +36,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".py", ignoreCase = true) -> SyntaxLanguage.PYTHON
         fileName.endsWith(".kt", ignoreCase = true) ||
             fileName.endsWith(".kts", ignoreCase = true) -> SyntaxLanguage.KOTLIN
+        fileName.endsWith(".java", ignoreCase = true) -> SyntaxLanguage.JAVA
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -42,15 +44,17 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
 /**
  * The highlight spans for [text] in [language]: Python source gets
  * the [highlightPython] spans, Kotlin source gets the
- * [highlightKotlin] spans, plain text gets none. This is the seam
- * the manual language switch is unit-tested through. Both
- * highlighters return the same [PythonSpan] kinds, so the colors
- * are shared: keyword teal, string green, comment gray.
+ * [highlightKotlin] spans, Java source gets the [highlightJava]
+ * spans, plain text gets none. This is the seam the manual
+ * language switch is unit-tested through. All highlighters return
+ * the same [PythonSpan] kinds, so the colors are shared: keyword
+ * teal, string green, comment gray.
  */
 fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
     when (language) {
         SyntaxLanguage.PYTHON -> highlightPython(text)
         SyntaxLanguage.KOTLIN -> highlightKotlin(text)
+        SyntaxLanguage.JAVA -> highlightJava(text)
         else -> emptyList()
     }
 
@@ -358,6 +362,179 @@ fun highlightKotlin(text: String): List<PythonSpan> {
                 while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in KOTLIN_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** Java keywords plus the contextual keywords MT dyes the same way. */
+private val JAVA_KEYWORDS = setOf(
+    "abstract", "assert", "boolean", "break", "byte", "case",
+    "catch", "char", "class", "const", "continue", "default", "do",
+    "double", "else", "enum", "extends", "final", "finally",
+    "float", "for", "goto", "if", "implements", "import",
+    "instanceof", "int", "interface", "long", "native", "new",
+    "package", "private", "protected", "public", "return", "short",
+    "static", "strictfp", "super", "switch", "synchronized",
+    "this", "throw", "throws", "transient", "try", "void",
+    "volatile", "while", "true", "false", "null",
+    "var", "record", "sealed", "permits", "yield"
+)
+
+/**
+ * Scan one Java string starting at the quote at [quoteAt].
+ * Returns the offset just past the string. A string is never an
+ * error: unclosed runs to the end of the line for a single-quoted
+ * string, or the end of the file for a text block. Text blocks
+ * take escapes, unlike Kotlin raw strings, so a backslash skips
+ * the next character there too.
+ */
+private fun scanJavaString(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    val triple = quoteAt + 2 < n &&
+        text[quoteAt + 1] == '"' && text[quoteAt + 2] == '"'
+    if (triple) {
+        var j = quoteAt + 3
+        while (j < n) {
+            if (text[j] == '\\') {
+                j += 2
+                continue
+            }
+            if (text[j] == '"' && j + 2 < n &&
+                text[j + 1] == '"' && text[j + 2] == '"'
+            ) {
+                j += 3
+                out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+                return j
+            }
+            j++
+        }
+        out.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
+        return n
+    }
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\n') {
+        if (text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == '"') {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Scan one Java character literal starting at the quote at
+ * [quoteAt]. Returns the offset just past it, or [quoteAt] + 1
+ * with no span when there is no closing quote on this line.
+ */
+private fun scanJavaChar(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\n') {
+        if (text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == '\'') {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    return quoteAt + 1
+}
+
+/**
+ * Scan one Java block comment starting at the '/' at [slashAt]:
+ * unlike Kotlin, Java block comments do NOT nest, so the first
+ * closing mark ends it, and an unclosed comment runs to the end
+ * of the file. Returns the offset just past the comment.
+ */
+private fun scanJavaBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = slashAt + 2
+    while (j < n) {
+        if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
+            j += 2
+            out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Highlight Java source in one linear pass: strings and char
+ * literals first, then comments, then identifiers and
+ * annotations. A '//' inside a string is not a comment; an
+ * escaped quote does not end a string; text blocks run across
+ * lines; a keyword inside a string or a comment is never dyed.
+ * Numbers, type names, method names and anything else stay the
+ * default color — the colors are provisional, copied from the
+ * Python set, until a screenshot of MT opening a .java file
+ * says otherwise.
+ */
+fun highlightJava(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanJavaBlockComment(text, i, out)
+            }
+            c == '"' -> {
+                i = scanJavaString(text, i, out)
+            }
+            c == '\'' -> {
+                i = scanJavaChar(text, i, out)
+            }
+            c == '@' && i + 1 < n &&
+                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                var j = i + 1
+                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c.isLetter() || c == '_' -> {
+                var j = i
+                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                val word = text.substring(i, j)
+                if (word in JAVA_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
