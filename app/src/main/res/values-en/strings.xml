@@ -87,6 +87,7 @@
     <string name="text_editor_syntax_xml">XML</string>
     <string name="text_editor_syntax_html">HTML</string>
     <string name="text_editor_syntax_css">CSS</string>
+    <string name="text_editor_syntax_yaml">YAML</string>
     <string name="text_editor_syntax_plain">Plain text</string>
     <string name="text_editor_copied">Copied</string>
     <string name="text_editor_save_failed">Could not save, try again</string>

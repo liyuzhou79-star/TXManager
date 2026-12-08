@@ -2484,4 +2484,554 @@ class SyntaxLanguageTest {
             ).isNotEmpty()
         )
     }
+
+    @Test
+    fun autoYamlExtension() {
+        assertEquals(
+            SyntaxLanguage.YAML,
+            resolveSyntaxLanguage("config.yaml", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.YAML,
+            resolveSyntaxLanguage("CONFIG.YAML", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.YAML,
+            resolveSyntaxLanguage("app.yml", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.YAML,
+            resolveSyntaxLanguage("APP.YML", SyntaxLanguage.AUTO)
+        )
+        // Only the trailing extension counts: a backup of a
+        // .yaml file is plain text.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("config.yaml.bak", SyntaxLanguage.AUTO)
+        )
+        // CSS still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.CSS,
+            resolveSyntaxLanguage("style.css", SyntaxLanguage.AUTO)
+        )
+        // JSON still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.JSON,
+            resolveSyntaxLanguage("data.json", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualYamlBeatsExtension() {
+        // A .txt read as YAML, for a look.
+        assertEquals(
+            SyntaxLanguage.YAML,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.YAML)
+        )
+        // A .yaml read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("config.yaml", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as YAML.
+        assertEquals(
+            SyntaxLanguage.YAML,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.YAML)
+        )
+    }
+
+    @Test
+    fun yamlSpansCoverKeyValueStringAndComment() {
+        val text = "name: \"app\"\nversion: 1\n# note\nenabled: true"
+        val spans = spansForLanguage(text, SyntaxLanguage.YAML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "name"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"app\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "version"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "# note"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "enabled"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "true"
+            }
+        )
+        // A number stays plain: no span covers the 1 of version 1.
+        assertTrue(spans.none { it.start <= 21 && 21 < it.end })
+    }
+
+    @Test
+    fun yamlKeys() {
+        // A key may hold spaces.
+        val multi = "my key: v"
+        val multiSpans = spansForLanguage(multi, SyntaxLanguage.YAML)
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    multi.substring(it.start, it.end) == "my key"
+            }
+        )
+        // A key with nothing after it is still a key.
+        val empty = "key:\nnext: 1"
+        val emptySpans = spansForLanguage(empty, SyntaxLanguage.YAML)
+        assertTrue(
+            emptySpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    empty.substring(it.start, it.end) == "key"
+            }
+        )
+        assertTrue(
+            emptySpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    empty.substring(it.start, it.end) == "next"
+            }
+        )
+        // A quoted key is a keyword, not a string.
+        val quoted = "\"name\": v"
+        val quotedSpans = spansForLanguage(quoted, SyntaxLanguage.YAML)
+        assertTrue(
+            quotedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    quoted.substring(it.start, it.end) == "\"name\""
+            }
+        )
+        val single = "'name': v"
+        val singleSpans = spansForLanguage(single, SyntaxLanguage.YAML)
+        assertTrue(
+            singleSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    single.substring(it.start, it.end) == "'name'"
+            }
+        )
+        // A key after a sequence dash, and a nested key.
+        val item = "- name: x"
+        val itemSpans = spansForLanguage(item, SyntaxLanguage.YAML)
+        assertTrue(
+            itemSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    item.substring(it.start, it.end) == "name"
+            }
+        )
+        val nested = "server:\n  port: 8080"
+        val nestedSpans = spansForLanguage(nested, SyntaxLanguage.YAML)
+        assertTrue(
+            nestedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    nested.substring(it.start, it.end) == "server"
+            }
+        )
+        assertTrue(
+            nestedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    nested.substring(it.start, it.end) == "port"
+            }
+        )
+        // A blank between the key and the colon still counts.
+        val spaced = "key : v"
+        val spacedSpans = spansForLanguage(spaced, SyntaxLanguage.YAML)
+        assertTrue(
+            spacedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    spaced.substring(it.start, it.end) == "key"
+            }
+        )
+    }
+
+    @Test
+    fun yamlQuotedStrings() {
+        // A single-quoted string takes '' as an escaped quote.
+        val single = "msg: 'it''s'"
+        val singleSpans = spansForLanguage(single, SyntaxLanguage.YAML)
+        assertTrue(
+            singleSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    single.substring(it.start, it.end) == "'it''s'"
+            }
+        )
+        // A backslash saves the next quote in a double-quoted
+        // string.
+        val escaped = "msg: \"say \\\"hi\\\"\""
+        val escapedSpans = spansForLanguage(escaped, SyntaxLanguage.YAML)
+        assertTrue(
+            escapedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    escaped.substring(it.start, it.end) == "\"say \\\"hi\\\"\""
+            }
+        )
+        // An unclosed string runs to the end of the line, and
+        // the next line starts fresh as a key.
+        val unclosed = "msg: \"abc\nnext: 1"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.YAML)
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    unclosed.substring(it.start, it.end) == "\"abc"
+            }
+        )
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    unclosed.substring(it.start, it.end) == "next"
+            }
+        )
+        // A '#' inside a string is not a comment.
+        val hash = "msg: \"a#b\""
+        val hashSpans = spansForLanguage(hash, SyntaxLanguage.YAML)
+        assertTrue(
+            hashSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    hash.substring(it.start, it.end) == "\"a#b\""
+            }
+        )
+        assertTrue(hashSpans.none { it.kind == PythonSpanKind.Comment })
+        // A string after an anchor is still a string.
+        val anchored = "a: &x \"hello\""
+        val anchoredSpans = spansForLanguage(anchored, SyntaxLanguage.YAML)
+        assertTrue(
+            anchoredSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    anchored.substring(it.start, it.end) == "\"hello\""
+            }
+        )
+    }
+
+    @Test
+    fun yamlCommentRules() {
+        // A '#' glued to a word is part of the scalar, and the
+        // whole a#b is the key.
+        val glued = "a#b: 1"
+        val gluedSpans = spansForLanguage(glued, SyntaxLanguage.YAML)
+        assertTrue(
+            gluedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    glued.substring(it.start, it.end) == "a#b"
+            }
+        )
+        assertTrue(gluedSpans.none { it.kind == PythonSpanKind.Comment })
+        // A comment after a value, with the value left plain.
+        val trailing = "key: value # comment"
+        val trailingSpans = spansForLanguage(trailing, SyntaxLanguage.YAML)
+        assertTrue(
+            trailingSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    trailing.substring(it.start, it.end) == "# comment"
+            }
+        )
+        assertTrue(trailingSpans.none { it.start <= 5 && 5 < it.end })
+        // A whole-line comment.
+        val whole = "# hello"
+        val wholeSpans = spansForLanguage(whole, SyntaxLanguage.YAML)
+        assertEquals(1, wholeSpans.size)
+        assertEquals(PythonSpanKind.Comment, wholeSpans[0].kind)
+        assertEquals(whole, whole.substring(wholeSpans[0].start, wholeSpans[0].end))
+        // A comment after a sequence item.
+        val item = "- item # note"
+        val itemSpans = spansForLanguage(item, SyntaxLanguage.YAML)
+        assertTrue(
+            itemSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    item.substring(it.start, it.end) == "# note"
+            }
+        )
+    }
+
+    @Test
+    fun yamlBlockScalars() {
+        // Inside a | block, a key-looking line and a # line are
+        // literal text, and the next dedented line is a key again.
+        val text = "description: |\n  some text: here\n  # not a comment\nnext: 1"
+        val spans = spansForLanguage(text, SyntaxLanguage.YAML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "description"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "next"
+            }
+        )
+        // No span covers the s of some, or the # of the literal line.
+        assertTrue(spans.none { it.start <= 17 && 17 < it.end })
+        assertTrue(spans.none { it.start <= 35 && 35 < it.end })
+        // A folded > block reads the same way.
+        val folded = "description: >\n  folded text\nnext: 1"
+        val foldedSpans = spansForLanguage(folded, SyntaxLanguage.YAML)
+        assertTrue(
+            foldedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    folded.substring(it.start, it.end) == "next"
+            }
+        )
+        assertTrue(foldedSpans.none { it.start <= 17 && 17 < it.end })
+        // A chomping indicator after the | still opens a block.
+        val chomped = "description: |-\n  text\nnext: 1"
+        val chompedSpans = spansForLanguage(chomped, SyntaxLanguage.YAML)
+        assertTrue(
+            chompedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    chomped.substring(it.start, it.end) == "next"
+            }
+        )
+        assertTrue(chompedSpans.none { it.start <= 18 && 18 < it.end })
+    }
+
+    @Test
+    fun yamlFlowCollections() {
+        val mapping = "{name: \"x\", enabled: true}"
+        val mappingSpans = spansForLanguage(mapping, SyntaxLanguage.YAML)
+        assertTrue(
+            mappingSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    mapping.substring(it.start, it.end) == "name"
+            }
+        )
+        assertTrue(
+            mappingSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    mapping.substring(it.start, it.end) == "\"x\""
+            }
+        )
+        assertTrue(
+            mappingSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    mapping.substring(it.start, it.end) == "true"
+            }
+        )
+        val sequence = "[1, \"a\", false]"
+        val sequenceSpans = spansForLanguage(sequence, SyntaxLanguage.YAML)
+        assertTrue(
+            sequenceSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    sequence.substring(it.start, it.end) == "\"a\""
+            }
+        )
+        assertTrue(
+            sequenceSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    sequence.substring(it.start, it.end) == "false"
+            }
+        )
+        // A number inside a flow collection stays plain.
+        assertTrue(sequenceSpans.none { it.start <= 1 && 1 < it.end })
+        // '{a:1}' is one scalar, not a key: nothing dyes.
+        val nospace = "{a:1}"
+        assertTrue(spansForLanguage(nospace, SyntaxLanguage.YAML).isEmpty())
+        // '[http://x]' is one scalar too: http is not a key.
+        val url = "[http://x]"
+        assertTrue(spansForLanguage(url, SyntaxLanguage.YAML).isEmpty())
+        // A flow collection may span lines.
+        val multi = "key: {\n  a: 1,\n  b: \"x\"\n}"
+        val multiSpans = spansForLanguage(multi, SyntaxLanguage.YAML)
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    multi.substring(it.start, it.end) == "a"
+            }
+        )
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    multi.substring(it.start, it.end) == "b"
+            }
+        )
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    multi.substring(it.start, it.end) == "\"x\""
+            }
+        )
+        // A flow mapping after a sequence dash.
+        val item = "- {a: 1}"
+        val itemSpans = spansForLanguage(item, SyntaxLanguage.YAML)
+        assertTrue(
+            itemSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    item.substring(it.start, it.end) == "a"
+            }
+        )
+    }
+
+    @Test
+    fun yamlLiteralsAndNumbersStayPlain() {
+        val text = "count: 42\nratio: 1.5\npath: /usr/bin\nname: John"
+        val spans = spansForLanguage(text, SyntaxLanguage.YAML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "count"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "ratio"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "path"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "name"
+            }
+        )
+        // Numbers, a path and a plain name stay plain.
+        assertTrue(spans.none { it.start <= 7 && 7 < it.end })
+        assertTrue(spans.none { it.start <= 17 && 17 < it.end })
+        assertTrue(spans.none { it.start <= 27 && 27 < it.end })
+        assertTrue(spans.none { it.start <= 42 && 42 < it.end })
+        // 'true false' is one plain scalar, not a literal: only
+        // the key dyes.
+        val twoWords = "key: true false"
+        val twoWordSpans = spansForLanguage(twoWords, SyntaxLanguage.YAML)
+        assertEquals(1, twoWordSpans.size)
+        assertEquals(PythonSpanKind.Keyword, twoWordSpans[0].kind)
+        assertEquals("key", twoWords.substring(twoWordSpans[0].start, twoWordSpans[0].end))
+        // Literals dye in any case.
+        val cases = "a: True\nb: FALSE\nc: Null"
+        val caseSpans = spansForLanguage(cases, SyntaxLanguage.YAML)
+        assertTrue(
+            caseSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    cases.substring(it.start, it.end) == "True"
+            }
+        )
+        assertTrue(
+            caseSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    cases.substring(it.start, it.end) == "FALSE"
+            }
+        )
+        assertTrue(
+            caseSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    cases.substring(it.start, it.end) == "Null"
+            }
+        )
+    }
+
+    @Test
+    fun yamlAnchorsTagsAndMarkersStayPlain() {
+        val text = "a: &x 1\nb: *x\nc: !!str 5\nd: \"s\""
+        val spans = spansForLanguage(text, SyntaxLanguage.YAML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "a"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "b"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "c"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "d"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"s\""
+            }
+        )
+        // The anchor, the alias, the tag and the tagged number
+        // stay plain.
+        assertTrue(spans.none { it.start <= 3 && 3 < it.end })
+        assertTrue(spans.none { it.start <= 11 && 11 < it.end })
+        assertTrue(spans.none { it.start <= 17 && 17 < it.end })
+        assertTrue(spans.none { it.start <= 23 && 23 < it.end })
+        // A document marker stays plain, and the key after it
+        // still dyes.
+        val marked = "---\nkey: value"
+        val markedSpans = spansForLanguage(marked, SyntaxLanguage.YAML)
+        assertTrue(
+            markedSpans.none {
+                marked.substring(it.start, it.end) == "---"
+            }
+        )
+        assertTrue(
+            markedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    marked.substring(it.start, it.end) == "key"
+            }
+        )
+        // '--- key: value' is not valid YAML: no key dyes.
+        val badMarker = "--- key: value"
+        assertTrue(spansForLanguage(badMarker, SyntaxLanguage.YAML).isEmpty())
+        // yes and ~ stay plain this version.
+        val plainWords = "a: yes\nb: ~"
+        val plainSpans = spansForLanguage(plainWords, SyntaxLanguage.YAML)
+        assertEquals(2, plainSpans.size)
+        assertTrue(plainSpans.none { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun resolvedLanguageDrivesYamlSpans() {
+        val text = "name: \"app\""
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("config.yaml", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("app.yml", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("config.yaml", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.YAML)
+            ).isNotEmpty()
+        )
+    }
 }

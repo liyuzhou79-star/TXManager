@@ -19,21 +19,23 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * KOTLIN added in v0.1.116, JAVA added in v0.1.117, JAVASCRIPT
  * added in v0.1.118, TYPESCRIPT added in v0.1.119, CPLUSPLUS
  * added in v0.1.120, JSON added in v0.1.121, XML added in
- * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124). AUTO follows
+ * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
+ * added in v0.1.125). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
  * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
+ * .yaml / .yml gets YAML,
  * anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -64,6 +66,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".html", ignoreCase = true) ||
             fileName.endsWith(".htm", ignoreCase = true) -> SyntaxLanguage.HTML
         fileName.endsWith(".css", ignoreCase = true) -> SyntaxLanguage.CSS
+        fileName.endsWith(".yaml", ignoreCase = true) ||
+            fileName.endsWith(".yml", ignoreCase = true) -> SyntaxLanguage.YAML
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -77,7 +81,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * C/C++ source gets the [highlightCPlusPlus] spans, JSON source
  * gets the [highlightJson] spans, XML source gets the
  * [highlightXml] spans, HTML source gets the [highlightHtml]
- * spans, CSS source gets the [highlightCss] spans,
+ * spans, CSS source gets the [highlightCss] spans, YAML source
+ * gets the [highlightYaml] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -95,6 +100,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.XML -> highlightXml(text)
         SyntaxLanguage.HTML -> highlightHtml(text)
         SyntaxLanguage.CSS -> highlightCss(text)
+        SyntaxLanguage.YAML -> highlightYaml(text)
         else -> emptyList()
     }
 
@@ -1631,6 +1637,406 @@ fun highlightCss(text: String): List<PythonSpan> {
             }
             else -> i++
         }
+    }
+    return out
+}
+
+/** YAML's only literal keywords: the three scalars, any case. */
+private fun isYamlLiteral(word: String): Boolean =
+    word.equals("true", ignoreCase = true) ||
+        word.equals("false", ignoreCase = true) ||
+        word.equals("null", ignoreCase = true)
+
+/**
+ * Scan one YAML quoted string starting at the quote at [quoteAt]
+ * (inside the line ending at [lineEnd]). A double-quoted string
+ * takes backslash escapes; a single-quoted string takes '' as
+ * an escaped quote. Returns the offset just past the string, or
+ * the end of the line when it never closes — a YAML quoted
+ * string may span lines, but this version only dyes to the end
+ * of the line (a known small flaw). Adds no span itself: the
+ * caller dyes it String, or Keyword when a ':' follows and it
+ * turns out to be a quoted key.
+ */
+private fun scanYamlQuoted(text: String, quoteAt: Int, lineEnd: Int): Int {
+    val quote = text[quoteAt]
+    var j = quoteAt + 1
+    while (j < lineEnd) {
+        if (quote == '"' && text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (quote == '\'' && text[j] == '\'' &&
+            j + 1 < lineEnd && text[j + 1] == '\''
+        ) {
+            j += 2
+            continue
+        }
+        if (text[j] == quote) return j + 1
+        j++
+    }
+    return lineEnd
+}
+
+/**
+ * The offset of the '#' starting a comment at or after [from]
+ * (before [lineEnd]), or -1 when there is none: a '#' only
+ * starts a comment after a blank or a newline — a '#' glued
+ * to a word (a#b) is part of the scalar.
+ */
+private fun yamlCommentAt(text: String, from: Int, lineEnd: Int): Int {
+    var j = from
+    while (j < lineEnd) {
+        if (text[j] == '#') {
+            if (j == 0) return j
+            val prev = text[j - 1]
+            if (prev == ' ' || prev == '\t' || prev == '\n') return j
+        }
+        j++
+    }
+    return -1
+}
+
+/**
+ * Dye a bare scalar (a line, or the rest of a line, with no
+ * mapping key): it is a keyword only when the whole scalar,
+ * blanks trimmed, is true / false / null — 'true false' is one
+ * plain scalar, not a literal. A trailing comment is dyed too.
+ */
+private fun scanYamlBareScalar(
+    text: String,
+    from: Int,
+    lineEnd: Int,
+    out: MutableList<PythonSpan>
+) {
+    val comment = yamlCommentAt(text, from, lineEnd)
+    val end = if (comment >= 0) comment else lineEnd
+    var start = from
+    while (start < end && (text[start] == ' ' || text[start] == '\t')) start++
+    var stop = end
+    while (stop > start && (text[stop - 1] == ' ' || text[stop - 1] == '\t')) stop--
+    if (stop > start && isYamlLiteral(text.substring(start, stop))) {
+        out.add(PythonSpan(start, stop, PythonSpanKind.Keyword))
+    }
+    if (comment >= 0) {
+        out.add(PythonSpan(comment, lineEnd, PythonSpanKind.Comment))
+    }
+}
+
+/**
+ * Scan flow content starting at [from] (a '{' or '[' or the
+ * first token of a continued flow line) until the end of the
+ * line, tracking the flow depth across lines: '{' / '[' push,
+ * '}' / ']' pop. Inside, a word followed by ':' and then a
+ * blank, a comma, a closer or the end of the line is a key
+ * ('{a:1}' reads as one scalar, not a key — checked against a
+ * real YAML parser), quoted strings are strings, true / false /
+ * null are keywords. Returns the depth at the end of the line
+ * (0 when the collection closed on this line).
+ */
+private fun scanYamlFlow(
+    text: String,
+    from: Int,
+    lineEnd: Int,
+    depth: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    var d = depth
+    var i = from
+    while (i < lineEnd) {
+        val c = text[i]
+        when {
+            c == ' ' || c == '\t' || c == ',' -> i++
+            c == '#' -> {
+                if (i == 0 || text[i - 1] == ' ' ||
+                    text[i - 1] == '\t' || text[i - 1] == '\n'
+                ) {
+                    out.add(PythonSpan(i, lineEnd, PythonSpanKind.Comment))
+                    return d
+                }
+                i++
+            }
+            c == '{' || c == '[' -> {
+                d++
+                i++
+            }
+            c == '}' || c == ']' -> {
+                if (d > 0) d--
+                i++
+            }
+            c == ':' -> i++
+            c == '"' || c == '\'' -> {
+                val end = scanYamlQuoted(text, i, lineEnd)
+                var k = end
+                while (k < lineEnd && (text[k] == ' ' || text[k] == '\t')) k++
+                if (k < lineEnd && text[k] == ':') {
+                    out.add(PythonSpan(i, end, PythonSpanKind.Keyword))
+                } else {
+                    out.add(PythonSpan(i, end, PythonSpanKind.String))
+                }
+                i = end
+            }
+            else -> {
+                var j = i
+                while (j < lineEnd && !text[j].isWhitespace() &&
+                    text[j] != ',' && text[j] != '}' && text[j] != ']' &&
+                    text[j] != ':' && text[j] != '#'
+                ) j++
+                if (j == i) {
+                    i++
+                } else {
+                    // A ':' right after the word makes it a
+                    // key, but only when the ':' is followed by
+                    // a blank, a comma, a closer or the end of
+                    // the line — '{a:1}' is one scalar.
+                    if (j < lineEnd && text[j] == ':' &&
+                        (j + 1 >= lineEnd || text[j + 1] == ' ' ||
+                            text[j + 1] == '\t' || text[j + 1] == ',' ||
+                            text[j + 1] == '}' || text[j + 1] == ']')
+                    ) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    } else if (isYamlLiteral(text.substring(i, j))) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    i = j
+                }
+            }
+        }
+    }
+    return d
+}
+
+/**
+ * Parse the value after a mapping key colon, starting at [from]
+ * (just past the ':'), or after a '---' marker, or after a '-'
+ * dash with no key. Returns the flow depth and the block scalar
+ * indent (-1 when this value is not a block scalar): a '|'
+ * or '>' header (with optional + / - / digit) opens a block
+ * scalar whose content lines the caller skips.
+ */
+private fun scanYamlValue(
+    text: String,
+    from: Int,
+    lineEnd: Int,
+    indent: Int,
+    depth: Int,
+    out: MutableList<PythonSpan>
+): Pair<Int, Int> {
+    var i = from
+    while (i < lineEnd && (text[i] == ' ' || text[i] == '\t')) i++
+    if (i >= lineEnd) return Pair(depth, -1)
+    if (text[i] == '#') {
+        out.add(PythonSpan(i, lineEnd, PythonSpanKind.Comment))
+        return Pair(depth, -1)
+    }
+    // Block scalar: | or > with optional + / - / digit, then a
+    // blank, a comment or the end of the line.
+    if (text[i] == '|' || text[i] == '>') {
+        var k = i + 1
+        var seen = 0
+        while (k < lineEnd && seen < 2 &&
+            (text[k] == '+' || text[k] == '-' || text[k].isDigit())
+        ) {
+            k++
+            seen++
+        }
+        if (k >= lineEnd || text[k] == ' ' || text[k] == '\t') {
+            val comment = yamlCommentAt(text, k, lineEnd)
+            if (comment >= 0) {
+                out.add(PythonSpan(comment, lineEnd, PythonSpanKind.Comment))
+            }
+            return Pair(depth, indent)
+        }
+        // Not a block scalar header after all (e.g. "|x"):
+        // fall through and read it as a plain value.
+    }
+    // Quoted string value.
+    if (text[i] == '"' || text[i] == '\'') {
+        val end = scanYamlQuoted(text, i, lineEnd)
+        out.add(PythonSpan(i, end, PythonSpanKind.String))
+        val comment = yamlCommentAt(text, end, lineEnd)
+        if (comment >= 0) {
+            out.add(PythonSpan(comment, lineEnd, PythonSpanKind.Comment))
+        }
+        return Pair(depth, -1)
+    }
+    // Flow collection value.
+    if (text[i] == '{' || text[i] == '[') {
+        return Pair(scanYamlFlow(text, i, lineEnd, depth, out), -1)
+    }
+    // Anchor / alias / tag: skip the token, then the real
+    // value follows.
+    if (text[i] == '&' || text[i] == '*' || text[i] == '!') {
+        var k = i + 1
+        while (k < lineEnd && !text[k].isWhitespace() && text[k] != '#') k++
+        return scanYamlValue(text, k, lineEnd, indent, depth, out)
+    }
+    // Plain scalar value: one word. It is a literal only when
+    // nothing but blanks or a comment follows it — 'true false'
+    // is one plain scalar, not a literal.
+    var j = i
+    while (j < lineEnd && !text[j].isWhitespace() && text[j] != '#') j++
+    var k = j
+    while (k < lineEnd && (text[k] == ' ' || text[k] == '\t')) k++
+    if ((k >= lineEnd || text[k] == '#') &&
+        isYamlLiteral(text.substring(i, j))
+    ) {
+        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+    }
+    val comment = yamlCommentAt(text, j, lineEnd)
+    if (comment >= 0) {
+        out.add(PythonSpan(comment, lineEnd, PythonSpanKind.Comment))
+    }
+    return Pair(depth, -1)
+}
+
+/**
+ * Scan one line of YAML starting at the line's content
+ * (after its indent). Returns the flow depth and the block
+ * scalar indent (-1 when no block scalar starts on this line).
+ */
+private fun scanYamlLine(
+    text: String,
+    lineStart: Int,
+    lineEnd: Int,
+    indent: Int,
+    depth: Int,
+    out: MutableList<PythonSpan>
+): Pair<Int, Int> {
+    var i = lineStart + indent
+    // A document marker stays plain; what follows it is a
+    // value, never a block mapping — '--- key: value' is not
+    // even valid YAML.
+    if (text.startsWith("---", i) &&
+        (i + 3 >= lineEnd || text[i + 3] == ' ' || text[i + 3] == '\t')
+    ) {
+        return scanYamlValue(text, i + 3, lineEnd, indent, depth, out)
+    }
+    if (text.startsWith("...", i) &&
+        (i + 3 >= lineEnd || text[i + 3] == ' ' || text[i + 3] == '\t')
+    ) {
+        return scanYamlValue(text, i + 3, lineEnd, indent, depth, out)
+    }
+    if (i >= lineEnd) return Pair(depth, -1)
+    // A '#' here is a whole-line comment.
+    if (text[i] == '#') {
+        out.add(PythonSpan(i, lineEnd, PythonSpanKind.Comment))
+        return Pair(depth, -1)
+    }
+    // A sequence dash: '- ' then the entry starts over.
+    if (text[i] == '-' &&
+        (i + 1 >= lineEnd || text[i + 1] == ' ' || text[i + 1] == '\t')
+    ) {
+        i++
+        while (i < lineEnd && (text[i] == ' ' || text[i] == '\t')) i++
+        if (i >= lineEnd) return Pair(depth, -1)
+        if (text[i] == '#') {
+            out.add(PythonSpan(i, lineEnd, PythonSpanKind.Comment))
+            return Pair(depth, -1)
+        }
+    }
+    // Still inside a flow collection from an earlier line.
+    if (depth > 0) {
+        return Pair(scanYamlFlow(text, i, lineEnd, depth, out), -1)
+    }
+    // A flow collection or a block scalar right at the entry.
+    if (text[i] == '{' || text[i] == '[') {
+        return Pair(scanYamlFlow(text, i, lineEnd, depth, out), -1)
+    }
+    if (text[i] == '|' || text[i] == '>') {
+        return scanYamlValue(text, i, lineEnd, indent, depth, out)
+    }
+    // A quoted key or a quoted value at the entry start.
+    if (text[i] == '"' || text[i] == '\'') {
+        val end = scanYamlQuoted(text, i, lineEnd)
+        var k = end
+        while (k < lineEnd && (text[k] == ' ' || text[k] == '\t')) k++
+        if (k < lineEnd && text[k] == ':' &&
+            (k + 1 >= lineEnd || text[k + 1] == ' ' || text[k + 1] == '\t')
+        ) {
+            out.add(PythonSpan(i, end, PythonSpanKind.Keyword))
+            return scanYamlValue(text, k + 1, lineEnd, indent, depth, out)
+        }
+        out.add(PythonSpan(i, end, PythonSpanKind.String))
+        val comment = yamlCommentAt(text, end, lineEnd)
+        if (comment >= 0) {
+            out.add(PythonSpan(comment, lineEnd, PythonSpanKind.Comment))
+        }
+        return Pair(depth, -1)
+    }
+    // A plain scalar: scan to the key colon, a comment, or the
+    // end of the line.
+    var j = i
+    var keyEnd = -1
+    while (j < lineEnd) {
+        val c = text[j]
+        if (c == ':' &&
+            (j + 1 >= lineEnd || text[j + 1] == ' ' || text[j + 1] == '\t')
+        ) {
+            keyEnd = j
+            break
+        }
+        if (c == '#' && j > i &&
+            (text[j - 1] == ' ' || text[j - 1] == '\t')
+        ) break
+        j++
+    }
+    if (keyEnd >= 0) {
+        var end = keyEnd
+        while (end > i && (text[end - 1] == ' ' || text[end - 1] == '\t')) end--
+        if (end > i) {
+            out.add(PythonSpan(i, end, PythonSpanKind.Keyword))
+        }
+        return scanYamlValue(text, keyEnd + 1, lineEnd, indent, depth, out)
+    }
+    // No key: a bare scalar on its own line.
+    scanYamlBareScalar(text, i, lineEnd, out)
+    return Pair(depth, -1)
+}
+
+/**
+ * Highlight YAML source line by line: mapping keys as keywords,
+ * quoted strings in values as strings, '#' comments as comments,
+ * true / false / null as keywords. A block scalar (| or >)
+ * opens literal lines that get no spans at all until a line
+ * dedents; a flow collection ({ } / [ ]) tracks its depth
+ * across lines. Numbers, plain scalar values, anchors /
+ * aliases / tags, '---' / '...' markers and yes / no / on /
+ * off / '~' stay the default color — the colors are
+ * provisional, copied from the Python set, until a screenshot
+ * of MT opening a .yaml file says otherwise.
+ */
+fun highlightYaml(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    val n = text.length
+    var blockIndent = -1
+    var flowDepth = 0
+    var i = 0
+    while (i < n) {
+        val nl = text.indexOf('\n', i)
+        val next = if (nl < 0) n else nl + 1
+        // The content of the line, without a trailing '\r'.
+        var lineEnd = if (nl < 0) n else nl
+        if (lineEnd > i && text[lineEnd - 1] == '\r') lineEnd--
+        var indent = 0
+        while (i + indent < lineEnd &&
+            (text[i + indent] == ' ' || text[i + indent] == '\t')
+        ) indent++
+        val blank = i + indent >= lineEnd
+        if (blockIndent >= 0) {
+            if (blank || indent > blockIndent) {
+                // Block scalar content: literal text, no spans.
+                i = next
+                continue
+            }
+            blockIndent = -1
+        }
+        if (!blank) {
+            val scanned = scanYamlLine(text, i, lineEnd, indent, flowDepth, out)
+            flowDepth = scanned.first
+            blockIndent = scanned.second
+        }
+        i = next
     }
     return out
 }
