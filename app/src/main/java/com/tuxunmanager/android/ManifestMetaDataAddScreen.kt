@@ -90,6 +90,7 @@ fun ManifestMetaDataAddScreen(
     val canSave = nameValid && valueValid && !saving
 
     fun tryLeave() {
+        if (saving) return
         if (changed) showDiscard = true else onBack()
     }
     BackHandler(enabled = true) { tryLeave() }
@@ -326,7 +327,7 @@ fun ManifestMetaDataAddScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.manifest_edit_discard)) {
-                    showDiscard = false; onBack()
+                    if (!saving) { showDiscard = false; onBack() }
                 }
             }
         ) {

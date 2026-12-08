@@ -71,6 +71,7 @@ fun ArscEditScreen(
     }
 
     fun tryLeave() {
+        if (saving) return
         if (changed) showDiscard = true else onBack()
     }
     // System back must not skip the discard check or the edit page.
@@ -234,7 +235,7 @@ fun ArscEditScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.arsc_edit_discard)) {
-                    showDiscard = false; onBack()
+                    if (!saving) { showDiscard = false; onBack() }
                 }
             }
         ) {

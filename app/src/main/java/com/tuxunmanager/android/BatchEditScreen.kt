@@ -193,6 +193,7 @@ fun ArscBatchEditScreen(
     val changed = edited.any { it.newValue != it.oldValue }
 
     fun tryLeave() {
+        if (saving) return
         if (changed) showDiscard = true else onBack()
     }
     // System back must not skip the discard check or the edit page.
@@ -323,7 +324,7 @@ fun ArscBatchEditScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.arsc_edit_discard)) {
-                    showDiscard = false; onBack()
+                    if (!saving) { showDiscard = false; onBack() }
                 }
             }
         ) {
@@ -388,6 +389,7 @@ fun ManifestBatchEditScreen(
     val changed = edited.any { it.newValue != it.oldValue }
 
     fun tryLeave() {
+        if (saving) return
         if (changed) showDiscard = true else onBack()
     }
     // System back must not skip the discard check or the edit page.
@@ -641,7 +643,7 @@ fun ManifestBatchEditScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.manifest_edit_discard)) {
-                    showDiscard = false; onBack()
+                    if (!saving) { showDiscard = false; onBack() }
                 }
             }
         ) {
@@ -716,6 +718,7 @@ fun ManifestBatchAddDataScreen(
     val canSave = changed && duplicateIndices.isEmpty() && !saving
 
     fun tryLeave() {
+        if (saving) return
         if (changed) showDiscard = true else onBack()
     }
     // System back must not skip the discard check or the edit page.
@@ -884,7 +887,7 @@ fun ManifestBatchAddDataScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.manifest_edit_discard)) {
-                    showDiscard = false; onBack()
+                    if (!saving) { showDiscard = false; onBack() }
                 }
             }
         ) {
@@ -925,6 +928,7 @@ fun DexBatchEditScreen(
     val changed = edited.any { it.newValue != it.oldValue }
 
     fun tryLeave() {
+        if (saving) return
         if (changed) showDiscard = true else onBack()
     }
     // System back must not skip the discard check or the edit page.
@@ -1058,7 +1062,7 @@ fun DexBatchEditScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.arsc_edit_discard)) {
-                    showDiscard = false; onBack()
+                    if (!saving) { showDiscard = false; onBack() }
                 }
             }
         ) {

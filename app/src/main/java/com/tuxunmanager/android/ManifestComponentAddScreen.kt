@@ -77,6 +77,7 @@ fun ManifestComponentAddScreen(
     val canSave = nameValid && !saving
 
     fun tryLeave() {
+        if (saving) return
         if (changed) showDiscard = true else onBack()
     }
     BackHandler(enabled = true) { tryLeave() }
@@ -260,7 +261,7 @@ fun ManifestComponentAddScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.manifest_edit_discard)) {
-                    showDiscard = false; onBack()
+                    if (!saving) { showDiscard = false; onBack() }
                 }
             }
         ) {
