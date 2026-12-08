@@ -754,6 +754,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.CPLUSPLUS,
                         SyntaxLanguage.JSON,
                         SyntaxLanguage.XML,
+                        SyntaxLanguage.HTML,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -788,6 +789,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_json
                                         SyntaxLanguage.XML ->
                                             R.string.text_editor_syntax_xml
+                                        SyntaxLanguage.HTML ->
+                                            R.string.text_editor_syntax_html
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

@@ -19,21 +19,21 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * KOTLIN added in v0.1.116, JAVA added in v0.1.117, JAVASCRIPT
  * added in v0.1.118, TYPESCRIPT added in v0.1.119, CPLUSPLUS
  * added in v0.1.120, JSON added in v0.1.121, XML added in
- * v0.1.122). AUTO follows
+ * v0.1.122, HTML added in v0.1.123). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
  * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
- * JSON, .xml gets XML, anything else
+ * JSON, .xml gets XML, .html / .htm gets HTML, anything else
  * stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / PLAIN are
+ * JSON / XML / HTML / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -61,6 +61,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".hpp", ignoreCase = true) -> SyntaxLanguage.CPLUSPLUS
         fileName.endsWith(".json", ignoreCase = true) -> SyntaxLanguage.JSON
         fileName.endsWith(".xml", ignoreCase = true) -> SyntaxLanguage.XML
+        fileName.endsWith(".html", ignoreCase = true) ||
+            fileName.endsWith(".htm", ignoreCase = true) -> SyntaxLanguage.HTML
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -73,7 +75,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * TypeScript source gets the [highlightTypeScript] spans,
  * C/C++ source gets the [highlightCPlusPlus] spans, JSON source
  * gets the [highlightJson] spans, XML source gets the
- * [highlightXml] spans,
+ * [highlightXml] spans, HTML source gets the [highlightHtml]
+ * spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -89,6 +92,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.CPLUSPLUS -> highlightCPlusPlus(text)
         SyntaxLanguage.JSON -> highlightJson(text)
         SyntaxLanguage.XML -> highlightXml(text)
+        SyntaxLanguage.HTML -> highlightHtml(text)
         else -> emptyList()
     }
 
@@ -1190,6 +1194,160 @@ fun highlightXml(text: String): List<PythonSpan> {
             }
             inTag && (c == '"' || c == '\'') -> {
                 i = scanXmlString(text, i, out)
+            }
+            inTag && isXmlNameStart(c) -> {
+                var j = i
+                while (j < n && isXmlNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Scan one HTML attribute value without quotes starting at
+ * [valueAt]: an unquoted value runs to the next whitespace or
+ * '>', a '/' inside it is part of the value — so in
+ * <img src=x/> the value is x/, matching how HTML itself reads
+ * it. Returns the offset just past the value. A value is never
+ * an error: unclosed runs to the end of the line.
+ */
+private fun scanHtmlUnquotedValue(
+    text: String,
+    valueAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = valueAt
+    while (j < n && text[j] != '\n' && !text[j].isWhitespace() && text[j] != '>') {
+        j++
+    }
+    out.add(PythonSpan(valueAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Skip the raw text of a <script> or <style> element starting at
+ * [from]: everything up to the matching closing tag </[name]
+ * (case-insensitive), or to the end of the file when the closing
+ * tag never comes. The raw text gets no spans at all — the JS or
+ * CSS inside is plain text this version. Returns the offset of
+ * the '<' of the closing tag, so the main loop dyes the closing
+ * tag itself, or n when there is none. A </script inside a JS
+ * string ends the element here too — that is how HTML itself
+ * reads it, not a mis-dye.
+ */
+private fun scanHtmlRawText(text: String, from: Int, name: String): Int {
+    val n = text.length
+    var i = from
+    while (i + 2 + name.length <= n) {
+        if (text[i] == '<' && text[i + 1] == '/' &&
+            text.regionMatches(i + 2, name, 0, name.length, ignoreCase = true)
+        ) {
+            val after = i + 2 + name.length
+            if (after >= n || text[after] == '>' ||
+                text[after] == '/' || text[after].isWhitespace()
+            ) {
+                return i
+            }
+        }
+        i++
+    }
+    return n
+}
+
+/**
+ * Highlight HTML source in one linear pass, on the XML
+ * highlighter's bones: comments, tag names and attribute names
+ * as keywords and attribute values as strings; the text between
+ * tags stays the default color. The three ways HTML differs
+ * from XML are handled here: void elements like <br> and <img>
+ * have no closing tag and need none — tags are never paired
+ * up; an attribute value may have no quotes at all and runs to
+ * the next whitespace or '>'; and after a <script> or <style>
+ * open tag closes, its contents are skipped as plain text
+ * until the matching closing tag. A '<' that does not start a
+ * tag, a comment or a markup declaration is ordinary text.
+ * CDATA and processing instructions are not split out the way
+ * XML does — HTML has no CDATA in body text and no real
+ * processing instructions, so <!... and <?... both run to the
+ * first '>' as one Keyword span. Numbers stay the default
+ * color — the colors are provisional, copied from the Python
+ * set, until a screenshot of MT opening a .html file says
+ * otherwise.
+ */
+fun highlightHtml(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    var inTag = false
+    var tagName = ""
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '<' && i + 3 < n && text[i + 1] == '!' &&
+                text[i + 2] == '-' && text[i + 3] == '-' -> {
+                i = scanXmlComment(text, i, out)
+            }
+            c == '<' && i + 1 < n && text[i + 1] == '!' -> {
+                i = scanXmlMarkup(text, i, out)
+            }
+            c == '<' && i + 1 < n && text[i + 1] == '?' -> {
+                i = scanXmlMarkup(text, i, out)
+            }
+            c == '<' && i + 1 < n && text[i + 1] == '/' &&
+                i + 2 < n && isXmlNameStart(text[i + 2]) -> {
+                var j = i + 2
+                while (j < n && isXmlNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c == '<' && i + 1 < n && isXmlNameStart(text[i + 1]) -> {
+                var j = i + 1
+                while (j < n && isXmlNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                tagName = text.substring(i + 1, j)
+                inTag = true
+                i = j
+            }
+            inTag && c == '>' -> {
+                inTag = false
+                i++
+                if (tagName.equals("script", ignoreCase = true)) {
+                    i = scanHtmlRawText(text, i, "script")
+                } else if (tagName.equals("style", ignoreCase = true)) {
+                    i = scanHtmlRawText(text, i, "style")
+                }
+                tagName = ""
+            }
+            inTag && c == '/' && i + 1 < n && text[i + 1] == '>' -> {
+                inTag = false
+                i += 2
+                if (tagName.equals("script", ignoreCase = true)) {
+                    i = scanHtmlRawText(text, i, "script")
+                } else if (tagName.equals("style", ignoreCase = true)) {
+                    i = scanHtmlRawText(text, i, "style")
+                }
+                tagName = ""
+            }
+            inTag && (c == '"' || c == '\'') -> {
+                i = scanXmlString(text, i, out)
+            }
+            inTag && c == '=' -> {
+                var j = i + 1
+                while (j < n && (text[j] == ' ' || text[j] == '\t' ||
+                    text[j] == '\n' || text[j] == '\r')
+                ) j++
+                if (j < n && (text[j] == '"' || text[j] == '\'')) {
+                    i = scanXmlString(text, j, out)
+                } else if (j < n && text[j] != '>' && !text[j].isWhitespace()) {
+                    i = scanHtmlUnquotedValue(text, j, out)
+                } else {
+                    i = j
+                }
             }
             inTag && isXmlNameStart(c) -> {
                 var j = i

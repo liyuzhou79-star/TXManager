@@ -1675,4 +1675,368 @@ class SyntaxLanguageTest {
             ).isNotEmpty()
         )
     }
+
+    @Test
+    fun autoHtmlExtension() {
+        assertEquals(
+            SyntaxLanguage.HTML,
+            resolveSyntaxLanguage("index.html", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.HTML,
+            resolveSyntaxLanguage("INDEX.HTML", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.HTML,
+            resolveSyntaxLanguage("page.htm", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.HTML,
+            resolveSyntaxLanguage("PAGE.HTM", SyntaxLanguage.AUTO)
+        )
+        // Only the trailing extension counts: a backup of a
+        // .html file is plain text.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("index.html.bak", SyntaxLanguage.AUTO)
+        )
+        // XML still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.XML,
+            resolveSyntaxLanguage("layout.xml", SyntaxLanguage.AUTO)
+        )
+        // JSON still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.JSON,
+            resolveSyntaxLanguage("data.json", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualHtmlBeatsExtension() {
+        // A .txt read as HTML, for a look.
+        assertEquals(
+            SyntaxLanguage.HTML,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.HTML)
+        )
+        // A .html read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("index.html", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as HTML.
+        assertEquals(
+            SyntaxLanguage.HTML,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.HTML)
+        )
+    }
+
+    @Test
+    fun htmlSpansCoverTagAttributeAndText() {
+        val text = "<div id=\"main\" class=box>Hello</div>"
+        val spans = spansForLanguage(text, SyntaxLanguage.HTML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "<div"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "id"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"main\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "class"
+            }
+        )
+        // An unquoted value is a string too, quotes or not.
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "box"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "</div"
+            }
+        )
+        // The text between the tags stays plain: no span
+        // covers the e of Hello.
+        assertTrue(spans.none { it.start <= 27 && 27 < it.end })
+    }
+
+    @Test
+    fun htmlBooleanAttributeAndVoidTag() {
+        // A boolean attribute has a name and no value: the
+        // name is dyed, nothing is waited for after it.
+        val text = "<input type=text disabled>"
+        val spans = spansForLanguage(text, SyntaxLanguage.HTML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "type"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "text"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "disabled"
+            }
+        )
+        // A void element needs no closing tag: the text after
+        // <br> is plain, not swallowed into the tag.
+        val br = "<br>after"
+        val brSpans = spansForLanguage(br, SyntaxLanguage.HTML)
+        assertTrue(
+            brSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    br.substring(it.start, it.end) == "<br"
+            }
+        )
+        assertTrue(brSpans.none { it.start <= 5 && 5 < it.end })
+        // An unquoted value runs to '>' — the '/' of <img
+        // src=x/> is part of the value, as HTML reads it.
+        val img = "<img src=x/>"
+        val imgSpans = spansForLanguage(img, SyntaxLanguage.HTML)
+        assertTrue(
+            imgSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    img.substring(it.start, it.end) == "x/"
+            }
+        )
+    }
+
+    @Test
+    fun htmlCommentAndUnclosedComment() {
+        val text = "<!-- a note --><a/>"
+        val spans = spansForLanguage(text, SyntaxLanguage.HTML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "<!-- a note -->"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "<a"
+            }
+        )
+        // A keyword-looking word inside a comment is not dyed.
+        val inComment = "<!-- true class -->"
+        val commentSpans = spansForLanguage(inComment, SyntaxLanguage.HTML)
+        assertTrue(commentSpans.none { it.kind == PythonSpanKind.Keyword })
+        // An unclosed comment runs to the end of the file.
+        val unclosed = "<a><!-- never closed"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.HTML)
+        assertTrue(unclosedSpans.size == 2)
+        assertTrue(unclosedSpans[1].kind == PythonSpanKind.Comment)
+        assertTrue(unclosedSpans[1].start == 3)
+        assertTrue(unclosedSpans[1].end == unclosed.length)
+    }
+
+    @Test
+    fun htmlDoctypeAndMarkup() {
+        // A DOCTYPE runs to the first '>' as one Keyword span.
+        val doctype = "<!DOCTYPE html>"
+        val doctypeSpans = spansForLanguage(doctype, SyntaxLanguage.HTML)
+        assertTrue(doctypeSpans.size == 1)
+        assertTrue(doctypeSpans[0].kind == PythonSpanKind.Keyword)
+        assertTrue(doctypeSpans[0].start == 0)
+        assertTrue(doctypeSpans[0].end == doctype.length)
+        // HTML has no real processing instructions: <?...
+        // runs to the first '>' like any other markup.
+        val pi = "<?xml version=\"1.0\"?>"
+        val piSpans = spansForLanguage(pi, SyntaxLanguage.HTML)
+        assertTrue(piSpans.size == 1)
+        assertTrue(piSpans[0].kind == PythonSpanKind.Keyword)
+        assertTrue(piSpans[0].start == 0)
+        assertTrue(piSpans[0].end == pi.length)
+        // CDATA is not split out the way XML does it: <!...
+        // stops at the first '>', so the section ends early
+        // at the '>' inside <text>.
+        val cdata = "<![CDATA[ some <text> ]]>"
+        val cdataSpans = spansForLanguage(cdata, SyntaxLanguage.HTML)
+        assertTrue(
+            cdataSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    cdata.substring(it.start, it.end) == "<![CDATA[ some <text>"
+            }
+        )
+        assertTrue(cdataSpans.none { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun htmlAttributeValueEscapes() {
+        // An entity never ends the value early: the whole
+        // value, entity included, is one String span.
+        val text = "<a title=\"a &quot; b\"/>"
+        val spans = spansForLanguage(text, SyntaxLanguage.HTML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"a &quot; b\""
+            }
+        )
+        // HTML has no backslash escapes either: a backslash
+        // before a quote does not save it, unlike C++.
+        val backslash = "<a title=\"a\\\"b\"/>"
+        val backslashSpans = spansForLanguage(backslash, SyntaxLanguage.HTML)
+        assertTrue(
+            backslashSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    backslash.substring(it.start, it.end) == "\"a\\\""
+            }
+        )
+        assertTrue(backslashSpans.count { it.kind == PythonSpanKind.String } == 2)
+        // An unclosed value runs to the end of the line.
+        val unclosed = "<a title=\"oops"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.HTML)
+        assertTrue(unclosedSpans.size == 3)
+        assertTrue(unclosedSpans[2].kind == PythonSpanKind.String)
+        assertTrue(unclosedSpans[2].start == 9)
+        assertTrue(unclosedSpans[2].end == unclosed.length)
+    }
+
+    @Test
+    fun htmlScriptAndStyleArePlainText() {
+        // Everything between <script> and </script> is plain
+        // text: the <div inside a JS string, the < before b,
+        // none of it gets a span. Only the two tags do.
+        val script = "<script>var x = \"<div>\"; var y = a < b;</script>"
+        val scriptSpans = spansForLanguage(script, SyntaxLanguage.HTML)
+        assertTrue(scriptSpans.size == 2)
+        assertTrue(
+            scriptSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    script.substring(it.start, it.end) == "<script"
+            }
+        )
+        assertTrue(
+            scriptSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    script.substring(it.start, it.end) == "</script"
+            }
+        )
+        assertTrue(scriptSpans.none { it.start <= 20 && 20 < it.end })
+        assertTrue(scriptSpans.none { it.start <= 35 && 35 < it.end })
+        // Same for <style>: the CSS inside stays plain.
+        val style = "<style>div { color: red; }</style>"
+        val styleSpans = spansForLanguage(style, SyntaxLanguage.HTML)
+        assertTrue(styleSpans.size == 2)
+        assertTrue(
+            styleSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    style.substring(it.start, it.end) == "</style"
+            }
+        )
+        assertTrue(styleSpans.none { it.start <= 13 && 13 < it.end })
+        // A script that never closes runs plain to the end
+        // of the file.
+        val unclosed = "<script>var x = 1;"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.HTML)
+        assertTrue(unclosedSpans.size == 1)
+        assertTrue(unclosedSpans[0].kind == PythonSpanKind.Keyword)
+        assertTrue(
+            unclosed.substring(unclosedSpans[0].start, unclosedSpans[0].end) == "<script"
+        )
+    }
+
+    @Test
+    fun htmlCaseInsensitiveTags() {
+        // Tag and attribute names dye the same in any case.
+        val text = "<DIV CLASS=\"x\">Hi</DIV>"
+        val spans = spansForLanguage(text, SyntaxLanguage.HTML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "<DIV"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "CLASS"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"x\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "</DIV"
+            }
+        )
+        assertTrue(spans.none { it.start <= 15 && 15 < it.end })
+    }
+
+    @Test
+    fun htmlNumbersStayPlain() {
+        // Numbers are not dyed: this version dyes tags,
+        // attribute names and attribute values only. A number
+        // inside quotes is a string and is dyed green.
+        val text = "<a n=\"1\">123</a>"
+        val spans = spansForLanguage(text, SyntaxLanguage.HTML)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"1\""
+            }
+        )
+        // The 123 text content is covered by no span at all.
+        assertTrue(spans.none { it.start <= 9 && 9 < it.end })
+        assertTrue(spans.none { it.start <= 10 && 10 < it.end })
+        assertTrue(spans.none { it.start <= 11 && 11 < it.end })
+    }
+
+    @Test
+    fun resolvedLanguageDrivesHtmlSpans() {
+        val text = "<a title=\"x\"/>"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("index.html", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("page.htm", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("index.html", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.HTML)
+            ).isNotEmpty()
+        )
+    }
 }
