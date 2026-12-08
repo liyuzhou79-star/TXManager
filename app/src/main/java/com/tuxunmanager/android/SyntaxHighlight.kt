@@ -20,22 +20,23 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.118, TYPESCRIPT added in v0.1.119, CPLUSPLUS
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
- * added in v0.1.125, SHELL added in v0.1.126). AUTO follows
+ * added in v0.1.125, SHELL added in v0.1.126, TOML added in
+ * v0.1.127). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
  * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
- * .yaml / .yml gets YAML, .sh gets SHELL,
+ * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -69,6 +70,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".yaml", ignoreCase = true) ||
             fileName.endsWith(".yml", ignoreCase = true) -> SyntaxLanguage.YAML
         fileName.endsWith(".sh", ignoreCase = true) -> SyntaxLanguage.SHELL
+        fileName.endsWith(".toml", ignoreCase = true) -> SyntaxLanguage.TOML
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -84,7 +86,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightXml] spans, HTML source gets the [highlightHtml]
  * spans, CSS source gets the [highlightCss] spans, YAML source
  * gets the [highlightYaml] spans, Shell source gets the
- * [highlightShell] spans,
+ * [highlightShell] spans, TOML source gets the
+ * [highlightToml] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -104,6 +107,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.CSS -> highlightCss(text)
         SyntaxLanguage.YAML -> highlightYaml(text)
         SyntaxLanguage.SHELL -> highlightShell(text)
+        SyntaxLanguage.TOML -> highlightToml(text)
         else -> emptyList()
     }
 
@@ -2570,4 +2574,247 @@ fun cursorLineRange(text: String, offset: Int): IntRange {
     val start = if (at == 0) 0 else text.lastIndexOf('\n', at - 1) + 1
     val end = text.indexOf('\n', at).let { if (it < 0) text.length else it }
     return IntRange(start, end)
+}
+
+/** A character that can sit in a TOML bare key: letters, digits, '_' and '-'. */
+private fun isTomlBareKeyChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_' || c == '-'
+
+/**
+ * Scan one TOML string starting at the quote at [quoteAt].
+ * Returns the offset just past the string. Four kinds: basic
+ * "..." with backslash escapes, literal '...' with none, and
+ * the multiline pair """...""" / '''...''' which may span
+ * lines. A single-line string that never closes runs to the
+ * end of its line; a multiline string that never closes runs
+ * to the end of the file. The whole thing is one string span.
+ */
+private fun scanTomlString(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    val quote = text[quoteAt]
+    val multiline = quoteAt + 2 < n &&
+        text[quoteAt + 1] == quote && text[quoteAt + 2] == quote
+    if (multiline) {
+        var j = quoteAt + 3
+        while (j + 2 < n) {
+            if (text[j] == quote &&
+                text[j + 1] == quote && text[j + 2] == quote
+            ) {
+                j += 3
+                out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+                return j
+            }
+            if (quote == '"' && text[j] == '\\') {
+                j += 2
+                continue
+            }
+            j++
+        }
+        out.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
+        return n
+    }
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\n') {
+        if (quote == '"' && text[j] == '\\' &&
+            j + 1 < n && text[j + 1] != '\n'
+        ) {
+            j += 2
+            continue
+        }
+        if (text[j] == quote) {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Scan one single-line TOML quoted string starting at the quote
+ * at [quoteAt], for a quoted key segment. Returns the offset
+ * just past the closing quote, or -1 when the string never
+ * closes on its line. Adds no span: the caller decides whether
+ * the segment is a key. Keys are never multiline strings.
+ */
+private fun skipTomlString(text: String, quoteAt: Int): Int {
+    val n = text.length
+    val quote = text[quoteAt]
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\n') {
+        if (quote == '"' && text[j] == '\\' &&
+            j + 1 < n && text[j + 1] != '\n'
+        ) {
+            j += 2
+            continue
+        }
+        if (text[j] == quote) return j + 1
+        j++
+    }
+    return -1
+}
+
+/**
+ * Try to read a TOML key at [from]: bare segments, quoted
+ * segments, or dotted chains of both, with spaces allowed
+ * around the dots, then '='. On success adds one Keyword span
+ * per segment and returns the offset just past '='. On failure
+ * adds nothing and returns -1, so the caller can fall back to
+ * reading the position as a value instead.
+ */
+private fun tryScanTomlKey(
+    text: String,
+    from: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    val found = ArrayList<PythonSpan>()
+    var i = from
+    while (true) {
+        while (i < n && (text[i] == ' ' || text[i] == '\t')) i++
+        if (i >= n) return -1
+        val c = text[i]
+        if (c == '"' || c == '\'') {
+            val end = skipTomlString(text, i)
+            if (end < 0) return -1
+            found.add(PythonSpan(i, end, PythonSpanKind.Keyword))
+            i = end
+        } else if (isTomlBareKeyChar(c)) {
+            val start = i
+            while (i < n && isTomlBareKeyChar(text[i])) i++
+            found.add(PythonSpan(start, i, PythonSpanKind.Keyword))
+        } else {
+            return -1
+        }
+        while (i < n && (text[i] == ' ' || text[i] == '\t')) i++
+        if (i < n && text[i] == '.') {
+            i++
+            continue
+        }
+        if (i < n && text[i] == '=') {
+            out.addAll(found)
+            return i + 1
+        }
+        return -1
+    }
+}
+
+/**
+ * TOML spans for [text]: table headers, keys, strings,
+ * comments, true / false. One linear scan over the whole
+ * text, like [highlightShell]: multiline strings, multiline
+ * arrays and multiline inline tables all span lines, so a
+ * line-by-line scan would lose them.
+ *
+ * A table header is a line that starts with '[': the whole
+ * '[...]' or '[[...]]' is one Keyword span. A key is the
+ * text before '=' at the start of a statement: at the start
+ * of a line, or after '{' or ',' inside an inline table.
+ * Inside an array there are no keys. A '#' outside a string
+ * is a comment to the end of the line — no leading space is
+ * needed, 'a=1# c' is a comment too. true / false are
+ * keywords only as whole lowercase words; True / FALSE are
+ * not even legal TOML. Dates, times and numbers stay plain:
+ * no screenshot proves what MT dyes them.
+ */
+fun highlightToml(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    val n = text.length
+    val stack = StringBuilder()
+    var i = 0
+    var atStatementStart = true
+    while (i < n) {
+        val c = text[i]
+        if (c == '\n') {
+            if (stack.isEmpty()) atStatementStart = true
+            i++
+            continue
+        }
+        if (c == ' ' || c == '\t' || c == '\r') {
+            i++
+            continue
+        }
+        if (c == '#') {
+            var j = i
+            while (j < n && text[j] != '\n') j++
+            out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+            i = j
+            continue
+        }
+        if (atStatementStart) {
+            if (stack.isEmpty() && c == '[') {
+                var j = i + 1
+                if (j < n && text[j] == '[') j++
+                while (j < n && text[j] != '\n' && text[j] != ']') j++
+                if (j < n && text[j] == ']') {
+                    j++
+                    if (j < n && text[j] == ']') j++
+                }
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                atStatementStart = false
+                i = j
+                continue
+            }
+            if (stack.isEmpty() || stack.last() == '{') {
+                val keyEnd = tryScanTomlKey(text, i, out)
+                if (keyEnd >= 0) {
+                    atStatementStart = false
+                    i = keyEnd
+                    continue
+                }
+                atStatementStart = false
+            }
+        }
+        when {
+            c == '"' || c == '\'' -> i = scanTomlString(text, i, out)
+            c == '[' -> {
+                stack.append('[')
+                i++
+            }
+            c == '{' -> {
+                stack.append('{')
+                atStatementStart = true
+                i++
+            }
+            c == ']' -> {
+                if (stack.isNotEmpty() && stack.last() == '[') {
+                    stack.deleteCharAt(stack.length - 1)
+                }
+                i++
+            }
+            c == '}' -> {
+                if (stack.isNotEmpty() && stack.last() == '{') {
+                    stack.deleteCharAt(stack.length - 1)
+                }
+                i++
+            }
+            c == ',' -> {
+                if (stack.isNotEmpty() && stack.last() == '{') {
+                    atStatementStart = true
+                }
+                i++
+            }
+            c.isLetterOrDigit() || c == '_' || c == '-' || c == '+' -> {
+                var j = i
+                while (j < n && (text[j].isLetterOrDigit() ||
+                    text[j] == '_' || text[j] == '-' ||
+                    text[j] == '+' || text[j] == '.' ||
+                    text[j] == ':')
+                ) j++
+                val word = text.substring(i, j)
+                if (word == "true" || word == "false") {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
 }

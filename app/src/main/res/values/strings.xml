@@ -89,6 +89,7 @@
     <string name="text_editor_syntax_css">CSS</string>
     <string name="text_editor_syntax_yaml">YAML</string>
     <string name="text_editor_syntax_shell">Shell</string>
+    <string name="text_editor_syntax_toml">TOML</string>
     <string name="text_editor_syntax_plain">纯文本</string>
     <string name="text_editor_copied">已复制</string>
     <string name="text_editor_save_failed">没保存上，再试一次</string>

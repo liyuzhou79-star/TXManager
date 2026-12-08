@@ -758,6 +758,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.CSS,
                         SyntaxLanguage.YAML,
                         SyntaxLanguage.SHELL,
+                        SyntaxLanguage.TOML,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -800,6 +801,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_yaml
                                         SyntaxLanguage.SHELL ->
                                             R.string.text_editor_syntax_shell
+                                        SyntaxLanguage.TOML ->
+                                            R.string.text_editor_syntax_toml
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

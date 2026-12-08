@@ -3502,4 +3502,311 @@ class SyntaxLanguageTest {
         )
         assertEquals(1, spans.size)
     }
+
+    @Test
+    fun autoTomlExtension() {
+        assertEquals(
+            SyntaxLanguage.TOML,
+            resolveSyntaxLanguage("config.toml", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.TOML,
+            resolveSyntaxLanguage("CONFIG.TOML", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("config.toml.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SHELL,
+            resolveSyntaxLanguage("setup.sh", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.YAML,
+            resolveSyntaxLanguage("config.yaml", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualTomlBeatsExtension() {
+        // A .txt read as TOML, for a look.
+        assertEquals(
+            SyntaxLanguage.TOML,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.TOML)
+        )
+        // A .toml read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("config.toml", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as TOML.
+        assertEquals(
+            SyntaxLanguage.TOML,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.TOML)
+        )
+    }
+
+    @Test
+    fun resolvedLanguageDrivesTomlSpans() {
+        val text = "[server]\ntitle = \"x\" # c"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("config.toml", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("config.toml", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.TOML)
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
+    fun tomlTableHeaders() {
+        val text = "[server]\n[[products]]\n[a.b.c]\n[ x.y ]"
+        val spans = highlightToml(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "[server]"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "[[products]]"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "[a.b.c]"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "[ x.y ]"
+            }
+        )
+        // An array value is not a table header.
+        val valueText = "key = [1, 2]"
+        val valueSpans = highlightToml(valueText)
+        assertTrue(
+            valueSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    valueText.substring(it.start, it.end).startsWith("[")
+            }
+        )
+    }
+
+    @Test
+    fun tomlKeys() {
+        val text = "title = \"x\"\na.b.c = 1\n\"my key\" = 1\n'lit key' = 1\nspaced  = 1"
+        val spans = highlightToml(text)
+        for (key in listOf("title", "a", "b", "c", "\"my key\"", "'lit key'", "spaced")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == key
+                }
+            )
+        }
+        // A quoted key dyes Keyword, not String.
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"my key\""
+            }
+        )
+        // A line with no '=' has no key.
+        val plainText = "no equals here"
+        assertTrue(highlightToml(plainText).none { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun tomlStrings() {
+        val text = "a = \"x\\\"y\"\nb = 'lit'\nc = \"unclosed\nd = 1"
+        val spans = highlightToml(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"x\\\"y\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "'lit'"
+            }
+        )
+        // Unclosed single-line string runs to the end of its line
+        // only: the next line still dyes its key.
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"unclosed"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "d"
+            }
+        )
+        // Multiline basic string spans lines in one span.
+        val multi = "a = \"\"\"one\n# not a comment\n[not a table]\ntwo\"\"\"\nb = 1"
+        val multiSpans = highlightToml(multi)
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    multi.substring(it.start, it.end).startsWith("\"\"\"one") &&
+                    multi.substring(it.start, it.end).endsWith("two\"\"\"")
+            }
+        )
+        // Nothing inside a multiline string dyes as comment or header.
+        assertTrue(multiSpans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(
+            multiSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    multi.substring(it.start, it.end).startsWith("[")
+            }
+        )
+        // Multiline literal string, same story.
+        val lit = "a = '''one\ntwo'''\nb = 1"
+        val litSpans = highlightToml(lit)
+        assertTrue(
+            litSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    lit.substring(it.start, it.end) == "'''one\ntwo'''"
+            }
+        )
+        // Unclosed multiline string runs to the end of the file.
+        val open = "a = \"\"\"never\nclosed"
+        val openSpans = highlightToml(open)
+        assertTrue(
+            openSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    open.substring(it.start, it.end) == "\"\"\"never\nclosed"
+            }
+        )
+    }
+
+    @Test
+    fun tomlComments() {
+        val text = "# whole line\nkey = 1 # trailing\nkey2=2# no space"
+        val spans = highlightToml(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "# whole line"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "# trailing"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "# no space"
+            }
+        )
+        // A '#' inside a string is not a comment.
+        val inString = "key = \"a#b\""
+        assertTrue(highlightToml(inString).none { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun tomlBooleansAndBareValues() {
+        val text = "a = true\nb = false\nc = True\nd = FALSE\ne = 1979-05-27T07:32:00Z\nf = 42\ng = 3.14"
+        val spans = highlightToml(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "true"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "false"
+            }
+        )
+        // Capitalized booleans are not legal TOML: plain.
+        assertTrue(spans.none { text.substring(it.start, it.end) == "True" })
+        assertTrue(spans.none { text.substring(it.start, it.end) == "FALSE" })
+        // A date-time stays plain.
+        val dateAt = text.indexOf("1979-05-27T07:32:00Z")
+        assertTrue(spans.none { it.start <= dateAt && dateAt < it.end })
+        // Numbers stay plain.
+        val numAt = text.indexOf("42")
+        assertTrue(spans.none { it.start <= numAt && numAt < it.end })
+        val floatAt = text.indexOf("3.14")
+        assertTrue(spans.none { it.start <= floatAt && floatAt < it.end })
+    }
+
+    @Test
+    fun tomlArraysAndInlineTables() {
+        val text = "key = [1, \"two\", true]"
+        val spans = highlightToml(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"two\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "true"
+            }
+        )
+        // A multiline array: element lines dye strings, never keys.
+        val multi = "key = [\n  \"a\",\n  \"b\",\n]"
+        val multiSpans = highlightToml(multi)
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    multi.substring(it.start, it.end) == "\"a\""
+            }
+        )
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    multi.substring(it.start, it.end) == "\"b\""
+            }
+        )
+        // Inline table: keys dye Keyword, values dye as usual.
+        val table = "key = { a = 1, b = \"x\" }"
+        val tableSpans = highlightToml(table)
+        assertTrue(
+            tableSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    table.substring(it.start, it.end) == "a"
+            }
+        )
+        assertTrue(
+            tableSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    table.substring(it.start, it.end) == "b"
+            }
+        )
+        assertTrue(
+            tableSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    table.substring(it.start, it.end) == "\"x\""
+            }
+        )
+    }
 }
