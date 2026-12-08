@@ -19,6 +19,24 @@ const val HEX_ROW_ADDR_CHARS = 10
 /** Chars from the row start to the ASCII column ("00000000  " + hex part + " |"). */
 const val HEX_ROW_ASCII_START = 61
 
+/**
+ * Hex digits needed to print the largest row address of a file
+ * this long: the last row starts at length - 1. Eight digits
+ * cover everything below 4 GiB; a file past 4 GiB needs nine,
+ * and the row grows one char wider, so the highlight math has
+ * to know the width too — that is what [addrWidth] is for.
+ */
+fun hexAddressWidth(fileLength: Long): Int {
+    if (fileLength <= 0L) return 8
+    var digits = 0
+    var v = fileLength - 1
+    while (v > 0) {
+        digits++
+        v = v ushr 4
+    }
+    return maxOf(8, digits)
+}
+
 /** Chunk size for streaming search: the file is never read whole. */
 private const val HEX_SEARCH_CHUNK = 64 * 1024
 
@@ -37,9 +55,9 @@ fun asciiOf(bytes: ByteArray, length: Int): String {
  * "00000000  48 65 6C 6C 6F 20 77 6F 72 6C 64 2E 2E 2E 2E 2E  |Hello world.....|"
  * The last row of a file may be short: missing bytes show as blanks.
  */
-fun formatHexRow(offset: Long, bytes: ByteArray, length: Int): String {
+fun formatHexRow(offset: Long, bytes: ByteArray, length: Int, addrWidth: Int = 8): String {
     val sb = StringBuilder()
-    sb.append("%08X  ".format(offset))
+    sb.append("%0${addrWidth}X  ".format(offset))
     for (i in 0 until HEX_BYTES_PER_ROW) {
         if (i == 8) sb.append(' ')
         if (i < length) sb.append("%02X ".format(bytes[i].toInt() and 0xFF))
@@ -52,13 +70,13 @@ fun formatHexRow(offset: Long, bytes: ByteArray, length: Int): String {
 }
 
 /** Char index where byte [byteIndex] (0..15) starts inside a formatted row. */
-fun hexCharStart(byteIndex: Int): Int {
-    return HEX_ROW_ADDR_CHARS + byteIndex * 3 + if (byteIndex >= 8) 1 else 0
+fun hexCharStart(byteIndex: Int, addrWidth: Int = 8): Int {
+    return addrWidth + 2 + byteIndex * 3 + if (byteIndex >= 8) 1 else 0
 }
 
 /** Char index where byte [byteIndex] (0..15) starts inside the ASCII column. */
-fun asciiCharStart(byteIndex: Int): Int {
-    return HEX_ROW_ASCII_START + byteIndex
+fun asciiCharStart(byteIndex: Int, addrWidth: Int = 8): Int {
+    return addrWidth + 53 + byteIndex
 }
 
 /**

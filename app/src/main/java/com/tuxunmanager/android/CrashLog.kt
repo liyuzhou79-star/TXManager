@@ -48,7 +48,10 @@ object CrashLog {
      */
     fun exportFile(dir: File): File? {
         val f = File(dir, FILE_NAME)
-        return if (f.exists()) f else null
+        // v0.1.99: a directory named last-crash.txt is not a
+        // record — exists() alone would hand it to the About
+        // page as if a crash had been logged.
+        return if (f.isFile()) f else null
     }
 
     /**

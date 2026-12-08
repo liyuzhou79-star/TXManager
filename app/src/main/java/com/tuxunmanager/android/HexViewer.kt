@@ -64,9 +64,10 @@ private fun hexRowText(
     bytes: ByteArray,
     length: Int,
     match: Pair<Long, Int>?,
-    highlight: SpanStyle
+    highlight: SpanStyle,
+    addrWidth: Int
 ): AnnotatedString {
-    val plain = formatHexRow(rowOffset, bytes, length)
+    val plain = formatHexRow(rowOffset, bytes, length, addrWidth)
     val m = match ?: return AnnotatedString(plain)
     val mStart = maxOf(m.first, rowOffset)
     val mEnd = minOf(m.first + m.second, rowOffset + length)
@@ -74,8 +75,8 @@ private fun hexRowText(
     return buildAnnotatedString {
         append(plain)
         for (j in (mStart - rowOffset).toInt() until (mEnd - rowOffset).toInt()) {
-            addStyle(highlight, hexCharStart(j), hexCharStart(j) + 2)
-            addStyle(highlight, asciiCharStart(j), asciiCharStart(j) + 1)
+            addStyle(highlight, hexCharStart(j, addrWidth), hexCharStart(j, addrWidth) + 2)
+            addStyle(highlight, asciiCharStart(j, addrWidth), asciiCharStart(j, addrWidth) + 1)
         }
     }
 }
@@ -269,6 +270,11 @@ fun HexViewer(file: File, onBack: () -> Unit) {
                 is HexPageState.Ready -> {
                     val bytes = ps.bytes
                     val pageOffset = page.toLong() * HEX_PAGE_BYTES
+                    // v0.1.99: past 4 GiB the row address is 9 digits
+                    // wide, so the row and the highlight both need
+                    // the file's address width — one width for the
+                    // whole file, computed once here.
+                    val addrWidth = hexAddressWidth(reader.length)
                     val rowCount = (bytes.size + HEX_BYTES_PER_ROW - 1) / HEX_BYTES_PER_ROW
                     Box(
                         Modifier
@@ -289,7 +295,8 @@ fun HexViewer(file: File, onBack: () -> Unit) {
                                         rowBytes,
                                         len,
                                         match,
-                                        highlightStyle
+                                        highlightStyle,
+                                        addrWidth
                                     ),
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 12.sp,

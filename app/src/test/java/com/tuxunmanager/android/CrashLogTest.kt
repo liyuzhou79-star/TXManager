@@ -65,4 +65,12 @@ class CrashLogTest {
         val f = CrashLog.exportFile(dir)
         assertTrue(f != null && f.exists() && f.readText().contains("boom"))
     }
+
+    @Test
+    fun exportFile_nullWhenLastCrashIsDirectory() {
+        // v0.1.99: a directory named last-crash.txt is not a record.
+        val dir = Files.createTempDirectory("crash-log").toFile()
+        java.io.File(dir, "last-crash.txt").mkdir()
+        assertNull(CrashLog.exportFile(dir))
+    }
 }

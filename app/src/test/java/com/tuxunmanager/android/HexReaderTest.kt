@@ -56,6 +56,55 @@ class HexReaderTest {
     }
 
     @Test
+    fun addressWidth_boundaries() {
+        // v0.1.99: the largest row address is length - 1, so a
+        // file of exactly 4 GiB still fits in 8 digits — only
+        // the first byte past 4 GiB needs a ninth digit.
+        assertEquals(8, hexAddressWidth(0L))
+        assertEquals(8, hexAddressWidth(1L))
+        assertEquals(8, hexAddressWidth(0xFFFFFFFFL))
+        assertEquals(8, hexAddressWidth(0x100000000L))
+        assertEquals(9, hexAddressWidth(0x100000001L))
+        assertEquals(9, hexAddressWidth(0x100000000L + 16))
+    }
+
+    @Test
+    fun formatRow_nineDigitAddress_highlightsLineUp() {
+        // v0.1.99: past 4 GiB the address is 9 digits wide; the
+        // hex and ASCII columns move one char right with it, so
+        // the highlight math has to use the same width.
+        val bytes = helloRowBytes()
+        val row = formatHexRow(0x100000000L, bytes, 16, 9)
+        assertTrue(row.startsWith("100000000  "))
+        for (j in 0 until 16) {
+            assertEquals(
+                "%02X".format(bytes[j].toInt() and 0xFF),
+                row.substring(hexCharStart(j, 9), hexCharStart(j, 9) + 2)
+            )
+        }
+        assertEquals(
+            "Hello world.....",
+            row.substring(asciiCharStart(0, 9), asciiCharStart(0, 9) + 16)
+        )
+        assertEquals(62, row.indexOf("Hello"))
+    }
+
+    @Test
+    fun formatRow_addressWidthFromLength() {
+        // v0.1.99: the width function and the formatter agree —
+        // a file one byte past 4 GiB formats its 4 GiB row with
+        // a 9-digit address.
+        val width = hexAddressWidth(0x100000001L)
+        val row = formatHexRow(0x100000000L, helloRowBytes(), 16, width)
+        assertEquals(9, width)
+        assertTrue(row.startsWith("100000000  "))
+        assertEquals(
+            "48",
+            row.substring(hexCharStart(0, width), hexCharStart(0, width) + 2)
+        )
+    }
+
+    @Test
     fun asciiOf_nonPrintableBecomesDot() {
         val out = asciiOf(byteArrayOf(0x41, 0x00, 0x7F, 0x20, 0x7E), 5)
         assertEquals("A.. ~", out)
