@@ -72,7 +72,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -209,6 +212,10 @@ private val editorCommentGray = Color(0xFF808080)
 private val editorKeywordTeal = Color(0xFF0097A7)
 private val editorStringGreen = Color(0xFF558B2F)
 private val editorCursorLine = Color(0xFFFFFAE4)
+// Line-number gutter, measured from the same screenshot (not
+// guessed): gray numbers on a near-white gutter.
+private val editorLineNumberGray = Color(0xFF9E9E9E)
+private val editorLineNumberGutter = Color(0xFFF8F8F8)
 private val editorStripGray = Color(0xFFBDBDBD)
 private val editorEditingTint = Color(0xFF90CAF9)
 
@@ -279,6 +286,48 @@ private fun buildHighlightedText(
     return builder.toAnnotatedString()
 }
 
+/**
+ * Line numbers (v0.1.114): a VisualTransformation that shows the
+ * gutter prefixes from [LineNumberMapping] in front of every line.
+ * Thin glue only — the mapping math lives in LineNumbers.kt and is
+ * unit-tested there. The mapping itself is Compose-free, so the
+ * OffsetMapping here is a small anonymous object delegating to it.
+ * The gutter spans are added last so they win over any highlight
+ * span that crosses a line boundary (a multi-line string would
+ * otherwise dye the gutter green).
+ */
+private class LineNumberVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val mapping = LineNumberMapping(text.text)
+        val builder = AnnotatedString.Builder(mapping.transformedText)
+        for (span in text.spanStyles) {
+            builder.addStyle(
+                span.item,
+                mapping.originalToTransformed(span.start),
+                mapping.originalToTransformed(span.end)
+            )
+        }
+        for (line in 0 until mapping.lineCount) {
+            val start = mapping.transformedLineStart(line)
+            builder.addStyle(
+                SpanStyle(
+                    color = editorLineNumberGray,
+                    background = editorLineNumberGutter
+                ),
+                start, start + mapping.gutterWidth
+            )
+        }
+        val offsetMapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int =
+                mapping.originalToTransformed(offset)
+
+            override fun transformedToOriginal(offset: Int): Int =
+                mapping.transformedToOriginal(offset)
+        }
+        return TransformedText(builder.toAnnotatedString(), offsetMapping)
+    }
+}
+
 @Composable
 private fun TextViewer(file: File, onBack: () -> Unit) {
     val saveScope = rememberCoroutineScope()
@@ -321,6 +370,11 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     // the white body and the cursor-line band are the MT editor look
     // and apply to every file. Other extensions stay plain black.
     val isPython = file.name.endsWith(".py", ignoreCase = true)
+    // Line numbers (v0.1.114): every file gets them, any extension.
+    // The transformation is stateless — filter() recomputes the
+    // mapping from the text it is given — so one remembered instance
+    // serves the whole page.
+    val lineNumbers = remember { LineNumberVisualTransformation() }
 
     // Local helpers are declared before every lambda that calls them.
     fun currentState() = EditorState(
@@ -759,6 +813,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                             }
                         },
                         readOnly = !editing,
+                        visualTransformation = lineNumbers,
                         textStyle = TextStyle(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 15.sp,
