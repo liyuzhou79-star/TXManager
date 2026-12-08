@@ -468,4 +468,215 @@ class SyntaxLanguageTest {
             ).isNotEmpty()
         )
     }
+
+    @Test
+    fun autoJavaScriptExtension() {
+        assertEquals(
+            SyntaxLanguage.JAVASCRIPT,
+            resolveSyntaxLanguage("app.js", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.JAVASCRIPT,
+            resolveSyntaxLanguage("APP.JS", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.JAVASCRIPT,
+            resolveSyntaxLanguage("lib.mjs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.JAVASCRIPT,
+            resolveSyntaxLanguage("lib.cjs", SyntaxLanguage.AUTO)
+        )
+        // Java still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.JAVA,
+            resolveSyntaxLanguage("Main.java", SyntaxLanguage.AUTO)
+        )
+        // Kotlin still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.KOTLIN,
+            resolveSyntaxLanguage("Main.kt", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualJavaScriptBeatsExtension() {
+        // A .txt read as JavaScript, for a look.
+        assertEquals(
+            SyntaxLanguage.JAVASCRIPT,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.JAVASCRIPT)
+        )
+        // A .js read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("app.js", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as JavaScript.
+        assertEquals(
+            SyntaxLanguage.JAVASCRIPT,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.JAVASCRIPT)
+        )
+    }
+
+    @Test
+    fun javaScriptSpansCoverKeywordStringComment() {
+        val text = "const x = 'hi' // hello"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "const"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "'hi'"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// hello"
+            }
+        )
+        val doubleQuoted = "let s = \"hi\""
+        val doubleSpans = spansForLanguage(doubleQuoted, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(
+            doubleSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    doubleQuoted.substring(it.start, it.end) == "let"
+            }
+        )
+        assertTrue(
+            doubleSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    doubleQuoted.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+    }
+
+    @Test
+    fun javaScriptBlockCommentDoesNotNest() {
+        // JavaScript block comments do not nest: the first closing
+        // mark ends it, and the const after it is dyed.
+        val text = "/* a /* b */ const y"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    it.start == 0 && it.end == 12
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "const"
+            }
+        )
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "/* oops const y"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(unclosedSpans.size == 1)
+        assertTrue(unclosedSpans[0].kind == PythonSpanKind.Comment)
+        assertTrue(unclosedSpans[0].start == 0)
+        assertTrue(unclosedSpans[0].end == unclosed.length)
+    }
+
+    @Test
+    fun javaScriptTemplateStringSpansLines() {
+        // The interpolation stays inside the one green span.
+        val text = "`a\nb \${name} c` const z"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    it.start == 0 && it.end == 15
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "const"
+            }
+        )
+        // An unclosed template runs to the end of the file.
+        val unclosed = "`hello const z"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(unclosedSpans.size == 1)
+        assertTrue(unclosedSpans[0].kind == PythonSpanKind.String)
+        assertTrue(unclosedSpans[0].start == 0)
+        assertTrue(unclosedSpans[0].end == unclosed.length)
+    }
+
+    @Test
+    fun javaScriptEscapedQuote() {
+        // An escaped quote does not end the string.
+        val text = "const s = \"a\\\"b\" const t"
+        val spans = spansForLanguage(text, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"a\\\"b\""
+            }
+        )
+        val singleQuoted = "const s = 'a\\'b' const t"
+        val singleSpans = spansForLanguage(singleQuoted, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(
+            singleSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    singleQuoted.substring(it.start, it.end) == "'a\\'b'"
+            }
+        )
+    }
+
+    @Test
+    fun javaScriptWordBoundaryAndRegex() {
+        // "const" inside "constant" is not dyed.
+        val constant = "constant"
+        assertTrue(
+            spansForLanguage(constant, SyntaxLanguage.JAVASCRIPT)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // A keyword inside a string is not dyed.
+        val inString = "\"const\""
+        val stringSpans = spansForLanguage(inString, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(stringSpans.size == 1)
+        assertTrue(stringSpans[0].kind == PythonSpanKind.String)
+        // A regex is not dyed as a regex: the slash is only ever
+        // division here, so the const after it is still dyed.
+        // The class inside /class/ is dyed too, as ordinary code
+        // — a known small flaw, pending an MT .js screenshot.
+        val regex = "/class/ const y"
+        val regexSpans = spansForLanguage(regex, SyntaxLanguage.JAVASCRIPT)
+        assertTrue(
+            regexSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    regex.substring(it.start, it.end) == "const"
+            }
+        )
+    }
+
+    @Test
+    fun resolvedLanguageDrivesJavaScriptSpans() {
+        val text = "const x = 1"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("app.js", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("app.js", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.JAVASCRIPT)
+            ).isNotEmpty()
+        )
+    }
 }

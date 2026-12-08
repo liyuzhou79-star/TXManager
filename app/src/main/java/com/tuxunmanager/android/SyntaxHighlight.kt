@@ -16,15 +16,17 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
 
 /**
  * Which language the editor colors the current file as (v0.1.115,
- * KOTLIN added in v0.1.116, JAVA added in v0.1.117). AUTO follows
- * the extension: .py gets Python, .kt / .kts gets Kotlin, .java
- * gets Java, anything else stays plain.
- * PYTHON / KOTLIN / JAVA / PLAIN are the manual override from the
- * ⋮ menu's 语法 item and only cover the file that is open right
- * now — they never touch the file itself. Languages come one
- * version at a time, never several stuffed into one.
+ * KOTLIN added in v0.1.116, JAVA added in v0.1.117, JAVASCRIPT
+ * added in v0.1.118). AUTO follows the extension: .py gets
+ * Python, .kt / .kts gets Kotlin, .java gets Java, .js / .mjs /
+ * .cjs gets JavaScript, anything else stays plain.
+ * PYTHON / KOTLIN / JAVA / JAVASCRIPT / PLAIN are the manual
+ * override from the ⋮ menu's 语法 item and only cover the file
+ * that is open right now — they never touch the file itself.
+ * Languages come one version at a time, never several stuffed
+ * into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -37,6 +39,9 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".kt", ignoreCase = true) ||
             fileName.endsWith(".kts", ignoreCase = true) -> SyntaxLanguage.KOTLIN
         fileName.endsWith(".java", ignoreCase = true) -> SyntaxLanguage.JAVA
+        fileName.endsWith(".js", ignoreCase = true) ||
+            fileName.endsWith(".mjs", ignoreCase = true) ||
+            fileName.endsWith(".cjs", ignoreCase = true) -> SyntaxLanguage.JAVASCRIPT
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -45,7 +50,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * The highlight spans for [text] in [language]: Python source gets
  * the [highlightPython] spans, Kotlin source gets the
  * [highlightKotlin] spans, Java source gets the [highlightJava]
- * spans, plain text gets none. This is the seam the manual
+ * spans, JavaScript source gets the [highlightJavaScript] spans,
+ * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
  * teal, string green, comment gray.
@@ -55,6 +61,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.PYTHON -> highlightPython(text)
         SyntaxLanguage.KOTLIN -> highlightKotlin(text)
         SyntaxLanguage.JAVA -> highlightJava(text)
+        SyntaxLanguage.JAVASCRIPT -> highlightJavaScript(text)
         else -> emptyList()
     }
 
@@ -535,6 +542,133 @@ fun highlightJava(text: String): List<PythonSpan> {
                 while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in JAVA_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** ECMAScript reserved words plus the common contextual keywords. */
+private val JAVASCRIPT_KEYWORDS = setOf(
+    "await", "break", "case", "catch", "class", "const", "continue",
+    "debugger", "default", "delete", "do", "else", "export",
+    "extends", "false", "finally", "for", "function", "if",
+    "import", "in", "instanceof", "new", "null", "return", "super",
+    "switch", "this", "throw", "true", "try", "typeof", "var",
+    "void", "while", "with", "yield", "let", "static", "enum",
+    "implements", "package", "protected", "interface", "private",
+    "public", "abstract", "boolean", "byte", "char", "double",
+    "final", "float", "goto", "int", "long", "native", "short",
+    "synchronized", "transient", "volatile",
+    "async", "of", "get", "set", "from", "as"
+)
+
+/**
+ * Scan one JavaScript string starting at the quote at [quoteAt]:
+ * a double or single quote runs to the end of the line, a
+ * backtick template runs to the end of the file and may span
+ * lines. Returns the offset just past the string. A string is
+ * never an error: unclosed runs to the end of the line for a
+ * quote, or the end of the file for a template. A backslash
+ * skips the next character in all three, so an escaped quote
+ * never ends the string early; a template's interpolation
+ * stays inside the one span, braces and all.
+ */
+private fun scanJavaScriptString(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    val quote = text[quoteAt]
+    val template = quote == '`'
+    var j = quoteAt + 1
+    while (j < n) {
+        if (!template && text[j] == '\n') break
+        if (text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == quote) {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Scan one JavaScript block comment starting at the '/' at
+ * [slashAt]: like Java, block comments do NOT nest, so the first
+ * closing mark ends it, and an unclosed comment runs to the end
+ * of the file. Returns the offset just past the comment.
+ */
+private fun scanJavaScriptBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = slashAt + 2
+    while (j < n) {
+        if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
+            j += 2
+            out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Highlight JavaScript source in one linear pass: strings and
+ * templates first, then comments, then identifiers. A '//'
+ * inside a string is not a comment; an escaped quote does not
+ * end a string; template literals run across lines with their
+ * interpolation kept inside the one span; a keyword inside a
+ * string or a comment is never dyed. Numbers stay the default
+ * color — the colors are provisional, copied from the Python
+ * set, until a screenshot of MT opening a .js file says
+ * otherwise. Regex literals are NOT dyed: a '/' is only ever
+ * treated as division here, so a word inside /…/ that looks
+ * like a keyword is dyed as ordinary code — a known small
+ * flaw, to be revisited once MT's own regex coloring is seen.
+ */
+fun highlightJavaScript(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanJavaScriptBlockComment(text, i, out)
+            }
+            c == '"' || c == '\'' || c == '`' -> {
+                i = scanJavaScriptString(text, i, out)
+            }
+            c.isLetter() || c == '_' || c == '$' -> {
+                var j = i
+                while (j < n &&
+                    (text[j].isLetterOrDigit() || text[j] == '_' || text[j] == '$')
+                ) j++
+                val word = text.substring(i, j)
+                if (word in JAVASCRIPT_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
