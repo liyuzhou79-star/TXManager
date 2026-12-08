@@ -3034,4 +3034,472 @@ class SyntaxLanguageTest {
             ).isNotEmpty()
         )
     }
+
+    @Test
+    fun autoShellExtension() {
+        assertEquals(
+            SyntaxLanguage.SHELL,
+            resolveSyntaxLanguage("setup.sh", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SHELL,
+            resolveSyntaxLanguage("SETUP.SH", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("setup.sh.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.YAML,
+            resolveSyntaxLanguage("config.yaml", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualShellBeatsExtension() {
+        // A .txt read as Shell, for a look.
+        assertEquals(
+            SyntaxLanguage.SHELL,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.SHELL)
+        )
+        // A .sh read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("setup.sh", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as Shell.
+        assertEquals(
+            SyntaxLanguage.SHELL,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.SHELL)
+        )
+    }
+
+    @Test
+    fun resolvedLanguageDrivesShellSpans() {
+        val text = "echo \"hi\" # c"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("setup.sh", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("setup.sh", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.SHELL)
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
+    fun shellCommandsAndKeywords() {
+        val text = "echo hello\nif [ -f x ]; then\nfor i in a b; do\nwhile read line; do"
+        val spans = highlightShell(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "echo"
+            }
+        )
+        // An argument stays plain.
+        assertTrue(spans.none { text.substring(it.start, it.end) == "hello" })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "if"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "["
+            }
+        )
+        assertTrue(spans.none { text.substring(it.start, it.end) == "-f" })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "then"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "for"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "in"
+            }
+        )
+        assertTrue(spans.none { text.substring(it.start, it.end) == "i" })
+        assertTrue(spans.none { text.substring(it.start, it.end) == "a" })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "do"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "while"
+            }
+        )
+        assertTrue(spans.none { text.substring(it.start, it.end) == "line" })
+    }
+
+    @Test
+    fun shellInOnlyAfterForOrCase() {
+        val plain = "grep in file"
+        assertTrue(
+            highlightShell(plain).none {
+                plain.substring(it.start, it.end) == "in"
+            }
+        )
+        val caseText = "case \$x in\nfoo) echo hi;;\nesac"
+        val caseSpans = highlightShell(caseText)
+        assertTrue(
+            caseSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    caseText.substring(it.start, it.end) == "case"
+            }
+        )
+        assertTrue(
+            caseSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    caseText.substring(it.start, it.end) == "in"
+            }
+        )
+        // A pattern word stays plain.
+        assertTrue(
+            caseSpans.none { caseText.substring(it.start, it.end) == "foo" }
+        )
+        assertTrue(
+            caseSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    caseText.substring(it.start, it.end) == "echo"
+            }
+        )
+        assertTrue(
+            caseSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    caseText.substring(it.start, it.end) == "esac"
+            }
+        )
+    }
+
+    @Test
+    fun shellAssignmentsStayPlain() {
+        val text = "FOO=bar cmd args\nexport FOO=bar\narr[0]=x"
+        val spans = highlightShell(text)
+        assertTrue(spans.none { text.substring(it.start, it.end) == "FOO=bar" })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "cmd"
+            }
+        )
+        assertTrue(spans.none { text.substring(it.start, it.end) == "args" })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "export"
+            }
+        )
+        assertTrue(spans.none { text.substring(it.start, it.end) == "arr[0]=x" })
+    }
+
+    @Test
+    fun shellComments() {
+        val text = "#!/bin/sh\necho hi # tail\na#b"
+        val spans = highlightShell(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "#!/bin/sh"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "# tail"
+            }
+        )
+        // A '#' glued to a word is part of the word, not a comment.
+        val gluedAt = text.indexOf("a#b") + 1
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Comment &&
+                    it.start <= gluedAt && gluedAt < it.end
+            }
+        )
+        val quoted = "echo \"a#b\""
+        val quotedSpans = highlightShell(quoted)
+        assertTrue(
+            quotedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    quoted.substring(it.start, it.end) == "\"a#b\""
+            }
+        )
+        assertTrue(quotedSpans.none { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun shellStrings() {
+        val text = "echo \"a \\\"b\\\" c\" 'single \$HOME'"
+        val spans = highlightShell(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"a \\\"b\\\" c\""
+            }
+        )
+        // A single-quoted string is one span: the '$' inside is
+        // not a separate variable span.
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "'single \$HOME'"
+            }
+        )
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        // An unclosed string runs to the end of the file.
+        val open = "echo \"abc"
+        val openSpans = highlightShell(open)
+        assertTrue(
+            openSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    it.start == 5 && it.end == open.length
+            }
+        )
+    }
+
+    @Test
+    fun shellVariables() {
+        val text = "echo \$HOME \${HOME} \${HOME:-/tmp} \$1 \$@ \$\$ \$? \$#"
+        val spans = highlightShell(text)
+        for (word in listOf("\$HOME", "\${HOME}", "\${HOME:-/tmp}", "\$1", "\$@", "\$\$", "\$?", "\$#")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.String &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // '$#' is a variable, not a comment.
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun shellExpansions() {
+        val text = "echo \$(ls -la) \$((1 + 2)) `date`"
+        val spans = highlightShell(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\$(ls -la)"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\$((1 + 2))"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "`date`"
+            }
+        )
+        // Nothing inside an expansion is tokenized on its own.
+        assertTrue(spans.none { text.substring(it.start, it.end) == "ls" })
+    }
+
+    @Test
+    fun shellHeredoc() {
+        val text = "cat <<EOF\nhello \$HOME\nEOF\necho done"
+        val spans = highlightShell(text)
+        // The heredoc body line has no spans at all.
+        val bodyAt = text.indexOf("hello")
+        assertTrue(spans.none { it.start <= bodyAt && bodyAt < it.end })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "echo"
+            }
+        )
+        assertTrue(spans.none { text.substring(it.start, it.end) == "done" })
+        // '<<-' strips leading tabs from the delimiter line.
+        val dash = "cat <<-EOF\n\t\tbody\n\tEOF\necho x"
+        val dashSpans = highlightShell(dash)
+        val dashBodyAt = dash.indexOf("body")
+        assertTrue(dashSpans.none { it.start <= dashBodyAt && dashBodyAt < it.end })
+        assertTrue(
+            dashSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    dash.substring(it.start, it.end) == "echo"
+            }
+        )
+        // '<<<' is a herestring, not a heredoc: no body follows.
+        val here = "cat <<<hello\necho x"
+        val hereSpans = highlightShell(here)
+        assertTrue(
+            hereSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    here.substring(it.start, it.end) == "echo"
+            }
+        )
+    }
+
+    @Test
+    fun shellTestBrackets() {
+        val text = "[[ -f \$x ]]\n[ -f x ]"
+        val spans = highlightShell(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "[["
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "]]"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\$x"
+            }
+        )
+        assertTrue(spans.none { text.substring(it.start, it.end) == "-f" })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "["
+            }
+        )
+        // The closing ']' of the single-bracket test stays plain.
+        val closeAt = text.lastIndexOf("]")
+        assertTrue(spans.none { it.start <= closeAt && closeAt < it.end })
+        // A [[ ]] test can span lines: the ']]' on the next line
+        // is still the closer, not a command.
+        val multi = "[[ -f \$x\n]]"
+        val multiSpans = highlightShell(multi)
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    multi.substring(it.start, it.end) == "]]"
+            }
+        )
+    }
+
+    @Test
+    fun shellFunctionDefinition() {
+        val text = "foo() { echo hi; }\nfunction bar { echo hi; }"
+        val spans = highlightShell(text)
+        // A function name is a definition, not a call.
+        assertTrue(spans.none { text.substring(it.start, it.end) == "foo" })
+        assertTrue(spans.none { text.substring(it.start, it.end) == "bar" })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "function"
+            }
+        )
+        assertEquals(2, spans.count { text.substring(it.start, it.end) == "echo" })
+    }
+
+    @Test
+    fun shellOperatorsAndNumbers() {
+        val text = "ls -la /tmp\na && b\ncmd 2>&1\necho 42\ntime ls\n! cmd"
+        val spans = highlightShell(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "ls"
+            }
+        )
+        assertTrue(spans.none { text.substring(it.start, it.end) == "-la" })
+        assertTrue(spans.none { text.substring(it.start, it.end) == "/tmp" })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "a"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "b"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "cmd"
+            }
+        )
+        // A bare fd number before a redirect stays plain.
+        val fdAt = text.indexOf("2>&1")
+        assertTrue(spans.none { it.start <= fdAt && fdAt < it.end })
+        // A number stays plain.
+        val numAt = text.indexOf("42")
+        assertTrue(spans.none { it.start <= numAt && numAt < it.end })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "time"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "!"
+            }
+        )
+    }
+
+    @Test
+    fun shellLineContinuation() {
+        val text = "echo foo \\\nbar"
+        val spans = highlightShell(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "echo"
+            }
+        )
+        // 'bar' continues the same logical line: an argument,
+        // not a new command.
+        assertTrue(spans.none { text.substring(it.start, it.end) == "bar" })
+    }
+
+    @Test
+    fun shellArithmetic() {
+        val text = "((i++))"
+        val spans = highlightShell(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "((i++))"
+            }
+        )
+        assertEquals(1, spans.size)
+    }
 }

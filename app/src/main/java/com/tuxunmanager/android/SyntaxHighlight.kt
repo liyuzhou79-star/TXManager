@@ -20,22 +20,22 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.118, TYPESCRIPT added in v0.1.119, CPLUSPLUS
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
- * added in v0.1.125). AUTO follows
+ * added in v0.1.125, SHELL added in v0.1.126). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
  * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
- * .yaml / .yml gets YAML,
+ * .yaml / .yml gets YAML, .sh gets SHELL,
  * anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -68,6 +68,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".css", ignoreCase = true) -> SyntaxLanguage.CSS
         fileName.endsWith(".yaml", ignoreCase = true) ||
             fileName.endsWith(".yml", ignoreCase = true) -> SyntaxLanguage.YAML
+        fileName.endsWith(".sh", ignoreCase = true) -> SyntaxLanguage.SHELL
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -82,7 +83,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * gets the [highlightJson] spans, XML source gets the
  * [highlightXml] spans, HTML source gets the [highlightHtml]
  * spans, CSS source gets the [highlightCss] spans, YAML source
- * gets the [highlightYaml] spans,
+ * gets the [highlightYaml] spans, Shell source gets the
+ * [highlightShell] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -101,6 +103,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.HTML -> highlightHtml(text)
         SyntaxLanguage.CSS -> highlightCss(text)
         SyntaxLanguage.YAML -> highlightYaml(text)
+        SyntaxLanguage.SHELL -> highlightShell(text)
         else -> emptyList()
     }
 
@@ -2037,6 +2040,522 @@ fun highlightYaml(text: String): List<PythonSpan> {
             blockIndent = scanned.second
         }
         i = next
+    }
+    return out
+}
+
+/**
+ * Shell keywords: the reserved words MT dyes the same teal as
+ * commands. "in" is deliberately NOT in this set: it is only a
+ * keyword after "for <word>" or "case <word>", and the two header
+ * branches in [highlightShell] dye it there — a plain set lookup
+ * here would dye the "in" of "grep in file" too.
+ */
+private val SHELL_KEYWORDS = setOf(
+    "if", "then", "else", "elif", "fi", "for", "while", "until",
+    "do", "done", "case", "esac", "function", "select",
+    "time", "coproc"
+)
+
+/** A character that can sit inside a shell word. */
+private fun isShellWordChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_' || c == '-' || c == '.' ||
+        c == '/' || c == '=' || c == '+' || c == ',' || c == ':' ||
+        c == '%' || c == '@' || c == '~' || c == '^' || c == '#' ||
+        c == '{' || c == '}' || c == '[' || c == ']' || c == '*' ||
+        c == '?' || c == '!'
+
+/**
+ * Whether [word] is a shell assignment at the start of a command:
+ * a name, optionally with an array subscript, then '=' or '+='.
+ * "FOO=bar", "FOO+=bar" and "arr[0]=x" count; "a==b" counts too
+ * (it assigns "=b" to "a"); "==", "=x" and "1=x" do not.
+ */
+private fun isShellAssignment(word: String): Boolean {
+    if (word.isEmpty()) return false
+    val first = word[0]
+    if (!first.isLetter() && first != '_') return false
+    var i = 1
+    while (i < word.length && (word[i].isLetterOrDigit() || word[i] == '_')) i++
+    if (i < word.length && word[i] == '[') {
+        val close = word.indexOf(']', i + 1)
+        if (close < 0) return false
+        i = close + 1
+    }
+    if (i < word.length && word[i] == '+') i++
+    return i < word.length && word[i] == '='
+}
+
+/**
+ * Scan one shell quoted string starting at the quote at [quoteAt].
+ * Returns the offset just past the string. A string is never an
+ * error: unclosed runs to the end of the file — shell quotes can
+ * span lines, so a newline never ends one. Double quotes take
+ * backslash escapes; single quotes take none. A '$' inside stays
+ * inside the one span.
+ */
+private fun scanShellQuoted(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    val quote = text[quoteAt]
+    var j = quoteAt + 1
+    while (j < n) {
+        if (quote == '"' && text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == quote) {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one backquoted command starting at the backquote at
+ * [backquoteAt]. Returns the offset just past it. A backslash
+ * escapes the next character; unclosed runs to the end of the
+ * file. The whole thing is one string span.
+ */
+private fun scanShellBackquote(
+    text: String,
+    backquoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = backquoteAt + 1
+    while (j < n) {
+        if (text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == '`') {
+            j++
+            out.add(PythonSpan(backquoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(backquoteAt, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Skip one quoted run starting at the quote at [quoteAt]: used
+ * inside balanced scans, where a quote character must not count
+ * as a bracket. Returns the offset just past the closing quote,
+ * or the end of the file when it never closes.
+ */
+private fun skipShellQuoted(text: String, quoteAt: Int): Int {
+    val n = text.length
+    val quote = text[quoteAt]
+    var j = quoteAt + 1
+    while (j < n) {
+        if (quote != '\'' && text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == quote) return j + 1
+        j++
+    }
+    return n
+}
+
+/**
+ * Scan one balanced bracketed span starting at the opening bracket
+ * at [openAt] ([open] / [close] are the bracket pair). Returns the
+ * offset just past the closing bracket, or the end of the file
+ * when it never closes. Quotes inside are skipped whole, so a
+ * bracket inside a string does not count; a backslash outside
+ * quotes escapes the next character. The whole span — brackets
+ * included — is one string span, starting at [spanStart].
+ */
+private fun scanShellBalanced(
+    text: String,
+    openAt: Int,
+    spanStart: Int,
+    open: Char,
+    close: Char,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var depth = 0
+    var j = openAt
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '"' || c == '\'' || c == '`' -> j = skipShellQuoted(text, j)
+            c == '\\' -> j += 2
+            c == open -> {
+                depth++
+                j++
+            }
+            c == close -> {
+                depth--
+                j++
+                if (depth == 0) {
+                    out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+                    return j
+                }
+            }
+            else -> j++
+        }
+    }
+    out.add(PythonSpan(spanStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one shell variable or expansion starting at the '$' at
+ * [dollarAt]. Returns the offset just past it, or [dollarAt] + 1
+ * when the '$' is on its own. "$VAR", "${...}", "$(...)" (with
+ * nested brackets), "$((...))", "$[...]", "$1", "$@", "$#", "$?",
+ * "$$", "$!", "$*", "$-", "$0" are all one string span, brackets
+ * included; a lone '$' is not a span at all.
+ */
+private fun scanShellVariable(
+    text: String,
+    dollarAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    if (dollarAt + 1 >= n) return dollarAt + 1
+    val c = text[dollarAt + 1]
+    when {
+        c == '{' -> return scanShellBalanced(
+            text, dollarAt + 1, dollarAt, '{', '}', out
+        )
+        c == '(' -> return scanShellBalanced(
+            text, dollarAt + 1, dollarAt, '(', ')', out
+        )
+        c == '[' -> return scanShellBalanced(
+            text, dollarAt + 1, dollarAt, '[', ']', out
+        )
+        c.isLetter() || c == '_' -> {
+            var j = dollarAt + 1
+            while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+            out.add(PythonSpan(dollarAt, j, PythonSpanKind.String))
+            return j
+        }
+        c == '$' || c == '?' || c == '#' || c == '@' || c == '*' ||
+            c == '!' || c == '-' || c.isDigit() -> {
+            out.add(PythonSpan(dollarAt, dollarAt + 2, PythonSpanKind.String))
+            return dollarAt + 2
+        }
+        else -> return dollarAt + 1
+    }
+}
+
+/**
+ * Highlight shell source in one linear pass: the command word in
+ * command position and the reserved words come out teal, strings
+ * and variable expansions come out green, '#' comments come out
+ * gray. Command position is the start of a line or right after
+ * ';', '&', '|', '&&', '||', '(', ')', ';;', 'then', 'do', 'else'
+ * or 'elif'. A word holding '=' with a name in front of it is an
+ * assignment, not a command, and stays plain — and the word after
+ * it is still the command. "in" is a keyword only while a 'for'
+ * header or a 'case' header is open, so "grep in file" stays
+ * plain. 'for' / 'select' headers keep their list words plain
+ * until 'do', ';' or a newline; 'case' headers keep the subject
+ * plain until 'in', then the pattern words stay plain until ')'
+ * or ';;'. A word followed by '(' on the same line is a function
+ * definition, not a call, and stays plain. Heredoc bodies
+ * (after '<<' / '<<-') are literal text with no spans until the
+ * line that is exactly the delimiter. Numbers, operators,
+ * redirections and anything else stay the default color — this
+ * version does not dye them (there is no screenshot of MT
+ * opening a .sh file to copy the colors from, and guessing is
+ * not allowed).
+ */
+fun highlightShell(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    val n = text.length
+    var i = 0
+    var expectCommand = true
+    var inForHeader = false
+    var inCaseHeader = false
+    var inCaseBody = false
+    var inTest = false
+    var afterFunction = false
+    val heredocQueue = ArrayList<Pair<String, Boolean>>()
+    var heredocDelim: String? = null
+    var heredocStripTabs = false
+    while (i < n) {
+        if (heredocDelim != null) {
+            // One heredoc body line: literal text, no spans.
+            val nl = text.indexOf('\n', i)
+            val lineEnd = if (nl < 0) n else nl
+            var contentEnd = lineEnd
+            if (contentEnd > i && text[contentEnd - 1] == '\r') contentEnd--
+            val raw = text.substring(i, contentEnd)
+            val check = if (heredocStripTabs) raw.trimStart('\t') else raw
+            if (check == heredocDelim) {
+                heredocDelim = null
+                i = lineEnd
+            } else {
+                i = if (nl < 0) n else nl + 1
+            }
+            continue
+        }
+        val c = text[i]
+        when {
+            c == '\n' -> {
+                if (heredocQueue.isNotEmpty()) {
+                    val next = heredocQueue.removeAt(0)
+                    heredocDelim = next.first
+                    heredocStripTabs = next.second
+                }
+                // A newline ends a command — except inside a case
+                // header or a [[ ]] test, where the next word is
+                // still a pattern or a test word, and inside a
+                // case body that has not reached a command yet.
+                if (!inCaseHeader && !inTest &&
+                    !(inCaseBody && !expectCommand)
+                ) {
+                    expectCommand = true
+                }
+                inForHeader = false
+                afterFunction = false
+                i++
+            }
+            c == ' ' || c == '\t' || c == '\r' -> i++
+            c == '\\' && i + 1 < n && text[i + 1] == '\n' -> {
+                // Line continuation: the next line is the same
+                // logical line, so command position does not reset.
+                i += 2
+            }
+            c == '#' && (i == 0 || text[i - 1] == ' ' ||
+                text[i - 1] == '\t' || text[i - 1] == '\n' ||
+                text[i - 1] == '\r' || text[i - 1] == ';' ||
+                text[i - 1] == '|' || text[i - 1] == '&' ||
+                text[i - 1] == '(' || text[i - 1] == '<' ||
+                text[i - 1] == '>') -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '"' || c == '\'' -> {
+                i = scanShellQuoted(text, i, out)
+                // A quoted word is a word: after it comes an
+                // argument, never a new command.
+                expectCommand = false
+            }
+            c == '`' -> {
+                i = scanShellBackquote(text, i, out)
+                expectCommand = false
+            }
+            c == '$' -> {
+                i = scanShellVariable(text, i, out)
+                // An expansion is a word too: "$cmd args" runs
+                // $cmd, "args" is its argument. A lone '$' is a
+                // literal word on its own, same rule.
+                expectCommand = false
+            }
+            c == '(' && i + 1 < n && text[i + 1] == '(' -> {
+                // Arithmetic ((...)): one string span, brackets in.
+                // A spaced "( (" is two subshell opens instead.
+                i = scanShellBalanced(text, i, i, '(', ')', out)
+                expectCommand = false
+            }
+            c == '(' -> {
+                if (inCaseBody) {
+                    // '(' before a case pattern: not a command start.
+                    i++
+                } else {
+                    expectCommand = true
+                    i++
+                }
+            }
+            c == ')' -> {
+                expectCommand = true
+                i++
+            }
+            c == ';' -> {
+                expectCommand = true
+                inForHeader = false
+                i++
+            }
+            c == '|' -> {
+                expectCommand = true
+                i++
+            }
+            c == '&' -> {
+                expectCommand = true
+                i++
+            }
+            c == '<' || c == '>' -> {
+                if (c == '>' && i + 1 < n && text[i + 1] == '&') {
+                    // >&fd: one redirect, not a background '&'.
+                    expectCommand = false
+                    i += 2
+                } else if (c == '<' && i + 1 < n && text[i + 1] == '&') {
+                    // <&fd: one redirect, not a background '&'.
+                    expectCommand = false
+                    i += 2
+                } else if (c == '<' && i + 1 < n && text[i + 1] == '<' &&
+                    i + 2 < n && text[i + 2] == '<'
+                ) {
+                    // <<< herestring: not a heredoc.
+                    expectCommand = false
+                    i += 3
+                } else if (c == '<' && i + 1 < n && text[i + 1] == '<') {
+                    // Heredoc: read the delimiter word after '<<'
+                    // or '<<-', queue the body for the next line.
+                    var stripTabs = false
+                    var j = i + 2
+                    if (j < n && text[j] == '-') {
+                        stripTabs = true
+                        j++
+                    }
+                    while (j < n && (text[j] == ' ' || text[j] == '\t')) j++
+                    val delim: String
+                    if (j < n && (text[j] == '"' || text[j] == '\'')) {
+                        val quote = text[j]
+                        var k = j + 1
+                        while (k < n && text[k] != quote) k++
+                        delim = text.substring(j + 1, k)
+                        j = if (k < n) k + 1 else k
+                    } else {
+                        val start = j
+                        while (j < n && (text[j].isLetterOrDigit() ||
+                            text[j] == '_' || text[j] == '-' ||
+                            text[j] == '.')
+                        ) j++
+                        delim = text.substring(start, j)
+                    }
+                    if (delim.isNotEmpty()) {
+                        heredocQueue.add(Pair(delim, stripTabs))
+                    }
+                    expectCommand = false
+                    i = j
+                } else {
+                    expectCommand = false
+                    i++
+                }
+            }
+            isShellWordChar(c) || c.isDigit() -> {
+                var j = i
+                while (j < n) {
+                    if (text[j] == '\\' && j + 1 < n) {
+                        j += 2
+                        continue
+                    }
+                    if (!isShellWordChar(text[j]) && !text[j].isDigit()) break
+                    j++
+                }
+                val word = text.substring(i, j)
+                when {
+                    word == "in" && inForHeader -> {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    word == "in" && inCaseHeader -> {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        inCaseHeader = false
+                        inCaseBody = true
+                        expectCommand = false
+                    }
+                    word in SHELL_KEYWORDS &&
+                        (expectCommand || (word == "esac" && inCaseBody)) -> {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        when (word) {
+                            "for", "select" -> {
+                                inForHeader = true
+                                expectCommand = false
+                            }
+                            "case" -> {
+                                inCaseHeader = true
+                                expectCommand = false
+                            }
+                            "function" -> {
+                                afterFunction = true
+                                expectCommand = false
+                            }
+                            "do" -> {
+                                inForHeader = false
+                                expectCommand = true
+                            }
+                            "esac" -> {
+                                inCaseBody = false
+                                expectCommand = true
+                            }
+                            "done" -> {
+                                inForHeader = false
+                                expectCommand = true
+                            }
+                            else -> expectCommand = true
+                        }
+                    }
+                    word == "[[" && expectCommand -> {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        inTest = true
+                        expectCommand = false
+                    }
+                    word == "]]" && inTest -> {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        inTest = false
+                        expectCommand = true
+                    }
+                    word == "[" -> {
+                        if (expectCommand) {
+                            out.add(
+                                PythonSpan(i, j, PythonSpanKind.Keyword)
+                            )
+                            expectCommand = false
+                        }
+                    }
+                    word == "{" || word == "}" || word == "]" -> {
+                        // Reserved word / closer: no state change.
+                        // '{' at command position leaves command
+                        // position on for the word after it, and
+                        // '{' as an argument leaves it off.
+                    }
+                    word == "!" && expectCommand -> {
+                        // '! cmd': the word after '!' is the command.
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    afterFunction -> {
+                        afterFunction = false
+                        // After 'function foo' comes '(' or '{',
+                        // both of which leave command position on.
+                        expectCommand = true
+                    }
+                    isShellAssignment(word) -> {
+                        // An assignment is not a command, and the
+                        // word after it still is.
+                    }
+                    word.all { it.isDigit() } && j < n &&
+                        (text[j] == '>' || text[j] == '<') -> {
+                        // A bare fd number before a redirect.
+                    }
+                    expectCommand -> {
+                        // A word followed by '(' on this line is a
+                        // function definition, not a call.
+                        var k = j
+                        while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+                        if (k >= n || text[k] != '(') {
+                            out.add(
+                                PythonSpan(i, j, PythonSpanKind.Keyword)
+                            )
+                        }
+                        expectCommand = false
+                    }
+                    else -> {
+                        // Plain word: argument, list word, pattern.
+                    }
+                }
+                i = j
+            }
+            else -> i++
+        }
     }
     return out
 }
