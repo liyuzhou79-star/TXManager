@@ -69,4 +69,20 @@ class ZipUtilTest {
         unzipTo(zip, dest)
         assertEquals("hi", File(dest, "hello.txt").readText())
     }
+
+    @Test
+    fun `listZipEntries throws for a broken zip instead of an empty list`() {
+        // v0.1.101: a damaged zip is "cannot open", not "this archive
+        // is empty" — the viewer tells the two apart, and that only
+        // works if the listing throws here instead of returning empty.
+        val root = tempFolder.root
+        val broken = File(root, "broken.zip")
+        broken.writeBytes("this is not a zip at all".toByteArray())
+        try {
+            listZipEntries(broken)
+            fail("listZipEntries should throw for a broken zip")
+        } catch (_: java.util.zip.ZipException) {
+            // Expected: not a zip, not an empty zip.
+        }
+    }
 }

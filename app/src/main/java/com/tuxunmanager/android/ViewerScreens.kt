@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -249,6 +250,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     var pinned by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf<Int?>(null) }
     var infoMessage by remember { mutableStateOf<Int?>(null) }
+    var saveError by remember { mutableStateOf<Int?>(null) }
     var showDiscard by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf(false) }
@@ -275,6 +277,15 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
         redoCount = history.redoSize
     }
 
+    // The note under the file strip ("已保存" / "已复制" / save error)
+    // describes the text as it was: once the text changes again it is
+    // stale, so every edit clears it.
+    fun clearNotes() {
+        savedMessage = null
+        infoMessage = null
+        saveError = null
+    }
+
     fun saveText() {
         val toSave = fieldValue.text
         saveScope.launch(Dispatchers.IO) {
@@ -294,8 +305,14 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                     refreshHistoryCounts()
                     savedMessage = R.string.saved
                     infoMessage = null
+                    saveError = null
                 } else {
+                    // Saving failed (read-only file, file deleted): say so
+                    // in red, right where "已保存" would go — before, the
+                    // tap did nothing at all and the save button stayed
+                    // enabled with no explanation.
                     savedMessage = null
+                    saveError = R.string.text_editor_save_failed
                 }
             }
         }
@@ -319,12 +336,14 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     fun doUndo() {
         val prev = history.undo(currentState()) ?: return
         fieldValue = TextFieldValue(prev.text, TextRange(prev.selectionStart, prev.selectionEnd))
+        clearNotes()
         refreshHistoryCounts()
     }
 
     fun doRedo() {
         val next = history.redo(currentState()) ?: return
         fieldValue = TextFieldValue(next.text, TextRange(next.selectionStart, next.selectionEnd))
+        clearNotes()
         refreshHistoryCounts()
     }
 
@@ -334,6 +353,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
         history.push(current)
         val next = insertAtCursor(current, symbol)
         fieldValue = TextFieldValue(next.text, TextRange(next.selectionStart, next.selectionEnd))
+        clearNotes()
         refreshHistoryCounts()
     }
 
@@ -618,6 +638,15 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
+                    val error = saveError
+                    if (error != null) {
+                        Text(
+                            text = stringResource(error),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                     BasicTextField(
                         value = fieldValue,
                         onValueChange = { new ->
@@ -627,6 +656,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                             } else if (new.text != fieldValue.text) {
                                 history.push(currentState())
                                 fieldValue = new
+                                clearNotes()
                                 refreshHistoryCounts()
                             } else {
                                 fieldValue = new
@@ -1049,29 +1079,34 @@ private fun ZipViewer(
     onBack: () -> Unit,
     onOpenDex: (ViewerTarget.Dex) -> Unit
 ) {
-    // Null = still loading; empty = an empty (or unreadable) archive.
-    // The two must not share one state, or an empty zip shows a blank
-    // page with no explanation.
-    val entries by produceState<List<ZipEntryInfo>?>(initialValue = null, key1 = file) {
+    // Null = still loading; failure = the file is not a readable zip;
+    // empty = a genuinely empty archive. Before, a broken zip was
+    // caught into an empty list and shown "这个压缩包里没有文件" —
+    // the file is not empty, it cannot be opened at all.
+    // Result is stdlib, so no new data class and the ")" baseline
+    // does not move (same shape ApkViewer has used since v0.1.81).
+    val entries by produceState<Result<List<ZipEntryInfo>>?>(initialValue = null, key1 = file) {
         value = withContext(Dispatchers.IO) {
-            try {
-                listZipEntries(file)
-            } catch (_: Exception) {
-                emptyList()
-            }
+            runCatching { listZipEntries(file) }
         }
     }
     var openEntry by remember { mutableStateOf<ZipEntryInfo?>(null) }
     var entryText by remember { mutableStateOf<String?>(null) }
+    // Loading a text entry takes a moment: without this flag the
+    // dialog shows "点一下看里面的文字" for a frame first, because
+    // entryText == null means both "still reading" and "not text".
+    var entryTextLoading by remember { mutableStateOf(false) }
 
     LaunchedEffect(openEntry) {
         val entry = openEntry
         entryText = null
+        entryTextLoading = false
         // Only try to read it as text when the name looks like text;
         // binary entries would only show mojibake.
         if (entry != null && !entry.isDirectory &&
             fileTypeOf(File(entry.name)) == FileType.TEXT
         ) {
+            entryTextLoading = true
             entryText = withContext(Dispatchers.IO) {
                 try {
                     readZipTextEntry(file, entry.name)
@@ -1079,18 +1114,28 @@ private fun ZipViewer(
                     null
                 }
             }
+            entryTextLoading = false
         }
     }
 
+    val entryList = entries?.getOrNull()
     Column(Modifier.fillMaxSize()) {
         MtTopBarTwoLine(
             title = file.name,
-            subtitle = stringResource(R.string.zip_entries, entries?.size ?: 0),
+            subtitle = stringResource(R.string.zip_entries, entryList?.size ?: 0),
             onBack = onBack
         )
-        val entryList = entries
-        if (entryList == null) {
+        if (entries == null) {
             MtSquareProgress(null, Modifier.padding(top = 8.dp))
+        } else if (entryList == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.cannot_open),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
         } else if (entryList.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
@@ -1101,7 +1146,9 @@ private fun ZipViewer(
             }
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(entryList, key = { it.name }) { entry ->
+                // Key is index + name: a zip may hold two entries with
+                // the same name, and a duplicate LazyColumn key crashes.
+                itemsIndexed(entryList, key = { index, entry -> "$index:${entry.name}" }) { _, entry ->
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -1159,6 +1206,9 @@ private fun ZipViewer(
                 if (content != null) {
                     Spacer(Modifier.height(8.dp))
                     Text(content, fontSize = 13.sp)
+                } else if (entryTextLoading) {
+                    Spacer(Modifier.height(8.dp))
+                    MtSquareProgress(null)
                 } else if (!entry.isDirectory) {
                     Spacer(Modifier.height(8.dp))
                     Text(

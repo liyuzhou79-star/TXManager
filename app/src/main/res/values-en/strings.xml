@@ -76,6 +76,7 @@
     <string name="text_editor_find">Find</string>
     <string name="text_editor_copy_all">Copy all</string>
     <string name="text_editor_copied">Copied</string>
+    <string name="text_editor_save_failed">Could not save, try again</string>
     <string name="text_editor_find_hint">Find in text</string>
     <string name="text_editor_no_match">No matches</string>
     <string name="text_editor_prev_match">Previous match</string>
