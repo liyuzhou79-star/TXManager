@@ -19,21 +19,21 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * KOTLIN added in v0.1.116, JAVA added in v0.1.117, JAVASCRIPT
  * added in v0.1.118, TYPESCRIPT added in v0.1.119, CPLUSPLUS
  * added in v0.1.120, JSON added in v0.1.121, XML added in
- * v0.1.122, HTML added in v0.1.123). AUTO follows
+ * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
  * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
- * JSON, .xml gets XML, .html / .htm gets HTML, anything else
- * stays plain.
+ * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
+ * anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / PLAIN are
+ * JSON / XML / HTML / CSS / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -63,6 +63,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".xml", ignoreCase = true) -> SyntaxLanguage.XML
         fileName.endsWith(".html", ignoreCase = true) ||
             fileName.endsWith(".htm", ignoreCase = true) -> SyntaxLanguage.HTML
+        fileName.endsWith(".css", ignoreCase = true) -> SyntaxLanguage.CSS
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -76,7 +77,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * C/C++ source gets the [highlightCPlusPlus] spans, JSON source
  * gets the [highlightJson] spans, XML source gets the
  * [highlightXml] spans, HTML source gets the [highlightHtml]
- * spans,
+ * spans, CSS source gets the [highlightCss] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -93,6 +94,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.JSON -> highlightJson(text)
         SyntaxLanguage.XML -> highlightXml(text)
         SyntaxLanguage.HTML -> highlightHtml(text)
+        SyntaxLanguage.CSS -> highlightCss(text)
         else -> emptyList()
     }
 
@@ -1354,6 +1356,278 @@ fun highlightHtml(text: String): List<PythonSpan> {
                 while (j < n && isXmlNameChar(text[j])) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** First character of a CSS name: a letter, '_' or '-'. */
+private fun isCssNameStart(c: Char): Boolean =
+    c.isLetter() || c == '_' || c == '-'
+
+/** Later characters of a CSS name: name-start plus digits. */
+private fun isCssNameChar(c: Char): Boolean =
+    isCssNameStart(c) || c.isDigit()
+
+/**
+ * Scan one CSS string starting at the quote at [quoteAt]: a
+ * double or single quote runs to the matching quote on the same
+ * line. CSS has backslash escapes, so a backslash saves the
+ * next character — including a newline, which is how a CSS
+ * string continues onto the next line. Returns the offset just
+ * past the string — or the negated offset when the string never
+ * closes (it ran to the end of the line or the file); the
+ * caller treats a negative return as an abandoned declaration
+ * and starts the next line fresh. A string is never an error:
+ * unclosed runs to the end of the line.
+ */
+private fun scanCssString(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    val quote = text[quoteAt]
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\n') {
+        if (text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == quote) {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return -j
+}
+
+/**
+ * Scan the inside of a url(...) starting at the '(' at [parenAt]:
+ * a quoted part is one string span, an unquoted part runs to the
+ * ')' as one string span — so the :// inside url(http://x/y.png)
+ * never ends it early. Spaces around the unquoted part are not
+ * part of the span. Returns the offset of the ')' (or the end of
+ * the line / file when it never comes); the ')' itself stays the
+ * default color. Like [scanCssString], the return is negated
+ * when the url never closes — a quoted part whose string never
+ * closes, or an unquoted part that runs to the end of the line
+ * or the file — so the caller can abandon the declaration.
+ */
+private fun scanCssUrl(
+    text: String,
+    parenAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = parenAt + 1
+    while (j < n && (text[j] == ' ' || text[j] == '\t')) j++
+    if (j < n && (text[j] == '"' || text[j] == '\'')) {
+        return scanCssString(text, j, out)
+    }
+    var k = j
+    while (k < n && text[k] != ')' && text[k] != '\n') k++
+    var end = k
+    while (end > j && (text[end - 1] == ' ' || text[end - 1] == '\t')) end--
+    if (end > j) {
+        out.add(PythonSpan(j, end, PythonSpanKind.String))
+    }
+    return if (k < n && text[k] == ')') k else -k
+}
+
+/**
+ * If the word ending at [wordEnd] is url and the next character
+ * is '(', scan the url(...) contents as a string span and return
+ * the offset just past them; otherwise return [wordEnd]
+ * unchanged, so the caller handles the word itself. A negative
+ * return from [scanCssUrl] (an unclosed url) is passed through
+ * unchanged, so the caller can abandon the declaration.
+ */
+private fun tryScanCssUrl(
+    text: String,
+    wordStart: Int,
+    wordEnd: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    if (wordEnd - wordStart != 3) return wordEnd
+    if (!text.regionMatches(wordStart, "url", 0, 3, ignoreCase = true)) return wordEnd
+    if (wordEnd >= text.length || text[wordEnd] != '(') return wordEnd
+    return scanCssUrl(text, wordEnd, out)
+}
+
+/**
+ * Whether the ':' at [colonAt] is a property colon: after it
+ * comes a value, not a pseudo-class name followed by '{'.
+ * A name word after the colon whose next non-blank character
+ * is '{' means a nested selector like a:hover { — not a
+ * property. Anything else (a digit, a '#', a value word
+ * followed by ';' or '}', no word at all) is a property.
+ */
+private fun isPropertyColon(text: String, colonAt: Int): Boolean {
+    val n = text.length
+    var k = colonAt + 1
+    while (k < n && text[k].isWhitespace()) k++
+    if (k >= n || !isCssNameStart(text[k])) return true
+    while (k < n && isCssNameChar(text[k])) k++
+    while (k < n && text[k].isWhitespace()) k++
+    return k >= n || text[k] != '{'
+}
+
+/**
+ * Highlight CSS source in one linear pass: comments, strings,
+ * @-rules, selectors and property names as keywords, url(...)
+ * contents as strings, and !important as a keyword. A brace
+ * stack tracks whether the scanner is in a selector or in a
+ * declaration block: '{' pushes a declaration context, '}'
+ * pops back. In a declaration, an identifier followed by ':'
+ * is a property name and what follows is a value — plain
+ * except for strings, url(...) and !important — until ';' or
+ * '}'. An identifier not followed by ':' is a nested selector
+ * (CSS nesting, @media blocks, @keyframes from / to), and a
+ * ':' followed by a name and then '{' is a pseudo-class on a
+ * nested selector, not a property colon. The words in an
+ * @-rule prelude stay the default color until '{' or ';'.
+ * A string or url(...) that never closes runs to the end of
+ * the line and abandons the declaration: the next line starts
+ * fresh as a selector or a property, never as a leftover value.
+ * Numbers, color words like #fff and red, and value function
+ * names like calc stay the default color — the colors are
+ * provisional, copied from the Python set, until a screenshot
+ * of MT opening a .css file says otherwise.
+ */
+fun highlightCss(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    val blockStack = ArrayList<Boolean>()
+    var inAtPrelude = false
+    var inValue = false
+    while (i < n) {
+        val c = text[i]
+        val inDecl = blockStack.lastOrNull() ?: false
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanJavaBlockComment(text, i, out)
+            }
+            c == '"' || c == '\'' -> {
+                val next = scanCssString(text, i, out)
+                if (next < 0) {
+                    // An unclosed string runs to the end of the
+                    // line: the declaration is abandoned, so the
+                    // next line starts fresh — value mode and the
+                    // @-rule prelude both end here.
+                    i = -next
+                    inValue = false
+                    inAtPrelude = false
+                } else {
+                    i = next
+                }
+            }
+            c == '{' -> {
+                blockStack.add(true)
+                inAtPrelude = false
+                inValue = false
+                i++
+            }
+            c == '}' -> {
+                if (blockStack.isNotEmpty()) {
+                    blockStack.removeAt(blockStack.lastIndex)
+                }
+                inAtPrelude = false
+                inValue = false
+                i++
+            }
+            c == ';' -> {
+                inAtPrelude = false
+                inValue = false
+                i++
+            }
+            inValue -> {
+                when {
+                    c == '!' && i + 9 < n &&
+                        text.regionMatches(i + 1, "important", 0, 9, ignoreCase = true) &&
+                        (i + 10 >= n || !isCssNameChar(text[i + 10])) -> {
+                        out.add(PythonSpan(i, i + 10, PythonSpanKind.Keyword))
+                        i += 10
+                    }
+                    c.isLetter() || c == '_' || c == '-' -> {
+                        var j = i
+                        while (j < n && isCssNameChar(text[j])) j++
+                        val scanned = tryScanCssUrl(text, i, j, out)
+                        if (scanned < 0) {
+                            i = -scanned
+                            inValue = false
+                            inAtPrelude = false
+                        } else {
+                            i = scanned
+                        }
+                    }
+                    else -> i++
+                }
+            }
+            c == '@' && i + 1 < n && isCssNameStart(text[i + 1]) -> {
+                var j = i + 1
+                while (j < n && isCssNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                inAtPrelude = true
+                i = j
+            }
+            c == '.' && i + 1 < n && isCssNameStart(text[i + 1]) && !inAtPrelude -> {
+                var j = i + 1
+                while (j < n && isCssNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c == '#' && i + 1 < n && isCssNameStart(text[i + 1]) && !inAtPrelude -> {
+                var j = i + 1
+                while (j < n && isCssNameChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c == ':' && !inAtPrelude -> {
+                var j = i
+                if (j + 1 < n && text[j + 1] == ':') j++
+                j++
+                if (j < n && isCssNameStart(text[j])) {
+                    while (j < n && isCssNameChar(text[j])) j++
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i++
+                }
+            }
+            c.isLetter() || c == '_' || c == '-' -> {
+                var j = i
+                while (j < n && isCssNameChar(text[j])) j++
+                val scanned = tryScanCssUrl(text, i, j, out)
+                if (scanned < 0) {
+                    i = -scanned
+                    inValue = false
+                    inAtPrelude = false
+                } else if (scanned != j) {
+                    i = scanned
+                } else if (inAtPrelude) {
+                    i = j
+                } else if (inDecl) {
+                    var k = j
+                    while (k < n && text[k].isWhitespace()) k++
+                    if (k < n && text[k] == ':' && isPropertyColon(text, k)) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        i = k + 1
+                        inValue = true
+                    } else {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        i = j
+                    }
+                } else {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                }
             }
             else -> i++
         }

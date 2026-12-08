@@ -2012,6 +2012,451 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun autoCssExtension() {
+        assertEquals(
+            SyntaxLanguage.CSS,
+            resolveSyntaxLanguage("style.css", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.CSS,
+            resolveSyntaxLanguage("STYLE.CSS", SyntaxLanguage.AUTO)
+        )
+        // Only the trailing extension counts: a backup of a
+        // .css file is plain text.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("style.css.bak", SyntaxLanguage.AUTO)
+        )
+        // HTML still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.HTML,
+            resolveSyntaxLanguage("index.html", SyntaxLanguage.AUTO)
+        )
+        // JSON still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.JSON,
+            resolveSyntaxLanguage("data.json", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualCssBeatsExtension() {
+        // A .txt read as CSS, for a look.
+        assertEquals(
+            SyntaxLanguage.CSS,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.CSS)
+        )
+        // A .css read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("style.css", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as CSS.
+        assertEquals(
+            SyntaxLanguage.CSS,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.CSS)
+        )
+    }
+
+    @Test
+    fun cssSpansCoverSelectorPropertyAndValue() {
+        val text = "div { color: \"red\"; margin: 10px; }"
+        val spans = spansForLanguage(text, SyntaxLanguage.CSS)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "div"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "color"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"red\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "margin"
+            }
+        )
+        // A number with its unit stays plain: no span covers
+        // the p of 10px.
+        assertTrue(spans.none { it.start <= 30 && 30 < it.end })
+    }
+
+    @Test
+    fun cssClassIdAndPseudo() {
+        val text = ".box #main a:hover::before { display: block; }"
+        val spans = spansForLanguage(text, SyntaxLanguage.CSS)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == ".box"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "#main"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "a"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == ":hover"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "::before"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "display"
+            }
+        )
+        // A value word stays plain: no span covers the o of block.
+        assertTrue(spans.none { it.start <= 40 && 40 < it.end })
+    }
+
+    @Test
+    fun cssUrlValues() {
+        val text = "div { background: url(bg.png); }"
+        val spans = spansForLanguage(text, SyntaxLanguage.CSS)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "background"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "bg.png"
+            }
+        )
+        // A quoted url is a string too, quotes included.
+        val quoted = "div { background: url(\"http://x/y.png\"); }"
+        val quotedSpans = spansForLanguage(quoted, SyntaxLanguage.CSS)
+        assertTrue(
+            quotedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    quoted.substring(it.start, it.end) == "\"http://x/y.png\""
+            }
+        )
+        // The :// inside an unquoted url never ends it early.
+        val bare = "div { background: url(http://x/y.png); }"
+        val bareSpans = spansForLanguage(bare, SyntaxLanguage.CSS)
+        assertTrue(
+            bareSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    bare.substring(it.start, it.end) == "http://x/y.png"
+            }
+        )
+    }
+
+    @Test
+    fun cssCommentAndAtRules() {
+        val text = "/* note */ @media screen and (max-width: 600px) { .a { color: red; } }"
+        val spans = spansForLanguage(text, SyntaxLanguage.CSS)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "/* note */"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "@media"
+            }
+        )
+        // The words in an @-rule prelude stay plain: no span
+        // covers the c of screen or the a of max-width.
+        assertTrue(spans.none { it.start <= 20 && 20 < it.end })
+        assertTrue(spans.none { it.start <= 33 && 33 < it.end })
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == ".a"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "color"
+            }
+        )
+        // An unclosed comment runs to the end of the file.
+        val unclosed = "div { color: red; } /* never closed"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.CSS)
+        assertEquals(3, unclosedSpans.size)
+        assertEquals(PythonSpanKind.Comment, unclosedSpans[2].kind)
+        assertEquals(unclosed.length, unclosedSpans[2].end)
+        // CSS has no // line comment: nothing here is a comment.
+        val slashes = "div { // color: red; }"
+        val slashSpans = spansForLanguage(slashes, SyntaxLanguage.CSS)
+        assertTrue(slashSpans.none { it.kind == PythonSpanKind.Comment })
+        // The string in an @import is green.
+        val import = "@import \"x.css\";"
+        val importSpans = spansForLanguage(import, SyntaxLanguage.CSS)
+        assertTrue(
+            importSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    import.substring(it.start, it.end) == "@import"
+            }
+        )
+        assertTrue(
+            importSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    import.substring(it.start, it.end) == "\"x.css\""
+            }
+        )
+    }
+
+    @Test
+    fun cssCustomPropertyAndImportant() {
+        val text = "div { --my-var: 10px; color: red !important; }"
+        val spans = spansForLanguage(text, SyntaxLanguage.CSS)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "--my-var"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "!important"
+            }
+        )
+        // The number in the custom property value stays plain.
+        assertTrue(spans.none { it.start <= 18 && 18 < it.end })
+    }
+
+    @Test
+    fun cssNumbersAndColorWordsStayPlain() {
+        val text = "div { width: 10px; color: #fff; background: red; font-size: 1.5em; }"
+        val spans = spansForLanguage(text, SyntaxLanguage.CSS)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "width"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "color"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "background"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "font-size"
+            }
+        )
+        // Numbers, a hex color and a color word stay plain.
+        assertTrue(spans.none { it.start <= 14 && 14 < it.end })
+        assertTrue(spans.none { it.start <= 27 && 27 < it.end })
+        assertTrue(spans.none { it.start <= 45 && 45 < it.end })
+        assertTrue(spans.none { it.start <= 62 && 62 < it.end })
+    }
+
+    @Test
+    fun cssNestedRules() {
+        val text = ".a { color: red; .b { margin: 0; } }"
+        val spans = spansForLanguage(text, SyntaxLanguage.CSS)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == ".a"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "color"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == ".b"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "margin"
+            }
+        )
+        // @keyframes: from is a nested selector, 0% is a number.
+        val frames = "@keyframes spin { from { opacity: 0; } 0% { opacity: 0; } }"
+        val frameSpans = spansForLanguage(frames, SyntaxLanguage.CSS)
+        assertTrue(
+            frameSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    frames.substring(it.start, it.end) == "@keyframes"
+            }
+        )
+        assertTrue(
+            frameSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    frames.substring(it.start, it.end) == "from"
+            }
+        )
+        assertTrue(
+            frameSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    frames.substring(it.start, it.end) == "opacity"
+            }
+        )
+        assertTrue(frameSpans.none { it.start <= 13 && 13 < it.end })
+        assertTrue(frameSpans.none { it.start <= 39 && 39 < it.end })
+        // A nested a:hover is a selector, not a property: the
+        // colon must not flip the scanner into value mode.
+        val nested = ".a { a:hover { color: red; } }"
+        val nestedSpans = spansForLanguage(nested, SyntaxLanguage.CSS)
+        assertTrue(
+            nestedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    nested.substring(it.start, it.end) == "a"
+            }
+        )
+        assertTrue(
+            nestedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    nested.substring(it.start, it.end) == ":hover"
+            }
+        )
+        assertTrue(
+            nestedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    nested.substring(it.start, it.end) == "color"
+            }
+        )
+        assertTrue(nestedSpans.none { it.start <= 23 && 23 < it.end })
+    }
+
+    @Test
+    fun cssValueSpansLinesAndStrings() {
+        // A value runs past a line break: red is still a value.
+        val across = "div { color:\n red; }"
+        val acrossSpans = spansForLanguage(across, SyntaxLanguage.CSS)
+        assertTrue(
+            acrossSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    across.substring(it.start, it.end) == "color"
+            }
+        )
+        assertTrue(acrossSpans.none { it.start <= 15 && 15 < it.end })
+        // A } inside a string does not close the block: color
+        // after it is still a property.
+        val brace = "div { content: \"}\"; color: red; }"
+        val braceSpans = spansForLanguage(brace, SyntaxLanguage.CSS)
+        assertTrue(
+            braceSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    brace.substring(it.start, it.end) == "\"}\""
+            }
+        )
+        assertTrue(
+            braceSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    brace.substring(it.start, it.end) == "color"
+            }
+        )
+        // An unclosed string runs to the end of the line, and
+        // the next line starts fresh as a property.
+        val unclosed = "div { content: \"abc\n color: red; }"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.CSS)
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    unclosed.substring(it.start, it.end) == "\"abc"
+            }
+        )
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    unclosed.substring(it.start, it.end) == "color"
+            }
+        )
+        // A single-quoted value is a string too.
+        val single = "div { content: 'hi'; }"
+        val singleSpans = spansForLanguage(single, SyntaxLanguage.CSS)
+        assertTrue(
+            singleSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    single.substring(it.start, it.end) == "'hi'"
+            }
+        )
+        // A space between the property name and the colon still
+        // enters value mode.
+        val spaced = "div { color : red; }"
+        val spacedSpans = spansForLanguage(spaced, SyntaxLanguage.CSS)
+        assertTrue(
+            spacedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    spaced.substring(it.start, it.end) == "color"
+            }
+        )
+        assertTrue(spacedSpans.none { it.start <= 15 && 15 < it.end })
+    }
+
+    @Test
+    fun resolvedLanguageDrivesCssSpans() {
+        val text = "div { color: \"red\"; }"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("style.css", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("page.css", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("style.css", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.CSS)
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
     fun resolvedLanguageDrivesHtmlSpans() {
         val text = "<a title=\"x\"/>"
         assertTrue(
