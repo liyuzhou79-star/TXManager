@@ -432,6 +432,11 @@ fun DexSignatureScreen(
                             color = MtBlue,
                             modifier = Modifier
                                 .padding(start = 8.dp)
+                                // v0.1.100: 12dp padding BEFORE
+                                // clickable, so the whole 48dp-tall
+                                // strip takes taps — before, only
+                                // the glyph itself (~13x27dp) did.
+                                .padding(12.dp)
                                 .clickable {
                                     paramTexts = paramTexts.toMutableList()
                                         .also { it.removeAt(i) }
@@ -446,7 +451,11 @@ fun DexSignatureScreen(
                     fontSize = 13.sp,
                     color = MtBlue,
                     modifier = Modifier
-                        .padding(top = 8.dp)
+                        // v0.1.100: vertical padding BEFORE
+                        // clickable, like MtLoadMore — before, only
+                        // the top 8dp + one line of text (~25dp
+                        // tall) took taps.
+                        .padding(vertical = 12.dp)
                         .clickable {
                             paramTexts = paramTexts + ""
                         }
