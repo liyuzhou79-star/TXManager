@@ -2053,9 +2053,6 @@ private fun ManifestTopMetaDataRow(
     meta: ManifestMetaData,
     layer: String,
     index: Int,
-    /** v0.1.111: whether a direct write is running — while it is,
-     *  the move and delete buttons below are greyed out. */
-    busy: Boolean = false,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
@@ -2074,7 +2071,11 @@ private fun ManifestTopMetaDataRow(
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
     canMoveUp: Boolean = false,
-    canMoveDown: Boolean = false
+    canMoveDown: Boolean = false,
+    /** v0.1.111: whether a direct write is running — while it is,
+     *  the move and delete buttons below are greyed out. Kept last
+     *  so the two call sites' positional arguments still bind. */
+    busy: Boolean = false
 ) {
     var showDelete by remember { mutableStateOf(false) }
     val stringTarget = topMetaDataStringTarget(meta)
