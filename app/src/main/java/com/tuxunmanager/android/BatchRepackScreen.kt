@@ -143,7 +143,11 @@ fun BatchRepackScreen(apkFiles: List<File>, onBack: () -> Unit) {
         MtTopBarTwoLine(
             title = stringResource(R.string.repack_title),
             subtitle = stringResource(R.string.batch_repack_count, apkFiles.size),
-            onBack = onBack
+            // Packing runs on; leaving mid-pack would strand the
+            // output — the system back key is blocked the same way
+            // below, and the top bar must not let the user out
+            // through the other door.
+            onBack = { if (!packing) onBack() }
         )
         when (val current = phase) {
             BatchRepackPhase.Loading -> MtSquareProgress(
@@ -207,6 +211,31 @@ fun BatchRepackScreen(apkFiles: List<File>, onBack: () -> Unit) {
                                     RepackChangeRow(change)
                                 }
                             }
+                            val dexChanges =
+                                item.changes.filter { it.file == RepackFile.DEX }
+                            if (dexChanges.isNotEmpty()) {
+                                // One group per dex entry, in first-seen
+                                // order; the entry name is the itemKey
+                                // prefix before the colon (single repack
+                                // page, same grouping).
+                                val grouped =
+                                    LinkedHashMap<String, MutableList<RepackChange>>()
+                                for (change in dexChanges) {
+                                    val entry = change.itemKey.substringBefore(':')
+                                    grouped.getOrPut(entry) { ArrayList() }.add(change)
+                                }
+                                for ((entry, changes) in grouped) {
+                                    Text(
+                                        text = entry,
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                    for (change in changes) {
+                                        RepackChangeRow(change)
+                                    }
+                                }
+                            }
                         }
                     }
                     item {
@@ -231,6 +260,12 @@ fun BatchRepackScreen(apkFiles: List<File>, onBack: () -> Unit) {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = stringResource(R.string.repack_note_align),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.repack_old_edits_note),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
