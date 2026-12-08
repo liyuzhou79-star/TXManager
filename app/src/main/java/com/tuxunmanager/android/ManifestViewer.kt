@@ -1,5 +1,6 @@
 package com.tuxunmanager.android
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.ClickableText
@@ -212,6 +213,11 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
+    // v0.1.111: whether one of the eleven direct writes below is
+    // being written — while it is, leaving the page and starting
+    // another write are both blocked (same shape as DexViewer
+    // v0.1.109/v0.1.110).
+    var writeBusy by remember { mutableStateOf(false) }
     val noticeScope = rememberCoroutineScope()
     LaunchedEffect(snack) {
         val current = snack ?: return@LaunchedEffect
@@ -482,6 +488,11 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                 }
             }
             is ManifestLoadState.Ready -> {
+                // v0.1.111: swallow the system back key while a
+                // write is running (same shape as DexViewer
+                // v0.1.109 — registered here, after MainActivity's
+                // viewer-pop handler, so it wins while busy).
+                BackHandler(enabled = writeBusy) { }
                 MtTopBarTwoLine(
                     title = stringResource(R.string.manifest_title),
                     subtitle = stringResource(
@@ -489,14 +500,26 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         readyState.manifest.data.permissions.size,
                         readyState.manifest.groups().sumOf { it.components.size }
                     ),
-                    onBack = onBack,
+                    onBack = { if (!writeBusy) onBack() },
                     actions = {
                         if (readyState.hasBackup) {
-                            IconButton(onClick = { showRestore = true }) {
+                            IconButton(
+                                onClick = { showRestore = true },
+                                enabled = !writeBusy
+                            ) {
                                 Icon(
                                     Icons.Filled.Restore,
                                     stringResource(R.string.manifest_edit_restore),
-                                    tint = Color.White
+                                    // v0.1.111: dim while writing,
+                                    // like DexViewer v0.1.110 — a
+                                    // fixed white tint stays white
+                                    // when the button is disabled,
+                                    // so it looked tappable mid-write.
+                                    tint = if (writeBusy) {
+                                        Color.White.copy(alpha = 0.38f)
+                                    } else {
+                                        Color.White
+                                    }
                                 )
                             }
                         }
@@ -506,6 +529,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                     manifest = readyState.manifest,
                     modifier = Modifier.weight(1f),
                     resolved = readyState.resolved,
+                    busy = writeBusy,
                     selectedMeta = selectedMeta,
                     onToggleMetaSelect = { key ->
                         selectedMeta = if (key in selectedMeta) {
@@ -570,6 +594,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // Adding a filter needs no input (an empty
                         // filter), so it happens right here instead
                         // of opening an edit page (v0.1.25).
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -589,11 +614,13 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.manifest_filter_added
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                 }
                             }
@@ -604,6 +631,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // either, only the confirm dialog (v0.1.26):
                         // the dialog lives in the detail block, the
                         // write happens here like the add above.
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -623,11 +651,13 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.manifest_filter_deleted
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                 }
                             }
@@ -637,6 +667,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // Moving a filter child needs no input
                         // either (v0.1.66): the write happens here
                         // like the filter add/delete above.
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -664,11 +695,13 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.manifest_filter_moved
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                 }
                             }
@@ -682,6 +715,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // action travels with it, so that is the
                         // item key (v0.1.66's kind:value rule, one
                         // level up).
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -709,11 +743,13 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.manifest_filter_moved
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                 }
                             }
@@ -723,6 +759,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // Moving a meta-data entry needs no input
                         // either (v0.1.67): the write happens here
                         // like the filter-child move above.
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -765,11 +802,13 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.manifest_filter_moved
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                 }
                             }
@@ -780,6 +819,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // either, only the confirm dialog (v0.1.31):
                         // the dialog lives in the detail block, the
                         // write happens here like the filter delete.
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -799,11 +839,13 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.manifest_filter_deleted
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                 }
                             }
@@ -817,6 +859,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // here like the filter add/delete above.
                         // The switch stays disabled until onDone
                         // runs, on success and on failure alike.
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -855,12 +898,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.saved
                                     onDone()
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                     onDone()
                                 }
@@ -878,6 +923,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // from the dialog in the detail block.
                         // The row stays disabled until onDone
                         // runs, on success and on failure alike.
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -902,12 +948,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.manifest_filter_added
                                     onDone()
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                     onDone()
                                 }
@@ -919,6 +967,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                         // either, only the confirm dialog (v0.1.29):
                         // the dialog lives in the row, the write
                         // happens here like the filter delete.
+                        writeBusy = true
                         noticeScope.launch(Dispatchers.IO) {
                             try {
                                 val file = readyState.file
@@ -944,11 +993,13 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 } catch (_: Exception) {
                                 }
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     reloadToken += 1
                                     notice = R.string.manifest_filter_deleted
                                 }
                             } catch (_: Exception) {
                                 withContext(Dispatchers.Main) {
+                                    writeBusy = false
                                     notice = R.string.manifest_edit_failed
                                 }
                             }
@@ -1069,7 +1120,10 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                 MtTextButton(stringResource(R.string.batch_edit_data)) {
                                     batchMetaItems = dataItems
                                 }
-                                MtTextButton(stringResource(R.string.batch_delete_data)) {
+                                MtTextButton(
+                                    stringResource(R.string.batch_delete_data),
+                                    enabled = !writeBusy
+                                ) {
                                     showBatchDeleteData = true
                                 }
                             }
@@ -1114,6 +1168,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                     stringResource(R.string.manifest_filter_delete)
                                 ) {
                                     showBatchDeleteData = false
+                                    writeBusy = true
                                     noticeScope.launch(Dispatchers.IO) {
                                         try {
                                             val file = readyState.file
@@ -1137,12 +1192,14 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                                             } catch (_: Exception) {
                                             }
                                             withContext(Dispatchers.Main) {
+                                                writeBusy = false
                                                 reloadToken += 1
                                                 selectedFilterChildren = emptySet()
                                                 notice = R.string.manifest_filter_deleted
                                             }
                                         } catch (_: Exception) {
                                             withContext(Dispatchers.Main) {
+                                                writeBusy = false
                                                 notice = R.string.manifest_edit_failed
                                             }
                                         }
@@ -1174,6 +1231,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
             rightButtons = {
                 MtTextButton(stringResource(R.string.confirm)) {
                     showRestore = false
+                    writeBusy = true
                     noticeScope.launch(Dispatchers.IO) {
                         val ok = try {
                             val restored = restoreManifestBackup(ready.file)
@@ -1188,6 +1246,7 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
                             false
                         }
                         withContext(Dispatchers.Main) {
+                            writeBusy = false
                             if (ok) {
                                 reloadToken += 1
                                 selectedMeta = emptySet()
@@ -1218,6 +1277,10 @@ fun ManifestViewer(apkFile: File, onBack: () -> Unit) {
 private fun ManifestContent(
     manifest: ManifestFile,
     modifier: Modifier = Modifier,
+    /** v0.1.111: whether a direct write is running — while it is,
+     *  every row button that starts a write is greyed out (same
+     *  shape as DexViewer v0.1.110's busy pass-through). */
+    busy: Boolean = false,
     /** Resolved reference values (v0.1.35): resource id -> the
      *  string it points at in resources.arsc. Rows look their
      *  "@0x..." up here; an empty map means "show the raw
@@ -1398,6 +1461,7 @@ private fun ManifestContent(
                         ManifestTopMetaDataRow(
                             data.applicationMetaData[index], "application",
                             index, onEdit, onNumericEdit, onDeleteMetaData,
+                            busy = busy,
                             onRenameMetaDataName = onRenameMetaDataName,
                             siblingNames = data.applicationMetaData.map { it.name },
                             parentLabel = stringResource(R.string.manifest_app_meta_data),
@@ -1485,6 +1549,7 @@ private fun ManifestContent(
                         ManifestTopMetaDataRow(
                             data.manifestMetaData[index], "manifest",
                             index, onEdit, onNumericEdit, onDeleteMetaData,
+                            busy = busy,
                             onRenameMetaDataName = onRenameMetaDataName,
                             siblingNames = data.manifestMetaData.map { it.name },
                             parentLabel = stringResource(R.string.manifest_manifest_meta_data),
@@ -1590,6 +1655,7 @@ private fun ManifestContent(
                         expandedGroups = expandedGroups,
                         shownCounts = shownCounts,
                         detailExpanded = detailExpanded,
+                        busy = busy,
                         resolve = resolve,
                         selectedMeta = selectedMeta,
                         onToggleMetaSelect = onToggleMetaSelect,
@@ -1987,6 +2053,9 @@ private fun ManifestTopMetaDataRow(
     meta: ManifestMetaData,
     layer: String,
     index: Int,
+    /** v0.1.111: whether a direct write is running — while it is,
+     *  the move and delete buttons below are greyed out. */
+    busy: Boolean = false,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
@@ -2169,15 +2238,18 @@ private fun ManifestTopMetaDataRow(
         if (onMoveUp != null && onMoveDown != null) {
             MtTextButton(
                 text = stringResource(R.string.manifest_filter_move_up),
-                enabled = canMoveUp
+                enabled = canMoveUp && !busy
             ) { onMoveUp() }
             MtTextButton(
                 text = stringResource(R.string.manifest_filter_move_down),
-                enabled = canMoveDown
+                enabled = canMoveDown && !busy
             ) { onMoveDown() }
         }
         if (meta.isEditable) {
-            MtTextButton(text = stringResource(R.string.delete)) {
+            MtTextButton(
+                text = stringResource(R.string.delete),
+                enabled = !busy
+            ) {
                 showDelete = true
             }
         }
@@ -2234,6 +2306,9 @@ private fun ManifestGroupRow(
     expandedGroups: MutableMap<String, Boolean>,
     shownCounts: MutableMap<String, Int>,
     detailExpanded: MutableMap<String, Boolean>,
+    /** v0.1.111: whether a direct write is running — passed
+     *  through to the component rows below. */
+    busy: Boolean = false,
     resolve: (Int) -> String? = { null },
     selectedMeta: Set<Triple<String, String?, Int>> = emptySet(),
     onToggleMetaSelect: (Triple<String, String?, Int>) -> Unit = {},
@@ -2289,6 +2364,7 @@ private fun ManifestGroupRow(
                     detailExpanded[detailKey] = detailExpanded[detailKey] != true
                 },
                 resolve = resolve,
+                busy = busy,
                 selectedMeta = selectedMeta,
                 onToggleMetaSelect = onToggleMetaSelect,
                 selected = component.name in selectedComponents,
@@ -2332,6 +2408,9 @@ private fun ManifestComponentRow(
     groupType: String,
     detailOpen: Boolean,
     onToggleDetail: () -> Unit,
+    /** v0.1.111: whether a direct write is running — passed
+     *  through to the detail block below. */
+    busy: Boolean = false,
     resolve: (Int) -> String? = { null },
     selectedMeta: Set<Triple<String, String?, Int>> = emptySet(),
     onToggleMetaSelect: (Triple<String, String?, Int>) -> Unit = {},
@@ -2455,6 +2534,7 @@ private fun ManifestComponentRow(
                 component = component,
                 groupType = groupType,
                 resolve = resolve,
+                busy = busy,
                 selectedMeta = selectedMeta,
                 onToggleMetaSelect = onToggleMetaSelect,
                 selectMode = selectMode,
@@ -2499,6 +2579,9 @@ private fun ManifestComponentDetail(
     component: ManifestComponent,
     groupType: String,
     resolve: (Int) -> String? = { null },
+    /** v0.1.111: whether a direct write is running — while it is,
+     *  every button below that starts a write is greyed out. */
+    busy: Boolean = false,
     selectedMeta: Set<Triple<String, String?, Int>> = emptySet(),
     onToggleMetaSelect: (Triple<String, String?, Int>) -> Unit = {},
     /** Whether any selection anywhere is active (v0.1.71): in
@@ -2587,7 +2670,7 @@ private fun ManifestComponentDetail(
                             ) { exportedSaving = false }
                         }
                     },
-                    enabled = !exportedSaving
+                    enabled = !exportedSaving && !busy
                 )
             }
         }
@@ -2605,7 +2688,7 @@ private fun ManifestComponentDetail(
                 stringResource(R.string.manifest_component_exported)
             MtTextButton(
                 text = stringResource(R.string.manifest_component_add_exported),
-                enabled = !exportedSaving
+                enabled = !exportedSaving && !busy
             ) { showAddExported = true }
             if (showAddExported) {
                 MtDialog(
@@ -2695,7 +2778,8 @@ private fun ManifestComponentDetail(
                 if (filter.isEditable) {
                     MtTextButton(
                         text = stringResource(R.string.manifest_filter_move_up),
-                        enabled = component.intentFilters.size > 1 && index > 0
+                        enabled = component.intentFilters.size > 1 && index > 0 &&
+                            !busy
                     ) {
                         onMoveFilter(
                             ManifestFilterTarget(
@@ -2708,7 +2792,7 @@ private fun ManifestComponentDetail(
                     MtTextButton(
                         text = stringResource(R.string.manifest_filter_move_down),
                         enabled = component.intentFilters.size > 1 &&
-                            index < component.intentFilters.size - 1
+                            index < component.intentFilters.size - 1 && !busy
                     ) {
                         onMoveFilter(
                             ManifestFilterTarget(
@@ -2719,7 +2803,8 @@ private fun ManifestComponentDetail(
                         )
                     }
                     MtTextButton(
-                        text = stringResource(R.string.manifest_filter_delete_filter)
+                        text = stringResource(R.string.manifest_filter_delete_filter),
+                        enabled = !busy
                     ) { deleteFilterIndex = index }
                 }
             }
@@ -2763,6 +2848,7 @@ private fun ManifestComponentDetail(
                 val dataSelectable = child.kind == "data"
                 ManifestFilterLine(
                     labelRes = labelRes, value = child.value,
+                    busy = busy,
                     selected = childKey in selectedFilterChildren,
                     selectMode = selectMode,
                     onToggleSelect = if (nameSelectable || dataSelectable) {
@@ -2891,6 +2977,7 @@ private fun ManifestComponentDetail(
                     groupType = groupType,
                     componentName = component.name,
                     index = index,
+                    busy = busy,
                     onEdit = onEdit,
                     onNumericEdit = onNumericEdit,
                     onDeleteMetaData = onDeleteMetaData,
@@ -2981,7 +3068,8 @@ private fun ManifestComponentDetail(
                 )
             }
             MtTextButton(
-                text = stringResource(R.string.manifest_filter_add_filter)
+                text = stringResource(R.string.manifest_filter_add_filter),
+                enabled = !busy
             ) {
                 onAddFilter(
                     ManifestComponentTarget(groupType, component.name),
@@ -3040,7 +3128,8 @@ private fun ManifestComponentDetail(
         // truncated file leaves the row off.
         if (component.isEditable) {
             MtTextButton(
-                text = stringResource(R.string.manifest_component_delete)
+                text = stringResource(R.string.manifest_component_delete),
+                enabled = !busy
             ) { showDeleteComponent = true }
         }
         if (showDeleteComponent) {
@@ -3095,6 +3184,9 @@ private fun ManifestComponentMetaDataRow(
     groupType: String,
     componentName: String,
     index: Int,
+    /** v0.1.111: whether a direct write is running — while it is,
+     *  the move and delete buttons below are greyed out. */
+    busy: Boolean = false,
     onEdit: (ManifestEditTarget) -> Unit,
     onNumericEdit: (ManifestNumericEditTarget) -> Unit,
     onDeleteMetaData: (ManifestMetaDataTarget, String, String) -> Unit,
@@ -3322,15 +3414,18 @@ private fun ManifestComponentMetaDataRow(
         if (onMoveUp != null && onMoveDown != null) {
             MtTextButton(
                 text = stringResource(R.string.manifest_filter_move_up),
-                enabled = canMoveUp
+                enabled = canMoveUp && !busy
             ) { onMoveUp() }
             MtTextButton(
                 text = stringResource(R.string.manifest_filter_move_down),
-                enabled = canMoveDown
+                enabled = canMoveDown && !busy
             ) { onMoveDown() }
         }
         if (meta.isEditable) {
-            MtTextButton(text = stringResource(R.string.delete)) {
+            MtTextButton(
+                text = stringResource(R.string.delete),
+                enabled = !busy
+            ) {
                 showDelete = true
             }
         }
@@ -3436,6 +3531,9 @@ private fun topMetaDataNumericTarget(
 private fun ManifestFilterLine(
     labelRes: Int,
     value: String,
+    /** v0.1.111: whether a direct write is running — while it is,
+     *  the two move buttons below are greyed out. */
+    busy: Boolean = false,
     onClick: (() -> Unit)? = null,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
@@ -3493,11 +3591,11 @@ private fun ManifestFilterLine(
         if (onMoveUp != null && onMoveDown != null) {
             MtTextButton(
                 text = stringResource(R.string.manifest_filter_move_up),
-                enabled = canMoveUp
+                enabled = canMoveUp && !busy
             ) { onMoveUp() }
             MtTextButton(
                 text = stringResource(R.string.manifest_filter_move_down),
-                enabled = canMoveDown
+                enabled = canMoveDown && !busy
             ) { onMoveDown() }
         }
     }

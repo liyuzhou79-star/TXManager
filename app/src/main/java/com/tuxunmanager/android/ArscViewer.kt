@@ -1,5 +1,6 @@
 package com.tuxunmanager.android
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,10 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
     var showRestore by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     var snack by remember { mutableStateOf<MtSnack?>(null) }
+    // v0.1.111: whether a restore is being written — while it is,
+    // leaving the page and starting another restore are both
+    // blocked (same shape as DexViewer v0.1.109/v0.1.110).
+    var restoreBusy by remember { mutableStateOf(false) }
     val noticeScope = rememberCoroutineScope()
     LaunchedEffect(snack) {
         val current = snack ?: return@LaunchedEffect
@@ -156,20 +161,37 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                 }
             }
             is ArscLoadState.Ready -> {
+                // v0.1.111: swallow the system back key while a
+                // restore is being written (same shape as DexViewer
+                // v0.1.109 — registered here, after MainActivity's
+                // viewer-pop handler, so it wins while busy).
+                BackHandler(enabled = restoreBusy) { }
                 MtTopBarTwoLine(
                     title = stringResource(R.string.arsc_resources),
                     subtitle = stringResource(
                         R.string.arsc_summary,
                         state.arsc.stringPoolCount, state.arsc.stringEntryCount
                     ),
-                    onBack = onBack,
+                    onBack = { if (!restoreBusy) onBack() },
                     actions = {
                         if (state.hasBackup) {
-                            IconButton(onClick = { showRestore = true }) {
+                            IconButton(
+                                onClick = { showRestore = true },
+                                enabled = !restoreBusy
+                            ) {
                                 Icon(
                                     Icons.Filled.Restore,
                                     stringResource(R.string.arsc_edit_restore),
-                                    tint = Color.White
+                                    // v0.1.111: dim while restoring,
+                                    // like DexViewer v0.1.110 — a
+                                    // fixed white tint stays white
+                                    // when the button is disabled,
+                                    // so it looked tappable mid-write.
+                                    tint = if (restoreBusy) {
+                                        Color.White.copy(alpha = 0.38f)
+                                    } else {
+                                        Color.White
+                                    }
                                 )
                             }
                         }
@@ -270,6 +292,7 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
             rightButtons = {
                 MtTextButton(stringResource(R.string.confirm)) {
                     showRestore = false
+                    restoreBusy = true
                     noticeScope.launch(Dispatchers.IO) {
                         val ok = try {
                             val restored = restoreArscBackup(ready.file)
@@ -284,6 +307,7 @@ fun ArscViewer(apkFile: File, onBack: () -> Unit) {
                             false
                         }
                         withContext(Dispatchers.Main) {
+                            restoreBusy = false
                             if (ok) {
                                 reloadToken += 1
                                 selected = emptySet()
