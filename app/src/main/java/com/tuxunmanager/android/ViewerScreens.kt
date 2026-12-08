@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -195,10 +196,19 @@ fun ViewerScreen(target: ViewerTarget, onBack: () -> Unit) {
 private const val MAX_TEXT_BYTES = 1_000_000L
 
 // MT text editor, measured from frame_080 (not guessed): dark bar
-// #2F312E, file strip 28dp, body pale yellow #FFFB E8, monospace 15sp
-// with 21sp line height, bottom symbol bar 48dp white.
+// #2F312E, file strip 28dp, monospace 15sp with 21sp line height,
+// bottom symbol bar 48dp white. v0.1.113 corrects the body: MT's
+// body is white, not the pale yellow #FFFB E8 v0.1.13 used — only
+// the cursor line is pale yellow (#FFFAE4, measured from the user's
+// 2026-12-08 screenshot of 测试.py).
 private val editorBarDark = Color(0xFF2F312E)
-private val editorBodyYellow = Color(0xFFFFFBE8)
+private val editorBodyWhite = Color.White
+// Syntax colors, measured from the same screenshot (not guessed):
+// comments gray, keywords / built-ins teal, strings green.
+private val editorCommentGray = Color(0xFF808080)
+private val editorKeywordTeal = Color(0xFF0097A7)
+private val editorStringGreen = Color(0xFF558B2F)
+private val editorCursorLine = Color(0xFFFFFAE4)
 private val editorStripGray = Color(0xFFBDBDBD)
 private val editorEditingTint = Color(0xFF90CAF9)
 
@@ -232,6 +242,41 @@ private fun EditorBarIconPainter(
     IconButton(onClick = onClick, enabled = enabled) {
         Icon(painter, description, tint = tint, modifier = Modifier.size(24.dp))
     }
+}
+
+/**
+ * The editor text with its colors: the Python spans from
+ * [highlightPython] plus a pale-yellow band over the cursor line.
+ * The band is a SpanStyle background, so it only covers the text
+ * width — a full-width band drawn behind the field would drift when
+ * the field scrolls, and this BasicTextField overload exposes no
+ * scroll offset to correct it with (probe113). An empty cursor line
+ * has no text, so no band shows there. The plain [text] is kept as
+ * the AnnotatedString's text, so saving / find / undo only ever see
+ * the characters, never the colors.
+ */
+private fun buildHighlightedText(
+    text: String,
+    spans: List<PythonSpan>,
+    cursorOffset: Int
+): AnnotatedString {
+    if (text.isEmpty()) return AnnotatedString("")
+    val builder = AnnotatedString.Builder(text)
+    for (span in spans) {
+        val color = when (span.kind) {
+            PythonSpanKind.Comment -> editorCommentGray
+            PythonSpanKind.Keyword -> editorKeywordTeal
+            PythonSpanKind.String -> editorStringGreen
+        }
+        builder.addStyle(SpanStyle(color = color), span.start, span.end)
+    }
+    val line = cursorLineRange(text, cursorOffset)
+    if (line.first < line.last) {
+        builder.addStyle(
+            SpanStyle(background = editorCursorLine), line.first, line.last
+        )
+    }
+    return builder.toAnnotatedString()
 }
 
 @Composable
@@ -272,6 +317,10 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     val findMatches = remember(fieldValue.text, findQuery) {
         findAllMatches(fieldValue.text, findQuery)
     }
+    // Syntax highlight (v0.1.113): only .py files get Python colors;
+    // the white body and the cursor-line band are the MT editor look
+    // and apply to every file. Other extensions stay plain black.
+    val isPython = file.name.endsWith(".py", ignoreCase = true)
 
     // Local helpers are declared before every lambda that calls them.
     fun currentState() = EditorState(
@@ -281,6 +330,23 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     fun refreshHistoryCounts() {
         undoCount = history.undoSize
         redoCount = history.redoSize
+    }
+
+    // Rebuild the field value with fresh highlight spans: colors come
+    // from the text, the selection and the composition pass through
+    // untouched (dropping the composition would break the Chinese
+    // pinyin candidate box while typing). Called on every value
+    // change — typing, cursor moves, undo / redo, symbol insert,
+    // find jumps and load — so the colors and the cursor line never
+    // go stale. Saving, find and the undo stacks only ever see
+    // .text: color never gets into the file.
+    fun applyHighlight(value: TextFieldValue): TextFieldValue {
+        val spans = if (isPython) highlightPython(value.text) else emptyList()
+        return TextFieldValue(
+            buildHighlightedText(value.text, spans, value.selection.end),
+            value.selection,
+            value.composition
+        )
     }
 
     // The note under the file strip ("已保存" / "已复制" / save error)
@@ -346,7 +412,9 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     fun doUndo() {
         if (saving) return
         val prev = history.undo(currentState()) ?: return
-        fieldValue = TextFieldValue(prev.text, TextRange(prev.selectionStart, prev.selectionEnd))
+        fieldValue = applyHighlight(
+            TextFieldValue(prev.text, TextRange(prev.selectionStart, prev.selectionEnd))
+        )
         clearNotes()
         refreshHistoryCounts()
     }
@@ -354,7 +422,9 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     fun doRedo() {
         if (saving) return
         val next = history.redo(currentState()) ?: return
-        fieldValue = TextFieldValue(next.text, TextRange(next.selectionStart, next.selectionEnd))
+        fieldValue = applyHighlight(
+            TextFieldValue(next.text, TextRange(next.selectionStart, next.selectionEnd))
+        )
         clearNotes()
         refreshHistoryCounts()
     }
@@ -365,7 +435,9 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
         val current = currentState()
         history.push(current)
         val next = insertAtCursor(current, symbol)
-        fieldValue = TextFieldValue(next.text, TextRange(next.selectionStart, next.selectionEnd))
+        fieldValue = applyHighlight(
+            TextFieldValue(next.text, TextRange(next.selectionStart, next.selectionEnd))
+        )
         clearNotes()
         refreshHistoryCounts()
     }
@@ -380,7 +452,9 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
         if (findMatches.isEmpty() || index < 0) return
         findIndex = index
         val range = findMatches[index]
-        fieldValue = fieldValue.copy(selection = TextRange(range.first, range.last + 1))
+        fieldValue = applyHighlight(
+            fieldValue.copy(selection = TextRange(range.first, range.last + 1))
+        )
     }
 
     fun jumpNextMatch() {
@@ -406,7 +480,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
             loadFailed = true
         } else {
             loaded = content
-            fieldValue = TextFieldValue(content)
+            fieldValue = applyHighlight(TextFieldValue(content))
             history.clear()
             refreshHistoryCounts()
         }
@@ -612,13 +686,14 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                 }
             }
         }
-        // Body: pale yellow, monospace, wraps; the field scrolls itself so
-        // a find jump can bring the cursor into view.
+        // Body: white (v0.1.113 corrects v0.1.13's pale yellow), monospace,
+        // wraps; the field scrolls itself so a find jump can bring the
+        // cursor into view.
         Box(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(editorBodyYellow)
+                .background(editorBodyWhite)
         ) {
             if (loaded == null) {
                 if (loadFailed) {
@@ -670,17 +745,17 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                 // Saving: only cursor moves are allowed,
                                 // like read-only — the text being written
                                 // is the snapshot saveText already took.
-                                if (new.text == fieldValue.text) fieldValue = new
+                                if (new.text == fieldValue.text) fieldValue = applyHighlight(new)
                             } else if (!editing) {
                                 // Read-only: only cursor moves are allowed.
-                                if (new.text == fieldValue.text) fieldValue = new
+                                if (new.text == fieldValue.text) fieldValue = applyHighlight(new)
                             } else if (new.text != fieldValue.text) {
                                 history.push(currentState())
-                                fieldValue = new
+                                fieldValue = applyHighlight(new)
                                 clearNotes()
                                 refreshHistoryCounts()
                             } else {
-                                fieldValue = new
+                                fieldValue = applyHighlight(new)
                             }
                         },
                         readOnly = !editing,

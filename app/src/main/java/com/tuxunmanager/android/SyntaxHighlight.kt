@@ -1,0 +1,166 @@
+package com.tuxunmanager.android
+
+/** What a [PythonSpan] is: a comment, a keyword / built-in, or a string. */
+enum class PythonSpanKind { Comment, Keyword, String }
+
+/**
+ * One highlighted range from [highlightPython].
+ *
+ * Deliberately NOT a data class: a data class's generated toString
+ * loads ")" once as a const-string, and that would move the E2E ")"
+ * baseline (165). A plain class keeps the baseline still. Tests
+ * compare start / end / kind field by field instead of relying on
+ * generated equals.
+ */
+class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
+
+/** Python 3 keywords, the full set. */
+private val PYTHON_KEYWORDS = setOf(
+    "False", "None", "True", "and", "as", "assert", "async", "await",
+    "break", "class", "continue", "def", "del", "elif", "else",
+    "except", "finally", "for", "from", "global", "if", "import",
+    "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise",
+    "return", "try", "while", "with", "yield"
+)
+
+/**
+ * Built-in functions MT dyes the same teal as keywords (print, int,
+ * input in the screenshot). Only the common ones — a missing name
+ * just stays black, it never dyes wrong.
+ */
+private val PYTHON_BUILTINS = setOf(
+    "abs", "all", "any", "bin", "bool", "bytes", "chr", "dict", "dir",
+    "divmod", "enumerate", "filter", "float", "format", "frozenset",
+    "getattr", "hasattr", "hash", "hex", "id", "input", "int",
+    "isinstance", "issubclass", "iter", "len", "list", "map", "max",
+    "min", "next", "object", "oct", "open", "ord", "pow", "print",
+    "range", "repr", "reversed", "round", "set", "setattr", "slice",
+    "sorted", "str", "sum", "super", "tuple", "type", "vars", "zip"
+)
+
+/** A word that can sit right against a quote as a string prefix. */
+private fun isStringPrefix(word: String): Boolean {
+    if (word.length !in 1..2) return false
+    for (c in word) {
+        if (c != 'r' && c != 'R' && c != 'b' && c != 'B' &&
+            c != 'f' && c != 'F' && c != 'u' && c != 'U'
+        ) return false
+    }
+    return true
+}
+
+/**
+ * Scan one string starting at the quote at [quoteAt] (the span starts
+ * at [spanStart], which is [quoteAt] unless a prefix like r / b / f
+ * sits right before it). Returns the offset just past the string.
+ * A string is never an error: unclosed runs to the end of the line
+ * (single quotes) or the end of the file (triple quotes).
+ */
+private fun scanString(
+    text: String,
+    quoteAt: Int,
+    spanStart: Int,
+    raw: Boolean,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    val quote = text[quoteAt]
+    val triple = quoteAt + 2 < n &&
+        text[quoteAt + 1] == quote && text[quoteAt + 2] == quote
+    if (triple) {
+        var j = quoteAt + 3
+        while (j < n) {
+            if (!raw && text[j] == '\\') {
+                j += 2
+                continue
+            }
+            if (text[j] == quote && j + 2 < n &&
+                text[j + 1] == quote && text[j + 2] == quote
+            ) {
+                j += 3
+                out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+                return j
+            }
+            j++
+        }
+        out.add(PythonSpan(spanStart, n, PythonSpanKind.String))
+        return n
+    }
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\n') {
+        if (!raw && text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == quote) {
+            j++
+            out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Highlight Python source in one linear pass: strings first, then
+ * comments, then identifiers (keyword / built-in, whole words only).
+ * A '#' inside a string is not a comment; an escaped quote does not
+ * end a string; triple-quoted strings run across lines; f-strings
+ * stay one green span, braces and all. Numbers, decorators, self /
+ * cls and anything else stay the default color — this version does
+ * not dye them (the screenshot has no standalone number to copy
+ * the color from, and guessing is not allowed).
+ */
+fun highlightPython(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '#' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '"' || c == '\'' -> {
+                i = scanString(text, i, i, false, out)
+            }
+            c.isLetter() || c == '_' -> {
+                var j = i
+                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                val word = text.substring(i, j)
+                if (isStringPrefix(word) && j < n &&
+                    (text[j] == '"' || text[j] == '\'')
+                ) {
+                    i = scanString(
+                        text, j, i,
+                        word.contains('r', ignoreCase = true), out
+                    )
+                } else if (word in PYTHON_KEYWORDS || word in PYTHON_BUILTINS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i = j
+                }
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * The line holding [offset] as [IntRange] (start inclusive, end
+ * exclusive of the newline): the cursor line, for the pale-yellow
+ * band. The offset is clamped into the text.
+ */
+fun cursorLineRange(text: String, offset: Int): IntRange {
+    val at = offset.coerceIn(0, text.length)
+    val start = if (at == 0) 0 else text.lastIndexOf('\n', at - 1) + 1
+    val end = text.indexOf('\n', at).let { if (it < 0) text.length else it }
+    return IntRange(start, end)
+}
