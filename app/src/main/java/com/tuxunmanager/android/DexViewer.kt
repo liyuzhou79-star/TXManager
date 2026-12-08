@@ -300,6 +300,11 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             onSaved = {
                 editStringIndex = null
                 reloadToken += 1
+                // v0.1.102: a string edit rewrites the pool
+                // (reorder), so pool indices may have moved —
+                // drop the batch selection instead of letting it
+                // point at other strings.
+                selectedStrings = emptySet()
                 notice = R.string.saved
             }
         )
@@ -315,6 +320,11 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             onSaved = {
                 renameTarget = null
                 reloadToken += 1
+                // v0.1.102: a rename rewrites the pool (reorder),
+                // so pool indices may have moved — drop the batch
+                // selection instead of letting it point at other
+                // strings.
+                selectedStrings = emptySet()
                 notice = R.string.saved
             }
         )
@@ -330,6 +340,11 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             onSaved = {
                 signatureTarget = null
                 reloadToken += 1
+                // v0.1.102: a signature edit inserts new types /
+                // strings (sorted insert), so pool indices may
+                // have moved — drop the batch selection instead
+                // of letting it point at other strings.
+                selectedStrings = emptySet()
                 notice = R.string.saved
             }
         )
@@ -1030,9 +1045,18 @@ private fun DexClassList(
     // v0.1.54: a method-search jump (METHOD) takes the class
     // path below, like a class annotation jump — the class
     // opens and the method row is highlighted by ClassRow.
+    // v0.1.102: whether this jump has already landed. The jump
+    // target stays set until the user taps the class row, but the
+    // scroll must run at most once per jump — without this, typing
+    // a query and clearing it (or opening and closing the strings
+    // group) recomputes a valid jump row index and the list scrolls
+    // itself back to the old landing spot.
+    var jumpLanded by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     LaunchedEffect(jumpTarget) {
         val target = jumpTarget ?: return@LaunchedEffect
+        // v0.1.102: a new jump has not landed yet.
+        jumpLanded = false
         query = ""
         stringsExpanded = false
         if (target.kind == DexJumpKind.CALL_SITE) {
@@ -1063,8 +1087,10 @@ private fun DexClassList(
     // call-site rows sit in between — a class row is at pos + 2).
     // A call-site row is at index + 2, with the call_site group
     // open instead. -1 until everything the landing needs is in
-    // place.
-    val jumpRowIndex = if (jumpTarget != null && query.isBlank() && !stringsExpanded) {
+    // place — and -1 once the jump has landed (v0.1.102: an old
+    // jump must not scroll the list again when the query is
+    // cleared or a group is toggled).
+    val jumpRowIndex = if (jumpTarget != null && !jumpLanded && query.isBlank() && !stringsExpanded) {
         if (jumpTarget.kind == DexJumpKind.CALL_SITE) {
             if (!callSitesExpanded) {
                 -1
@@ -1082,7 +1108,11 @@ private fun DexClassList(
         -1
     }
     LaunchedEffect(jumpRowIndex) {
-        if (jumpRowIndex >= 0) listState.scrollToItem(jumpRowIndex)
+        if (jumpRowIndex >= 0) {
+            listState.scrollToItem(jumpRowIndex)
+            // v0.1.102: landed — do not scroll again for this jump.
+            jumpLanded = true
+        }
     }
     Column(modifier.fillMaxSize()) {
         MtSearchField(
