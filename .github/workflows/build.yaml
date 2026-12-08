@@ -81,6 +81,6 @@ jobs:
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: txmanager-0.1.108-apk # keep in sync with versionName in app/build.gradle.kts
+          name: txmanager-0.1.109-apk # keep in sync with versionName in app/build.gradle.kts
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error

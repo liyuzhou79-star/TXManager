@@ -218,6 +218,13 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
     var showRestore by remember { mutableStateOf(false) }
     // v0.1.44: true while a dead-proto cleanup is running.
     var cleaning by remember { mutableStateOf(false) }
+    // v0.1.109: true while a class / method / field delete is
+    // running (named deleteBusy, not deleting: the delete
+    // dialog target below is a local val called deleting and
+    // would shadow it).
+    var deleteBusy by remember { mutableStateOf(false) }
+    // v0.1.109: true while a backup restore is running.
+    var restoreBusy by remember { mutableStateOf(false) }
     // v0.1.47: the delete dialog target (null = no dialog), and
     // the expanded class — hoisted from DexClassList so a class
     // delete can collapse it.
@@ -455,13 +462,28 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         }
                     )
                 } else {
+                    // v0.1.109: leaving mid-write cancels the
+                    // scope and strands the reload / snackbar —
+                    // and the write itself keeps running in the
+                    // background, so coming back can read a torn
+                    // file or start a second write on the same
+                    // file. Block both exits while any of the
+                    // three writes is running (same shape as the
+                    // packing guard in RepackScreen). This handler
+                    // is only composed on the main list, so it
+                    // never interferes with the smali / refs
+                    // back above; when it is enabled it outranks
+                    // MainActivity's viewer handler, which was
+                    // registered first.
+                    val busy = cleaning || deleteBusy || restoreBusy
+                    BackHandler(enabled = busy) { }
                     MtTopBarTwoLine(
                         title = title,
                         subtitle = stringResource(
                             R.string.dex_classes_methods,
                             current.dex.classCount, current.dex.methodCount
                         ),
-                        onBack = onBack,
+                        onBack = { if (!busy) onBack() },
                         actions = {
                             // v0.1.44: clean up dead protos, only
                             // when the dex is editable (from an
@@ -710,6 +732,15 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                             onDismiss = { deleteTarget = null },
                             onConfirm = { target ->
                                 deleteTarget = null
+                                // v0.1.109: leaving mid-delete
+                                // cancels the scope and strands the
+                                // reload / snackbar — and the write
+                                // itself keeps running in the
+                                // background, so coming back can read
+                                // a torn file or start a second write
+                                // on the same file. The main-list
+                                // back guard below watches this flag.
+                                deleteBusy = true
                                 noticeScope.launch(Dispatchers.IO) {
                                     val ok = try {
                                         backupDexFile(current.file)
@@ -783,6 +814,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                                         false
                                     }
                                     withContext(Dispatchers.Main) {
+                                        deleteBusy = false
                                         if (ok) {
                                             if (target is DexDeleteTarget.Class) {
                                                 expandedClass = null
@@ -816,6 +848,12 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
             rightButtons = {
                 MtTextButton(stringResource(R.string.confirm)) {
                     showRestore = false
+                    // v0.1.109: same shape as the delete above —
+                    // leaving mid-restore cancels the scope and
+                    // strands the reload / notice, while the copy
+                    // itself keeps running in the background. The
+                    // main-list back guard below watches this flag.
+                    restoreBusy = true
                     noticeScope.launch(Dispatchers.IO) {
                         val ok = try {
                             val restored = restoreDexBackup(ready.file)
@@ -830,6 +868,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                             false
                         }
                         withContext(Dispatchers.Main) {
+                            restoreBusy = false
                             if (ok) {
                                 reloadToken += 1
                                 selectedStrings = emptySet()
