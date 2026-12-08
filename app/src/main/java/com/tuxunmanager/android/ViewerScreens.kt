@@ -252,6 +252,12 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     var infoMessage by remember { mutableStateOf<Int?>(null) }
     var saveError by remember { mutableStateOf<Int?>(null) }
     var showDiscard by remember { mutableStateOf(false) }
+    // Saving runs in saveScope (the page's own coroutine scope): while
+    // it is in flight, leaving the page would cancel the write
+    // coroutine, so requestBack and the discard button both bail out
+    // while this is true (v0.1.107; same shape as the other edit
+    // pages' saving guards, v0.1.105/106).
+    var saving by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
@@ -287,6 +293,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     }
 
     fun saveText() {
+        if (saving) return
+        saving = true
         val toSave = fieldValue.text
         saveScope.launch(Dispatchers.IO) {
             val ok = try {
@@ -314,11 +322,13 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                     savedMessage = null
                     saveError = R.string.text_editor_save_failed
                 }
+                saving = false
             }
         }
     }
 
     fun requestBack() {
+        if (saving) return
         if (dirty) showDiscard = true else onBack()
     }
 
@@ -452,7 +462,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
             EditorBarIcon(
                 Icons.Filled.Save,
                 stringResource(R.string.save),
-                dirty,
+                dirty && !saving,
                 onClick = { saveText() }
             )
             EditorBarIcon(
@@ -621,6 +631,9 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
+                    if (saving) {
+                        MtSquareProgress(null, Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                    }
                     if (truncated) {
                         Text(
                             text = stringResource(R.string.text_too_big),
@@ -729,7 +742,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         MtTextButton(stringResource(R.string.cancel)) { showDiscard = false }
-                        MtTextButton(stringResource(R.string.arsc_edit_discard)) { showDiscard = false; onBack() }
+                        MtTextButton(stringResource(R.string.arsc_edit_discard)) { if (!saving) { showDiscard = false; onBack() } }
                     }
                 }
             }
