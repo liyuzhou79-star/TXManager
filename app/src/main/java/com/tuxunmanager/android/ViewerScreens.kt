@@ -750,6 +750,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.KOTLIN,
                         SyntaxLanguage.JAVA,
                         SyntaxLanguage.JAVASCRIPT,
+                        SyntaxLanguage.TYPESCRIPT,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -776,6 +777,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_java
                                         SyntaxLanguage.JAVASCRIPT ->
                                             R.string.text_editor_syntax_javascript
+                                        SyntaxLanguage.TYPESCRIPT ->
+                                            R.string.text_editor_syntax_typescript
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

@@ -679,4 +679,256 @@ class SyntaxLanguageTest {
             ).isNotEmpty()
         )
     }
+
+    @Test
+    fun autoTypeScriptExtension() {
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("app.ts", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("APP.TS", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("view.tsx", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("lib.mts", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("lib.cts", SyntaxLanguage.AUTO)
+        )
+        // JavaScript still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.JAVASCRIPT,
+            resolveSyntaxLanguage("app.js", SyntaxLanguage.AUTO)
+        )
+        // Java still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.JAVA,
+            resolveSyntaxLanguage("Main.java", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualTypeScriptBeatsExtension() {
+        // A .txt read as TypeScript, for a look.
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.TYPESCRIPT)
+        )
+        // A .ts read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("app.ts", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as TypeScript.
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun typeScriptSpansCoverKeywordStringComment() {
+        val text = "interface Foo // hello"
+        val spans = spansForLanguage(text, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "interface"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// hello"
+            }
+        )
+        val withType = "type Age = number"
+        val typeSpans = spansForLanguage(withType, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            typeSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    withType.substring(it.start, it.end) == "type"
+            }
+        )
+        assertTrue(
+            typeSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    withType.substring(it.start, it.end) == "number"
+            }
+        )
+        val withString = "const s = \"hi\" readonly x"
+        val stringSpans = spansForLanguage(withString, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            stringSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    withString.substring(it.start, it.end) == "const"
+            }
+        )
+        assertTrue(
+            stringSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    withString.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            stringSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    withString.substring(it.start, it.end) == "readonly"
+            }
+        )
+        val withTypeKeys = "keyof T infer U"
+        val keySpans = spansForLanguage(withTypeKeys, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            keySpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    withTypeKeys.substring(it.start, it.end) == "keyof"
+            }
+        )
+        assertTrue(
+            keySpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    withTypeKeys.substring(it.start, it.end) == "infer"
+            }
+        )
+    }
+
+    @Test
+    fun typeScriptBlockCommentDoesNotNest() {
+        // TypeScript block comments do not nest: the first closing
+        // mark ends it, and the interface after it is dyed.
+        val text = "/* a /* b */ interface Foo"
+        val spans = spansForLanguage(text, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    it.start == 0 && it.end == 12
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "interface"
+            }
+        )
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "/* oops interface Foo"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(unclosedSpans.size == 1)
+        assertTrue(unclosedSpans[0].kind == PythonSpanKind.Comment)
+        assertTrue(unclosedSpans[0].start == 0)
+        assertTrue(unclosedSpans[0].end == unclosed.length)
+    }
+
+    @Test
+    fun typeScriptTemplateStringSpansLines() {
+        // The interpolation stays inside the one green span.
+        val text = "`a\nb \${name} c` const z"
+        val spans = spansForLanguage(text, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    it.start == 0 && it.end == 15
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "const"
+            }
+        )
+        // An unclosed template runs to the end of the file.
+        val unclosed = "`hello const z"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(unclosedSpans.size == 1)
+        assertTrue(unclosedSpans[0].kind == PythonSpanKind.String)
+        assertTrue(unclosedSpans[0].start == 0)
+        assertTrue(unclosedSpans[0].end == unclosed.length)
+    }
+
+    @Test
+    fun typeScriptEscapedQuote() {
+        // An escaped quote does not end the string.
+        val text = "const s = \"a\\\"b\" const t"
+        val spans = spansForLanguage(text, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"a\\\"b\""
+            }
+        )
+        val singleQuoted = "const s = 'a\\'b' const t"
+        val singleSpans = spansForLanguage(singleQuoted, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            singleSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    singleQuoted.substring(it.start, it.end) == "'a\\'b'"
+            }
+        )
+    }
+
+    @Test
+    fun typeScriptDecoratorAndWordBoundary() {
+        // A decorator is dyed like a keyword.
+        val text = "@Component class Foo"
+        val spans = spansForLanguage(text, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "@Component"
+            }
+        )
+        // "type" inside "typed" is not dyed.
+        val typed = "typed"
+        assertTrue(
+            spansForLanguage(typed, SyntaxLanguage.TYPESCRIPT)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // A keyword inside a string is not dyed.
+        val inString = "\"interface\""
+        val stringSpans = spansForLanguage(inString, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(stringSpans.size == 1)
+        assertTrue(stringSpans[0].kind == PythonSpanKind.String)
+        // A regex is not dyed as a regex: the slash is only ever
+        // division here, so the const after it is still dyed.
+        // The class inside /class/ is dyed too, as ordinary code
+        // — a known small flaw, pending an MT .ts screenshot.
+        val regex = "/class/ const y"
+        val regexSpans = spansForLanguage(regex, SyntaxLanguage.TYPESCRIPT)
+        assertTrue(
+            regexSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    regex.substring(it.start, it.end) == "const"
+            }
+        )
+    }
+
+    @Test
+    fun resolvedLanguageDrivesTypeScriptSpans() {
+        val text = "interface Foo"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("app.ts", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("app.ts", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.TYPESCRIPT)
+            ).isNotEmpty()
+        )
+    }
 }

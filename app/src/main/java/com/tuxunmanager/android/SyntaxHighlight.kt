@@ -17,16 +17,18 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
 /**
  * Which language the editor colors the current file as (v0.1.115,
  * KOTLIN added in v0.1.116, JAVA added in v0.1.117, JAVASCRIPT
- * added in v0.1.118). AUTO follows the extension: .py gets
- * Python, .kt / .kts gets Kotlin, .java gets Java, .js / .mjs /
- * .cjs gets JavaScript, anything else stays plain.
- * PYTHON / KOTLIN / JAVA / JAVASCRIPT / PLAIN are the manual
- * override from the ⋮ menu's 语法 item and only cover the file
- * that is open right now — they never touch the file itself.
- * Languages come one version at a time, never several stuffed
- * into one.
+ * added in v0.1.118, TYPESCRIPT added in v0.1.119). AUTO follows
+ * the extension: .py gets Python, .kt / .kts gets Kotlin,
+ * .java gets Java, .js / .mjs / .cjs gets JavaScript,
+ * .ts / .tsx / .mts / .cts gets TypeScript, anything else
+ * stays plain.
+ * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / PLAIN are
+ * the manual override from the ⋮ menu's 语法 item and only cover
+ * the file that is open right now — they never touch the file
+ * itself. Languages come one version at a time, never several
+ * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -42,6 +44,10 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".js", ignoreCase = true) ||
             fileName.endsWith(".mjs", ignoreCase = true) ||
             fileName.endsWith(".cjs", ignoreCase = true) -> SyntaxLanguage.JAVASCRIPT
+        fileName.endsWith(".ts", ignoreCase = true) ||
+            fileName.endsWith(".tsx", ignoreCase = true) ||
+            fileName.endsWith(".mts", ignoreCase = true) ||
+            fileName.endsWith(".cts", ignoreCase = true) -> SyntaxLanguage.TYPESCRIPT
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -51,6 +57,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * the [highlightPython] spans, Kotlin source gets the
  * [highlightKotlin] spans, Java source gets the [highlightJava]
  * spans, JavaScript source gets the [highlightJavaScript] spans,
+ * TypeScript source gets the [highlightTypeScript] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -62,6 +69,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.KOTLIN -> highlightKotlin(text)
         SyntaxLanguage.JAVA -> highlightJava(text)
         SyntaxLanguage.JAVASCRIPT -> highlightJavaScript(text)
+        SyntaxLanguage.TYPESCRIPT -> highlightTypeScript(text)
         else -> emptyList()
     }
 
@@ -669,6 +677,73 @@ fun highlightJavaScript(text: String): List<PythonSpan> {
                 ) j++
                 val word = text.substring(i, j)
                 if (word in JAVASCRIPT_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** TypeScript's own type keywords, on top of the JavaScript set. */
+private val TYPESCRIPT_KEYWORDS = JAVASCRIPT_KEYWORDS + setOf(
+    "type", "namespace", "declare", "readonly", "keyof", "infer",
+    "string", "number", "any", "unknown", "never", "undefined",
+    "module", "override", "accessor", "asserts", "satisfies",
+    "constructor", "is"
+)
+
+/**
+ * Highlight TypeScript source in one linear pass: the same
+ * strings, templates and comments as JavaScript — the two share
+ * the scanners — plus decorators and the type keywords. A '//'
+ * inside a string is not a comment; an escaped quote does not
+ * end a string; template literals run across lines with their
+ * interpolation kept inside the one span; a keyword inside a
+ * string or a comment is never dyed. Numbers stay the default
+ * color — the colors are provisional, copied from the Python
+ * set, until a screenshot of MT opening a .ts file says
+ * otherwise. Regex literals are NOT dyed, same as JavaScript:
+ * a '/' is only ever treated as division here, so a word
+ * inside /…/ that looks like a keyword is dyed as ordinary
+ * code — a known small flaw, to be revisited once MT's own
+ * regex coloring is seen.
+ */
+fun highlightTypeScript(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanJavaScriptBlockComment(text, i, out)
+            }
+            c == '"' || c == '\'' || c == '`' -> {
+                i = scanJavaScriptString(text, i, out)
+            }
+            c == '@' && i + 1 < n &&
+                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                var j = i + 1
+                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c.isLetter() || c == '_' || c == '$' -> {
+                var j = i
+                while (j < n &&
+                    (text[j].isLetterOrDigit() || text[j] == '_' || text[j] == '$')
+                ) j++
+                val word = text.substring(i, j)
+                if (word in TYPESCRIPT_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
