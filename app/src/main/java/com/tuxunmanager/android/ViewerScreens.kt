@@ -31,16 +31,20 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -353,6 +357,13 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     // pages' saving guards, v0.1.105/106).
     var saving by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    // Manual language override (v0.1.115): AUTO means follow the
+    // extension; PYTHON / PLAIN are picked in the 语法 dialog and
+    // only cover the file that is open right now. Reset on file
+    // change, never saved anywhere.
+    var syntaxChoice by remember { mutableStateOf(SyntaxLanguage.AUTO) }
+    var syntaxDialogOpen by remember { mutableStateOf(false) }
+    var pendingSyntax by remember { mutableStateOf(SyntaxLanguage.AUTO) }
     var findOpen by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
     var findIndex by remember { mutableStateOf(-1) }
@@ -366,10 +377,11 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     val findMatches = remember(fieldValue.text, findQuery) {
         findAllMatches(fieldValue.text, findQuery)
     }
-    // Syntax highlight (v0.1.113): only .py files get Python colors;
-    // the white body and the cursor-line band are the MT editor look
-    // and apply to every file. Other extensions stay plain black.
-    val isPython = file.name.endsWith(".py", ignoreCase = true)
+    // Syntax highlight (v0.1.113, manual switch v0.1.115): AUTO
+    // follows the extension (.py gets Python colors, anything else
+    // stays plain black); the ⋮ menu's 语法 item overrides it for
+    // this file only. The white body and the cursor-line band are
+    // the MT editor look and apply to every file.
     // Line numbers (v0.1.114): every file gets them, any extension.
     // The transformation is stateless — filter() recomputes the
     // mapping from the text it is given — so one remembered instance
@@ -393,9 +405,15 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     // change — typing, cursor moves, undo / redo, symbol insert,
     // find jumps and load — so the colors and the cursor line never
     // go stale. Saving, find and the undo stacks only ever see
-    // .text: color never gets into the file.
+    // .text: color never gets into the file. The language is resolved
+    // at call time from the current choice, so a file change that
+    // resets the choice to AUTO is honored by the load right after
+    // it — a val captured at composition time would still carry the
+    // old file's manual choice.
     fun applyHighlight(value: TextFieldValue): TextFieldValue {
-        val spans = if (isPython) highlightPython(value.text) else emptyList()
+        val spans = spansForLanguage(
+            value.text, resolveSyntaxLanguage(file.name, syntaxChoice)
+        )
         return TextFieldValue(
             buildHighlightedText(value.text, spans, value.selection.end),
             value.selection,
@@ -520,6 +538,9 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     }
 
     LaunchedEffect(file) {
+        // A new file starts on AUTO: the manual choice only ever
+        // covers the file it was picked for.
+        syntaxChoice = SyntaxLanguage.AUTO
         val content = withContext(Dispatchers.IO) {
             try {
                 val bytes = file.readBytes()
@@ -633,23 +654,125 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.surface
                         ) {
                             Column(Modifier.padding(vertical = 4.dp)) {
-                                Text(
-                                    text = stringResource(R.string.text_editor_find),
-                                    fontSize = 15.sp,
+                                // MT menu rows all carry an icon on the
+                                // left (screenshot 6604): search for
+                                // 查找, <> for 语法, copy for 复制全文.
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 12.dp)
                                         .clickable { menuOpen = false; findOpen = true }
-                                )
-                                Text(
-                                    text = stringResource(R.string.text_editor_copy_all),
-                                    fontSize = 15.sp,
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Search, null,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.text_editor_find),
+                                        fontSize = 15.sp
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .clickable {
+                                            menuOpen = false
+                                            pendingSyntax = syntaxChoice
+                                            syntaxDialogOpen = true
+                                        }
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Code, null,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.text_editor_syntax),
+                                        fontSize = 15.sp
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 12.dp)
                                         .clickable { menuOpen = false; copyAll() }
-                                )
+                                ) {
+                                    Icon(
+                                        Icons.Filled.ContentCopy, null,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.text_editor_copy_all),
+                                        fontSize = 15.sp
+                                    )
+                                }
                             }
+                        }
+                    }
+                }
+            }
+        }
+        // Language picker (v0.1.115): MtDialog, white square card,
+        // cancel on the left, confirm on the right. Confirm applies
+        // the choice and re-colors the text at once; cancel or an
+        // outside tap leaves the current language alone.
+        if (syntaxDialogOpen) {
+            MtDialog(
+                onDismiss = { syntaxDialogOpen = false },
+                title = stringResource(R.string.text_editor_syntax),
+                leftButton = {
+                    MtTextButton(
+                        text = stringResource(R.string.cancel),
+                        onClick = { syntaxDialogOpen = false }
+                    )
+                },
+                rightButtons = {
+                    MtTextButton(
+                        text = stringResource(R.string.confirm),
+                        onClick = {
+                            syntaxChoice = pendingSyntax
+                            fieldValue = applyHighlight(fieldValue)
+                            syntaxDialogOpen = false
+                        }
+                    )
+                }
+            ) {
+                Column {
+                    for (option in listOf(
+                        SyntaxLanguage.AUTO,
+                        SyntaxLanguage.PYTHON,
+                        SyntaxLanguage.PLAIN
+                    )) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp)
+                                .clickable { pendingSyntax = option }
+                        ) {
+                            RadioButton(
+                                selected = pendingSyntax == option,
+                                onClick = { pendingSyntax = option }
+                            )
+                            Text(
+                                text = stringResource(
+                                    when (option) {
+                                        SyntaxLanguage.AUTO ->
+                                            R.string.text_editor_syntax_auto
+                                        SyntaxLanguage.PYTHON ->
+                                            R.string.text_editor_syntax_python
+                                        SyntaxLanguage.PLAIN ->
+                                            R.string.text_editor_syntax_plain
+                                    }
+                                ),
+                                fontSize = 15.sp
+                            )
                         }
                     }
                 }

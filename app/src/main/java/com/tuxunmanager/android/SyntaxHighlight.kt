@@ -14,6 +14,38 @@ enum class PythonSpanKind { Comment, Keyword, String }
  */
 class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
 
+/**
+ * Which language the editor colors the current file as (v0.1.115).
+ * AUTO follows the extension: .py gets Python, anything else stays
+ * plain. PYTHON / PLAIN are the manual override from the ⋮ menu's
+ * 语法 item and only cover the file that is open right now — they
+ * never touch the file itself. Only Python has a highlighter so
+ * far, so the manual list is just these three; other languages
+ * come one version at a time, never several stuffed into one.
+ */
+enum class SyntaxLanguage { AUTO, PYTHON, PLAIN }
+
+/**
+ * The language to color [fileName] as, given the manual [choice]:
+ * a manual choice wins, AUTO falls back to the extension.
+ */
+fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLanguage {
+    if (choice != SyntaxLanguage.AUTO) return choice
+    return if (fileName.endsWith(".py", ignoreCase = true)) {
+        SyntaxLanguage.PYTHON
+    } else {
+        SyntaxLanguage.PLAIN
+    }
+}
+
+/**
+ * The highlight spans for [text] in [language]: Python source gets
+ * the [highlightPython] spans, plain text gets none. This is the
+ * seam the manual language switch is unit-tested through.
+ */
+fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
+    if (language == SyntaxLanguage.PYTHON) highlightPython(text) else emptyList()
+
 /** Python 3 keywords, the full set. */
 private val PYTHON_KEYWORDS = setOf(
     "False", "None", "True", "and", "as", "assert", "async", "await",
