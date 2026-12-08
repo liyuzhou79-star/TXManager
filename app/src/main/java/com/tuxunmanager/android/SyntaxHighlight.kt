@@ -17,18 +17,21 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
 /**
  * Which language the editor colors the current file as (v0.1.115,
  * KOTLIN added in v0.1.116, JAVA added in v0.1.117, JAVASCRIPT
- * added in v0.1.118, TYPESCRIPT added in v0.1.119). AUTO follows
+ * added in v0.1.118, TYPESCRIPT added in v0.1.119, CPLUSPLUS
+ * added in v0.1.120). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
- * .ts / .tsx / .mts / .cts gets TypeScript, anything else
+ * .ts / .tsx / .mts / .cts gets TypeScript,
+ * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, anything else
  * stays plain.
- * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / PLAIN are
+ * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
+ * PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -48,6 +51,12 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".tsx", ignoreCase = true) ||
             fileName.endsWith(".mts", ignoreCase = true) ||
             fileName.endsWith(".cts", ignoreCase = true) -> SyntaxLanguage.TYPESCRIPT
+        fileName.endsWith(".c", ignoreCase = true) ||
+            fileName.endsWith(".h", ignoreCase = true) ||
+            fileName.endsWith(".cpp", ignoreCase = true) ||
+            fileName.endsWith(".cc", ignoreCase = true) ||
+            fileName.endsWith(".cxx", ignoreCase = true) ||
+            fileName.endsWith(".hpp", ignoreCase = true) -> SyntaxLanguage.CPLUSPLUS
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -58,6 +67,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightKotlin] spans, Java source gets the [highlightJava]
  * spans, JavaScript source gets the [highlightJavaScript] spans,
  * TypeScript source gets the [highlightTypeScript] spans,
+ * C/C++ source gets the [highlightCPlusPlus] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -70,6 +80,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.JAVA -> highlightJava(text)
         SyntaxLanguage.JAVASCRIPT -> highlightJavaScript(text)
         SyntaxLanguage.TYPESCRIPT -> highlightTypeScript(text)
+        SyntaxLanguage.CPLUSPLUS -> highlightCPlusPlus(text)
         else -> emptyList()
     }
 
@@ -744,6 +755,174 @@ fun highlightTypeScript(text: String): List<PythonSpan> {
                 ) j++
                 val word = text.substring(i, j)
                 if (word in TYPESCRIPT_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** C keywords plus the C++ keywords. */
+private val CPLUSPLUS_KEYWORDS = setOf(
+    "auto", "break", "case", "char", "const", "continue",
+    "default", "do", "double", "else", "enum", "extern",
+    "float", "for", "goto", "if", "inline", "int", "long",
+    "register", "restrict", "return", "short", "signed",
+    "sizeof", "static", "struct", "switch", "typedef",
+    "union", "unsigned", "void", "volatile", "while",
+    "_Bool", "_Complex", "_Imaginary",
+    "alignas", "alignof", "and", "and_eq", "asm", "bitand",
+    "bitor", "bool", "catch", "class", "compl", "concept",
+    "constexpr", "consteval", "constinit", "decltype",
+    "delete", "dynamic_cast", "explicit", "export", "false",
+    "friend", "mutable", "namespace", "new", "noexcept",
+    "not", "not_eq", "nullptr", "operator", "or", "or_eq",
+    "private", "protected", "public", "reinterpret_cast",
+    "requires", "static_assert", "static_cast", "template",
+    "this", "thread_local", "throw", "true", "try", "typeid",
+    "typename", "using", "virtual", "xor", "xor_eq"
+)
+
+/** Preprocessor directive words after '#'. */
+private val CPLUSPLUS_DIRECTIVES = setOf(
+    "include", "define", "ifdef", "ifndef", "endif", "pragma",
+    "if", "else", "elif", "undef", "error", "warning", "line"
+)
+
+/**
+ * Scan one C/C++ string starting at the quote at [quoteAt].
+ * Returns the offset just past the string. A string is never
+ * an error: unclosed runs to the end of the line. A backslash
+ * skips the next character, so an escaped quote never ends the
+ * string early. Unlike Java there is no triple-quoted text
+ * block here: three quotes in a row are just an empty string
+ * followed by the next one.
+ */
+private fun scanCPlusPlusString(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\n') {
+        if (text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == '"') {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Scan one preprocessor directive starting at the '#' at
+ * [hashAt], which must be the first non-blank character on
+ * its line. The '#' plus the directive word becomes one
+ * Keyword span; after #include, the <…> or "…" header name
+ * becomes one String span. Returns the offset just past the
+ * part this function dyed (the directive word, or the header
+ * name for #include); the rest of the line is left for the
+ * main loop, so a string in a #define value is still dyed
+ * as a string and a macro name stays plain.
+ */
+private fun scanCPlusPlusDirective(
+    text: String,
+    hashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = hashAt + 1
+    while (j < n && (text[j] == ' ' || text[j] == '\t')) j++
+    val wordStart = j
+    while (j < n && text[j].isLetter()) j++
+    val word = text.substring(wordStart, j)
+    if (word !in CPLUSPLUS_DIRECTIVES) return hashAt + 1
+    out.add(PythonSpan(hashAt, j, PythonSpanKind.Keyword))
+    if (word != "include") return j
+    var k = j
+    while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k < n && text[k] == '<') {
+        var m = k + 1
+        while (m < n && text[m] != '\n' && text[m] != '>') m++
+        if (m < n && text[m] == '>') m++
+        out.add(PythonSpan(k, m, PythonSpanKind.String))
+        return m
+    }
+    if (k < n && text[k] == '"') {
+        return scanCPlusPlusString(text, k, out)
+    }
+    return j
+}
+
+/**
+ * Highlight C/C++ source in one linear pass: strings and char
+ * literals first, then comments, then preprocessor directives,
+ * then identifiers. A '//' inside a string is not a comment;
+ * an escaped quote does not end a string; block comments do
+ * NOT nest — the first closing mark ends them, like Java;
+ * a keyword inside a string, a comment or a header name is
+ * never dyed. Numbers and type names (std::string, vector,
+ * size_t) stay the default color — the colors are
+ * provisional, copied from the Python set, until a screenshot
+ * of MT opening a .c / .cpp file says otherwise. Raw strings
+ * R"…(…)…" are NOT handled specially: they are read as an
+ * ordinary string from the quote, so a quote inside one can
+ * end it early — a known small flaw, to be revisited once
+ * MT's own raw-string coloring is seen.
+ */
+fun highlightCPlusPlus(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanJavaBlockComment(text, i, out)
+            }
+            c == '"' -> {
+                i = scanCPlusPlusString(text, i, out)
+            }
+            c == '\'' -> {
+                i = scanJavaChar(text, i, out)
+            }
+            c == '#' -> {
+                var j = i - 1
+                var lineStart = true
+                while (j >= 0 && text[j] != '\n') {
+                    if (text[j] != ' ' && text[j] != '\t') {
+                        lineStart = false
+                        break
+                    }
+                    j--
+                }
+                if (lineStart) {
+                    i = scanCPlusPlusDirective(text, i, out)
+                } else {
+                    i++
+                }
+            }
+            c.isLetter() || c == '_' -> {
+                var j = i
+                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                val word = text.substring(i, j)
+                if (word in CPLUSPLUS_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j

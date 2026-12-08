@@ -751,6 +751,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.JAVA,
                         SyntaxLanguage.JAVASCRIPT,
                         SyntaxLanguage.TYPESCRIPT,
+                        SyntaxLanguage.CPLUSPLUS,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -779,6 +780,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_javascript
                                         SyntaxLanguage.TYPESCRIPT ->
                                             R.string.text_editor_syntax_typescript
+                                        SyntaxLanguage.CPLUSPLUS ->
+                                            R.string.text_editor_syntax_cplusplus
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }
