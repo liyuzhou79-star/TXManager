@@ -747,6 +747,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                     for (option in listOf(
                         SyntaxLanguage.AUTO,
                         SyntaxLanguage.PYTHON,
+                        SyntaxLanguage.KOTLIN,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -767,6 +768,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_auto
                                         SyntaxLanguage.PYTHON ->
                                             R.string.text_editor_syntax_python
+                                        SyntaxLanguage.KOTLIN ->
+                                            R.string.text_editor_syntax_kotlin
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

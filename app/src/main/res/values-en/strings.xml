@@ -78,6 +78,7 @@
     <string name="text_editor_syntax">Syntax</string>
     <string name="text_editor_syntax_auto">Auto (by extension)</string>
     <string name="text_editor_syntax_python">Python</string>
+    <string name="text_editor_syntax_kotlin">Kotlin</string>
     <string name="text_editor_syntax_plain">Plain text</string>
     <string name="text_editor_copied">Copied</string>
     <string name="text_editor_save_failed">Could not save, try again</string>

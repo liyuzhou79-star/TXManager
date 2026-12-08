@@ -78,6 +78,7 @@
     <string name="text_editor_syntax">语法</string>
     <string name="text_editor_syntax_auto">自动（按扩展名）</string>
     <string name="text_editor_syntax_python">Python</string>
+    <string name="text_editor_syntax_kotlin">Kotlin</string>
     <string name="text_editor_syntax_plain">纯文本</string>
     <string name="text_editor_copied">已复制</string>
     <string name="text_editor_save_failed">没保存上，再试一次</string>
