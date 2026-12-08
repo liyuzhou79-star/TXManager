@@ -69,7 +69,7 @@ fun ManifestFilterNameEditScreen(
     val canSave = changed && text.isNotBlank() && !duplicate && !saving && !deleting
 
     fun tryLeave() {
-        if (saving) return
+        if (saving || deleting) return
         if (changed) showDiscard = true else onBack()
     }
     BackHandler(enabled = true) { tryLeave() }
@@ -259,7 +259,7 @@ fun ManifestFilterNameEditScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.manifest_edit_discard)) {
-                    if (!saving) { showDiscard = false; onBack() }
+                    if (!saving && !deleting) { showDiscard = false; onBack() }
                 }
             }
         ) {
@@ -334,7 +334,7 @@ fun ManifestFilterDataEditScreen(
     val canSave = changed && filled.isNotEmpty() && !duplicate && !saving && !deleting
 
     fun tryLeave() {
-        if (saving) return
+        if (saving || deleting) return
         if (changed) showDiscard = true else onBack()
     }
     BackHandler(enabled = true) { tryLeave() }
@@ -538,7 +538,7 @@ fun ManifestFilterDataEditScreen(
             },
             rightButtons = {
                 MtTextButton(stringResource(R.string.manifest_edit_discard)) {
-                    if (!saving) { showDiscard = false; onBack() }
+                    if (!saving && !deleting) { showDiscard = false; onBack() }
                 }
             }
         ) {
