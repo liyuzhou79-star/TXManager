@@ -83,6 +83,7 @@
     <string name="text_editor_syntax_javascript">JavaScript</string>
     <string name="text_editor_syntax_typescript">TypeScript</string>
     <string name="text_editor_syntax_cplusplus">C/C++</string>
+    <string name="text_editor_syntax_json">JSON</string>
     <string name="text_editor_syntax_plain">纯文本</string>
     <string name="text_editor_copied">已复制</string>
     <string name="text_editor_save_failed">没保存上，再试一次</string>

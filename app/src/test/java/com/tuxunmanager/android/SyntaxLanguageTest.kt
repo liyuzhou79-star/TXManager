@@ -1264,4 +1264,196 @@ class SyntaxLanguageTest {
             ).isNotEmpty()
         )
     }
+
+    @Test
+    fun autoJsonExtension() {
+        assertEquals(
+            SyntaxLanguage.JSON,
+            resolveSyntaxLanguage("data.json", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.JSON,
+            resolveSyntaxLanguage("DATA.JSON", SyntaxLanguage.AUTO)
+        )
+        // Only the trailing extension counts: a backup of a
+        // .json file is plain text.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("data.json.bak", SyntaxLanguage.AUTO)
+        )
+        // TypeScript still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("app.ts", SyntaxLanguage.AUTO)
+        )
+        // C/C++ still wins its own extension.
+        assertEquals(
+            SyntaxLanguage.CPLUSPLUS,
+            resolveSyntaxLanguage("main.cpp", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualJsonBeatsExtension() {
+        // A .txt read as JSON, for a look.
+        assertEquals(
+            SyntaxLanguage.JSON,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.JSON)
+        )
+        // A .json read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("data.json", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as JSON.
+        assertEquals(
+            SyntaxLanguage.JSON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.JSON)
+        )
+    }
+
+    @Test
+    fun jsonSpansCoverKeyValueStringAndKeyword() {
+        val text = "{\"name\": \"x\", \"ok\": true, \"n\": null, \"off\": false}"
+        val spans = spansForLanguage(text, SyntaxLanguage.JSON)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"name\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"x\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "true"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "null"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "false"
+            }
+        )
+    }
+
+    @Test
+    fun jsonEscapedQuoteAndUnclosedString() {
+        // An escaped quote does not end the string.
+        val text = "{\"a\": \"x\\\"y\"}"
+        val spans = spansForLanguage(text, SyntaxLanguage.JSON)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"x\\\"y\""
+            }
+        )
+        // An unclosed string runs to the end of the line.
+        val unclosed = "{\"a\": \"oops"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.JSON)
+        assertTrue(unclosedSpans.size == 2)
+        assertTrue(unclosedSpans[1].kind == PythonSpanKind.String)
+        assertTrue(unclosedSpans[1].start == 6)
+        assertTrue(unclosedSpans[1].end == unclosed.length)
+    }
+
+    @Test
+    fun jsonDoubleSlashIsNotAComment() {
+        // JSON has no comments: a '//' dyes nothing as a
+        // comment, and there is no Comment span at all.
+        val text = "// true"
+        val spans = spansForLanguage(text, SyntaxLanguage.JSON)
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        // Known small flaw: the word after '//' that looks like
+        // a keyword is still dyed as ordinary code.
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "true"
+            }
+        )
+        // A '//' inside a string is part of the string.
+        val inString = "{\"a\": \"// not a comment\"}"
+        val stringSpans = spansForLanguage(inString, SyntaxLanguage.JSON)
+        assertTrue(stringSpans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(
+            stringSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    inString.substring(it.start, it.end) == "\"// not a comment\""
+            }
+        )
+    }
+
+    @Test
+    fun jsonNumbersStayPlain() {
+        // Numbers are not dyed: this version dyes strings and
+        // the three literals only.
+        val text = "{\"n\": 123, \"f\": -4.5}"
+        val spans = spansForLanguage(text, SyntaxLanguage.JSON)
+        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.all { it.kind == PythonSpanKind.String })
+        // A literal next to a number is still dyed; the number
+        // itself is not covered by any span.
+        val mixed = "123 true"
+        val mixedSpans = spansForLanguage(mixed, SyntaxLanguage.JSON)
+        assertTrue(mixedSpans.size == 1)
+        assertTrue(mixedSpans[0].kind == PythonSpanKind.Keyword)
+        assertTrue(mixed.substring(mixedSpans[0].start, mixedSpans[0].end) == "true")
+    }
+
+    @Test
+    fun jsonWordBoundary() {
+        // A literal inside a longer word is not dyed.
+        assertTrue(
+            spansForLanguage("truex", SyntaxLanguage.JSON)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        assertTrue(
+            spansForLanguage("nullable", SyntaxLanguage.JSON)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        assertTrue(
+            spansForLanguage("falsely", SyntaxLanguage.JSON)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // A literal inside a string is not dyed as a keyword.
+        val inString = "\"true\""
+        val stringSpans = spansForLanguage(inString, SyntaxLanguage.JSON)
+        assertTrue(stringSpans.size == 1)
+        assertTrue(stringSpans[0].kind == PythonSpanKind.String)
+    }
+
+    @Test
+    fun resolvedLanguageDrivesJsonSpans() {
+        val text = "{\"a\": true}"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("data.json", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("data.json", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.JSON)
+            ).isNotEmpty()
+        )
+    }
 }

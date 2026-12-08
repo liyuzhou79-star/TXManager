@@ -18,20 +18,21 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * Which language the editor colors the current file as (v0.1.115,
  * KOTLIN added in v0.1.116, JAVA added in v0.1.117, JAVASCRIPT
  * added in v0.1.118, TYPESCRIPT added in v0.1.119, CPLUSPLUS
- * added in v0.1.120). AUTO follows
+ * added in v0.1.120, JSON added in v0.1.121). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
- * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, anything else
+ * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
+ * JSON, anything else
  * stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * PLAIN are
+ * JSON / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -57,6 +58,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".cc", ignoreCase = true) ||
             fileName.endsWith(".cxx", ignoreCase = true) ||
             fileName.endsWith(".hpp", ignoreCase = true) -> SyntaxLanguage.CPLUSPLUS
+        fileName.endsWith(".json", ignoreCase = true) -> SyntaxLanguage.JSON
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -67,7 +69,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightKotlin] spans, Java source gets the [highlightJava]
  * spans, JavaScript source gets the [highlightJavaScript] spans,
  * TypeScript source gets the [highlightTypeScript] spans,
- * C/C++ source gets the [highlightCPlusPlus] spans,
+ * C/C++ source gets the [highlightCPlusPlus] spans, JSON source
+ * gets the [highlightJson] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -81,6 +84,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.JAVASCRIPT -> highlightJavaScript(text)
         SyntaxLanguage.TYPESCRIPT -> highlightTypeScript(text)
         SyntaxLanguage.CPLUSPLUS -> highlightCPlusPlus(text)
+        SyntaxLanguage.JSON -> highlightJson(text)
         else -> emptyList()
     }
 
@@ -923,6 +927,49 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
                 while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in CPLUSPLUS_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** JSON's only keywords: the three literals. Numbers are not dyed. */
+private val JSON_KEYWORDS = setOf("true", "false", "null")
+
+/**
+ * Highlight JSON source in one linear pass: strings first, then
+ * identifiers. A string is a key or a value — JSON does not tell
+ * them apart, so both are dyed green; true / false / null are
+ * dyed as keywords, whole words only. Numbers stay the default
+ * color — the colors are provisional, copied from the Python
+ * set, until a screenshot of MT opening a .json file says
+ * otherwise. JSON has NO comments: a '//' is ordinary text
+ * here, so a word after one that looks like a keyword is dyed
+ * as ordinary code — a known small flaw, to be revisited once
+ * MT's own JSON coloring is seen. Strings reuse the C/C++
+ * scanner: a JSON string never spans lines, and a backslash
+ * skips the next character, so an escaped quote never ends it
+ * early.
+ */
+fun highlightJson(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '"' -> {
+                i = scanCPlusPlusString(text, i, out)
+            }
+            c.isLetter() || c == '_' -> {
+                var j = i
+                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                val word = text.substring(i, j)
+                if (word in JSON_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
