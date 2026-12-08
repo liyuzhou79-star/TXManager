@@ -597,7 +597,7 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                                             }
                                         }
                                     },
-                                    enabled = !cleaning
+                                    enabled = !busy
                                 ) {
                                     Icon(
                                         Icons.Filled.Delete,
@@ -607,7 +607,12 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                                         // white tint stays white when
                                         // the button is disabled, so
                                         // it looked tappable mid-clean.
-                                        tint = if (cleaning) {
+                                        // v0.1.110: the button is also
+                                        // disabled while a delete or
+                                        // a restore is running, so the
+                                        // dim follows busy, not just
+                                        // cleaning.
+                                        tint = if (busy) {
                                             Color.White.copy(alpha = 0.38f)
                                         } else {
                                             Color.White
@@ -616,11 +621,24 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                                 }
                             }
                             if (current.hasBackup) {
-                                IconButton(onClick = { showRestore = true }) {
+                                // v0.1.110: a restore is a write too
+                                // — starting a second one while one
+                                // is running would race it, so the
+                                // button is greyed out while busy
+                                // (same 38% dim as the cleanup
+                                // button above).
+                                IconButton(
+                                    onClick = { showRestore = true },
+                                    enabled = !busy
+                                ) {
                                     Icon(
                                         Icons.Filled.Restore,
                                         stringResource(R.string.dex_edit_restore),
-                                        tint = Color.White
+                                        tint = if (busy) {
+                                            Color.White.copy(alpha = 0.38f)
+                                        } else {
+                                            Color.White
+                                        }
                                     )
                                 }
                             }
@@ -634,6 +652,13 @@ fun DexViewer(source: DexSource, onBack: () -> Unit) {
                         // pushed off-screen.
                         modifier = Modifier.weight(1f),
                         editable = current.editable,
+                        // v0.1.110: while a cleanup / delete /
+                        // restore write is running, the delete
+                        // buttons on the rows are greyed out —
+                        // the delete dialog closes on confirm, so
+                        // without this the rows could start a
+                        // second write on the same file.
+                        busy = busy,
                         expandedClass = expandedClass,
                         onExpandClass = { expandedClass = it },
                         onDelete = { deleteTarget = it },
@@ -894,6 +919,10 @@ private fun DexClassList(
     dex: DexFile,
     modifier: Modifier = Modifier,
     editable: Boolean,
+    // v0.1.110: true while a cleanup / delete / restore write
+    // is running — the delete buttons on the rows are greyed
+    // out, so no second write can start on the same file.
+    busy: Boolean = false,
     // v0.1.47: hoisted to DexViewer so a class delete can
     // collapse the expanded class.
     expandedClass: String?,
@@ -1393,6 +1422,7 @@ private fun DexClassList(
                             dex = dex,
                             expanded = expandedClass == row.descriptor,
                             editable = editable,
+                            busy = busy,
                             jumpTarget = jumpTarget?.takeIf {
                                 it.classDescriptor == row.descriptor
                             },
@@ -1460,6 +1490,7 @@ private fun DexClassList(
                             dex = dex,
                             expanded = expandedClass == descriptor,
                             editable = editable,
+                            busy = busy,
                             onToggle = {
                                 // v0.1.61: tapping a class hit
                                 // counts as searching this query.
@@ -2017,6 +2048,10 @@ private fun ClassRow(
     dex: DexFile,
     expanded: Boolean,
     editable: Boolean,
+    // v0.1.110: true while a cleanup / delete / restore write
+    // is running — the delete buttons on this row are greyed
+    // out, so no second write can start on the same file.
+    busy: Boolean = false,
     // v0.1.52: the refs-page jump landing on this class (null
     // unless this row is the jump target).
     jumpTarget: DexJumpTarget? = null,
@@ -2133,9 +2168,12 @@ private fun ClassRow(
                                 }
                             )
                             // Delete entry (v0.1.47): the blue word
-                            // next to Rename.
+                            // next to Rename. v0.1.110: greyed out
+                            // while a write is running, so the row
+                            // cannot start a second write.
                             MtTextButton(
                                 text = stringResource(R.string.dex_delete_button),
+                                enabled = !busy,
                                 onClick = { onDelete(DexDeleteTarget.Class(descriptor)) }
                             )
                         }
@@ -2254,9 +2292,12 @@ private fun ClassRow(
                                             )
                                             // Delete entry (v0.1.47):
                                             // the blue word next to
-                                            // Rename.
+                                            // Rename. v0.1.110: greyed
+                                            // out while a write is
+                                            // running.
                                             MtTextButton(
                                                 text = stringResource(R.string.dex_delete_button),
+                                                enabled = !busy,
                                                 onClick = {
                                                     onDelete(
                                                         DexDeleteTarget.Field(
@@ -2505,13 +2546,23 @@ private fun ClassRow(
                                     // Delete entry (v0.1.47): the
                                     // blue word next to the
                                     // signature, same rule.
+                                    // v0.1.110: a plain Text with a
+                                    // clickable has no enabled flag
+                                    // of its own, so the click is
+                                    // disabled here and the word
+                                    // turns grey while a write is
+                                    // running.
                                     Text(
                                         text = stringResource(R.string.dex_delete_button),
                                         fontSize = 13.sp,
-                                        color = MtBlue,
+                                        color = if (busy) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MtBlue
+                                        },
                                         modifier = Modifier
                                             .padding(start = 8.dp)
-                                            .clickable {
+                                            .clickable(enabled = !busy) {
                                                 onDelete(
                                                     DexDeleteTarget.Method(
                                                         descriptor,
