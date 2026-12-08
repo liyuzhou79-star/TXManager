@@ -135,7 +135,9 @@ fun RepackScreen(apkFile: File, onBack: () -> Unit) {
         MtTopBarTwoLine(
             title = stringResource(R.string.repack_title),
             subtitle = apkFile.name,
-            onBack = onBack
+            // Same guard as the system back key above: while packing
+            // runs, the arrow must not leave the page either.
+            onBack = { if (!packing) onBack() }
         )
         when (val current = phase) {
             RepackPhase.Loading -> MtSquareProgress(
