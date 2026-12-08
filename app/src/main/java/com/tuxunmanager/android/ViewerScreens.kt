@@ -344,6 +344,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     }
 
     fun doUndo() {
+        if (saving) return
         val prev = history.undo(currentState()) ?: return
         fieldValue = TextFieldValue(prev.text, TextRange(prev.selectionStart, prev.selectionEnd))
         clearNotes()
@@ -351,6 +352,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     }
 
     fun doRedo() {
+        if (saving) return
         val next = history.redo(currentState()) ?: return
         fieldValue = TextFieldValue(next.text, TextRange(next.selectionStart, next.selectionEnd))
         clearNotes()
@@ -359,6 +361,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
 
     fun insertSymbol(symbol: String) {
         if (!editing) return
+        if (saving) return
         val current = currentState()
         history.push(current)
         val next = insertAtCursor(current, symbol)
@@ -450,13 +453,13 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
             EditorBarIcon(
                 Icons.AutoMirrored.Filled.Undo,
                 stringResource(R.string.text_editor_undo),
-                editing && undoCount > 0,
+                editing && !saving && undoCount > 0,
                 onClick = { doUndo() }
             )
             EditorBarIcon(
                 Icons.AutoMirrored.Filled.Redo,
                 stringResource(R.string.text_editor_redo),
-                editing && redoCount > 0,
+                editing && !saving && redoCount > 0,
                 onClick = { doRedo() }
             )
             EditorBarIcon(
@@ -663,7 +666,12 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                     BasicTextField(
                         value = fieldValue,
                         onValueChange = { new ->
-                            if (!editing) {
+                            if (saving) {
+                                // Saving: only cursor moves are allowed,
+                                // like read-only — the text being written
+                                // is the snapshot saveText already took.
+                                if (new.text == fieldValue.text) fieldValue = new
+                            } else if (!editing) {
                                 // Read-only: only cursor moves are allowed.
                                 if (new.text == fieldValue.text) fieldValue = new
                             } else if (new.text != fieldValue.text) {
@@ -706,13 +714,13 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clickable(enabled = editing) { insertSymbol(symbol) },
+                        .clickable(enabled = editing && !saving) { insertSymbol(symbol) },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = label,
                         fontSize = 18.sp,
-                        color = if (editing) Color(0xFF212121) else Color(0xFFBDBDBD)
+                        color = if (editing && !saving) Color(0xFF212121) else Color(0xFFBDBDBD)
                     )
                 }
             }
