@@ -51,7 +51,7 @@
 
 ## 包里有什么（实测）
 
-- 单测（待填：v0.1.142 的 1044 例＋新加 Haskell 的 17 例）。
-- 新旧 dex 逐字节对表：（待核包后填）。
-- 打回包（Repack143）全过：（待核包后填）。
-- 包本身：（待核包后填）。
+- 单测：全量 1061 例 0 失败（v0.1.142 的 1044 例＋新加 Haskell 的 17 例；SyntaxLanguageTest 308 例）。
+- 新旧 dex 逐字节对表：classes.dex 3,284,096 → 3,284,288 B（+192）；字符串 19785 → 19801（+16：进 18 出 2——进的是 '.hs'、'HASKELL'、'HASKELL_KEYWORDS'、符号字符集、Bool／Either／Integer／Maybe／Ordering／deriving／foreign／infixl／infixr／newtype 这 14 条 Haskell 相关＋': 0.1.143'＋新 R8 标记，出的是 ': 0.1.142'＋旧 R8 标记）；类型 4028 不变；方法原型 4560 → 4562（+2：两个 ArscViewerKt outline 桥接的新签名）；字段 12543 → 12545（+2：SyntaxLanguage.HASKELL、HASKELL_KEYWORDS）；方法 16695 → 16699（+4：highlightGo、highlightJavaScript 这轮没被 R8 内联、回表里了＋2 个 outline 桥接；highlightHaskell 和 7 个 Haskell 助手函数全被 R8 内联进调用方，和 Scala 那轮一样）；类 3331 不变；dexdump 269,319 → 269,387 行（+68）；toString 566 不变（没加新 data class）；六基线全对上（nativeCanvas 105／`(` 42／ModifierNodeElement 57／Invalid icon 1／AnimatorListener 0／ActivityResult 1），`)` 165 行不变。
+- 打回包（Repack143）全过：exit=0，REPACK90_OK 3,792,943 B、REPACK90_DATA_OK 4,465 B；打回包 dexdump 269,387 行与新包一致；datatest.apk 打回后 apksigner＋aapt2 过，改过的数据值在、删掉的两个不在。
+- 包本身：APK 3,774,931 B，sha256 1d8bd342dc9688d4515dfaccfbca32ac7a6d2fcf853033987fdc72daec6918e1；aapt2：com.tuxunmanager.android、144／0.1.143、targetSdk 35、MainActivity 可启动；apksigner：v2 true、v1 false、证书 SHA-256 5164d4f3b27bbd2cd963a88c4baebdf8b7f500771a3cf64471daa5348376efa5（测试钥没变）；zipalign 过；E2E143 新包 exit=0、E2E143 DONE（haskell 串在 resources 里）；CI run 48348704890 第一轮就绿。
