@@ -4150,4 +4150,486 @@ class SyntaxLanguageTest {
             }
         )
     }
+
+    @Test
+    fun markdownResolvesByExtension() {
+        for (name in listOf("README.md", "README.MD", "doc.markdown", "DOC.MARKDOWN")) {
+            assertEquals(
+                SyntaxLanguage.MARKDOWN,
+                resolveSyntaxLanguage(name, SyntaxLanguage.AUTO)
+            )
+        }
+        // Only the suffix counts: a backup stays plain.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("README.md.bak", SyntaxLanguage.AUTO)
+        )
+        // The older languages still resolve.
+        assertEquals(
+            SyntaxLanguage.INI,
+            resolveSyntaxLanguage("config.ini", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualMarkdownBeatsExtension() {
+        // A .txt read as Markdown, for a look.
+        assertEquals(
+            SyntaxLanguage.MARKDOWN,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.MARKDOWN)
+        )
+        // A .md read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("README.md", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as Markdown.
+        assertEquals(
+            SyntaxLanguage.MARKDOWN,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.MARKDOWN)
+        )
+    }
+
+    @Test
+    fun resolvedLanguageDrivesMarkdownSpans() {
+        val text = "# 标题\n> 引用"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("README.md", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("README.md", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.MARKDOWN)
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
+    fun markdownHeadings() {
+        val text = "# 标题\n## 标题 ##"
+        val spans = highlightMarkdown(text)
+        for (heading in listOf("# 标题", "## 标题 ##")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == heading
+                }
+            )
+        }
+        // A '#' with no space after it is a plain paragraph.
+        assertTrue(highlightMarkdown("#标题").isEmpty())
+        // Seven '#' is not a heading either.
+        assertTrue(highlightMarkdown("####### x").isEmpty())
+        // Four spaces of indent is an indented code block.
+        assertTrue(highlightMarkdown("    # 标题").isEmpty())
+        // A lone '#' is an empty heading.
+        val lone = highlightMarkdown("#")
+        assertEquals(1, lone.size)
+        assertEquals(PythonSpanKind.Keyword, lone[0].kind)
+        // A heading line dyes whole: the link inside it is
+        // not tokenized a second time.
+        val linkInHeading = "# [链]" + '(' + "u" + ')'
+        val headingSpans = highlightMarkdown(linkInHeading)
+        assertEquals(1, headingSpans.size)
+        assertEquals(PythonSpanKind.Keyword, headingSpans[0].kind)
+    }
+
+    @Test
+    fun markdownBlockQuotes() {
+        for (quote in listOf("> 引用", ">引用", ">> 嵌套")) {
+            val spans = highlightMarkdown(quote)
+            assertEquals(1, spans.size)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Comment &&
+                        quote.substring(it.start, it.end) == quote
+                }
+            )
+        }
+        // A lazy continuation line has no '>' of its own, so
+        // it stays plain.
+        val lazy = "> a\nb"
+        val lazySpans = highlightMarkdown(lazy)
+        assertEquals(1, lazySpans.size)
+        assertTrue(
+            lazySpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    lazy.substring(it.start, it.end) == "> a"
+            }
+        )
+        // A heading inside a quote dyes gray as a quote line,
+        // not teal as a heading.
+        val headingInQuote = "> # 标题"
+        val quoteSpans = highlightMarkdown(headingInQuote)
+        assertEquals(1, quoteSpans.size)
+        assertEquals(PythonSpanKind.Comment, quoteSpans[0].kind)
+    }
+
+    @Test
+    fun markdownFencedCode() {
+        val text = "```python\nx = 1\n```"
+        val spans = highlightMarkdown(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "```python"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "x = 1"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "```"
+            }
+        )
+        // A heading inside a fence is code, not a heading.
+        val headingInFence = "```\n# 标题\n```"
+        val fenceSpans = highlightMarkdown(headingInFence)
+        assertTrue(fenceSpans.none { it.kind == PythonSpanKind.Keyword })
+        assertTrue(
+            fenceSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    headingInFence.substring(it.start, it.end) == "# 标题"
+            }
+        )
+        // Tilde fences work the same way.
+        val tilde = "~~~js\nx\n~~~"
+        val tildeSpans = highlightMarkdown(tilde)
+        assertTrue(
+            tildeSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    tilde.substring(it.start, it.end) == "x"
+            }
+        )
+        // An unclosed fence runs to the end of the file.
+        val unclosed = "```\nx\ny"
+        val unclosedSpans = highlightMarkdown(unclosed)
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    unclosed.substring(it.start, it.end) == "y"
+            }
+        )
+        // A backtick fence whose info string holds a backtick
+        // is not a fence at all — but the double-backtick code
+        // span inside it still dyes.
+        val backtickInfo = "``` ``x``\ncode\n```"
+        val infoSpans = highlightMarkdown(backtickInfo)
+        assertTrue(
+            infoSpans.none {
+                it.kind == PythonSpanKind.Comment &&
+                    backtickInfo.substring(it.start, it.end).startsWith("``` ")
+            }
+        )
+        assertTrue(
+            infoSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    backtickInfo.substring(it.start, it.end) == "``x``"
+            }
+        )
+        // A closing fence with an info string does not close.
+        val closeInfo = "```\nx\n``` js"
+        val closeInfoSpans = highlightMarkdown(closeInfo)
+        assertTrue(
+            closeInfoSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    closeInfo.substring(it.start, it.end) == "``` js"
+            }
+        )
+        // A four-backtick fence only closes on four or more.
+        val four = "````\n```\n````"
+        val fourSpans = highlightMarkdown(four)
+        assertTrue(
+            fourSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    four.substring(it.start, it.end) == "```"
+            }
+        )
+    }
+
+    @Test
+    fun markdownInlineCode() {
+        val text = "a `code` b"
+        val spans = highlightMarkdown(text)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "`code`"
+            }
+        )
+        // Double backticks can hold a single one inside.
+        val double = "``a ` b``"
+        val doubleSpans = highlightMarkdown(double)
+        assertEquals(1, doubleSpans.size)
+        assertEquals(PythonSpanKind.String, doubleSpans[0].kind)
+        // An unclosed backtick is plain text.
+        assertTrue(highlightMarkdown("`code").isEmpty())
+        // Two backticks alone are plain text too.
+        assertTrue(highlightMarkdown("``").isEmpty())
+    }
+
+    @Test
+    fun markdownLinks() {
+        val link = "[t]" + '(' + "u" + ')'
+        val linkSpans = highlightMarkdown(link)
+        assertTrue(
+            linkSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    link.substring(it.start, it.end) == "[t]"
+            }
+        )
+        assertTrue(
+            linkSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    link.substring(it.start, it.end) == '(' + "u" + ')'
+            }
+        )
+        // An angle destination may hold a space.
+        val angle = "[t]" + '(' + "<a b>" + ')'
+        assertTrue(
+            highlightMarkdown(angle).any {
+                it.kind == PythonSpanKind.Comment &&
+                    angle.substring(it.start, it.end) == '(' + "<a b>" + ')'
+            }
+        )
+        // A title after the destination is part of the gray span.
+        val titled = "[t]" + '(' + "u \"T\"" + ')'
+        assertTrue(
+            highlightMarkdown(titled).any {
+                it.kind == PythonSpanKind.Comment &&
+                    titled.substring(it.start, it.end) == '(' + "u \"T\"" + ')'
+            }
+        )
+        // One level of balanced parens inside the destination.
+        val balanced = "[t]" + '(' + "a(b)c" + ')'
+        assertTrue(
+            highlightMarkdown(balanced).any {
+                it.kind == PythonSpanKind.Comment &&
+                    balanced.substring(it.start, it.end) == '(' + "a(b)c" + ')'
+            }
+        )
+        // No closing paren, no link.
+        assertTrue(highlightMarkdown("[t]" + '(' + "u").isEmpty())
+        // A space between the brackets and the paren, no link.
+        assertTrue(highlightMarkdown("[t] " + '(' + "u" + ')').isEmpty())
+        // A reference link dyes both bracket groups green.
+        val ref = "[t][ref]"
+        val refSpans = highlightMarkdown(ref)
+        assertEquals(2, refSpans.count { it.kind == PythonSpanKind.String })
+        // A collapsed reference link dyes both groups too.
+        val collapsed = "[t][]"
+        assertEquals(
+            2,
+            highlightMarkdown(collapsed).count { it.kind == PythonSpanKind.String }
+        )
+        // A definition line dyes the label green, the rest gray.
+        val def = "[ref]: /url"
+        val defSpans = highlightMarkdown(def)
+        assertTrue(
+            defSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    def.substring(it.start, it.end) == "[ref]:"
+            }
+        )
+        assertTrue(
+            defSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    def.substring(it.start, it.end) == "/url"
+            }
+        )
+        // A blank label is not a definition.
+        assertTrue(highlightMarkdown("[ ]: /u").isEmpty())
+        // A lone '[text]' is a shortcut reference — this
+        // version does not dye it.
+        assertTrue(highlightMarkdown("[ref]").isEmpty())
+        // An image dyes like a link; the '!' itself stays plain.
+        val image = "![alt]" + '(' + "src.png" + ')'
+        val imageSpans = highlightMarkdown(image)
+        assertEquals(2, imageSpans.size)
+        assertTrue(
+            imageSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    image.substring(it.start, it.end) == "[alt]"
+            }
+        )
+        assertTrue(
+            imageSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    image.substring(it.start, it.end) == '(' + "src.png" + ')'
+            }
+        )
+        // Autolinks dye green whole.
+        val web = "<https://example.com>"
+        val webSpans = highlightMarkdown(web)
+        assertEquals(1, webSpans.size)
+        assertEquals(PythonSpanKind.String, webSpans[0].kind)
+        val mail = "<a@b.com>"
+        assertEquals(1, highlightMarkdown(mail).size)
+        // A plain tag is not an autolink.
+        assertTrue(highlightMarkdown("<b>c</b>").isEmpty())
+    }
+
+    @Test
+    fun markdownEmphasis() {
+        for (emph in listOf("**粗体**", "__粗体__", "*斜体*", "_斜体_")) {
+            val spans = highlightMarkdown(emph)
+            assertEquals(1, spans.size)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        emph.substring(it.start, it.end) == emph
+                }
+            )
+        }
+        // An underscore inside a word never opens emphasis.
+        assertTrue(highlightMarkdown("foo_bar_baz").isEmpty())
+        // A star inside a word does open it.
+        val starWord = highlightMarkdown("a*b*c")
+        assertEquals(1, starWord.size)
+        assertEquals(PythonSpanKind.Keyword, starWord[0].kind)
+        // A space right after the opener is not emphasis.
+        // (A bare '* 斜体 *' line is a list item, not
+        // emphasis — the marker dyes, so it is tested under
+        // lists, not here.)
+        assertTrue(highlightMarkdown("a * 斜体 * b").isEmpty())
+        // Stars around spaces are not emphasis either.
+        assertTrue(highlightMarkdown("a * b * c").isEmpty())
+        // An unclosed opener is plain text.
+        assertTrue(highlightMarkdown("**粗体").isEmpty())
+        // Three stars dye up to the second pair; the tail
+        // star stays plain.
+        val triple = "***x***"
+        val tripleSpans = highlightMarkdown(triple)
+        assertTrue(
+            tripleSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    triple.substring(it.start, it.end) == "***x**"
+            }
+        )
+        assertTrue(
+            tripleSpans.none {
+                it.start <= 6 && 6 < it.end
+            }
+        )
+        // Nested emphasis dyes as one outer span.
+        val nested = "*a **b** c*"
+        val nestedSpans = highlightMarkdown(nested)
+        assertEquals(1, nestedSpans.size)
+        assertEquals(PythonSpanKind.Keyword, nestedSpans[0].kind)
+        assertEquals(0, nestedSpans[0].start)
+        assertEquals(nested.length, nestedSpans[0].end)
+        // An underscore closes on the last one when the
+        // earlier ones sit inside a word.
+        val under = "_a_b_c_"
+        val underSpans = highlightMarkdown(under)
+        assertEquals(1, underSpans.size)
+        assertEquals(PythonSpanKind.Keyword, underSpans[0].kind)
+    }
+
+    @Test
+    fun markdownLists() {
+        for (marker in listOf("-", "*", "+", "1.", "1)", "2024.")) {
+            val text = "$marker item"
+            val spans = highlightMarkdown(text)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == marker
+                }
+            )
+        }
+        // No space after the marker, no list.
+        assertTrue(highlightMarkdown("*item").isEmpty())
+        // Four spaces of indent is a code block, not a list.
+        assertTrue(highlightMarkdown("    - item").isEmpty())
+        // Bold inside a list item still dyes.
+        val boldItem = "- **粗**"
+        val itemSpans = highlightMarkdown(boldItem)
+        assertEquals(2, itemSpans.count { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun markdownBreaksAndSetext() {
+        for (br in listOf("---", "***", "___", "* * *", "===")) {
+            val spans = highlightMarkdown(br)
+            assertEquals(1, spans.size)
+            assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        }
+        // Spaces between '=' are not a setext underline.
+        assertTrue(highlightMarkdown("= = =").isEmpty())
+        // One or two dashes are not a break either.
+        assertTrue(highlightMarkdown("--").isEmpty())
+        // A '---' under a paragraph is a setext underline: the
+        // line itself dyes, the text above it stays plain.
+        val setext = "foo\n---"
+        val setextSpans = highlightMarkdown(setext)
+        assertEquals(1, setextSpans.size)
+        assertTrue(
+            setextSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    setext.substring(it.start, it.end) == "---"
+            }
+        )
+        // '- - -' is a break, not a list: one whole-line span.
+        val spaced = "- - -"
+        val spacedSpans = highlightMarkdown(spaced)
+        assertEquals(1, spacedSpans.size)
+        assertEquals(0, spacedSpans[0].start)
+        assertEquals(spaced.length, spacedSpans[0].end)
+    }
+
+    @Test
+    fun markdownHtmlComments() {
+        val comment = "<!-- 注释 -->"
+        val spans = highlightMarkdown(comment)
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Comment, spans[0].kind)
+        // A comment may run across lines.
+        val multi = "<!-- a\nb -->"
+        val multiSpans = highlightMarkdown(multi)
+        assertEquals(2, multiSpans.count { it.kind == PythonSpanKind.Comment })
+        // An unclosed comment runs to the end of the file.
+        val unclosed = "<!-- x\ny"
+        val unclosedSpans = highlightMarkdown(unclosed)
+        assertEquals(2, unclosedSpans.count { it.kind == PythonSpanKind.Comment })
+        // A plain tag is not a comment.
+        assertTrue(highlightMarkdown("<b>c</b>").isEmpty())
+    }
+
+    @Test
+    fun markdownEscapes() {
+        // An escaped star never opens emphasis.
+        assertTrue(highlightMarkdown("\\*not italic\\*").isEmpty())
+        // An escaped '#' never opens a heading.
+        assertTrue(highlightMarkdown("\\# not heading").isEmpty())
+        // An escaped '[' never opens a link.
+        val escaped = "\\[t]" + '(' + "u" + ')'
+        assertTrue(highlightMarkdown(escaped).isEmpty())
+    }
+
+    @Test
+    fun markdownTablesAndNumbersPlain() {
+        // CommonMark has no table syntax: pipes are plain text.
+        assertTrue(highlightMarkdown("| a | b |").isEmpty())
+        // Numbers stay plain, like every other language.
+        assertTrue(highlightMarkdown("port = 42").isEmpty())
+    }
 }

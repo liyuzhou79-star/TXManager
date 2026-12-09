@@ -21,23 +21,23 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
  * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
- * .ini / .properties gets INI,
+ * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
  * anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -74,6 +74,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".toml", ignoreCase = true) -> SyntaxLanguage.TOML
         fileName.endsWith(".ini", ignoreCase = true) ||
             fileName.endsWith(".properties", ignoreCase = true) -> SyntaxLanguage.INI
+        fileName.endsWith(".md", ignoreCase = true) ||
+            fileName.endsWith(".markdown", ignoreCase = true) -> SyntaxLanguage.MARKDOWN
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -91,7 +93,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * gets the [highlightYaml] spans, Shell source gets the
  * [highlightShell] spans, TOML source gets the
  * [highlightToml] spans, INI source gets the
- * [highlightIni] spans,
+ * [highlightIni] spans, Markdown source gets the
+ * [highlightMarkdown] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -113,6 +116,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.SHELL -> highlightShell(text)
         SyntaxLanguage.TOML -> highlightToml(text)
         SyntaxLanguage.INI -> highlightIni(text)
+        SyntaxLanguage.MARKDOWN -> highlightMarkdown(text)
         else -> emptyList()
     }
 
@@ -2993,6 +2997,588 @@ fun highlightIni(text: String): List<PythonSpan> {
         }
         if (lineEnd >= n) break
         lineStart = lineEnd + 1
+    }
+    return out
+}
+
+/** Whether [c] is one of CommonMark's ASCII punctuation characters. */
+private fun isMarkdownPunct(c: Char): Boolean {
+    return c == '!' || c == '"' || c == '#' || c == '$' || c == '%' ||
+        c == '&' || c == '\'' || c == '(' || c == ')' || c == '*' ||
+        c == '+' || c == ',' || c == '-' || c == '.' || c == '/' ||
+        c == ':' || c == ';' || c == '<' || c == '=' || c == '>' ||
+        c == '?' || c == '@' || c == '[' || c == '\\' || c == ']' ||
+        c == '^' || c == '_' || c == '`' || c == '{' || c == '|' ||
+        c == '}' || c == '~'
+}
+
+/** Whether [c] can sit inside a word: a letter, a digit or '_'. */
+private fun isMarkdownWordChar(c: Char): Boolean {
+    return c.isLetterOrDigit() || c == '_'
+}
+
+/** How many [ch] in a row start at [from] (never past [to]). */
+private fun countCharRun(text: String, from: Int, to: Int, ch: Char): Int {
+    var n = 0
+    while (from + n < to && text[from + n] == ch) n++
+    return n
+}
+
+/** Whether [from]..[to] holds only spaces and tabs. */
+private fun onlySpaces(text: String, from: Int, to: Int): Boolean {
+    var j = from
+    while (j < to) {
+        if (text[j] != ' ' && text[j] != '\t') return false
+        j++
+    }
+    return true
+}
+
+/**
+ * Whether the line [first]..[contentEnd] is a thematic break
+ * (three or more of the same '-', '*' or '_' with spaces
+ * between) or a setext underline of '=' (one or more).
+ * A '---' under a paragraph is a setext level-2 underline
+ * in CommonMark, not a break — it dyes the same Keyword
+ * either way, it is part of a heading.
+ */
+private fun isMarkdownBreakLine(text: String, first: Int, contentEnd: Int): Boolean {
+    var last = contentEnd
+    while (last > first && (text[last - 1] == ' ' || text[last - 1] == '\t')) last--
+    if (last <= first) return false
+    var ch = '\u0000'
+    var count = 0
+    var innerSpace = false
+    var j = first
+    while (j < last) {
+        val c = text[j]
+        if (c == ' ' || c == '\t') {
+            innerSpace = true
+            j++
+            continue
+        }
+        if (ch == '\u0000') ch = c
+        if (c != ch) return false
+        count++
+        j++
+    }
+    if (count == 0) return false
+    // A setext underline is '=' with no spaces inside;
+    // '= = =' is plain text. A thematic break may space
+    // its marks out ('- - -', '* * *').
+    if (ch == '=') return !innerSpace
+    return (ch == '-' || ch == '*' || ch == '_') && count >= 3
+}
+
+/**
+ * Whether the line [first]..[contentEnd] is a link reference
+ * definition: '[' label ']:' then a destination. On success
+ * the '[label]:' part is a String span and the rest of the
+ * line (destination plus optional title) is a Comment span.
+ */
+private fun tryMarkdownDefinition(
+    text: String,
+    first: Int,
+    contentEnd: Int,
+    out: MutableList<PythonSpan>
+): Boolean {
+    if (text[first] != '[') return false
+    var j = first + 1
+    while (j < contentEnd) {
+        if (text[j] == '\\' && j + 1 < contentEnd && isMarkdownPunct(text[j + 1])) {
+            j += 2
+            continue
+        }
+        if (text[j] == ']') break
+        j++
+    }
+    if (j >= contentEnd || j == first + 1) return false
+    if (text.substring(first + 1, j).isBlank()) return false
+    if (j + 1 >= contentEnd || text[j + 1] != ':') return false
+    var k = j + 2
+    while (k < contentEnd && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k >= contentEnd) return false
+    out.add(PythonSpan(first, j + 2, PythonSpanKind.String))
+    out.add(PythonSpan(k, contentEnd, PythonSpanKind.Comment))
+    return true
+}
+
+/**
+ * The end of the list marker at [first] (a '-', '*' or '+'
+ * followed by a space, or 1-9 digits followed by '.' or ')'
+ * and a space), or -1 when this line is no list item.
+ * A marker without a space after it ('*item') is not a
+ * list; a line indented four or more spaces never reaches
+ * here — it is an indented code block, not a list.
+ */
+private fun markdownListMarkerEnd(text: String, first: Int, contentEnd: Int): Int {
+    val c = text[first]
+    if (c == '-' || c == '*' || c == '+') {
+        if (first + 1 >= contentEnd ||
+            text[first + 1] == ' ' || text[first + 1] == '\t'
+        ) return first + 1
+        return -1
+    }
+    if (c in '0'..'9') {
+        var j = first
+        while (j < contentEnd && text[j] in '0'..'9' && j - first < 9) j++
+        if (j > first && j < contentEnd && (text[j] == '.' || text[j] == ')') &&
+            (j + 1 >= contentEnd ||
+                text[j + 1] == ' ' || text[j + 1] == '\t')
+        ) return j + 1
+        return -1
+    }
+    return -1
+}
+
+/**
+ * The end (just past the closing run) of the code span
+ * opening at [openAt], or -1 when no closing run of the
+ * same length sits on this line. A backtick string closes
+ * only on a run of exactly the same length, so double
+ * backticks can hold a single one inside.
+ */
+private fun scanMarkdownCodeSpan(text: String, openAt: Int, to: Int): Int {
+    // Only the start of a backtick run opens a span: the
+    // second backtick of a '```' fence-looking run is not
+    // an opener of its own (it would dye a phantom span).
+    if (openAt > 0 && text[openAt - 1] == '`') return -1
+    var run = 0
+    while (openAt + run < to && text[openAt + run] == '`') run++
+    var j = openAt + run
+    while (j < to) {
+        if (text[j] == '`') {
+            var m = 0
+            while (j + m < to && text[j + m] == '`') m++
+            if (m == run && j > openAt + run) return j + m
+            j += m
+        } else {
+            j++
+        }
+    }
+    return -1
+}
+
+/** Whether [inner] is a scheme autolink body: 'scheme:' plus more. */
+private fun isMarkdownSchemeLink(inner: String): Boolean {
+    if (inner.isEmpty() || !inner[0].isLetter()) return false
+    var k = 1
+    while (k < inner.length &&
+        (inner[k].isLetterOrDigit() || inner[k] == '+' ||
+            inner[k] == '-' || inner[k] == '.')
+    ) k++
+    return k < inner.length && inner[k] == ':' && k + 1 < inner.length
+}
+
+/** Whether [inner] is an email autolink body: 'local@domain.tld'. */
+private fun isMarkdownEmailLink(inner: String): Boolean {
+    val at = inner.indexOf('@')
+    if (at <= 0) return false
+    val domain = inner.substring(at + 1)
+    return domain.contains('.') && !domain.startsWith(".") &&
+        !domain.endsWith(".") && !inner.contains('<')
+}
+
+/**
+ * The end (just past '>') of the autolink opening at [openAt],
+ * or -1 when '<...>' here is a plain tag or plain text.
+ */
+private fun scanMarkdownAutolink(text: String, openAt: Int, to: Int): Int {
+    var j = openAt + 1
+    while (j < to && text[j] != '>' && text[j] != ' ' && text[j] != '\t') j++
+    if (j >= to || text[j] != '>' || j == openAt + 1) return -1
+    val inner = text.substring(openAt + 1, j)
+    if (inner.contains('<')) return -1
+    if (isMarkdownSchemeLink(inner) || isMarkdownEmailLink(inner)) return j + 1
+    return -1
+}
+
+/**
+ * The end (just past the closing ')') of the link destination
+ * starting at the '(' at [parenAt], or -1 when it does not
+ * close on this line. A bare destination holds no spaces
+ * and one level of balanced parens; an angle destination
+ * holds anything up to '>'; an optional title in double
+ * quotes, single quotes or parens may follow.
+ */
+private fun scanMarkdownLinkDestination(text: String, parenAt: Int, to: Int): Int {
+    var k = parenAt + 1
+    while (k < to && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k >= to) return -1
+    if (text[k] == ')') return k + 1
+    if (text[k] == '<') {
+        var m = k + 1
+        while (m < to && text[m] != '>') m++
+        if (m >= to) return -1
+        k = m + 1
+    } else {
+        var depth = 0
+        var destEnd = -1
+        var m = k
+        while (m < to) {
+            val c = text[m]
+            if (c == '\\' && m + 1 < to && isMarkdownPunct(text[m + 1])) {
+                m += 2
+                continue
+            }
+            if (c == '(') {
+                depth++
+                m++
+                continue
+            }
+            if (c == ')') {
+                if (depth == 0) {
+                    destEnd = m
+                    break
+                }
+                depth--
+                m++
+                continue
+            }
+            if ((c == ' ' || c == '\t') && depth == 0) {
+                destEnd = m
+                break
+            }
+            m++
+        }
+        if (destEnd < 0) return -1
+        if (text[destEnd] == ')') return destEnd + 1
+        k = destEnd
+    }
+    while (k < to && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k >= to) return -1
+    if (text[k] == ')') return k + 1
+    if (text[k] == '"' || text[k] == '\'') {
+        val q = text[k]
+        var m = k + 1
+        while (m < to) {
+            if (text[m] == '\\' && m + 1 < to) {
+                m += 2
+                continue
+            }
+            if (text[m] == q) break
+            m++
+        }
+        if (m >= to) return -1
+        k = m + 1
+    } else if (text[k] == '(') {
+        var depth = 1
+        var m = k + 1
+        while (m < to && depth > 0) {
+            if (text[m] == '(') depth++
+            if (text[m] == ')') depth--
+            m++
+        }
+        if (depth != 0) return -1
+        k = m
+    } else {
+        return -1
+    }
+    while (k < to && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k < to && text[k] == ')') return k + 1
+    return -1
+}
+
+/**
+ * The end of the link starting at the '[' at [bracketAt]
+ * (the caller passes the '[' itself, so an image '![...]'
+ * lands here with the '!' left out), or -1 when there is
+ * no link here. The '[text]' part becomes a String span
+ * and the '(destination)' part a Comment span; a
+ * '[text][label]' reference link dyes both bracket groups
+ * String. A lone '[text]' with nothing after it is a
+ * shortcut reference — this version does not dye it, the
+ * definitions live nowhere it can check and a bare
+ * '[text]' in prose is far too common to guess on.
+ */
+private fun scanMarkdownLink(
+    text: String,
+    bracketAt: Int,
+    to: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    var j = bracketAt + 1
+    var depth = 0
+    var textEnd = -1
+    while (j < to) {
+        val c = text[j]
+        if (c == '\\' && j + 1 < to && isMarkdownPunct(text[j + 1])) {
+            j += 2
+            continue
+        }
+        if (c == '`') {
+            val end = scanMarkdownCodeSpan(text, j, to)
+            if (end > j) {
+                j = end
+                continue
+            }
+            j++
+            continue
+        }
+        if (c == '[') {
+            depth++
+            j++
+            continue
+        }
+        if (c == ']') {
+            if (depth == 0) {
+                textEnd = j
+                break
+            }
+            depth--
+            j++
+            continue
+        }
+        j++
+    }
+    if (textEnd < 0) return -1
+    if (textEnd + 1 < to && text[textEnd + 1] == '(') {
+        val end = scanMarkdownLinkDestination(text, textEnd + 1, to)
+        if (end > textEnd + 1) {
+            out.add(PythonSpan(bracketAt, textEnd + 1, PythonSpanKind.String))
+            out.add(PythonSpan(textEnd + 1, end, PythonSpanKind.Comment))
+            return end
+        }
+        return -1
+    }
+    if (textEnd + 1 < to && text[textEnd + 1] == '[') {
+        var m = textEnd + 2
+        while (m < to) {
+            if (text[m] == '\\' && m + 1 < to && isMarkdownPunct(text[m + 1])) {
+                m += 2
+                continue
+            }
+            if (text[m] == ']') break
+            m++
+        }
+        if (m < to && text[m] == ']') {
+            out.add(PythonSpan(bracketAt, textEnd + 1, PythonSpanKind.String))
+            out.add(PythonSpan(textEnd + 1, m + 1, PythonSpanKind.String))
+            return m + 1
+        }
+        return -1
+    }
+    return -1
+}
+
+/**
+ * The end (just past the closing marker) of the emphasis
+ * opening at [openAt], or -1 when there is none here.
+ * '**' / '__' close on the same doubled marker; a single
+ * '*' / '_' closes on the next single marker, skipping
+ * doubled markers on the way so '*a **b** c*' dyes as
+ * one outer span instead of stopping inside the bold.
+ * Content must be non-empty and must not start or end
+ * with a space. '_' and '__' never open or close inside
+ * a word ('foo_bar_baz' stays plain); '*' and '**' may
+ * ('a*b*c' is emphasis). A closing run whose first '*'
+ * sits right against another '*' ('*a**') is skipped
+ * with the pair, so that shape may stay undyed.
+ */
+private fun scanMarkdownEmphasis(text: String, openAt: Int, to: Int): Int {
+    val marker = text[openAt]
+    val double = openAt + 1 < to && text[openAt + 1] == marker
+    val openLen = if (double) 2 else 1
+    if (marker == '_' && openAt > 0 && isMarkdownWordChar(text[openAt - 1])) return -1
+    val contentStart = openAt + openLen
+    if (contentStart >= to ||
+        text[contentStart] == ' ' || text[contentStart] == '\t'
+    ) return -1
+    if (double) {
+        var j = contentStart
+        while (j + 1 < to) {
+            if (text[j] == marker && text[j + 1] == marker) {
+                if (text[j - 1] != ' ' && text[j - 1] != '\t' &&
+                    !(marker == '_' && j + 2 < to && isMarkdownWordChar(text[j + 2]))
+                ) return j + 2
+                j += 2
+                continue
+            }
+            j++
+        }
+        return -1
+    }
+    var j = contentStart
+    while (j < to) {
+        if (text[j] == marker) {
+            if (j + 1 < to && text[j + 1] == marker) {
+                j += 2
+                continue
+            }
+            if (j > contentStart && text[j - 1] != ' ' && text[j - 1] != '\t' &&
+                !(marker == '_' && j + 1 < to && isMarkdownWordChar(text[j + 1]))
+            ) return j + 1
+        }
+        j++
+    }
+    return -1
+}
+
+/**
+ * Markdown spans for [text]: ATX headings, block quotes,
+ * fenced code blocks, inline code, links, emphasis, list
+ * markers, thematic breaks, setext underlines and HTML
+ * comments. Two levels: line-level structures (heading,
+ * quote, fence, thematic break, list marker, link
+ * definition) are decided once per line; inline structures
+ * (code spans, links, emphasis, autolinks, HTML comments)
+ * are scanned left to right inside the remaining lines.
+ * A fenced block or an HTML comment swallows whole lines
+ * until it closes (or the file ends); a heading or quote
+ * line is one span and its inner markup is not tokenized
+ * twice. Colors are the Python set for now (provisional —
+ * see the v0.1.129 design card): Keyword teal for headings,
+ * emphasis, list markers and breaks; String green for
+ * fenced content, inline code and link text; Comment gray
+ * for quotes, fence lines, link destinations and HTML
+ * comments. Tables, indented code blocks, setext heading
+ * text lines and numbers stay plain: CommonMark has no
+ * table syntax, and no screenshot proves what MT dyes
+ * the rest.
+ */
+fun highlightMarkdown(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    val n = text.length
+    var i = 0
+    var fenceChar = '\u0000'
+    var fenceLen = 0
+    var inHtmlComment = false
+
+    fun scanInline(from: Int, to: Int) {
+        var p = from
+        while (p < to) {
+            val c = text[p]
+            if (c == '\\' && p + 1 < to && isMarkdownPunct(text[p + 1])) {
+                p += 2
+                continue
+            }
+            if (c == '`') {
+                val end = scanMarkdownCodeSpan(text, p, to)
+                if (end > p) {
+                    out.add(PythonSpan(p, end, PythonSpanKind.String))
+                    p = end
+                } else {
+                    p++
+                }
+                continue
+            }
+            if (c == '<' && text.startsWith("<!--", p)) {
+                val close = text.indexOf("-->", p + 4)
+                if (close >= 0 && close + 3 <= to) {
+                    out.add(PythonSpan(p, close + 3, PythonSpanKind.Comment))
+                    p = close + 3
+                } else {
+                    out.add(PythonSpan(p, to, PythonSpanKind.Comment))
+                    inHtmlComment = true
+                    return
+                }
+                continue
+            }
+            if (c == '<') {
+                val end = scanMarkdownAutolink(text, p, to)
+                if (end > p) {
+                    out.add(PythonSpan(p, end, PythonSpanKind.String))
+                    p = end
+                } else {
+                    p++
+                }
+                continue
+            }
+            if (c == '[' || (c == '!' && p + 1 < to && text[p + 1] == '[')) {
+                val bracketAt = if (c == '!') p + 1 else p
+                val end = scanMarkdownLink(text, bracketAt, to, out)
+                if (end > bracketAt) {
+                    p = end
+                } else {
+                    p++
+                }
+                continue
+            }
+            if (c == '*' || c == '_') {
+                val end = scanMarkdownEmphasis(text, p, to)
+                if (end > p) {
+                    out.add(PythonSpan(p, end, PythonSpanKind.Keyword))
+                    p = end
+                } else {
+                    p++
+                }
+                continue
+            }
+            p++
+        }
+    }
+
+    while (i < n) {
+        val lineEnd = text.indexOf('\n', i).let { if (it < 0) n else it }
+        var contentEnd = lineEnd
+        if (contentEnd > i && text[contentEnd - 1] == '\r') contentEnd--
+        var first = i
+        var indent = 0
+        while (first < contentEnd && (text[first] == ' ' || text[first] == '\t')) {
+            indent += if (text[first] == '\t') 4 - (indent % 4) else 1
+            first++
+        }
+        if (fenceLen > 0) {
+            val run = countCharRun(text, first, contentEnd, fenceChar)
+            if (run >= fenceLen && onlySpaces(text, first + run, contentEnd)) {
+                if (first < contentEnd) {
+                    out.add(PythonSpan(first, contentEnd, PythonSpanKind.Comment))
+                }
+                fenceLen = 0
+            } else if (first < contentEnd) {
+                out.add(PythonSpan(first, contentEnd, PythonSpanKind.String))
+            }
+        } else if (inHtmlComment) {
+            val close = text.indexOf("-->", first)
+            if (close >= 0 && close + 3 <= contentEnd) {
+                out.add(PythonSpan(first, close + 3, PythonSpanKind.Comment))
+                inHtmlComment = false
+                scanInline(close + 3, contentEnd)
+            } else if (first < contentEnd) {
+                out.add(PythonSpan(first, contentEnd, PythonSpanKind.Comment))
+            }
+        } else if (indent < 4 && first < contentEnd) {
+            val c = text[first]
+            if (c == '`' || c == '~') {
+                val run = countCharRun(text, first, contentEnd, c)
+                if (run >= 3 &&
+                    (c == '~' ||
+                        !text.substring(first + run, contentEnd).contains('`'))
+                ) {
+                    out.add(PythonSpan(first, contentEnd, PythonSpanKind.Comment))
+                    fenceChar = c
+                    fenceLen = run
+                } else {
+                    scanInline(first, contentEnd)
+                }
+            } else if (c == '#') {
+                val run = countCharRun(text, first, contentEnd, '#')
+                if (run in 1..6 &&
+                    (first + run >= contentEnd ||
+                        text[first + run] == ' ' || text[first + run] == '\t')
+                ) {
+                    out.add(PythonSpan(first, contentEnd, PythonSpanKind.Keyword))
+                } else {
+                    scanInline(first, contentEnd)
+                }
+            } else if (c == '>') {
+                out.add(PythonSpan(first, contentEnd, PythonSpanKind.Comment))
+            } else if (isMarkdownBreakLine(text, first, contentEnd)) {
+                out.add(PythonSpan(first, contentEnd, PythonSpanKind.Keyword))
+            } else if (tryMarkdownDefinition(text, first, contentEnd, out)) {
+                // Spans are added inside; nothing more on this line.
+            } else {
+                val markerEnd = markdownListMarkerEnd(text, first, contentEnd)
+                if (markerEnd > first) {
+                    out.add(PythonSpan(first, markerEnd, PythonSpanKind.Keyword))
+                    scanInline(markerEnd, contentEnd)
+                } else {
+                    scanInline(first, contentEnd)
+                }
+            }
+        }
+        if (lineEnd >= n) break
+        i = lineEnd + 1
     }
     return out
 }
