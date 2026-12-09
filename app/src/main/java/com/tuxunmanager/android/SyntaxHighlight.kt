@@ -1605,6 +1605,70 @@ private val ASSEMBLY_COND_CODES = setOf(
     "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le", "al", "nv"
 )
 
+/** Condition-code suffixes that paste straight onto the end of
+ * an A32 mnemonic, with no dot (moveq / addne): 17 codes, every
+ * one of [ASSEMBLY_COND_CODES] except nv — nv fails for every
+ * word (movnv: invalid instruction, did you mean: mov, mvn?).
+ * Verified word by word against clang 18.1.3
+ * (--target=armv7-linux-gnueabi -mcpu=cortex-a15, probe-a32cond.py).
+ */
+private val ASSEMBLY_COND_SUFFIXES = setOf(
+    "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
+    "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le", "al"
+)
+
+/** A32 bare mnemonics that take a condition-code suffix pasted
+ * on the end (moveq / addne / ldreq / stmdbgt / pushne / bxge):
+ * 137 words, each one verified with all 17 codes in
+ * [ASSEMBLY_COND_SUFFIXES] against clang 18.1.3
+ * (--target=armv7-linux-gnueabi -mcpu=cortex-a15, probe-a32cond.py,
+ * verified-table-a32cond.txt). b / bl are NOT in here on purpose:
+ * their suffixed forms (beq / bal / bleq and friends) are already
+ * in [ASSEMBLY_MNEMONICS], so the plain lookup dyes them and the
+ * suffix strip never runs for them. The S-flag forms are in here
+ * (movs / adds / adcs and friends), so movseq / addsne dye too.
+ * Case-insensitive at the use site, like the main table.
+ */
+private val ASSEMBLY_COND_MNEMONICS = setOf(
+    "adc", "adcs", "add", "adds", "adr", "and", "ands", "asr",
+    "bfc", "bfi", "bic", "bics", "blx", "bx", "clz", "cmn",
+    "cmp", "eor", "eors", "ldm", "ldmda", "ldmdb", "ldmea", "ldmfd",
+    "ldmia", "ldmib", "ldr", "ldrb", "ldrd", "ldrex", "ldrexb", "ldrexd",
+    "ldrexh", "ldrh", "ldrsb", "ldrsh", "lsl", "lsr", "mla", "mlas",
+    "mls", "mov", "movs", "movt", "movw", "mrs", "msr", "mul",
+    "muls", "mvn", "nop", "orr", "orrs", "pkhbt", "pkhtb", "pop",
+    "push", "qadd", "qsub", "rbit", "rev", "rev16", "revsh", "ror",
+    "rrx", "rsb", "rsbs", "rsc", "rscs", "sbc", "sbcs", "sbfx",
+    "sdiv", "sel", "sev", "smlabb", "smlabt", "smlad", "smlal", "smlals",
+    "smlatb", "smlatt", "smlsd", "smmla", "smmls", "smuad", "smulbb", "smulbt",
+    "smull", "smulls", "smultb", "smultt", "smusd", "ssat", "stm", "stmda",
+    "stmdb", "stmea", "stmfd", "stmia", "stmib", "str", "strb", "strd",
+    "strex", "strexb", "strexd", "strexh", "strh", "sub", "subs", "svc",
+    "swi", "sxtab", "sxtah", "sxtb", "sxtb16", "sxth", "teq", "tst",
+    "ubfx", "udiv", "umlal", "umlals", "umull", "umulls", "usad8", "usada8",
+    "usat", "uxtab", "uxtah", "uxtb", "uxtb16", "uxth", "wfe", "wfi",
+    "yield",
+)
+
+/** A32 bare mnemonics that take ONLY the al suffix: 11 words.
+ * Their encodings have no condition field, so only the AL form
+ * assembles (bkptal / dmbal / isbal / cpsidal / setendal and
+ * friends); any other suffix (iteq / bkpteq / dmbeq / pldeq /
+ * setendeq) does not assemble. Verified against clang 18.1.3
+ * (probe-a32cond.py). it is the odd one: `ital eq` assembles in
+ * ARM state and opens a Thumb IT block, so the next instruction
+ * must carry the block's condition (it eq followed by moveq is
+ * fine, followed by movne it is not) — the probe matrix still
+ * holds, because every dropped pair was re-assembled on its own
+ * and no elimination mis-kill survived. sevl takes no suffix at
+ * all (sevlal needs armv8), so it is in neither this set nor
+ * [ASSEMBLY_COND_MNEMONICS].
+ */
+private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
+    "bkpt", "clrex", "cpsid", "cpsie", "dmb", "dsb", "isb", "it",
+    "pld", "pli", "setend",
+)
+
 /**
  * Whether [word] names an assembly register (case-insensitive):
  * x0–x31 / w0–w30, r0–r15 (r8–r15 also take a d / w / b size
@@ -1687,6 +1751,28 @@ private fun isAssemblyLineStart(text: String, at: Int): Boolean {
 }
 
 /**
+ * Whether [lower] (already lowercased) is an A32 mnemonic with a
+ * condition-code suffix pasted on the end, with no dot (moveq /
+ * addne / ldreq / stmdbgt / pushne / bxge): peel the last two
+ * letters and check both halves — the suffix in
+ * [ASSEMBLY_COND_SUFFIXES] and the bare word in
+ * [ASSEMBLY_COND_MNEMONICS], or the suffix is al and the bare
+ * word is in [ASSEMBLY_AL_ONLY_MNEMONICS]. A word that is not
+ * an A32 mnemonic never dyes this way: jaleq peels to jal (a
+ * RISC-V word, not in the A32 set), fleq peels to fl, movnv
+ * peels to mov but nv is not a suffix, iteq peels to it but it
+ * only takes al, and sevlal peels to sevl which takes nothing.
+ */
+private fun isAssemblyCondMnemonic(lower: String): Boolean {
+    if (lower.length <= 2) return false
+    val suffix = lower.substring(lower.length - 2)
+    val bare = lower.substring(0, lower.length - 2)
+    if (suffix == "al" && bare in ASSEMBLY_AL_ONLY_MNEMONICS) return true
+    if (suffix !in ASSEMBLY_COND_SUFFIXES) return false
+    return bare in ASSEMBLY_COND_MNEMONICS
+}
+
+/**
  * Highlight assembly source (.s / .asm) in one linear pass:
  * instruction mnemonics, registers and label definitions dye
  * Keyword teal; strings and char literals dye green; //
@@ -1705,7 +1791,11 @@ private fun isAssemblyLineStart(text: String, at: Int): Boolean {
  * followed by a colon, and the span covers the label without
  * the colon — a label used as an operand (b .L1) stays plain.
  * b / bl followed by a dot and a condition code dye as one
- * span (b.eq). Dotted RISC-V mnemonics (fence.i, c.addi,
+ * span (b.eq). An A32 mnemonic with a condition-code suffix
+ * pasted on the end, with no dot (moveq / addne), dyes as one
+ * span too, through [isAssemblyCondMnemonic] — the suffix is
+ * peeled off and both halves are checked, so moveq dyes but
+ * movnv / iteq / sevlal / jaleq do not. Dotted RISC-V mnemonics (fence.i, c.addi,
  * vadd.vv, lr.w, fadd.s) dye as one span too, through the
  * dotted table — the word scanner never includes a dot, so
  * without that check c.addi would dye nothing at all (c is
@@ -1718,9 +1808,9 @@ private fun isAssemblyLineStart(text: String, at: Int): Boolean {
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
  * .s file says otherwise. The mnemonic tables (725 plain
- * words + 222 dotted words) were verified word by word
+ * words + 347 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
- * probe-riscv.py).
+ * probe-riscv.py, probe-riscv150.py, probe-a32cond.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -1810,7 +1900,9 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                                 end = k
                             }
                         }
-                        if (end != j || lower in ASSEMBLY_MNEMONICS || isAssemblyRegister(word)) {
+                        if (end != j || lower in ASSEMBLY_MNEMONICS || isAssemblyRegister(word) ||
+                            isAssemblyCondMnemonic(lower)
+                        ) {
                             out.add(PythonSpan(i, end, PythonSpanKind.Keyword))
                         }
                         i = end

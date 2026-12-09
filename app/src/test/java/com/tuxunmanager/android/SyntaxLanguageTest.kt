@@ -11996,6 +11996,138 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun assemblyCondSuffixAllDye() {
+        // Every (bare word, condition code) pair the probe verified
+        // (probe-a32cond.py, verified-table-a32cond.txt): 137 bare
+        // words take all 17 suffixes, 11 words take only al. Each
+        // pair on its own line dyes Keyword as one span. The lists
+        // are generated from the probe output, never hand-typed, so
+        // the counts below catch any drift between the tables and
+        // this test.
+        val bare = listOf(
+            "adc", "adcs", "add", "adds", "adr", "and", "ands", "asr",
+            "bfc", "bfi", "bic", "bics", "blx", "bx", "clz", "cmn",
+            "cmp", "eor", "eors", "ldm", "ldmda", "ldmdb", "ldmea", "ldmfd",
+            "ldmia", "ldmib", "ldr", "ldrb", "ldrd", "ldrex", "ldrexb", "ldrexd",
+            "ldrexh", "ldrh", "ldrsb", "ldrsh", "lsl", "lsr", "mla", "mlas",
+            "mls", "mov", "movs", "movt", "movw", "mrs", "msr", "mul",
+            "muls", "mvn", "nop", "orr", "orrs", "pkhbt", "pkhtb", "pop",
+            "push", "qadd", "qsub", "rbit", "rev", "rev16", "revsh", "ror",
+            "rrx", "rsb", "rsbs", "rsc", "rscs", "sbc", "sbcs", "sbfx",
+            "sdiv", "sel", "sev", "smlabb", "smlabt", "smlad", "smlal", "smlals",
+            "smlatb", "smlatt", "smlsd", "smmla", "smmls", "smuad", "smulbb", "smulbt",
+            "smull", "smulls", "smultb", "smultt", "smusd", "ssat", "stm", "stmda",
+            "stmdb", "stmea", "stmfd", "stmia", "stmib", "str", "strb", "strd",
+            "strex", "strexb", "strexd", "strexh", "strh", "sub", "subs", "svc",
+            "swi", "sxtab", "sxtah", "sxtb", "sxtb16", "sxth", "teq", "tst",
+            "ubfx", "udiv", "umlal", "umlals", "umull", "umulls", "usad8", "usada8",
+            "usat", "uxtab", "uxtah", "uxtb", "uxtb16", "uxth", "wfe", "wfi",
+            "yield",
+        )
+        val conds = listOf(
+            "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
+            "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le",
+            "al",
+        )
+        val alOnly = listOf(
+            "bkpt", "clrex", "cpsid", "cpsie", "dmb", "dsb", "isb", "it",
+            "pld", "pli", "setend",
+        )
+        assertEquals(137, bare.size)
+        assertEquals(17, conds.size)
+        assertEquals(11, alOnly.size)
+        val words = ArrayList<String>()
+        for (word in bare) {
+            for (cond in conds) words.add(word + cond)
+        }
+        for (word in alOnly) words.add(word + "al")
+        assertEquals(137 * 17 + 11, words.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun assemblyCondSuffixNotDyed() {
+        // The probe's no side: a suffix the word cannot take never
+        // dyes (probe-a32cond.py boundary + matrix). it / bkpt /
+        // dmb / dsb / isb / clrex / cpsid / cpsie / pld / pli /
+        // setend take only al; nv fails for every word; sevl takes
+        // nothing at all; moveqx is not a condition code; jaleq /
+        // fleq peel to a bare word that is not in the A32 set.
+        val words = listOf(
+            "iteq", "itne", "bkpteq", "dmbeq", "dsbeq", "isbeq",
+            "clrexeq", "cpsideq", "cpsieeq", "pldeq", "plieq", "setendeq",
+            "movnv", "addnv", "ldmnv", "moveqx", "movxx",
+            "sevlal", "sevlne", "jaleq", "fleq",
+        )
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.none {
+                    text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun assemblyCondSuffixSample() {
+        // One small A32 sample, in the shape of
+        // test-highlight-a32cond.s: suffixed instructions, a bare
+        // word, a label, registers, a string, a comment and a
+        // directive — none of them dyes the wrong thing.
+        val text = "a32cond_demo:\n" +
+            "    moveq r0, r1\n" +
+            "    addne r0, r1, r2\n" +
+            "    ldmiale r0, {r1}\n" +
+            "    pushne {r0}\n" +
+            "    nop\n" +
+            "    sevl\n" +
+            "    b a32cond_demo\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "a32cond_demo", "moveq", "addne", "ldmiale", "pushne",
+            "nop", "sevl", "b", "r0", "r1", "r2",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+    }
+
+    @Test
+    fun assemblyCondSuffixCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): MOVEQ / Moveq dye just like moveq,
+        // because the suffix strip runs on the lowercased word.
+        val text = "MOVEQ Moveq ADDNE addne"
+        val spans = highlightAssembly(text)
+        for (word in listOf("MOVEQ", "Moveq", "ADDNE", "addne")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
