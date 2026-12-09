@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -84,6 +84,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".php", ignoreCase = true) -> SyntaxLanguage.PHP
         fileName.endsWith(".swift", ignoreCase = true) -> SyntaxLanguage.SWIFT
         fileName.endsWith(".rb", ignoreCase = true) -> SyntaxLanguage.RUBY
+        fileName.endsWith(".lua", ignoreCase = true) -> SyntaxLanguage.LUA
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -109,7 +110,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightGo] spans, PHP source gets the
  * [highlightPhp] spans, Swift source gets the
  * [highlightSwift] spans, Ruby source gets the
- * [highlightRuby] spans,
+ * [highlightRuby] spans, Lua source gets the
+ * [highlightLua] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -139,6 +141,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.PHP -> highlightPhp(text)
         SyntaxLanguage.SWIFT -> highlightSwift(text)
         SyntaxLanguage.RUBY -> highlightRuby(text)
+        SyntaxLanguage.LUA -> highlightLua(text)
         else -> emptyList()
     }
 
@@ -5612,6 +5615,228 @@ fun highlightRuby(text: String): List<PythonSpan> {
                 while (j < n && isRubyIdentifierChar(text[j])) j++
                 val word = text.substring(i, j)
                 if (word in RUBY_KEYWORDS || word in RUBY_BUILTINS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Lua reserved words, as written — matching is case-sensitive:
+ * 'Local', 'Function' and 'True' are plain variable names, not
+ * keywords. 'goto' is a keyword in Lua 5.2 and later.
+ */
+private val LUA_KEYWORDS = setOf(
+    "and", "break", "do", "else", "elseif", "end", "false",
+    "for", "function", "goto", "if", "in", "local", "nil",
+    "not", "or", "repeat", "return", "then", "true",
+    "until", "while"
+)
+
+/**
+ * Common Lua built-ins MT would dye with the keywords (require is
+ * named in the brief; the rest follow the Go built-ins precedent
+ * — a missing name just stays black, it never dyes wrong). These
+ * are not reserved words: user code may define its own 'print',
+ * but the stock ones dye teal.
+ */
+private val LUA_BUILTINS = setOf(
+    "require", "print", "pairs", "ipairs", "tostring",
+    "tonumber", "type", "pcall", "xpcall", "error", "assert",
+    "select", "next", "rawget", "rawset", "rawequal", "rawlen",
+    "setmetatable", "getmetatable", "load", "loadfile", "dofile"
+)
+
+/**
+ * Whether [c] can sit inside a Lua identifier: letters, digits,
+ * underscore. A keyword only counts whole — 'localize' must not
+ * dye 'local', 'endif' must not dye 'end' — so the word reader
+ * and the boundary check share this one definition.
+ */
+private fun isLuaIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_'
+
+/**
+ * The level of the long bracket opening at [openAt], or -1 when
+ * there is no long bracket there: '[' followed by zero or more
+ * '=' and then '['. The level is the whole point: a level-2
+ * opener only closes at a level-2 closer, so a level-1 closer
+ * inside it is just text.
+ */
+private fun luaLongBracketLevel(text: String, openAt: Int): Int {
+    if (openAt >= text.length || text[openAt] != '[') return -1
+    var j = openAt + 1
+    var level = 0
+    while (j < text.length && text[j] == '=') {
+        level++
+        j++
+    }
+    if (j < text.length && text[j] == '[') return level
+    return -1
+}
+
+/**
+ * The offset just past the long-bracket closer of [level]
+ * starting the search at [from], or -1 when it never closes:
+ * ']' followed by exactly [level] '=' and then ']'. A closer
+ * with the wrong number of '=' does not count, so the search
+ * steps one char at a time and re-checks every ']'.
+ */
+private fun luaLongBracketClose(text: String, from: Int, level: Int): Int {
+    val n = text.length
+    var j = from
+    while (j < n) {
+        if (text[j] == ']') {
+            var k = j + 1
+            var eq = 0
+            while (k < n && text[k] == '=') {
+                eq++
+                k++
+            }
+            if (eq == level && k < n && text[k] == ']') return k + 1
+        }
+        j++
+    }
+    return -1
+}
+
+/**
+ * Scan one Lua long string starting at the '[' at [start]: the
+ * opener is '[' plus '=' times the level plus '['. It may span
+ * lines, and a keyword or a comment opener inside it is just
+ * text. A long string never nests — the first closer of the
+ * right level ends it. An unclosed one runs to the end of the
+ * file. Returns [start] unchanged when this is not a long
+ * string at all.
+ */
+private fun scanLuaLongString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val level = luaLongBracketLevel(text, start)
+    if (level < 0) return start
+    val n = text.length
+    val close = luaLongBracketClose(text, start + 2 + level, level)
+    if (close < 0) {
+        out.add(PythonSpan(start, n, PythonSpanKind.String))
+        return n
+    }
+    out.add(PythonSpan(start, close, PythonSpanKind.String))
+    return close
+}
+
+/**
+ * Scan one Lua long comment starting at the first '-' at
+ * [start]: '--' followed by a long bracket. It may span lines,
+ * and a quote or a keyword inside it is just text. Only the
+ * closer of the same level ends it. An unclosed one runs to the
+ * end of the file. Returns [start] unchanged when this is not
+ * a long comment at all — '--' followed by anything else is a
+ * line comment, and '---' followed by a bracket is one too,
+ * because the third '-' is not part of the opener.
+ */
+private fun scanLuaLongComment(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val level = luaLongBracketLevel(text, start + 2)
+    if (level < 0) return start
+    val n = text.length
+    val close = luaLongBracketClose(text, start + 4 + level, level)
+    if (close < 0) {
+        out.add(PythonSpan(start, n, PythonSpanKind.Comment))
+        return n
+    }
+    out.add(PythonSpan(start, close, PythonSpanKind.Comment))
+    return close
+}
+
+/**
+ * Scan one Lua short string starting at the quote at [start]:
+ * a backslash escapes the next char, so an escaped quote does
+ * not end it early. Unlike Ruby and PHP, a Lua short string
+ * cannot hold a bare newline — an unclosed one ends at the
+ * line end, like Swift and Go, and the next line dyes as code
+ * again. Returns the offset just past the string, or the end
+ * of the line when it never closes on this line.
+ */
+private fun scanLuaShortString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val quote = text[start]
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\n' || c == '\r') {
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == quote) {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Highlight Lua source in one linear pass: long strings and
+ * long comments first, then short strings, then line comments,
+ * then words looked up case-sensitively in the keyword and
+ * built-in tables. A keyword inside a string or a comment is
+ * never dyed; a keyword inside a longer identifier ('localize',
+ * 'endif') is never dyed. Numbers stay plain, and the '..'
+ * concat, the '...' vararg, '//', '~=' and '::' labels stay
+ * plain punctuation — the colors are provisional, copied from
+ * the Python set, until a screenshot of MT opening a .lua file
+ * says otherwise.
+ */
+fun highlightLua(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '-' && i + 1 < n && text[i + 1] == '-' -> {
+                val long = scanLuaLongComment(text, i, out)
+                if (long == i) {
+                    var j = i
+                    while (j < n && text[j] != '\n') j++
+                    out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                    i = j
+                } else {
+                    i = long
+                }
+            }
+            c == '"' || c == '\'' -> {
+                i = scanLuaShortString(text, i, out)
+            }
+            c == '[' -> {
+                val next = scanLuaLongString(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            isLuaIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isLuaIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in LUA_KEYWORDS || word in LUA_BUILTINS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j

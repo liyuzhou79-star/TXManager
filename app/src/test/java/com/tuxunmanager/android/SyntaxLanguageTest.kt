@@ -7152,4 +7152,398 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[0].start)
         assertEquals(12, spans[0].end)
     }
+
+    @Test
+    fun luaResolve() {
+        assertEquals(
+            SyntaxLanguage.LUA,
+            resolveSyntaxLanguage("main.lua", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.LUA,
+            resolveSyntaxLanguage("MAIN.LUA", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.lua.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.RUBY,
+            resolveSyntaxLanguage("main.rb", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("main.py", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.LUA,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.lua", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.LUA,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.LUA)
+        )
+        val text = "local x = 1"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.LUA).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun luaKeywords() {
+        val text = "local mod = require \"string\"\n" +
+            "local function greet(who)\n" +
+            "  if who == nil then\n" +
+            "    return \"nobody\"\n" +
+            "  elseif who == \"bob\" then\n" +
+            "    return \"hi\"\n" +
+            "  else\n" +
+            "    return \"hi \" .. who\n" +
+            "  end\n" +
+            "end\n" +
+            "for i = 1, 10 do\n" +
+            "  if i % 2 == 0 then break end\n" +
+            "end\n" +
+            "while i < 3 do\n" +
+            "  i = i + 1\n" +
+            "end\n" +
+            "repeat\n" +
+            "  i = i - 1\n" +
+            "until i <= 0\n" +
+            "local x = 10 // 3\n" +
+            "local y = not true and false or nil\n" +
+            "for k, v in pairs(t) do\n" +
+            "  print(k, v)\n" +
+            "end\n" +
+            "local n = tostring(42)\n" +
+            "local t = type(n)\n" +
+            "local ok = pcall(f)\n" +
+            "goto done\n" +
+            "::done::\n" +
+            "local a = tonumber(\"7\")\n" +
+            "local b = ipairs(t)\n" +
+            "error(\"boom\")\n" +
+            "assert(x)\n" +
+            "select(1, ...)\n" +
+            "local c = next(t)"
+        val spans = highlightLua(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "local", "require", "function", "if", "nil", "then",
+            "return", "elseif", "else", "end", "for", "do",
+            "break", "while", "repeat", "until", "not", "true",
+            "false", "or", "in", "pairs", "print", "tostring",
+            "type", "pcall", "goto", "tonumber", "ipairs",
+            "error", "assert", "select", "next"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Library and table names stay plain this version,
+        // like Swift types.
+        assertTrue(!words.contains("string"))
+        assertTrue(!words.contains("mod"))
+        assertTrue(!words.contains("who"))
+        assertTrue(!words.contains("done"))
+    }
+
+    @Test
+    fun luaStrings() {
+        val text = "s = \"hello\"; t = 'world'; u = \"with -- inside\";"
+        val spans = highlightLua(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'world'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"with -- inside\""
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        // An escaped quote does not end the string early.
+        val escaped = "s = \"it\\\"s\";"
+        val escapedSpans = highlightLua(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"it\\\"s\""
+        })
+        val escapedSingle = "s = 'it\\'s';"
+        val escapedSingleSpans = highlightLua(escapedSingle)
+        assertEquals(1, escapedSingleSpans.count { it.kind == PythonSpanKind.String })
+        // A keyword inside a string is not code.
+        val inside = "s = \"local end\";"
+        val insideSpans = highlightLua(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(insideSpans.none {
+            inside.substring(it.start, it.end) == "local"
+        })
+        // A long-bracket opener inside a short string is
+        // just text.
+        val bracketInside = "s = \"--[[ not a comment\";"
+        val bracketSpans = highlightLua(bracketInside)
+        assertEquals(1, bracketSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(bracketSpans.none { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun luaShortStringStaysOnItsLine() {
+        // Unlike Ruby and PHP, a Lua short string cannot span
+        // lines: the unclosed string ends at the line end, and
+        // the next line dyes as code again.
+        val text = "s = \"first\nlocal x = 1"
+        val spans = highlightLua(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"first"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "local"
+        })
+        // The same for a single-quoted string.
+        val single = "s = 'first\nlocal y = 2"
+        val singleSpans = highlightLua(single)
+        assertEquals(1, singleSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(singleSpans.any {
+            it.kind == PythonSpanKind.String &&
+                single.substring(it.start, it.end) == "'first"
+        })
+        assertTrue(singleSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                single.substring(it.start, it.end) == "local"
+        })
+    }
+
+    @Test
+    fun luaLongStrings() {
+        val text = "s = [[hello\nworld]]\nlocal x = 1"
+        val spans = highlightLua(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "[[hello\nworld]]"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "local"
+        })
+        // A keyword inside a long string is not code.
+        val inside = "s = [[local end]]"
+        val insideSpans = highlightLua(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(insideSpans.none {
+            inside.substring(it.start, it.end) == "local"
+        })
+        // A long string never nests: the first closer of the
+        // right level ends it, and the rest is code again.
+        val nested = "s = [[a [[b]] c]]\nlocal x = 1"
+        val nestedSpans = highlightLua(nested)
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) == "[[a [[b]]"
+        })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                nested.substring(it.start, it.end) == "local"
+        })
+        // An unclosed long string runs to the end of the file.
+        val unclosed = "s = [[never closed\nlocal x = 1"
+        val unclosedSpans = highlightLua(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(unclosedSpans.none {
+            it.kind == PythonSpanKind.Keyword &&
+                unclosed.substring(it.start, it.end) == "local"
+        })
+    }
+
+    @Test
+    fun luaLongStringLevels() {
+        // A level-2 long string only closes at a level-2 closer.
+        val text = "s = [==[ has [[ inside ]==]\nlocal x = 1"
+        val spans = highlightLua(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "[==[ has [[ inside ]==]"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "local"
+        })
+        // A level-0 closer does not close a level-0 opener's
+        // longer cousin: '[[a]==]' never closes at all.
+        val mismatch = "s = [[a]==]\nlocal x = 1"
+        val mismatchSpans = highlightLua(mismatch)
+        assertEquals(1, mismatchSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(mismatchSpans.none {
+            it.kind == PythonSpanKind.Keyword &&
+                mismatch.substring(it.start, it.end) == "local"
+        })
+        // A level-1 long string closes at its own level.
+        val one = "s = [=[ one level ]=]\nlocal y = 2"
+        val oneSpans = highlightLua(one)
+        assertTrue(oneSpans.any {
+            it.kind == PythonSpanKind.String &&
+                one.substring(it.start, it.end) == "[=[ one level ]=]"
+        })
+        assertTrue(oneSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                one.substring(it.start, it.end) == "local"
+        })
+        // A '[' that opens no long string is plain punctuation.
+        val plain = "local t = { 1, 2 }"
+        assertTrue(highlightLua(plain).none {
+            it.kind == PythonSpanKind.String
+        })
+    }
+
+    @Test
+    fun luaComments() {
+        val text = "-- a line comment\nlocal x = 1 -- trailing"
+        val spans = highlightLua(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "-- a line comment"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "-- trailing"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "local"
+        })
+        // A keyword inside a comment is not code.
+        val inside = "-- local end\nlocal x = 1"
+        val insideSpans = highlightLua(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.Keyword })
+        // A block comment spans lines.
+        val block = "--[[ a block\nwith local inside ]]\nlocal y = 2"
+        val blockSpans = highlightLua(block)
+        assertEquals(1, blockSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                block.substring(it.start, it.end) == "--[[ a block\nwith local inside ]]"
+        })
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                block.substring(it.start, it.end) == "local"
+        })
+        // A '--' inside a string is not a comment.
+        val inString = "s = \"not -- a comment\""
+        val inStringSpans = highlightLua(inString)
+        assertTrue(inStringSpans.none { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun luaBlockCommentLevels() {
+        // A level-1 closer does not close a level-2 block comment.
+        val text = "--[==[\n]=]\nlocal x = 1\n]==]\nlocal y = 2"
+        val spans = highlightLua(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.Comment })
+        assertEquals(
+            1,
+            spans.count {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "local"
+            }
+        )
+        // '---[[' is a line comment, not a block comment: the
+        // next line dyes as code again.
+        val triple = "---[[ not a block\nlocal z = 3"
+        val tripleSpans = highlightLua(triple)
+        assertEquals(1, tripleSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(tripleSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                triple.substring(it.start, it.end) == "---[[ not a block"
+        })
+        assertTrue(tripleSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                triple.substring(it.start, it.end) == "local"
+        })
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "--[[ never closed\nlocal x = 1"
+        val unclosedSpans = highlightLua(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(unclosedSpans.none {
+            it.kind == PythonSpanKind.Keyword &&
+                unclosed.substring(it.start, it.end) == "local"
+        })
+    }
+
+    @Test
+    fun luaWholeWordOnly() {
+        val text = "localize = 1\nendif = 2\nformat = 3\nendless = 4\n" +
+            "returnValue = 5\nLocal = 6\nFunction = 7\nTrue = 8\n" +
+            "local x = 1"
+        val spans = highlightLua(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(!words.contains("localize"))
+        assertTrue(!words.contains("endif"))
+        assertTrue(!words.contains("format"))
+        assertTrue(!words.contains("endless"))
+        assertTrue(!words.contains("returnValue"))
+        assertTrue(!words.contains("Local"))
+        assertTrue(!words.contains("Function"))
+        assertTrue(!words.contains("True"))
+        assertTrue(words.contains("local"))
+    }
+
+    @Test
+    fun luaNumbersPlain() {
+        val text = "local a = 42\nlocal b = 0xFF\nlocal c = 0x1p-2\n" +
+            "local d = 1.5\nlocal e = 1e10\nlocal f = .5\nlocal g = 5."
+        val spans = highlightLua(text)
+        assertEquals(7, spans.count { it.kind == PythonSpanKind.Keyword })
+        for (num in listOf("42", "0xFF", "0x1p-2", "1.5", "1e10", ".5", "5.")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == num
+            })
+        }
+    }
+
+    @Test
+    fun luaOperatorsPlain() {
+        val text = "local a = 1 .. 2\nlocal b = \"x\" .. \"y\"\n" +
+            "local function f(...) return ... end"
+        val spans = highlightLua(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == ".."
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "..."
+        })
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("local"))
+        assertTrue(words.contains("function"))
+        assertTrue(words.contains("return"))
+        assertTrue(words.contains("end"))
+    }
+
+    @Test
+    fun luaEmptyAndTrailingKeyword() {
+        assertTrue(highlightLua("").isEmpty())
+        assertTrue(highlightLua("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightLua("x = 1\nreturn")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(12, spans[0].end)
+    }
 }
