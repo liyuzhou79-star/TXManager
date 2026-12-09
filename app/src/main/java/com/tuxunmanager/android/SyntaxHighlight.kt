@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -80,6 +80,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".patch", ignoreCase = true) -> SyntaxLanguage.DIFF
         fileName.endsWith(".sql", ignoreCase = true) -> SyntaxLanguage.SQL
         fileName.endsWith(".rs", ignoreCase = true) -> SyntaxLanguage.RUST
+        fileName.endsWith(".go", ignoreCase = true) -> SyntaxLanguage.GO
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -101,7 +102,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightMarkdown] spans, Diff source gets the
  * [highlightDiff] spans, SQL source gets the
  * [highlightSql] spans, Rust source gets the
- * [highlightRust] spans,
+ * [highlightRust] spans, Go source gets the
+ * [highlightGo] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -127,6 +129,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.DIFF -> highlightDiff(text)
         SyntaxLanguage.SQL -> highlightSql(text)
         SyntaxLanguage.RUST -> highlightRust(text)
+        SyntaxLanguage.GO -> highlightGo(text)
         else -> emptyList()
     }
 
@@ -4210,6 +4213,227 @@ fun highlightRust(text: String): List<PythonSpan> {
                     }
                     i = j
                 }
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** Go keywords, lower case; matching is case-sensitive. */
+private val GO_KEYWORDS = setOf(
+    "break", "case", "chan", "const", "continue",
+    "default", "defer", "else", "fallthrough", "for",
+    "func", "go", "goto", "if", "import",
+    "interface", "map", "package", "range", "return",
+    "select", "struct", "switch", "type", "var"
+)
+
+/** Go predeclared type names, dyed like keywords. */
+private val GO_TYPES = setOf(
+    "bool", "byte", "complex64", "complex128", "error",
+    "float32", "float64", "int", "int8", "int16",
+    "int32", "int64", "rune", "string", "uint",
+    "uint8", "uint16", "uint32", "uint64", "uintptr",
+    "any", "comparable"
+)
+
+/**
+ * Go builtin functions and predeclared constants, dyed like
+ * keywords. min / max / clear are builtins since Go 1.21;
+ * true / false / iota / nil are predeclared identifiers, not
+ * keywords, but they dye with the builtins the way SQL dyed
+ * its TRUE / FALSE.
+ */
+private val GO_BUILTINS = setOf(
+    "append", "cap", "clear", "close", "complex",
+    "copy", "delete", "imag", "len", "make", "max",
+    "min", "new", "panic", "print", "println",
+    "real", "recover", "true", "false", "iota", "nil"
+)
+
+/** Go keywords, type names and builtins in one lookup set. */
+private val GO_WORDS = GO_KEYWORDS + GO_TYPES + GO_BUILTINS
+
+/**
+ * Whether [c] can sit inside a Go identifier: letters, digits,
+ * underscore. A keyword only counts whole — 'package1' must not
+ * dye 'package', 'go1' must not dye 'go' — so the word reader
+ * and the boundary check share this one definition.
+ */
+private fun isGoIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_'
+
+/**
+ * Scan one Go interpreted string starting at [start]: a double
+ * quoted string whose backslash escapes the next char. Unlike
+ * Rust, a Go interpreted string cannot span lines — an unclosed
+ * string ends at the end of the line, so the rest of the file
+ * keeps its own colors. Returns the offset just past the string,
+ * or the offset of the newline when it ends unclosed.
+ */
+private fun scanGoString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\n') {
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n && text[j + 1] != '\n') 2 else 1
+            continue
+        }
+        if (c == '"') {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Go raw string starting at the backtick at [start]:
+ * backticks may span lines, a backslash inside is just a
+ * backslash, and a quote inside is just a quote. An unclosed
+ * raw string runs to the end of the file. Returns the offset
+ * just past the closing backtick.
+ */
+private fun scanGoRawString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        if (text[j] == '`') {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Go block comment starting at the slash at [slashAt]:
+ * unlike Rust, Go block comments do NOT nest, so the first
+ * closing mark ends the whole comment and whatever follows is
+ * code again. An unclosed comment runs to the end of the file.
+ * Returns the offset just past the comment.
+ */
+private fun scanGoBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = slashAt + 2
+    while (j < n) {
+        if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
+            j += 2
+            out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Scan one Go rune literal starting at the quote at [quoteAt]:
+ * a backslash after the quote is a char escape, and one char
+ * or one escape followed by another quote is a rune literal.
+ * A rune literal dyes String. A quote with no closing quote
+ * on the same line is not a rune at all — only the quote
+ * itself is skipped, so a stray quote never swallows the rest
+ * of the line. Returns the offset just past the literal, or
+ * [quoteAt] + 1 when there is no rune here.
+ */
+private fun scanGoRune(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    if (j < n && text[j] == '\\') {
+        j++
+        while (j < n && text[j] != '\n' && text[j] != '\'') j++
+        if (j < n && text[j] == '\'') {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        return quoteAt + 1
+    }
+    while (j < n && text[j] != '\n' && text[j] != '\'') j++
+    if (j < n && text[j] == '\'') {
+        j++
+        out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+        return j
+    }
+    return quoteAt + 1
+}
+
+/**
+ * Highlight Go source in one linear pass: interpreted strings
+ * and raw strings and rune literals first, then comments (line
+ * comments to the end of the line, block comments NOT nested),
+ * then words looked up case-sensitively in the keyword / type /
+ * builtin tables. A keyword inside a string or a comment is
+ * never dyed; a keyword inside a longer identifier
+ * ('package1', 'go1') is never dyed; 'Func' is not a keyword.
+ * Struct tags are raw strings, so they dye green whole.
+ * Numbers stay plain — the colors are provisional, copied
+ * from the Python set, until a screenshot of MT opening a .go
+ * file says otherwise.
+ */
+fun highlightGo(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanGoBlockComment(text, i, out)
+            }
+            c == '"' -> {
+                i = scanGoString(text, i, out)
+            }
+            c == '`' -> {
+                i = scanGoRawString(text, i, out)
+            }
+            c == '\'' -> {
+                i = scanGoRune(text, i, out)
+            }
+            isGoIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isGoIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in GO_WORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
             }
             else -> i++
         }

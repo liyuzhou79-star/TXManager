@@ -5557,4 +5557,339 @@ class SyntaxLanguageTest {
         assertEquals(0, spans[0].start)
         assertEquals(2, spans[0].end)
     }
+
+    @Test
+    fun goResolve() {
+        assertEquals(
+            SyntaxLanguage.GO,
+            resolveSyntaxLanguage("main.go", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.GO,
+            resolveSyntaxLanguage("MAIN.GO", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.go.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.RUST,
+            resolveSyntaxLanguage("main.rs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.GO,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.go", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.GO,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.GO)
+        )
+        val text = "package main\nfunc main" + '(' + ')' + " { var x = 1 }"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.GO).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun goKeywords() {
+        val text = "package main\n" +
+            "import \"fmt\"\n" +
+            "func main" + '(' + ')' + " { var x = 0; const y = 1; " +
+            "type T struct { f string }; " +
+            "var m map[string]int; " +
+            "ch := make" + '(' + "chan int" + ')' + "; defer close" + '(' + "ch" + ')' + "; " +
+            "go func" + '(' + ')' + " { }" + '(' + ')' + "; " +
+            "for i, v := range m { if v > 0 { return } else { continue } }; " +
+            "select { case v := <-ch: _ = v; default: }; " +
+            "switch x { case 0: fallthrough; default: }; " +
+            "goto end; end: break }"
+        val spans = highlightGo(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("package"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("import"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("func"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("var"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("const"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("type"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("struct"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("map"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("chan"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("defer"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("go"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("for"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("range"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("if"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("else"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("return"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("continue"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("select"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("case"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("default"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("switch"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("fallthrough"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("goto"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("break"))
+        // interface is a keyword too.
+        val more = "type G interface { Greet" + '(' + "name string" + ')' + " string }"
+        val moreSpans = highlightGo(more)
+        assertTrue(moreSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                more.substring(it.start, it.end) == "interface"
+        })
+    }
+
+    @Test
+    fun goTypesAndBuiltins() {
+        val text = "var s string = \"\";\n" +
+            "var n int = 0;\n" +
+            "var ok bool = true;\n" +
+            "var e error;\n" +
+            "var a any;\n" +
+            "var c comparable;\n" +
+            "var l = len" + '(' + "s" + ')' + ";\n" +
+            "var m = make" + '(' + "[]int, 0" + ')' + ";\n" +
+            "m = append" + '(' + "m, 1" + ')' + ";\n" +
+            "var p = new" + '(' + "int" + ')' + ";\n" +
+            "var n2 = cap" + '(' + "m" + ')' + ";\n" +
+            "const i = iota;\n" +
+            "var z = nil;\n" +
+            "panic" + '(' + "\"x\"" + ')' + ";"
+        val spans = highlightGo(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("string"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("int"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("bool"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("error"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("any"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("comparable"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("len"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("make"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("append"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("new"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("cap"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("iota"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("nil"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("panic"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("true"))
+    }
+
+    @Test
+    fun goStrings() {
+        val text = "var s = \"hello\";"
+        val spans = highlightGo(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "var s = \"it\\\"s\";"
+        val escapedSpans = highlightGo(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"it\\\"s\""
+        })
+        // A keyword and a comment opener inside a string are
+        // just string text.
+        val inside = "var s = \"func //\";"
+        val insideSpans = highlightGo(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(insideSpans.none { it.kind == PythonSpanKind.Comment })
+        // An unclosed interpreted string ends at the end of
+        // the line — the next line dyes again.
+        val unclosed = "var s = \"oops\nvar t = 1"
+        val unclosedSpans = highlightGo(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                unclosed.substring(it.start, it.end) == "\"oops"
+        })
+        assertEquals(2, unclosedSpans.count { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun goRawStrings() {
+        // A raw string is one span even when it holds quotes,
+        // and a backslash inside is just a backslash.
+        val raw = "var r = `say \"hi\"`;"
+        val rawSpans = highlightGo(raw)
+        assertEquals(1, rawSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(rawSpans.any {
+            it.kind == PythonSpanKind.String &&
+                raw.substring(it.start, it.end) == "`say \"hi\"`"
+        })
+        // A raw string may span lines.
+        val multi = "var r = `first\nsecond \"q\"`;\nvar x = 1"
+        val multiSpans = highlightGo(multi)
+        assertEquals(1, multiSpans.count { it.kind == PythonSpanKind.String })
+        assertEquals(2, multiSpans.count { it.kind == PythonSpanKind.Keyword })
+        // A struct tag is a raw string too.
+        val tag = "type U struct { Name string `json:\"name\"` }"
+        val tagSpans = highlightGo(tag)
+        assertTrue(tagSpans.any {
+            it.kind == PythonSpanKind.String &&
+                tag.substring(it.start, it.end) == "`json:\"name\"`"
+        })
+        // An unclosed raw string runs to the end of the file.
+        val unclosed = "var r = `oops"
+        val unclosedSpans = highlightGo(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                unclosed.substring(it.start, it.end) == "`oops"
+        })
+    }
+
+    @Test
+    fun goRunes() {
+        // A rune literal dyes String, like a Rust char.
+        val chars = "var c = 'x';\nvar e = '\\n';\nvar u = '\\U0001F600';"
+        val charSpans = highlightGo(chars)
+        assertEquals(3, charSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(charSpans.any {
+            it.kind == PythonSpanKind.String &&
+                chars.substring(it.start, it.end) == "'x'"
+        })
+        assertTrue(charSpans.any {
+            it.kind == PythonSpanKind.String &&
+                chars.substring(it.start, it.end) == "'\\n'"
+        })
+        assertTrue(charSpans.any {
+            it.kind == PythonSpanKind.String &&
+                chars.substring(it.start, it.end) == "'\\U0001F600'"
+        })
+        // A quote with no closing quote on the line is not a
+        // rune — it must not swallow the rest of the line.
+        val unclosed = "var c = 'a\nvar x = 1"
+        val unclosedSpans = highlightGo(unclosed)
+        assertTrue(unclosedSpans.none { it.kind == PythonSpanKind.String })
+        assertEquals(2, unclosedSpans.count { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun goComments() {
+        // A line comment dyes whole gray; a keyword or a quote
+        // inside it is not real code.
+        val text = "// func var 'x' \"s\"\nvar a = 1"
+        val spans = highlightGo(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "// func var 'x' \"s\""
+        })
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none { it.kind == PythonSpanKind.String })
+        // A go:generate directive is a line comment too.
+        val directive = "//go:generate echo hi\nvar a = 1"
+        val directiveSpans = highlightGo(directive)
+        assertTrue(directiveSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                directive.substring(it.start, it.end) == "//go:generate echo hi"
+        })
+        assertEquals(1, directiveSpans.count { it.kind == PythonSpanKind.Keyword })
+        // A block comment may span lines; the code after it
+        // dyes again.
+        val block = "/* func\nvar */ var a = 1"
+        val blockSpans = highlightGo(block)
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                block.substring(it.start, it.end) == "/* func\nvar */"
+        })
+        assertEquals(1, blockSpans.count { it.kind == PythonSpanKind.Keyword })
+        // Block comments do NOT nest in Go: the first close
+        // ends the comment, and the code after it dyes again.
+        // (Rust nests — Go does not.)
+        val nonNested = "/* a /* b */ var x = 1"
+        val nonNestedSpans = highlightGo(nonNested)
+        assertTrue(nonNestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nonNested.substring(it.start, it.end) == "/* a /* b */"
+        })
+        assertEquals(1, nonNestedSpans.count { it.kind == PythonSpanKind.Keyword })
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "var a = 1 /* never closed"
+        val unclosedSpans = highlightGo(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                unclosed.substring(it.start, it.end) == "/* never closed"
+        })
+    }
+
+    @Test
+    fun goWholeWordOnly() {
+        val text = "var package1 = 1;\nvar formatted = 2;\nvar go1 = 3;\n" +
+            "var mapping = 4;\nvar range1 = 5;"
+        val spans = highlightGo(text)
+        assertEquals(5, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "package1"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "formatted"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "go1"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "mapping"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "range1"
+        })
+        // Keywords are case-sensitive: a capital first letter
+        // is not a keyword.
+        assertTrue(highlightGo("Func Package").isEmpty())
+    }
+
+    @Test
+    fun goNumbersPlain() {
+        val text = "var a = 42;\nvar b = 1_000;\nvar c = 0xFF;\n" +
+            "var d = 0b101;\nvar e = 1.5;\nvar f = 1e10;"
+        val spans = highlightGo(text)
+        assertEquals(6, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "42"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1_000"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "0xFF"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "0b101"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1.5"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1e10"
+        })
+    }
+
+    @Test
+    fun goEmptyAndTrailingKeyword() {
+        assertTrue(highlightGo("").isEmpty())
+        assertTrue(highlightGo("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightGo("func")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(0, spans[0].start)
+        assertEquals(4, spans[0].end)
+    }
 }
