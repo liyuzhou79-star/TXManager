@@ -90,6 +90,7 @@
     <string name="text_editor_syntax_yaml">YAML</string>
     <string name="text_editor_syntax_shell">Shell</string>
     <string name="text_editor_syntax_toml">TOML</string>
+    <string name="text_editor_syntax_ini">INI</string>
     <string name="text_editor_syntax_plain">Plain text</string>
     <string name="text_editor_copied">Copied</string>
     <string name="text_editor_save_failed">Could not save, try again</string>

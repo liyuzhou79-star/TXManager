@@ -3809,4 +3809,345 @@ class SyntaxLanguageTest {
             }
         )
     }
+
+    @Test
+    fun autoIniExtension() {
+        assertEquals(
+            SyntaxLanguage.INI,
+            resolveSyntaxLanguage("config.ini", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.INI,
+            resolveSyntaxLanguage("CONFIG.INI", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.INI,
+            resolveSyntaxLanguage("app.properties", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.INI,
+            resolveSyntaxLanguage("APP.PROPERTIES", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("config.ini.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.TOML,
+            resolveSyntaxLanguage("config.toml", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("setup.py", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualIniBeatsExtension() {
+        // A .txt read as INI, for a look.
+        assertEquals(
+            SyntaxLanguage.INI,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.INI)
+        )
+        // A .ini read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("config.ini", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as INI.
+        assertEquals(
+            SyntaxLanguage.INI,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.INI)
+        )
+    }
+
+    @Test
+    fun resolvedLanguageDrivesIniSpans() {
+        val text = "[app]\ndebug = true ; c"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("config.ini", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("config.ini", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.INI)
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
+    fun iniSectionHeaders() {
+        val text = "[section]\n[[x]]\n[ a.b ]"
+        val spans = highlightIni(text)
+        for (header in listOf("[section]", "[[x]]", "[ a.b ]")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == header
+                }
+            )
+        }
+        // Trailing text after a header is ignored by the parser:
+        // only the header dyes.
+        val trailing = "[s] junk"
+        val trailingSpans = highlightIni(trailing)
+        assertEquals(1, trailingSpans.size)
+        assertTrue(
+            trailingSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    trailing.substring(it.start, it.end) == "[s]"
+            }
+        )
+        // An array-looking value is not a table header.
+        val valueText = "key = [1, 2]"
+        val valueSpans = highlightIni(valueText)
+        assertTrue(
+            valueSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    valueText.substring(it.start, it.end).startsWith("[")
+            }
+        )
+        // A header without a closing bracket is not a header.
+        assertTrue(highlightIni("[abc").isEmpty())
+    }
+
+    @Test
+    fun iniKeys() {
+        val text = "title = \"x\"\nmy key = v\nkey:value\nspaced  = 1"
+        val spans = highlightIni(text)
+        for (key in listOf("title", "my key", "key", "spaced")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == key
+                }
+            )
+        }
+        // A bare line with no delimiter is not a key.
+        assertTrue(highlightIni("justwords").isEmpty())
+        // An empty key is not a key.
+        assertTrue(highlightIni("=v").isEmpty())
+    }
+
+    @Test
+    fun iniStringsInValues() {
+        val text = "path = \"C:/app\"\nname = 'John'\ngreeting = say \"hi\" now"
+        val spans = highlightIni(text)
+        for (str in listOf("\"C:/app\"", "'John'", "\"hi\"")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.String &&
+                        text.substring(it.start, it.end) == str
+                }
+            )
+        }
+        // An apostrophe inside a word is not a string.
+        val apostrophe = "message = don't panic"
+        val apostropheSpans = highlightIni(apostrophe)
+        assertTrue(apostropheSpans.none { it.kind == PythonSpanKind.String })
+        // Only one single-quoted run dyes: the second pair opens
+        // mid-value, where a lone quote is not a string start.
+        val twoPairs = "key = 'a' + 'b'"
+        val twoPairSpans = highlightIni(twoPairs)
+        assertEquals(
+            1,
+            twoPairSpans.count { it.kind == PythonSpanKind.String }
+        )
+        assertTrue(
+            twoPairSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    twoPairs.substring(it.start, it.end) == "'a'"
+            }
+        )
+        // An unclosed quote runs to the end of its line.
+        val unclosed = "path = \"abc"
+        val unclosedSpans = highlightIni(unclosed)
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    unclosed.substring(it.start, it.end) == "\"abc"
+            }
+        )
+    }
+
+    @Test
+    fun iniComments() {
+        val text = "; c1\n# c2\n! c3"
+        val spans = highlightIni(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.Comment })
+        // An indented comment is still a comment.
+        val indented = "   ; indented"
+        val indentedSpans = highlightIni(indented)
+        assertTrue(
+            indentedSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    indented.substring(it.start, it.end) == "; indented"
+            }
+        )
+        // Inline ';' and '#' after a value are part of the value,
+        // not comments: the default configparser has no inline
+        // comments.
+        val inlineSemi = "k = v ; trailing"
+        assertTrue(
+            highlightIni(inlineSemi).none {
+                it.kind == PythonSpanKind.Comment
+            }
+        )
+        val inlineHash = "k = v # trailing"
+        assertTrue(
+            highlightIni(inlineHash).none {
+                it.kind == PythonSpanKind.Comment
+            }
+        )
+        // A '#' inside a quoted value is not a comment either.
+        val inString = "k = \"a#b\""
+        assertTrue(
+            highlightIni(inString).none {
+                it.kind == PythonSpanKind.Comment
+            }
+        )
+    }
+
+    @Test
+    fun iniBooleans() {
+        // Whole-value true / false dye Keyword, any case:
+        // configparser getboolean is case-insensitive.
+        for (word in listOf("true", "True", "TRUE", "false", "False")) {
+            val text = "enabled = $word"
+            val spans = highlightIni(text)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // A bare true mid-sentence is not a boolean.
+        val midSentence = "description = this is true"
+        assertTrue(
+            highlightIni(midSentence).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    midSentence.substring(it.start, it.end) == "true"
+            }
+        )
+        // A value with a trailing inline comment is not
+        // whole-value true: the comment is part of the value.
+        val withComment = "key = true ; comment"
+        assertTrue(
+            highlightIni(withComment).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    withComment.substring(it.start, it.end) == "true"
+            }
+        )
+        // yes is a configparser boolean too, but this version
+        // only dyes true / false.
+        val yes = "answer = yes"
+        assertTrue(
+            highlightIni(yes).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    yes.substring(it.start, it.end) == "yes"
+            }
+        )
+        // Numbers stay plain.
+        val number = "n = 42"
+        assertTrue(
+            highlightIni(number).none {
+                number.substring(it.start, it.end) == "42"
+            }
+        )
+    }
+
+    @Test
+    fun iniContinuations() {
+        // A deeper-indented line is a continuation of the value,
+        // not a new key.
+        val cont = "k = first\n  second"
+        assertTrue(
+            highlightIni(cont).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    cont.substring(it.start, it.end) == "second"
+            }
+        )
+        // Even when the continuation line carries '='.
+        val contEquals = "k = first\n  c2 = x"
+        assertTrue(
+            highlightIni(contEquals).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    contEquals.substring(it.start, it.end) == "c2"
+            }
+        )
+        // A string inside a continuation line still dyes green.
+        val contString = "k = first\n  \"quoted\""
+        assertTrue(
+            highlightIni(contString).any {
+                it.kind == PythonSpanKind.String &&
+                    contString.substring(it.start, it.end) == "\"quoted\""
+            }
+        )
+        // A line at the same indent as the option is a new key.
+        val sameIndent = "  k = first\n  other = x"
+        assertTrue(
+            highlightIni(sameIndent).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    sameIndent.substring(it.start, it.end) == "other"
+            }
+        )
+        // Right after a section header there is no current
+        // option, so an indented line is a new key.
+        val afterHeader = "[s]\n  k = 1"
+        assertTrue(
+            highlightIni(afterHeader).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    afterHeader.substring(it.start, it.end) == "k"
+            }
+        )
+        // An indented header-looking line after an option is
+        // swallowed as a continuation, not a new section.
+        val swallowed = "k = first\n  [t]"
+        assertTrue(
+            highlightIni(swallowed).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    swallowed.substring(it.start, it.end) == "[t]"
+            }
+        )
+    }
+
+    @Test
+    fun iniBooleanWithContinuation() {
+        // true followed by a continuation is a multiline value,
+        // not a boolean.
+        val cont = "enabled = true\n  cont"
+        assertTrue(
+            highlightIni(cont).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    cont.substring(it.start, it.end) == "true"
+            }
+        )
+        // A blank line does not break the continuation.
+        val blankCont = "enabled = true\n\n  cont"
+        assertTrue(
+            highlightIni(blankCont).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    blankCont.substring(it.start, it.end) == "true"
+            }
+        )
+        // A comment line does not break it either, but a plain
+        // next option does: the value stays just true.
+        val plainNext = "enabled = true\n; cmt\nj = 2"
+        assertTrue(
+            highlightIni(plainNext).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    plainNext.substring(it.start, it.end) == "true"
+            }
+        )
+    }
 }

@@ -21,22 +21,23 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127). AUTO follows
+ * v0.1.127, INI added in v0.1.128). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
  * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
+ * .ini / .properties gets INI,
  * anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -71,6 +72,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".yml", ignoreCase = true) -> SyntaxLanguage.YAML
         fileName.endsWith(".sh", ignoreCase = true) -> SyntaxLanguage.SHELL
         fileName.endsWith(".toml", ignoreCase = true) -> SyntaxLanguage.TOML
+        fileName.endsWith(".ini", ignoreCase = true) ||
+            fileName.endsWith(".properties", ignoreCase = true) -> SyntaxLanguage.INI
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -87,7 +90,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * spans, CSS source gets the [highlightCss] spans, YAML source
  * gets the [highlightYaml] spans, Shell source gets the
  * [highlightShell] spans, TOML source gets the
- * [highlightToml] spans,
+ * [highlightToml] spans, INI source gets the
+ * [highlightIni] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -108,6 +112,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.YAML -> highlightYaml(text)
         SyntaxLanguage.SHELL -> highlightShell(text)
         SyntaxLanguage.TOML -> highlightToml(text)
+        SyntaxLanguage.INI -> highlightIni(text)
         else -> emptyList()
     }
 
@@ -2815,6 +2820,179 @@ fun highlightToml(text: String): List<PythonSpan> {
             }
             else -> i++
         }
+    }
+    return out
+}
+
+/**
+ * Scan the quoted strings inside one INI value segment
+ * [from]..[end]: a double-quoted run anywhere in the
+ * value, a single-quoted run only when it opens at the
+ * first non-space character of the segment (a lone
+ * apostrophe in the middle of a word, like don't, is
+ * not a string). No escapes: INI has none, so a quote
+ * closes at the next same quote. An unclosed quote
+ * runs to the end of the segment. Each run is one
+ * String span.
+ */
+private fun scanIniValueStrings(
+    text: String,
+    from: Int,
+    end: Int,
+    out: MutableList<PythonSpan>
+) {
+    var first = from
+    while (first < end && (text[first] == ' ' || text[first] == '\t')) first++
+    var i = from
+    while (i < end) {
+        val c = text[i]
+        if (c == '"') {
+            var j = i + 1
+            while (j < end && text[j] != '"') j++
+            if (j < end) j++
+            out.add(PythonSpan(i, j, PythonSpanKind.String))
+            i = j
+        } else if (c == '\'' && i == first) {
+            var j = i + 1
+            while (j < end && text[j] != '\'') j++
+            if (j < end) j++
+            out.add(PythonSpan(i, j, PythonSpanKind.String))
+            i = j
+        } else {
+            i++
+        }
+    }
+}
+
+/**
+ * Whether any line after the option line is a
+ * continuation of that option: skip blank lines and
+ * full-line comment lines (neither breaks a value),
+ * then the first real line counts when it is indented
+ * deeper than [optionIndent]. Mirrors the
+ * configparser rule: a deeper-indented line joins
+ * the value even when it carries '=' or looks like
+ * a section header.
+ */
+private fun iniHasContinuationAhead(
+    text: String,
+    after: Int,
+    optionIndent: Int
+): Boolean {
+    val n = text.length
+    var lineStart = after
+    while (lineStart < n) {
+        val lineEnd = text.indexOf('\n', lineStart).let { if (it < 0) n else it }
+        var contentEnd = lineEnd
+        if (contentEnd > lineStart && text[contentEnd - 1] == '\r') contentEnd--
+        var first = lineStart
+        while (first < contentEnd && (text[first] == ' ' || text[first] == '\t')) first++
+        if (first >= contentEnd) {
+            if (lineEnd >= n) return false
+            lineStart = lineEnd + 1
+            continue
+        }
+        val c = text[first]
+        if (c == ';' || c == '#' || c == '!') {
+            if (lineEnd >= n) return false
+            lineStart = lineEnd + 1
+            continue
+        }
+        return first - lineStart > optionIndent
+    }
+    return false
+}
+
+/**
+ * INI spans for [text]: section headers, keys, strings
+ * inside values, comments, whole-value true / false.
+ * One line at a time: INI is line oriented, except a
+ * value may continue onto deeper-indented lines.
+ *
+ * A line whose stripped form starts with ';', '#' or
+ * '!' is a comment to the end of the line (';' and '#'
+ * are the INI pair, '!' is the .properties one; the
+ * single INI mode covers both suffixes). An inline
+ * ';' or '#' after a value is not a comment — the
+ * default configparser has no inline comments, so it
+ * stays part of the value. A section header is a line
+ * starting with '[' (after indent): the whole '[' to
+ * the last ']' on the line is one Keyword span. A key
+ * is the text before the first '=' or ':' on a line,
+ * trimmed. A line indented deeper than the option line
+ * above it is a continuation of that value, not a new
+ * key — even when it carries '=' or looks like a
+ * header. true / false dye Keyword only when the whole
+ * value is exactly that word, any case (configparser
+ * getboolean is case-insensitive; unlike TOML, True
+ * and TRUE are legal here) and no continuation
+ * follows. Numbers stay plain: no screenshot proves
+ * what MT dyes them.
+ */
+fun highlightIni(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    val n = text.length
+    var lineStart = 0
+    var hasOption = false
+    var optionIndent = 0
+    while (lineStart < n) {
+        val lineEnd = text.indexOf('\n', lineStart).let { if (it < 0) n else it }
+        var contentEnd = lineEnd
+        if (contentEnd > lineStart && text[contentEnd - 1] == '\r') contentEnd--
+        var first = lineStart
+        while (first < contentEnd && (text[first] == ' ' || text[first] == '\t')) first++
+        val indent = first - lineStart
+        if (first < contentEnd) {
+            val c = text[first]
+            if (c == ';' || c == '#' || c == '!') {
+                out.add(PythonSpan(first, contentEnd, PythonSpanKind.Comment))
+            } else if (hasOption && indent > optionIndent) {
+                scanIniValueStrings(text, first, contentEnd, out)
+            } else {
+                optionIndent = indent
+                var handled = false
+                if (c == '[') {
+                    val close = text.lastIndexOf(']', contentEnd - 1)
+                    if (close >= first) {
+                        out.add(PythonSpan(first, close + 1, PythonSpanKind.Keyword))
+                        hasOption = false
+                        handled = true
+                    }
+                }
+                if (!handled) {
+                    var d = first
+                    while (d < contentEnd && text[d] != '=' && text[d] != ':') d++
+                    if (d < contentEnd) {
+                        var keyEnd = d
+                        while (keyEnd > first &&
+                            (text[keyEnd - 1] == ' ' || text[keyEnd - 1] == '\t')
+                        ) keyEnd--
+                        if (keyEnd > first) {
+                            out.add(PythonSpan(first, keyEnd, PythonSpanKind.Keyword))
+                            hasOption = true
+                            scanIniValueStrings(text, d + 1, contentEnd, out)
+                            var vStart = d + 1
+                            while (vStart < contentEnd &&
+                                (text[vStart] == ' ' || text[vStart] == '\t')
+                            ) vStart++
+                            var vEnd = contentEnd
+                            while (vEnd > vStart &&
+                                (text[vEnd - 1] == ' ' || text[vEnd - 1] == '\t')
+                            ) vEnd--
+                            val value = text.substring(vStart, vEnd)
+                            if ((value.equals("true", ignoreCase = true) ||
+                                value.equals("false", ignoreCase = true)) &&
+                                !iniHasContinuationAhead(text, lineEnd + 1, indent)
+                            ) {
+                                out.add(PythonSpan(vStart, vEnd, PythonSpanKind.Keyword))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (lineEnd >= n) break
+        lineStart = lineEnd + 1
     }
     return out
 }
