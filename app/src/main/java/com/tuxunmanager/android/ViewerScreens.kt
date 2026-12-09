@@ -215,6 +215,10 @@ private val editorBodyWhite = Color.White
 private val editorCommentGray = Color(0xFF808080)
 private val editorKeywordTeal = Color(0xFF0097A7)
 private val editorStringGreen = Color(0xFF558B2F)
+// Removed diff lines: new in v0.1.130, Material Red 800 —
+// provisional like the rest of the Diff colors, until a
+// screenshot of MT opening a .diff shows the real red.
+private val editorRemovedRed = Color(0xFFC62828)
 private val editorCursorLine = Color(0xFFFFFAE4)
 // Line-number gutter, measured from the same screenshot (not
 // guessed): gray numbers on a near-white gutter.
@@ -278,6 +282,7 @@ private fun buildHighlightedText(
             PythonSpanKind.Comment -> editorCommentGray
             PythonSpanKind.Keyword -> editorKeywordTeal
             PythonSpanKind.String -> editorStringGreen
+            PythonSpanKind.Removed -> editorRemovedRed
         }
         builder.addStyle(SpanStyle(color = color), span.start, span.end)
     }
@@ -761,6 +766,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.TOML,
                         SyntaxLanguage.INI,
                         SyntaxLanguage.MARKDOWN,
+                        SyntaxLanguage.DIFF,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -809,6 +815,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_ini
                                         SyntaxLanguage.MARKDOWN ->
                                             R.string.text_editor_syntax_markdown
+                                        SyntaxLanguage.DIFF ->
+                                            R.string.text_editor_syntax_diff
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

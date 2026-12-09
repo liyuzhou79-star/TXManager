@@ -1,7 +1,7 @@
 package com.tuxunmanager.android
 
-/** What a [PythonSpan] is: a comment, a keyword / built-in, or a string. */
-enum class PythonSpanKind { Comment, Keyword, String }
+/** What a [PythonSpan] is: a comment, a keyword / built-in, a string, or a removed diff line. */
+enum class PythonSpanKind { Comment, Keyword, String, Removed }
 
 /**
  * One highlighted range from [highlightPython].
@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * anything else stays plain.
+ * .diff / .patch gets DIFF, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -76,6 +76,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".properties", ignoreCase = true) -> SyntaxLanguage.INI
         fileName.endsWith(".md", ignoreCase = true) ||
             fileName.endsWith(".markdown", ignoreCase = true) -> SyntaxLanguage.MARKDOWN
+        fileName.endsWith(".diff", ignoreCase = true) ||
+            fileName.endsWith(".patch", ignoreCase = true) -> SyntaxLanguage.DIFF
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -94,11 +96,12 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightShell] spans, TOML source gets the
  * [highlightToml] spans, INI source gets the
  * [highlightIni] spans, Markdown source gets the
- * [highlightMarkdown] spans,
+ * [highlightMarkdown] spans, Diff source gets the
+ * [highlightDiff] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
- * teal, string green, comment gray.
+ * teal, string green, comment gray, removed red.
  */
 fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
     when (language) {
@@ -117,6 +120,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.TOML -> highlightToml(text)
         SyntaxLanguage.INI -> highlightIni(text)
         SyntaxLanguage.MARKDOWN -> highlightMarkdown(text)
+        SyntaxLanguage.DIFF -> highlightDiff(text)
         else -> emptyList()
     }
 
@@ -3579,6 +3583,118 @@ fun highlightMarkdown(text: String): List<PythonSpan> {
         }
         if (lineEnd >= n) break
         i = lineEnd + 1
+    }
+    return out
+}
+
+/**
+ * Whether the line [lineStart]..[contentEnd] is a unified diff
+ * file header: a line starting with '---' or '+++' followed by a
+ * space, a tab, or the end of the line. The space matters: a
+ * removed content line '-- x' shows up in a diff as '--- x' and
+ * an added content line '++ y' as '+++ y', so a bare prefix
+ * check would dye content lines as headers. This helper is only
+ * called outside a hunk (see [highlightDiff]); inside a hunk the
+ * same text is a removed or added line.
+ */
+private fun isDiffFileHeader(text: String, lineStart: Int, contentEnd: Int): Boolean {
+    if (!text.startsWith("---", lineStart) && !text.startsWith("+++", lineStart)) return false
+    val after = lineStart + 3
+    if (after >= contentEnd) return true
+    val c = text[after]
+    return c == ' ' || c == '\t'
+}
+
+/**
+ * Whether the line starting at [lineStart] is a git diff
+ * metadata line: the index / mode / rename / copy / similarity
+ * lines between the 'diff --git' line and the file headers, the
+ * 'Binary files ... differ' notice, and the 'GIT binary patch'
+ * block headers. All of them dye Comment gray.
+ */
+private fun isDiffMetaLine(text: String, lineStart: Int): Boolean {
+    return text.startsWith("index ", lineStart) ||
+        text.startsWith("new file mode ", lineStart) ||
+        text.startsWith("deleted file mode ", lineStart) ||
+        text.startsWith("old mode ", lineStart) ||
+        text.startsWith("new mode ", lineStart) ||
+        text.startsWith("similarity index ", lineStart) ||
+        text.startsWith("dissimilarity index ", lineStart) ||
+        text.startsWith("rename from ", lineStart) ||
+        text.startsWith("rename to ", lineStart) ||
+        text.startsWith("copy from ", lineStart) ||
+        text.startsWith("copy to ", lineStart) ||
+        text.startsWith("Binary files ", lineStart) ||
+        text.startsWith("GIT binary patch", lineStart) ||
+        text.startsWith("literal ", lineStart) ||
+        text.startsWith("delta ", lineStart) ||
+        text.startsWith("Index: ", lineStart)
+}
+
+/**
+ * Diff spans for [text]: unified diff, one line at a time, with
+ * one bit of state — whether the scan is inside a hunk.
+ *
+ * Outside a hunk (after a 'diff --git' line, before the first
+ * '@@' header): a 'diff --git' / 'diff --cc' line dyes Keyword
+ * whole, a '---' / '+++' file header dyes Keyword whole, a
+ * metadata line (index / new file mode / rename from / Binary
+ * files ... differ and friends) dyes Comment whole, and anything
+ * else stays plain. An '@@' hunk header dyes Keyword whole and
+ * moves the scan inside the hunk.
+ *
+ * Inside a hunk: a line starting with '+' dyes String whole, a
+ * line starting with '-' dyes Removed whole, a line starting
+ * with a backslash ('\' followed by ' No newline at end of
+ * file') dyes Comment whole, a context line (leading space) and
+ * an empty line stay plain, and a new '@@' header dyes Keyword
+ * whole. A new 'diff --git' line dyes Keyword whole and moves
+ * the scan back outside the hunk.
+ *
+ * The state is the whole point: content lines can start with
+ * the same markers as headers — a removed '-- x' shows up as
+ * '--- x', an added '++ y' as '+++ y', an added '@@ x' as
+ * '+@@ x' — and only the hunk state tells them apart from real
+ * headers (verified against real git diff output, 2026-12-09).
+ * A combined diff ('diff --cc') dyes its '@@@' header Keyword
+ * whole; its '++' / '--' body markers fall through to the
+ * ordinary added / removed rules, which is close but not exact.
+ * The base85 data lines after 'GIT binary patch' stay plain.
+ * Numbers stay plain: no screenshot proves what MT dyes them.
+ */
+fun highlightDiff(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    val n = text.length
+    var lineStart = 0
+    var inHunk = false
+    while (lineStart < n) {
+        val lineEnd = text.indexOf('\n', lineStart).let { if (it < 0) n else it }
+        var contentEnd = lineEnd
+        if (contentEnd > lineStart && text[contentEnd - 1] == '\r') contentEnd--
+        if (lineStart < contentEnd) {
+            val c = text[lineStart]
+            if (text.startsWith("diff --", lineStart)) {
+                out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Keyword))
+                inHunk = false
+            } else if (text.startsWith("@@", lineStart)) {
+                out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Keyword))
+                inHunk = true
+            } else if (c == '\\') {
+                out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Comment))
+            } else if (inHunk) {
+                if (c == '+') {
+                    out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.String))
+                } else if (c == '-') {
+                    out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Removed))
+                }
+            } else if (isDiffFileHeader(text, lineStart, contentEnd)) {
+                out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Keyword))
+            } else if (isDiffMetaLine(text, lineStart)) {
+                out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Comment))
+            }
+        }
+        if (lineEnd >= n) break
+        lineStart = lineEnd + 1
     }
     return out
 }

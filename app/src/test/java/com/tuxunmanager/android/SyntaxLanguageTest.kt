@@ -4632,4 +4632,301 @@ class SyntaxLanguageTest {
         // Numbers stay plain, like every other language.
         assertTrue(highlightMarkdown("port = 42").isEmpty())
     }
+
+    @Test
+    fun diffResolvesByExtension() {
+        for (name in listOf("fix.diff", "FIX.DIFF", "fix.patch", "FIX.PATCH")) {
+            assertEquals(
+                SyntaxLanguage.DIFF,
+                resolveSyntaxLanguage(name, SyntaxLanguage.AUTO)
+            )
+        }
+        // Only the suffix counts: a backup stays plain.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("fix.diff.bak", SyntaxLanguage.AUTO)
+        )
+        // The older languages still resolve.
+        assertEquals(
+            SyntaxLanguage.MARKDOWN,
+            resolveSyntaxLanguage("README.md", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualDiffBeatsExtension() {
+        // A .txt read as Diff, for a look.
+        assertEquals(
+            SyntaxLanguage.DIFF,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.DIFF)
+        )
+        // A .diff read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("fix.diff", SyntaxLanguage.PLAIN)
+        )
+        // A .py read as Diff.
+        assertEquals(
+            SyntaxLanguage.DIFF,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.DIFF)
+        )
+    }
+
+    @Test
+    fun resolvedLanguageDrivesDiffSpans() {
+        val text = "diff --git a/x b/y\n--- a/x\n+++ b/y"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("fix.diff", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("fix.diff", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("notes.txt", SyntaxLanguage.DIFF)
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
+    fun diffFileHeaders() {
+        for (header in listOf(
+            "diff --git a/x b/y",
+            "diff --cc x",
+            "--- a/x",
+            "+++ b/y",
+            "--- /dev/null",
+            "+++ /dev/null",
+            "--- /tmp/f1.txt\t2026-12-09 03:06:00 +0000",
+            "+++ /tmp/f2.txt\t2026-12-09 03:06:00 +0000"
+        )) {
+            val spans = highlightDiff(header)
+            assertEquals(1, spans.size)
+            assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+            assertEquals(0, spans[0].start)
+            assertEquals(header.length, spans[0].end)
+        }
+    }
+
+    @Test
+    fun diffHunkHeaders() {
+        for (header in listOf(
+            "@@ -1,3 +1,4 @@",
+            "@@ -1 +0,0 @@",
+            "@@ -9,3 +9,4 @@ new line",
+            "@@@ -1,2 -1,2 +1,3 @@@"
+        )) {
+            val spans = highlightDiff(header)
+            assertEquals(1, spans.size)
+            assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+            assertEquals(0, spans[0].start)
+            assertEquals(header.length, spans[0].end)
+        }
+    }
+
+    @Test
+    fun diffAddedAndRemovedLines() {
+        // Added and removed lines only dye inside a hunk, so the
+        // sample carries a hunk header first.
+        val text = "@@ -1,3 +1,4 @@\n+hello\n+\n-old\n-"
+        val spans = highlightDiff(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "+hello"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "+"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Removed &&
+                text.substring(it.start, it.end) == "-old"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Removed &&
+                text.substring(it.start, it.end) == "-"
+        })
+    }
+
+    @Test
+    fun diffContextAndEmptyLinesPlain() {
+        assertTrue(highlightDiff(" context").isEmpty())
+        assertTrue(highlightDiff("").isEmpty())
+        assertTrue(highlightDiff("\n").isEmpty())
+        // A hunk of only context lines dyes nothing but the header.
+        assertTrue(highlightDiff("@@ -1,2 +1,2 @@\n a\n b").all {
+            it.kind == PythonSpanKind.Keyword
+        })
+    }
+
+    @Test
+    fun diffMetaLines() {
+        for (line in listOf(
+            "index abc1234..def5678 100644",
+            "index 0000000..975fbec",
+            "new file mode 100644",
+            "deleted file mode 100644",
+            "old mode 100644",
+            "new mode 100755",
+            "similarity index 100%",
+            "dissimilarity index 42%",
+            "rename from old.txt",
+            "rename to new.txt",
+            "copy from old.txt",
+            "copy to new.txt",
+            "Binary files a/x and b/y differ",
+            "GIT binary patch",
+            "literal 3",
+            "delta 3",
+            "Index: old.txt"
+        )) {
+            val spans = highlightDiff(line)
+            assertEquals(1, spans.size)
+            assertEquals(PythonSpanKind.Comment, spans[0].kind)
+            assertEquals(0, spans[0].start)
+            assertEquals(line.length, spans[0].end)
+        }
+    }
+
+    @Test
+    fun diffNoNewlineMarker() {
+        val marker = "\\ No newline at end of file"
+        // Inside a hunk, after a removed line.
+        val inHunk = "@@ -1 +1 @@\n-x\n" + marker
+        val spans = highlightDiff(inHunk)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                inHunk.substring(it.start, it.end) == marker
+        })
+        // On its own it dyes gray too.
+        val alone = highlightDiff(marker)
+        assertEquals(1, alone.size)
+        assertEquals(PythonSpanKind.Comment, alone[0].kind)
+    }
+
+    @Test
+    fun diffHunkStateDisambiguates() {
+        // The real git output that forces the state machine:
+        // content lines that look exactly like file headers.
+        val text = "diff --git a/x b/y\n" +
+            "index abc..def 100644\n" +
+            "--- a/x\n" +
+            "+++ b/y\n" +
+            "@@ -1,3 +1,4 @@\n" +
+            " context\n" +
+            "-old\n" +
+            "+new\n" +
+            "--- x\n" +
+            "+++ y\n" +
+            "---- dashes\n" +
+            "++++ pluses\n" +
+            "+@@ at\n" +
+            "-@@ at\n" +
+            "+diff --git a/p b/q\n" +
+            "diff --git a/z b/z\n" +
+            "--- a/z\n" +
+            "+++ b/z\n" +
+            "@@ -1 +1 @@\n" +
+            "-a\n" +
+            "+b"
+        val spans = highlightDiff(text)
+        fun kindOf(line: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == line
+            }?.kind
+        }
+        // File headers before the first hunk: teal.
+        assertEquals(PythonSpanKind.Keyword, kindOf("diff --git a/x b/y"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("--- a/x"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("+++ b/y"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("@@ -1,3 +1,4 @@"))
+        // Metadata gray.
+        assertEquals(PythonSpanKind.Comment, kindOf("index abc..def 100644"))
+        // Context stays plain.
+        assertEquals(null, kindOf(" context"))
+        // Inside the hunk, '--- x' is a removed line, not a header.
+        assertEquals(PythonSpanKind.Removed, kindOf("--- x"))
+        assertEquals(PythonSpanKind.String, kindOf("+++ y"))
+        assertEquals(PythonSpanKind.Removed, kindOf("---- dashes"))
+        assertEquals(PythonSpanKind.String, kindOf("++++ pluses"))
+        assertEquals(PythonSpanKind.String, kindOf("+@@ at"))
+        assertEquals(PythonSpanKind.Removed, kindOf("-@@ at"))
+        // An added line that looks like a file header stays green.
+        assertEquals(PythonSpanKind.String, kindOf("+diff --git a/p b/q"))
+        // The next real header drops back outside the hunk...
+        assertEquals(PythonSpanKind.Keyword, kindOf("diff --git a/z b/z"))
+        // ...so '--- a/z' is a header again.
+        assertEquals(PythonSpanKind.Keyword, kindOf("--- a/z"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("+++ b/z"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("@@ -1 +1 @@"))
+        assertEquals(PythonSpanKind.Removed, kindOf("-a"))
+        assertEquals(PythonSpanKind.String, kindOf("+b"))
+    }
+
+    @Test
+    fun diffRenameOnly() {
+        // A pure rename has no hunks at all: only a file header
+        // and metadata lines.
+        val text = "diff --git a/moved.txt b/renamed2.txt\n" +
+            "similarity index 100%\n" +
+            "rename from moved.txt\n" +
+            "rename to renamed2.txt"
+        val spans = highlightDiff(text)
+        assertTrue(spans.none { it.kind == PythonSpanKind.String })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Removed })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "diff --git a/moved.txt b/renamed2.txt"
+        })
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun diffBinaryPatchDataPlain() {
+        val text = "diff --git a/bin.dat b/bin.dat\n" +
+            "index 0000000..a0bd3ce\n" +
+            "Binary files /dev/null and b/bin.dat differ"
+        val spans = highlightDiff(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "Binary files /dev/null and b/bin.dat differ"
+        })
+        // The base85 data lines after GIT binary patch stay plain.
+        val patch = "GIT binary patch\nliteral 3\nabc\n"
+        val patchSpans = highlightDiff(patch)
+        assertEquals(2, patchSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(patchSpans.none {
+            patch.substring(it.start, it.end) == "abc"
+        })
+    }
+
+    @Test
+    fun diffCombinedBodyMarkers() {
+        // Combined diff bodies fall through to the ordinary
+        // added / removed rules: close, not exact.
+        val text = "@@@ -1,2 -1,2 +1,3 @@@\n++ added\n-- removed\n  context"
+        val spans = highlightDiff(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "++ added"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Removed &&
+                text.substring(it.start, it.end) == "-- removed"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "  context"
+        })
+    }
 }
