@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -82,6 +82,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".rs", ignoreCase = true) -> SyntaxLanguage.RUST
         fileName.endsWith(".go", ignoreCase = true) -> SyntaxLanguage.GO
         fileName.endsWith(".php", ignoreCase = true) -> SyntaxLanguage.PHP
+        fileName.endsWith(".swift", ignoreCase = true) -> SyntaxLanguage.SWIFT
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -105,7 +106,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightSql] spans, Rust source gets the
  * [highlightRust] spans, Go source gets the
  * [highlightGo] spans, PHP source gets the
- * [highlightPhp] spans,
+ * [highlightPhp] spans, Swift source gets the
+ * [highlightSwift] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -133,6 +135,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.RUST -> highlightRust(text)
         SyntaxLanguage.GO -> highlightGo(text)
         SyntaxLanguage.PHP -> highlightPhp(text)
+        SyntaxLanguage.SWIFT -> highlightSwift(text)
         else -> emptyList()
     }
 
@@ -4723,6 +4726,306 @@ fun highlightPhp(text: String): List<PythonSpan> {
                 while (j < n && isPhpIdentifierChar(text[j])) j++
                 val word = text.substring(i, j)
                 if (word.lowercase() in PHP_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Swift keywords, as written — matching is case-sensitive,
+ * unlike PHP, whose keywords do not care about case: 'Func'
+ * and 'Let' are not keywords. Declaration keywords first,
+ * then statements, then expressions and values, then the
+ * contextual keywords that only mean something in their
+ * position.
+ */
+private val SWIFT_KEYWORDS = setOf(
+    "associatedtype", "class", "deinit", "enum", "extension",
+    "fileprivate", "func", "import", "init", "inout",
+    "internal", "let", "open", "operator", "private",
+    "precedencegroup", "protocol", "public", "rethrows",
+    "static", "struct", "subscript", "typealias", "var",
+    "break", "case", "catch", "continue", "default",
+    "defer", "do", "else", "fallthrough", "for", "guard",
+    "if", "in", "repeat", "return", "throw", "switch",
+    "where", "while", "as", "Any", "false", "is", "nil",
+    "self", "Self", "super", "throws", "true", "try",
+    "actor", "async", "await", "some", "any", "nonisolated",
+    "final", "lazy", "weak", "unowned", "override",
+    "required", "convenience", "dynamic", "indirect",
+    "mutating", "nonmutating", "optional", "get", "set",
+    "willSet", "didSet", "infix", "postfix", "prefix"
+)
+
+/**
+ * Whether [c] can sit inside a Swift identifier: letters, digits,
+ * underscore. A keyword only counts whole — 'functional' must not
+ * dye 'func', 'variable' must not dye 'var' — so the word reader
+ * and the boundary check share this one definition.
+ */
+private fun isSwiftIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_'
+
+/**
+ * The offset just past the interpolation opened by the '(' at
+ * [openAt], or the end of the file when it never closes: parens
+ * are counted, so nested calls stay inside, and a string inside
+ * the interpolation is skipped whole — a paren inside that
+ * string is not a paren at all. No span is added here: the
+ * outer string span covers the interpolation whole.
+ */
+private fun scanSwiftInterpolation(text: String, openAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = openAt + 1
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '\\' -> j += if (j + 1 < n) 2 else 1
+            c == '(' -> {
+                depth++
+                j++
+            }
+            c == ')' -> {
+                depth--
+                j++
+                if (depth == 0) return j
+            }
+            c == '"' -> j = scanSwiftNestedString(text, j)
+            else -> j++
+        }
+    }
+    return n
+}
+
+/**
+ * Skip a string starting at the quote at [start] without adding
+ * a span — the outer string span covers it whole. A triple-quoted
+ * string is skipped by [scanSwiftNestedMultiline]; a single-line
+ * one ends at its closing quote or at the end of its line, and
+ * an interpolation inside it is skipped by
+ * [scanSwiftInterpolation]. Returns the offset just past the
+ * string, or the end of the file.
+ */
+private fun scanSwiftNestedString(text: String, start: Int): Int {
+    val n = text.length
+    if (text.startsWith("\"\"\"", start)) return scanSwiftNestedMultiline(text, start)
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\n' || c == '\r') return j
+        if (c == '\\' && j + 1 < n && text[j + 1] == '(') {
+            j = scanSwiftInterpolation(text, j + 1)
+            continue
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '"') return j + 1
+        j++
+    }
+    return n
+}
+
+/**
+ * Skip a triple-quoted string starting at [start] without adding
+ * a span — the outer string span covers it whole. It may span
+ * lines, and an interpolation inside it is skipped by
+ * [scanSwiftInterpolation]. Returns the offset just past the
+ * closing triple quote, or the end of the file.
+ */
+private fun scanSwiftNestedMultiline(text: String, start: Int): Int {
+    val n = text.length
+    var j = start + 3
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\' && j + 1 < n && text[j + 1] == '(') {
+            j = scanSwiftInterpolation(text, j + 1)
+            continue
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (text.startsWith("\"\"\"", j)) return j + 3
+        j++
+    }
+    return n
+}
+
+/**
+ * Scan one Swift single-line string starting at [start]: a
+ * backslash escapes the next char, and a backslash-paren opens
+ * an interpolation that stays inside the green span — see
+ * [scanSwiftInterpolation]. A single-line string may not hold a
+ * bare newline, so an unclosed string ends at the end of its
+ * line, unlike PHP; the next line dyes as code again. An
+ * unclosed string at the end of the file runs to the end of
+ * the file. Returns the offset just past the string.
+ */
+private fun scanSwiftString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\n' || c == '\r') {
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '\\' && j + 1 < n && text[j + 1] == '(') {
+            j = scanSwiftInterpolation(text, j + 1)
+            continue
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '"') {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Swift triple-quoted string starting at [start]: it
+ * may span lines, and an interpolation inside it stays inside
+ * the green span — see [scanSwiftInterpolation]. An unclosed
+ * string runs to the end of the file. Returns the offset just
+ * past the string.
+ */
+private fun scanSwiftMultilineString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 3
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\' && j + 1 < n && text[j + 1] == '(') {
+            j = scanSwiftInterpolation(text, j + 1)
+            continue
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (text.startsWith("\"\"\"", j)) {
+            j += 3
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Swift block comment starting at the slash at
+ * [slashAt]: unlike Java, Go and PHP, Swift block comments DO
+ * nest, like Rust — the nesting depth is counted, and only the
+ * closing mark that brings the depth back to zero ends the
+ * comment. An unclosed comment runs to the end of the file.
+ * Returns the offset just past the comment.
+ */
+private fun scanSwiftBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var depth = 1
+    var j = slashAt + 2
+    while (j < n) {
+        if (text[j] == '/' && j + 1 < n && text[j + 1] == '*') {
+            depth++
+            j += 2
+            continue
+        }
+        if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
+            depth--
+            j += 2
+            if (depth == 0) {
+                out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+                return j
+            }
+            continue
+        }
+        j++
+    }
+    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Highlight Swift source in one linear pass: comments and
+ * strings first, then '@' attributes and '#' directives, then
+ * words looked up case-sensitively in the keyword table. A
+ * keyword inside a string or a comment is never dyed; a
+ * keyword inside a longer identifier ('functional',
+ * 'variable') is never dyed. A '?' or '!' is punctuation and
+ * stays plain — an optional type or a forced unwrap never
+ * breaks the word next to it. Numbers stay plain — the colors
+ * are provisional, copied from the Python set, until a
+ * screenshot of MT opening a .swift file says otherwise.
+ */
+fun highlightSwift(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanSwiftBlockComment(text, i, out)
+            }
+            c == '"' && text.startsWith("\"\"\"", i) -> {
+                i = scanSwiftMultilineString(text, i, out)
+            }
+            c == '"' -> {
+                i = scanSwiftString(text, i, out)
+            }
+            c == '@' && i + 1 < n &&
+                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                var j = i + 1
+                while (j < n && isSwiftIdentifierChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c == '#' && i + 1 < n &&
+                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                var j = i + 1
+                while (j < n && isSwiftIdentifierChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            isSwiftIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isSwiftIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in SWIFT_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j

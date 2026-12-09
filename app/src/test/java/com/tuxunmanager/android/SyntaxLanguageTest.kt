@@ -6282,4 +6282,336 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[1].start)
         assertEquals(10, spans[1].end)
     }
+
+    @Test
+    fun swiftResolve() {
+        assertEquals(
+            SyntaxLanguage.SWIFT,
+            resolveSyntaxLanguage("main.swift", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SWIFT,
+            resolveSyntaxLanguage("MAIN.SWIFT", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.swift.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SWIFT,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.swift", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.SWIFT,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.SWIFT)
+        )
+        val text = "func greet" + '(' + ')' + " -> String { return \"hi\" }"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.SWIFT).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun swiftKeywords() {
+        val text = "import Foundation\n" +
+            "func greet" + '(' + ')' + " -> String {\n" +
+            "    guard let name = name else { return \"stranger\" }\n" +
+            "    if name.count > 0 { return name }\n" +
+            "    switch value {\n" +
+            "    case 0: return \"zero\"\n" +
+            "    default: return \"other\"\n" +
+            "    }\n" +
+            "}\n" +
+            "struct Point { var x: Int; let y: Int }\n" +
+            "enum Color { case red }\n" +
+            "class Box { }\n" +
+            "protocol Drawable { func draw" + '(' + ')' + " }\n" +
+            "extension Point { }\n" +
+            "actor Counter { }\n" +
+            "async func fetch" + '(' + ')' + " async throws -> String { return \"t\" }"
+        val spans = highlightSwift(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "import", "func", "guard", "let", "else", "return",
+            "if", "switch", "case", "default", "struct", "var",
+            "enum", "class", "protocol", "extension", "actor",
+            "async", "throws"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Type names stay plain this version, like C++ types.
+        assertTrue(!words.contains("Foundation"))
+        assertTrue(!words.contains("Point"))
+        assertTrue(!words.contains("Int"))
+        assertTrue(!words.contains("String"))
+        assertTrue(!words.contains("name"))
+        assertTrue(!words.contains("value"))
+    }
+
+    @Test
+    fun swiftStrings() {
+        val text = "let s = \"hello\"; let t = \"echo //\";"
+        val spans = highlightSwift(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"echo //\""
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        // An escaped quote does not end the string early.
+        val escaped = "let s = \"it\\\"s\";"
+        val escapedSpans = highlightSwift(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"it\\\"s\""
+        })
+        // A keyword inside a string is not code.
+        val inside = "let s = \"func guard\";"
+        val insideSpans = highlightSwift(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(insideSpans.none {
+            inside.substring(it.start, it.end) == "func"
+        })
+        // An unclosed single-line string only dyes to the end
+        // of its line — unlike PHP, the next line dyes as code
+        // again.
+        val unclosed = "let s = \"oops\nlet x = 1"
+        val unclosedSpans = highlightSwift(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                unclosed.substring(it.start, it.end) == "\"oops"
+        })
+        assertEquals(2, unclosedSpans.count {
+            it.kind == PythonSpanKind.Keyword &&
+                unclosed.substring(it.start, it.end) == "let"
+        })
+        // Interpolation stays inside the green span whole.
+        val interp = "let s = \"Hello, " + "\\" + '(' + "name" + ')' + "!\""
+        val interpSpans = highlightSwift(interp)
+        assertEquals(1, interpSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(interpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                interp.substring(it.start, it.end) ==
+                "\"Hello, " + "\\" + '(' + "name" + ')' + "!\""
+        })
+        assertTrue(interpSpans.none { it.kind == PythonSpanKind.Keyword &&
+            interp.substring(it.start, it.end) == "name" })
+        // Nested parens inside the interpolation stay inside too.
+        val nested = "let s = \"x" + "\\" + '(' + "foo" + '(' + "bar" + ')' + ')' + "\""
+        val nestedSpans = highlightSwift(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) ==
+                "\"x" + "\\" + '(' + "foo" + '(' + "bar" + ')' + ')' + "\""
+        })
+        // A paren inside a string nested in the interpolation
+        // is not a paren at all.
+        val nestedStr = "let s = \"x" + "\\" + '(' + " \"a" + '(' + "b" + "\" " + ')' + "\""
+        val nestedStrSpans = highlightSwift(nestedStr)
+        assertEquals(1, nestedStrSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedStrSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nestedStr.substring(it.start, it.end) ==
+                "\"x" + "\\" + '(' + " \"a" + '(' + "b" + "\" " + ')' + "\""
+        })
+        // An unclosed interpolation runs to the end of the file.
+        val openInterp = "let s = \"x" + "\\" + '(' + "foo"
+        val openInterpSpans = highlightSwift(openInterp)
+        assertTrue(openInterpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                openInterp.substring(it.start, it.end) == openInterp.substring(8)
+        })
+    }
+
+    @Test
+    fun swiftMultilineStrings() {
+        // A triple-quoted string is one green span across lines.
+        val text = "let s = \"\"\"first\nsecond\"\"\"; let x = 1"
+        val spans = highlightSwift(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"\"\"first\nsecond\"\"\""
+        })
+        assertEquals(2, spans.count {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "let"
+        })
+        // Interpolation inside a multiline string stays green too.
+        val interp = "let s = \"\"\"Hello, " + "\\" + '(' + "name" + ')' + "!\"\"\"\nlet x = 1"
+        val interpSpans = highlightSwift(interp)
+        assertEquals(1, interpSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(interpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                interp.substring(it.start, it.end) ==
+                "\"\"\"Hello, " + "\\" + '(' + "name" + ')' + "!\"\"\""
+        })
+        // An unclosed multiline string runs to the end of the file.
+        val unclosed = "let s = \"\"\"never closed"
+        val unclosedSpans = highlightSwift(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                unclosed.substring(it.start, it.end) == "\"\"\"never closed"
+        })
+    }
+
+    @Test
+    fun swiftComments() {
+        // A line comment dyes whole gray; a keyword or a quote
+        // inside it is not real code.
+        val text = "// func let \"s\"\nlet a = 1"
+        val spans = highlightSwift(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "// func let \"s\""
+        })
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none { it.kind == PythonSpanKind.String })
+        // A block comment may span lines; the code after it
+        // dyes again.
+        val block = "/* func\nlet */ let a = 1"
+        val blockSpans = highlightSwift(block)
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                block.substring(it.start, it.end) == "/* func\nlet */"
+        })
+        assertEquals(1, blockSpans.count { it.kind == PythonSpanKind.Keyword })
+        // Block comments DO nest in Swift, unlike Java, Go and
+        // PHP: only the second close ends the comment.
+        val nested = "/* a /* b */ c */ let x = 1"
+        val nestedSpans = highlightSwift(nested)
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nested.substring(it.start, it.end) == "/* a /* b */ c */"
+        })
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.Keyword })
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "let a = 1 /* never closed"
+        val unclosedSpans = highlightSwift(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                unclosed.substring(it.start, it.end) == "/* never closed"
+        })
+    }
+
+    @Test
+    fun swiftAttributesAndDirectives() {
+        val text = "@available" + '(' + "macOS 10.15, *" + ')' + "\n" +
+            "@IBAction func tap" + '(' + ')' + " { }\n" +
+            "#if os" + '(' + "macOS" + ')' + "\nlet x = 1\n#endif"
+        val spans = highlightSwift(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("@available"))
+        assertTrue(words.contains("@IBAction"))
+        assertTrue(words.contains("#if"))
+        assertTrue(words.contains("#endif"))
+        assertTrue(words.contains("func"))
+        assertTrue(words.contains("let"))
+        assertTrue(!words.contains("macOS"))
+        // A '#' that does not start a directive is not dyed:
+        // the '#' of an extended-delimiter raw string stays plain
+        // and the string itself dyes as a plain string.
+        val raw = "let s = #\"hi\"#"
+        val rawSpans = highlightSwift(raw)
+        assertEquals(1, rawSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertEquals(1, rawSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(rawSpans.any {
+            it.kind == PythonSpanKind.String &&
+                raw.substring(it.start, it.end) == "\"hi\""
+        })
+    }
+
+    @Test
+    fun swiftOptionalPunctuation() {
+        val text = "var name: String?\nlet unwrapped = forced!\nlet count = forced?.count ?? 0"
+        val spans = highlightSwift(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "?"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "!"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "??"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "String"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "forced"
+        })
+    }
+
+    @Test
+    fun swiftWholeWordOnly() {
+        val text = "functional = 1\nvariable = 2\nclassify = 3\nguardian = 4\nlet x = 1"
+        val spans = highlightSwift(text)
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "func"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "var"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "class"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "guard"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "let"
+        })
+        // Keywords are case-sensitive in Swift: a capital
+        // first letter still stays plain — unlike PHP.
+        val upper = "Func foo\nLet x = 1\nFUNC = 2"
+        assertTrue(highlightSwift(upper).none { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun swiftNumbersPlain() {
+        val text = "let a = 42\nlet b = 1_000\nlet c = 0xFF\nlet d = 1.5\nlet e = 1e10"
+        val spans = highlightSwift(text)
+        assertEquals(5, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "42"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1_000"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "0xFF"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1.5"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1e10"
+        })
+    }
+
+    @Test
+    fun swiftEmptyAndTrailingKeyword() {
+        assertTrue(highlightSwift("").isEmpty())
+        assertTrue(highlightSwift("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightSwift("let x = 1\nreturn")
+        assertEquals(2, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[1].kind)
+        assertEquals(10, spans[1].start)
+        assertEquals(16, spans[1].end)
+    }
 }
