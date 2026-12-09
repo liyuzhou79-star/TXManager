@@ -417,7 +417,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
     // old file's manual choice.
     fun applyHighlight(value: TextFieldValue): TextFieldValue {
         val spans = spansForLanguage(
-            value.text, resolveSyntaxLanguage(file.name, syntaxChoice)
+            value.text, resolveSyntaxLanguage(file.name, syntaxChoice),
+            file.name.endsWith(".mm", ignoreCase = true)
         )
         return TextFieldValue(
             buildHighlightedText(value.text, spans, value.selection.end),

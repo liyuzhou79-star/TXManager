@@ -10822,8 +10822,9 @@ class SyntaxLanguageTest {
             highlightObjectiveC(unknown)
                 .none { it.kind == PythonSpanKind.Keyword }
         )
-        // @encode(int): the int inside the parens still dyes —
-        // a known small flaw, the contents scan as ordinary code.
+        // @encode(int): the int inside the parens dyes — the
+        // parens hold a type, so every identifier word inside
+        // them dyes (v0.1.147).
         val encode = "@encode(int)"
         assertTrue(
             highlightObjectiveC(encode).any {
@@ -11263,5 +11264,318 @@ class SyntaxLanguageTest {
         assertEquals(PythonSpanKind.Keyword, spans[0].kind)
         assertEquals(6, spans[0].start)
         assertEquals(9, spans[0].end)
+    }
+
+    @Test
+    fun objectiveCppKeywords() {
+        // The 46 C++-only words (probe-objcxx.py cppkw-*-mm):
+        // keywords in a .mm file, plain identifiers in a .m file.
+        val words = listOf(
+            "alignas", "alignof", "and", "and_eq", "bitand",
+            "bitor", "bool", "catch", "class", "compl",
+            "constexpr", "decltype",
+            "delete", "dynamic_cast", "explicit", "export", "false",
+            "friend", "mutable", "namespace", "new", "noexcept",
+            "not", "not_eq", "nullptr", "operator", "or", "or_eq",
+            "private", "protected", "public", "reinterpret_cast",
+            "static_assert", "static_cast", "template",
+            "this", "thread_local", "throw", "true", "try", "typeid",
+            "typename", "using", "virtual", "xor", "xor_eq"
+        )
+        assertEquals(46, words.size)
+        val text = words.joinToString(" ")
+        val cppSpans = highlightObjectiveC(text, true)
+        for (word in words) {
+            assertTrue(
+                cppSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // Same text as plain ObjC (.m): none of them dyes.
+        assertTrue(
+            highlightObjectiveC(text, false)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        assertTrue(
+            highlightObjectiveC(text)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+    }
+
+    @Test
+    fun objectiveCppNotKeywords() {
+        // Probe-objcxx.py not-*: asm is a GNU extension keyword
+        // in both modes, not C++-only; concept / consteval /
+        // constinit / requires are C++20 keywords that still
+        // compile as variable names under the default standard.
+        // None of them dyes in either mode.
+        val text = "asm concept consteval constinit requires"
+        assertTrue(
+            highlightObjectiveC(text, false)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        assertTrue(
+            highlightObjectiveC(text, true)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+    }
+
+    @Test
+    fun objectiveCppKeywordsCaseSensitive() {
+        // Whole words, case-sensitive: class dyes in .mm mode,
+        // Template / NAMESPACE never dye, Class dyes in both
+        // modes (it is an ObjC built-in type, not a C++ word).
+        val text = "class Template NAMESPACE Class"
+        val cppSpans = highlightObjectiveC(text, true)
+        assertTrue(
+            cppSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "class"
+            }
+        )
+        assertTrue(
+            cppSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "Class"
+            }
+        )
+        assertTrue(
+            cppSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "Template" ||
+                        text.substring(it.start, it.end) == "NAMESPACE")
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCEncodeTypeNames() {
+        // The parens after @encode hold a type: every identifier
+        // word inside dyes, not just the keywords.
+        val structText = "@encode(struct Point)"
+        assertTrue(
+            highlightObjectiveC(structText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    structText.substring(it.start, it.end) == "Point"
+            }
+        )
+        val constText = "@encode(const char *)"
+        val constSpans = highlightObjectiveC(constText)
+        for (word in listOf("const", "char")) {
+            assertTrue(
+                constSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        constText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val arrayText = "@encode(int[3])"
+        assertTrue(
+            highlightObjectiveC(arrayText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    arrayText.substring(it.start, it.end) == "int"
+            }
+        )
+        // Nested parens (a function-pointer type): int and void
+        // both dye.
+        val fnText = "@encode(int (*)(void))"
+        val fnSpans = highlightObjectiveC(fnText)
+        for (word in listOf("int", "void")) {
+            assertTrue(
+                fnSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        fnText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val nsText = "@encode(NSString *)"
+        assertTrue(
+            highlightObjectiveC(nsText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    nsText.substring(it.start, it.end) == "NSString"
+            }
+        )
+        // A space before the paren is legal and still dyes.
+        val spaceText = "@encode (MyStruct)"
+        assertTrue(
+            highlightObjectiveC(spaceText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    spaceText.substring(it.start, it.end) == "MyStruct"
+            }
+        )
+        // A plain type name, not a keyword, dyes too.
+        val plainText = "@encode(MyStruct)"
+        assertTrue(
+            highlightObjectiveC(plainText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    plainText.substring(it.start, it.end) == "MyStruct"
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCProtocolTypeNames() {
+        // The parens after @protocol hold a protocol name.
+        val text = "@protocol(Greetable)"
+        assertTrue(
+            highlightObjectiveC(text).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "Greetable"
+            }
+        )
+        val spaceText = "@protocol (P)"
+        assertTrue(
+            highlightObjectiveC(spaceText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    spaceText.substring(it.start, it.end) == "P"
+            }
+        )
+        // The declaration form has no parens: the name stays
+        // plain, like the name after @interface.
+        val declText = "@protocol Foo"
+        val declSpans = highlightObjectiveC(declText)
+        assertTrue(
+            declSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    declText.substring(it.start, it.end) == "@protocol"
+            }
+        )
+        assertTrue(
+            declSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    declText.substring(it.start, it.end) == "Foo"
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCTypeParenNegatives() {
+        // @selector parens hold a method name, not a type.
+        val selectorText = "@selector(foo:bar:)"
+        val selectorSpans = highlightObjectiveC(selectorText)
+        assertTrue(
+            selectorSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    selectorText.substring(it.start, it.end) == "@selector"
+            }
+        )
+        assertTrue(
+            selectorSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (selectorText.substring(it.start, it.end) == "foo" ||
+                        selectorText.substring(it.start, it.end) == "bar")
+            }
+        )
+        // @available parens hold a version list, not a type.
+        val availableText = "@available(iOS 13, *)"
+        val availableSpans = highlightObjectiveC(availableText)
+        assertTrue(
+            availableSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    availableText.substring(it.start, it.end) == "@available"
+            }
+        )
+        assertTrue(
+            availableSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    availableText.substring(it.start, it.end) == "iOS"
+            }
+        )
+        // An unterminated @encode never swallows the code after
+        // it: @encode, int, int dye, x stays plain.
+        val openText = "@encode(int\nint x = 1;"
+        val openSpans = highlightObjectiveC(openText)
+        assertEquals(3, openSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(
+            openSpans.none {
+                it.start <= 16 && 16 < it.end
+            }
+        )
+        // Same, with a close paren on a later line: the scan
+        // never crosses the line break, so foo / bar stay plain.
+        val openCrossText = "@encode(int\nfoo(bar)"
+        val openCrossSpans = highlightObjectiveC(openCrossText)
+        assertTrue(
+            openCrossSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (openCrossText.substring(it.start, it.end) == "foo" ||
+                        openCrossText.substring(it.start, it.end) == "bar")
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCppAndEncodeCombined() {
+        // One .mm sample: C++ keywords and @ type parens dye
+        // together; the same text as .m dyes only the @ type
+        // names, never the C++ words.
+        val text = "template<class T> class Box { bool flag = true; } " +
+            "const char *e = @encode(struct Point); " +
+            "id p = @protocol(Greetable);"
+        val cppSpans = highlightObjectiveC(text, true)
+        for (word in listOf("template", "class", "bool", "true", "Point", "Greetable")) {
+            assertTrue(
+                cppSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainSpans = highlightObjectiveC(text, false)
+        for (word in listOf("Point", "Greetable")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("template", "class", "bool", "true")) {
+            assertTrue(
+                plainSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun spansForLanguageObjectiveCppFlag() {
+        // The seam: objectiveCpp=true dyes C++ words under
+        // OBJECTIVE_C, the default (false) does not, and the
+        // flag is ignored by every other language.
+        val text = "class Box { }"
+        assertTrue(
+            spansForLanguage(text, SyntaxLanguage.OBJECTIVE_C, true).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "class"
+            }
+        )
+        assertTrue(
+            spansForLanguage(text, SyntaxLanguage.OBJECTIVE_C).none {
+                it.kind == PythonSpanKind.Keyword
+            }
+        )
+        val protoText = "@protocol(Greetable)"
+        assertTrue(
+            spansForLanguage(protoText, SyntaxLanguage.OBJECTIVE_C, true).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    protoText.substring(it.start, it.end) == "Greetable"
+            }
+        )
+        assertTrue(
+            spansForLanguage(text, SyntaxLanguage.CPLUSPLUS, true).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "class"
+            }
+        )
+        assertTrue(
+            spansForLanguage(text, SyntaxLanguage.C, true).none {
+                it.kind == PythonSpanKind.Keyword
+            }
+        )
     }
 }

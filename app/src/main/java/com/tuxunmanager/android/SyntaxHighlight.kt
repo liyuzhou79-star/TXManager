@@ -128,13 +128,21 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightHaskell] spans, Elixir source gets the
  * [highlightElixir] spans, C source gets the
  * [highlightC] spans, Objective-C source gets the
- * [highlightObjectiveC] spans,
+ * [highlightObjectiveC] spans (a .mm file passes cpp = true, so
+ * the C++ keywords dye too, and the type names inside @encode /
+ * @protocol parens dye),
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
- * teal, string green, comment gray, removed red.
+ * teal, string green, comment gray, removed red. [objectiveCpp]
+ * only matters for OBJECTIVE_C: a .mm file is ObjC++, so its C++
+ * keywords dye too; for every other language it is ignored.
  */
-fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
+fun spansForLanguage(
+    text: String,
+    language: SyntaxLanguage,
+    objectiveCpp: Boolean = false
+): List<PythonSpan> =
     when (language) {
         SyntaxLanguage.PYTHON -> highlightPython(text)
         SyntaxLanguage.KOTLIN -> highlightKotlin(text)
@@ -166,7 +174,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.HASKELL -> highlightHaskell(text)
         SyntaxLanguage.ELIXIR -> highlightElixir(text)
         SyntaxLanguage.C -> highlightC(text)
-        SyntaxLanguage.OBJECTIVE_C -> highlightObjectiveC(text)
+        SyntaxLanguage.OBJECTIVE_C -> highlightObjectiveC(text, objectiveCpp)
         else -> emptyList()
     }
 
@@ -1164,6 +1172,82 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
  */
 private val OBJECTIVE_C_HEADER_WORDS = setOf("include", "import")
 
+/** C++-only keywords, dyed only in .mm (ObjC++) files: in a .m
+ * file these are plain identifiers (int class = 1 compiles), in
+ * a .mm file they are keywords (it does not). Every word here was
+ * checked both ways against clang 18.1.3 (-x objective-c++
+ * -fsyntax-only must fail as a variable name, -x objective-c
+ * -fsyntax-only must pass). Left out on purpose: asm is a GNU
+ * extension keyword in both modes, not C++-only; concept /
+ * consteval / constinit / requires are C++20 keywords that still
+ * compile as variable names under the default standard, so they
+ * stay plain here (the .cpp table dyes them — a known mismatch,
+ * to be unified once the standard version is pinned).
+ */
+private val OBJECTIVE_C_CPP_KEYWORDS = setOf(
+    "alignas", "alignof", "and", "and_eq", "bitand",
+    "bitor", "bool", "catch", "class", "compl",
+    "constexpr", "decltype",
+    "delete", "dynamic_cast", "explicit", "export", "false",
+    "friend", "mutable", "namespace", "new", "noexcept",
+    "not", "not_eq", "nullptr", "operator", "or", "or_eq",
+    "private", "protected", "public", "reinterpret_cast",
+    "static_assert", "static_cast", "template",
+    "this", "thread_local", "throw", "true", "try", "typeid",
+    "typename", "using", "virtual", "xor", "xor_eq"
+)
+
+/**
+ * Scan the parenthesised type after @encode / @protocol, starting
+ * at the '(' at [parenAt]. Every identifier word inside dyes
+ * Keyword: the type name itself (Point in @encode(struct Point),
+ * Greetable in @protocol(Greetable)) as well as the keywords that
+ * were already going to dye (int, const, char). Nested parens
+ * count by depth, so @encode(int (*)(void)) dyes int and void.
+ * Returns the offset just past the matching close paren, or
+ * [parenAt] when there is none on this line — the scan never
+ * crosses a line break (the same discipline as the string
+ * scanner), so an unterminated @encode never swallows the code
+ * after it, and the caller then falls back to the ordinary scan.
+ */
+private fun scanObjectiveCTypeParens(
+    text: String,
+    parenAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var depth = 0
+    var j = parenAt
+    var end = -1
+    while (j < n && text[j] != '\n') {
+        when (text[j]) {
+            '(' -> depth++
+            ')' -> {
+                depth--
+                if (depth == 0) {
+                    end = j
+                    break
+                }
+            }
+        }
+        j++
+    }
+    if (end < 0) return parenAt
+    var k = parenAt + 1
+    while (k < end) {
+        val c = text[k]
+        if (c.isLetter() || c == '_') {
+            var m = k
+            while (m < end && (text[m].isLetterOrDigit() || text[m] == '_')) m++
+            out.add(PythonSpan(k, m, PythonSpanKind.Keyword))
+            k = m
+        } else {
+            k++
+        }
+    }
+    return end + 1
+}
+
 /**
  * Highlight Objective-C source in one linear pass: @ strings
  * and char literals first, then comments, then @ directives,
@@ -1183,15 +1267,24 @@ private val OBJECTIVE_C_HEADER_WORDS = setOf("include", "import")
  * like C++; a keyword inside a string, a comment or a header
  * name is never dyed; @selector(...) / @encode(...) contents
  * scan as ordinary code, so a C keyword inside one (int in
- * @encode(int)) dyes — a known small flaw. Numbers and type
- * names (NSObject, size_t, FILE, Point) stay the default color
- * — the colors are provisional, copied from the Python set,
- * until a screenshot of MT opening a .m file says otherwise.
+ * @encode(int)) dyes — and the type names inside @encode(...) /
+ * @protocol(...) parens dye too (Point in @encode(struct Point),
+ * Greetable in @protocol(Greetable)), because the parens hold a
+ * type, not an expression: @selector(...) holds a method name and
+ * @available(...) holds a version list, so their parens stay
+ * ordinary code. Numbers and type names (NSObject, size_t, FILE,
+ * Point) stay the default color — the colors are provisional,
+ * copied from the Python set, until a screenshot of MT opening
+ * a .m file says otherwise.
  * The string, directive, char and block-comment scanners are
  * the C/C++ ones reused as-is; only the keyword table, the
- * directive table and the @ handling are ObjC-only.
+ * directive table and the @ handling are ObjC-only. [cpp] is true
+ * for .mm (ObjC++) files: the C++-only keywords dye too. A .m
+ * file passes false, so class / template / namespace / bool /
+ * true / false / try / catch / throw stay plain there, exactly
+ * as clang treats them.
  */
-fun highlightObjectiveC(text: String): List<PythonSpan> {
+fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
     var i = 0
     val n = text.length
@@ -1216,8 +1309,19 @@ fun highlightObjectiveC(text: String): List<PythonSpan> {
                     val word = text.substring(i + 1, j)
                     if (word in OBJECTIVE_C_DIRECTIVES) {
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        var next = j
+                        if (word == "encode" || word == "protocol") {
+                            var k = j
+                            while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+                            if (k < n && text[k] == '(') {
+                                val after = scanObjectiveCTypeParens(text, k, out)
+                                if (after != k) next = after
+                            }
+                        }
+                        i = next
+                    } else {
+                        i = j
                     }
-                    i = j
                 } else {
                     i++
                 }
@@ -1252,6 +1356,8 @@ fun highlightObjectiveC(text: String): List<PythonSpan> {
                 while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in OBJECTIVE_C_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                } else if (cpp && word in OBJECTIVE_C_CPP_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
