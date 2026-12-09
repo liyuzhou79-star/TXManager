@@ -8328,4 +8328,365 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[0].start)
         assertEquals(12, spans[0].end)
     }
+
+    @Test
+    fun groovyResolve() {
+        assertEquals(
+            SyntaxLanguage.GROOVY,
+            resolveSyntaxLanguage("build.gradle", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.GROOVY,
+            resolveSyntaxLanguage("BUILD.GRADLE", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("build.gradle.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.DART,
+            resolveSyntaxLanguage("main.dart", SyntaxLanguage.AUTO)
+        )
+        // This version only claims .gradle, not .groovy.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Main.groovy", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("main.py", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.GROOVY,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("build.gradle", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.GROOVY,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.GROOVY)
+        )
+        val text = "def greet(String name) { }"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.GROOVY).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun groovyKeywords() {
+        val text = "import groovy.transform.CompileStatic\n" +
+            "class Helper {\n" +
+            "  static int count = 0\n" +
+            "  void run() {\n" +
+            "    def list = [1, 2, 3]\n" +
+            "    for (item in list) {\n" +
+            "      if (item > 1) println item\n" +
+            "      else println 'small'\n" +
+            "    }\n" +
+            "    while (count < 10) { count++ }\n" +
+            "    return count\n" +
+            "  }\n" +
+            "}\n" +
+            "trait Flyable { String fly() { return 'flying' } }\n" +
+            "def s = 'a' as String\n" +
+            "assert s instanceof String\n"
+        val spans = highlightGroovy(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "import", "class", "static", "int", "void",
+            "def", "for", "in", "if", "else",
+            "while", "return", "trait", "String", "as",
+            "instanceof"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Type names stay plain this version, like Swift types —
+        // except String, which the brief names as a built-in.
+        assertTrue(!words.contains("Helper"))
+        assertTrue(!words.contains("Flyable"))
+        assertTrue(!words.contains("CompileStatic"))
+        assertTrue(!words.contains("println"))
+        assertTrue(!words.contains("count"))
+    }
+
+    @Test
+    fun groovyStrings() {
+        val text = "s = \"hello\"; t = \"with // inside\"; u = \"with class inside\";"
+        val spans = highlightGroovy(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"with // inside\""
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "class"
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "s = 'it\\'s';"
+        val escapedSpans = highlightGroovy(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "'it\\'s'"
+        })
+        // A single-quoted word is a string in Groovy, even more
+        // than one char long — Groovy has no character literals.
+        val multi = "s = 'ab';"
+        val multiSpans = highlightGroovy(multi)
+        assertEquals(1, multiSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.String &&
+                multi.substring(it.start, it.end) == "'ab'"
+        })
+        // A single-quoted string never interpolates: the dollar
+        // stays literal text inside the one green span.
+        val plain = "s = 'Hello \$name';"
+        val plainSpans = highlightGroovy(plain)
+        assertEquals(1, plainSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(plainSpans.any {
+            it.kind == PythonSpanKind.String &&
+                plain.substring(it.start, it.end) == "'Hello \$name'"
+        })
+    }
+
+    @Test
+    fun groovyShortStringStaysOnItsLine() {
+        // Like Dart, C# and Go, a plain Groovy string cannot
+        // span lines: the unclosed string ends at the line end,
+        // and the next line dyes as code again.
+        val text = "s = \"first\ndef x = 'ok';"
+        val spans = highlightGroovy(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"first"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'ok'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "def"
+        })
+    }
+
+    @Test
+    fun groovyTripleStrings() {
+        // A triple-quoted string is one green span, quotes
+        // inside and all.
+        val text = "s = '''single 'quotes' inside''';"
+        val spans = highlightGroovy(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) ==
+                    "'''single 'quotes' inside'''"
+        })
+        // A triple-quoted string may span lines.
+        val multi = "s = '''line1\nline2''';"
+        assertEquals(
+            1,
+            highlightGroovy(multi).count { it.kind == PythonSpanKind.String }
+        )
+        // A keyword inside a triple-quoted string is not code.
+        val keywordInside = "s = \"\"\"class for return\"\"\";"
+        val keywordSpans = highlightGroovy(keywordInside)
+        assertEquals(1, keywordSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(keywordSpans.none { it.kind == PythonSpanKind.Keyword })
+        // A triple-single-quoted string never interpolates:
+        // the hole stays literal text inside the one span.
+        val noInterp = "s = '''two \${name} here''';"
+        val noInterpSpans = highlightGroovy(noInterp)
+        assertEquals(1, noInterpSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(noInterpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                noInterp.substring(it.start, it.end) == "'''two \${name} here'''"
+        })
+        // An unclosed triple-quoted string runs to the end.
+        val unclosed = "s = '''never closed"
+        val unclosedSpans = highlightGroovy(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun groovyInterpolatedStrings() {
+        // A GString is one green span, hole and all.
+        val text = "s = \"Hello \${name}!\";"
+        val spans = highlightGroovy(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"Hello \${name}!\""
+        })
+        // A hole with braces inside (a map literal) stays
+        // inside the string, and a nested string inside the
+        // hole never ends the outer string early.
+        val nested = "s = \"hi \${user.name} \${[a: 1]['a']} \${'x'}\";"
+        val nestedSpans = highlightGroovy(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) ==
+                    "\"hi \${user.name} \${[a: 1]['a']} \${'x'}\""
+        })
+        // A variable interpolation needs no braces.
+        val varInterp = "s = \"hi \$name\";"
+        val varSpans = highlightGroovy(varInterp)
+        assertEquals(1, varSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(varSpans.any {
+            it.kind == PythonSpanKind.String &&
+                varInterp.substring(it.start, it.end) == "\"hi \$name\""
+        })
+        // An escaped dollar is literal text inside the string.
+        val escapedDollar = "s = \"price \\\$5 and \$count items\";"
+        val dollarSpans = highlightGroovy(escapedDollar)
+        assertEquals(1, dollarSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(dollarSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escapedDollar.substring(it.start, it.end) ==
+                    "\"price \\\$5 and \$count items\""
+        })
+    }
+
+    @Test
+    fun groovyComments() {
+        val text = "// a line comment\ndef x = 1 // trailing"
+        val spans = highlightGroovy(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "// a line comment"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "def"
+        })
+        // A // inside a string is not a comment.
+        val inString = "s = \"http://example.com\";"
+        val inStringSpans = highlightGroovy(inString)
+        assertTrue(inStringSpans.none { it.kind == PythonSpanKind.Comment })
+        // A block comment is one gray span, quotes inside and all.
+        val block = "/* block 'quote' and \"quote\" */\ndef y = 2;"
+        val blockSpans = highlightGroovy(block)
+        assertEquals(1, blockSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                block.substring(it.start, it.end) == "def"
+        })
+        // Block comments do NOT nest in Groovy, unlike Dart:
+        // the first closer ends the comment, and the code after
+        // it dyes as code again.
+        val nested = "/* outer /* inner */ def z = 3;"
+        val nestedSpans = highlightGroovy(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nested.substring(it.start, it.end) == "/* outer /* inner */"
+        })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                nested.substring(it.start, it.end) == "def"
+        })
+        // An unclosed block comment runs to the end.
+        val unclosed = "def a = 1\n/* never closed"
+        val unclosedSpans = highlightGroovy(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                unclosed.substring(it.start, it.end) == "def"
+        })
+    }
+
+    @Test
+    fun groovyAnnotations() {
+        val text = "@Deprecated\n@CompileStatic\nclass A { }"
+        val spans = highlightGroovy(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("@Deprecated"))
+        assertTrue(words.contains("@CompileStatic"))
+        assertTrue(words.contains("class"))
+    }
+
+    @Test
+    fun groovyWholeWordOnly() {
+        val text = "def defaultValue = 1\nformat imported\nClass Def VOID"
+        val spans = highlightGroovy(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("def"))
+        assertTrue(!words.contains("default"))
+        assertTrue(!words.contains("format"))
+        assertTrue(!words.contains("imported"))
+        assertTrue(!words.contains("Class"))
+        assertTrue(!words.contains("Def"))
+        assertTrue(!words.contains("VOID"))
+    }
+
+    @Test
+    fun groovyDollarIdentifier() {
+        // A dollar is part of the identifier in Groovy, so a
+        // keyword after it never dyes on its own.
+        val text = "def \$foo = 1\ndef \$class = 2\n"
+        val spans = highlightGroovy(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("def"))
+        assertTrue(!words.contains("class"))
+        assertTrue(!words.contains("\$foo"))
+        assertTrue(!words.contains("\$class"))
+    }
+
+    @Test
+    fun groovyNonKeywords() {
+        // 'it', 'var' and 'record' are not Groovy keywords:
+        // all three are legal variable names, so they stay black.
+        val text = "def it = 1\ndef var = 2\ndef record = 3\n"
+        val spans = highlightGroovy(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertEquals(setOf("def"), words)
+        assertTrue(!words.contains("it"))
+        assertTrue(!words.contains("var"))
+        assertTrue(!words.contains("record"))
+    }
+
+    @Test
+    fun groovyNumbersPlain() {
+        val text = "a = 42\nb = 0xFF\nc = 0b101\nd = 1_000\ne = 1e10\nf = 1.5"
+        val spans = highlightGroovy(text)
+        assertTrue(spans.isEmpty())
+    }
+
+    @Test
+    fun groovyOperatorsPlain() {
+        val text = "a = x?.y\nb = list*.name\nc = d ?: e\nf = s ==~ /re/\ng = 1..5"
+        val spans = highlightGroovy(text)
+        for (op in listOf("?.", "*.", "?:", "==~", "..")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == op
+            })
+        }
+    }
+
+    @Test
+    fun groovyEmptyAndTrailingKeyword() {
+        assertTrue(highlightGroovy("").isEmpty())
+        assertTrue(highlightGroovy("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightGroovy("x = 1\nreturn")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(12, spans[0].end)
+    }
 }

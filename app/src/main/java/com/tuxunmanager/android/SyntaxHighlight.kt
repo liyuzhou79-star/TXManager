@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -87,6 +87,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".lua", ignoreCase = true) -> SyntaxLanguage.LUA
         fileName.endsWith(".cs", ignoreCase = true) -> SyntaxLanguage.CSHARP
         fileName.endsWith(".dart", ignoreCase = true) -> SyntaxLanguage.DART
+        fileName.endsWith(".gradle", ignoreCase = true) -> SyntaxLanguage.GROOVY
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -115,7 +116,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightRuby] spans, Lua source gets the
  * [highlightLua] spans, C# source gets the
  * [highlightCSharp] spans, Dart source gets the
- * [highlightDart] spans,
+ * [highlightDart] spans, Groovy source gets the
+ * [highlightGroovy] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -148,6 +150,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.LUA -> highlightLua(text)
         SyntaxLanguage.CSHARP -> highlightCSharp(text)
         SyntaxLanguage.DART -> highlightDart(text)
+        SyntaxLanguage.GROOVY -> highlightGroovy(text)
         else -> emptyList()
     }
 
@@ -6618,6 +6621,329 @@ fun highlightDart(text: String): List<PythonSpan> {
                 while (j < n && isDartIdentifierChar(text[j])) j++
                 val word = text.substring(i, j)
                 if (word in DART_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Groovy keywords: the reserved words (the Java set plus
+ * Groovy's own def, trait, in and as), and the built-in
+ * types (String, Object, List, Map, Set), dyed with the
+ * reserved words on the Dart built-ins precedent. 'it' is
+ * NOT a Groovy word at all — it is just the implicit
+ * closure parameter name, a legal variable — so it stays
+ * out of this table and stays black. 'var' is NOT a
+ * Groovy word either — Groovy has def instead — so it
+ * stays out too, unlike Dart and Kotlin. 'record',
+ * 'sealed' and 'permits' are contextual words (a legal
+ * variable name and a record or sealed declaration at the
+ * same time), so they stay out as well. A missing name
+ * just stays black, it never dyes wrong.
+ */
+private val GROOVY_KEYWORDS = setOf(
+    "abstract", "as", "assert", "boolean", "break",
+    "byte", "case", "catch", "char", "class",
+    "const", "continue", "def", "default", "do",
+    "double", "else", "enum", "extends", "false",
+    "final", "finally", "float", "for", "goto",
+    "if", "implements", "import", "in", "instanceof",
+    "int", "interface", "long", "native", "new",
+    "null", "package", "private", "protected", "public",
+    "return", "short", "static", "super", "switch",
+    "synchronized", "this", "throw", "throws", "trait",
+    "transient", "true", "try", "void", "volatile",
+    "while",
+    "String", "Object", "List", "Map", "Set"
+)
+
+/**
+ * Whether [c] can sit inside a Groovy identifier: letters,
+ * digits, underscore, and the dollar sign — a dollar is a
+ * legal identifier character in Groovy ('$foo' compiles), so
+ * the word reader must take it as part of the word, or the
+ * keyword after it ('$class') would dye on its own. A
+ * keyword only counts whole — 'default' must not dye
+ * 'def', 'format' must not dye 'for' — so the word
+ * reader and the boundary check share this one definition.
+ */
+private fun isGroovyIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_' || c == '$'
+
+/**
+ * Scan one Groovy block comment starting at the slash at
+ * [slashAt]: unlike Dart, Rust and Swift, Groovy block
+ * comments do NOT nest — the first closer ends the comment,
+ * like Java, C# and Go — so there is no depth to count.
+ * An unclosed comment runs to the end of the file. Returns
+ * the offset just past the comment. [out] is null when the
+ * caller only wants to skip past the comment, for example
+ * inside an interpolation hole.
+ */
+private fun scanGroovyBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = slashAt + 2
+    while (j + 1 < n) {
+        if (text[j] == '*' && text[j + 1] == '/') {
+            j += 2
+            out?.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+            return j
+        }
+        j++
+    }
+    out?.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * The offset just past the interpolation hole opened by the
+ * brace at [openAt], or the end of the file when it never
+ * closes: plain braces are counted one by one, so an object
+ * literal or a map literal inside the hole stays inside,
+ * and a string or a comment inside the hole is skipped
+ * whole — a quote or a brace inside one of those is not a
+ * brace at all. No span is added here: the outer string
+ * span covers the hole whole. A bare dollar is never a hole:
+ * only a dollar followed by a brace opens one, and a dollar
+ * followed by anything else is either a variable
+ * interpolation ('$name', plain string text as far as the
+ * scanner cares) or invalid code — either way the string
+ * scanner just walks past it.
+ */
+private fun skipGroovyHole(text: String, openAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = openAt + 1
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '/' && j + 1 < n && text[j + 1] == '/' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '/' && j + 1 < n && text[j + 1] == '*' -> {
+                j = scanGroovyBlockComment(text, j, null)
+            }
+            c == '"' || c == '\'' -> {
+                val next = scanGroovyStringAt(text, j, null)
+                j = if (next == j) j + 1 else next
+            }
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+                if (depth == 0) return j
+            }
+            else -> j++
+        }
+    }
+    return n
+}
+
+/**
+ * Scan one Groovy single-line string starting at the quote at
+ * [quoteAt]: a plain string when [interp] is false, a GString
+ * when it is true. A backslash escapes the next char. A
+ * plain single-quoted string never interpolates — a dollar
+ * inside it is plain text, so [interp] is false for it and
+ * the dollar is just walked past. A GString interpolates:
+ * a dollar followed by a brace opens a hole, skipped by
+ * [skipGroovyHole], so a quote inside it never ends the
+ * string early; a dollar followed by an identifier is a
+ * variable interpolation and needs no special handling
+ * here, the string just runs on to its closing quote. A
+ * single-line string may not hold a bare newline, so an
+ * unclosed one ends at the end of its line, like Dart, C#
+ * and Go. An unclosed string runs to the end of the file,
+ * or to the end of its line. Returns the offset just past
+ * the string. [out] is null when the caller only wants to
+ * skip past the string, for example inside an interpolation
+ * hole.
+ */
+private fun scanGroovyQuotedString(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    quote: Char,
+    interp: Boolean,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\n' || c == '\r') {
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == quote) {
+            j++
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '$' && interp && j + 1 < n && text[j + 1] == '{') {
+            j = skipGroovyHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(prefixStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Groovy triple-quoted string starting at the first
+ * quote at [quoteAt]: three quotes open it, and the same
+ * three close it — a shorter run of quotes inside is just
+ * content, so a triple-quoted string can hold a single or a
+ * double quote. Backslashes escape the next char. A
+ * triple-quoted string may span lines, and it interpolates
+ * the same way a single-line GString does when [interp] is
+ * true — a dollar followed by a brace opens a hole, skipped
+ * by [skipGroovyHole] — while a triple-single-quoted string
+ * never interpolates. An unclosed triple-quoted string runs
+ * to the end of the file. Returns the offset just past the
+ * string. [out] is null when the caller only wants to skip
+ * past the string, for example inside an interpolation hole.
+ */
+private fun scanGroovyTripleString(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    quote: Char,
+    interp: Boolean,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 3
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == quote) {
+            var k = j
+            while (k < n && text[k] == quote) k++
+            if (k - j >= 3) {
+                val end = j + 3
+                out?.add(PythonSpan(prefixStart, end, PythonSpanKind.String))
+                return end
+            }
+            j = k
+            continue
+        }
+        if (c == '$' && interp && j + 1 < n && text[j + 1] == '{') {
+            j = skipGroovyHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(prefixStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Groovy string starting at [start]: a run of three
+ * quotes makes it triple-quoted, anything else is a plain
+ * single-line string. Only double-quoted strings
+ * interpolate — a single-quoted string never does. Returns
+ * [start] unchanged when there is no string at [start] at
+ * all. [out] is null when the caller only wants to skip past
+ * the string, for example inside an interpolation hole.
+ */
+private fun scanGroovyStringAt(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    if (text[start] != '\'' && text[start] != '"') {
+        return start
+    }
+    val quote = text[start]
+    val interp = quote == '"'
+    if (start + 2 < n && text[start + 1] == quote && text[start + 2] == quote) {
+        return scanGroovyTripleString(text, start, start, quote, interp, out)
+    }
+    return scanGroovyQuotedString(text, start, start, quote, interp, out)
+}
+
+/**
+ * Highlight Groovy source in one linear pass: strings first
+ * (single-quoted plain, double-quoted GString with
+ * interpolation holes skipped whole so a quote inside one
+ * never ends the string early, triple-quoted either way —
+ * see [scanGroovyStringAt]), then line and block comments
+ * (block comments do NOT nest — the first closer ends the
+ * comment, see [scanGroovyBlockComment]), then at-sign
+ * annotations, which dye as keywords whole, then words
+ * looked up case-sensitively in the keyword table. Groovy
+ * has no character literals — a single-quoted word is a
+ * string, even more than one char long. A keyword inside a
+ * string or a comment is never dyed; a keyword inside a
+ * longer identifier ('default', 'format') is never dyed; a
+ * keyword after a dollar ('$class') is never dyed, because
+ * the dollar is part of the identifier; 'it', 'var' and
+ * 'record' are not Groovy keywords and stay black. Numbers
+ * stay plain, and the '?.' , '*.' , '?:' , '==~' , '..'
+ * operators stay plain punctuation — the colors are
+ * provisional, copied from the Python set, until a
+ * screenshot of MT opening a .gradle file says otherwise.
+ * Slashy strings are not handled in this version: a slash
+ * is read as division, so a keyword inside a slashy regex
+ * may dye — that is a known gap, not a crash.
+ */
+fun highlightGroovy(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanGroovyBlockComment(text, i, out)
+            }
+            c == '"' || c == '\'' -> {
+                val next = scanGroovyStringAt(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == '@' -> {
+                if (i + 1 < n && (text[i + 1].isLetter() || text[i + 1] == '_')) {
+                    var j = i + 1
+                    while (j < n && isGroovyIdentifierChar(text[j])) j++
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i++
+                }
+            }
+            isGroovyIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isGroovyIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in GROOVY_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
