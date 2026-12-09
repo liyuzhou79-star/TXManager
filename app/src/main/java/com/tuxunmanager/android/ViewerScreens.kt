@@ -775,6 +775,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.RUBY,
                         SyntaxLanguage.LUA,
                         SyntaxLanguage.CSHARP,
+                        SyntaxLanguage.DART,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -841,6 +842,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_lua
                                         SyntaxLanguage.CSHARP ->
                                             R.string.text_editor_syntax_csharp
+                                        SyntaxLanguage.DART ->
+                                            R.string.text_editor_syntax_dart
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

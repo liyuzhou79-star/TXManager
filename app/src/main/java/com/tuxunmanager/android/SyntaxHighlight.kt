@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -86,6 +86,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".rb", ignoreCase = true) -> SyntaxLanguage.RUBY
         fileName.endsWith(".lua", ignoreCase = true) -> SyntaxLanguage.LUA
         fileName.endsWith(".cs", ignoreCase = true) -> SyntaxLanguage.CSHARP
+        fileName.endsWith(".dart", ignoreCase = true) -> SyntaxLanguage.DART
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -113,7 +114,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightSwift] spans, Ruby source gets the
  * [highlightRuby] spans, Lua source gets the
  * [highlightLua] spans, C# source gets the
- * [highlightCSharp] spans,
+ * [highlightCSharp] spans, Dart source gets the
+ * [highlightDart] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -145,6 +147,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.RUBY -> highlightRuby(text)
         SyntaxLanguage.LUA -> highlightLua(text)
         SyntaxLanguage.CSHARP -> highlightCSharp(text)
+        SyntaxLanguage.DART -> highlightDart(text)
         else -> emptyList()
     }
 
@@ -6277,6 +6280,344 @@ fun highlightCSharp(text: String): List<PythonSpan> {
                 while (j < n && isCSharpIdentifierChar(text[j])) j++
                 val word = text.substring(i, j)
                 if (word in CSHARP_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Dart keywords: the reserved words, the contextual keywords
+ * that only mean something in their own position (async, await,
+ * get, set, late, required, covariant, sealed, base, interface,
+ * deferred, show, hide, on, sync, when, of is NOT one — there
+ * is no 'of' in Dart), and the built-in types (int, double,
+ * num, bool, String, List, Map, Set, Object, Future, Iterable,
+ * dynamic, Function), dyed with the reserved words on the Go
+ * built-ins precedent. 'type' is NOT a Dart word at all — it
+ * is a common variable name — so it stays out of this table
+ * and stays black. A missing name just stays black, it never
+ * dyes wrong.
+ */
+private val DART_KEYWORDS = setOf(
+    "abstract", "as", "assert", "async", "await",
+    "base", "break", "case", "catch", "class",
+    "const", "continue", "covariant", "default",
+    "deferred", "do", "dynamic", "else", "enum",
+    "export", "extends", "extension", "external",
+    "factory", "false", "final", "finally", "for",
+    "Function", "get", "hide", "if", "implements",
+    "import", "in", "interface", "is", "late",
+    "library", "mixin", "new", "null", "on",
+    "operator", "part", "required", "rethrow",
+    "return", "sealed", "set", "show", "static",
+    "super", "switch", "sync", "this", "throw",
+    "true", "try", "typedef", "var", "void",
+    "when", "while", "with", "yield",
+    "int", "double", "num", "bool", "String",
+    "List", "Map", "Set", "Object", "Future", "Iterable"
+)
+
+/**
+ * Whether [c] can sit inside a Dart identifier: letters,
+ * digits, underscore, and the dollar sign — a dollar is a
+ * legal identifier character in Dart ('$foo' compiles), so
+ * the word reader must take it as part of the word, or the
+ * keyword after it ('$class') would dye on its own. A
+ * keyword only counts whole — 'classic' must not dye
+ * 'class', 'variable' must not dye 'var' — so the word
+ * reader and the boundary check share this one definition.
+ */
+private fun isDartIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_' || c == '$'
+
+/**
+ * Scan one Dart block comment starting at the slash at
+ * [slashAt]: unlike C#, Go and Java, Dart block comments DO
+ * nest — the first closer only ends the innermost comment,
+ * like Rust and Swift — so the depth is counted, and the
+ * comment only ends when the depth comes back to zero. An
+ * unclosed comment runs to the end of the file. Returns the
+ * offset just past the comment. [out] is null when the
+ * caller only wants to skip past the comment, for example
+ * inside an interpolation hole.
+ */
+private fun scanDartBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var depth = 1
+    var j = slashAt + 2
+    while (j + 1 < n) {
+        if (text[j] == '/' && text[j + 1] == '*') {
+            depth++
+            j += 2
+            continue
+        }
+        if (text[j] == '*' && text[j + 1] == '/') {
+            depth--
+            j += 2
+            if (depth == 0) {
+                out?.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+                return j
+            }
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * The offset just past the interpolation hole opened by the
+ * brace at [openAt], or the end of the file when it never
+ * closes: plain braces are counted one by one, so an object
+ * literal or a map literal inside the hole stays inside,
+ * and a string or a comment inside the hole is skipped
+ * whole — a quote or a brace inside one of those is not a
+ * brace at all. No span is added here: the outer string
+ * span covers the hole whole. A bare dollar is never a hole:
+ * only a dollar followed by a brace opens one, and a dollar
+ * followed by anything else is either a variable
+ * interpolation ('$name', plain string text as far as the
+ * scanner cares) or invalid code — either way the string
+ * scanner just walks past it.
+ */
+private fun skipDartHole(text: String, openAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = openAt + 1
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '/' && j + 1 < n && text[j + 1] == '/' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '/' && j + 1 < n && text[j + 1] == '*' -> {
+                j = scanDartBlockComment(text, j, null)
+            }
+            c == '"' || c == '\'' || c == 'r' -> {
+                val next = scanDartStringAt(text, j, null)
+                j = if (next == j) j + 1 else next
+            }
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+                if (depth == 0) return j
+            }
+            else -> j++
+        }
+    }
+    return n
+}
+
+/**
+ * Scan one Dart single-line string starting at the quote at
+ * [quoteAt]: a plain string, or a raw one when [raw] is
+ * true. A backslash escapes the next char, except in a raw
+ * string where it is plain text and a dollar is plain text
+ * too — a raw string never interpolates. A plain string
+ * interpolates: a dollar followed by a brace opens a hole,
+ * skipped by [skipDartHole], so a quote inside it never
+ * ends the string early; a dollar followed by an identifier
+ * is a variable interpolation and needs no special handling
+ * here, the string just runs on to its closing quote. A
+ * single-line string may not hold a bare newline, so an
+ * unclosed one ends at the end of its line, like C#, Swift
+ * and Go. An unclosed string runs to the end of the file,
+ * or to the end of its line. Returns the offset just past
+ * the string. [out] is null when the caller only wants to
+ * skip past the string, for example inside an interpolation
+ * hole.
+ */
+private fun scanDartQuotedString(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    quote: Char,
+    raw: Boolean,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\n' || c == '\r') {
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '\\' && !raw) {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == quote) {
+            j++
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '$' && !raw && j + 1 < n && text[j + 1] == '{') {
+            j = skipDartHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(prefixStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Dart triple-quoted string starting at the first
+ * quote at [quoteAt]: three quotes open it, and the same
+ * three close it — a shorter run of quotes inside is just
+ * content, so a triple-quoted string can hold a single or a
+ * double quote. Backslashes escape the next char, except in
+ * a raw string where they are plain text. A triple-quoted
+ * string may span lines, and it interpolates the same way
+ * a single-line string does when it is not raw — a dollar
+ * followed by a brace opens a hole, skipped by
+ * [skipDartHole]. An unclosed triple-quoted string runs to
+ * the end of the file. Returns the offset just past the
+ * string. [out] is null when the caller only wants to skip
+ * past the string, for example inside an interpolation hole.
+ */
+private fun scanDartTripleString(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    quote: Char,
+    raw: Boolean,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 3
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\' && !raw) {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == quote) {
+            var k = j
+            while (k < n && text[k] == quote) k++
+            if (k - j >= 3) {
+                val end = j + 3
+                out?.add(PythonSpan(prefixStart, end, PythonSpanKind.String))
+                return end
+            }
+            j = k
+            continue
+        }
+        if (c == '$' && !raw && j + 1 < n && text[j + 1] == '{') {
+            j = skipDartHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(prefixStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Dart string starting at [start]: the prefix
+ * decides the kind — an 'r' right against the quote makes
+ * it raw, and a run of three quotes makes it triple-quoted,
+ * anything else is a plain single-line string. Returns
+ * [start] unchanged when there is no string at [start] at
+ * all — a lone 'r', or an 'r' followed by something other
+ * than a quote. [out] is null when the caller only wants to
+ * skip past the string, for example inside an interpolation
+ * hole.
+ */
+private fun scanDartStringAt(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = start
+    var raw = false
+    if (text[j] == 'r' && j + 1 < n &&
+        (text[j + 1] == '\'' || text[j + 1] == '"')
+    ) {
+        raw = true
+        j++
+    } else if (text[j] != '\'' && text[j] != '"') {
+        return start
+    }
+    val quote = text[j]
+    if (j + 2 < n && text[j + 1] == quote && text[j + 2] == quote) {
+        return scanDartTripleString(text, start, j, quote, raw, out)
+    }
+    return scanDartQuotedString(text, start, j, quote, raw, out)
+}
+
+/**
+ * Highlight Dart source in one linear pass: strings first
+ * (plain, raw, triple-quoted — see [scanDartStringAt], with
+ * interpolation holes skipped whole so a quote inside one
+ * never ends the string early), then line and block comments
+ * (block comments nest — the depth is counted, see
+ * [scanDartBlockComment]), then at-sign annotations, which
+ * dye as keywords whole, then words looked up
+ * case-sensitively in the keyword table. Dart has no
+ * character literals — a single-quoted word is a string,
+ * even more than one char long. A keyword inside a string
+ * or a comment is never dyed; a keyword inside a longer
+ * identifier ('classic', 'variable') is never dyed; a
+ * keyword after a dollar ('$class') is never dyed, because
+ * the dollar is part of the identifier. Numbers stay plain,
+ * and the '=>' , '?.' , '??' , '..' , '...' operators stay
+ * plain punctuation — the colors are provisional, copied
+ * from the Python set, until a screenshot of MT opening a
+ * .dart file says otherwise.
+ */
+fun highlightDart(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanDartBlockComment(text, i, out)
+            }
+            c == '"' || c == '\'' ||
+                (c == 'r' && i + 1 < n && (text[i + 1] == '\'' || text[i + 1] == '"')) -> {
+                val next = scanDartStringAt(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == '@' -> {
+                if (i + 1 < n && (text[i + 1].isLetter() || text[i + 1] == '_')) {
+                    var j = i + 1
+                    while (j < n && isDartIdentifierChar(text[j])) j++
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i++
+                }
+            }
+            isDartIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isDartIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in DART_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j

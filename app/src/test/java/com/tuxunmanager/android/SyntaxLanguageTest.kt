@@ -7945,4 +7945,387 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[0].start)
         assertEquals(12, spans[0].end)
     }
+
+    @Test
+    fun dartResolve() {
+        assertEquals(
+            SyntaxLanguage.DART,
+            resolveSyntaxLanguage("main.dart", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.DART,
+            resolveSyntaxLanguage("MAIN.DART", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.dart.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.CSHARP,
+            resolveSyntaxLanguage("Program.cs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("main.py", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.DART,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.dart", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.DART,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.DART)
+        )
+        val text = "class Greeter { }"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.DART).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun dartKeywords() {
+        val text = "import 'dart:math' show pi;\n" +
+            "class Greeter {\n" +
+            "  final String name;\n" +
+            "  const Greeter(this.name);\n" +
+            "  String greet() {\n" +
+            "    if (name.isEmpty) return 'nobody';\n" +
+            "    else return 'hi';\n" +
+            "    for (var i = 0; i < 3; i++) { }\n" +
+            "    while (true) { break; }\n" +
+            "    return name;\n" +
+            "  }\n" +
+            "  static void reset() { }\n" +
+            "  late int count;\n" +
+            "}\n" +
+            "void main() {\n" +
+            "  var g = Greeter('World');\n" +
+            "  final list = <int>[1, 2];\n" +
+            "  print(g.greet());\n" +
+            "}\n"
+        val spans = highlightDart(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "import", "show", "class", "final", "String",
+            "const", "this", "if", "return", "else",
+            "for", "var", "while", "true", "break",
+            "static", "void", "late", "int"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Type names stay plain this version, like Swift types —
+        // except String, which the brief names as a keyword.
+        assertTrue(!words.contains("Greeter"))
+        assertTrue(!words.contains("Widget"))
+        assertTrue(!words.contains("name"))
+        assertTrue(!words.contains("print"))
+        assertTrue(!words.contains("pi"))
+    }
+
+    @Test
+    fun dartStrings() {
+        val text = "s = \"hello\"; t = \"with // inside\"; u = \"with class inside\";"
+        val spans = highlightDart(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"with // inside\""
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "class"
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "s = 'it\\'s';"
+        val escapedSpans = highlightDart(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "'it\\'s'"
+        })
+        // Backslash-u and backslash-x escapes are one escape,
+        // so the quote they spell never ends the string.
+        val unicode = "s = \"A\\u0041B\";"
+        val unicodeSpans = highlightDart(unicode)
+        assertEquals(1, unicodeSpans.count { it.kind == PythonSpanKind.String })
+        // A single-quoted word is a string in Dart, even more
+        // than one char long — Dart has no character literals.
+        val multi = "s = 'ab';"
+        val multiSpans = highlightDart(multi)
+        assertEquals(1, multiSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.String &&
+                multi.substring(it.start, it.end) == "'ab'"
+        })
+    }
+
+    @Test
+    fun dartShortStringStaysOnItsLine() {
+        // Like C#, Swift and Go, a plain Dart string cannot
+        // span lines: the unclosed string ends at the line end,
+        // and the next line dyes as code again.
+        val text = "s = \"first\nimport 'dart:math';"
+        val spans = highlightDart(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"first"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'dart:math'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "import"
+        })
+    }
+
+    @Test
+    fun dartTripleStrings() {
+        // A triple-quoted string is one green span, quotes
+        // inside and all.
+        val text = "s = '''single 'quotes' inside''';"
+        val spans = highlightDart(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) ==
+                    "'''single 'quotes' inside'''"
+        })
+        // A triple-quoted string may span lines.
+        val multi = "s = '''line1\nline2''';"
+        assertEquals(
+            1,
+            highlightDart(multi).count { it.kind == PythonSpanKind.String }
+        )
+        // A keyword inside a triple-quoted string is not code.
+        val keywordInside = "s = \"\"\"class for return\"\"\";"
+        val keywordSpans = highlightDart(keywordInside)
+        assertEquals(1, keywordSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(keywordSpans.none { it.kind == PythonSpanKind.Keyword })
+        // An unclosed triple-quoted string runs to the end.
+        val unclosed = "s = '''never closed"
+        val unclosedSpans = highlightDart(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun dartRawStrings() {
+        // A raw string is one green span, and a backslash in
+        // it is plain text, not an escape.
+        val text = "s = r'C:\\path\\note';"
+        val spans = highlightDart(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "r'C:\\path\\note'"
+        })
+        // A raw string never interpolates: the dollar-brace
+        // inside is literal text.
+        val interp = "s = r'\${name} stays literal';"
+        val interpSpans = highlightDart(interp)
+        assertEquals(1, interpSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(interpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                interp.substring(it.start, it.end) == "r'\${name} stays literal'"
+        })
+        // A raw triple-quoted string may span lines.
+        val multi = "s = r'''line1\nline2''';"
+        assertEquals(
+            1,
+            highlightDart(multi).count { it.kind == PythonSpanKind.String }
+        )
+    }
+
+    @Test
+    fun dartInterpolatedStrings() {
+        // The whole interpolated string is one green span,
+        // hole and all.
+        val text = "s = \"Hello \$name!\";"
+        val spans = highlightDart(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"Hello \$name!\""
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "name"
+        })
+        // A braced hole is one span too.
+        val braced = "s = \"You have \${1 + 2} messages\";"
+        assertEquals(
+            1,
+            highlightDart(braced).count { it.kind == PythonSpanKind.String }
+        )
+        // A nested string stays inside the hole.
+        val nested = "s = \"outer \${'inner \$name'} end\";"
+        val nestedSpans = highlightDart(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) ==
+                    "\"outer \${'inner \$name'} end\""
+        })
+        // An escaped dollar is literal text inside the string.
+        val escaped = "s = \"price \\\$5 and \$count items\";"
+        assertEquals(
+            1,
+            highlightDart(escaped).count { it.kind == PythonSpanKind.String }
+        )
+        // A map literal inside the hole stays inside.
+        val mapHole = "s = \"\${{'a': 1}}\";"
+        assertEquals(
+            1,
+            highlightDart(mapHole).count { it.kind == PythonSpanKind.String }
+        )
+    }
+
+    @Test
+    fun dartComments() {
+        val text = "// line with \"quote\" and class inside\n" +
+            "int a = 1; // trailing\n" +
+            "/* block with \"string\" and class inside */\n" +
+            "int b = 2;"
+        val spans = highlightDart(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) ==
+                    "// line with \"quote\" and class inside"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "class"
+        })
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(2, words.count { it == "int" })
+        // Dart block comments nest, like Rust and Swift: the
+        // first closer only ends the inner comment, and the
+        // code after the outer closer dyes as code again.
+        val nested = "/* outer /* inner */ still comment */ int y = 2"
+        val nestedSpans = highlightDart(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nested.substring(it.start, it.end) ==
+                    "/* outer /* inner */ still comment */"
+        })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                nested.substring(it.start, it.end) == "int"
+        })
+        // A comment opener inside a string is text.
+        val inside = "s = \"http://x\";"
+        val insideSpans = highlightDart(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(insideSpans.none { it.kind == PythonSpanKind.Comment })
+        // An unclosed block comment runs to the end.
+        val unclosed = "int a = 1;\n/* never closed"
+        val unclosedSpans = highlightDart(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun dartAnnotations() {
+        val text = "class Foo {\n" +
+            "  @override\n" +
+            "  String toString() => 'x';\n" +
+            "}\n" +
+            "@deprecated\n" +
+            "class Old { }"
+        val spans = highlightDart(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(2, words.count { it == "class" })
+        assertTrue(words.contains("@override"))
+        assertTrue(words.contains("@deprecated"))
+        assertTrue(words.contains("String"))
+        assertTrue(!words.contains("override"))
+        assertTrue(!words.contains("deprecated"))
+    }
+
+    @Test
+    fun dartWholeWordOnly() {
+        val text = "classic = 1\nformat = 2\nvariable = 3\nimported = 4\n" +
+            "Class c = 5\nFinal f = 6\ntype = 7\nof = 8\n" +
+            "class Plain { }"
+        val spans = highlightDart(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(!words.contains("classic"))
+        assertTrue(!words.contains("format"))
+        assertTrue(!words.contains("variable"))
+        assertTrue(!words.contains("imported"))
+        assertTrue(!words.contains("Class"))
+        assertTrue(!words.contains("Final"))
+        assertTrue(!words.contains("type"))
+        assertTrue(!words.contains("of"))
+        assertEquals(1, words.count { it == "class" })
+    }
+
+    @Test
+    fun dartDollarIdentifier() {
+        // A dollar is part of a Dart identifier, so the
+        // keyword after it never dyes on its own.
+        val text = "\$class = 1\n\$foo = 2\nclass Plain { }"
+        val spans = highlightDart(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(1, words.count { it == "class" })
+        assertTrue(!words.contains("\$class"))
+        assertTrue(!words.contains("\$foo"))
+    }
+
+    @Test
+    fun dartNumbersPlain() {
+        val text = "int a = 42\ndouble b = 0xFF\nint c = 1_000\n" +
+            "double d = 1e10\nvar e = 1.5"
+        val spans = highlightDart(text)
+        assertEquals(5, spans.count { it.kind == PythonSpanKind.Keyword })
+        for (num in listOf(
+            "42", "0xFF", "1_000", "1e10", "1.5"
+        )) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == num
+            })
+        }
+    }
+
+    @Test
+    fun dartOperatorsPlain() {
+        val text = "var f = (x) => x + 1;\nvar g = a?.b;\nvar h = c ?? d;\n" +
+            "var i = list..add(1);\nvar j = [...list];"
+        val spans = highlightDart(text)
+        assertEquals(5, spans.count { it.kind == PythonSpanKind.Keyword })
+        for (op in listOf("=>", "?.", "??", "..", "...")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == op
+            })
+        }
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("var"))
+    }
+
+    @Test
+    fun dartEmptyAndTrailingKeyword() {
+        assertTrue(highlightDart("").isEmpty())
+        assertTrue(highlightDart("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightDart("x = 1\nreturn")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(12, spans[0].end)
+    }
 }
