@@ -770,6 +770,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.SQL,
                         SyntaxLanguage.RUST,
                         SyntaxLanguage.GO,
+                        SyntaxLanguage.PHP,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -826,6 +827,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_rust
                                         SyntaxLanguage.GO ->
                                             R.string.text_editor_syntax_go
+                                        SyntaxLanguage.PHP ->
+                                            R.string.text_editor_syntax_php
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

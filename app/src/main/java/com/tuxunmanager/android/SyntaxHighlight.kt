@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -81,6 +81,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".sql", ignoreCase = true) -> SyntaxLanguage.SQL
         fileName.endsWith(".rs", ignoreCase = true) -> SyntaxLanguage.RUST
         fileName.endsWith(".go", ignoreCase = true) -> SyntaxLanguage.GO
+        fileName.endsWith(".php", ignoreCase = true) -> SyntaxLanguage.PHP
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -103,7 +104,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightDiff] spans, SQL source gets the
  * [highlightSql] spans, Rust source gets the
  * [highlightRust] spans, Go source gets the
- * [highlightGo] spans,
+ * [highlightGo] spans, PHP source gets the
+ * [highlightPhp] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -130,6 +132,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.SQL -> highlightSql(text)
         SyntaxLanguage.RUST -> highlightRust(text)
         SyntaxLanguage.GO -> highlightGo(text)
+        SyntaxLanguage.PHP -> highlightPhp(text)
         else -> emptyList()
     }
 
@@ -4431,6 +4434,295 @@ fun highlightGo(text: String): List<PythonSpan> {
                 while (j < n && isGoIdentifierChar(text[j])) j++
                 val word = text.substring(i, j)
                 if (word in GO_WORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * PHP keywords, lower case; matching is case-insensitive, so
+ * the lookup lowercases the word first — PHP keywords do not
+ * care about case, unlike Go and Rust. 'and' / 'or' / 'xor'
+ * are operators, 'true' / 'false' / 'null' are predeclared
+ * constants, but they dye with the keywords the way SQL dyed
+ * its TRUE / FALSE.
+ */
+private val PHP_KEYWORDS = setOf(
+    "echo", "print", "function", "class", "interface",
+    "trait", "extends", "implements", "public", "private",
+    "protected", "static", "final", "abstract", "const",
+    "var", "if", "else", "elseif", "endif", "while",
+    "endwhile", "do", "for", "endforeach", "foreach",
+    "as", "switch", "endswitch", "case", "default",
+    "break", "continue", "return", "try", "catch",
+    "finally", "throw", "new", "clone", "instanceof",
+    "namespace", "use", "global", "isset", "empty",
+    "unset", "list", "array", "require", "require_once",
+    "include", "include_once", "die", "exit", "eval",
+    "declare", "enddeclare", "goto", "match", "fn",
+    "readonly", "enum", "yield", "and", "or", "xor",
+    "true", "false", "null"
+)
+
+/**
+ * Whether [c] can sit inside a PHP identifier: letters, digits,
+ * underscore. A keyword only counts whole — 'echoing' must not
+ * dye 'echo', 'format' must not dye 'for' — so the word reader
+ * and the boundary check share this one definition. A variable
+ * name uses the same characters after its '$'.
+ */
+private fun isPhpIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_'
+
+/**
+ * The end offset of the PHP open tag at [at], or -1 when there
+ * is no open tag here: '<?php' in any case, or the short echo
+ * tag '<?='. A bare '<?' is not an open tag — short tags are
+ * off by default, and '<?xml' must not switch the file into
+ * code mode. Returns the offset just past the tag.
+ */
+private fun phpOpenTagEnd(text: String, at: Int): Int {
+    if (at + 1 >= text.length || text[at + 1] != '?') return -1
+    if (text.regionMatches(at, "<?php", 0, 5, ignoreCase = true)) return at + 5
+    if (at + 2 < text.length && text[at + 2] == '=') return at + 3
+    return -1
+}
+
+/**
+ * Scan one PHP double-quoted string starting at [start]: a
+ * backslash escapes the next char, and the string may span
+ * lines — a bare newline inside is just a newline, unlike Go.
+ * An unclosed string runs to the end of the file. Returns the
+ * offset just past the string.
+ */
+private fun scanPhpDoubleString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '"') {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one PHP single-quoted string starting at [start]: only
+ * a backslash-backslash and a backslash-quote are escapes —
+ * a backslash before any other char is just a backslash, so
+ * 'C:\temp' stays one string and never ends early. Like a
+ * double-quoted string it may span lines. An unclosed string
+ * runs to the end of the file. Returns the offset just past
+ * the string.
+ */
+private fun scanPhpSingleString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\' && j + 1 < n &&
+            (text[j + 1] == '\\' || text[j + 1] == '\'')
+        ) {
+            j += 2
+            continue
+        }
+        if (c == '\'') {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one PHP block comment starting at the slash at [slashAt]:
+ * unlike Rust, PHP block comments do NOT nest, so the first
+ * closing mark ends the whole comment and whatever follows is
+ * code again. An unclosed comment runs to the end of the file.
+ * Returns the offset just past the comment.
+ */
+private fun scanPhpBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = slashAt + 2
+    while (j < n) {
+        if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
+            j += 2
+            out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Scan one PHP heredoc starting at the first '<' of the opener
+ * at [start]: an optional quote around the label, the label
+ * itself, then a newline, then the body up to a line that
+ * starts — after optional spaces — with the same label. The
+ * closing label is the end of the span; a ';' after it is code
+ * again, not string. A quoted label is a nowdoc, which dyes
+ * the same green. An unclosed heredoc runs to the end of the
+ * file. When the text after the opener is not a label followed
+ * by a newline, this is not a heredoc at all: nothing is added
+ * and [start] + 3 is returned, so a shift stays a shift.
+ * Returns the offset just past the span, or [start] + 3 when
+ * there is no heredoc here.
+ */
+private fun scanPhpHeredoc(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 3
+    var quote: Char? = null
+    if (j < n && (text[j] == '\'' || text[j] == '"')) {
+        quote = text[j]
+        j++
+    }
+    if (j >= n || !(text[j].isLetter() || text[j] == '_')) return start + 3
+    val labelStart = j
+    while (j < n && isPhpIdentifierChar(text[j])) j++
+    val label = text.substring(labelStart, j)
+    if (quote != null) {
+        if (j >= n || text[j] != quote) return start + 3
+        j++
+    }
+    if (j >= n) {
+        out.add(PythonSpan(start, n, PythonSpanKind.String))
+        return n
+    }
+    if (text[j] == '\r') j++
+    if (j >= n) {
+        out.add(PythonSpan(start, n, PythonSpanKind.String))
+        return n
+    }
+    if (text[j] != '\n') return start + 3
+    var lineStart = j + 1
+    while (lineStart < n) {
+        var k = lineStart
+        while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+        if (k + label.length <= n &&
+            text.regionMatches(k, label, 0, label.length) &&
+            (k + label.length >= n || !isPhpIdentifierChar(text[k + label.length]))
+        ) {
+            val end = k + label.length
+            out.add(PythonSpan(start, end, PythonSpanKind.String))
+            return end
+        }
+        var nl = k
+        while (nl < n && text[nl] != '\n') nl++
+        if (nl >= n) break
+        lineStart = nl + 1
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Highlight PHP source in one linear pass. A file starts in
+ * HTML mode — plain text until an open tag — and an open tag
+ * switches to code mode until the close tag switches back.
+ * In code mode: strings and heredocs and comments first, then
+ * '$' variables, then the close tag, then words looked up
+ * case-insensitively in the keyword table. A keyword inside a
+ * string or a comment is never dyed; a keyword inside a longer
+ * identifier ('echoing', 'format') is never dyed; '$echo' is a
+ * variable, not a keyword. Numbers stay plain — the colors are
+ * provisional, copied from the Python set, until a screenshot
+ * of MT opening a .php file says otherwise.
+ */
+fun highlightPhp(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    var inPhp = false
+    while (i < n) {
+        if (!inPhp) {
+            val tagEnd = phpOpenTagEnd(text, i)
+            if (tagEnd > 0) {
+                out.add(PythonSpan(i, tagEnd, PythonSpanKind.Keyword))
+                i = tagEnd
+                inPhp = true
+            } else {
+                i++
+            }
+            continue
+        }
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '#' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanPhpBlockComment(text, i, out)
+            }
+            c == '"' -> {
+                i = scanPhpDoubleString(text, i, out)
+            }
+            c == '\'' -> {
+                i = scanPhpSingleString(text, i, out)
+            }
+            c == '<' && i + 2 < n && text[i + 1] == '<' && text[i + 2] == '<' -> {
+                i = scanPhpHeredoc(text, i, out)
+            }
+            c == '$' && i + 1 < n &&
+                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                var j = i + 1
+                while (j < n && isPhpIdentifierChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c == '?' && i + 1 < n && text[i + 1] == '>' -> {
+                out.add(PythonSpan(i, i + 2, PythonSpanKind.Keyword))
+                i += 2
+                inPhp = false
+            }
+            isPhpIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isPhpIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word.lowercase() in PHP_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j

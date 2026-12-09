@@ -5892,4 +5892,394 @@ class SyntaxLanguageTest {
         assertEquals(0, spans[0].start)
         assertEquals(4, spans[0].end)
     }
+
+    @Test
+    fun phpResolve() {
+        assertEquals(
+            SyntaxLanguage.PHP,
+            resolveSyntaxLanguage("index.php", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PHP,
+            resolveSyntaxLanguage("INDEX.PHP", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("index.php.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.GO,
+            resolveSyntaxLanguage("main.go", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PHP,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("index.php", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.PHP,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.PHP)
+        )
+        val text = "<?php echo \$x;"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PHP).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun phpKeywords() {
+        val text = "<?php\n" +
+            "namespace App;\n" +
+            "use App\\User;\n" +
+            "class Greeter {\n" +
+            "public function greet" + '(' + ')' + ": string {\n" +
+            "if " + '(' + "\$ok" + ')' + " { return 'hi'; } else { continue; }\n" +
+            "foreach " + '(' + "\$items as \$v" + ')' + " { echo \$v; }\n" +
+            "try { throw new Exception" + '(' + "'x'" + ')' + "; }\n" +
+            "catch " + '(' + "Exception \$e" + ')' + " { echo \$e; }\n" +
+            "finally { echo 'done'; }\n" +
+            "switch " + '(' + "\$n" + ')' + " { case 0: break; default: }\n" +
+            "while " + '(' + "false" + ')' + " { }\n" +
+            "}\n" +
+            "}"
+        val spans = highlightPhp(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("namespace"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("use"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("class"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("public"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("function"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("if"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("return"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("else"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("continue"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("foreach"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("as"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("echo"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("try"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("throw"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("new"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("catch"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("finally"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("switch"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("case"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("break"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("default"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("while"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("false"))
+        // Keywords do not care about case in PHP — unlike
+        // Go and Rust, a capital first letter still dyes.
+        val upper = "<?php ECHO \$x;\nFUNCTION f" + '(' + ')' + " { }\nCLASS C { }\nIF \$ok { }"
+        val upperSpans = highlightPhp(upper)
+        assertTrue(upperSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                upper.substring(it.start, it.end) == "ECHO"
+        })
+        assertTrue(upperSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                upper.substring(it.start, it.end) == "FUNCTION"
+        })
+        assertTrue(upperSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                upper.substring(it.start, it.end) == "CLASS"
+        })
+        assertTrue(upperSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                upper.substring(it.start, it.end) == "IF"
+        })
+    }
+
+    @Test
+    fun phpVariables() {
+        val text = "<?php \$name = 'a'; \$_GET['k']; \$this->name; \$user_name = 1;"
+        val spans = highlightPhp(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("\$name"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("\$_GET"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("\$this"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("\$user_name"))
+        // A variable-variable only dyes the second dollar
+        // word — the first '$' stays plain.
+        val vv = "<?php \$\$var = 'x';"
+        val vvSpans = highlightPhp(vv)
+        assertTrue(vvSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                vv.substring(it.start, it.end) == "\$var"
+        })
+        assertEquals(1, vvSpans.count {
+            it.kind == PythonSpanKind.Keyword &&
+                vv.substring(it.start, it.end).startsWith("\$")
+        })
+        // '$1x' is not a variable name at all.
+        val bad = "<?php \$1x = 1;"
+        assertTrue(highlightPhp(bad).none {
+            it.kind == PythonSpanKind.Keyword &&
+                bad.substring(it.start, it.end) == "\$1x"
+        })
+    }
+
+    @Test
+    fun phpTags() {
+        // HTML before the tag stays plain; the open tag, the
+        // close tag and the short echo tag dye keyword.
+        val text = "<p>hi</p>\n<?php echo \$x; ?>\n<p>bye</p>\n<?= \$y ?>"
+        val spans = highlightPhp(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "<?php"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "<?="
+        })
+        assertEquals(2, spans.count {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "?>"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "hi"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "bye"
+        })
+        // A bare short tag is not an open tag — short tags
+        // are off by default, so this whole line stays plain.
+        val short = "<? echo \$x; ?>"
+        assertTrue(highlightPhp(short).isEmpty())
+        // An uppercase open tag counts too.
+        val upper = "<?PHP echo \$x; ?>"
+        assertTrue(highlightPhp(upper).any {
+            it.kind == PythonSpanKind.Keyword &&
+                upper.substring(it.start, it.end) == "<?PHP"
+        })
+    }
+
+    @Test
+    fun phpStrings() {
+        val text = "<?php \$s = \"hello\";"
+        val spans = highlightPhp(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "<?php \$s = \"it\\\"s\";"
+        val escapedSpans = highlightPhp(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"it\\\"s\""
+        })
+        // A keyword, a comment opener and a variable inside a
+        // string are just string text.
+        val inside = "<?php \$s = \"echo // \$x\";"
+        val insideSpans = highlightPhp(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertEquals(2, insideSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(insideSpans.none { it.kind == PythonSpanKind.Comment })
+        // A double-quoted string may span lines in PHP —
+        // unlike Go, the next line does not dye again.
+        val multi = "<?php \$s = \"first\nsecond\";\n\$x = 1"
+        val multiSpans = highlightPhp(multi)
+        assertEquals(1, multiSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.String &&
+                multi.substring(it.start, it.end) == "\"first\nsecond\""
+        })
+        // A single-quoted string only escapes backslash and
+        // quote — a backslash before any other char is just a
+        // backslash, so 'C:\temp' stays one string.
+        val single = "<?php \$s = 'it\\'s';"
+        val singleSpans = highlightPhp(single)
+        assertEquals(1, singleSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(singleSpans.any {
+            it.kind == PythonSpanKind.String &&
+                single.substring(it.start, it.end) == "'it\\'s'"
+        })
+        val path = "<?php \$s = 'C:\\temp\\new';"
+        val pathSpans = highlightPhp(path)
+        assertEquals(1, pathSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(pathSpans.any {
+            it.kind == PythonSpanKind.String &&
+                path.substring(it.start, it.end) == "'C:\\temp\\new'"
+        })
+        // An unclosed string runs to the end of the file.
+        val unclosed = "<?php \$s = \"oops"
+        val unclosedSpans = highlightPhp(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                unclosed.substring(it.start, it.end) == "\"oops"
+        })
+    }
+
+    @Test
+    fun phpHeredoc() {
+        // A heredoc is one green span; the ';' after the
+        // closing label is code again, not string.
+        val text = "<?php \$s = <<<EOT\nHello \$name,\nsecond line\nEOT;\n\$x = 1"
+        val spans = highlightPhp(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "<<<EOT\nHello \$name,\nsecond line\nEOT"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "\$x"
+        })
+        // A nowdoc dyes the same green.
+        val nowdoc = "<?php \$s = <<<'SQL'\nSELECT 1;\nSQL;\n\$x = 1"
+        val nowdocSpans = highlightPhp(nowdoc)
+        assertEquals(1, nowdocSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nowdocSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nowdoc.substring(it.start, it.end) == "<<<'SQL'\nSELECT 1;\nSQL"
+        })
+        // A quoted heredoc label dyes too.
+        val quoted = "<?php \$s = <<<\"HTML\"\n<p>x</p>\nHTML;\n\$x = 1"
+        val quotedSpans = highlightPhp(quoted)
+        assertEquals(1, quotedSpans.count { it.kind == PythonSpanKind.String })
+        // An indented closing label ends the heredoc.
+        val indented = "<?php \$s = <<<EOT\nbody\n  EOT;\n\$x = 1"
+        val indentedSpans = highlightPhp(indented)
+        assertEquals(1, indentedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(indentedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                indented.substring(it.start, it.end) == "<<<EOT\nbody\n  EOT"
+        })
+        // An unclosed heredoc runs to the end of the file.
+        val unclosed = "<?php \$s = <<<EOT\nnever closed"
+        val unclosedSpans = highlightPhp(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                unclosed.substring(it.start, it.end) == "<<<EOT\nnever closed"
+        })
+        // '<<<' followed by no label is a shift, not a heredoc.
+        val shift = "<?php \$a = \$b << 2;"
+        assertTrue(highlightPhp(shift).none { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun phpComments() {
+        // A line comment dyes whole gray; a keyword or a quote
+        // inside it is not real code.
+        val text = "<?php // echo \$x \"s\"\n\$a = 1"
+        val spans = highlightPhp(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "// echo \$x \"s\""
+        })
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none { it.kind == PythonSpanKind.String })
+        // A '#' comment is a line comment too in PHP.
+        val hash = "<?php # echo \$x\n\$a = 1"
+        val hashSpans = highlightPhp(hash)
+        assertTrue(hashSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                hash.substring(it.start, it.end) == "# echo \$x"
+        })
+        assertEquals(2, hashSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(hashSpans.none { it.kind == PythonSpanKind.String })
+        // A block comment may span lines; the code after it
+        // dyes again.
+        val block = "<?php /* echo\n\$x */ \$a = 1"
+        val blockSpans = highlightPhp(block)
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                block.substring(it.start, it.end) == "/* echo\n\$x */"
+        })
+        assertEquals(2, blockSpans.count { it.kind == PythonSpanKind.Keyword })
+        // Block comments do NOT nest in PHP: the first close
+        // ends the comment, and the code after it dyes again.
+        val nonNested = "<?php /* a /* b */ \$x = 1"
+        val nonNestedSpans = highlightPhp(nonNested)
+        assertTrue(nonNestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nonNested.substring(it.start, it.end) == "/* a /* b */"
+        })
+        assertEquals(2, nonNestedSpans.count { it.kind == PythonSpanKind.Keyword })
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "<?php \$a = 1 /* never closed"
+        val unclosedSpans = highlightPhp(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                unclosed.substring(it.start, it.end) == "/* never closed"
+        })
+    }
+
+    @Test
+    fun phpWholeWordOnly() {
+        val text = "<?php echoing = 1;\nformat = 2;\n\$echo = 3;\n\$x = 1;"
+        val spans = highlightPhp(text)
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "echo"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "for"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "\$echo"
+        })
+        // Keywords are case-insensitive in PHP: a capital
+        // first letter still dyes — unlike Go and Rust.
+        val upper = "<?php ECHO \$x; EcHo \$y;"
+        val upperSpans = highlightPhp(upper)
+        assertEquals(2, upperSpans.count {
+            it.kind == PythonSpanKind.Keyword &&
+                (upper.substring(it.start, it.end) == "ECHO" ||
+                    upper.substring(it.start, it.end) == "EcHo")
+        })
+    }
+
+    @Test
+    fun phpNumbersPlain() {
+        val text = "<?php \$a = 42;\n\$b = 1_000;\n\$c = 0xFF;\n\$d = 1.5;\n\$e = 1.5e10;"
+        val spans = highlightPhp(text)
+        assertEquals(6, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "42"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1_000"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "0xFF"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1.5"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1.5e10"
+        })
+    }
+
+    @Test
+    fun phpEmptyAndTrailingKeyword() {
+        assertTrue(highlightPhp("").isEmpty())
+        assertTrue(highlightPhp("   ").isEmpty())
+        // HTML with no open tag has no spans at all.
+        assertTrue(highlightPhp("<p>hello</p>").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightPhp("<?php echo")
+        assertEquals(2, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[1].kind)
+        assertEquals(6, spans[1].start)
+        assertEquals(10, spans[1].end)
+    }
 }
