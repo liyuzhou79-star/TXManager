@@ -8689,4 +8689,484 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[0].start)
         assertEquals(12, spans[0].end)
     }
+
+    @Test
+    fun scalaResolve() {
+        assertEquals(
+            SyntaxLanguage.SCALA,
+            resolveSyntaxLanguage("Main.scala", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SCALA,
+            resolveSyntaxLanguage("MAIN.SCALA", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Main.scala.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.GROOVY,
+            resolveSyntaxLanguage("build.gradle", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.KOTLIN,
+            resolveSyntaxLanguage("Main.kt", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SCALA,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Main.scala", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.SCALA,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.SCALA)
+        )
+        val text = "def greet(name: String): String = name"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.SCALA).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun scalaKeywords() {
+        val text = "import scala.collection.mutable.ListBuffer\n" +
+            "sealed trait Shape\n" +
+            "final case class Circle(radius: Double) extends Shape\n" +
+            "object Main:\n" +
+            "  val name = \"x\"\n" +
+            "  var count = 0\n" +
+            "  lazy val lazyValue = 42\n" +
+            "  private val secret = 1\n" +
+            "  protected var flag = true\n" +
+            "  def greet(who: String): String =\n" +
+            "    if who.isEmpty then \"nobody\"\n" +
+            "    else s\"Hello \$who\"\n" +
+            "  def area(s: Shape): Double = s match\n" +
+            "    case Circle(r) => 3.14 * r * r\n" +
+            "    case _ => 0.0\n" +
+            "  def loop(): Unit =\n" +
+            "    var i = 0\n" +
+            "    while i < 3 do i += 1\n" +
+            "    for n <- 1 to 3 do count += n\n" +
+            "    for x <- List(1, 2) yield x\n" +
+            "  def demo(): Unit =\n" +
+            "    try throw new RuntimeException(\"boom\")\n" +
+            "    catch case e: RuntimeException => println(e)\n" +
+            "    finally println(\"done\")\n" +
+            "  def go(): Unit =\n" +
+            "    super.toString\n" +
+            "    this.toString\n" +
+            "    return\n"
+        val spans = highlightScala(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "import", "sealed", "trait", "final", "case", "class",
+            "extends", "object", "val", "var", "lazy", "private",
+            "protected", "def", "if", "then", "else", "match",
+            "while", "do", "for", "yield", "try", "throw", "new",
+            "catch", "finally", "super", "this", "return",
+            "String", "Double", "Unit", "List"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Type names stay plain this version, like Swift types —
+        // except the built-in types in the table.
+        assertTrue(!words.contains("Shape"))
+        assertTrue(!words.contains("Circle"))
+        assertTrue(!words.contains("Main"))
+        assertTrue(!words.contains("RuntimeException"))
+        assertTrue(!words.contains("println"))
+        assertTrue(!words.contains("count"))
+    }
+
+    @Test
+    fun scalaStrings() {
+        val text = "s = \"hello\"; t = \"with // inside\"; u = \"with class inside\";"
+        val spans = highlightScala(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"with // inside\""
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "class"
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "s = \"with \\\" quote\";"
+        val escapedSpans = highlightScala(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"with \\\" quote\""
+        })
+        // A plain double-quoted string never interpolates: the
+        // dollar stays literal text inside the one green span.
+        val plain = "s = \"Hello \$name\";"
+        val plainSpans = highlightScala(plain)
+        assertEquals(1, plainSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(plainSpans.any {
+            it.kind == PythonSpanKind.String &&
+                plain.substring(it.start, it.end) == "\"Hello \$name\""
+        })
+    }
+
+    @Test
+    fun scalaShortStringStaysOnItsLine() {
+        // Like Dart, C# and Groovy, a plain Scala string cannot
+        // span lines: the unclosed string ends at the line end,
+        // and the next line dyes as code again.
+        val text = "s = \"first\ndef x = 'ok';"
+        val spans = highlightScala(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"first"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'ok'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "def"
+        })
+    }
+
+    @Test
+    fun scalaTripleStrings() {
+        // A triple-quoted string is one green span, quotes
+        // inside and all.
+        val text = "s = \"\"\"triple \"quoted\" inside\"\"\";"
+        val spans = highlightScala(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) ==
+                    "\"\"\"triple \"quoted\" inside\"\"\""
+        })
+        // A triple-quoted string may span lines.
+        val multi = "s = \"\"\"line1\nline2\"\"\";"
+        assertEquals(
+            1,
+            highlightScala(multi).count { it.kind == PythonSpanKind.String }
+        )
+        // A keyword inside a triple-quoted string is not code.
+        val keywordInside = "s = \"\"\"class for return\"\"\";"
+        val keywordSpans = highlightScala(keywordInside)
+        assertEquals(1, keywordSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(keywordSpans.none { it.kind == PythonSpanKind.Keyword })
+        // A plain triple-quoted string never interpolates:
+        // the hole stays literal text inside the one span.
+        val noInterp = "s = \"\"\"two \${name} here\"\"\";"
+        val noInterpSpans = highlightScala(noInterp)
+        assertEquals(1, noInterpSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(noInterpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                noInterp.substring(it.start, it.end) == "\"\"\"two \${name} here\"\"\""
+        })
+        // An unclosed triple-quoted string runs to the end.
+        val unclosed = "s = \"\"\"never closed"
+        val unclosedSpans = highlightScala(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun scalaInterpolatedStrings() {
+        // An interpolated string is one green span, hole and all.
+        val text = "s = s\"Hello \${name}!\";"
+        val spans = highlightScala(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "s\"Hello \${name}!\""
+        })
+        // A hole with braces inside (a map literal) stays
+        // inside the string, and a nested string inside the
+        // hole never ends the outer string early.
+        val nested = "s = s\"hi \${user.name} \${\"x\"} end\";"
+        val nestedSpans = highlightScala(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) ==
+                    "s\"hi \${user.name} \${\"x\"} end\""
+        })
+        // A variable interpolation needs no braces.
+        val varInterp = "s = s\"hi \$name\";"
+        val varSpans = highlightScala(varInterp)
+        assertEquals(1, varSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(varSpans.any {
+            it.kind == PythonSpanKind.String &&
+                varInterp.substring(it.start, it.end) == "s\"hi \$name\""
+        })
+        // A doubled dollar is a literal dollar inside the string.
+        val doubled = "s = s\"price \$\$5\";"
+        val doubledSpans = highlightScala(doubled)
+        assertEquals(1, doubledSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(doubledSpans.any {
+            it.kind == PythonSpanKind.String &&
+                doubled.substring(it.start, it.end) == "s\"price \$\$5\""
+        })
+        // A formatted string is one green span, format and all.
+        val formatted = "s = f\"pi is \${math.Pi}%.2f\";"
+        val formattedSpans = highlightScala(formatted)
+        assertEquals(1, formattedSpans.count { it.kind == PythonSpanKind.String })
+        // A triple-quoted interpolated string interpolates too.
+        val tripleInterp = "s = s\"\"\"triple \$name and \${1 + 2}\"\"\";"
+        val tripleSpans = highlightScala(tripleInterp)
+        assertEquals(1, tripleSpans.count { it.kind == PythonSpanKind.String })
+        // Any identifier glued to the quote is an interpolator,
+        // not just s / f / raw.
+        val custom = "s = json\"hi\";"
+        val customSpans = highlightScala(custom)
+        assertEquals(1, customSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(customSpans.any {
+            it.kind == PythonSpanKind.String &&
+                custom.substring(it.start, it.end) == "json\"hi\""
+        })
+    }
+
+    @Test
+    fun scalaRawStrings() {
+        // A raw string is one green span, and the backslash
+        // stays literal text inside it.
+        val text = "s = raw\"a\\nb\";"
+        val spans = highlightScala(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "raw\"a\\nb\""
+        })
+        // A raw string still interpolates.
+        val interp = "s = raw\"a \$name b\";"
+        val interpSpans = highlightScala(interp)
+        assertEquals(1, interpSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(interpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                interp.substring(it.start, it.end) == "raw\"a \$name b\""
+        })
+        // A backslash-quote does not end a raw string early:
+        // the lexer still treats it as an escaped quote.
+        val escapedQuote = "s = raw\"a\\\"b\";"
+        val escapedSpans = highlightScala(escapedQuote)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escapedQuote.substring(it.start, it.end) == "raw\"a\\\"b\""
+        })
+    }
+
+    @Test
+    fun scalaChars() {
+        // A character literal is one green span.
+        val text = "c = 'x'; d = '\\n'; e = '\\u0041';"
+        val spans = highlightScala(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'x'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'\\n'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'\\u0041'"
+        })
+        // An escaped quote does not end the character early.
+        val escaped = "c = '\\'';"
+        val escapedSpans = highlightScala(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "'\\''"
+        })
+        // A multi-char word is not valid Scala, but the
+        // highlighter still dyes the run as one string span
+        // instead of crashing.
+        val multi = "c = 'ab';"
+        val multiSpans = highlightScala(multi)
+        assertEquals(1, multiSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.String &&
+                multi.substring(it.start, it.end) == "'ab'"
+        })
+    }
+
+    @Test
+    fun scalaComments() {
+        val text = "// a line comment\ndef x = 1 // trailing"
+        val spans = highlightScala(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "// a line comment"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "def"
+        })
+        // A // inside a string is not a comment.
+        val inString = "s = \"http://example.com\";"
+        val inStringSpans = highlightScala(inString)
+        assertTrue(inStringSpans.none { it.kind == PythonSpanKind.Comment })
+        // A block comment is one gray span, quotes inside and all.
+        val block = "/* block 'quote' and \"quote\" */\ndef y = 2;"
+        val blockSpans = highlightScala(block)
+        assertEquals(1, blockSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                block.substring(it.start, it.end) == "def"
+        })
+        // Block comments DO nest in Scala, unlike Groovy: the
+        // first closer does not end the comment, and the code
+        // after it stays gray until the matching closer.
+        val nested = "/* outer /* inner */ def z = 3; */ val w = 4;"
+        val nestedSpans = highlightScala(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nested.substring(it.start, it.end) == "/* outer /* inner */ def z = 3; */"
+        })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                nested.substring(it.start, it.end) == "val"
+        })
+        // An unclosed block comment runs to the end.
+        val unclosed = "def a = 1\n/* never closed"
+        val unclosedSpans = highlightScala(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                unclosed.substring(it.start, it.end) == "def"
+        })
+    }
+
+    @Test
+    fun scalaAnnotations() {
+        val text = "@main\n@deprecated\n@targetName(\"go\")\nclass A { }"
+        val spans = highlightScala(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("@main"))
+        assertTrue(words.contains("@deprecated"))
+        assertTrue(words.contains("@targetName"))
+        assertTrue(words.contains("class"))
+    }
+
+    @Test
+    fun scalaBacktickIdentifiers() {
+        // A keyword inside backticks is a plain identifier
+        // name, so it never dyes.
+        val text = "val `class` = 1\nval `type` = 2\nprintln(`class`)"
+        val spans = highlightScala(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("val"))
+        assertTrue(!words.contains("class"))
+        assertTrue(!words.contains("type"))
+        assertTrue(!words.contains("`class`"))
+    }
+
+    @Test
+    fun scalaWholeWordOnly() {
+        val text = "def defaultValue = 1\nformat imported\nClass Def VOID"
+        val spans = highlightScala(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("def"))
+        assertTrue(!words.contains("default"))
+        assertTrue(!words.contains("format"))
+        assertTrue(!words.contains("imported"))
+        assertTrue(!words.contains("Class"))
+        assertTrue(!words.contains("Def"))
+        assertTrue(!words.contains("VOID"))
+    }
+
+    @Test
+    fun scalaDollarIdentifier() {
+        // A dollar is part of the identifier in Scala, so a
+        // keyword after it never dyes on its own.
+        val text = "val \$foo = 1\nval \$class = 2\n"
+        val spans = highlightScala(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("val"))
+        assertTrue(!words.contains("class"))
+        assertTrue(!words.contains("\$foo"))
+        assertTrue(!words.contains("\$class"))
+    }
+
+    @Test
+    fun scalaNonKeywords() {
+        // The soft words are all legal variable names, so they
+        // stay black — only 'val' dyes here.
+        val text = "val end = 1\nval using = 2\nval extension = 3\n" +
+            "val inline = 4\nval opaque = 5\nval open = 6\n" +
+            "val transparent = 7\nval as = 8\nval infix = 9\nval derives = 10\n"
+        val spans = highlightScala(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertEquals(setOf("val"), words)
+        assertTrue(!words.contains("end"))
+        assertTrue(!words.contains("using"))
+        assertTrue(!words.contains("extension"))
+        assertTrue(!words.contains("inline"))
+        assertTrue(!words.contains("opaque"))
+        assertTrue(!words.contains("open"))
+        assertTrue(!words.contains("transparent"))
+        assertTrue(!words.contains("as"))
+        assertTrue(!words.contains("infix"))
+        assertTrue(!words.contains("derives"))
+        // But the hard words do dye: given, then, enum and
+        // export are real keywords, not variable names.
+        val hard = "val given = 1\nval then = 2\nval enum = 3\nval export = 4\n"
+        val hardWords = highlightScala(hard)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { hard.substring(it.start, it.end) }.toSet()
+        assertTrue(hardWords.contains("given"))
+        assertTrue(hardWords.contains("then"))
+        assertTrue(hardWords.contains("enum"))
+        assertTrue(hardWords.contains("export"))
+    }
+
+    @Test
+    fun scalaNumbersPlain() {
+        val text = "a = 42\nb = 0xFF\nc = 0b101\nd = 1_000\ne = 1e10\nf = 1.5\ng = .5\nh = 5L\ni = 2.5f"
+        val spans = highlightScala(text)
+        assertTrue(spans.isEmpty())
+    }
+
+    @Test
+    fun scalaOperatorsPlain() {
+        val text = "f = (x: Int) => x + 1\ng = a :: b\nh = 1 until 5"
+        val spans = highlightScala(text)
+        for (op in listOf("=>", "::")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == op
+            })
+        }
+    }
+
+    @Test
+    fun scalaEmptyAndTrailingKeyword() {
+        assertTrue(highlightScala("").isEmpty())
+        assertTrue(highlightScala("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightScala("x = 1\nreturn")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(12, spans[0].end)
+    }
 }

@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, .scala gets SCALA, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -88,6 +88,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".cs", ignoreCase = true) -> SyntaxLanguage.CSHARP
         fileName.endsWith(".dart", ignoreCase = true) -> SyntaxLanguage.DART
         fileName.endsWith(".gradle", ignoreCase = true) -> SyntaxLanguage.GROOVY
+        fileName.endsWith(".scala", ignoreCase = true) -> SyntaxLanguage.SCALA
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -117,7 +118,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightLua] spans, C# source gets the
  * [highlightCSharp] spans, Dart source gets the
  * [highlightDart] spans, Groovy source gets the
- * [highlightGroovy] spans,
+ * [highlightGroovy] spans, Scala source gets the
+ * [highlightScala] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -151,6 +153,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.CSHARP -> highlightCSharp(text)
         SyntaxLanguage.DART -> highlightDart(text)
         SyntaxLanguage.GROOVY -> highlightGroovy(text)
+        SyntaxLanguage.SCALA -> highlightScala(text)
         else -> emptyList()
     }
 
@@ -6947,6 +6950,403 @@ fun highlightGroovy(text: String): List<PythonSpan> {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Scala 3 hard keywords and built-in types. The hard words
+ * are the ones Scala 3 itself refuses as plain names — a
+ * variable called 'given', 'then', 'enum' or 'export' does
+ * not compile, so they dye. The soft words stay out: 'end',
+ * 'extension', 'inline', 'opaque', 'open', 'transparent',
+ * 'using', 'as', 'infix' and 'derives' are all legal
+ * variable names ('val end = 1' compiles), so dyeing them
+ * would dye ordinary code — the same rule Groovy follows
+ * for 'record' and 'sealed'. 'var' IS a Scala keyword, so
+ * it dyes, unlike Groovy where only def exists. The
+ * built-in types dye the same teal as keywords, the way
+ * Groovy dyes String, List and Map. A missing name just
+ * stays black, it never dyes wrong.
+ */
+private val SCALA_KEYWORDS = setOf(
+    "abstract", "case", "catch", "class", "def",
+    "do", "else", "enum", "export", "extends",
+    "false", "final", "finally", "for", "given",
+    "if", "implicit", "import", "lazy", "match",
+    "new", "null", "object", "override", "package",
+    "private", "protected", "return", "sealed", "super",
+    "then", "this", "throw", "trait", "true",
+    "try", "type", "val", "var", "while",
+    "with", "yield",
+    "String", "Int", "Long", "Double", "Float",
+    "Boolean", "Char", "Byte", "Short", "Unit",
+    "Any", "AnyRef", "AnyVal", "Nothing", "List",
+    "Map", "Set", "Seq", "Option", "Array", "Object"
+)
+
+/**
+ * Whether [c] can sit inside a Scala identifier: letters,
+ * digits, underscore, and the dollar sign — a dollar is a
+ * legal identifier character in Scala ('$foo' compiles,
+ * with only a warning that it is reserved for internal
+ * compiler use), so the word reader must take it as part
+ * of the word, or the keyword after it ('$class') would
+ * dye on its own. A keyword only counts whole — 'default'
+ * must not dye 'def', 'format' must not dye 'for' — so
+ * the word reader and the boundary check share this one
+ * definition.
+ */
+private fun isScalaIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_' || c == '$'
+
+/**
+ * Scan one Scala block comment starting at the slash at
+ * [slashAt]: unlike Java, C#, Go and Groovy, Scala block
+ * comments DO nest — the first closer does not end the
+ * comment, like Dart, Rust and Swift — so the depth is
+ * counted and only the closer that brings it back to zero
+ * ends the comment. An unclosed comment runs to the end
+ * of the file. Returns the offset just past the comment.
+ * [out] is null when the caller only wants to skip past
+ * the comment, for example inside an interpolation hole.
+ */
+private fun scanScalaBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var depth = 1
+    var j = slashAt + 2
+    while (j + 1 < n) {
+        if (text[j] == '/' && text[j + 1] == '*') {
+            depth++
+            j += 2
+            continue
+        }
+        if (text[j] == '*' && text[j + 1] == '/') {
+            depth--
+            j += 2
+            if (depth == 0) {
+                out?.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+                return j
+            }
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * The offset just past the interpolation hole opened by the
+ * brace at [openAt], or the end of the file when it never
+ * closes: plain braces are counted one by one, so an object
+ * literal or a map literal inside the hole stays inside,
+ * and a string, a character literal or a comment inside the
+ * hole is skipped whole — a quote or a brace inside one of
+ * those is not a brace at all. No span is added here: the
+ * outer string span covers the hole whole. A bare dollar is
+ * never a hole: only a dollar followed by a brace opens one,
+ * and a dollar followed by anything else is either a
+ * variable interpolation ('$name', plain string text as far
+ * as the scanner cares) or invalid code — either way the
+ * string scanner just walks past it.
+ */
+private fun skipScalaHole(text: String, openAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = openAt + 1
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '/' && j + 1 < n && text[j + 1] == '/' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '/' && j + 1 < n && text[j + 1] == '*' -> {
+                j = scanScalaBlockComment(text, j, null)
+            }
+            c == '"' -> {
+                val next = scanScalaStringAt(text, j, j, null)
+                j = if (next == j) j + 1 else next
+            }
+            c == '\'' -> {
+                val next = scanScalaChar(text, j, null)
+                j = if (next == j) j + 1 else next
+            }
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+                if (depth == 0) return j
+            }
+            else -> j++
+        }
+    }
+    return n
+}
+
+/**
+ * Scan one Scala character literal starting at the quote at
+ * [quoteAt]: a single character, or a backslash escape
+ * ('\n', '\\', '\''), or a unicode escape ('\u0041',
+ * backslash plus 'u' plus four hex digits). Scala has no
+ * single-quoted strings — a quote always means a character
+ * literal — so a multi-char word like 'ab' does not compile,
+ * and the scanner just dyes the run from the opening quote
+ * to the next quote or the end of the line instead of
+ * crashing. An unclosed character literal runs to the end
+ * of its line. Returns the offset just past the literal.
+ * [out] is null when the caller only wants to skip past the
+ * literal, for example inside an interpolation hole.
+ */
+private fun scanScalaChar(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    if (j < n && text[j] == '\\') {
+        if (j + 1 < n && text[j + 1] == 'u') j += 6 else j += 2
+        if (j > n) j = n
+    } else if (j < n) {
+        j++
+    }
+    if (j < n && text[j] == '\'') {
+        j++
+        out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+        return j
+    }
+    while (j < n && text[j] != '\'' && text[j] != '\n' && text[j] != '\r') j++
+    if (j < n && text[j] == '\'') j++
+    out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Scan one Scala single-line string starting at the quote at
+ * [quoteAt]: a plain string when [interp] is false, an
+ * interpolated string when it is true. A backslash escapes
+ * the next char — in a raw string too, the lexer still
+ * treats a backslash-quote as an escaped quote even though
+ * the value keeps the backslash, so raw strings need no
+ * separate branch here. An interpolated string interpolates:
+ * a dollar followed by a brace opens a hole, skipped by
+ * [skipScalaHole], so a quote inside it never ends the
+ * string early; a dollar followed by an identifier is a
+ * variable interpolation and needs no special handling here,
+ * the string just runs on to its closing quote; a doubled
+ * dollar is a literal dollar and is walked past like any
+ * other text. A single-line string may not hold a bare
+ * newline, so an unclosed one ends at the end of its line,
+ * like Dart, C# and Groovy. An unclosed string runs to the
+ * end of the file, or to the end of its line. Returns the
+ * offset just past the string. [out] is null when the caller
+ * only wants to skip past the string, for example inside an
+ * interpolation hole.
+ */
+private fun scanScalaQuotedString(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    interp: Boolean,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\n' || c == '\r') {
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '"') {
+            j++
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '$' && interp && j + 1 < n && text[j + 1] == '{') {
+            j = skipScalaHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(prefixStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Scala triple-quoted string starting at the first
+ * quote at [quoteAt]: three quotes open it, and the same
+ * three close it — a shorter run of quotes inside is just
+ * content, so a triple-quoted string can hold a single or a
+ * double quote. Backslashes escape the next char. A
+ * triple-quoted string may span lines, and it interpolates
+ * the same way a single-line interpolated string does when
+ * [interp] is true — a dollar followed by a brace opens a
+ * hole, skipped by [skipScalaHole] — while a plain
+ * triple-quoted string never interpolates. An unclosed
+ * triple-quoted string runs to the end of the file. Returns
+ * the offset just past the string. [out] is null when the
+ * caller only wants to skip past the string, for example
+ * inside an interpolation hole.
+ */
+private fun scanScalaTripleString(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    interp: Boolean,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 3
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '"') {
+            var k = j
+            while (k < n && text[k] == '"') k++
+            if (k - j >= 3) {
+                val end = j + 3
+                out?.add(PythonSpan(prefixStart, end, PythonSpanKind.String))
+                return end
+            }
+            j = k
+            continue
+        }
+        if (c == '$' && interp && j + 1 < n && text[j + 1] == '{') {
+            j = skipScalaHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(prefixStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Scala string starting at the quote at [quoteAt],
+ * with an optional interpolator prefix starting at
+ * [prefixStart]: any identifier glued to the quote is an
+ * interpolator ('s', 'f', 'raw', or a custom one like
+ * 'json'), and only a string with a prefix interpolates —
+ * a plain string never does. A run of three quotes makes it
+ * triple-quoted, anything else is a plain single-line
+ * string. Returns [quoteAt] unchanged when there is no
+ * string at [quoteAt] at all. [out] is null when the caller
+ * only wants to skip past the string, for example inside an
+ * interpolation hole.
+ */
+private fun scanScalaStringAt(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    if (text[quoteAt] != '"') {
+        return quoteAt
+    }
+    val interp = prefixStart != quoteAt
+    if (quoteAt + 2 < n && text[quoteAt + 1] == '"' && text[quoteAt + 2] == '"') {
+        return scanScalaTripleString(text, prefixStart, quoteAt, interp, out)
+    }
+    return scanScalaQuotedString(text, prefixStart, quoteAt, interp, out)
+}
+
+/**
+ * Highlight Scala source in one linear pass: strings first
+ * (a plain double-quoted string never interpolates, an
+ * interpolated string with any identifier prefix does,
+ * triple-quoted either way, a character literal is one
+ * char — see [scanScalaStringAt] and [scanScalaChar]),
+ * then line and block comments (block comments DO nest —
+ * the depth is counted, see [scanScalaBlockComment]),
+ * then backtick-quoted identifiers, which are skipped whole
+ * so a keyword inside them never dyes, then at-sign
+ * annotations, which dye as keywords whole, then words
+ * looked up case-sensitively in the keyword table. A
+ * keyword inside a string or a comment is never dyed; a
+ * keyword inside a longer identifier ('default', 'format')
+ * is never dyed; a keyword after a dollar ('$class') is
+ * never dyed, because the dollar is part of the identifier;
+ * the soft words 'end', 'using', 'extension', 'inline',
+ * 'opaque', 'open', 'transparent', 'as', 'infix' and
+ * 'derives' are not Scala keywords and stay black. Numbers
+ * stay plain, and the '=>', '<-' and '::' operators stay
+ * plain punctuation — the colors are provisional, copied
+ * from the Python set, until a screenshot of MT opening a
+ * .scala file says otherwise.
+ */
+fun highlightScala(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanScalaBlockComment(text, i, out)
+            }
+            c == '"' -> {
+                val next = scanScalaStringAt(text, i, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == '\'' -> {
+                val next = scanScalaChar(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == '`' -> {
+                var j = i + 1
+                while (j < n && text[j] != '`' && text[j] != '\n') j++
+                if (j < n && text[j] == '`') j++
+                i = j
+            }
+            c == '@' -> {
+                if (i + 1 < n && (text[i + 1].isLetter() || text[i + 1] == '_')) {
+                    var j = i + 1
+                    while (j < n && isScalaIdentifierChar(text[j])) j++
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i++
+                }
+            }
+            isScalaIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isScalaIdentifierChar(text[j])) j++
+                if (j < n && text[j] == '"') {
+                    val next = scanScalaStringAt(text, i, j, out)
+                    i = if (next == j) j + 1 else next
+                } else {
+                    val word = text.substring(i, j)
+                    if (word in SCALA_KEYWORDS) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    i = j
+                }
             }
             else -> i++
         }

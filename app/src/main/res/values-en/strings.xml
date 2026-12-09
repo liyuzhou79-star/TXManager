@@ -103,6 +103,7 @@
     <string name="text_editor_syntax_csharp">C#</string>
     <string name="text_editor_syntax_dart">Dart</string>
     <string name="text_editor_syntax_groovy">Groovy</string>
+    <string name="text_editor_syntax_scala">Scala</string>
     <string name="text_editor_syntax_plain">Plain text</string>
     <string name="text_editor_copied">Copied</string>
     <string name="text_editor_save_failed">Could not save, try again</string>

@@ -777,6 +777,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.CSHARP,
                         SyntaxLanguage.DART,
                         SyntaxLanguage.GROOVY,
+                        SyntaxLanguage.SCALA,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -847,6 +848,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_dart
                                         SyntaxLanguage.GROOVY ->
                                             R.string.text_editor_syntax_groovy
+                                        SyntaxLanguage.SCALA ->
+                                            R.string.text_editor_syntax_scala
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }
