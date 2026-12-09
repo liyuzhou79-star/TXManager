@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -79,6 +79,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".diff", ignoreCase = true) ||
             fileName.endsWith(".patch", ignoreCase = true) -> SyntaxLanguage.DIFF
         fileName.endsWith(".sql", ignoreCase = true) -> SyntaxLanguage.SQL
+        fileName.endsWith(".rs", ignoreCase = true) -> SyntaxLanguage.RUST
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -99,7 +100,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightIni] spans, Markdown source gets the
  * [highlightMarkdown] spans, Diff source gets the
  * [highlightDiff] spans, SQL source gets the
- * [highlightSql] spans,
+ * [highlightSql] spans, Rust source gets the
+ * [highlightRust] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -124,6 +126,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.MARKDOWN -> highlightMarkdown(text)
         SyntaxLanguage.DIFF -> highlightDiff(text)
         SyntaxLanguage.SQL -> highlightSql(text)
+        SyntaxLanguage.RUST -> highlightRust(text)
         else -> emptyList()
     }
 
@@ -3884,6 +3887,329 @@ fun highlightSql(text: String): List<PythonSpan> {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** Rust keywords, lower case; matching is case-sensitive. */
+private val RUST_KEYWORDS = setOf(
+    "as", "break", "const", "continue", "crate", "else",
+    "enum", "extern", "false", "fn", "for", "if", "impl",
+    "in", "let", "loop", "match", "mod", "move", "mut",
+    "pub", "ref", "return", "self", "Self", "static",
+    "struct", "super", "trait", "true", "type", "unsafe",
+    "use", "where", "while", "async", "await", "dyn",
+    "abstract", "become", "box", "do", "final", "macro",
+    "override", "priv", "typeof", "unsized", "virtual",
+    "yield", "try", "gen"
+)
+
+/** Rust type names, dyed like keywords. */
+private val RUST_TYPES = setOf(
+    "i8", "i16", "i32", "i64", "i128", "isize",
+    "u8", "u16", "u32", "u64", "u128", "usize",
+    "f32", "f64", "bool", "char", "str",
+    "String", "Vec", "Option", "Result", "Box", "Rc",
+    "Arc", "Cell", "RefCell", "HashMap", "HashSet",
+    "BTreeMap", "BTreeSet", "VecDeque", "LinkedList",
+    "Cow", "Path", "PathBuf"
+)
+
+/** Rust keywords and type names in one lookup set. */
+private val RUST_WORDS = RUST_KEYWORDS + RUST_TYPES
+
+/**
+ * Whether [c] can sit inside a Rust identifier: letters, digits,
+ * underscore. A keyword only counts whole — 'letter' must not
+ * dye 'let', 'fn1' must not dye 'fn' — so the word reader and
+ * the boundary check share this one definition.
+ */
+private fun isRustIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_'
+
+/**
+ * The offset of the opening quote of the Rust string starting
+ * at [i], or -1 when [i] does not start one: a bare quote, a
+ * byte string, a raw string with any number of hashes. A lone
+ * r or b that is not glued to a quote is an ordinary
+ * identifier, and r followed by a hash and a letter is a raw
+ * identifier, not a string.
+ */
+private fun rustStringQuoteAt(text: String, i: Int): Int {
+    val n = text.length
+    if (text[i] == '"') return i
+    var p = i
+    if (text[p] == 'b') {
+        p++
+        if (p >= n) return -1
+    }
+    if (p < n && text[p] == 'r') {
+        p++
+        while (p < n && text[p] == '#') p++
+        if (p < n && text[p] == '"') return p
+        return -1
+    }
+    if (p < n && text[p] == '"' && p == i + 1) return p
+    return -1
+}
+
+/**
+ * Scan one Rust string starting at [spanStart], whose opening
+ * quote sits at [quoteAt] (the span starts at [spanStart],
+ * which is [quoteAt] unless a b / r / br prefix sits right
+ * before it). A raw string (an r prefix) ends at the first
+ * quote followed by the same number of hashes and never treats
+ * a backslash as an escape; any other string ends at the first
+ * unescaped quote and may span lines. Returns the offset just
+ * past the string; an unclosed string runs to the end of the
+ * file.
+ */
+private fun scanRustString(
+    text: String,
+    spanStart: Int,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var hashes = 0
+    var q = quoteAt - 1
+    while (q > spanStart && text[q] == '#') {
+        hashes++
+        q--
+    }
+    val raw = q >= spanStart && text[q] == 'r'
+    if (!raw) {
+        var j = quoteAt + 1
+        while (j < n) {
+            if (text[j] == '\\') {
+                j += 2
+                continue
+            }
+            if (text[j] == '"') {
+                j++
+                out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+                return j
+            }
+            j++
+        }
+        out.add(PythonSpan(spanStart, n, PythonSpanKind.String))
+        return n
+    }
+    var j = quoteAt + 1
+    while (j < n) {
+        if (text[j] == '"') {
+            var k = j + 1
+            var seen = 0
+            while (seen < hashes && k < n && text[k] == '#') {
+                seen++
+                k++
+            }
+            if (seen == hashes) {
+                out.add(PythonSpan(spanStart, k, PythonSpanKind.String))
+                return k
+            }
+        }
+        j++
+    }
+    out.add(PythonSpan(spanStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Rust block comment starting at the slash at
+ * [slashAt]: unlike Java and SQL, Rust block comments NEST,
+ * so the first closing mark only ends the innermost level —
+ * the scan keeps a depth count and ends when the outermost
+ * level closes. An unclosed comment runs to the end of the
+ * file. Returns the offset just past the comment.
+ */
+private fun scanRustBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var depth = 1
+    var j = slashAt + 2
+    while (j < n) {
+        if (text[j] == '/' && j + 1 < n && text[j + 1] == '*') {
+            depth++
+            j += 2
+            continue
+        }
+        if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
+            depth--
+            j += 2
+            if (depth == 0) {
+                out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+                return j
+            }
+            continue
+        }
+        j++
+    }
+    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Scan one Rust attribute starting at the '#' at [hashAt]:
+ * a bracketed attribute or an inner bracketed attribute,
+ * dyed Keyword whole, brackets and all. Brackets nest, so
+ * the scan keeps a depth count, and a double-quoted string
+ * inside is skipped whole so a bracket inside it does not
+ * end the attribute early. Returns the offset just past the
+ * attribute, or [hashAt] + 1 when the '#' does not start an
+ * attribute.
+ */
+private fun scanRustAttribute(
+    text: String,
+    hashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var p = hashAt + 1
+    if (p < n && text[p] == '!') p++
+    if (p >= n || text[p] != '[') return hashAt + 1
+    var depth = 1
+    var j = p + 1
+    while (j < n) {
+        if (text[j] == '"') {
+            j++
+            while (j < n) {
+                if (text[j] == '\\') {
+                    j += 2
+                    continue
+                }
+                if (text[j] == '"') {
+                    j++
+                    break
+                }
+                j++
+            }
+            continue
+        }
+        if (text[j] == '[') {
+            depth++
+            j++
+            continue
+        }
+        if (text[j] == ']') {
+            depth--
+            j++
+            if (depth == 0) {
+                out.add(PythonSpan(hashAt, j, PythonSpanKind.Keyword))
+                return j
+            }
+            continue
+        }
+        j++
+    }
+    out.add(PythonSpan(hashAt, n, PythonSpanKind.Keyword))
+    return n
+}
+
+/**
+ * Scan one Rust char literal or lifetime starting at the quote
+ * at [quoteAt]: a backslash after the quote is a char escape,
+ * an identifier followed by another quote is a char literal,
+ * and an identifier NOT followed by a quote is a lifetime.
+ * Char literals dye String, lifetimes dye Keyword. Returns
+ * the offset just past the literal or the lifetime.
+ */
+private fun scanRustCharOrLifetime(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    if (quoteAt + 1 < n && text[quoteAt + 1] == '\\') {
+        var j = quoteAt + 2
+        while (j < n && text[j] != '\n' && text[j] != '\'') j++
+        if (j < n && text[j] == '\'') j++
+        out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+        return j
+    }
+    if (quoteAt + 1 < n && isRustIdentifierChar(text[quoteAt + 1])) {
+        var j = quoteAt + 1
+        while (j < n && isRustIdentifierChar(text[j])) j++
+        if (j < n && text[j] == '\'') {
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        out.add(PythonSpan(quoteAt, j, PythonSpanKind.Keyword))
+        return j
+    }
+    return quoteAt + 1
+}
+
+/**
+ * Highlight Rust source in one linear pass: strings (plain,
+ * raw and byte) and char literals / lifetimes first, then
+ * comments (line comments to the end of the line, block
+ * comments nested), then attributes, then words looked up
+ * case-sensitively in the keyword / type tables — a word
+ * glued to a following '!' is a macro and dyes whole,
+ * including the '!'. A keyword inside a string or a comment
+ * is never dyed; a keyword inside a longer identifier
+ * ('letter', 'fn1') is never dyed; 'Fn' is not a keyword.
+ * Numbers stay plain — the colors are provisional, copied
+ * from the Python set, until a screenshot of MT opening a .rs
+ * file says otherwise.
+ */
+fun highlightRust(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanRustBlockComment(text, i, out)
+            }
+            c == '#' -> {
+                i = scanRustAttribute(text, i, out)
+            }
+            c == '"' -> {
+                i = scanRustString(text, i, i, out)
+            }
+            (c == 'r' || c == 'b') && rustStringQuoteAt(text, i) >= 0 -> {
+                i = scanRustString(text, i, rustStringQuoteAt(text, i), out)
+            }
+            c == 'r' && i + 1 < n && text[i + 1] == '#' &&
+                i + 2 < n && isRustIdentifierChar(text[i + 2]) -> {
+                var j = i + 2
+                while (j < n && isRustIdentifierChar(text[j])) j++
+                i = j
+            }
+            c == '\'' -> {
+                i = scanRustCharOrLifetime(text, i, out)
+            }
+            isRustIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isRustIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (j < n && text[j] == '!' &&
+                    (j + 1 >= n || text[j + 1] != '=')
+                ) {
+                    out.add(PythonSpan(i, j + 1, PythonSpanKind.Keyword))
+                    i = j + 1
+                } else {
+                    if (word in RUST_WORDS) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    i = j
+                }
             }
             else -> i++
         }

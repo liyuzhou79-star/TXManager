@@ -5212,4 +5212,349 @@ class SyntaxLanguageTest {
         assertEquals(0, spans[0].start)
         assertEquals(6, spans[0].end)
     }
+
+    @Test
+    fun rustResolve() {
+        assertEquals(
+            SyntaxLanguage.RUST,
+            resolveSyntaxLanguage("main.rs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.RUST,
+            resolveSyntaxLanguage("MAIN.RS", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.rs.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SQL,
+            resolveSyntaxLanguage("query.sql", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.RUST,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.rs", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.RUST,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.RUST)
+        )
+        val text = "fn main" + '(' + ')' + " { let x = 1; }"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.RUST).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun rustKeywords() {
+        val text = "pub fn new" + '(' + "name: &str" + ')' +
+            " -> Self { let mut x = 0; match x { _ => return } }"
+        val spans = highlightRust(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("pub"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("fn"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("Self"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("let"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("mut"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("match"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("return"))
+        // impl / trait / struct / enum / use / where / async /
+        // await / dyn / self / crate / super.
+        val more = "use std::collections::HashMap;\n" +
+            "impl<'a> Point<'a> { }\n" +
+            "trait Greet { fn hello" + '(' + "&self" + ')' + " -> String; }\n" +
+            "struct S { x: i32 }\n" +
+            "enum E { A }\n" +
+            "async fn fetch" + '(' + ')' + " -> i32 { foo" + '(' + ')' + ".await }\n" +
+            "fn shout" + '(' + "g: &dyn Greet" + ')' + " -> String { g.hello" + '(' + ')' + " }\n" +
+            "fn first<T>" + '(' + "items: &[T]" + ')' + " -> Option<&T> where T: Clone { items.first" + '(' + ')' + " }"
+        val moreSpans = highlightRust(more)
+        fun moreKindOf(word: String): PythonSpanKind? {
+            return moreSpans.firstOrNull {
+                more.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("use"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("impl"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("trait"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("struct"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("enum"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("async"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("await"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("dyn"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("self"))
+        assertEquals(PythonSpanKind.Keyword, moreKindOf("where"))
+        // Keywords are case-sensitive: a capital first letter
+        // is not a keyword.
+        assertTrue(highlightRust("Fn Let").isEmpty())
+    }
+
+    @Test
+    fun rustTypes() {
+        val text = "let n: i32 = 0;\n" +
+            "let s: String = String::new" + '(' + ')' + ";\n" +
+            "let v: Vec<String> = Vec::new" + '(' + ')' + ";\n" +
+            "let o: Option<i32> = None;\n" +
+            "let r: Result<i32, String> = Ok" + '(' + "1" + ')' + ";"
+        val spans = highlightRust(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("i32"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("String"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("Vec"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("Option"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("Result"))
+    }
+
+    @Test
+    fun rustMacros() {
+        val text = "println!" + '(' + "\"hi\"" + ')' + ";\n" +
+            "let v = vec!" + '[' + "1, 2" + ']' + ";\n" +
+            "let s = format!" + '(' + "\"{}\" " + ',' + " 1" + ')' + ";"
+        val spans = highlightRust(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "println!"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "vec!"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "format!"
+        })
+        // != is not a macro, and a lone ! is not a macro either.
+        val notMacro = "let ok = a != b;\nlet x = !ok;"
+        val notMacroSpans = highlightRust(notMacro)
+        assertEquals(2, notMacroSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(notMacroSpans.none {
+            notMacro.substring(it.start, it.end).endsWith("!")
+        })
+    }
+
+    @Test
+    fun rustAttributes() {
+        val text = "#[derive" + '(' + "Debug" + ')' + "]" +
+            "\npub struct Point { x: i32 }"
+        val spans = highlightRust(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) ==
+                "#[derive" + '(' + "Debug" + ')' + "]"
+        })
+        assertEquals(4, spans.count { it.kind == PythonSpanKind.Keyword })
+        // An inner attribute dyes whole too.
+        val inner = "#![allow" + '(' + "unused" + ')' + "]" +
+            "\nfn main" + '(' + ')' + " { }"
+        val innerSpans = highlightRust(inner)
+        assertTrue(innerSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                inner.substring(it.start, it.end) ==
+                "#![allow" + '(' + "unused" + ')' + "]"
+        })
+    }
+
+    @Test
+    fun rustLifetimesAndChars() {
+        // A lifetime dyes Keyword; a char literal dyes String.
+        val text = "fn get<'a>" + '(' + "x: &'a str" + ')' +
+            " -> &'a str { x }"
+        val spans = highlightRust(text)
+        assertEquals(3, spans.count {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "'a"
+        })
+        assertEquals(6, spans.count { it.kind == PythonSpanKind.Keyword })
+        val chars = "let c = 'x';\nlet e = '\\n';\nlet u = '\\u{1F600}';"
+        val charSpans = highlightRust(chars)
+        assertEquals(3, charSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(charSpans.any {
+            it.kind == PythonSpanKind.String &&
+                chars.substring(it.start, it.end) == "'x'"
+        })
+        assertTrue(charSpans.any {
+            it.kind == PythonSpanKind.String &&
+                chars.substring(it.start, it.end) == "'\\n'"
+        })
+        assertTrue(charSpans.any {
+            it.kind == PythonSpanKind.String &&
+                chars.substring(it.start, it.end) == "'\\u{1F600}'"
+        })
+    }
+
+    @Test
+    fun rustStrings() {
+        val text = "let s = \"hello\";"
+        val spans = highlightRust(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "let s = \"it\\\"s\";"
+        val escapedSpans = highlightRust(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"it\\\"s\""
+        })
+        // A keyword and a comment opener inside a string are
+        // just string text.
+        val inside = "let s = \"fn let //\";"
+        val insideSpans = highlightRust(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(insideSpans.none { it.kind == PythonSpanKind.Comment })
+        // A raw string is one span even when it holds quotes.
+        val raw = "let r = r#\"say \"hi\"\"#;"
+        val rawSpans = highlightRust(raw)
+        assertEquals(1, rawSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(rawSpans.any {
+            it.kind == PythonSpanKind.String &&
+                raw.substring(it.start, it.end) == "r#\"say \"hi\"\"#"
+        })
+        // A byte string dyes String too.
+        val bytes = "let b = b\"bytes\";"
+        val byteSpans = highlightRust(bytes)
+        assertTrue(byteSpans.any {
+            it.kind == PythonSpanKind.String &&
+                bytes.substring(it.start, it.end) == "b\"bytes\""
+        })
+        // An unclosed string runs to the end of the file.
+        val unclosed = "let s = \"oops"
+        val unclosedSpans = highlightRust(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                unclosed.substring(it.start, it.end) == "\"oops"
+        })
+    }
+
+    @Test
+    fun rustRawIdentifiersPlain() {
+        // r#type and r#fn are raw identifiers — the words after
+        // r# are names, not keywords.
+        val text = "let r#type = 3;\nlet r#fn = 2;"
+        val spans = highlightRust(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "type"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "fn"
+        })
+    }
+
+    @Test
+    fun rustComments() {
+        // A line comment dyes whole gray; a keyword or a quote
+        // inside it is not real code.
+        val text = "// fn let 'x' \"s\"\nlet a = 1"
+        val spans = highlightRust(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "// fn let 'x' \"s\""
+        })
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none { it.kind == PythonSpanKind.String })
+        // A doc comment is a line comment too.
+        val doc = "/// match println!\nlet a = 1"
+        val docSpans = highlightRust(doc)
+        assertTrue(docSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                doc.substring(it.start, it.end) == "/// match println!"
+        })
+        assertEquals(1, docSpans.count { it.kind == PythonSpanKind.Keyword })
+        // A block comment may span lines; the code after it
+        // dyes again.
+        val block = "/* fn\nlet */ let a = 1"
+        val blockSpans = highlightRust(block)
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                block.substring(it.start, it.end) == "/* fn\nlet */"
+        })
+        assertEquals(1, blockSpans.count { it.kind == PythonSpanKind.Keyword })
+        // Block comments nest: the first close only ends the
+        // inner level, the whole thing is one gray span.
+        val nested = "/* a /* b */ c */ let x = 1"
+        val nestedSpans = highlightRust(nested)
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nested.substring(it.start, it.end) == "/* a /* b */ c */"
+        })
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.Keyword })
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "let a = 1 /* never closed"
+        val unclosedSpans = highlightRust(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                unclosed.substring(it.start, it.end) == "/* never closed"
+        })
+    }
+
+    @Test
+    fun rustWholeWordOnly() {
+        val text = "let letter = 1;\nlet mutant = 2;\nlet f = fn1;\n" +
+            "let r = reformat;"
+        val spans = highlightRust(text)
+        assertEquals(4, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "letter"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "mutant"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "fn1"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "reformat"
+        })
+    }
+
+    @Test
+    fun rustNumbersPlain() {
+        val text = "let a = 42;\nlet b = 1_000;\nlet c = 0xFF;\nlet d = 1.5;"
+        val spans = highlightRust(text)
+        assertEquals(4, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "42"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1_000"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "0xFF"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1.5"
+        })
+    }
+
+    @Test
+    fun rustEmptyAndTrailingKeyword() {
+        assertTrue(highlightRust("").isEmpty())
+        assertTrue(highlightRust("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightRust("fn")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(0, spans[0].start)
+        assertEquals(2, spans[0].end)
+    }
 }

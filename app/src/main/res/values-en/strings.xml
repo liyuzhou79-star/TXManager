@@ -94,6 +94,7 @@
     <string name="text_editor_syntax_markdown">Markdown</string>
     <string name="text_editor_syntax_diff">Diff</string>
     <string name="text_editor_syntax_sql">SQL</string>
+    <string name="text_editor_syntax_rust">Rust</string>
     <string name="text_editor_syntax_plain">Plain text</string>
     <string name="text_editor_copied">Copied</string>
     <string name="text_editor_save_failed">Could not save, try again</string>
