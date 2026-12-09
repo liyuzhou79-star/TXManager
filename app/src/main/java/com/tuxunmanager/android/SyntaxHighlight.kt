@@ -21,23 +21,23 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142, HASKELL added in v0.1.143, ELIXIR added in v0.1.144). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142, HASKELL added in v0.1.143, ELIXIR added in v0.1.144, C added in v0.1.145). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
- * .c / .h / .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
+ * .c / .h gets C, .cpp / .cc / .cxx / .hpp gets C/C++, .json gets
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
  * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, .scala gets SCALA, .hs gets HASKELL, .ex / .exs gets ELIXIR, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / HASKELL / ELIXIR / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / HASKELL / ELIXIR / C / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, HASKELL, ELIXIR, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, HASKELL, ELIXIR, C, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -58,8 +58,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".mts", ignoreCase = true) ||
             fileName.endsWith(".cts", ignoreCase = true) -> SyntaxLanguage.TYPESCRIPT
         fileName.endsWith(".c", ignoreCase = true) ||
-            fileName.endsWith(".h", ignoreCase = true) ||
-            fileName.endsWith(".cpp", ignoreCase = true) ||
+            fileName.endsWith(".h", ignoreCase = true) -> SyntaxLanguage.C
+        fileName.endsWith(".cpp", ignoreCase = true) ||
             fileName.endsWith(".cc", ignoreCase = true) ||
             fileName.endsWith(".cxx", ignoreCase = true) ||
             fileName.endsWith(".hpp", ignoreCase = true) -> SyntaxLanguage.CPLUSPLUS
@@ -124,7 +124,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightGroovy] spans, Scala source gets the
  * [highlightScala] spans, Haskell source gets the
  * [highlightHaskell] spans, Elixir source gets the
- * [highlightElixir] spans,
+ * [highlightElixir] spans, C source gets the
+ * [highlightC] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -161,6 +162,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.SCALA -> highlightScala(text)
         SyntaxLanguage.HASKELL -> highlightHaskell(text)
         SyntaxLanguage.ELIXIR -> highlightElixir(text)
+        SyntaxLanguage.C -> highlightC(text)
         else -> emptyList()
     }
 
@@ -1003,6 +1005,96 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
                 while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in CPLUSPLUS_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** C11 keywords, the full set. No C++ words here: class,
+ * template, namespace, new, delete, private, public, typename,
+ * virtual, friend, mutable, explicit, operator, this, try,
+ * catch, throw, nullptr, and, or, not are plain identifiers
+ * in C17, and bool / true / false only become keywords in
+ * C23 — with no stdbool.h included they are plain identifiers
+ * too, so they stay out of this table.
+ */
+private val C_KEYWORDS = setOf(
+    "auto", "break", "case", "char", "const", "continue",
+    "default", "do", "double", "else", "enum", "extern",
+    "float", "for", "goto", "if", "inline", "int", "long",
+    "register", "restrict", "return", "short", "signed",
+    "sizeof", "static", "struct", "switch", "typedef",
+    "union", "unsigned", "void", "volatile", "while",
+    "_Bool", "_Complex", "_Imaginary",
+    "_Alignas", "_Alignof", "_Atomic", "_Generic", "_Noreturn",
+    "_Static_assert", "_Thread_local"
+)
+
+/**
+ * Highlight C source in one linear pass: strings and char
+ * literals first, then comments, then preprocessor directives,
+ * then identifiers. A '//' inside a string is not a comment;
+ * an escaped quote does not end a string; a string never spans
+ * a bare line break — only a backslash at the end of the line
+ * splices it onto the next one, which the shared string
+ * scanner already does by skipping the backslash and the next
+ * character; block comments do NOT nest — the first closing
+ * mark ends them, like C++; a keyword inside a string, a
+ * comment or a header name is never dyed. Numbers and type
+ * names (size_t, FILE, Point) stay the default color — the
+ * colors are provisional, copied from the Python set, until
+ * a screenshot of MT opening a .c file says otherwise. The
+ * string, directive, char and block-comment scanners are the
+ * C/C++ ones reused as-is; only the keyword table is C-only.
+ */
+fun highlightC(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanJavaBlockComment(text, i, out)
+            }
+            c == '"' -> {
+                i = scanCPlusPlusString(text, i, out)
+            }
+            c == '\'' -> {
+                i = scanJavaChar(text, i, out)
+            }
+            c == '#' -> {
+                var j = i - 1
+                var lineStart = true
+                while (j >= 0 && text[j] != '\n') {
+                    if (text[j] != ' ' && text[j] != '\t') {
+                        lineStart = false
+                        break
+                    }
+                    j--
+                }
+                if (lineStart) {
+                    i = scanCPlusPlusDirective(text, i, out)
+                } else {
+                    i++
+                }
+            }
+            c.isLetter() || c == '_' -> {
+                var j = i
+                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                val word = text.substring(i, j)
+                if (word in C_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
