@@ -934,14 +934,8 @@ class SyntaxLanguageTest {
 
     @Test
     fun autoCPlusPlusExtension() {
-        assertEquals(
-            SyntaxLanguage.CPLUSPLUS,
-            resolveSyntaxLanguage("main.c", SyntaxLanguage.AUTO)
-        )
-        assertEquals(
-            SyntaxLanguage.CPLUSPLUS,
-            resolveSyntaxLanguage("UTIL.H", SyntaxLanguage.AUTO)
-        )
+        // .c / .h moved to C in v0.1.145 (see autoCExtension):
+        // C++ keeps only .cpp / .cc / .cxx / .hpp.
         assertEquals(
             SyntaxLanguage.CPLUSPLUS,
             resolveSyntaxLanguage("main.cpp", SyntaxLanguage.AUTO)
@@ -10072,6 +10066,524 @@ class SyntaxLanguageTest {
         // A keyword at the end of the file, with no trailing
         // space, still dyes.
         val spans = highlightElixir("x = 1\nend")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(9, spans[0].end)
+    }
+
+    @Test
+    fun autoCExtension() {
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("main.c", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("util.h", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("UTIL.H", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("MAIN.C", SyntaxLanguage.AUTO)
+        )
+        // Only the trailing extension counts.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.c.bak", SyntaxLanguage.AUTO)
+        )
+        // C++ keeps its own extensions.
+        assertEquals(
+            SyntaxLanguage.CPLUSPLUS,
+            resolveSyntaxLanguage("main.cpp", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.CPLUSPLUS,
+            resolveSyntaxLanguage("main.cc", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.CPLUSPLUS,
+            resolveSyntaxLanguage("main.cxx", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.CPLUSPLUS,
+            resolveSyntaxLanguage("util.hpp", SyntaxLanguage.AUTO)
+        )
+        // .cs is C#, not C.
+        assertEquals(
+            SyntaxLanguage.CSHARP,
+            resolveSyntaxLanguage("Program.cs", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualCBeatsExtension() {
+        // A .txt read as C, for a look.
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.C)
+        )
+        // A .c read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.c", SyntaxLanguage.PLAIN)
+        )
+        // C over a .cpp file.
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("main.cpp", SyntaxLanguage.C)
+        )
+        // C/C++ over a .c file.
+        assertEquals(
+            SyntaxLanguage.CPLUSPLUS,
+            resolveSyntaxLanguage("main.c", SyntaxLanguage.CPLUSPLUS)
+        )
+        // A .py read as C.
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.C)
+        )
+    }
+
+    @Test
+    fun cKeywords() {
+        // Every C11 keyword dyes, whole words only.
+        val text = "auto break case char const continue default do " +
+            "double else enum extern float for goto if inline int " +
+            "long register restrict return short signed sizeof " +
+            "static struct switch typedef union unsigned void " +
+            "volatile while _Bool _Complex _Imaginary _Alignas " +
+            "_Alignof _Atomic _Generic _Noreturn _Static_assert " +
+            "_Thread_local"
+        val spans = spansForLanguage(text, SyntaxLanguage.C)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in text.split(" ")) {
+            assertTrue(words.contains(word))
+        }
+    }
+
+    @Test
+    fun cNonKeywords() {
+        // These are all legal variable names in C17, not
+        // keywords — the compiler proves it (probe-c.py
+        // nonkw-*): bool / true / false need <stdbool.h>,
+        // and / or / not need <iso646.h>, and the rest are
+        // C++ words or plain identifiers.
+        val text = "bool = 1\ntrue = 2\nfalse = 3\nclass = 4\n" +
+            "template = 5\nnamespace = 6\nnew = 7\ndelete = 8\n" +
+            "nullptr = 9\nand = 10\nor = 11\nnot = 12\n" +
+            "private = 13\npublic = 14\ntypename = 15\n" +
+            "virtual = 16\nInt = 17\nReturn = 18\nVOID = 19"
+        val spans = highlightC(text)
+        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun cStrings() {
+        // A plain string dyes green, whole span.
+        val text = "const char *s = \"hello\" int y"
+        val spans = spansForLanguage(text, SyntaxLanguage.C)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hello\""
+            }
+        )
+        // '//' and the block-comment opener inside a string
+        // are not comments.
+        val slash = "const char *s = \"http://x\" int y"
+        val slashSpans = spansForLanguage(slash, SyntaxLanguage.C)
+        assertTrue(slashSpans.none { it.kind == PythonSpanKind.Comment })
+        val blockOpen = "const char *s = \"/*\" int y"
+        val blockSpans = spansForLanguage(blockOpen, SyntaxLanguage.C)
+        assertTrue(blockSpans.none { it.kind == PythonSpanKind.Comment })
+        // A string cannot span a bare line break: the next
+        // line is code again, re-colored as code.
+        val bare = "\"abc\ndef\""
+        val bareSpans = highlightC(bare)
+        assertTrue(
+            bareSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    it.start == 0 && it.end == 4
+            }
+        )
+        assertTrue(
+            bareSpans.none {
+                bare.substring(it.start, it.end) == "def"
+            }
+        )
+        // A backslash at the end of the line splices the
+        // string onto the next line: one whole green span.
+        val spliced = "\"abc\\\ndef\""
+        val splicedSpans = highlightC(spliced)
+        assertEquals(1, splicedSpans.size)
+        assertEquals(PythonSpanKind.String, splicedSpans[0].kind)
+        assertEquals(0, splicedSpans[0].start)
+        assertEquals(spliced.length, splicedSpans[0].end)
+        // An escaped quote does not end the string.
+        val escaped = "const char *s = \"a\\\"b\" int y"
+        val escapedSpans = spansForLanguage(escaped, SyntaxLanguage.C)
+        assertTrue(
+            escapedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    escaped.substring(it.start, it.end) == "\"a\\\"b\""
+            }
+        )
+        // An unclosed string runs to the end of the line.
+        val unclosed = "const char *s = \"abc int y"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.C)
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    it.start == 16 && it.end == unclosed.length
+            }
+        )
+        // A prefixed string dyes from the quote: the prefix
+        // letter itself is a plain identifier.
+        val wide = "const wchar_t *s = L\"hi\" int y"
+        val wideSpans = spansForLanguage(wide, SyntaxLanguage.C)
+        assertTrue(
+            wideSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    wide.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            wideSpans.none {
+                it.start <= 19 && it.end > 19
+            }
+        )
+        val utf8 = "const char *s = u8\"hi\" int y"
+        val utf8Spans = spansForLanguage(utf8, SyntaxLanguage.C)
+        assertTrue(
+            utf8Spans.any {
+                it.kind == PythonSpanKind.String &&
+                    utf8.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+    }
+
+    @Test
+    fun cCharLiterals() {
+        // A plain char literal is dyed as a string.
+        val plainChar = "char c = 'a' int y"
+        val charSpans = spansForLanguage(plainChar, SyntaxLanguage.C)
+        assertTrue(
+            charSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    plainChar.substring(it.start, it.end) == "'a'"
+            }
+        )
+        // An escaped quote inside a char literal does not end it.
+        val escapedChar = "char c = '\\'' int y"
+        val escapedSpans = spansForLanguage(escapedChar, SyntaxLanguage.C)
+        assertTrue(
+            escapedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    escapedChar.substring(it.start, it.end) == "'\\''"
+            }
+        )
+        // A newline escape inside a char literal.
+        val newlineChar = "char c = '\\n' int y"
+        val newlineSpans = spansForLanguage(newlineChar, SyntaxLanguage.C)
+        assertTrue(
+            newlineSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    newlineChar.substring(it.start, it.end) == "'\\n'"
+            }
+        )
+        // A multi-character literal is legal in C
+        // (implementation-defined), and dyes too.
+        val multiChar = "int c = 'ab' int y"
+        val multiSpans = spansForLanguage(multiChar, SyntaxLanguage.C)
+        assertTrue(
+            multiSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    multiChar.substring(it.start, it.end) == "'ab'"
+            }
+        )
+        // An empty char literal does not compile in C, but the
+        // highlighter does not crash on it.
+        val emptyChar = "char c = '' int y"
+        val emptySpans = spansForLanguage(emptyChar, SyntaxLanguage.C)
+        assertTrue(emptySpans.any { it.kind == PythonSpanKind.String })
+        assertTrue(
+            emptySpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    emptyChar.substring(it.start, it.end) == "int"
+            }
+        )
+        // An unclosed char literal dyes nothing: no string span,
+        // and the int after it is still dyed.
+        val unclosedChar = "char c = 'ab int y"
+        val unclosedSpans = spansForLanguage(unclosedChar, SyntaxLanguage.C)
+        assertTrue(unclosedSpans.none { it.kind == PythonSpanKind.String })
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    unclosedChar.substring(it.start, it.end) == "int"
+            }
+        )
+    }
+
+    @Test
+    fun cLineAndBlockComments() {
+        // A line comment runs to the end of the line.
+        val line = "int x // hello int y"
+        val lineSpans = spansForLanguage(line, SyntaxLanguage.C)
+        assertTrue(
+            lineSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    it.start == 6 && it.end == line.length
+            }
+        )
+        assertTrue(
+            lineSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    line.substring(it.start, it.end) == "int"
+            }
+        )
+        // A block comment dyes gray, whole span.
+        val block = "/* hello */ int x"
+        val blockSpans = spansForLanguage(block, SyntaxLanguage.C)
+        assertEquals(2, blockSpans.size)
+        assertEquals(PythonSpanKind.Comment, blockSpans[0].kind)
+        assertEquals(0, blockSpans[0].start)
+        assertEquals(11, blockSpans[0].end)
+        // The int after the comment is still dyed.
+        assertEquals(PythonSpanKind.Keyword, blockSpans[1].kind)
+        assertEquals(
+            "int",
+            block.substring(blockSpans[1].start, blockSpans[1].end)
+        )
+    }
+
+    @Test
+    fun cBlockCommentDoesNotNest() {
+        // C block comments do not nest: the first closing
+        // mark ends it, and the int after it is dyed.
+        val text = "/* a /* b */ int x"
+        val spans = spansForLanguage(text, SyntaxLanguage.C)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    it.start == 0 && it.end == 12
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "int"
+            }
+        )
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "/* oops int x"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.C)
+        assertTrue(unclosedSpans.size == 1)
+        assertTrue(unclosedSpans[0].kind == PythonSpanKind.Comment)
+        assertTrue(unclosedSpans[0].start == 0)
+        assertTrue(unclosedSpans[0].end == unclosed.length)
+    }
+
+    @Test
+    fun cPreprocessorLines() {
+        // #include with a system header: the directive is a
+        // keyword, the <…> header name is a string.
+        val systemHeader = "#include <stdio.h>"
+        val systemSpans = spansForLanguage(systemHeader, SyntaxLanguage.C)
+        assertTrue(
+            systemSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    systemHeader.substring(it.start, it.end) == "#include"
+            }
+        )
+        assertTrue(
+            systemSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    systemHeader.substring(it.start, it.end) == "<stdio.h>"
+            }
+        )
+        // #include with a quoted header: the "…" name is a string.
+        val ownHeader = "#include \"util.h\""
+        val ownSpans = spansForLanguage(ownHeader, SyntaxLanguage.C)
+        assertTrue(
+            ownSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    ownHeader.substring(it.start, it.end) == "#include"
+            }
+        )
+        assertTrue(
+            ownSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    ownHeader.substring(it.start, it.end) == "\"util.h\""
+            }
+        )
+        // #define: the directive is dyed, the macro name stays plain.
+        val define = "#define MAX 10"
+        val defineSpans = spansForLanguage(define, SyntaxLanguage.C)
+        assertTrue(
+            defineSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    define.substring(it.start, it.end) == "#define"
+            }
+        )
+        assertTrue(
+            defineSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    define.substring(it.start, it.end) == "MAX"
+            }
+        )
+        // A string in a #define value is still dyed as a string.
+        val defineString = "#define S \"hi\""
+        val defineStringSpans = spansForLanguage(defineString, SyntaxLanguage.C)
+        assertTrue(
+            defineStringSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    defineString.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        // The other directives dye too.
+        val guards = "#ifdef DEBUG\n#ifndef X\n#endif\n#if 1\n#else\n#elif 0\n#endif\n#undef X\n#pragma once\n#error boom\n#warning hi\n#line 10"
+        val guardSpans = spansForLanguage(guards, SyntaxLanguage.C)
+        for (word in listOf(
+            "#ifdef", "#ifndef", "#endif", "#if", "#else",
+            "#elif", "#undef", "#pragma", "#error", "#warning", "#line"
+        )) {
+            assertTrue(
+                guardSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        guards.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // An indented directive still counts: the '#' only has
+        // blanks before it on its line.
+        val indented = "  #include <stdio.h>"
+        val indentedSpans = spansForLanguage(indented, SyntaxLanguage.C)
+        assertTrue(
+            indentedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    indented.substring(it.start, it.end) == "#include"
+            }
+        )
+        // An unknown directive is not dyed at all.
+        val typo = "#foo <stdio.h>"
+        val typoSpans = spansForLanguage(typo, SyntaxLanguage.C)
+        assertTrue(typoSpans.none { it.kind == PythonSpanKind.Keyword })
+        // A '#' after code on the same line is not a directive:
+        // only the int before it dyes.
+        val afterCode = "int x = 1; #include <stdio.h>"
+        val afterSpans = spansForLanguage(afterCode, SyntaxLanguage.C)
+        assertTrue(
+            afterSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    afterCode.substring(it.start, it.end) == "int"
+            }
+        )
+        assertTrue(
+            afterSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    afterCode.substring(it.start, it.end) == "#include"
+            }
+        )
+        assertTrue(afterSpans.none { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun cWordBoundary() {
+        // "int" inside "integer" is not dyed.
+        val integer = "integer"
+        assertTrue(
+            spansForLanguage(integer, SyntaxLanguage.C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // "char" inside "character" is not dyed.
+        val character = "character"
+        assertTrue(
+            spansForLanguage(character, SyntaxLanguage.C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // A keyword inside a string is not dyed.
+        val inString = "\"int\""
+        val stringSpans = spansForLanguage(inString, SyntaxLanguage.C)
+        assertTrue(stringSpans.size == 1)
+        assertTrue(stringSpans[0].kind == PythonSpanKind.String)
+        // A keyword inside a comment is not dyed.
+        val inComment = "/* int */"
+        val commentSpans = spansForLanguage(inComment, SyntaxLanguage.C)
+        assertTrue(commentSpans.size == 1)
+        assertTrue(commentSpans[0].kind == PythonSpanKind.Comment)
+        // A type name is not dyed: this version dyes keywords only.
+        val typeName = "size_t n"
+        assertTrue(
+            spansForLanguage(typeName, SyntaxLanguage.C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        val structName = "Point p"
+        assertTrue(
+            spansForLanguage(structName, SyntaxLanguage.C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+    }
+
+    @Test
+    fun cNumbersPlain() {
+        val text = "a = 42\nb = 0xFF\nc = 010\nd = 1.5\ne = 1e10\n" +
+            "f = .5\ng = 5.\nh = 1L\ni = 2u\nj = 0b101"
+        val spans = highlightC(text)
+        assertTrue(spans.isEmpty())
+        // 1_000 does not compile in C (no digit separators),
+        // but the highlighter just skips it without crashing
+        // or dyeing anything.
+        assertTrue(highlightC("x = 1_000").isEmpty())
+    }
+
+    @Test
+    fun cOperatorsPlain() {
+        val text = "p->x = 1\ni++\n--j\nk = a && b\nm = c || d\n" +
+            "n = e << 2\no = f >> 3"
+        val spans = highlightC(text)
+        for (op in listOf("->", "++", "--", "&&", "||", "<<", ">>")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == op
+            })
+        }
+    }
+
+    @Test
+    fun resolvedLanguageDrivesCSpans() {
+        val text = "int x"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("main.c", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("main.c", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("main.cpp", SyntaxLanguage.C)
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
+    fun cEmptyAndTrailingKeyword() {
+        assertTrue(highlightC("").isEmpty())
+        assertTrue(highlightC("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightC("x = 1\nint")
         assertEquals(1, spans.size)
         assertEquals(PythonSpanKind.Keyword, spans[0].kind)
         assertEquals(6, spans[0].start)
