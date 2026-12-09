@@ -767,6 +767,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.INI,
                         SyntaxLanguage.MARKDOWN,
                         SyntaxLanguage.DIFF,
+                        SyntaxLanguage.SQL,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -817,6 +818,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_markdown
                                         SyntaxLanguage.DIFF ->
                                             R.string.text_editor_syntax_diff
+                                        SyntaxLanguage.SQL ->
+                                            R.string.text_editor_syntax_sql
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

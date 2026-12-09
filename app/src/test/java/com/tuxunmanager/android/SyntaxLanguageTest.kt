@@ -4929,4 +4929,287 @@ class SyntaxLanguageTest {
             text.substring(it.start, it.end) == "  context"
         })
     }
+
+    @Test
+    fun sqlAutoResolve() {
+        assertEquals(
+            SyntaxLanguage.SQL,
+            resolveSyntaxLanguage("query.sql", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SQL,
+            resolveSyntaxLanguage("QUERY.SQL", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("query.sql.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.DIFF,
+            resolveSyntaxLanguage("fix.diff", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SQL,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("query.sql", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.SQL,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.SQL)
+        )
+        val text = "SELECT name FROM users"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.SQL).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun sqlKeywords() {
+        val text = "SELECT id, name FROM users WHERE age >= 18 " +
+            "ORDER BY age DESC LIMIT 10"
+        val spans = highlightSql(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("SELECT"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("FROM"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("WHERE"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("ORDER"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("BY"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("DESC"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("LIMIT"))
+        // Keywords are case-insensitive.
+        val lower = "select id from users where age > 1"
+        val lowerSpans = highlightSql(lower)
+        assertEquals(3, lowerSpans.count { it.kind == PythonSpanKind.Keyword })
+        // JOIN / GROUP BY / HAVING.
+        val join = "SELECT u.name FROM users u LEFT JOIN orders o " +
+            "ON o.user_id = u.id GROUP BY u.name HAVING COUNT" +
+            '(' + '*' + ')' + " > 1"
+        val joinSpans = highlightSql(join)
+        assertTrue(joinSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                join.substring(it.start, it.end) == "LEFT"
+        })
+        assertTrue(joinSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                join.substring(it.start, it.end) == "JOIN"
+        })
+        assertTrue(joinSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                join.substring(it.start, it.end) == "GROUP"
+        })
+        assertTrue(joinSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                join.substring(it.start, it.end) == "HAVING"
+        })
+    }
+
+    @Test
+    fun sqlDmlAndDdl() {
+        val text = "INSERT INTO users " + '(' + "id, name" + ')' +
+            " VALUES " + '(' + "1, 'x'" + ')' + ";\n" +
+            "UPDATE users SET age = 22 WHERE id = 1;\n" +
+            "DELETE FROM users WHERE id = 2;\n" +
+            "CREATE TABLE orders " + '(' + "id INTEGER PRIMARY KEY, " +
+            "user_id INTEGER NOT NULL, FOREIGN KEY " +
+            '(' + "user_id" + ')' + " REFERENCES users " +
+            '(' + "id" + ')' + ", total REAL DEFAULT 0.0" + ')' + ";\n" +
+            "DROP TABLE IF EXISTS temp;\n" +
+            "ALTER TABLE users ADD COLUMN email TEXT UNIQUE;"
+        val spans = highlightSql(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("INSERT"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("INTO"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("VALUES"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("UPDATE"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("SET"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("DELETE"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("CREATE"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("TABLE"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("DROP"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("ALTER"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("ADD"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("COLUMN"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("PRIMARY"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("KEY"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("FOREIGN"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("REFERENCES"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("UNIQUE"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("DEFAULT"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("IF"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("EXISTS"))
+    }
+
+    @Test
+    fun sqlTypesAndFunctions() {
+        val text = "CREATE TABLE t " + '(' + "id INTEGER, name TEXT, " +
+            "price REAL, data BLOB" + ')' + ";\n" +
+            "SELECT COUNT" + '(' + '*' + ')' + ", SUM" + '(' + "price" + ')' +
+            ", COALESCE" + '(' + "name, 'n/a'" + ')' + " FROM t"
+        val spans = highlightSql(text)
+        fun kindOf(word: String): PythonSpanKind? {
+            return spans.firstOrNull {
+                text.substring(it.start, it.end) == word
+            }?.kind
+        }
+        assertEquals(PythonSpanKind.Keyword, kindOf("INTEGER"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("TEXT"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("REAL"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("BLOB"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("COUNT"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("SUM"))
+        assertEquals(PythonSpanKind.Keyword, kindOf("COALESCE"))
+    }
+
+    @Test
+    fun sqlStrings() {
+        val text = "SELECT name FROM users WHERE city LIKE 'Beijing%'"
+        val spans = highlightSql(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'Beijing%'"
+        })
+        // A doubled quote is an escape, not the end of the string.
+        val escaped = "SELECT 'it''s' FROM users"
+        val escapedSpans = highlightSql(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "'it''s'"
+        })
+        // A keyword, a line comment and a block comment inside a
+        // string are just string text.
+        val inside = "SELECT 'SELECT -- /*' FROM users"
+        val insideSpans = highlightSql(inside)
+        assertEquals(1, insideSpans.count {
+            it.kind == PythonSpanKind.String
+        })
+        assertEquals(1, insideSpans.count {
+            it.kind == PythonSpanKind.Keyword &&
+                inside.substring(it.start, it.end) == "SELECT"
+        })
+        assertTrue(insideSpans.none { it.kind == PythonSpanKind.Comment })
+        // An unclosed string runs to the end of the file.
+        val unclosed = "SELECT 'oops"
+        val unclosedSpans = highlightSql(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                unclosed.substring(it.start, it.end) == "'oops"
+        })
+    }
+
+    @Test
+    fun sqlComments() {
+        // A line comment dyes whole gray; a keyword or a quote
+        // inside it is not real code.
+        val text = "-- SELECT 'x'\nSELECT 1"
+        val spans = highlightSql(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "-- SELECT 'x'"
+        })
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none { it.kind == PythonSpanKind.String })
+        // A block comment may span lines and does not nest: the
+        // first close ends it, and the code after it dyes again.
+        val block = "/* SELECT\nFROM */ SELECT id FROM t"
+        val blockSpans = highlightSql(block)
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                block.substring(it.start, it.end) == "/* SELECT\nFROM */"
+        })
+        assertEquals(2, blockSpans.count { it.kind == PythonSpanKind.Keyword })
+        // An unclosed block comment runs to the end of the file.
+        val unclosed = "SELECT 1 /* never closed"
+        val unclosedSpans = highlightSql(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                unclosed.substring(it.start, it.end) == "/* never closed"
+        })
+    }
+
+    @Test
+    fun sqlQuotedIdentifiersPlain() {
+        // Backtick, double-quoted and bracket identifiers are
+        // identifiers, not strings — they stay the default color,
+        // even when they spell a keyword.
+        val text = "SELECT `select`, \"from\", [where] FROM users"
+        val spans = highlightSql(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none { it.kind == PythonSpanKind.String })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "select"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "from"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "where"
+        })
+    }
+
+    @Test
+    fun sqlWholeWordOnly() {
+        val text = "SELECT selected, ordering, whereabouts, fromage, " +
+            "select1, select_1 FROM t"
+        val spans = highlightSql(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "selected"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "ordering"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "whereabouts"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "fromage"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "select1"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "select_1"
+        })
+    }
+
+    @Test
+    fun sqlNumbersPlain() {
+        val text = "SELECT age FROM users WHERE age = 20 AND score > 1.5"
+        val spans = highlightSql(text)
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "20"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1.5"
+        })
+    }
+
+    @Test
+    fun sqlEmptyAndTrailingKeyword() {
+        assertTrue(highlightSql("").isEmpty())
+        assertTrue(highlightSql("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightSql("SELECT")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(0, spans[0].start)
+        assertEquals(6, spans[0].end)
+    }
 }

@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -78,6 +78,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
             fileName.endsWith(".markdown", ignoreCase = true) -> SyntaxLanguage.MARKDOWN
         fileName.endsWith(".diff", ignoreCase = true) ||
             fileName.endsWith(".patch", ignoreCase = true) -> SyntaxLanguage.DIFF
+        fileName.endsWith(".sql", ignoreCase = true) -> SyntaxLanguage.SQL
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -97,7 +98,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightToml] spans, INI source gets the
  * [highlightIni] spans, Markdown source gets the
  * [highlightMarkdown] spans, Diff source gets the
- * [highlightDiff] spans,
+ * [highlightDiff] spans, SQL source gets the
+ * [highlightSql] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -121,6 +123,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.INI -> highlightIni(text)
         SyntaxLanguage.MARKDOWN -> highlightMarkdown(text)
         SyntaxLanguage.DIFF -> highlightDiff(text)
+        SyntaxLanguage.SQL -> highlightSql(text)
         else -> emptyList()
     }
 
@@ -3695,6 +3698,195 @@ fun highlightDiff(text: String): List<PythonSpan> {
         }
         if (lineEnd >= n) break
         lineStart = lineEnd + 1
+    }
+    return out
+}
+
+/** SQL statement / clause / operator keywords, upper case; matching is case-insensitive. */
+private val SQL_KEYWORDS = setOf(
+    "SELECT", "FROM", "WHERE", "AND", "OR", "NOT", "NULL",
+    "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
+    "CREATE", "TABLE", "DROP", "ALTER", "ADD", "COLUMN",
+    "PRIMARY", "KEY", "FOREIGN", "REFERENCES", "UNIQUE", "CHECK",
+    "DEFAULT", "INDEX", "VIEW", "TRIGGER",
+    "JOIN", "LEFT", "RIGHT", "INNER", "OUTER", "FULL", "CROSS",
+    "NATURAL", "ON", "USING",
+    "GROUP", "BY", "HAVING", "ORDER", "ASC", "DESC", "LIMIT",
+    "OFFSET", "DISTINCT", "ALL", "AS",
+    "BETWEEN", "IN", "IS", "LIKE", "GLOB", "REGEXP", "MATCH",
+    "CASE", "WHEN", "THEN", "ELSE", "END",
+    "UNION", "EXCEPT", "INTERSECT", "EXISTS", "CAST",
+    "BEGIN", "TRANSACTION", "COMMIT", "ROLLBACK", "SAVEPOINT",
+    "RELEASE", "PRAGMA", "VACUUM", "ANALYZE", "REINDEX", "EXPLAIN",
+    "WITH", "RECURSIVE", "IF", "TEMP", "TEMPORARY", "CONSTRAINT",
+    "AUTOINCREMENT", "COLLATE", "ESCAPE", "TRUE", "FALSE",
+    "CURRENT_DATE", "CURRENT_TIME", "CURRENT_TIMESTAMP",
+    "GRANT", "REVOKE", "REPLACE", "IGNORE", "CONFLICT", "DO",
+    "NOTHING", "EXCLUDED", "RETURNING", "DATABASE", "SCHEMA",
+    "ATTACH", "DETACH"
+)
+
+/** SQL type names, dyed like keywords. */
+private val SQL_TYPES = setOf(
+    "INTEGER", "INT", "TEXT", "REAL", "BLOB", "VARCHAR", "CHAR",
+    "DATE", "DATETIME", "BOOLEAN", "NUMERIC", "DECIMAL", "FLOAT",
+    "DOUBLE", "SMALLINT", "BIGINT", "CLOB", "TIMESTAMP", "TIME"
+)
+
+/**
+ * Common SQL aggregate / scalar functions, dyed like keywords —
+ * the Python built-ins precedent (print, int, input dye teal).
+ * A column that happens to share a function name dyes too;
+ * that is the same accepted trade-off as the Python list.
+ */
+private val SQL_FUNCTIONS = setOf(
+    "COUNT", "SUM", "AVG", "MIN", "MAX", "TOTAL", "COALESCE",
+    "IFNULL", "NULLIF", "LENGTH", "UPPER", "LOWER", "TRIM",
+    "SUBSTR", "SUBSTRING", "ROUND", "ABS", "RANDOM",
+    "TYPEOF", "HEX", "JULIANDAY", "STRFTIME", "GROUP_CONCAT"
+)
+
+/** SQL keywords, types and functions in one lookup set. */
+private val SQL_WORDS = SQL_KEYWORDS + SQL_TYPES + SQL_FUNCTIONS
+
+/**
+ * Whether [c] can sit inside a SQL identifier: letters, digits,
+ * underscore. A keyword only counts whole — 'selected' must not
+ * dye 'select', 'select1' must not dye 'select' — so the word
+ * reader and the boundary check share this one definition.
+ */
+private fun isSqlIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_'
+
+/**
+ * Scan one SQL string starting at the quote at [quoteAt]:
+ * single quotes, a doubled quote is an escaped quote inside
+ * the string, and a string may span lines, so an unclosed one
+ * runs to the end of the file. Returns the offset just past
+ * the string.
+ */
+private fun scanSqlString(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n) {
+        if (text[j] == '\'') {
+            if (j + 1 < n && text[j + 1] == '\'') {
+                j += 2
+                continue
+            }
+            j++
+            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one SQL block comment starting at the '/' at [slashAt]:
+ * like Java, SQL block comments do NOT nest, so the first
+ * closing mark ends it, and an unclosed comment runs to the
+ * end of the file. Returns the offset just past the comment.
+ */
+private fun scanSqlBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = slashAt + 2
+    while (j < n) {
+        if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
+            j += 2
+            out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Skip one SQL quoted identifier starting at [openAt]: a
+ * backtick, double-quoted or bracket identifier. The doubled
+ * closer is an escape, so it does not end the identifier.
+ * Quoted identifiers are identifiers, not strings — they get
+ * no span and stay the default color. Returns the offset just
+ * past the identifier, or the end of the file when unclosed.
+ */
+private fun scanSqlQuotedIdentifier(text: String, openAt: Int): Int {
+    val n = text.length
+    val close = when (text[openAt]) {
+        '`' -> '`'
+        '"' -> '"'
+        else -> ']'
+    }
+    var j = openAt + 1
+    while (j < n) {
+        if (text[j] == close) {
+            if (j + 1 < n && text[j + 1] == close) {
+                j += 2
+                continue
+            }
+            return j + 1
+        }
+        j++
+    }
+    return n
+}
+
+/**
+ * Highlight SQL source in one linear pass: strings and comments
+ * first, then quoted identifiers (skipped, no span), then words
+ * looked up case-insensitively in the keyword / type / function
+ * tables. A '--' or a block-comment opener inside a string is not a comment; a
+ * quote inside a comment does not start a string; a keyword
+ * inside a string or a comment is never dyed; a keyword inside
+ * a longer identifier ('selected', 'select1') is never dyed.
+ * Numbers stay plain — the colors are provisional, copied from
+ * the Python set, until a screenshot of MT opening a .sql file
+ * says otherwise.
+ */
+fun highlightSql(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '-' && i + 1 < n && text[i + 1] == '-' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanSqlBlockComment(text, i, out)
+            }
+            c == '\'' -> {
+                i = scanSqlString(text, i, out)
+            }
+            c == '`' || c == '"' || c == '[' -> {
+                i = scanSqlQuotedIdentifier(text, i)
+            }
+            isSqlIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isSqlIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word.uppercase() in SQL_WORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
     }
     return out
 }
