@@ -6614,4 +6614,542 @@ class SyntaxLanguageTest {
         assertEquals(10, spans[1].start)
         assertEquals(16, spans[1].end)
     }
+
+    @Test
+    fun rubyResolve() {
+        assertEquals(
+            SyntaxLanguage.RUBY,
+            resolveSyntaxLanguage("main.rb", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.RUBY,
+            resolveSyntaxLanguage("MAIN.RB", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.rb.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.RUBY,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.rb", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.RUBY,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.RUBY)
+        )
+        val text = "def greet() -> String { return \"hi\" }"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.RUBY).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun rubyKeywords() {
+        val text = "require 'json'\n" +
+            "require_relative 'helper'\n" +
+            "class Greeter\n" +
+            "  def greet()\n" +
+            "    if @name.nil?\n" +
+            "      puts \"hi\"\n" +
+            "    else\n" +
+            "      return \"bye\"\n" +
+            "    end\n" +
+            "  end\n" +
+            "  module Inner\n" +
+            "  end\n" +
+            "end\n" +
+            "begin\n" +
+            "  raise \"boom\"\n" +
+            "rescue StandardError => e\n" +
+            "  puts e.message\n" +
+            "ensure\n" +
+            "  puts \"always\"\n" +
+            "end\n" +
+            "case x\n" +
+            "when 1 then puts \"one\"\n" +
+            "else puts \"other\"\n" +
+            "end\n" +
+            "unless done\n" +
+            "  while false\n" +
+            "    break\n" +
+            "  end\n" +
+            "end\n" +
+            "until done\n" +
+            "  next\n" +
+            "end\n" +
+            "for i in 1..3\n" +
+            "  puts i\n" +
+            "end\n" +
+            "yield 1\n" +
+            "lambda { |n| n * 2 }\n" +
+            "proc { |n| n + 1 }\n" +
+            "BEGIN { puts \"start\" }\n" +
+            "END { puts \"end\" }"
+        val spans = highlightRuby(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "require", "require_relative", "class", "def", "if",
+            "nil", "puts", "else", "return", "end", "module",
+            "begin", "raise", "rescue", "ensure", "case", "when",
+            "then", "unless", "while", "break", "until", "next",
+            "for", "in", "yield", "lambda", "proc", "BEGIN", "END"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Type names and constants stay plain this version,
+        // like Swift types.
+        assertTrue(!words.contains("Greeter"))
+        assertTrue(!words.contains("Inner"))
+        assertTrue(!words.contains("StandardError"))
+        assertTrue(!words.contains("String"))
+        assertTrue(!words.contains("name"))
+        assertTrue(!words.contains("x"))
+    }
+
+    @Test
+    fun rubyStrings() {
+        val text = "s = \"hello\"; t = \"echo #\";"
+        val spans = highlightRuby(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"echo #\""
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        // An escaped quote does not end the string early.
+        val escaped = "s = \"it\\\"s\";"
+        val escapedSpans = highlightRuby(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"it\\\"s\""
+        })
+        // A keyword inside a string is not code.
+        val inside = "s = \"def end\";"
+        val insideSpans = highlightRuby(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(insideSpans.none {
+            inside.substring(it.start, it.end) == "def"
+        })
+        // Unlike Swift and Go, a Ruby double-quoted string may
+        // span lines: the next line stays green, and the code
+        // after the close dyes again.
+        val multi = "s = \"first\nsecond\"; puts 1"
+        val multiSpans = highlightRuby(multi)
+        assertEquals(1, multiSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.String &&
+                multi.substring(it.start, it.end) == "\"first\nsecond\""
+        })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                multi.substring(it.start, it.end) == "puts"
+        })
+        // Interpolation stays inside the green span whole.
+        val interp = "s = \"Hello, #{name}!\""
+        val interpSpans = highlightRuby(interp)
+        assertEquals(1, interpSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(interpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                interp.substring(it.start, it.end) == "\"Hello, #{name}!\""
+        })
+        assertTrue(interpSpans.none { it.kind == PythonSpanKind.Keyword &&
+            interp.substring(it.start, it.end) == "name" })
+        // Nested parens inside the interpolation stay inside too.
+        val nested = "s = \"x#{foo(bar)}\""
+        val nestedSpans = highlightRuby(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) == "\"x#{foo(bar)}\""
+        })
+        // A brace inside a string nested in the interpolation
+        // is not a brace at all.
+        val nestedStr = "s = \"x#{ \"}\" } ok\""
+        val nestedStrSpans = highlightRuby(nestedStr)
+        assertEquals(1, nestedStrSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedStrSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nestedStr.substring(it.start, it.end) == "\"x#{ \"}\" } ok\""
+        })
+        // An unclosed interpolation runs to the end of the file.
+        val openInterp = "s = \"x#{foo"
+        val openInterpSpans = highlightRuby(openInterp)
+        assertTrue(openInterpSpans.any {
+            it.kind == PythonSpanKind.String &&
+                openInterp.substring(it.start, it.end) == openInterp.substring(4)
+        })
+    }
+
+    @Test
+    fun rubySingleStrings() {
+        // A single-quoted string dyes green, and '#{' inside
+        // it is literal text, not an interpolation.
+        val text = "s = 'plain #{name} here'; t = 'it\\'s'"
+        val spans = highlightRuby(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'plain #{name} here'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'it\\'s'"
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+        // A single-quoted string may span lines too.
+        val multi = "s = 'first\nsecond'; puts 1"
+        val multiSpans = highlightRuby(multi)
+        assertEquals(1, multiSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.String &&
+                multi.substring(it.start, it.end) == "'first\nsecond'"
+        })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                multi.substring(it.start, it.end) == "puts"
+        })
+        // A backslash-n inside a single-quoted string is literal.
+        val backslash = "s = 'a\\nb'"
+        val backslashSpans = highlightRuby(backslash)
+        assertEquals(1, backslashSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(backslashSpans.any {
+            it.kind == PythonSpanKind.String &&
+                backslash.substring(it.start, it.end) == "'a\\nb'"
+        })
+        // A backtick command string dyes green whole.
+        val backtick = "out = `echo hi`"
+        val backtickSpans = highlightRuby(backtick)
+        assertEquals(1, backtickSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(backtickSpans.any {
+            it.kind == PythonSpanKind.String &&
+                backtick.substring(it.start, it.end) == "`echo hi`"
+        })
+    }
+
+    @Test
+    fun rubyPercentStrings() {
+        // %w does not interpolate; %W does.
+        val w = "a = %w[one #{x} two]"
+        val wSpans = highlightRuby(w)
+        assertEquals(1, wSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(wSpans.any {
+            it.kind == PythonSpanKind.String &&
+                w.substring(it.start, it.end) == "%w[one #{x} two]"
+        })
+        assertTrue(wSpans.none { it.kind == PythonSpanKind.Keyword })
+        val bigW = "a = %W[one #{x} two]"
+        val bigWSpans = highlightRuby(bigW)
+        assertEquals(1, bigWSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(bigWSpans.any {
+            it.kind == PythonSpanKind.String &&
+                bigW.substring(it.start, it.end) == "%W[one #{x} two]"
+        })
+        // %q and %Q are string literals too.
+        val q = "a = %q(literal #{no} interp)"
+        assertEquals(1, highlightRuby(q).count { it.kind == PythonSpanKind.String })
+        val bigQ = "a = %Q(double #{x} interp)"
+        assertEquals(1, highlightRuby(bigQ).count { it.kind == PythonSpanKind.String })
+        // A bare '%' with a delimiter is %Q.
+        val bare = "a = %(hello)"
+        assertEquals(1, highlightRuby(bare).count { it.kind == PythonSpanKind.String })
+        // %i and %s are symbols: keyword teal, not green.
+        val i = "a = %i[red green]"
+        val iSpans = highlightRuby(i)
+        assertEquals(1, iSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(iSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                i.substring(it.start, it.end) == "%i[red green]"
+        })
+        val s = "a = %s(symbol)"
+        assertEquals(1, highlightRuby(s).count { it.kind == PythonSpanKind.Keyword })
+        // Bracket delimiters nest.
+        val nested = "a = %w[a [b] c]"
+        val nestedSpans = highlightRuby(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) == "%w[a [b] c]"
+        })
+        // '%' followed by a space or an operator is modulo,
+        // not a literal; a '%' glued to an identifier is
+        // modulo too.
+        val mod = "x = 10 % 3\ny = a % b"
+        assertTrue(highlightRuby(mod).none { it.kind == PythonSpanKind.String })
+        val glued = "a%w[x]"
+        assertTrue(highlightRuby(glued).none { it.kind == PythonSpanKind.String })
+        // A regex stays plain this version.
+        val regex = "m = /re/; d = 10 / 2"
+        assertTrue(highlightRuby(regex).none { it.kind == PythonSpanKind.String })
+        assertTrue(highlightRuby(regex).none { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun rubySymbols() {
+        val text = ":plain :with_q? :with_b! :with_e= :\"quoted\" :'single'"
+        val spans = highlightRuby(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            ":plain", ":with_q?", ":with_b!", ":with_e=",
+            ":\"quoted\"", ":'single'"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // '::' is the scope operator, not a symbol.
+        val scope = "Foo::Bar"
+        assertTrue(highlightRuby(scope).none { it.kind == PythonSpanKind.Keyword })
+        // The ternary colon is not a symbol; the symbols
+        // around it still dye.
+        val ternary = "cond ? :yes : :no"
+        val ternarySpans = highlightRuby(ternary)
+        assertTrue(ternarySpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                ternary.substring(it.start, it.end) == ":yes"
+        })
+        assertTrue(ternarySpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                ternary.substring(it.start, it.end) == ":no"
+        })
+        assertTrue(ternarySpans.none {
+            ternary.substring(it.start, it.end) == ":"
+        })
+        // ':2' is not a symbol at all — 'cond ? 1 :2' is a
+        // ternary with 2 as the else branch.
+        val colonDigit = "cond ? 1 :2"
+        assertTrue(highlightRuby(colonDigit).none { it.kind == PythonSpanKind.Keyword })
+        // A hash label has the colon after the name, not
+        // before it.
+        val label = "h = { name: \"ruby\", count: 3 }"
+        val labelSpans = highlightRuby(label)
+        assertTrue(labelSpans.none {
+            label.substring(it.start, it.end) == ":"
+        })
+        assertTrue(labelSpans.none {
+            label.substring(it.start, it.end) == "name"
+        })
+        assertEquals(1, labelSpans.count { it.kind == PythonSpanKind.String })
+        // Symbols in brackets and calls dye too.
+        val inCall = "arr = h[:name]\nfoo(:bar)"
+        val inCallSpans = highlightRuby(inCall)
+        assertTrue(inCallSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                inCall.substring(it.start, it.end) == ":name"
+        })
+        assertTrue(inCallSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                inCall.substring(it.start, it.end) == ":bar"
+        })
+    }
+
+    @Test
+    fun rubyVariables() {
+        val text = "@name @@count \$global \$stdout \$1 \$\$ \$! \$@ \$? \$~ \$-w"
+        val spans = highlightRuby(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "@name", "@@count", "\$global", "\$stdout", "\$1",
+            "\$\$", "\$!", "\$@", "\$?", "\$~", "\$-w"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // '@@var' is one span, not '@' plus '@var'.
+        val classVar = "@@instances = 1"
+        val classVarSpans = highlightRuby(classVar)
+        assertEquals(1, classVarSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(classVarSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                classVar.substring(it.start, it.end) == "@@instances"
+        })
+        // A lone '@' or '$' is not a variable.
+        assertTrue(highlightRuby("@ ").none { it.kind == PythonSpanKind.Keyword })
+        assertTrue(highlightRuby("\$ ").none { it.kind == PythonSpanKind.Keyword })
+        assertTrue(highlightRuby("a \$ b").none { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun rubyComments() {
+        // A line comment dyes whole gray; a keyword or a quote
+        // inside it is not real code. ('let' is not a Ruby
+        // keyword, so the line after the comment dyes nothing.)
+        val text = "# def class \"s\"\nlet a = 1"
+        val spans = highlightRuby(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "# def class \"s\""
+        })
+        assertEquals(0, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none { it.kind == PythonSpanKind.String })
+        // A '#' inside a string is not a comment.
+        val inString = "s = \"echo #\"; t = 'hash # here'"
+        assertTrue(highlightRuby(inString).none { it.kind == PythonSpanKind.Comment })
+        // '=begin' / '=end' only count at column zero, through
+        // the '=end' line.
+        val block = "=begin\nThis is a comment.\n# inside is not code.\n=end\nputs 1"
+        val blockSpans = highlightRuby(block)
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                block.substring(it.start, it.end) == "=begin\nThis is a comment.\n# inside is not code.\n=end"
+        })
+        assertTrue(blockSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                block.substring(it.start, it.end) == "puts"
+        })
+        // An unclosed '=begin' runs to the end of the file.
+        val unclosed = "puts 1\n=begin\nnever closed"
+        val unclosedSpans = highlightRuby(unclosed)
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                unclosed.substring(it.start, it.end) == "=begin\nnever closed"
+        })
+    }
+
+    @Test
+    fun rubyHeredoc() {
+        // A squiggly heredoc: the opener is one string span,
+        // the content plus the terminator line is a second one,
+        // and code after the terminator dyes again.
+        val text = "text = <<~SQL\n  SELECT * FROM users\nSQL\nputs \"done\""
+        val spans = highlightRuby(text)
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "<<~SQL"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "  SELECT * FROM users\nSQL"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "puts"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"done\""
+        })
+        // A dash heredoc allows an indented terminator.
+        val dash = "plain = <<-EOS\n  indented terminator ok\n  EOS\nputs 1"
+        val dashSpans = highlightRuby(dash)
+        assertTrue(dashSpans.any {
+            it.kind == PythonSpanKind.String &&
+                dash.substring(it.start, it.end) == "<<-EOS"
+        })
+        assertTrue(dashSpans.any {
+            it.kind == PythonSpanKind.String &&
+                dash.substring(it.start, it.end) == "  indented terminator ok\n  EOS"
+        })
+        // A single-quoted heredoc dyes whole too.
+        val quoted = "raw = <<'NOINTERP'\n  #{not_interp} stays literal\nNOINTERP\nputs 1"
+        val quotedSpans = highlightRuby(quoted)
+        assertTrue(quotedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                quoted.substring(it.start, it.end) == "<<'NOINTERP'"
+        })
+        assertTrue(quotedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                quoted.substring(it.start, it.end) == "  #{not_interp} stays literal\nNOINTERP"
+        })
+        assertTrue(quotedSpans.none {
+            quoted.substring(it.start, it.end) == "not_interp"
+        })
+        // '<<' with a space after it, or glued to an identifier
+        // on its left, is the left shift operator, not a heredoc.
+        val shift = "arr << 4\nshifted = 1 << 2\narr<<item"
+        assertTrue(highlightRuby(shift).none { it.kind == PythonSpanKind.String })
+        // Code on the opener line after the heredoc still dyes
+        // as code.
+        val afterOpener = "puts(<<~EOS, x)\ncontent\nEOS"
+        val afterSpans = highlightRuby(afterOpener)
+        assertTrue(afterSpans.any {
+            it.kind == PythonSpanKind.String &&
+                afterOpener.substring(it.start, it.end) == "<<~EOS"
+        })
+        assertTrue(afterSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                afterOpener.substring(it.start, it.end) == "puts"
+        })
+        assertTrue(afterSpans.any {
+            it.kind == PythonSpanKind.String &&
+                afterOpener.substring(it.start, it.end) == "content\nEOS"
+        })
+    }
+
+    @Test
+    fun rubyWholeWordOnly() {
+        val text = "define = 1\nendif = 2\nfunctional = 3\nvariable = 4\nclassify = 5\nguardian = 6\ndef foo() end"
+        val spans = highlightRuby(text)
+        // Only the 'def' and the 'end' on the last line dye:
+        // 'define' must not dye 'def', 'endif' must not dye
+        // 'end', and neither must 'functional' / 'variable' /
+        // 'classify' / 'guardian'.
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "def"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "end"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "func"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "var"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "class"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "guard"
+        })
+        // Keywords are case-sensitive in Ruby: a capital
+        // first letter is a constant, not a keyword.
+        val upper = "Def = 3\nClass = 4\nDEF = 5"
+        assertTrue(highlightRuby(upper).none { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun rubyNumbersPlain() {
+        val text = "a = 42\nb = 1_000\nc = 0xFF\nd = 1.5\ne = 1e10\nf = 3.14r\ng = 2i"
+        val spans = highlightRuby(text)
+        assertEquals(0, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "42"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1_000"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "0xFF"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1.5"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "1e10"
+        })
+    }
+
+    @Test
+    fun rubyEmptyAndTrailingKeyword() {
+        assertTrue(highlightRuby("").isEmpty())
+        assertTrue(highlightRuby("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightRuby("x = 1\nreturn")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(12, spans[0].end)
+    }
 }

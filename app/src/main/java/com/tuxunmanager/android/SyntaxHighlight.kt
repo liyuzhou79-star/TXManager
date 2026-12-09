@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -83,6 +83,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".go", ignoreCase = true) -> SyntaxLanguage.GO
         fileName.endsWith(".php", ignoreCase = true) -> SyntaxLanguage.PHP
         fileName.endsWith(".swift", ignoreCase = true) -> SyntaxLanguage.SWIFT
+        fileName.endsWith(".rb", ignoreCase = true) -> SyntaxLanguage.RUBY
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -107,7 +108,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightRust] spans, Go source gets the
  * [highlightGo] spans, PHP source gets the
  * [highlightPhp] spans, Swift source gets the
- * [highlightSwift] spans,
+ * [highlightSwift] spans, Ruby source gets the
+ * [highlightRuby] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -136,6 +138,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.GO -> highlightGo(text)
         SyntaxLanguage.PHP -> highlightPhp(text)
         SyntaxLanguage.SWIFT -> highlightSwift(text)
+        SyntaxLanguage.RUBY -> highlightRuby(text)
         else -> emptyList()
     }
 
@@ -5026,6 +5029,589 @@ fun highlightSwift(text: String): List<PythonSpan> {
                 while (j < n && isSwiftIdentifierChar(text[j])) j++
                 val word = text.substring(i, j)
                 if (word in SWIFT_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Ruby reserved words, as written — matching is case-sensitive,
+ * unlike PHP, whose keywords do not care about case: 'Def'
+ * and 'Class' are constants, not keywords. 'defined' is the
+ * word the reader sees for 'defined?' — the '?' is punctuation
+ * and stays plain.
+ */
+private val RUBY_KEYWORDS = setOf(
+    "alias", "and", "begin", "BEGIN", "break", "case", "class",
+    "def", "defined", "do", "else", "elsif", "end", "END",
+    "ensure", "false", "for", "if", "in", "module", "next",
+    "nil", "not", "or", "redo", "rescue", "retry", "return",
+    "self", "super", "then", "true", "undef", "unless",
+    "until", "when", "while", "yield"
+)
+
+/**
+ * Common Kernel / Module methods MT would dye with the keywords
+ * (require is named in the brief; the rest follow the Go
+ * built-ins precedent — a missing name just stays black, it
+ * never dyes wrong). These are not reserved words: user code
+ * may define its own 'puts', but the stock ones dye teal.
+ */
+private val RUBY_BUILTINS = setOf(
+    "require", "require_relative", "include", "extend",
+    "attr_reader", "attr_writer", "attr_accessor",
+    "puts", "print", "p", "raise", "lambda", "proc"
+)
+
+/**
+ * Whether [c] can sit inside a Ruby identifier: letters, digits,
+ * underscore. A keyword only counts whole — 'define' must not
+ * dye 'def', 'endif' must not dye 'end' — so the word reader
+ * and the boundary check share this one definition. A trailing
+ * '?' / '!' / '=' belongs to a method name ('empty?', 'save!'),
+ * not to the word, so it is not an identifier char here.
+ */
+private fun isRubyIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_'
+
+/**
+ * The offset just past the interpolation opened by the '{' at
+ * [openAt], or the end of the file when it never closes: braces
+ * are counted, so nested calls stay inside, and a string inside
+ * the interpolation is skipped whole — a brace inside that
+ * string is not a brace at all. No span is added here: the
+ * outer string span covers the interpolation whole.
+ */
+private fun scanRubyInterpolation(text: String, openAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = openAt + 1
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '\\' -> j += if (j + 1 < n) 2 else 1
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+                if (depth == 0) return j
+            }
+            c == '"' -> j = scanRubyNestedString(text, j)
+            c == '\'' -> j = scanRubyNestedSingleString(text, j)
+            c == '`' -> j = scanRubyNestedBacktick(text, j)
+            else -> j++
+        }
+    }
+    return n
+}
+
+/**
+ * Skip a double-quoted string starting at the quote at [start]
+ * without adding a span — the outer string span covers it whole.
+ * It may span lines, and an interpolation inside it is skipped
+ * by [scanRubyInterpolation]. Returns the offset just past the
+ * string, or the end of the file.
+ */
+private fun scanRubyNestedString(text: String, start: Int): Int {
+    val sink = ArrayList<PythonSpan>()
+    return scanRubyDoubleString(text, start, sink)
+}
+
+/**
+ * Skip a single-quoted string starting at the quote at [start]
+ * without adding a span — the outer string span covers it whole.
+ * It may span lines, and it never interpolates, so '#{' inside
+ * it is just text. Returns the offset just past the string, or
+ * the end of the file.
+ */
+private fun scanRubyNestedSingleString(text: String, start: Int): Int {
+    val sink = ArrayList<PythonSpan>()
+    return scanRubySingleString(text, start, sink)
+}
+
+/**
+ * Skip a backtick command string starting at the backtick at
+ * [start] without adding a span — the outer string span covers
+ * it whole. It may span lines, and an interpolation inside it
+ * is skipped by [scanRubyInterpolation]. Returns the offset
+ * just past the string, or the end of the file.
+ */
+private fun scanRubyNestedBacktick(text: String, start: Int): Int {
+    val sink = ArrayList<PythonSpan>()
+    return scanRubyBacktick(text, start, sink)
+}
+
+/**
+ * Scan one Ruby double-quoted string starting at [start]: a
+ * backslash escapes the next char, and a hash-brace opens an
+ * interpolation that stays inside the green span — see
+ * [scanRubyInterpolation]. Unlike Swift and Go, a Ruby string
+ * may hold a bare newline, so an unclosed string runs to the
+ * end of the file, like PHP. Returns the offset just past the
+ * string.
+ */
+private fun scanRubyDoubleString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '#' && j + 1 < n && text[j + 1] == '{') {
+            j = scanRubyInterpolation(text, j + 1)
+            continue
+        }
+        if (c == '"') {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Ruby single-quoted string starting at [start]: only
+ * backslash-backslash and backslash-quote are real escapes, but
+ * skipping backslash-plus-next-char gives the same span either
+ * way. It never interpolates, so '#{' inside it is just text.
+ * It may span lines, like the double-quoted one. An unclosed
+ * string runs to the end of the file. Returns the offset just
+ * past the string.
+ */
+private fun scanRubySingleString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '\'') {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Ruby backtick command string starting at [start]: it
+ * behaves like a double-quoted string — escapes and
+ * interpolations stay inside the green span — and it may span
+ * lines. An unclosed string runs to the end of the file.
+ * Returns the offset just past the string.
+ */
+private fun scanRubyBacktick(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '#' && j + 1 < n && text[j + 1] == '{') {
+            j = scanRubyInterpolation(text, j + 1)
+            continue
+        }
+        if (c == '`') {
+            j++
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Ruby percent literal starting at the '%' at [start]:
+ * '%w' / '%W' / '%q' / '%Q' / '%i' / '%s' / '%x', or a bare '%'
+ * which is '%Q'. Bracket delimiters nest ('%w[a [b] c]' is one
+ * span); other delimiters pair with themselves. '%Q', '%W' and
+ * '%x' interpolate — an interpolation inside them is skipped by
+ * [scanRubyInterpolation], so a delimiter inside it does not
+ * end the literal early. '%i' / '%s' dye keyword teal (they
+ * are symbols); the rest dye string green. Returns [start]
+ * unchanged when this is not a literal at all: '%r' is a regex
+ * and stays plain this version, '%' followed by a space or an
+ * operator is modulo, '%=' is modulo-assign, and a '%' glued
+ * to an identifier on its left ('a%w[x]') is modulo too — a
+ * literal only stands where a value may start. An unclosed
+ * literal runs to the end of the file.
+ */
+private fun scanRubyPercentLiteral(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    // A literal only stands where a value may start: glued to
+    // an identifier, a closing bracket or a '?' / '!' on its
+    // left, '%' is the modulo operator ('a%w[x]', 'x % y').
+    if (start > 0) {
+        val prev = text[start - 1]
+        if (prev.isLetterOrDigit() || prev == '_' || prev == '?' ||
+            prev == '!' || prev == ')' || prev == ']' || prev == '}') {
+            return start
+        }
+    }
+    var j = start + 1
+    var letter = 'Q'
+    if (j < n) {
+        val c = text[j]
+        if (c == 'w' || c == 'W' || c == 'q' || c == 'Q' ||
+            c == 'i' || c == 's' || c == 'x') {
+            letter = c
+            j++
+        } else if (c == 'r') {
+            return start
+        }
+    }
+    if (j >= n) return start
+    val open = text[j]
+    // The delimiter is a non-alphanumeric, non-underscore char
+    // that is not '=' (modulo-assign) and not whitespace.
+    if (open.isLetterOrDigit() || open == '_' || open == '=' ||
+        open.isWhitespace()) {
+        return start
+    }
+    val close: Char = when (open) {
+        '(' -> ')'
+        '[' -> ']'
+        '{' -> '}'
+        '<' -> '>'
+        else -> open
+    }
+    val paired = close != open
+    val interpolates = letter == 'Q' || letter == 'W' || letter == 'x'
+    val kind = if (letter == 'i' || letter == 's') {
+        PythonSpanKind.Keyword
+    } else {
+        PythonSpanKind.String
+    }
+    var depth = 1
+    var k = j + 1
+    while (k < n) {
+        val c = text[k]
+        if (c == '\\') {
+            k += if (k + 1 < n) 2 else 1
+            continue
+        }
+        if (interpolates && c == '#' && k + 1 < n && text[k + 1] == '{') {
+            k = scanRubyInterpolation(text, k + 1)
+            continue
+        }
+        if (paired) {
+            if (c == open) {
+                depth++
+                k++
+                continue
+            }
+            if (c == close) {
+                depth--
+                k++
+                if (depth == 0) {
+                    out.add(PythonSpan(start, k, kind))
+                    return k
+                }
+                continue
+            }
+        } else if (c == close) {
+            k++
+            out.add(PythonSpan(start, k, kind))
+            return k
+        }
+        k++
+    }
+    out.add(PythonSpan(start, n, kind))
+    return n
+}
+
+/**
+ * Scan one Ruby heredoc starting at the first '<' at [start]:
+ * '<<IDENT', '<<-IDENT', '<<~IDENT' or a quoted delimiter.
+ * The opener dyes as a string span of its own, so code after it
+ * on the same line ('foo(<<~EOS, bar)') still dyes as code;
+ * the content and the terminator line dye as a second string
+ * span starting on the next line. A '<<' terminator must stand
+ * at column zero; '<<-' and '<<~' allow an indented terminator.
+ * Returns [start] unchanged when this is not a heredoc at all:
+ * glued to an identifier on its left ('arr<<item') or followed
+ * by a space, '<<' is the left shift operator. An unterminated
+ * heredoc runs to the end of the file.
+ */
+private fun scanRubyHeredoc(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    // Glued to an identifier, a closing bracket or a '?' / '!'
+    // on its left, '<<' is the left shift operator ('arr<<item',
+    // '1 << 2'), not a heredoc.
+    if (start > 0) {
+        val prev = text[start - 1]
+        if (prev.isLetterOrDigit() || prev == '_' || prev == '?' ||
+            prev == '!' || prev == ')' || prev == ']' || prev == '}') {
+            return start
+        }
+    }
+    var j = start + 2
+    var indented = false
+    if (j < n && (text[j] == '-' || text[j] == '~')) {
+        indented = true
+        j++
+    }
+    if (j >= n) return start
+    val delimiter: String
+    val delimiterEnd: Int
+    if (text[j] == '"' || text[j] == '\'') {
+        val quote = text[j]
+        var k = j + 1
+        while (k < n && text[k] != quote) k++
+        if (k >= n) return start
+        delimiter = text.substring(j + 1, k)
+        delimiterEnd = k + 1
+    } else {
+        if (!isRubyIdentifierChar(text[j])) return start
+        var k = j
+        while (k < n && isRubyIdentifierChar(text[k])) k++
+        delimiter = text.substring(j, k)
+        delimiterEnd = k
+    }
+    if (delimiter.isEmpty()) return start
+    out.add(PythonSpan(start, delimiterEnd, PythonSpanKind.String))
+    // Content starts on the next line.
+    var lineStart = delimiterEnd
+    while (lineStart < n && text[lineStart] != '\n') lineStart++
+    if (lineStart >= n) return n
+    lineStart++
+    var lineEnd = lineStart
+    while (lineEnd < n) {
+        var e = lineEnd
+        while (e < n && text[e] != '\n') e++
+        val line = text.substring(lineEnd, e)
+        val isTerminator = if (indented) {
+            line.trim() == delimiter
+        } else {
+            line.trimEnd('\r') == delimiter
+        }
+        if (isTerminator) {
+            out.add(PythonSpan(lineStart, e, PythonSpanKind.String))
+            return e
+        }
+        lineEnd = e + 1
+    }
+    out.add(PythonSpan(lineStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Ruby embedded-document comment starting at the '='
+ * at [start]: '=begin' at the start of a line, through the
+ * line starting with '=end'. Both markers only count at column
+ * zero — an indented '=begin' is a syntax error in real Ruby.
+ * An unclosed block runs to the end of the file. Returns the
+ * offset just past the comment.
+ */
+private fun scanRubyBeginEndComment(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var lineEnd = start
+    while (lineEnd < n) {
+        var e = lineEnd
+        while (e < n && text[e] != '\n') e++
+        val line = text.substring(lineEnd, e)
+        if (line.startsWith("=end") &&
+            (line.length == 4 || !isRubyIdentifierChar(line[4]))) {
+            out.add(PythonSpan(start, e, PythonSpanKind.Comment))
+            return e
+        }
+        lineEnd = e + 1
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Whether the ':' at [at] starts a Ruby symbol: the next char
+ * is a letter, an underscore or a quote — a digit cannot start
+ * a symbol (':2' is a syntax error, and 'cond ? 1 :2' is a
+ * ternary, not a symbol) — and the char before it is
+ * not an identifier char (a hash label 'name:' has the colon
+ * after the name), not a second ':' (the '::' scope operator),
+ * and not '?' / '$' / '@'. A ':' followed by a space is the
+ * ternary colon, not a symbol.
+ */
+private fun isRubySymbolColon(text: String, at: Int): Boolean {
+    if (at + 1 >= text.length) return false
+    val next = text[at + 1]
+    if ((!next.isLetter() && next != '_') && next != '"' && next != '\'') {
+        return false
+    }
+    if (at == 0) return true
+    val prev = text[at - 1]
+    return !prev.isLetterOrDigit() && prev != '_' && prev != ':' &&
+        prev != '?' && prev != '$' && prev != '@'
+}
+
+/**
+ * Highlight Ruby source in one linear pass: comments and
+ * strings first, then symbols and '@' / '$' variables, then
+ * words looked up case-sensitively in the keyword and built-in
+ * tables. A keyword inside a string or a comment is never
+ * dyed; a keyword inside a longer identifier ('define',
+ * 'endif') is never dyed. A symbol, an instance variable, a
+ * class variable and a global variable dye keyword teal — the
+ * colors are provisional, copied from the Python set, until a
+ * screenshot of MT opening a .rb file says otherwise. Numbers
+ * stay plain, and a regex stays plain too — it cannot be told
+ * apart from division.
+ */
+fun highlightRuby(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '#' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '=' && (i == 0 || text[i - 1] == '\n') &&
+                text.startsWith("=begin", i) &&
+                (i + 6 >= n || !isRubyIdentifierChar(text[i + 6])) -> {
+                i = scanRubyBeginEndComment(text, i, out)
+            }
+            c == '"' -> {
+                i = scanRubyDoubleString(text, i, out)
+            }
+            c == '\'' -> {
+                i = scanRubySingleString(text, i, out)
+            }
+            c == '`' -> {
+                i = scanRubyBacktick(text, i, out)
+            }
+            c == '%' -> {
+                val next = scanRubyPercentLiteral(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == '<' && i + 1 < n && text[i + 1] == '<' -> {
+                val next = scanRubyHeredoc(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == ':' && isRubySymbolColon(text, i) -> {
+                var j = i + 1
+                if (text[j] == '"' || text[j] == '\'') {
+                    val quote = text[j]
+                    j++
+                    while (j < n) {
+                        if (text[j] == '\\') {
+                            j += if (j + 1 < n) 2 else 1
+                            continue
+                        }
+                        if (text[j] == quote) {
+                            j++
+                            break
+                        }
+                        j++
+                    }
+                } else {
+                    while (j < n && isRubyIdentifierChar(text[j])) j++
+                }
+                if (j < n && (text[j] == '?' || text[j] == '!' || text[j] == '=')) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c == '@' && i + 1 < n &&
+                ((text[i + 1].isLetter() || text[i + 1] == '_') ||
+                    (text[i + 1] == '@' && i + 2 < n &&
+                        (text[i + 2].isLetter() || text[i + 2] == '_'))) -> {
+                // '@@var' is a class variable — check the double
+                // '@' first, or it would split into '@' + '@var'.
+                var j = i + 1
+                if (text[j] == '@') j++
+                j++
+                while (j < n && isRubyIdentifierChar(text[j])) j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                i = j
+            }
+            c == '$' -> {
+                var j = i + 1
+                if (j < n && (text[j].isLetter() || text[j] == '_')) {
+                    j++
+                    while (j < n && isRubyIdentifierChar(text[j])) j++
+                } else if (j < n && text[j].isDigit()) {
+                    while (j < n && text[j].isDigit()) j++
+                } else if (j + 1 < n && text[j] == '-' &&
+                    (text[j + 1].isLetterOrDigit())) {
+                    // '$-w' and friends: a dash plus one letter.
+                    j += 2
+                } else if (j < n && (text[j] == '!' || text[j] == '@' ||
+                    text[j] == '&' || text[j] == '`' || text[j] == '\'' ||
+                    text[j] == '~' || text[j] == '=' || text[j] == '/' ||
+                    text[j] == '\\' || text[j] == ',' || text[j] == ';' ||
+                    text[j] == '.' || text[j] == '<' || text[j] == '>' ||
+                    text[j] == '_' || text[j] == '*' || text[j] == '+' ||
+                    text[j] == '?' || text[j] == ':' || text[j] == '"' ||
+                    text[j] == '$')) {
+                    // A one-char punctuation global: '$!', '$@',
+                    // '$?', '$~', '$&', '$`', "$'", '$=', '$/',
+                    // '$\', '$,', '$;', '$.', '$<', '$>', '$_',
+                    // '$*', '$+', '$:', '$"', '$$'.
+                    j++
+                } else {
+                    j = i
+                }
+                if (j > i) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i++
+                }
+            }
+            isRubyIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isRubyIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in RUBY_KEYWORDS || word in RUBY_BUILTINS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
