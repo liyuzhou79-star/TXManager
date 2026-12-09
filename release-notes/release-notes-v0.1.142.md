@@ -50,7 +50,7 @@
 
 ## 包里有什么（实测）
 
-- 单测（待核包填）例全过（v0.1.141 的 1027 例＋新加 Scala 的（待填）例）。
-- 新旧 dex 逐字节对表：（待核包填实测数）。
+- 单测 1044 例全过（v0.1.141 的 1027 例＋新加 Scala 的 17 例）。
+- 新旧 dex 逐字节对表：classes.dex 3,284,096 B（比 v0.1.141 多 3,320 B）；字符串 19785（+12：新增 18 条——`.scala`、`: 0.1.142`、`SCALA`、`SCALA_KEYWORDS`、`given`、`AnyRef`／`AnyVal`／`Nothing`／`Seq`／`Unit`、isScalaIdentifierChar／scanScalaBlockComment／scanScalaChar／scanScalaStringAt／skipScalaHole、`highlightRuby`、`highlightTypeScript`、新 R8 标记；去掉 6 条——`: 0.1.141`、`highlightGo`、`highlightJavaScript`、`highlightSql`、`highlightSwift`、旧 R8 标记）、类型 4028 不变、proto 4560（−2：两个 ArscViewerKt outline 桥接方法没了）、字段 12543（+2：SCALA 枚举成员＋SCALA_KEYWORDS 字段）、方法 16695（+1 净：5 个 Scala 助手函数名在方法表里＋highlightRuby／highlightTypeScript 这轮没被 R8 内联、没了 4 个被内联的 highlightGo／highlightJavaScript／highlightSql／highlightSwift 和 2 个 ArscViewerKt outline 桥接方法；highlightScala／scanScalaQuotedString／scanScalaTripleString 被 R8 内联进调用方、名不在表里）、类 3331 不变、dexdump 269,319 行（+8）；toString 方法数 546 不变（无新 data class）；六基线与 `)` 165 行（code 161＋annotation 4）E2E142 逐条对上。
 - 打回包（Repack142）全过：dexdump 行数与新包一致；datatest.apk 打回后 apksigner＋aapt2 过，改过的 data 值在、删掉的两个不在。
-- 包本身：APK（待核包填）B，SHA-256（待核包填）；aapt2：com.tuxunmanager.android、versionCode 143、versionName 0.1.142、targetSdk 35、MainActivity 可启动；apksigner：v2 true、v1 false，证书 SHA-256 5164d4f3b27bbd2cd963a88c4baebdf8b7f500771a3cf64471daa5348376efa5（测试钥 tuxuntest，没变）；zipalign 过。
+- 包本身：APK 3,774,843 B，SHA-256 609167188bd87e68d9dbe1c281f2103d8e6829c053e4e9943abd2af3c6abe315；aapt2：com.tuxunmanager.android、versionCode 143、versionName 0.1.142、targetSdk 35、MainActivity 可启动；apksigner：v2 true、v1 false，证书 SHA-256 5164d4f3b27bbd2cd963a88c4baebdf8b7f500771a3cf64471daa5348376efa5（测试钥 tuxuntest，没变）；zipalign 过。
