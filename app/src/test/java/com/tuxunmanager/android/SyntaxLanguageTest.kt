@@ -10589,4 +10589,679 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[0].start)
         assertEquals(9, spans[0].end)
     }
+
+    @Test
+    fun autoObjectiveCExtension() {
+        assertEquals(
+            SyntaxLanguage.OBJECTIVE_C,
+            resolveSyntaxLanguage("main.m", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.OBJECTIVE_C,
+            resolveSyntaxLanguage("View.mm", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.OBJECTIVE_C,
+            resolveSyntaxLanguage("MAIN.M", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.OBJECTIVE_C,
+            resolveSyntaxLanguage("VIEW.MM", SyntaxLanguage.AUTO)
+        )
+        // Only the trailing extension counts.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.m.bak", SyntaxLanguage.AUTO)
+        )
+        // C keeps its own extensions.
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("main.c", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("util.h", SyntaxLanguage.AUTO)
+        )
+        // C++ keeps its own extensions.
+        assertEquals(
+            SyntaxLanguage.CPLUSPLUS,
+            resolveSyntaxLanguage("main.cpp", SyntaxLanguage.AUTO)
+        )
+    }
+
+    @Test
+    fun manualObjectiveCBeatsExtension() {
+        // A .txt read as Objective-C, for a look.
+        assertEquals(
+            SyntaxLanguage.OBJECTIVE_C,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.OBJECTIVE_C)
+        )
+        // A .m read as plain text, colors off.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("main.m", SyntaxLanguage.PLAIN)
+        )
+        // Objective-C over a .c file.
+        assertEquals(
+            SyntaxLanguage.OBJECTIVE_C,
+            resolveSyntaxLanguage("main.c", SyntaxLanguage.OBJECTIVE_C)
+        )
+        // C over a .m file.
+        assertEquals(
+            SyntaxLanguage.C,
+            resolveSyntaxLanguage("main.m", SyntaxLanguage.C)
+        )
+        // A .py read as Objective-C.
+        assertEquals(
+            SyntaxLanguage.OBJECTIVE_C,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.OBJECTIVE_C)
+        )
+    }
+
+    @Test
+    fun objectiveCKeywords() {
+        // Every C11 keyword dyes, whole words only — the ObjC
+        // table starts from the C table.
+        val cText = "auto break case char const continue default do " +
+            "double else enum extern float for goto if inline int " +
+            "long register restrict return short signed sizeof " +
+            "static struct switch typedef union unsigned void " +
+            "volatile while _Bool _Complex _Imaginary _Alignas " +
+            "_Alignof _Atomic _Generic _Noreturn _Static_assert " +
+            "_Thread_local"
+        val cSpans = spansForLanguage(cText, SyntaxLanguage.OBJECTIVE_C)
+        val cWords = cSpans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { cText.substring(it.start, it.end) }.toSet()
+        for (word in cText.split(" ")) {
+            assertTrue(cWords.contains(word))
+        }
+        // The ObjC-only hard keywords dye too.
+        val objcText = "id Class SEL IBOutlet IBAction __strong " +
+            "__weak __autoreleasing __unsafe_unretained"
+        val objcSpans = spansForLanguage(objcText, SyntaxLanguage.OBJECTIVE_C)
+        val objcWords = objcSpans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { objcText.substring(it.start, it.end) }.toSet()
+        for (word in objcText.split(" ")) {
+            assertTrue(objcWords.contains(word))
+        }
+    }
+
+    @Test
+    fun objectiveCContextualKeywords() {
+        // Contextual keywords: a file-scope variable named one
+        // compiles (probe-objc.py ctxkw-*), but in real code they
+        // only show up in their keyword positions, so they dye.
+        val text = "self super instancetype in out inout byref " +
+            "bycopy oneway"
+        val spans = spansForLanguage(text, SyntaxLanguage.OBJECTIVE_C)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in text.split(" ")) {
+            assertTrue(words.contains(word))
+        }
+        // self / super in a real method body dye too.
+        val method = "- (id)init { self = [super init]; return self; }"
+        val methodSpans = highlightObjectiveC(method)
+        assertTrue(
+            methodSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    method.substring(it.start, it.end) == "self"
+            }
+        )
+        assertTrue(
+            methodSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    method.substring(it.start, it.end) == "super"
+            }
+        )
+        // for...in dyes the in.
+        val fastEnum = "for (id x in arr) { }"
+        val enumSpans = highlightObjectiveC(fastEnum)
+        assertTrue(
+            enumSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    fastEnum.substring(it.start, it.end) == "in"
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCFoundationNames() {
+        // nil / YES / NO are objc.h macros and NSString is a
+        // Foundation class, not compiler keywords (probe-objc.py
+        // nonkw-*), but every real .m imports Foundation, so
+        // they dye by dispatch — the Python built-ins precedent.
+        val text = "nil YES NO NSString"
+        val spans = spansForLanguage(text, SyntaxLanguage.OBJECTIVE_C)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in text.split(" ")) {
+            assertTrue(words.contains(word))
+        }
+        val value = "id x = nil;\nBOOL flag = YES;\nNSString *s = @\"hi\";"
+        val valueSpans = highlightObjectiveC(value)
+        assertTrue(
+            valueSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    value.substring(it.start, it.end) == "nil"
+            }
+        )
+        assertTrue(
+            valueSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    value.substring(it.start, it.end) == "YES"
+            }
+        )
+        assertTrue(
+            valueSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    value.substring(it.start, it.end) == "NSString"
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCNonKeywords() {
+        // All legal variable names in ObjC (probe-objc.py
+        // nonkw-*): objc.h typedefs / macros, Foundation class
+        // names other than NSString, @property attribute names,
+        // bare directive words, C++ words, bool / true / false.
+        val text = "BOOL = 1\nIMP = 2\nNil = 3\nNSObject = 4\n" +
+            "NSCopying = 5\nnonatomic = 6\nstrong = 7\nweak = 8\n" +
+            "copy = 9\nreadonly = 10\nassign = 11\nretain = 12\n" +
+            "getter = 13\nsetter = 14\natomic = 15\n" +
+            "IBOutletCollection = 16\ninterface = 17\n" +
+            "implementation = 18\nend = 19\nprotocol = 20\n" +
+            "property = 21\nsynthesize = 22\ndynamic = 23\n" +
+            "selector = 24\nencode = 25\nsynchronized = 26\n" +
+            "autoreleasepool = 27\nclass = 28\npublic = 29\n" +
+            "private = 30\nprotected = 31\noptional = 32\n" +
+            "required = 33\ntry = 34\ncatch = 35\nthrow = 36\n" +
+            "bool = 37\ntrue = 38\nfalse = 39"
+        val spans = highlightObjectiveC(text)
+        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun objectiveCDirectives() {
+        // Every @ directive word dyes as one span, @ included.
+        val text = "@interface Foo\n@implementation Foo\n@end\n" +
+            "@protocol P\n@property (nonatomic, strong) id name;\n" +
+            "@synthesize name = _name;\n@dynamic count;\n" +
+            "@class Bar;\n@public\n@private\n@protected\n" +
+            "@optional\n@required\n@selector(greet:)\n" +
+            "@encode(int)\n@synchronized (self) { }\n" +
+            "@try { } @catch (id e) { } @finally { }\n" +
+            "@throw e;\n@autoreleasepool { }\n@import Local;\n" +
+            "@available(iOS 13, *)"
+        val spans = highlightObjectiveC(text)
+        for (word in listOf(
+            "@interface", "@implementation", "@end", "@protocol",
+            "@property", "@synthesize", "@dynamic", "@class",
+            "@public", "@private", "@protected", "@optional",
+            "@required", "@selector", "@encode", "@synchronized",
+            "@try", "@catch", "@finally", "@throw",
+            "@autoreleasepool", "@import", "@available"
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // A bare directive word with no @ does not dye.
+        val bare = "interface implementation end protocol property"
+        assertTrue(
+            highlightObjectiveC(bare)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // An unknown @ word does not dye.
+        val unknown = "@interfacex @foo @bar"
+        assertTrue(
+            highlightObjectiveC(unknown)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // @encode(int): the int inside the parens still dyes —
+        // a known small flaw, the contents scan as ordinary code.
+        val encode = "@encode(int)"
+        assertTrue(
+            highlightObjectiveC(encode).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    encode.substring(it.start, it.end) == "int"
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCStrings() {
+        // A plain @ string dyes green from the quote; the @
+        // itself stays plain, like the L in a C wide string.
+        val text = "NSString *s = @\"hello\" int y"
+        val spans = spansForLanguage(text, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hello\""
+            }
+        )
+        // A plain C string dyes green too.
+        val plain = "const char *s = \"hello\" int y"
+        val plainSpans = spansForLanguage(plain, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            plainSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    plain.substring(it.start, it.end) == "\"hello\""
+            }
+        )
+        // '//' and the block-comment opener inside a string
+        // are not comments.
+        val slash = "id s = @\"http://x\" int y"
+        val slashSpans = spansForLanguage(slash, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(slashSpans.none { it.kind == PythonSpanKind.Comment })
+        val directiveInString = "id s = @\"@interface\" int y"
+        val directiveSpans = spansForLanguage(
+            directiveInString, SyntaxLanguage.OBJECTIVE_C
+        )
+        assertTrue(
+            directiveSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    directiveInString.substring(it.start, it.end) == "@interface"
+            }
+        )
+        // A string cannot span a bare line break: the string
+        // ends at the line break and the next line is code.
+        val bare = "@\"abc\ndef\""
+        val bareSpans = highlightObjectiveC(bare)
+        assertTrue(
+            bareSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    it.start == 1 && it.end == 5
+            }
+        )
+        assertTrue(
+            bareSpans.none {
+                bare.substring(it.start, it.end) == "def"
+            }
+        )
+        // A backslash at the end of the line splices the
+        // string onto the next line: one whole green span.
+        val spliced = "@\"abc\\\ndef\""
+        val splicedSpans = highlightObjectiveC(spliced)
+        assertEquals(1, splicedSpans.size)
+        assertEquals(PythonSpanKind.String, splicedSpans[0].kind)
+        assertEquals(1, splicedSpans[0].start)
+        assertEquals(spliced.length, splicedSpans[0].end)
+        // An escaped quote does not end the string.
+        val escaped = "id s = @\"a\\\"b\" int y"
+        val escapedSpans = spansForLanguage(escaped, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            escapedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    escaped.substring(it.start, it.end) == "\"a\\\"b\""
+            }
+        )
+        // An unclosed string runs to the end of the line.
+        val unclosed = "id s = @\"abc int y"
+        val unclosedSpans = spansForLanguage(unclosed, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    it.start == 8 && it.end == unclosed.length
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCBoxedLiterals() {
+        // A boxed number is not a string: the @ is skipped and
+        // the digits stay plain (numbers are not dyed).
+        assertTrue(highlightObjectiveC("x = @42;").isEmpty())
+        assertTrue(highlightObjectiveC("x = @3.14;").isEmpty())
+        // A boxed char literal still dyes the char itself green,
+        // like a C char literal.
+        val boxedChar = "x = @'c';"
+        val charSpans = highlightObjectiveC(boxedChar)
+        assertTrue(
+            charSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    boxedChar.substring(it.start, it.end) == "'c'"
+            }
+        )
+        // A boxed collection dyes the strings inside green.
+        val boxedArray = "x = @[@\"a\", @\"b\"];"
+        val arraySpans = highlightObjectiveC(boxedArray)
+        assertTrue(
+            arraySpans.any {
+                it.kind == PythonSpanKind.String &&
+                    boxedArray.substring(it.start, it.end) == "\"a\""
+            }
+        )
+        assertTrue(
+            arraySpans.any {
+                it.kind == PythonSpanKind.String &&
+                    boxedArray.substring(it.start, it.end) == "\"b\""
+            }
+        )
+        val boxedDict = "x = @{@\"k\": @\"v\"};"
+        val dictSpans = highlightObjectiveC(boxedDict)
+        assertTrue(
+            dictSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    boxedDict.substring(it.start, it.end) == "\"k\""
+            }
+        )
+        // A boxed expression colors its code as usual.
+        assertTrue(highlightObjectiveC("x = @(1 + 2);").isEmpty())
+        assertTrue(highlightObjectiveC("x = @(intValue);").isEmpty())
+    }
+
+    @Test
+    fun objectiveCPreprocessor() {
+        // #import with a framework header: the directive is a
+        // keyword, the <…> header name is a string.
+        val framework = "#import <Foundation/Foundation.h>"
+        val frameworkSpans = spansForLanguage(framework, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            frameworkSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    framework.substring(it.start, it.end) == "#import"
+            }
+        )
+        assertTrue(
+            frameworkSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    framework.substring(it.start, it.end) == "<Foundation/Foundation.h>"
+            }
+        )
+        // #import with a quoted header: the "…" name is a string.
+        val ownHeader = "#import \"MyClass.h\""
+        val ownSpans = spansForLanguage(ownHeader, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            ownSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    ownHeader.substring(it.start, it.end) == "#import"
+            }
+        )
+        assertTrue(
+            ownSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    ownHeader.substring(it.start, it.end) == "\"MyClass.h\""
+            }
+        )
+        // #include still works the same way.
+        val include = "#include <stdio.h>"
+        val includeSpans = spansForLanguage(include, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            includeSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    include.substring(it.start, it.end) == "#include"
+            }
+        )
+        assertTrue(
+            includeSpans.any {
+                it.kind == PythonSpanKind.String &&
+                    include.substring(it.start, it.end) == "<stdio.h>"
+            }
+        )
+        // #define: the directive is dyed, the macro name stays plain.
+        val define = "#define MAX 10"
+        val defineSpans = spansForLanguage(define, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            defineSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    define.substring(it.start, it.end) == "#define"
+            }
+        )
+        assertTrue(
+            defineSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    define.substring(it.start, it.end) == "MAX"
+            }
+        )
+        // An unknown directive is not dyed at all.
+        val typo = "#foo <stdio.h>"
+        val typoSpans = spansForLanguage(typo, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(typoSpans.none { it.kind == PythonSpanKind.Keyword })
+        // A '#' after code on the same line is not a directive:
+        // only the int before it dyes.
+        val afterCode = "int x = 1; #import <Foundation/Foundation.h>"
+        val afterSpans = spansForLanguage(afterCode, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(
+            afterSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    afterCode.substring(it.start, it.end) == "int"
+            }
+        )
+        assertTrue(
+            afterSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    afterCode.substring(it.start, it.end) == "#import"
+            }
+        )
+        assertTrue(afterSpans.none { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun objectiveCComments() {
+        // A // line comment dyes gray to the end of the line.
+        val line = "int x = 1; // @interface int"
+        val lineSpans = highlightObjectiveC(line)
+        assertTrue(
+            lineSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    line.substring(it.start, it.end) == "// @interface int"
+            }
+        )
+        assertTrue(
+            lineSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    line.substring(it.start, it.end) == "@interface"
+            }
+        )
+        // A block comment dyes gray and does not nest: the first
+        // closing mark ends it, the code after it colors again.
+        val block = "/* /* */ int x = 1;"
+        val blockSpans = highlightObjectiveC(block)
+        assertTrue(
+            blockSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    block.substring(it.start, it.end) == "/* /* */"
+            }
+        )
+        assertTrue(
+            blockSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    block.substring(it.start, it.end) == "int"
+            }
+        )
+        // A keyword inside a comment is not dyed.
+        val inComment = "/* int */"
+        val commentSpans = highlightObjectiveC(inComment)
+        assertTrue(commentSpans.size == 1)
+        assertTrue(commentSpans[0].kind == PythonSpanKind.Comment)
+        // An unterminated block comment runs to the end of file.
+        val unterminated = "/* hello"
+        val unterminatedSpans = highlightObjectiveC(unterminated)
+        assertTrue(unterminatedSpans.size == 1)
+        assertTrue(unterminatedSpans[0].kind == PythonSpanKind.Comment)
+    }
+
+    @Test
+    fun objectiveCChars() {
+        // Plain, escaped and multi-character char literals dye green.
+        val text = "char c = 'a';\nchar d = '\\n';\nchar e = '\\\\';\n" +
+            "char f = '\\'';\nint g = 'ab';"
+        val spans = highlightObjectiveC(text)
+        for (lit in listOf("'a'", "'\\n'", "'\\\\'", "'\\''", "'ab'")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.String &&
+                        text.substring(it.start, it.end) == lit
+                }
+            )
+        }
+        // An empty char literal does not crash: the scanner
+        // closes it at once and dyes it as a string.
+        val emptyChar = "char c = '';"
+        val emptySpans = highlightObjectiveC(emptyChar)
+        assertTrue(
+            emptySpans.any {
+                it.kind == PythonSpanKind.String &&
+                    emptyChar.substring(it.start, it.end) == "''"
+            }
+        )
+        // An unclosed char literal dyes nothing: no string span,
+        // and the int after it is still dyed.
+        val unclosedChar = "char c = 'ab int y"
+        val unclosedSpans = highlightObjectiveC(unclosedChar)
+        assertTrue(unclosedSpans.none { it.kind == PythonSpanKind.String })
+        assertTrue(
+            unclosedSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    unclosedChar.substring(it.start, it.end) == "int"
+            }
+        )
+    }
+
+    @Test
+    fun objectiveCWordBoundary() {
+        // "int" inside "integer" is not dyed.
+        assertTrue(
+            spansForLanguage("integer", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // "id" inside "identity" / "hide" is not dyed.
+        assertTrue(
+            spansForLanguage("identity", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        assertTrue(
+            spansForLanguage("hide", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // "nil" inside "nils" is not dyed.
+        assertTrue(
+            spansForLanguage("nils", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // "interface" inside "interfacex" is not dyed, with or
+        // without the @.
+        assertTrue(
+            spansForLanguage("interfacex", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        assertTrue(
+            spansForLanguage("@interfacex", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // Keywords are case-sensitive.
+        assertTrue(
+            spansForLanguage("Interface ID NIL", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        // A keyword inside a string is not dyed.
+        val inString = "@\"int\""
+        val stringSpans = spansForLanguage(inString, SyntaxLanguage.OBJECTIVE_C)
+        assertTrue(stringSpans.size == 1)
+        assertTrue(stringSpans[0].kind == PythonSpanKind.String)
+        // A type name is not dyed: this version dyes keywords only.
+        assertTrue(
+            spansForLanguage("NSObject o", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+        assertTrue(
+            spansForLanguage("Point p", SyntaxLanguage.OBJECTIVE_C)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+    }
+
+    @Test
+    fun objectiveCNumbersPlain() {
+        val text = "a = 42\nb = 0xFF\nc = 010\nd = 1.5\ne = 1e10\n" +
+            "f = .5\ng = 5.\nh = 1L\ni = 2u\nj = 0b101"
+        val spans = highlightObjectiveC(text)
+        assertTrue(spans.isEmpty())
+        // 1_000 does not compile in ObjC either (no digit
+        // separators), but the highlighter just skips it without
+        // crashing or dyeing anything.
+        assertTrue(highlightObjectiveC("x = 1_000").isEmpty())
+    }
+
+    @Test
+    fun objectiveCMessageSend() {
+        // Message sends are punctuation: the brackets dye nothing
+        // and the receiver / selector names stay plain.
+        val send = "[o doThing]"
+        val sendSpans = highlightObjectiveC(send)
+        assertTrue(sendSpans.isEmpty())
+        val nested = "[[Foo alloc] init]"
+        assertTrue(highlightObjectiveC(nested).isEmpty())
+        // A method definition dyes nothing by itself: - / + are
+        // punctuation and the names stay plain.
+        val method = "- (void)doThing { }"
+        val methodSpans = highlightObjectiveC(method)
+        assertTrue(
+            methodSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    method.substring(it.start, it.end) == "void"
+            }
+        )
+        assertTrue(
+            methodSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    method.substring(it.start, it.end) == "doThing"
+            }
+        )
+        val classMethod = "+ (id)shared { return nil; }"
+        val classSpans = highlightObjectiveC(classMethod)
+        assertTrue(
+            classSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    classMethod.substring(it.start, it.end) == "id"
+            }
+        )
+        assertTrue(
+            classSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    classMethod.substring(it.start, it.end) == "nil"
+            }
+        )
+    }
+
+    @Test
+    fun resolvedLanguageDrivesObjectiveCSpans() {
+        val text = "@interface Foo"
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("main.m", SyntaxLanguage.AUTO)
+            ).isNotEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("main.m", SyntaxLanguage.PLAIN)
+            ).isEmpty()
+        )
+        assertTrue(
+            spansForLanguage(
+                text,
+                resolveSyntaxLanguage("main.c", SyntaxLanguage.OBJECTIVE_C)
+            ).isNotEmpty()
+        )
+    }
+
+    @Test
+    fun objectiveCEmptyAndTrailingKeyword() {
+        assertTrue(highlightObjectiveC("").isEmpty())
+        assertTrue(highlightObjectiveC("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightObjectiveC("x = 1\nint")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(9, spans[0].end)
+    }
 }
