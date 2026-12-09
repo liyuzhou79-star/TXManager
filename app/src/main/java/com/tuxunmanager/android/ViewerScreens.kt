@@ -783,6 +783,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.ELIXIR,
                         SyntaxLanguage.C,
                         SyntaxLanguage.OBJECTIVE_C,
+                        SyntaxLanguage.ASSEMBLY,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -863,6 +864,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_c
                                         SyntaxLanguage.OBJECTIVE_C ->
                                             R.string.text_editor_syntax_objective_c
+                                        SyntaxLanguage.ASSEMBLY ->
+                                            R.string.text_editor_syntax_assembly
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }

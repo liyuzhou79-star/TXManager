@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142, HASKELL added in v0.1.143, ELIXIR added in v0.1.144, C added in v0.1.145, OBJECTIVE_C added in v0.1.146). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142, HASKELL added in v0.1.143, ELIXIR added in v0.1.144, C added in v0.1.145, OBJECTIVE_C added in v0.1.146, ASSEMBLY added in v0.1.148). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,16 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, .scala gets SCALA, .hs gets HASKELL, .ex / .exs gets ELIXIR, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, .scala gets SCALA, .hs gets HASKELL, .ex / .exs gets ELIXIR, .s / .asm gets ASSEMBLY, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / HASKELL / ELIXIR / C / OBJECTIVE_C / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / HASKELL / ELIXIR / C / OBJECTIVE_C / ASSEMBLY / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
- * stuffed into one.
+ * stuffed into one. ASSEMBLY added in v0.1.148: .s / .asm files
+ * get the assembly highlighter (mnemonics, registers, labels).
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, HASKELL, ELIXIR, C, OBJECTIVE_C, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, HASKELL, ELIXIR, C, OBJECTIVE_C, ASSEMBLY, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -94,6 +95,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".hs", ignoreCase = true) -> SyntaxLanguage.HASKELL
         fileName.endsWith(".ex", ignoreCase = true) ||
             fileName.endsWith(".exs", ignoreCase = true) -> SyntaxLanguage.ELIXIR
+        fileName.endsWith(".s", ignoreCase = true) ||
+            fileName.endsWith(".asm", ignoreCase = true) -> SyntaxLanguage.ASSEMBLY
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -130,7 +133,9 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightC] spans, Objective-C source gets the
  * [highlightObjectiveC] spans (a .mm file passes cpp = true, so
  * the C++ keywords dye too, and the type names inside @encode /
- * @protocol parens dye),
+ * @protocol parens dye), assembly source gets the
+ * [highlightAssembly] spans (mnemonics, registers and label
+ * definitions dye Keyword, strings green, comments gray),
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -175,6 +180,7 @@ fun spansForLanguage(
         SyntaxLanguage.ELIXIR -> highlightElixir(text)
         SyntaxLanguage.C -> highlightC(text)
         SyntaxLanguage.OBJECTIVE_C -> highlightObjectiveC(text, objectiveCpp)
+        SyntaxLanguage.ASSEMBLY -> highlightAssembly(text)
         else -> emptyList()
     }
 
@@ -1361,6 +1367,282 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/** Assembly instruction mnemonics: the verified union
+ * across AArch64, ARM32 and x86 / x86-64 — 630 words,
+ * every one assembled as a real instruction against
+ * clang 18.1.3 or GNU as 2.42 (probe-asm.py). The
+ * groups are only comments; lookup is one set.
+ * Left out on purpose: bnv (branch never, deprecated,
+ * clang rejects it), the Intel-syntax d-suffixed
+ * string ops (insd / lodsd / outsd / scasd / stosd —
+ * AT&T uses the l forms, which are in here), and
+ * iretd (Intel name for iret, which is in here).
+ * Case-insensitive at the use site: the highlighter
+ * lowercases the word before looking it up, because
+ * GAS accepts MOV / Mov just like mov.
+ */
+private val ASSEMBLY_MNEMONICS = setOf(
+    // A64 通用 (206)
+    "abs", "adc", "adcs", "add", "addp", "adds", "adr", "adrp",
+    "aesd", "aese", "aesimc", "aesmc", "and", "ands", "asr", "asrv",
+    "at", "b", "bfi", "bfxil", "bic", "bics", "bl", "blr",
+    "br", "brk", "cbnz", "cbz", "cinc", "cinv", "clrex", "clz",
+    "cmeq", "cmgt", "cmn", "cmp", "crc32b", "crc32cb", "crc32ch", "crc32cw",
+    "crc32cx", "crc32h", "crc32w", "crc32x", "csel", "cset", "csetm", "csinc",
+    "csinv", "csneg", "dc", "dmb", "dsb", "dup", "eon", "eor",
+    "eors", "ext", "extr", "fabs", "fadd", "fcmp", "fcmpe", "fcsel",
+    "fcvt", "fcvtzs", "fcvtzu", "fdiv", "fmax", "fmin", "fmov", "fmul",
+    "fneg", "frintn", "frintz", "fsqrt", "fsub", "hlt", "hvc", "ic",
+    "ins", "isb", "ldaxp", "ldaxr", "ldp", "ldpsw", "ldr", "ldrb",
+    "ldrh", "ldrsb", "ldrsh", "ldrsw", "ldur", "ldurb", "ldurh", "ldursb",
+    "ldursh", "ldursw", "ldxp", "ldxr", "lsl", "lslv", "lsr", "lsrv",
+    "madd", "mov", "movk", "movn", "movz", "mrs", "msr", "msub",
+    "mul", "mvn", "neg", "negs", "ngc", "ngcs", "nop", "orn",
+    "orr", "orrs", "pmull", "pmull2", "prfm", "prfum", "rbit", "ret",
+    "rev", "rev16", "rev32", "rev64", "ror", "rorv", "sbc", "sbcs",
+    "sbfiz", "sbfm", "sbfx", "scvtf", "sdiv", "sev", "sevl", "sha1h",
+    "sha1su0", "sha1su1", "sha256h", "sha256h2", "sha256su0", "sha256su1", "shl", "smax",
+    "smc", "smin", "smov", "smulh", "smull", "sqadd", "sshr", "stlxp",
+    "stlxr", "stp", "str", "strb", "strh", "stur", "sturb", "sturh",
+    "stxp", "stxr", "sub", "subs", "svc", "sxtb", "sxth", "sxtw",
+    "sys", "tbl", "tbnz", "tbz", "tlbi", "trn1", "trn2", "tst",
+    "ubfiz", "ubfm", "ubfx", "ucvtf", "udiv", "umax", "umin", "umov",
+    "umulh", "umull", "uqadd", "ushr", "uxtb", "uxth", "uxtw", "uzp1",
+    "uzp2", "wfe", "wfi", "yield", "zip1", "zip2",
+    // A32 通用 (120)
+    "bal", "bcc", "bcs", "beq", "bfc", "bge", "bgt", "bhi",
+    "bhs", "bkpt", "blal", "blcc", "blcs", "ble", "bleq", "blge",
+    "blgt", "blhi", "blhs", "blle", "bllo", "blls", "bllt", "blmi",
+    "blne", "blo", "blpl", "bls", "blt", "blvc", "blvs", "blx",
+    "bmi", "bne", "bpl", "bvc", "bvs", "bx", "cpsid", "cpsie",
+    "it", "ldm", "ldmda", "ldmdb", "ldmea", "ldmfd", "ldmia", "ldmib",
+    "ldrd", "ldrex", "ldrexb", "ldrexd", "ldrexh", "mla", "mlas", "mls",
+    "movs", "movt", "movw", "muls", "pkhbt", "pkhtb", "pld", "pli",
+    "pop", "push", "qadd", "qsub", "revsh", "rrx", "rsb", "rsbs",
+    "rsc", "rscs", "sel", "setend", "smlabb", "smlabt", "smlad", "smlal",
+    "smlals", "smlatb", "smlatt", "smlsd", "smmla", "smmls", "smuad", "smulbb",
+    "smulbt", "smulls", "smultb", "smultt", "smusd", "ssat", "stm", "stmda",
+    "stmdb", "stmea", "stmfd", "stmia", "stmib", "strd", "strex", "strexb",
+    "strexd", "strexh", "swi", "sxtab", "sxtah", "sxtb16", "teq", "umlal",
+    "umlals", "umulls", "usad8", "usada8", "usat", "uxtab", "uxtah", "uxtb16",
+    // x86 通用 (304)
+    "aaa", "aad", "aam", "aas", "adcx", "adox", "aesdec", "aesdeclast",
+    "aesenc", "aesenclast", "aeskeygenassist", "andn", "arpl", "bextr", "blsi", "blsmsk",
+    "blsr", "bound", "bsf", "bsr", "bswap", "bt", "btc", "btr",
+    "bts", "call", "cbw", "cdq", "cdqe", "clc", "cld", "clflush",
+    "clflushopt", "cli", "clwb", "cmc", "cmova", "cmovae", "cmovb", "cmovbe",
+    "cmove", "cmovg", "cmovge", "cmovl", "cmovle", "cmovne", "cmovno", "cmovnp",
+    "cmovns", "cmovo", "cmovp", "cmovs", "cmps", "cmpsb", "cmpsd", "cmpsl",
+    "cmpsq", "cmpsw", "cmpxchg", "cmpxchg16b", "cmpxchg8b", "cpuid", "cqo", "crc32",
+    "cwd", "cwde", "daa", "das", "dec", "div", "enter", "fxrstor",
+    "fxsave", "idiv", "imul", "in", "inc", "insb", "insl", "insw",
+    "int", "int3", "into", "invlpg", "invpcid", "iret", "iretq", "ja",
+    "jae", "jb", "jbe", "jcxz", "je", "jecxz", "jg", "jge",
+    "jl", "jle", "jmp", "jne", "jno", "jnp", "jns", "jnz",
+    "jo", "jp", "jpe", "jpo", "jrcxz", "js", "jz", "lahf",
+    "lar", "lea", "leave", "lfence", "lgdt", "lidt", "lldt", "lmsw",
+    "lods", "lodsb", "lodsl", "lodsq", "lodsw", "loop", "loope", "loopne",
+    "loopnz", "loopz", "ltr", "lzcnt", "mfence", "monitor", "movapd", "movaps",
+    "movbe", "movd", "movdqa", "movdqu", "movmskps", "movq", "movsb", "movsd",
+    "movsl", "movslq", "movsq", "movss", "movsw", "movsx", "movupd", "movups",
+    "movzx", "mulx", "mwait", "not", "or", "out", "outs", "outsb",
+    "outsl", "outsw", "paddd", "pause", "pclmulqdq", "pcmpeqd", "pdep", "pext",
+    "pmovmskb", "popa", "popcnt", "popf", "popfd", "popfl", "popfq", "popfw",
+    "prefetch", "prefetchnta", "prefetcht0", "prefetcht1", "prefetcht2", "pusha", "pushf", "pushfd",
+    "pushfl", "pushfq", "pushfw", "pxor", "rcl", "rcr", "rdfsbase", "rdgsbase",
+    "rdmsr", "rdrand", "rdseed", "rdtsc", "rdtscp", "rep", "repe", "repne",
+    "repnz", "repz", "retf", "retn", "rol", "rorx", "sahf", "sal",
+    "sar", "sarx", "sbb", "scas", "scasb", "scasl", "scasq", "scasw",
+    "seta", "setae", "setb", "setbe", "sete", "setg", "setge", "setl",
+    "setle", "setne", "setno", "setnp", "setns", "seto", "setp", "sets",
+    "sfence", "sgdt", "sha1msg1", "sha1msg2", "sha1nexte", "sha1rnds4", "sha256msg1", "sha256msg2",
+    "sha256rnds2", "shld", "shlx", "shr", "shrd", "shrx", "sidt", "sldt",
+    "smsw", "stc", "std", "sti", "stos", "stosb", "stosl", "stosq",
+    "stosw", "syscall", "sysenter", "sysexit", "sysret", "test", "tzcnt", "ud1",
+    "ud2", "verr", "verw", "vfmadd132ps", "vfmadd213ps", "vfmadd231ps", "vfmsub132ps", "vfmsub213ps",
+    "vfmsub231ps", "vfnmadd132ps", "vfnmadd213ps", "vfnmadd231ps", "vfnmsub132ps", "vfnmsub213ps", "vfnmsub231ps", "vmovaps",
+    "vmovdqa", "vmovdqu", "vmovups", "vpaddd", "vpxor", "vzeroall", "vzeroupper", "wbinvd",
+    "wrfsbase", "wrgsbase", "wrmsr", "xadd", "xchg", "xgetbv", "xlat", "xlatb",
+    "xor", "xrstor", "xrstors", "xsave", "xsavec", "xsaveopt", "xsaves", "xsetbv",
+)
+
+/** Assembly condition codes: the suffix after the dot in b.eq /
+ * bl.ne. A bare eq / ne is not a mnemonic — only the dotted
+ * form after b / bl dyes, and the span covers the whole b.eq.
+ */
+private val ASSEMBLY_COND_CODES = setOf(
+    "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
+    "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le", "al", "nv"
+)
+
+/**
+ * Whether [word] names an assembly register (case-insensitive):
+ * x0–x30 / w0–w30, r0–r15 (r8–r15 also take a d / w / b size
+ * suffix), v0–v31 / q0–q31 / d0–d31 / s0–s31 / h0–h31 / b0–b31,
+ * xmm0–xmm31 / ymm0–ymm31 / zmm0–zmm31, the named registers
+ * sp / lr / pc / fp / ip / sl / xzr / wzr / rip, the x86 general
+ * registers and the segment registers. Every range was checked
+ * against clang 18.1.3 (probe-asm.py): x31 / w31 are SP aliases
+ * the assembler accepts, but real code only writes sp / xzr, so
+ * they stay plain on purpose; r16 is a clang register-number
+ * wrap quirk (it encodes as rax) that GNU as rejects, so it
+ * stays plain too; v32 / q32 / d32 / s32 / h32 / b32 / xmm32 /
+ * ymm32 / zmm32 / eip do not assemble at all.
+ */
+private fun isAssemblyRegister(word: String): Boolean {
+    val w = word.lowercase()
+    when (w) {
+        "sp", "lr", "pc", "fp", "ip", "sl", "xzr", "wzr", "rip",
+        "cs", "ds", "es", "fs", "gs", "ss",
+        "eax", "ebx", "ecx", "edx", "esi", "edi", "esp", "ebp",
+        "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rsp", "rbp",
+        "ax", "bx", "cx", "dx", "si", "di", "bp",
+        "al", "ah", "bl", "bh", "cl", "ch", "dl", "dh",
+        "sil", "dil", "spl", "bpl" -> return true
+    }
+    var split = 0
+    while (split < w.length && w[split].isLetter()) split++
+    if (split == 0 || split == w.length) return false
+    val prefix = w.substring(0, split)
+    val tail = w.substring(split)
+    if (prefix == "r") {
+        var digits = tail
+        var suffixed = false
+        if (digits.isNotEmpty() && digits.last() in "dwb") {
+            suffixed = true
+            digits = digits.dropLast(1)
+        }
+        val num = digits.toIntOrNull() ?: return false
+        if (num !in 0..15) return false
+        if (suffixed && num !in 8..15) return false
+        return true
+    }
+    val max = when (prefix) {
+        "x", "w" -> 30
+        "v", "q", "d", "s", "h", "b" -> 31
+        "xmm", "ymm", "zmm" -> 31
+        else -> return false
+    }
+    val num = tail.toIntOrNull() ?: return false
+    return num in 0..max
+}
+
+/**
+ * Whether the word starting at [at] opens a line: every character
+ * back to the last line break (or the start of the file) is a
+ * space or a tab. A label is only a label at the start of a line.
+ */
+private fun isAssemblyLineStart(text: String, at: Int): Boolean {
+    var j = at - 1
+    while (j >= 0 && text[j] != '\n') {
+        if (text[j] != ' ' && text[j] != '\t') return false
+        j--
+    }
+    return true
+}
+
+/**
+ * Highlight assembly source (.s / .asm) in one linear pass:
+ * instruction mnemonics, registers and label definitions dye
+ * Keyword teal; strings and char literals dye green; //
+ * comments, block comments and ; comments dye gray. Immediates
+ * and numbers stay plain (no MT screenshot proves a color for
+ * them), directives stay plain, and # stays plain — # is an ARM
+ * immediate (mov x0, #1), not a comment. A word right after a
+ * digit never dyes (the x10 inside 0x10 is not a register);
+ * a word right after a dot never dyes as a mnemonic or a
+ * register (the int in .int 42 is a directive name); a label is
+ * only a label at the start of a line, followed by a colon, and
+ * the span covers the label without the colon — a label used as
+ * an operand (b .L1) stays plain. b / bl followed by a dot and
+ * a condition code dye as one span (b.eq). Block comments do NOT
+ * nest — the first closing mark ends them, like C++. The ;
+ * comment is the ARM / NASM / MASM rule; clang's integrated
+ * assembler and GNU as both treat ; as a statement separator
+ * instead, so a real second instruction after ; in a clang file
+ * dyes gray by mistake — a known small flaw. The colors are
+ * provisional, copied from the Python set, until a screenshot
+ * of MT opening a .s file says otherwise. The mnemonic table
+ * (630 words) was verified word by word against clang 18.1.3
+ * and GNU as 2.42 (probe-asm.py).
+ */
+fun highlightAssembly(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanJavaBlockComment(text, i, out)
+            }
+            c == ';' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '"' -> {
+                i = scanCPlusPlusString(text, i, out)
+            }
+            c == '\'' -> {
+                i = scanJavaChar(text, i, out)
+            }
+            c.isLetter() || c == '_' || c == '.' -> {
+                if (c == '.' && (i + 1 >= n || (!text[i + 1].isLetter() && text[i + 1] != '_'))) {
+                    // A dot in front of a digit (.5) is a number, not a word.
+                    i++
+                } else {
+                    val dotted = c == '.'
+                    var j = i
+                    if (dotted) j++
+                    while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                    val word = text.substring(i, j)
+                    if (isAssemblyLineStart(text, i) && j < n && text[j] == ':') {
+                        // A label definition: the span covers the
+                        // label, not the colon. A label beats a
+                        // mnemonic (ret: is a label, not an instruction).
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        i = j
+                    } else if (dotted) {
+                        // A directive (.text, .globl, .int) — never dyed.
+                        i = j
+                    } else if (i > 0 && text[i - 1].isDigit()) {
+                        // A word right after a digit (the x10 in
+                        // 0x10, the f in 1f) never dyes.
+                        i = j
+                    } else {
+                        val lower = word.lowercase()
+                        var end = j
+                        if ((lower == "b" || lower == "bl") && j < n && text[j] == '.') {
+                            var k = j + 1
+                            while (k < n && text[k].isLetter()) k++
+                            val cond = text.substring(j + 1, k).lowercase()
+                            if (cond in ASSEMBLY_COND_CODES &&
+                                (k >= n || (!text[k].isLetterOrDigit() && text[k] != '_'))
+                            ) {
+                                end = k
+                            }
+                        }
+                        if (end != j || lower in ASSEMBLY_MNEMONICS || isAssemblyRegister(word)) {
+                            out.add(PythonSpan(i, end, PythonSpanKind.Keyword))
+                        }
+                        i = end
+                    }
+                }
             }
             else -> i++
         }

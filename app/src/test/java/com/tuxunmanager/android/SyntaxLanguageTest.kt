@@ -11578,4 +11578,465 @@ class SyntaxLanguageTest {
             }
         )
     }
+    @Test
+    fun assemblyMnemonicsAllDye() {
+        // Every word in ASSEMBLY_MNEMONICS (probe-asm.py
+        // verified-table.txt, 630 words): each on its own
+        // line dyes Keyword. The list is generated from
+        // the probe output, never hand-typed, so the
+        // count below catches any drift between the
+        // table and this test.
+        val words = listOf(
+            "abs", "adc", "adcs", "add", "addp", "adds", "adr", "adrp",
+            "aesd", "aese", "aesimc", "aesmc", "and", "ands", "asr", "asrv",
+            "at", "b", "bfi", "bfxil", "bic", "bics", "bl", "blr",
+            "br", "brk", "cbnz", "cbz", "cinc", "cinv", "clrex", "clz",
+            "cmeq", "cmgt", "cmn", "cmp", "crc32b", "crc32cb", "crc32ch", "crc32cw",
+            "crc32cx", "crc32h", "crc32w", "crc32x", "csel", "cset", "csetm", "csinc",
+            "csinv", "csneg", "dc", "dmb", "dsb", "dup", "eon", "eor",
+            "eors", "ext", "extr", "fabs", "fadd", "fcmp", "fcmpe", "fcsel",
+            "fcvt", "fcvtzs", "fcvtzu", "fdiv", "fmax", "fmin", "fmov", "fmul",
+            "fneg", "frintn", "frintz", "fsqrt", "fsub", "hlt", "hvc", "ic",
+            "ins", "isb", "ldaxp", "ldaxr", "ldp", "ldpsw", "ldr", "ldrb",
+            "ldrh", "ldrsb", "ldrsh", "ldrsw", "ldur", "ldurb", "ldurh", "ldursb",
+            "ldursh", "ldursw", "ldxp", "ldxr", "lsl", "lslv", "lsr", "lsrv",
+            "madd", "mov", "movk", "movn", "movz", "mrs", "msr", "msub",
+            "mul", "mvn", "neg", "negs", "ngc", "ngcs", "nop", "orn",
+            "orr", "orrs", "pmull", "pmull2", "prfm", "prfum", "rbit", "ret",
+            "rev", "rev16", "rev32", "rev64", "ror", "rorv", "sbc", "sbcs",
+            "sbfiz", "sbfm", "sbfx", "scvtf", "sdiv", "sev", "sevl", "sha1h",
+            "sha1su0", "sha1su1", "sha256h", "sha256h2", "sha256su0", "sha256su1", "shl", "smax",
+            "smc", "smin", "smov", "smulh", "smull", "sqadd", "sshr", "stlxp",
+            "stlxr", "stp", "str", "strb", "strh", "stur", "sturb", "sturh",
+            "stxp", "stxr", "sub", "subs", "svc", "sxtb", "sxth", "sxtw",
+            "sys", "tbl", "tbnz", "tbz", "tlbi", "trn1", "trn2", "tst",
+            "ubfiz", "ubfm", "ubfx", "ucvtf", "udiv", "umax", "umin", "umov",
+            "umulh", "umull", "uqadd", "ushr", "uxtb", "uxth", "uxtw", "uzp1",
+            "uzp2", "wfe", "wfi", "yield", "zip1", "zip2", "bal", "bcc",
+            "bcs", "beq", "bfc", "bge", "bgt", "bhi", "bhs", "bkpt",
+            "blal", "blcc", "blcs", "ble", "bleq", "blge", "blgt", "blhi",
+            "blhs", "blle", "bllo", "blls", "bllt", "blmi", "blne", "blo",
+            "blpl", "bls", "blt", "blvc", "blvs", "blx", "bmi", "bne",
+            "bpl", "bvc", "bvs", "bx", "cpsid", "cpsie", "it", "ldm",
+            "ldmda", "ldmdb", "ldmea", "ldmfd", "ldmia", "ldmib", "ldrd", "ldrex",
+            "ldrexb", "ldrexd", "ldrexh", "mla", "mlas", "mls", "movs", "movt",
+            "movw", "muls", "pkhbt", "pkhtb", "pld", "pli", "pop", "push",
+            "qadd", "qsub", "revsh", "rrx", "rsb", "rsbs", "rsc", "rscs",
+            "sel", "setend", "smlabb", "smlabt", "smlad", "smlal", "smlals", "smlatb",
+            "smlatt", "smlsd", "smmla", "smmls", "smuad", "smulbb", "smulbt", "smulls",
+            "smultb", "smultt", "smusd", "ssat", "stm", "stmda", "stmdb", "stmea",
+            "stmfd", "stmia", "stmib", "strd", "strex", "strexb", "strexd", "strexh",
+            "swi", "sxtab", "sxtah", "sxtb16", "teq", "umlal", "umlals", "umulls",
+            "usad8", "usada8", "usat", "uxtab", "uxtah", "uxtb16", "aaa", "aad",
+            "aam", "aas", "adcx", "adox", "aesdec", "aesdeclast", "aesenc", "aesenclast",
+            "aeskeygenassist", "andn", "arpl", "bextr", "blsi", "blsmsk", "blsr", "bound",
+            "bsf", "bsr", "bswap", "bt", "btc", "btr", "bts", "call",
+            "cbw", "cdq", "cdqe", "clc", "cld", "clflush", "clflushopt", "cli",
+            "clwb", "cmc", "cmova", "cmovae", "cmovb", "cmovbe", "cmove", "cmovg",
+            "cmovge", "cmovl", "cmovle", "cmovne", "cmovno", "cmovnp", "cmovns", "cmovo",
+            "cmovp", "cmovs", "cmps", "cmpsb", "cmpsd", "cmpsl", "cmpsq", "cmpsw",
+            "cmpxchg", "cmpxchg16b", "cmpxchg8b", "cpuid", "cqo", "crc32", "cwd", "cwde",
+            "daa", "das", "dec", "div", "enter", "fxrstor", "fxsave", "idiv",
+            "imul", "in", "inc", "insb", "insl", "insw", "int", "int3",
+            "into", "invlpg", "invpcid", "iret", "iretq", "ja", "jae", "jb",
+            "jbe", "jcxz", "je", "jecxz", "jg", "jge", "jl", "jle",
+            "jmp", "jne", "jno", "jnp", "jns", "jnz", "jo", "jp",
+            "jpe", "jpo", "jrcxz", "js", "jz", "lahf", "lar", "lea",
+            "leave", "lfence", "lgdt", "lidt", "lldt", "lmsw", "lods", "lodsb",
+            "lodsl", "lodsq", "lodsw", "loop", "loope", "loopne", "loopnz", "loopz",
+            "ltr", "lzcnt", "mfence", "monitor", "movapd", "movaps", "movbe", "movd",
+            "movdqa", "movdqu", "movmskps", "movq", "movsb", "movsd", "movsl", "movslq",
+            "movsq", "movss", "movsw", "movsx", "movupd", "movups", "movzx", "mulx",
+            "mwait", "not", "or", "out", "outs", "outsb", "outsl", "outsw",
+            "paddd", "pause", "pclmulqdq", "pcmpeqd", "pdep", "pext", "pmovmskb", "popa",
+            "popcnt", "popf", "popfd", "popfl", "popfq", "popfw", "prefetch", "prefetchnta",
+            "prefetcht0", "prefetcht1", "prefetcht2", "pusha", "pushf", "pushfd", "pushfl", "pushfq",
+            "pushfw", "pxor", "rcl", "rcr", "rdfsbase", "rdgsbase", "rdmsr", "rdrand",
+            "rdseed", "rdtsc", "rdtscp", "rep", "repe", "repne", "repnz", "repz",
+            "retf", "retn", "rol", "rorx", "sahf", "sal", "sar", "sarx",
+            "sbb", "scas", "scasb", "scasl", "scasq", "scasw", "seta", "setae",
+            "setb", "setbe", "sete", "setg", "setge", "setl", "setle", "setne",
+            "setno", "setnp", "setns", "seto", "setp", "sets", "sfence", "sgdt",
+            "sha1msg1", "sha1msg2", "sha1nexte", "sha1rnds4", "sha256msg1", "sha256msg2", "sha256rnds2", "shld",
+            "shlx", "shr", "shrd", "shrx", "sidt", "sldt", "smsw", "stc",
+            "std", "sti", "stos", "stosb", "stosl", "stosq", "stosw", "syscall",
+            "sysenter", "sysexit", "sysret", "test", "tzcnt", "ud1", "ud2", "verr",
+            "verw", "vfmadd132ps", "vfmadd213ps", "vfmadd231ps", "vfmsub132ps", "vfmsub213ps", "vfmsub231ps", "vfnmadd132ps",
+            "vfnmadd213ps", "vfnmadd231ps", "vfnmsub132ps", "vfnmsub213ps", "vfnmsub231ps", "vmovaps", "vmovdqa", "vmovdqu",
+            "vmovups", "vpaddd", "vpxor", "vzeroall", "vzeroupper", "wbinvd", "wrfsbase", "wrgsbase",
+            "wrmsr", "xadd", "xchg", "xgetbv", "xlat", "xlatb", "xor", "xrstor",
+            "xrstors", "xsave", "xsavec", "xsaveopt", "xsaves", "xsetbv",
+        )
+        assertEquals(630, words.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
+    fun assemblyMnemonicsCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic / case-upper-x86): MOV / Mov dye
+        // just like mov, and a register in caps dyes too.
+        val text = "MOV Mov ADD add MOV X0, X1"
+        val spans = highlightAssembly(text)
+        for (word in listOf("MOV", "Mov", "ADD", "add", "X0", "X1")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun assemblyRegistersAllDye() {
+        // A sample across every register class, plus the range
+        // boundaries (probe-asm.py register + range probes):
+        // x30 dyes / x31 does not, w30 / w31, r15 / r16,
+        // v31 / v32, q31 / q32, xmm15 and xmm31 dye / xmm32
+        // does not, zmm31 / zmm32, r8d dyes / r16d does not.
+        val dyeWords = listOf(
+            "x0", "x30", "w0", "w30", "r0", "r15", "r8",
+            "r8d", "r8w", "r8b", "r15d",
+            "v0", "v31", "q0", "q31", "d0", "d31",
+            "s0", "s31", "h0", "h31", "b0", "b31",
+            "xmm0", "xmm15", "xmm31", "ymm0", "ymm31",
+            "zmm0", "zmm31",
+            "sp", "lr", "pc", "fp", "ip", "sl", "xzr", "wzr", "rip",
+            "eax", "ebx", "ecx", "edx", "esi", "edi", "esp", "ebp",
+            "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rsp", "rbp",
+            "ax", "bx", "cx", "dx", "si", "di", "bp",
+            "al", "ah", "bl", "bh", "cl", "ch", "dl", "dh",
+            "sil", "dil", "spl", "bpl",
+            "cs", "ds", "es", "fs", "gs", "ss"
+        )
+        val text = dyeWords.joinToString(" ")
+        val spans = highlightAssembly(text)
+        for (word in dyeWords) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // Out-of-range names stay plain: x31 / w31 are SP
+        // aliases the assembler accepts but real code never
+        // writes, r16 is a clang wrap quirk, and the 32s never
+        // assemble at all.
+        val plainWords = listOf(
+            "x31", "w31", "r16", "r16d",
+            "v32", "q32", "d32", "s32", "h32", "b32",
+            "xmm32", "ymm32", "zmm32"
+        )
+        val plainText = plainWords.joinToString(" ")
+        assertTrue(
+            highlightAssembly(plainText)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+    }
+
+    @Test
+    fun assemblyLabels() {
+        // A label definition: a word at the start of a line,
+        // followed by a colon. The span covers the label
+        // without the colon.
+        val fooText = "foo:"
+        val fooSpans = highlightAssembly(fooText)
+        assertEquals(1, fooSpans.size)
+        assertEquals(0, fooSpans[0].start)
+        assertEquals(3, fooSpans[0].end)
+        assertEquals(PythonSpanKind.Keyword, fooSpans[0].kind)
+        // A local label with a leading dot dyes the same way.
+        val localText = ".L1:"
+        val localSpans = highlightAssembly(localText)
+        assertEquals(1, localSpans.size)
+        assertEquals(0, localSpans[0].start)
+        assertEquals(3, localSpans[0].end)
+        assertEquals(PythonSpanKind.Keyword, localSpans[0].kind)
+        // A label and an instruction on one line: both dye.
+        val bothText = "foo: mov x0, x1"
+        val bothSpans = highlightAssembly(bothText)
+        for (word in listOf("foo", "mov", "x0")) {
+            assertTrue(
+                bothSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        bothText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // ret: is a label, not a mnemonic — the label check
+        // beats the mnemonic table, and it still dyes.
+        val retText = "ret:"
+        assertTrue(
+            highlightAssembly(retText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    retText.substring(it.start, it.end) == "ret"
+            }
+        )
+        // A colon inside a relocation (not at line start) is not
+        // a label: lower16 and foo stay plain.
+        val relocText = "mov x0, #:lower16:foo"
+        val relocSpans = highlightAssembly(relocText)
+        assertTrue(
+            relocSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    relocText.substring(it.start, it.end) == "mov"
+            }
+        )
+        assertTrue(
+            relocSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (relocText.substring(it.start, it.end) == "lower16" ||
+                        relocText.substring(it.start, it.end) == "foo")
+            }
+        )
+        // A label used as an operand stays plain — only the
+        // definition dyes.
+        val refText = "b .L1"
+        val refSpans = highlightAssembly(refText)
+        assertEquals(1, refSpans.size)
+        assertTrue(
+            refSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    refText.substring(it.start, it.end) == "b"
+            }
+        )
+        assertTrue(
+            refSpans.none {
+                refText.substring(it.start, it.end) == ".L1"
+            }
+        )
+    }
+
+    @Test
+    fun assemblyComments() {
+        // // to end of line: the mov inside is not an instruction.
+        val slashText = "// mov x0, x1"
+        val slashSpans = highlightAssembly(slashText)
+        assertEquals(1, slashSpans.size)
+        assertEquals(PythonSpanKind.Comment, slashSpans[0].kind)
+        assertEquals(0, slashSpans[0].start)
+        assertEquals(13, slashSpans[0].end)
+        // /* */ block comment, one line and across lines.
+        val blockText = "/* mov x0, x1 */"
+        val blockSpans = highlightAssembly(blockText)
+        assertEquals(1, blockSpans.size)
+        assertEquals(PythonSpanKind.Comment, blockSpans[0].kind)
+        val multiText = "/* mov\nx0 */"
+        val multiSpans = highlightAssembly(multiText)
+        assertEquals(1, multiSpans.size)
+        assertEquals(PythonSpanKind.Comment, multiSpans[0].kind)
+        assertTrue(
+            multiSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        // ; to end of line (the ARM / NASM / MASM rule).
+        val semiText = "; mov x0, x1"
+        val semiSpans = highlightAssembly(semiText)
+        assertEquals(1, semiSpans.size)
+        assertEquals(PythonSpanKind.Comment, semiSpans[0].kind)
+        // A // or a ; inside a string is not a comment.
+        val strSlashText = "\"// mov\""
+        val strSlashSpans = highlightAssembly(strSlashText)
+        assertEquals(1, strSlashSpans.size)
+        assertEquals(PythonSpanKind.String, strSlashSpans[0].kind)
+        assertTrue(
+            strSlashSpans.none { it.kind == PythonSpanKind.Comment }
+        )
+        val strSemiText = "\"; mov\""
+        val strSemiSpans = highlightAssembly(strSemiText)
+        assertEquals(1, strSemiSpans.size)
+        assertEquals(PythonSpanKind.String, strSemiSpans[0].kind)
+        assertTrue(
+            strSemiSpans.none { it.kind == PythonSpanKind.Comment }
+        )
+    }
+
+    @Test
+    fun assemblyStrings() {
+        // A plain string dyes green, start to end.
+        val helloText = "\"hello\""
+        val helloSpans = highlightAssembly(helloText)
+        assertEquals(1, helloSpans.size)
+        assertEquals(PythonSpanKind.String, helloSpans[0].kind)
+        assertEquals(0, helloSpans[0].start)
+        assertEquals(7, helloSpans[0].end)
+        // An escaped quote does not end the string early.
+        val escText = "\"a\\\"b\""
+        val escSpans = highlightAssembly(escText)
+        assertEquals(1, escSpans.size)
+        assertEquals(PythonSpanKind.String, escSpans[0].kind)
+        assertEquals(0, escSpans[0].start)
+        assertEquals(6, escSpans[0].end)
+        // A char literal dyes green too.
+        val charText = "'a'"
+        val charSpans = highlightAssembly(charText)
+        assertEquals(1, charSpans.size)
+        assertEquals(PythonSpanKind.String, charSpans[0].kind)
+        // An unclosed quote runs to the end of the line.
+        val openText = "\"unclosed"
+        val openSpans = highlightAssembly(openText)
+        assertEquals(1, openSpans.size)
+        assertEquals(PythonSpanKind.String, openSpans[0].kind)
+        assertEquals(0, openSpans[0].start)
+        assertEquals(9, openSpans[0].end)
+    }
+
+    @Test
+    fun assemblyImmediatesNotDyed() {
+        // The x10 inside 0x10 is not a register: only mov and
+        // x0 dye.
+        val hexText = "mov x0, #0x10"
+        val hexSpans = highlightAssembly(hexText)
+        assertTrue(
+            hexSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    hexText.substring(it.start, it.end) == "mov"
+            }
+        )
+        assertTrue(
+            hexSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    hexText.substring(it.start, it.end) == "x0"
+            }
+        )
+        assertTrue(
+            hexSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    hexText.substring(it.start, it.end) == "x10"
+            }
+        )
+        // A plain decimal immediate: only mov and x0 dye.
+        val decText = "mov x0, #42"
+        assertEquals(2, highlightAssembly(decText).size)
+        // A binary immediate: the b1010 inside 0b1010 is not a word.
+        val binText = "mov x0, #0b1010"
+        assertTrue(
+            highlightAssembly(binText).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    binText.substring(it.start, it.end) == "b1010"
+            }
+        )
+        // A local-label reference (1f) is not a word either.
+        assertTrue(highlightAssembly("1f").isEmpty())
+    }
+
+    @Test
+    fun assemblyDirectivesNotDyed() {
+        // A directive name (the word after a dot) never dyes
+        // as a mnemonic or a register.
+        assertTrue(highlightAssembly(".text").isEmpty())
+        assertTrue(highlightAssembly(".globl foo").isEmpty())
+        assertTrue(highlightAssembly(".int 42").isEmpty())
+        // The string in .ascii still dyes green — only the
+        // directive name itself stays plain.
+        val asciiSpans = highlightAssembly(".ascii \"hi\"")
+        assertTrue(
+            asciiSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        assertTrue(
+            asciiSpans.any { it.kind == PythonSpanKind.String }
+        )
+    }
+
+    @Test
+    fun assemblyBranchConditions() {
+        // b / bl plus a dot and a condition code dye as one span.
+        val eqText = "b.eq L"
+        val eqSpans = highlightAssembly(eqText)
+        assertTrue(
+            eqSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    eqText.substring(it.start, it.end) == "b.eq"
+            }
+        )
+        val neText = "b.ne L"
+        assertTrue(
+            highlightAssembly(neText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    neText.substring(it.start, it.end) == "b.ne"
+            }
+        )
+        val blEqText = "bl.eq L"
+        assertTrue(
+            highlightAssembly(blEqText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    blEqText.substring(it.start, it.end) == "bl.eq"
+            }
+        )
+        // The plain beq form (ARM32, and a clang A64 alias) dyes too.
+        val beqText = "beq L"
+        assertTrue(
+            highlightAssembly(beqText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    beqText.substring(it.start, it.end) == "beq"
+            }
+        )
+        // A bare b dyes on its own.
+        val bText = "b L"
+        assertTrue(
+            highlightAssembly(bText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    bText.substring(it.start, it.end) == "b"
+            }
+        )
+        // A bare condition code is not a mnemonic.
+        assertTrue(highlightAssembly("eq").isEmpty())
+    }
+
+    @Test
+    fun assemblyResolve() {
+        // .s / .asm auto-detect (case-insensitive), .txt stays plain.
+        assertEquals(
+            SyntaxLanguage.ASSEMBLY,
+            resolveSyntaxLanguage("foo.s", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.ASSEMBLY,
+            resolveSyntaxLanguage("foo.asm", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.ASSEMBLY,
+            resolveSyntaxLanguage("foo.S", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.ASSEMBLY,
+            resolveSyntaxLanguage("foo.ASM", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("foo.txt", SyntaxLanguage.AUTO)
+        )
+        // A manual choice wins over the extension.
+        assertEquals(
+            SyntaxLanguage.ASSEMBLY,
+            resolveSyntaxLanguage("foo.txt", SyntaxLanguage.ASSEMBLY)
+        )
+        // The seam: ASSEMBLY colors, PLAIN does not.
+        val text = "mov x0, x1"
+        assertTrue(
+            spansForLanguage(text, SyntaxLanguage.ASSEMBLY).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "mov"
+            }
+        )
+        assertTrue(
+            spansForLanguage(text, SyntaxLanguage.ASSEMBLY).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "x0"
+            }
+        )
+        assertTrue(
+            spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty()
+        )
+    }
+
 }
