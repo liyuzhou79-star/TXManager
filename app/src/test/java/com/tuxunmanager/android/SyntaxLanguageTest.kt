@@ -7546,4 +7546,403 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[0].start)
         assertEquals(12, spans[0].end)
     }
+
+    @Test
+    fun csharpResolve() {
+        assertEquals(
+            SyntaxLanguage.CSHARP,
+            resolveSyntaxLanguage("Program.cs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.CSHARP,
+            resolveSyntaxLanguage("PROGRAM.CS", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Program.cs.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.LUA,
+            resolveSyntaxLanguage("main.lua", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage("main.py", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.CSHARP,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Program.cs", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.CSHARP,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.CSHARP)
+        )
+        val text = "using System;"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.CSHARP).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun csharpKeywords() {
+        val text = "using System;\n" +
+            "namespace Demo {\n" +
+            "  public class Greeter {\n" +
+            "    private readonly string name;\n" +
+            "    public const int Max = 42;\n" +
+            "    public string SayHello() {\n" +
+            "      if (name == null) return \"nobody\";\n" +
+            "      else done = false;\n" +
+            "      bool done = false;\n" +
+            "      foreach (var c in name) {\n" +
+            "        if (c == 'x') continue;\n" +
+            "      }\n" +
+            "      for (int i = 0; i < 3; i++) { }\n" +
+            "      while (!done) { done = true; }\n" +
+            "      do { } while (false);\n" +
+            "      var list = new System.Collections.Generic.List<int>();\n" +
+            "      return this.name;\n" +
+            "    }\n" +
+            "    public int Value { get; set; }\n" +
+            "    public void Reset() { }\n" +
+            "    public async System.Threading.Tasks.Task Run() {\n" +
+            "      await System.Threading.Tasks.Task.Delay(1);\n" +
+            "    }\n" +
+            "  }\n" +
+            "}\n"
+        val spans = highlightCSharp(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "using", "namespace", "class", "public", "private",
+            "void", "int", "string", "bool", "var", "if",
+            "else", "for", "foreach", "while", "do", "return",
+            "new", "this", "null", "true", "false", "async",
+            "await", "get", "set", "const", "readonly"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Type names stay plain this version, like Swift types.
+        assertTrue(!words.contains("String"))
+        assertTrue(!words.contains("Console"))
+        assertTrue(!words.contains("Greeter"))
+        assertTrue(!words.contains("name"))
+        assertTrue(!words.contains("Task"))
+    }
+
+    @Test
+    fun csharpStrings() {
+        val text = "s = \"hello\"; t = \"with // inside\"; u = \"with using inside\";"
+        val spans = highlightCSharp(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"with // inside\""
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "using"
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "s = \"it\\\"s\";"
+        val escapedSpans = highlightCSharp(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"it\\\"s\""
+        })
+        // Backslash-u and backslash-x escapes are one escape,
+        // so the quote they spell never ends the string.
+        val unicode = "s = \"A\\u0041B\";"
+        val unicodeSpans = highlightCSharp(unicode)
+        assertEquals(1, unicodeSpans.count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun csharpShortStringStaysOnItsLine() {
+        // Like Swift and Go, a plain C# string cannot span
+        // lines: the unclosed string ends at the line end, and
+        // the next line dyes as code again.
+        val text = "s = \"first\nusing System;"
+        val spans = highlightCSharp(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"first"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "using"
+        })
+    }
+
+    @Test
+    fun csharpVerbatimStrings() {
+        // A verbatim string may span lines, and a backslash in
+        // it is plain text, not an escape.
+        val text = "s = @\"C:\\new\\file\";\nt = @\"line1\nline2\";"
+        val spans = highlightCSharp(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "@\"C:\\new\\file\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "@\"line1\nline2\""
+        })
+        // A doubled quote inside a verbatim string does not
+        // end it early.
+        val doubled = "s = @\"say \"\"hi\"\" now\";"
+        val doubledSpans = highlightCSharp(doubled)
+        assertEquals(1, doubledSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(doubledSpans.any {
+            it.kind == PythonSpanKind.String &&
+                doubled.substring(it.start, it.end) == "@\"say \"\"hi\"\" now\""
+        })
+        // A comment opener inside a verbatim string is text.
+        val commentInside = "s = @\"not // a comment\";"
+        val commentSpans = highlightCSharp(commentInside)
+        assertEquals(1, commentSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(commentSpans.none { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun csharpInterpolatedStrings() {
+        // The whole interpolated string is one green span,
+        // hole and all.
+        val text = "s = \$\"Hello {name}!\";"
+        val spans = highlightCSharp(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\$\"Hello {name}!\""
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "name"
+        })
+        // Doubled braces are literal braces, not a hole.
+        val escaped = "s = \$\"{{not interp}} {name}\";"
+        val escapedSpans = highlightCSharp(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        // A nested interpolated string stays inside the hole.
+        val nested = "s = \$\"outer {\$\"inner {name}\"} end\";"
+        val nestedSpans = highlightCSharp(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) ==
+                    "\$\"outer {\$\"inner {name}\"} end\""
+        })
+        // Format and alignment live inside the hole.
+        val formatted = "s = \$\"{v:N2}|{v,5}\";"
+        val formattedSpans = highlightCSharp(formatted)
+        assertEquals(1, formattedSpans.count { it.kind == PythonSpanKind.String })
+        // Both orders of verbatim interpolated work.
+        val first = "s = \$@\"C:\\{name}\\x.txt\";"
+        assertEquals(
+            1,
+            highlightCSharp(first).count { it.kind == PythonSpanKind.String }
+        )
+        val second = "s = @\$\"D:\\{name}\\y.txt\";"
+        assertEquals(
+            1,
+            highlightCSharp(second).count { it.kind == PythonSpanKind.String }
+        )
+        // A verbatim interpolated string may span lines.
+        val multi = "s = \$@\"line1 {name}\nline2\";"
+        assertEquals(
+            1,
+            highlightCSharp(multi).count { it.kind == PythonSpanKind.String }
+        )
+    }
+
+    @Test
+    fun csharpRawStrings() {
+        // A raw string is one green span, quotes inside and all.
+        val text = "s = \"\"\"single \"quotes\" inside\"\"\";"
+        val spans = highlightCSharp(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"\"\"single \"quotes\" inside\"\"\""
+        })
+        // A four-quote raw string can hold a triple quote.
+        val four = "s = \"\"\"\"triple \"inside\" quotes\"\"\"\";"
+        val fourSpans = highlightCSharp(four)
+        assertEquals(1, fourSpans.count { it.kind == PythonSpanKind.String })
+        // A keyword inside a raw string is not code.
+        assertTrue(fourSpans.none {
+            four.substring(it.start, it.end) == "inside"
+        })
+        // A multi-line raw string is one span.
+        val multi = "s = \"\"\"\nhello \"quoted\" world\n\"\"\";"
+        assertEquals(
+            1,
+            highlightCSharp(multi).count { it.kind == PythonSpanKind.String }
+        )
+        // An interpolated raw string is one span.
+        val interp = "s = \$\"\"\"\nHello {name}\n\"\"\";"
+        assertEquals(
+            1,
+            highlightCSharp(interp).count { it.kind == PythonSpanKind.String }
+        )
+        // With two dollars, doubled braces are the hole and a
+        // single brace is literal text.
+        val doubleDollar = "s = \$\$\"\"\"Hello {{name}} is {name}\"\"\";"
+        val doubleSpans = highlightCSharp(doubleDollar)
+        assertEquals(1, doubleSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(doubleSpans.any {
+            it.kind == PythonSpanKind.String &&
+                doubleDollar.substring(it.start, it.end) ==
+                    "\$\$\"\"\"Hello {{name}} is {name}\"\"\""
+        })
+        // An unclosed raw string runs to the end of the file.
+        val unclosed = "s = \"\"\"never closed"
+        val unclosedSpans = highlightCSharp(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun csharpChars() {
+        val text = "a = 'x'; b = '\\n'; c = '\\u0041'; d = '\\x41';"
+        val spans = highlightCSharp(text)
+        assertEquals(4, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'x'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'\\u0041'"
+        })
+        // Two chars in one literal is not a character
+        // literal at all.
+        val two = "c = 'ab';"
+        val twoSpans = highlightCSharp(two)
+        assertTrue(twoSpans.none { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun csharpComments() {
+        val text = "// line with \"quote\" and using inside\n" +
+            "int a = 1; // trailing\n" +
+            "/* block with \"string\" and using inside */\n" +
+            "int b = 2;"
+        val spans = highlightCSharp(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) ==
+                    "// line with \"quote\" and using inside"
+        })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "using"
+        })
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(2, words.count { it == "int" })
+        // Block comments do not nest: the first closer ends
+        // it, and the code after it dyes as code again.
+        val nested = "/* outer /* inner */ int y = 2"
+        val nestedSpans = highlightCSharp(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nested.substring(it.start, it.end) == "/* outer /* inner */"
+        })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                nested.substring(it.start, it.end) == "int"
+        })
+        // A comment opener inside a string is text.
+        val inside = "s = \"http://x\";"
+        val insideSpans = highlightCSharp(inside)
+        assertEquals(1, insideSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(insideSpans.none { it.kind == PythonSpanKind.Comment })
+        // An unclosed block comment runs to the end.
+        val unclosed = "int a = 1;\n/* never closed"
+        val unclosedSpans = highlightCSharp(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun csharpVerbatimIdentifiers() {
+        val text = "string @class = \"x\";\nstring @event = \"y\";\n" +
+            "string @int = \"z\";\nclass Plain { }"
+        val spans = highlightCSharp(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(1, words.count { it == "class" })
+        assertTrue(!words.contains("event"))
+        assertTrue(!words.contains("int"))
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun csharpWholeWordOnly() {
+        val text = "using1 = 1\nformat = 2\nclassName = 3\ngo1 = 4\n" +
+            "String s = \"x\"\nusing System;"
+        val spans = highlightCSharp(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(!words.contains("using1"))
+        assertTrue(!words.contains("format"))
+        assertTrue(!words.contains("className"))
+        assertTrue(!words.contains("go1"))
+        assertTrue(!words.contains("String"))
+        assertTrue(words.contains("using"))
+    }
+
+    @Test
+    fun csharpNumbersPlain() {
+        val text = "int a = 42\nint b = 0xFF\nint c = 0b101\n" +
+            "long d = 1_000L\ndouble e = 1e10\ndouble f = .5\n" +
+            "float g = 1.5f\ndecimal h = 2.5m\nuint i = 7u\nlong j = 1L"
+        val spans = highlightCSharp(text)
+        assertEquals(10, spans.count { it.kind == PythonSpanKind.Keyword })
+        for (num in listOf(
+            "42", "0xFF", "0b101", "1_000L", "1e10", ".5",
+            "1.5f", "2.5m", "7u", "1L"
+        )) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == num
+            })
+        }
+    }
+
+    @Test
+    fun csharpOperatorsPlain() {
+        val text = "var f = x => x + 1;\nvar g = a?.b;\nvar h = c ?? d;"
+        val spans = highlightCSharp(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.Keyword })
+        for (op in listOf("=>", "?.", "??")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == op
+            })
+        }
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("var"))
+    }
+
+    @Test
+    fun csharpEmptyAndTrailingKeyword() {
+        assertTrue(highlightCSharp("").isEmpty())
+        assertTrue(highlightCSharp("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightCSharp("x = 1\nreturn")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(12, spans[0].end)
+    }
 }

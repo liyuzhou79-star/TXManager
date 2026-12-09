@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -85,6 +85,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".swift", ignoreCase = true) -> SyntaxLanguage.SWIFT
         fileName.endsWith(".rb", ignoreCase = true) -> SyntaxLanguage.RUBY
         fileName.endsWith(".lua", ignoreCase = true) -> SyntaxLanguage.LUA
+        fileName.endsWith(".cs", ignoreCase = true) -> SyntaxLanguage.CSHARP
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -111,7 +112,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightPhp] spans, Swift source gets the
  * [highlightSwift] spans, Ruby source gets the
  * [highlightRuby] spans, Lua source gets the
- * [highlightLua] spans,
+ * [highlightLua] spans, C# source gets the
+ * [highlightCSharp] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -142,6 +144,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.SWIFT -> highlightSwift(text)
         SyntaxLanguage.RUBY -> highlightRuby(text)
         SyntaxLanguage.LUA -> highlightLua(text)
+        SyntaxLanguage.CSHARP -> highlightCSharp(text)
         else -> emptyList()
     }
 
@@ -5837,6 +5840,443 @@ fun highlightLua(text: String): List<PythonSpan> {
                 while (j < n && isLuaIdentifierChar(text[j])) j++
                 val word = text.substring(i, j)
                 if (word in LUA_KEYWORDS || word in LUA_BUILTINS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * C# reserved words, as written — matching is case-sensitive:
+ * 'String' is a type name, not the 'string' keyword, and
+ * 'using1', 'format', 'className' are plain identifiers, not
+ * keywords. 'var', 'async', 'await', 'get', 'set' and 'value'
+ * are contextual keywords, dyed with the reserved words on
+ * the Go built-ins precedent — a missing name just stays
+ * black, it never dyes wrong.
+ */
+private val CSHARP_KEYWORDS = setOf(
+    "abstract", "as", "base", "bool", "break", "byte",
+    "case", "catch", "char", "checked", "class", "const",
+    "continue", "decimal", "default", "delegate", "do",
+    "double", "else", "enum", "event", "explicit", "extern",
+    "false", "finally", "fixed", "float", "for", "foreach",
+    "goto", "if", "implicit", "in", "int", "interface",
+    "internal", "is", "lock", "long", "namespace", "new",
+    "null", "object", "operator", "out", "override", "params",
+    "private", "protected", "public", "readonly", "ref",
+    "return", "sbyte", "sealed", "short", "sizeof",
+    "stackalloc", "static", "string", "struct", "switch",
+    "this", "throw", "true", "try", "typeof", "uint",
+    "ulong", "unchecked", "unsafe", "ushort", "using",
+    "virtual", "void", "volatile", "while",
+    "var", "async", "await", "get", "set", "value"
+)
+
+/**
+ * Whether [c] can sit inside a C# identifier: letters, digits,
+ * underscore. A keyword only counts whole — 'using1' must not
+ * dye 'using', 'className' must not dye 'class' — so the word
+ * reader and the boundary check share this one definition.
+ */
+private fun isCSharpIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_'
+
+/** Whether [c] is a hex digit, for the backslash-u and backslash-x escapes. */
+private fun isCSharpHexDigit(c: Char): Boolean =
+    c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+
+/**
+ * Scan one C# character literal starting at the quote at
+ * [start]: one char, or one escape — backslash-n and friends
+ * are two chars, backslash-u takes four hex digits,
+ * backslash-U takes eight, backslash-x takes one to four.
+ * A literal with more than one char in it, like two letters
+ * in a row, is not a character literal at all: no span is
+ * added and [start] comes back unchanged, so the caller just
+ * steps past the quote. [out] is null when the caller only
+ * wants to skip past the literal, for example inside an
+ * interpolation hole.
+ */
+private fun scanCSharpChar(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = start + 1
+    if (j >= n) return start
+    if (text[j] == '\\') {
+        if (j + 1 >= n) return start
+        when (text[j + 1]) {
+            'u' -> {
+                if (j + 6 >= n) return start
+                j += 6
+            }
+            'U' -> {
+                if (j + 10 >= n) return start
+                j += 10
+            }
+            'x' -> {
+                var k = j + 2
+                var digits = 0
+                while (k < n && digits < 4 && isCSharpHexDigit(text[k])) {
+                    k++
+                    digits++
+                }
+                if (digits == 0) return start
+                j = k
+            }
+            else -> j += 2
+        }
+    } else {
+        if (text[j] == '\n' || text[j] == '\r') return start
+        j++
+    }
+    if (j < n && text[j] == '\'') {
+        out?.add(PythonSpan(start, j + 1, PythonSpanKind.String))
+        return j + 1
+    }
+    return start
+}
+
+/**
+ * Scan one C# block comment starting at the slash at
+ * [slashAt]: unlike Rust and Swift, C# block comments do NOT
+ * nest — the first closer ends it, and the code after it dyes
+ * as code again. An unclosed comment runs to the end of the
+ * file. Returns the offset just past the comment. [out] is
+ * null when the caller only wants to skip past the comment,
+ * for example inside an interpolation hole.
+ */
+private fun scanCSharpBlockComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = slashAt + 2
+    while (j + 1 < n) {
+        if (text[j] == '*' && text[j + 1] == '/') {
+            out?.add(PythonSpan(slashAt, j + 2, PythonSpanKind.Comment))
+            return j + 2
+        }
+        j++
+    }
+    out?.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * The offset just past the interpolation hole opened by the
+ * run of [dollars] braces at [openAt], or the end of the file
+ * when it never closes: plain braces are counted one by one,
+ * so an object initializer or an array initializer inside the
+ * hole stays inside, and a string or a character literal or a
+ * comment inside the hole is skipped whole — a brace inside
+ * one of those is not a brace at all. No span is added here:
+ * the outer string span covers the hole whole. The hole opens
+ * with [dollars] braces but closes on the first single brace
+ * that brings the depth back to zero, which is exactly right
+ * whenever the braces inside are balanced — the leftover
+ * braces of a multi-brace closer are plain string text after
+ * the hole.
+ */
+private fun skipCSharpHole(text: String, openAt: Int, dollars: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = openAt + dollars
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '/' && j + 1 < n && text[j + 1] == '/' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '/' && j + 1 < n && text[j + 1] == '*' -> {
+                j = scanCSharpBlockComment(text, j, null)
+            }
+            c == '"' || c == '$' || c == '@' -> {
+                val next = scanCSharpStringAt(text, j, null)
+                j = if (next == j) j + 1 else next
+            }
+            c == '\'' -> {
+                val next = scanCSharpChar(text, j, null)
+                j = if (next == j) j + 1 else next
+            }
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+                if (depth == 0) return j
+            }
+            else -> j++
+        }
+    }
+    return n
+}
+
+/**
+ * Scan one C# quoted string starting at the quote at
+ * [quoteAt]: a plain string, a verbatim string, or an
+ * interpolated one, decided by [dollars] and [verbatim].
+ * A backslash escapes the next char, except in a verbatim
+ * string where it is plain text and a doubled quote is the
+ * escape instead. A plain or interpolated string may not hold
+ * a bare newline, so an unclosed one ends at the end of its
+ * line, like Swift and Go; a verbatim string may span lines.
+ * In an interpolated string a hole opens where the braces
+ * say so — with one dollar, a doubled brace is a literal
+ * brace and a single brace opens a hole; with more dollars
+ * a run shorter than the dollar count is literal text and a
+ * run of exactly that many opens a hole — and the hole is
+ * skipped by [skipCSharpHole], so a quote inside it never
+ * ends the string early. An unclosed string runs to the end
+ * of the file, or to the end of its line when it may not span
+ * lines. Returns the offset just past the string. [out] is
+ * null when the caller only wants to skip past the string,
+ * for example inside an interpolation hole.
+ */
+private fun scanCSharpQuotedString(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    dollars: Int,
+    verbatim: Boolean,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n) {
+        val c = text[j]
+        if ((c == '\n' || c == '\r') && !verbatim) {
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '\\' && !verbatim) {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '"' && verbatim) {
+            if (j + 1 < n && text[j + 1] == '"') {
+                j += 2
+                continue
+            }
+            j++
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '"') {
+            j++
+            out?.add(PythonSpan(prefixStart, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '{' && dollars > 0) {
+            var k = j
+            while (k < n && text[k] == '{') k++
+            val run = k - j
+            if (dollars == 1) {
+                if (run >= 2) {
+                    j += 2
+                    continue
+                }
+                j = skipCSharpHole(text, j, dollars)
+                continue
+            }
+            if (run < dollars) {
+                j = k
+                continue
+            }
+            if (run == dollars) {
+                j = skipCSharpHole(text, j, dollars)
+                continue
+            }
+            j = k
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(prefixStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one C# raw string starting at the first quote at
+ * [quoteAt]: three or more quotes open it, and the same
+ * number closes it — a shorter run of quotes inside is just
+ * content, so a three-quote string can hold a double quote
+ * and a four-quote string can hold a triple quote. Backslashes
+ * are plain text here, there is no escape. A raw string may
+ * span lines. In an interpolated raw string a hole opens
+ * where the braces say so — a run shorter than [dollars] is
+ * literal text, a run of exactly that many opens a hole, and
+ * a longer run is invalid code that the compiler rejects, so
+ * it is just skipped to stay in sync. An unclosed raw string
+ * runs to the end of the file. Returns the offset just past
+ * the string. [out] is null when the caller only wants to
+ * skip past the string, for example inside an interpolation
+ * hole.
+ */
+private fun scanCSharpRawString(
+    text: String,
+    prefixStart: Int,
+    quoteAt: Int,
+    dollars: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var quotes = 0
+    var j = quoteAt
+    while (j < n && text[j] == '"') {
+        quotes++
+        j++
+    }
+    while (j < n) {
+        val c = text[j]
+        if (c == '{' && dollars > 0) {
+            var k = j
+            while (k < n && text[k] == '{') k++
+            val run = k - j
+            if (run < dollars) {
+                j = k
+                continue
+            }
+            if (run == dollars) {
+                j = skipCSharpHole(text, j, dollars)
+                continue
+            }
+            j = k
+            continue
+        }
+        if (c == '"') {
+            var k = j
+            while (k < n && text[k] == '"') k++
+            if (k - j >= quotes) {
+                val end = j + quotes
+                out?.add(PythonSpan(prefixStart, end, PythonSpanKind.String))
+                return end
+            }
+            j = k
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(prefixStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one C# string starting at [start]: the prefix decides
+ * the kind — no prefix is a plain string, a dollar prefix
+ * (one or more) makes it interpolated, an at-sign makes it
+ * verbatim, and either order of the two works. A run of
+ * three or more quotes is a raw string, anything else is a
+ * quoted string. Returns [start] unchanged when there is no
+ * string at [start] at all — a lone dollar or at-sign, or an
+ * at-sign followed by a word instead of a quote. [out] is
+ * null when the caller only wants to skip past the string,
+ * for example inside an interpolation hole.
+ */
+private fun scanCSharpStringAt(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = start
+    var dollars = 0
+    var verbatim = false
+    when (text[j]) {
+        '$' -> {
+            while (j < n && text[j] == '$') {
+                dollars++
+                j++
+            }
+            if (j < n && text[j] == '@') {
+                verbatim = true
+                j++
+            }
+        }
+        '@' -> {
+            verbatim = true
+            j++
+            while (j < n && text[j] == '$') {
+                dollars++
+                j++
+            }
+        }
+        '"' -> {
+        }
+        else -> return start
+    }
+    if (j >= n || text[j] != '"') return start
+    if (text.startsWith("\"\"\"", j)) {
+        return scanCSharpRawString(text, start, j, dollars, out)
+    }
+    return scanCSharpQuotedString(text, start, j, dollars, verbatim, out)
+}
+
+/**
+ * Highlight C# source in one linear pass: strings first
+ * (plain, verbatim, interpolated, raw — see
+ * [scanCSharpStringAt]), then character literals, then line
+ * and block comments (block comments do not nest), then
+ * at-sign identifiers, which are skipped whole so the keyword
+ * after the at-sign never dyes, then words looked up
+ * case-sensitively in the keyword table. A keyword inside a
+ * string or a comment is never dyed; a keyword inside a
+ * longer identifier ('using1', 'className') is never dyed.
+ * Numbers stay plain, and the '=>' , '?.' , '??' , '==' ,
+ * '!=' , '&&' , '||' , '++' , '--' operators stay plain
+ * punctuation — the colors are provisional, copied from the
+ * Python set, until a screenshot of MT opening a .cs file
+ * says otherwise.
+ */
+fun highlightCSharp(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanCSharpBlockComment(text, i, out)
+            }
+            c == '"' || c == '$' || c == '@' -> {
+                val next = scanCSharpStringAt(text, i, out)
+                if (next == i) {
+                    if (c == '@' && i + 1 < n && isCSharpIdentifierChar(text[i + 1])) {
+                        var j = i + 1
+                        while (j < n && isCSharpIdentifierChar(text[j])) j++
+                        i = j
+                    } else {
+                        i++
+                    }
+                } else {
+                    i = next
+                }
+            }
+            c == '\'' -> {
+                val next = scanCSharpChar(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            isCSharpIdentifierChar(c) -> {
+                var j = i
+                while (j < n && isCSharpIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in CSHARP_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j
