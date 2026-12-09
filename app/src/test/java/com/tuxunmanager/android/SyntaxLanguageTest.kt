@@ -12297,4 +12297,219 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun riscvVGapMnemonicsAllDye() {
+        // Every V-gap word in the probe output
+        // (probe-riscv150.py verified-table.txt, 125
+        // words, all dotted): each on its own line
+        // dyes Keyword. The list is generated from the
+        // probe output, never hand-typed, so the count
+        // below catches any drift between the table and
+        // this test.
+        val words = listOf(
+            "vfmacc.vf", "vfmacc.vv", "vfmadd.vf", "vfmadd.vv", "vfmsac.vf", "vfmsac.vv", "vfmsub.vf", "vfmsub.vv",
+            "vfncvt.f.f.w", "vfncvt.f.x.w", "vfncvt.f.xu.w", "vfncvt.rod.f.f.w", "vfncvt.rtz.x.f.w", "vfncvt.rtz.xu.f.w", "vfncvt.x.f.w", "vfncvt.xu.f.w",
+            "vfnmacc.vf", "vfnmacc.vv", "vfnmadd.vf", "vfnmadd.vv", "vfnmsac.vf", "vfnmsac.vv", "vfnmsub.vf", "vfnmsub.vv",
+            "vfredmax.vs", "vfredmin.vs", "vfredosum.vs", "vfredsum.vs", "vfredusum.vs",
+            "vfwcvt.f.f.v", "vfwcvt.f.x.v", "vfwcvt.f.xu.v", "vfwcvt.rtz.x.f.v", "vfwcvt.rtz.xu.f.v", "vfwcvt.x.f.v", "vfwcvt.xu.f.v",
+            "vl1re16.v", "vl1re32.v", "vl1re64.v", "vl1re8.v", "vle16ff.v", "vle32ff.v", "vle64ff.v", "vle8ff.v",
+            "vloxei16.v", "vloxei32.v", "vloxei64.v", "vloxei8.v", "vluxei16.v", "vluxei32.v", "vluxei64.v", "vluxei8.v",
+            "vlse16.v", "vlse32.v", "vlse64.v", "vlse8.v",
+            "vlseg2e16.v", "vlseg2e32.v", "vlseg2e64.v", "vlseg2e8.v", "vlseg3e16.v", "vlseg3e32.v", "vlseg3e64.v", "vlseg3e8.v",
+            "vlseg4e16.v", "vlseg4e32.v", "vlseg4e64.v", "vlseg4e8.v", "vlseg5e16.v", "vlseg5e32.v", "vlseg5e64.v", "vlseg5e8.v",
+            "vlseg6e16.v", "vlseg6e32.v", "vlseg6e64.v", "vlseg6e8.v", "vlseg7e16.v", "vlseg7e32.v", "vlseg7e64.v", "vlseg7e8.v",
+            "vlseg8e16.v", "vlseg8e32.v", "vlseg8e64.v", "vlseg8e8.v",
+            "vs1r.v", "vsoxei16.v", "vsoxei32.v", "vsoxei64.v", "vsoxei8.v",
+            "vsse16.v", "vsse32.v", "vsse64.v", "vsse8.v",
+            "vsseg2e16.v", "vsseg2e32.v", "vsseg2e64.v", "vsseg2e8.v", "vsseg3e16.v", "vsseg3e32.v", "vsseg3e64.v", "vsseg3e8.v",
+            "vsseg4e16.v", "vsseg4e32.v", "vsseg4e64.v", "vsseg4e8.v", "vsseg5e16.v", "vsseg5e32.v", "vsseg5e64.v", "vsseg5e8.v",
+            "vsseg6e16.v", "vsseg6e32.v", "vsseg6e64.v", "vsseg6e8.v", "vsseg7e16.v", "vsseg7e32.v", "vsseg7e64.v", "vsseg7e8.v",
+            "vsseg8e16.v", "vsseg8e32.v", "vsseg8e64.v", "vsseg8e8.v", "vsuxei16.v", "vsuxei32.v", "vsuxei64.v", "vsuxei8.v",
+        )
+        assertEquals(125, words.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvVGapNotDyed() {
+        // Names that look like V-gap words but do not
+        // assemble (probe-riscv150.py boundary probes):
+        // vs1re* does not exist (the whole-register
+        // store is vs1r.v), segment nf is 2..8 only,
+        // there is no fault-only-first store, and the
+        // widening converts only take .v while the
+        // narrowing converts only take .w. None of
+        // these dye — not even the half before the dot,
+        // because vlseg1e32 / vse32ff / vs1re32 /
+        // vfwcvt.xu.f are not plain mnemonics either
+        // (unlike fence in fence.i2, which does dye).
+        val plainWords = listOf(
+            "vs1re8.v", "vs1re32.v", "vlseg1e32.v", "vlseg9e32.v",
+            "vse32ff.v", "vfwcvt.xu.f.w", "vfncvt.xu.f.v"
+        )
+        val text = plainWords.joinToString("\n")
+        val spans = highlightAssembly(text)
+        assertTrue(
+            spans.none { it.kind == PythonSpanKind.Keyword }
+        )
+    }
+
+    @Test
+    fun riscvVGapSegmented() {
+        // Segmented loads and stores: nf 2..8, e8 / e16 /
+        // e32 / e64, read and write both dye. One
+        // example per nf and per width.
+        val words = listOf(
+            "vlseg2e8.v", "vlseg3e16.v", "vlseg4e32.v", "vlseg5e64.v",
+            "vlseg6e8.v", "vlseg7e16.v", "vlseg8e32.v", "vlseg8e64.v",
+            "vsseg2e8.v", "vsseg3e16.v", "vsseg4e32.v", "vsseg5e64.v",
+            "vsseg6e8.v", "vsseg7e16.v", "vsseg8e32.v", "vsseg8e64.v"
+        )
+        for (word in words) {
+            val text = "$word v0, (a0)"
+            assertTrue(
+                highlightAssembly(text).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvVGapStridedIndexed() {
+        // Strided loads / stores (stride in a scalar
+        // register) and indexed loads / stores (index
+        // in a vector register) all dye.
+        val words = listOf(
+            "vlse8.v", "vlse16.v", "vlse32.v", "vlse64.v",
+            "vsse8.v", "vsse16.v", "vsse32.v", "vsse64.v",
+            "vluxei8.v", "vluxei32.v", "vloxei16.v", "vloxei64.v",
+            "vsuxei8.v", "vsuxei32.v", "vsoxei16.v", "vsoxei64.v"
+        )
+        for (word in words) {
+            val text = "$word v0, (a0), a1"
+            assertTrue(
+                highlightAssembly(text).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvVGapWholeAndFault() {
+        // Fault-only-first loads (read only) and whole
+        // register loads / store all dye.
+        val words = listOf(
+            "vle8ff.v", "vle16ff.v", "vle32ff.v", "vle64ff.v",
+            "vl1re8.v", "vl1re16.v", "vl1re32.v", "vl1re64.v", "vs1r.v"
+        )
+        for (word in words) {
+            val text = "$word v0, (a0)"
+            assertTrue(
+                highlightAssembly(text).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvVGapFloat() {
+        // Float multiply-add (.vv / .vf), widening and
+        // narrowing converts, and float reductions all
+        // dye — including the multi-dot ones
+        // (vfwcvt.rtz.x.f.v, vfncvt.rod.f.f.w).
+        val words = listOf(
+            "vfmacc.vv", "vfmacc.vf", "vfnmacc.vv", "vfmsac.vf",
+            "vfnmsac.vv", "vfmadd.vv", "vfnmadd.vf", "vfmsub.vv", "vfnmsub.vf",
+            "vfwcvt.xu.f.v", "vfwcvt.x.f.v", "vfwcvt.f.xu.v", "vfwcvt.f.x.v",
+            "vfwcvt.f.f.v", "vfwcvt.rtz.xu.f.v", "vfwcvt.rtz.x.f.v",
+            "vfncvt.xu.f.w", "vfncvt.x.f.w", "vfncvt.f.xu.w", "vfncvt.f.x.w",
+            "vfncvt.f.f.w", "vfncvt.rod.f.f.w", "vfncvt.rtz.xu.f.w", "vfncvt.rtz.x.f.w",
+            "vfredsum.vs", "vfredosum.vs", "vfredmin.vs", "vfredmax.vs", "vfredusum.vs"
+        )
+        for (word in words) {
+            val text = "$word v0, v1, v2"
+            assertTrue(
+                highlightAssembly(text).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvVGapSample() {
+        // One small V-gap routine, end to end: segmented /
+        // strided / indexed / fault-first / whole-register
+        // loads and stores, a float multiply-add, a
+        // widening convert and a float reduction, plus a
+        // label, registers, a string and a comment — and
+        // the directives stay plain.
+        val text = """
+            .text
+            .globl vgap_demo
+        vgap_demo:
+            vsetvli t0, a0, e32, m1, ta, ma
+            vlseg2e32.v v0, (a0)
+            vlse32.v v0, (a0), a1
+            vluxei32.v v0, (a0), v1
+            vle32ff.v v0, (a0)
+            vl1re32.v v0, (a0)
+            vs1r.v v0, (a0)
+            vfmacc.vf v0, fa0, v1
+            vfwcvt.xu.f.v v0, v1
+            vfredsum.vs v0, v1, v2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf("vgap_demo", "vsetvli", "t0", "a0",
+            "vlseg2e32.v", "vlse32.v", "vluxei32.v", "vle32ff.v",
+            "vl1re32.v", "vs1r.v", "vfmacc.vf", "fa0", "v0", "v1", "v2",
+            "vfwcvt.xu.f.v", "vfredsum.vs", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
 }

@@ -1377,8 +1377,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 /** Assembly instruction mnemonics: the verified union
  * across AArch64, ARM32, x86 / x86-64 and RISC-V — 725 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
- * v0.1.149) plus 222 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 947 words all together,
+ * v0.1.149) plus 347 dotted RISC-V words in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 1072 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py).
  * The groups are only comments; lookup is one set.
@@ -1510,20 +1510,27 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vsetivli", "vsetvl", "vsetvli",
 )
 
-/** Dotted RISC-V instruction mnemonics: 222 words, every one
+/** Dotted RISC-V instruction mnemonics: 347 words, every one
  * assembled as a real instruction against clang 18.1.3
- * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py).
+ * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
+ * probe-riscv150.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
  * only through the dotted check there. The groups are only
  * comments; lookup is one set. Case-insensitive at the use
  * site, like [ASSEMBLY_MNEMONICS]. Not in here on purpose:
- * the V segment / strided / indexed loads and stores
- * (vlseg* / vlse* / vlxei*), the float multiply-adds
- * (vfmacc*), the float widening / narrowing converts
- * (vfwcvt* / vfncvt*) and the float reductions (vfred*) —
- * the V core is in here, the rest is a later round.
+ * the whole-register store is vs1r.v, not vs1re* (clang
+ * rejects vs1re8.v / vs1re16.v / vs1re32.v / vs1re64.v);
+ * segment loads / stores only take nf 2..8 (vlseg1e32.v and
+ * vlseg9e32.v do not assemble); there is no fault-only-first
+ * store (vse32ff.v does not assemble); the widening converts
+ * only take a .v suffix and the narrowing converts only a
+ * .w suffix (vfwcvt.xu.f.w / vfncvt.xu.f.v do not assemble).
+ * The V gap from v0.1.149 (vlseg* / vsseg*, vlse* / vsse*,
+ * vluxei* / vloxei* / vsuxei* / vsoxei*, vle*ff, vl1re* /
+ * vs1r.v, vfmacc* and friends, vfwcvt* / vfncvt*, vfred*)
+ * was filled in v0.1.150 — 125 words.
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -1562,6 +1569,31 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "vse8.v", "vsext.vf2", "vsext.vf4", "vslide1down.vx", "vslide1up.vx", "vslidedown.vx", "vslideup.vx", "vsm.v",
     "vsub.vv", "vsub.vx", "vwadd.vv", "vwaddu.vv", "vwmul.vv", "vwsub.vv", "vwsubu.vv", "vxor.vi",
     "vxor.vv", "vxor.vx", "vzext.vf2", "vzext.vf4",
+    // V 分段读写 (56)
+    "vlseg2e16.v", "vlseg2e32.v", "vlseg2e64.v", "vlseg2e8.v", "vlseg3e16.v", "vlseg3e32.v", "vlseg3e64.v", "vlseg3e8.v",
+    "vlseg4e16.v", "vlseg4e32.v", "vlseg4e64.v", "vlseg4e8.v", "vlseg5e16.v", "vlseg5e32.v", "vlseg5e64.v", "vlseg5e8.v",
+    "vlseg6e16.v", "vlseg6e32.v", "vlseg6e64.v", "vlseg6e8.v", "vlseg7e16.v", "vlseg7e32.v", "vlseg7e64.v", "vlseg7e8.v",
+    "vlseg8e16.v", "vlseg8e32.v", "vlseg8e64.v", "vlseg8e8.v", "vsseg2e16.v", "vsseg2e32.v", "vsseg2e64.v", "vsseg2e8.v",
+    "vsseg3e16.v", "vsseg3e32.v", "vsseg3e64.v", "vsseg3e8.v", "vsseg4e16.v", "vsseg4e32.v", "vsseg4e64.v", "vsseg4e8.v",
+    "vsseg5e16.v", "vsseg5e32.v", "vsseg5e64.v", "vsseg5e8.v", "vsseg6e16.v", "vsseg6e32.v", "vsseg6e64.v", "vsseg6e8.v",
+    "vsseg7e16.v", "vsseg7e32.v", "vsseg7e64.v", "vsseg7e8.v", "vsseg8e16.v", "vsseg8e32.v", "vsseg8e64.v", "vsseg8e8.v",
+    // V 步长读写 (8)
+    "vlse16.v", "vlse32.v", "vlse64.v", "vlse8.v", "vsse16.v", "vsse32.v", "vsse64.v", "vsse8.v",
+    // V 索引读写 (16)
+    "vloxei16.v", "vloxei32.v", "vloxei64.v", "vloxei8.v", "vluxei16.v", "vluxei32.v", "vluxei64.v", "vluxei8.v",
+    "vsoxei16.v", "vsoxei32.v", "vsoxei64.v", "vsoxei8.v", "vsuxei16.v", "vsuxei32.v", "vsuxei64.v", "vsuxei8.v",
+    // V 首错读写 (4)
+    "vle16ff.v", "vle32ff.v", "vle64ff.v", "vle8ff.v",
+    // V 整寄存器读写 (5)
+    "vl1re16.v", "vl1re32.v", "vl1re64.v", "vl1re8.v", "vs1r.v",
+    // V 浮点乘加 (16)
+    "vfmacc.vf", "vfmacc.vv", "vfmadd.vf", "vfmadd.vv", "vfmsac.vf", "vfmsac.vv", "vfmsub.vf", "vfmsub.vv",
+    "vfnmacc.vf", "vfnmacc.vv", "vfnmadd.vf", "vfnmadd.vv", "vfnmsac.vf", "vfnmsac.vv", "vfnmsub.vf", "vfnmsub.vv",
+    // V 浮点宽窄转换 (15)
+    "vfncvt.f.f.w", "vfncvt.f.x.w", "vfncvt.f.xu.w", "vfncvt.rod.f.f.w", "vfncvt.rtz.x.f.w", "vfncvt.rtz.xu.f.w", "vfncvt.x.f.w", "vfncvt.xu.f.w",
+    "vfwcvt.f.f.v", "vfwcvt.f.x.v", "vfwcvt.f.xu.v", "vfwcvt.rtz.x.f.v", "vfwcvt.rtz.xu.f.v", "vfwcvt.x.f.v", "vfwcvt.xu.f.v",
+    // V 浮点规约 (5)
+    "vfredmax.vs", "vfredmin.vs", "vfredosum.vs", "vfredsum.vs", "vfredusum.vs",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq /
