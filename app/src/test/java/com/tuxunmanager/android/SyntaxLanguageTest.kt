@@ -11700,11 +11700,12 @@ class SyntaxLanguageTest {
     fun assemblyRegistersAllDye() {
         // A sample across every register class, plus the range
         // boundaries (probe-asm.py register + range probes):
-        // x30 dyes / x31 does not, w30 / w31, r15 / r16,
-        // v31 / v32, q31 / q32, xmm15 and xmm31 dye / xmm32
+        // x30 and x31 dye since v0.1.149 (RISC-V t6; the shared
+        // scanner cannot tell the arch apart), w30 / w31, r15 /
+        // r16, v31 / v32, q31 / q32, xmm15 and xmm31 dye / xmm32
         // does not, zmm31 / zmm32, r8d dyes / r16d does not.
         val dyeWords = listOf(
-            "x0", "x30", "w0", "w30", "r0", "r15", "r8",
+            "x0", "x30", "x31", "w0", "w30", "r0", "r15", "r8",
             "r8d", "r8w", "r8b", "r15d",
             "v0", "v31", "q0", "q31", "d0", "d31",
             "s0", "s31", "h0", "h31", "b0", "b31",
@@ -11728,12 +11729,14 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        // Out-of-range names stay plain: x31 / w31 are SP
-        // aliases the assembler accepts but real code never
-        // writes, r16 is a clang wrap quirk, and the 32s never
-        // assemble at all.
+        // Out-of-range names stay plain: w31 is an SP alias
+        // the assembler accepts but real code never writes,
+        // r16 is a clang wrap quirk, and the 32s never
+        // assemble at all. (x31 used to be in this list —
+        // v0.1.149 dyes it, because RISC-V t6 is a real
+        // register and the scanner cannot tell the arch apart.)
         val plainWords = listOf(
-            "x31", "w31", "r16", "r16d",
+            "w31", "r16", "r16d",
             "v32", "q32", "d32", "s32", "h32", "b32",
             "xmm32", "ymm32", "zmm32"
         )
@@ -12037,6 +12040,261 @@ class SyntaxLanguageTest {
         assertTrue(
             spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty()
         )
+    }
+
+    @Test
+    fun riscvMnemonicsAllDye() {
+        // Every RISC-V word in the probe output
+        // (probe-riscv.py verified-table.txt, 336 words:
+        // 114 plain + 222 dotted): each on its own line
+        // dyes Keyword. The list is generated from the
+        // probe output, never hand-typed, so the count
+        // below catches any drift between the table and
+        // this test. The 19 words that overlap the
+        // v0.1.148 table (add, beq, ret and friends) are
+        // in here too — they must keep dyeing.
+        val words = listOf(
+            "add", "addi", "addiw", "addw", "amoadd.d", "amoadd.w", "amoand.d", "amoand.w",
+            "amomax.d", "amomax.w", "amomaxu.d", "amomaxu.w", "amomin.d", "amomin.w", "amominu.d", "amominu.w",
+            "amoor.d", "amoor.w", "amoswap.d", "amoswap.w", "amoxor.d", "amoxor.w", "and", "andi",
+            "auipc", "beq", "beqz", "bge", "bgeu", "bgez", "bgt", "bgtu",
+            "bgtz", "ble", "bleu", "blez", "blt", "bltu", "bltz", "bne",
+            "bnez", "c.add", "c.addi", "c.addi16sp", "c.addi4spn", "c.addiw", "c.addw", "c.and",
+            "c.andi", "c.beqz", "c.bnez", "c.ebreak", "c.fld", "c.fldsp", "c.fsd", "c.fsdsp",
+            "c.j", "c.jalr", "c.jr", "c.ld", "c.ldsp", "c.li", "c.lui", "c.lw",
+            "c.lwsp", "c.mv", "c.nop", "c.or", "c.sd", "c.sdsp", "c.slli", "c.srai",
+            "c.srli", "c.sub", "c.subw", "c.sw", "c.swsp", "c.xor", "call", "csrc",
+            "csrci", "csrr", "csrrc", "csrrci", "csrrs", "csrrsi", "csrrw", "csrrwi",
+            "csrs", "csrsi", "csrw", "csrwi", "div", "divu", "divuw", "divw",
+            "ebreak", "ecall", "fadd.d", "fadd.s", "fclass.d", "fclass.s", "fcvt.d.l", "fcvt.d.lu",
+            "fcvt.d.s", "fcvt.d.w", "fcvt.d.wu", "fcvt.l.d", "fcvt.l.s", "fcvt.lu.d", "fcvt.lu.s", "fcvt.s.d",
+            "fcvt.s.l", "fcvt.s.lu", "fcvt.s.w", "fcvt.s.wu", "fcvt.w.d", "fcvt.w.s", "fcvt.wu.d", "fcvt.wu.s",
+            "fdiv.d", "fdiv.s", "fence", "fence.i", "fence.tso", "feq.d", "feq.s", "fld",
+            "fle.d", "fle.s", "flt.d", "flt.s", "flw", "fmadd.d", "fmadd.s", "fmax.d",
+            "fmax.s", "fmin.d", "fmin.s", "fmsub.d", "fmsub.s", "fmul.d", "fmul.s", "fmv.d.x",
+            "fmv.w.x", "fmv.x.d", "fmv.x.w", "fnmadd.d", "fnmadd.s", "fnmsub.d", "fnmsub.s", "fsd",
+            "fsgnj.d", "fsgnj.s", "fsgnjn.d", "fsgnjn.s", "fsgnjx.d", "fsgnjx.s", "fsqrt.d", "fsqrt.s",
+            "fsub.d", "fsub.s", "fsw", "j", "jal", "jalr", "jr", "la",
+            "lb", "lbu", "ld", "lh", "lhu", "li", "lr.d", "lr.w",
+            "lui", "lw", "lwu", "mul", "mulh", "mulhsu", "mulhu", "mulw",
+            "mv", "neg", "nop", "not", "or", "ori", "rdcycle", "rdinstret",
+            "rdtime", "rem", "remu", "remuw", "remw", "ret", "sb", "sc.d",
+            "sc.w", "sd", "seqz", "sext.w", "sfence.vma", "sgtz", "sh", "sll",
+            "slli", "slliw", "sllw", "slt", "slti", "sltiu", "sltu", "sltz",
+            "snez", "sra", "srai", "sraiw", "sraw", "srl", "srli", "srliw",
+            "srlw", "sub", "subw", "sw", "tail", "vadd.vi", "vadd.vv", "vadd.vx",
+            "vand.vi", "vand.vv", "vand.vx", "vcompress.vm", "vdiv.vv", "vdiv.vx", "vfadd.vf", "vfadd.vv",
+            "vfdiv.vf", "vfdiv.vv", "vfirst.m", "vfmax.vv", "vfmin.vv", "vfmul.vf", "vfmul.vv", "vfmv.f.s",
+            "vfmv.s.f", "vfmv.v.f", "vfsqrt.v", "vfsub.vf", "vfsub.vv", "vid.v", "viota.m", "vle16.v",
+            "vle32.v", "vle64.v", "vle8.v", "vlm.v", "vmand.mm", "vmax.vv", "vmax.vx", "vmerge.vim",
+            "vmerge.vvm", "vmerge.vxm", "vmin.vv", "vmin.vx", "vmor.mm", "vmsbf.m", "vmseq.vi", "vmseq.vv",
+            "vmseq.vx", "vmsgt.vx", "vmsif.m", "vmsle.vv", "vmsle.vx", "vmslt.vv", "vmslt.vx", "vmsne.vi",
+            "vmsne.vv", "vmsne.vx", "vmsof.m", "vmul.vv", "vmul.vx", "vmulh.vv", "vmulhu.vv", "vmv.s.x",
+            "vmv.v.i", "vmv.v.v", "vmv.v.x", "vmv.x.s", "vmxor.mm", "vor.vi", "vor.vv", "vor.vx",
+            "vpopc.m", "vredand.vs", "vredmax.vs", "vredmin.vs", "vredsum.vs", "vrem.vv", "vrem.vx", "vrgather.vi",
+            "vrgather.vv", "vrgather.vx", "vse16.v", "vse32.v", "vse64.v", "vse8.v", "vsetivli", "vsetvl",
+            "vsetvli", "vsext.vf2", "vsext.vf4", "vslide1down.vx", "vslide1up.vx", "vslidedown.vx", "vslideup.vx", "vsm.v",
+            "vsub.vv", "vsub.vx", "vwadd.vv", "vwaddu.vv", "vwmul.vv", "vwsub.vv", "vwsubu.vv", "vxor.vi",
+            "vxor.vv", "vxor.vx", "vzext.vf2", "vzext.vf4", "wfi", "xor", "xori", "zext.w",
+        )
+        assertEquals(336, words.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvMnemonicsNotDyed() {
+        // The six probe dropouts stay plain: the five
+        // RV32C-only compressed words (RV64C does not
+        // have c.flw / c.fsw / c.jal) and pause, a
+        // Zihintpause word that is not in G. (pause is
+        // NOT in this list — the x86 pause in the
+        // v0.1.148 table already dyes it.)
+        val plainWords = listOf(
+            "c.flw", "c.flwsp", "c.fsw", "c.fswsp", "c.jal"
+        )
+        val text = plainWords.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in plainWords) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvRegistersAllDye() {
+        // RISC-V registers (probe-riscv.py register
+        // probes): the integer / float / ABI names and
+        // the named registers. x31 dyes since v0.1.149
+        // (RISC-V t6); s0–s11 and v0–v31 were already
+        // covered by the AArch64 s / v ranges.
+        val dyeWords = listOf(
+            "x0", "x31", "f0", "f31",
+            "a0", "a7", "t0", "t6", "s0", "s11",
+            "ft0", "ft11", "fa0", "fa7", "fs0", "fs11",
+            "sp", "gp", "tp", "ra", "fp", "zero",
+            "v0", "v31"
+        )
+        val text = dyeWords.joinToString(" ")
+        val spans = highlightAssembly(text)
+        for (word in dyeWords) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvRegistersBoundaries() {
+        // Out-of-range RISC-V names stay plain
+        // (probe-riscv.py range probes: they do not
+        // assemble at all). s12 is NOT in this list:
+        // it dyes anyway, because the AArch64 s range
+        // is s0–s31 and the shared scanner cannot tell
+        // the arch apart — the same known limitation
+        // as x31, which dyes since v0.1.149.
+        val plainWords = listOf(
+            "x32", "f32", "a8", "t7",
+            "ft12", "fa8", "fs12", "v32"
+        )
+        val text = plainWords.joinToString(" ")
+        assertTrue(
+            highlightAssembly(text)
+                .none { it.kind == PythonSpanKind.Keyword }
+        )
+    }
+
+    @Test
+    fun riscvDottedMnemonics() {
+        // A dotted RISC-V mnemonic dyes as one span,
+        // dot included — fence.i is not just fence,
+        // c.addi is not just c. Without the dotted
+        // check c.addi would dye nothing at all (c is
+        // not a mnemonic and .addi looks like a
+        // directive). One example per dotted group.
+        val dottedWords = listOf(
+            "fence.i", "fence.tso", "sext.w", "sfence.vma", "zext.w",
+            "lr.w", "sc.w", "amoadd.w", "amomaxu.d",
+            "fadd.s", "fclass.s", "fcvt.w.s", "fmv.x.w",
+            "fadd.d", "fcvt.d.s", "fmv.d.x",
+            "c.addi", "c.mv", "c.add", "c.lw", "c.beqz", "c.j", "c.fld",
+            "vadd.vv", "vadd.vx", "vadd.vi", "vle32.v", "vse8.v",
+            "vlm.v", "vmerge.vvm", "vcompress.vm", "vmv.v.v"
+        )
+        for (word in dottedWords) {
+            val text = "$word a0, a1"
+            assertTrue(
+                highlightAssembly(text).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // A dotted form that is not in the table does not
+        // dye as a whole: c.addix is nothing, and
+        // fence.i2 dyes only the fence half (fence is a
+        // plain mnemonic on its own).
+        assertTrue(highlightAssembly("c.addix a0, a1").none {
+            it.kind == PythonSpanKind.Keyword &&
+                "c.addix a0, a1".substring(it.start, it.end) == "c.addix"
+        })
+        val fenceText = "fence.i2"
+        val fenceSpans = highlightAssembly(fenceText)
+        assertTrue(
+            fenceSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    fenceText.substring(it.start, it.end) == "fence"
+            }
+        )
+        assertTrue(
+            fenceSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    fenceText.substring(it.start, it.end) == "fence.i2"
+            }
+        )
+    }
+
+    @Test
+    fun riscvSample() {
+        // One small RISC-V routine, end to end: labels,
+        // mnemonics, registers, a string and a comment
+        // all land where they should, and the directives
+        // and the immediate stay plain.
+        val text = """
+            .text
+            .globl sum
+        sum:
+            add a0, a1, a2
+            c.addi a0, 1
+            vadd.vv v0, v1, v2
+            fence.i
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf("sum", "add", "a0", "a1", "a2",
+            "c.addi", "vadd.vv", "v0", "v1", "v2", "fence.i", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvPlainMnemonicsStillDye() {
+        // The 19 words that overlap the v0.1.148 table
+        // (add, beq, ret and friends) keep dyeing — the
+        // RISC-V round adds words, it does not move them.
+        val text = "add and beq bge bgt ble blt bne call div mul " +
+            "neg nop not or ret sub wfi xor"
+        val spans = highlightAssembly(text)
+        for (word in text.split(" ")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
     }
 
 }

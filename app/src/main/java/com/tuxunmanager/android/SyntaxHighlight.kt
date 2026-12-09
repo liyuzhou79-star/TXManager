@@ -1375,18 +1375,33 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32 and x86 / x86-64 — 630 words,
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 725 words
+ * in this set (630 from v0.1.148, 95 new RISC-V words from
+ * v0.1.149) plus 222 dotted RISC-V words in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 947 words all together,
  * every one assembled as a real instruction against
- * clang 18.1.3 or GNU as 2.42 (probe-asm.py). The
- * groups are only comments; lookup is one set.
+ * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py).
+ * The groups are only comments; lookup is one set.
  * Left out on purpose: bnv (branch never, deprecated,
  * clang rejects it), the Intel-syntax d-suffixed
  * string ops (insd / lodsd / outsd / scasd / stosd —
  * AT&T uses the l forms, which are in here), and
- * iretd (Intel name for iret, which is in here).
+ * iretd (Intel name for iret, which is in here);
+ * the RV32C-only compressed words (c.flw / c.flwsp /
+ * c.fsw / c.fswsp / c.jal — RV64C does not have them)
+ * and pause (a Zihintpause extension word, not in G;
+ * the x86 pause in here already dyes it).
+ * The dotted RISC-V mnemonics (fence.i, c.addi,
+ * vadd.vv, lr.w, fadd.s and friends) live in
+ * [ASSEMBLY_DOTTED_MNEMONICS] instead, because the
+ * word scanner never includes a dot — they dye as one
+ * span through the dotted check in [highlightAssembly].
  * Case-insensitive at the use site: the highlighter
  * lowercases the word before looking it up, because
- * GAS accepts MOV / Mov just like mov.
+ * GAS accepts MOV / Mov just like mov. (RISC-V
+ * registers are the exception — clang rejects A0 —
+ * but the shared scanner cannot tell the arch apart,
+ * so a capital register still dyes; a known small flaw.)
  */
 private val ASSEMBLY_MNEMONICS = setOf(
     // A64 通用 (206)
@@ -1471,6 +1486,82 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vmovdqa", "vmovdqu", "vmovups", "vpaddd", "vpxor", "vzeroall", "vzeroupper", "wbinvd",
     "wrfsbase", "wrgsbase", "wrmsr", "xadd", "xchg", "xgetbv", "xlat", "xlatb",
     "xor", "xrstor", "xrstors", "xsave", "xsavec", "xsaveopt", "xsaves", "xsetbv",
+    // RISC-V RV64I (77 new; 17 overlap the table above and are not repeated:
+    // add, and, beq, bge, bgt, ble, blt, bne, call, neg, nop, not, or, ret,
+    // sub, wfi, xor)
+    "addi", "addiw", "addw", "andi", "auipc", "beqz", "bgeu", "bgez",
+    "bgtu", "bgtz", "bleu", "blez", "bltu", "bltz", "bnez", "csrc",
+    "csrci", "csrr", "csrrc", "csrrci", "csrrs", "csrrsi", "csrrw", "csrrwi",
+    "csrs", "csrsi", "csrw", "csrwi", "ebreak", "ecall", "fence", "j",
+    "jal", "jalr", "jr", "la", "lb", "lbu", "ld", "lh",
+    "lhu", "li", "lui", "lw", "lwu", "mv", "ori", "rdcycle",
+    "rdinstret", "rdtime", "sb", "sd", "seqz", "sgtz", "sh", "sll",
+    "slli", "slliw", "sllw", "slt", "slti", "sltiu", "sltu", "sltz",
+    "snez", "sra", "srai", "sraiw", "sraw", "srl", "srli", "srliw",
+    "srlw", "subw", "sw", "tail", "xori",
+    // RISC-V M (11 new; div and mul overlap the table above)
+    "divu", "divuw", "divw", "mulh", "mulhsu", "mulhu", "mulw", "rem",
+    "remu", "remuw", "remw",
+    // RISC-V F (2)
+    "flw", "fsw",
+    // RISC-V D (2)
+    "fld", "fsd",
+    // RISC-V V (3)
+    "vsetivli", "vsetvl", "vsetvli",
+)
+
+/** Dotted RISC-V instruction mnemonics: 222 words, every one
+ * assembled as a real instruction against clang 18.1.3
+ * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py).
+ * They live in their own set because the word scanner in
+ * [highlightAssembly] never includes a dot in a word, so
+ * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
+ * only through the dotted check there. The groups are only
+ * comments; lookup is one set. Case-insensitive at the use
+ * site, like [ASSEMBLY_MNEMONICS]. Not in here on purpose:
+ * the V segment / strided / indexed loads and stores
+ * (vlseg* / vlse* / vlxei*), the float multiply-adds
+ * (vfmacc*), the float widening / narrowing converts
+ * (vfwcvt* / vfncvt*) and the float reductions (vfred*) —
+ * the V core is in here, the rest is a later round.
+ */
+private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
+    // RV64I 带点 (5)
+    "fence.i", "fence.tso", "sext.w", "sfence.vma", "zext.w",
+    // A 带点 (22)
+    "amoadd.d", "amoadd.w", "amoand.d", "amoand.w", "amomax.d", "amomax.w", "amomaxu.d", "amomaxu.w",
+    "amomin.d", "amomin.w", "amominu.d", "amominu.w", "amoor.d", "amoor.w", "amoswap.d", "amoswap.w",
+    "amoxor.d", "amoxor.w", "lr.d", "lr.w", "sc.d", "sc.w",
+    // F 带点 (28)
+    "fadd.s", "fclass.s", "fcvt.l.s", "fcvt.lu.s", "fcvt.s.l", "fcvt.s.lu", "fcvt.s.w", "fcvt.s.wu",
+    "fcvt.w.s", "fcvt.wu.s", "fdiv.s", "feq.s", "fle.s", "flt.s", "fmadd.s", "fmax.s",
+    "fmin.s", "fmsub.s", "fmul.s", "fmv.w.x", "fmv.x.w", "fnmadd.s", "fnmsub.s", "fsgnj.s",
+    "fsgnjn.s", "fsgnjx.s", "fsqrt.s", "fsub.s",
+    // D 带点 (30)
+    "fadd.d", "fclass.d", "fcvt.d.l", "fcvt.d.lu", "fcvt.d.s", "fcvt.d.w", "fcvt.d.wu", "fcvt.l.d",
+    "fcvt.lu.d", "fcvt.s.d", "fcvt.w.d", "fcvt.wu.d", "fdiv.d", "feq.d", "fle.d", "flt.d",
+    "fmadd.d", "fmax.d", "fmin.d", "fmsub.d", "fmul.d", "fmv.d.x", "fmv.x.d", "fnmadd.d",
+    "fnmsub.d", "fsgnj.d", "fsgnjn.d", "fsgnjx.d", "fsqrt.d", "fsub.d",
+    // C 带点 (37)
+    "c.add", "c.addi", "c.addi16sp", "c.addi4spn", "c.addiw", "c.addw", "c.and", "c.andi",
+    "c.beqz", "c.bnez", "c.ebreak", "c.fld", "c.fldsp", "c.fsd", "c.fsdsp", "c.j",
+    "c.jalr", "c.jr", "c.ld", "c.ldsp", "c.li", "c.lui", "c.lw", "c.lwsp",
+    "c.mv", "c.nop", "c.or", "c.sd", "c.sdsp", "c.slli", "c.srai", "c.srli",
+    "c.sub", "c.subw", "c.sw", "c.swsp", "c.xor",
+    // V 带点 (100)
+    "vadd.vi", "vadd.vv", "vadd.vx", "vand.vi", "vand.vv", "vand.vx", "vcompress.vm", "vdiv.vv",
+    "vdiv.vx", "vfadd.vf", "vfadd.vv", "vfdiv.vf", "vfdiv.vv", "vfirst.m", "vfmax.vv", "vfmin.vv",
+    "vfmul.vf", "vfmul.vv", "vfmv.f.s", "vfmv.s.f", "vfmv.v.f", "vfsqrt.v", "vfsub.vf", "vfsub.vv",
+    "vid.v", "viota.m", "vle16.v", "vle32.v", "vle64.v", "vle8.v", "vlm.v", "vmand.mm",
+    "vmax.vv", "vmax.vx", "vmerge.vim", "vmerge.vvm", "vmerge.vxm", "vmin.vv", "vmin.vx", "vmor.mm",
+    "vmsbf.m", "vmseq.vi", "vmseq.vv", "vmseq.vx", "vmsgt.vx", "vmsif.m", "vmsle.vv", "vmsle.vx",
+    "vmslt.vv", "vmslt.vx", "vmsne.vi", "vmsne.vv", "vmsne.vx", "vmsof.m", "vmul.vv", "vmul.vx",
+    "vmulh.vv", "vmulhu.vv", "vmv.s.x", "vmv.v.i", "vmv.v.v", "vmv.v.x", "vmv.x.s", "vmxor.mm",
+    "vor.vi", "vor.vv", "vor.vx", "vpopc.m", "vredand.vs", "vredmax.vs", "vredmin.vs", "vredsum.vs",
+    "vrem.vv", "vrem.vx", "vrgather.vi", "vrgather.vv", "vrgather.vx", "vse16.v", "vse32.v", "vse64.v",
+    "vse8.v", "vsext.vf2", "vsext.vf4", "vslide1down.vx", "vslide1up.vx", "vslidedown.vx", "vslideup.vx", "vsm.v",
+    "vsub.vv", "vsub.vx", "vwadd.vv", "vwaddu.vv", "vwmul.vv", "vwsub.vv", "vwsubu.vv", "vxor.vi",
+    "vxor.vv", "vxor.vx", "vzext.vf2", "vzext.vf4",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq /
@@ -1484,22 +1575,30 @@ private val ASSEMBLY_COND_CODES = setOf(
 
 /**
  * Whether [word] names an assembly register (case-insensitive):
- * x0–x30 / w0–w30, r0–r15 (r8–r15 also take a d / w / b size
+ * x0–x31 / w0–w30, r0–r15 (r8–r15 also take a d / w / b size
  * suffix), v0–v31 / q0–q31 / d0–d31 / s0–s31 / h0–h31 / b0–b31,
- * xmm0–xmm31 / ymm0–ymm31 / zmm0–zmm31, the named registers
- * sp / lr / pc / fp / ip / sl / xzr / wzr / rip, the x86 general
+ * xmm0–xmm31 / ymm0–ymm31 / zmm0–zmm31, the RISC-V float and
+ * ABI registers f0–f31 / a0–a7 / t0–t6 / ft0–ft11 / fa0–fa7 /
+ * fs0–fs11, the named registers sp / lr / pc / fp / ip / sl /
+ * xzr / wzr / rip / gp / tp / ra / zero, the x86 general
  * registers and the segment registers. Every range was checked
- * against clang 18.1.3 (probe-asm.py): x31 / w31 are SP aliases
- * the assembler accepts, but real code only writes sp / xzr, so
- * they stay plain on purpose; r16 is a clang register-number
- * wrap quirk (it encodes as rax) that GNU as rejects, so it
- * stays plain too; v32 / q32 / d32 / s32 / h32 / b32 / xmm32 /
- * ymm32 / zmm32 / eip do not assemble at all.
+ * against clang 18.1.3 (probe-asm.py, probe-riscv.py): x31
+ * dyes since v0.1.149 — in AArch64 it is an SP alias the
+ * assembler accepts but real code never writes, in RISC-V
+ * it is a real register (t6), and the shared scanner cannot
+ * tell the arch apart; w31 / r16 stay plain (w31 is the
+ * same SP-alias story with no RISC-V use, r16 is a clang
+ * register-number wrap quirk that GNU as rejects);
+ * v32 / q32 / d32 / s32 / h32 / b32 / xmm32 / ymm32 /
+ * zmm32 / eip do not assemble at all, and neither do the
+ * RISC-V out-of-range names x32 / f32 / a8 / t7 / s12 /
+ * ft12 / fa8 / fs12.
  */
 private fun isAssemblyRegister(word: String): Boolean {
     val w = word.lowercase()
     when (w) {
         "sp", "lr", "pc", "fp", "ip", "sl", "xzr", "wzr", "rip",
+        "gp", "tp", "ra", "zero",
         "cs", "ds", "es", "fs", "gs", "ss",
         "eax", "ebx", "ecx", "edx", "esi", "edi", "esp", "ebp",
         "rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rsp", "rbp",
@@ -1525,9 +1624,16 @@ private fun isAssemblyRegister(word: String): Boolean {
         return true
     }
     val max = when (prefix) {
-        "x", "w" -> 30
+        "x" -> 31
+        "w" -> 30
         "v", "q", "d", "s", "h", "b" -> 31
         "xmm", "ymm", "zmm" -> 31
+        "f" -> 31
+        "a" -> 7
+        "t" -> 6
+        "ft" -> 11
+        "fa" -> 7
+        "fs" -> 11
         else -> return false
     }
     val num = tail.toIntOrNull() ?: return false
@@ -1555,23 +1661,34 @@ private fun isAssemblyLineStart(text: String, at: Int): Boolean {
  * comments, block comments and ; comments dye gray. Immediates
  * and numbers stay plain (no MT screenshot proves a color for
  * them), directives stay plain, and # stays plain — # is an ARM
- * immediate (mov x0, #1), not a comment. A word right after a
- * digit never dyes (the x10 inside 0x10 is not a register);
- * a word right after a dot never dyes as a mnemonic or a
- * register (the int in .int 42 is a directive name); a label is
- * only a label at the start of a line, followed by a colon, and
- * the span covers the label without the colon — a label used as
- * an operand (b .L1) stays plain. b / bl followed by a dot and
- * a condition code dye as one span (b.eq). Block comments do NOT
- * nest — the first closing mark ends them, like C++. The ;
- * comment is the ARM / NASM / MASM rule; clang's integrated
- * assembler and GNU as both treat ; as a statement separator
- * instead, so a real second instruction after ; in a clang file
- * dyes gray by mistake — a known small flaw. The colors are
- * provisional, copied from the Python set, until a screenshot
- * of MT opening a .s file says otherwise. The mnemonic table
- * (630 words) was verified word by word against clang 18.1.3
- * and GNU as 2.42 (probe-asm.py).
+ * immediate (mov x0, #1), not a comment, even though it IS a
+ * line comment in RISC-V and in x86 GAS: the shared scanner
+ * cannot tell the arch apart, so a # comment line stays plain
+ * in RISC-V and x86 files (a known small flaw; a word inside
+ * one that matches the mnemonic table still dyes). A word
+ * right after a digit never dyes (the x10 inside 0x10 is not
+ * a register); a word right after a dot never dyes as a
+ * mnemonic or a register (the int in .int 42 is a directive
+ * name); a label is only a label at the start of a line,
+ * followed by a colon, and the span covers the label without
+ * the colon — a label used as an operand (b .L1) stays plain.
+ * b / bl followed by a dot and a condition code dye as one
+ * span (b.eq). Dotted RISC-V mnemonics (fence.i, c.addi,
+ * vadd.vv, lr.w, fadd.s) dye as one span too, through the
+ * dotted table — the word scanner never includes a dot, so
+ * without that check c.addi would dye nothing at all (c is
+ * not a mnemonic and the .addi half looks like a directive).
+ * Block comments do NOT nest — the first closing mark ends
+ * them, like C++. The ; comment is the ARM / NASM / MASM
+ * rule; clang's integrated assembler and GNU as both treat ;
+ * as a statement separator instead, so a real second
+ * instruction after ; in a clang file dyes gray by mistake —
+ * a known small flaw. The colors are provisional, copied
+ * from the Python set, until a screenshot of MT opening a
+ * .s file says otherwise. The mnemonic tables (725 plain
+ * words + 222 dotted words) were verified word by word
+ * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
+ * probe-riscv.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -1627,7 +1744,31 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                     } else {
                         val lower = word.lowercase()
                         var end = j
-                        if ((lower == "b" || lower == "bl") && j < n && text[j] == '.') {
+                        // A dotted RISC-V mnemonic (fence.i, c.addi,
+                        // vadd.vv, lr.w, fadd.s, fcvt.w.s): the word
+                        // plus one or more dot-separated suffixes —
+                        // the longest span that is in the dotted
+                        // table dyes as one. This runs before the
+                        // plain lookup and the b.eq check below, so
+                        // fence.i dyes whole instead of just fence.
+                        // A dotted form that is not in the table
+                        // (fence.i2, c.addix) falls through to the
+                        // plain lookup.
+                        if (j < n && text[j] == '.') {
+                            var k = j
+                            var best = -1
+                            while (k < n && text[k] == '.') {
+                                var s = k + 1
+                                while (s < n && (text[s].isLetterOrDigit() || text[s] == '_')) s++
+                                if (s == k + 1) break
+                                if (text.substring(i, s).lowercase() in ASSEMBLY_DOTTED_MNEMONICS) {
+                                    best = s
+                                }
+                                k = s
+                            }
+                            if (best != -1) end = best
+                        }
+                        if (end == j && (lower == "b" || lower == "bl") && j < n && text[j] == '.') {
                             var k = j + 1
                             while (k < n && text[k].isLetter()) k++
                             val cond = text.substring(j + 1, k).lowercase()
