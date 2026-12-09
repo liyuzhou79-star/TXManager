@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142, HASKELL added in v0.1.143). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, .scala gets SCALA, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, .scala gets SCALA, .hs gets HASKELL, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / HASKELL / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, HASKELL, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -89,6 +89,7 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".dart", ignoreCase = true) -> SyntaxLanguage.DART
         fileName.endsWith(".gradle", ignoreCase = true) -> SyntaxLanguage.GROOVY
         fileName.endsWith(".scala", ignoreCase = true) -> SyntaxLanguage.SCALA
+        fileName.endsWith(".hs", ignoreCase = true) -> SyntaxLanguage.HASKELL
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -119,7 +120,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightCSharp] spans, Dart source gets the
  * [highlightDart] spans, Groovy source gets the
  * [highlightGroovy] spans, Scala source gets the
- * [highlightScala] spans,
+ * [highlightScala] spans, Haskell source gets the
+ * [highlightHaskell] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -154,6 +156,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.DART -> highlightDart(text)
         SyntaxLanguage.GROOVY -> highlightGroovy(text)
         SyntaxLanguage.SCALA -> highlightScala(text)
+        SyntaxLanguage.HASKELL -> highlightHaskell(text)
         else -> emptyList()
     }
 
@@ -7347,6 +7350,276 @@ fun highlightScala(text: String): List<PythonSpan> {
                     }
                     i = j
                 }
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Haskell reserved words plus the Prelude types and
+ * boolean literals MT dyes the same teal (the Scala /
+ * Groovy / Dart precedent: only the common built-in
+ * types go in the table, other type names stay black).
+ * The reserved words are the Haskell 2010 list — every
+ * one of them fails as a variable name under GHC 9.8.2
+ * (probes p14) — while 'as', 'qualified', 'hiding',
+ * 'forall', 'mdo', 'proc' and 'rec' all compile as
+ * plain variable names (probes p11–p13) and stay out.
+ */
+private val HASKELL_KEYWORDS = setOf(
+    "case", "class", "data", "default", "deriving",
+    "do", "else", "foreign", "if", "import",
+    "in", "infix", "infixl", "infixr", "instance",
+    "let", "module", "newtype", "of", "then",
+    "type", "where",
+    "Int", "Integer", "String", "Bool", "Char",
+    "Double", "Float", "Maybe", "Either", "IO",
+    "Ordering", "True", "False"
+)
+
+/**
+ * Whether [c] can start a Haskell identifier: a letter
+ * (lowercase for values, uppercase for constructors and
+ * types) or an underscore. A digit or a quote never starts
+ * one — a digit starts a number, a quote starts a
+ * character literal.
+ */
+private fun isHaskellIdentifierStart(c: Char): Boolean =
+    c.isLetter() || c == '_'
+
+/**
+ * Whether [c] can sit inside a Haskell identifier: letters,
+ * digits, underscore, and the prime — 'foo'' and 'don't'
+ * are each one name under GHC (probe p15), so the word
+ * reader must take the prime as part of the word, or the
+ * keyword inside it ('where'') would dye on its own. The
+ * dollar is NOT an identifier character in Haskell, the
+ * opposite of Scala: 'let $foo = 1' does not compile
+ * (probe p16), so '$class' is the operator '$' followed
+ * by the keyword 'class', and 'class' dyes. A keyword
+ * only counts whole — 'wherever' must not dye 'where',
+ * 'letter' must not dye 'let' — so the word reader and
+ * the boundary check share this one definition.
+ */
+private fun isHaskellIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_' || c == '\''
+
+/**
+ * Whether [c] is a Haskell symbol character (an operator
+ * character that is not a dash): the dash-run rule in
+ * [scanHaskellDashRun] needs exactly this set — a dash run
+ * followed by one of these is an operator, followed by
+ * anything else it is a line comment. The dash itself is
+ * left out on purpose: the caller has already eaten the
+ * whole run of dashes.
+ */
+private fun isHaskellSymbolChar(c: Char): Boolean =
+    c in "!#\$%&*+./<=>?@\\^|~:"
+
+/**
+ * Scan one Haskell block comment starting at the brace at
+ * [braceAt]: like Scala, Dart, Rust and Swift, Haskell
+ * block comments DO nest — the first closer does not end
+ * the comment — so the depth is counted and only the
+ * closer that brings it back to zero ends the comment. A
+ * language pragma is a block comment too, so the same scan
+ * covers it whole. An unclosed comment runs to the end
+ * of the file. Returns the offset just past the comment.
+ */
+private fun scanHaskellBlockComment(
+    text: String,
+    braceAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var depth = 1
+    var j = braceAt + 2
+    while (j + 1 < n) {
+        if (text[j] == '{' && text[j + 1] == '-') {
+            depth++
+            j += 2
+            continue
+        }
+        if (text[j] == '-' && text[j + 1] == '}') {
+            depth--
+            j += 2
+            if (depth == 0) {
+                out?.add(PythonSpan(braceAt, j, PythonSpanKind.Comment))
+                return j
+            }
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(braceAt, n, PythonSpanKind.Comment))
+    return n
+}
+
+/**
+ * Scan one Haskell character literal starting at the quote
+ * at [quoteAt]: a single character, or a backslash escape
+ * ('\n', '\\', '\'', '\x41', '\65', '\o101'). A backslash
+ * always escapes the next char, so a quote after one never
+ * closes the literal early. Haskell has no unicode escape,
+ * so '\u0041' does not compile — but the scanner does not
+ * need to know that: it just walks past the backslash pair
+ * and looks for the closing quote. A multi-char word like
+ * 'ab' does not compile either, and the scanner just dyes
+ * the run from the opening quote to the next quote or the
+ * end of the line instead of crashing. An unclosed
+ * character literal runs to the end of its line. Returns
+ * the offset just past the literal.
+ */
+private fun scanHaskellChar(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n && text[j] != '\'' && text[j] != '\n' && text[j] != '\r') {
+        if (text[j] == '\\') {
+            j += if (j + 1 < n) 2 else 1
+        } else {
+            j++
+        }
+    }
+    if (j < n && text[j] == '\'') j++
+    out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Scan one Haskell double-quoted string starting at the
+ * quote at [quoteAt]: a backslash escapes the next char —
+ * including a newline, which is how a string gap spans
+ * lines ('"first \' + newline + '\second"' compiles and
+ * runs to "first second", probe p08) — so the gap needs
+ * no separate branch here, the string just runs on past
+ * the escaped newline. Haskell strings never interpolate:
+ * a dollar inside is literal text, '$name' stays green
+ * whole. A single-line string may not hold a bare newline,
+ * so an unclosed one ends at the end of its line, like
+ * Dart, C# and Groovy. An unclosed string runs to the end
+ * of the file, or to the end of its line. Returns the
+ * offset just past the string.
+ */
+private fun scanHaskellString(
+    text: String,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\n' || c == '\r') {
+            out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == '"') {
+            j++
+            out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    out?.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan the dash run starting at the dash at [dashAt]: a
+ * run of only dashes ('--', '---', '----', …) is a line
+ * comment, but the moment the maximal symbol run holds a
+ * character that is not a dash ('-->', '--+', '--=',
+ * '--$', '--:', '--.', '--->', …) the whole run is an
+ * operator and no span is added — GHC 9.8.2 proves both
+ * halves (probes p02, p03, p33–p40: the operator form
+ * compiles when defined, the all-dash form does not, and
+ * 'a---b' leaves 'b' inside the comment while 'a--->b'
+ * reports the operator out of scope). A comment runs to
+ * the end of its line. Returns the offset just past the
+ * comment or the operator.
+ */
+private fun scanHaskellDashRun(
+    text: String,
+    dashAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = dashAt
+    while (j < n && text[j] == '-') j++
+    if (j < n && isHaskellSymbolChar(text[j])) {
+        while (j < n && (isHaskellSymbolChar(text[j]) || text[j] == '-')) j++
+        return j
+    }
+    while (j < n && text[j] != '\n') j++
+    out?.add(PythonSpan(dashAt, j, PythonSpanKind.Comment))
+    return j
+}
+
+/**
+ * Highlight Haskell source in one linear pass: a dash run
+ * first (a run of only dashes is a line comment, a run
+ * holding another symbol is an operator — see
+ * [scanHaskellDashRun]), then block comments (they DO
+ * nest — the depth is counted, see
+ * [scanHaskellBlockComment]), then double-quoted strings
+ * (no interpolation, a backslash gap spans lines — see
+ * [scanHaskellString]) and character literals (one char —
+ * see [scanHaskellChar]), then words looked up
+ * case-sensitively in the keyword table. A keyword inside
+ * a string or a comment is never dyed; a keyword inside a
+ * longer identifier ('wherever', 'letter') is never dyed;
+ * a prime is part of the identifier, so 'where'' never
+ * dyes; a dollar is not, so '$class' dyes 'class' — the
+ * opposite of Scala, and the right answer in Haskell. The
+ * words 'as', 'qualified', 'hiding', 'forall', 'mdo',
+ * 'proc' and 'rec' are not Haskell keywords and stay
+ * black; the backtick is plain punctuation, so a word in
+ * backticks dyes exactly as it would outside them; '@'
+ * is the as-pattern operator and is skipped as punctuation.
+ * Numbers stay plain, and the '->', '=>', '<-' and '::'
+ * operators stay plain punctuation — the colors are
+ * provisional, copied from the Python set, until a
+ * screenshot of MT opening a .hs file says otherwise.
+ */
+fun highlightHaskell(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '-' && i + 1 < n && text[i + 1] == '-' -> {
+                i = scanHaskellDashRun(text, i, out)
+            }
+            c == '{' && i + 1 < n && text[i + 1] == '-' -> {
+                i = scanHaskellBlockComment(text, i, out)
+            }
+            c == '"' -> {
+                val next = scanHaskellString(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == '\'' -> {
+                val next = scanHaskellChar(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            isHaskellIdentifierStart(c) -> {
+                var j = i
+                while (j < n && isHaskellIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in HASKELL_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
             }
             else -> i++
         }

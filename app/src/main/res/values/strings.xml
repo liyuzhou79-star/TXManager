@@ -104,6 +104,7 @@
     <string name="text_editor_syntax_dart">Dart</string>
     <string name="text_editor_syntax_groovy">Groovy</string>
     <string name="text_editor_syntax_scala">Scala</string>
+    <string name="text_editor_syntax_haskell">Haskell</string>
     <string name="text_editor_syntax_plain">纯文本</string>
     <string name="text_editor_copied">已复制</string>
     <string name="text_editor_save_failed">没保存上，再试一次</string>

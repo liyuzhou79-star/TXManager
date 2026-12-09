@@ -9169,4 +9169,430 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[0].start)
         assertEquals(12, spans[0].end)
     }
+
+    @Test
+    fun haskellResolve() {
+        assertEquals(
+            SyntaxLanguage.HASKELL,
+            resolveSyntaxLanguage("Main.hs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.HASKELL,
+            resolveSyntaxLanguage("MAIN.HS", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Main.hs.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Main.lhs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.SCALA,
+            resolveSyntaxLanguage("Main.scala", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.HASKELL,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Main.hs", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.HASKELL,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.HASKELL)
+        )
+        val text = "module Main where"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.HASKELL).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun haskellKeywords() {
+        val text = "module Main where\n" +
+            "import Data.List (sort)\n" +
+            "import qualified Data.Map as Map\n" +
+            "data Color = Red | Green | Blue deriving (Show, Eq)\n" +
+            "newtype UserId = UserId Int deriving (Show, Eq)\n" +
+            "type Name = String\n" +
+            "class Greet a where\n" +
+            "  greet :: a -> String\n" +
+            "instance Greet Color where\n" +
+            "  greet Red = \"red\"\n" +
+            "describe c = case c of\n" +
+            "  Red -> \"warm\"\n" +
+            "addOne x = let y = x + 1 in y * 2\n" +
+            "main = do\n" +
+            "  let name = \"world\"\n" +
+            "  if n > 0\n" +
+            "    then putStrLn \"hi\"\n" +
+            "    else putStrLn \"no\"\n"
+        val spans = highlightHaskell(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "module", "where", "import", "data", "deriving",
+            "newtype", "type", "class", "instance", "case",
+            "of", "let", "in", "do", "if", "then", "else",
+            "Int", "String"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Type names stay plain this version, like Swift types —
+        // except the built-in types in the table. 'qualified'
+        // and 'as' are not keywords in Haskell at all.
+        assertTrue(!words.contains("Color"))
+        assertTrue(!words.contains("UserId"))
+        assertTrue(!words.contains("Greet"))
+        assertTrue(!words.contains("Main"))
+        assertTrue(!words.contains("Show"))
+        assertTrue(!words.contains("Eq"))
+        assertTrue(!words.contains("qualified"))
+        assertTrue(!words.contains("as"))
+        assertTrue(!words.contains("sort"))
+        assertTrue(!words.contains("putStrLn"))
+        // foreign / default / infix are reserved words too.
+        val extra = "foreign import ccall \"f\" foo :: Int -> IO Int\n" +
+            "default (Int, Double)\n" +
+            "infixl 6 +\n" +
+            "infixr 5 $\n" +
+            "infix 4 ==\n"
+        val extraWords = highlightHaskell(extra)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { extra.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "foreign", "import", "Int", "IO", "default",
+            "Double", "infixl", "infixr", "infix"
+        )) {
+            assertTrue(extraWords.contains(word))
+        }
+        assertTrue(!extraWords.contains("ccall"))
+        assertTrue(!extraWords.contains("foo"))
+    }
+
+    @Test
+    fun haskellStrings() {
+        val text = "s = \"hello\"; t = \"with -- inside\"; u = \"with module inside\";"
+        val spans = highlightHaskell(text)
+        assertEquals(3, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"hello\""
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"with -- inside\""
+        })
+        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.none {
+            text.substring(it.start, it.end) == "module"
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "s = \"with \\\" quote\";"
+        val escapedSpans = highlightHaskell(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"with \\\" quote\""
+        })
+        // Haskell strings never interpolate: the dollar stays
+        // literal text inside the one green span.
+        val plain = "s = \"Hello \$name\";"
+        val plainSpans = highlightHaskell(plain)
+        assertEquals(1, plainSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(plainSpans.any {
+            it.kind == PythonSpanKind.String &&
+                plain.substring(it.start, it.end) == "\"Hello \$name\""
+        })
+    }
+
+    @Test
+    fun haskellShortStringStaysOnItsLine() {
+        // Like Dart, C# and Groovy, a plain Haskell string
+        // cannot span lines: the unclosed string ends at the
+        // line end, and the next line dyes as code again.
+        val text = "s = \"first\nwhere x = 'ok';"
+        val spans = highlightHaskell(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"first"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'ok'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "where"
+        })
+    }
+
+    @Test
+    fun haskellStringGap() {
+        // A backslash gap lets a string span lines: the whole
+        // thing is one green span, gap and all.
+        val text = "s = \"first \\\n      \\second\";"
+        val spans = highlightHaskell(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"first \\\n      \\second\""
+        })
+    }
+
+    @Test
+    fun haskellChars() {
+        // A character literal is one green span.
+        val text = "c = 'x'; d = '\\n'; e = '\\x41'; f = '\\65';"
+        val spans = highlightHaskell(text)
+        assertEquals(4, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'x'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'\\n'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'\\x41'"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'\\65'"
+        })
+        // An escaped quote does not end the character early.
+        val escaped = "c = '\\'';"
+        val escapedSpans = highlightHaskell(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "'\\''"
+        })
+        // A multi-char word is not valid Haskell, but the
+        // highlighter still dyes the run as one string span
+        // instead of crashing.
+        val multi = "c = 'ab';"
+        val multiSpans = highlightHaskell(multi)
+        assertEquals(1, multiSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(multiSpans.any {
+            it.kind == PythonSpanKind.String &&
+                multi.substring(it.start, it.end) == "'ab'"
+        })
+    }
+
+    @Test
+    fun haskellLineComments() {
+        val text = "-- a line comment\nmodule Main where -- trailing"
+        val spans = highlightHaskell(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "-- a line comment"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "module"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "where"
+        })
+        // A -- inside a string is not a comment.
+        val inString = "s = \"a -- b\";"
+        val inStringSpans = highlightHaskell(inString)
+        assertTrue(inStringSpans.none { it.kind == PythonSpanKind.Comment })
+        assertEquals(1, inStringSpans.count { it.kind == PythonSpanKind.String })
+        // A quote inside a comment does not open a string.
+        val inComment = "-- a \" quote in a comment\nmodule M where"
+        val inCommentSpans = highlightHaskell(inComment)
+        assertEquals(1, inCommentSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(inCommentSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                inComment.substring(it.start, it.end) == "module"
+        })
+    }
+
+    @Test
+    fun haskellDashOperators() {
+        // --> is an operator, not a comment: nothing after it
+        // is swallowed, and the next line still dyes.
+        val arrow = "x = a --> b\nwhere b = 2"
+        val arrowSpans = highlightHaskell(arrow)
+        assertTrue(arrowSpans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(arrowSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                arrow.substring(it.start, it.end) == "where"
+        })
+        // Every other dash run holding a non-dash symbol is an
+        // operator too: no comment span anywhere here.
+        val ops = "x = 1 --+ 2\ny = 1 --= 2\nz = 1 --\$ 2\nw = 1 --: 2\nv = 1 --. 2\nu = 1 ---> 2"
+        assertTrue(highlightHaskell(ops).none { it.kind == PythonSpanKind.Comment })
+        // But a run of only dashes IS a comment: --- and ----
+        // both dye gray, and the code after the run is inside.
+        val dashes = "x = 1 --- 2\ny = 1 ---- 2"
+        val dashSpans = highlightHaskell(dashes)
+        assertEquals(2, dashSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(dashSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                dashes.substring(it.start, it.end) == "--- 2"
+        })
+        assertTrue(dashSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                dashes.substring(it.start, it.end) == "---- 2"
+        })
+        // a---b leaves b inside the comment; the next line
+        // still dyes.
+        val triple = "x = a---b\nwhere b = 2"
+        val tripleSpans = highlightHaskell(triple)
+        assertEquals(1, tripleSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(tripleSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                triple.substring(it.start, it.end) == "---b"
+        })
+        assertTrue(tripleSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                triple.substring(it.start, it.end) == "where"
+        })
+    }
+
+    @Test
+    fun haskellBlockComments() {
+        val text = "{- block 'quote' and \"quote\" -}\nmodule M where"
+        val spans = highlightHaskell(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "module"
+        })
+        // Block comments DO nest in Haskell, like Scala: the
+        // first closer does not end the comment, and the code
+        // after it stays gray until the matching closer.
+        val nested = "{- outer {- inner -} module X where -} import Y"
+        val nestedSpans = highlightHaskell(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                nested.substring(it.start, it.end) == "{- outer {- inner -} module X where -}"
+        })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                nested.substring(it.start, it.end) == "import"
+        })
+        assertTrue(nestedSpans.none {
+            nested.substring(it.start, it.end) == "module"
+        })
+        // An unclosed block comment runs to the end.
+        val unclosed = "module M where\n{- never closed"
+        val unclosedSpans = highlightHaskell(unclosed)
+        assertEquals(1, unclosedSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(unclosedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                unclosed.substring(it.start, it.end) == "module"
+        })
+        // A language pragma is a block comment too.
+        val pragma = "{-# LANGUAGE OverloadedStrings #-}\nmodule M where"
+        val pragmaSpans = highlightHaskell(pragma)
+        assertEquals(1, pragmaSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(pragmaSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                pragma.substring(it.start, it.end) == "{-# LANGUAGE OverloadedStrings #-}"
+        })
+        assertTrue(pragmaSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                pragma.substring(it.start, it.end) == "module"
+        })
+    }
+
+    @Test
+    fun haskellPrimeIdentifiers() {
+        // A prime is part of the identifier in Haskell, so a
+        // keyword with a prime after it never dyes on its own.
+        val text = "foo' = 1\ndon't = 2\nbar = foo' + don't\nx = where'"
+        assertTrue(highlightHaskell(text).isEmpty())
+    }
+
+    @Test
+    fun haskellDollarNotIdentifier() {
+        // The opposite of Scala: '$' is an operator in
+        // Haskell, so the keyword after it dyes.
+        val text = "x = f \$class\n"
+        val spans = highlightHaskell(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("class"))
+        assertTrue(!words.contains("\$class"))
+        // And a bare dollar word stays plain.
+        assertTrue(highlightHaskell("\$foo = 1").isEmpty())
+    }
+
+    @Test
+    fun haskellBacktickAndAt() {
+        // Backticks quote an infix function and '@' is the
+        // as-pattern operator: neither dyes anything, and the
+        // words around them dye exactly as they would outside.
+        val text = "x = 10 `div` 3\nf xs@(y:_) = y"
+        assertTrue(highlightHaskell(text).isEmpty())
+    }
+
+    @Test
+    fun haskellWholeWordOnly() {
+        val text = "module wherever = 1\nimported letter\nModule Where CLASS"
+        val spans = highlightHaskell(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("module"))
+        assertTrue(!words.contains("wherever"))
+        assertTrue(!words.contains("imported"))
+        assertTrue(!words.contains("letter"))
+        assertTrue(!words.contains("Module"))
+        assertTrue(!words.contains("Where"))
+        assertTrue(!words.contains("CLASS"))
+    }
+
+    @Test
+    fun haskellNonKeywords() {
+        // as, qualified and hiding are not reserved words, and
+        // neither are forall, mdo, proc and rec without
+        // extensions — all of them are legal variable names,
+        // so they stay black.
+        val text = "as = 1\nqualified = 2\nhiding = 3\nforall = 4\nmdo = 5\nproc = 6\nrec = 7\n"
+        assertTrue(highlightHaskell(text).isEmpty())
+    }
+
+    @Test
+    fun haskellNumbersPlain() {
+        val text = "a = 42\nb = 0xFF\nc = 0o17\nd = 0b101\ne = 1_000\nf = 1e10\ng = 1.5"
+        val spans = highlightHaskell(text)
+        assertTrue(spans.isEmpty())
+    }
+
+    @Test
+    fun haskellOperatorsPlain() {
+        val text = "f x = x -> y\ng = a => b\nh = x <- y\ni = a :: b\nj = x .. y"
+        val spans = highlightHaskell(text)
+        assertTrue(spans.isEmpty())
+        for (op in listOf("->", "=>", "<-", "::", "..")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == op
+            })
+        }
+    }
+
+    @Test
+    fun haskellEmptyAndTrailingKeyword() {
+        assertTrue(highlightHaskell("").isEmpty())
+        assertTrue(highlightHaskell("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightHaskell("x = 1\nwhere")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(11, spans[0].end)
+    }
 }
