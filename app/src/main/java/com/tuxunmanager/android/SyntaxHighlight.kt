@@ -21,7 +21,7 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * added in v0.1.120, JSON added in v0.1.121, XML added in
  * v0.1.122, HTML added in v0.1.123, CSS added in v0.1.124, YAML
  * added in v0.1.125, SHELL added in v0.1.126, TOML added in
- * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142, HASKELL added in v0.1.143). AUTO follows
+ * v0.1.127, INI added in v0.1.128, MARKDOWN added in v0.1.129, DIFF added in v0.1.130, SQL added in v0.1.131, RUST added in v0.1.132, GO added in v0.1.133, PHP added in v0.1.134, SWIFT added in v0.1.135, RUBY added in v0.1.136, LUA added in v0.1.137, CSHARP added in v0.1.138, DART added in v0.1.140, GROOVY added in v0.1.141, SCALA added in v0.1.142, HASKELL added in v0.1.143, ELIXIR added in v0.1.144). AUTO follows
  * the extension: .py gets Python, .kt / .kts gets Kotlin,
  * .java gets Java, .js / .mjs / .cjs gets JavaScript,
  * .ts / .tsx / .mts / .cts gets TypeScript,
@@ -29,15 +29,15 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * JSON, .xml gets XML, .html / .htm gets HTML, .css gets CSS,
  * .yaml / .yml gets YAML, .sh gets SHELL, .toml gets TOML,
  * .ini / .properties gets INI, .md / .markdown gets MARKDOWN,
- * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, .scala gets SCALA, .hs gets HASKELL, anything else stays plain.
+ * .diff / .patch gets DIFF, .sql gets SQL, .rs gets RUST, .go gets GO, .php gets PHP, .swift gets SWIFT, .rb gets RUBY, .lua gets LUA, .cs gets CSHARP, .dart gets DART, .gradle gets GROOVY, .scala gets SCALA, .hs gets HASKELL, .ex / .exs gets ELIXIR, anything else stays plain.
  * PYTHON / KOTLIN / JAVA / JAVASCRIPT / TYPESCRIPT / CPLUSPLUS /
- * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / HASKELL / PLAIN are
+ * JSON / XML / HTML / CSS / YAML / SHELL / TOML / INI / MARKDOWN / DIFF / SQL / RUST / GO / PHP / SWIFT / RUBY / LUA / CSHARP / DART / GROOVY / SCALA / HASKELL / ELIXIR / PLAIN are
  * the manual override from the ⋮ menu's 语法 item and only cover
  * the file that is open right now — they never touch the file
  * itself. Languages come one version at a time, never several
  * stuffed into one.
  */
-enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, HASKELL, PLAIN }
+enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, HASKELL, ELIXIR, PLAIN }
 
 /**
  * The language to color [fileName] as, given the manual [choice]:
@@ -90,6 +90,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
         fileName.endsWith(".gradle", ignoreCase = true) -> SyntaxLanguage.GROOVY
         fileName.endsWith(".scala", ignoreCase = true) -> SyntaxLanguage.SCALA
         fileName.endsWith(".hs", ignoreCase = true) -> SyntaxLanguage.HASKELL
+        fileName.endsWith(".ex", ignoreCase = true) ||
+            fileName.endsWith(".exs", ignoreCase = true) -> SyntaxLanguage.ELIXIR
         else -> SyntaxLanguage.PLAIN
     }
 }
@@ -121,7 +123,8 @@ fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLangu
  * [highlightDart] spans, Groovy source gets the
  * [highlightGroovy] spans, Scala source gets the
  * [highlightScala] spans, Haskell source gets the
- * [highlightHaskell] spans,
+ * [highlightHaskell] spans, Elixir source gets the
+ * [highlightElixir] spans,
  * plain text gets none. This is the seam the manual
  * language switch is unit-tested through. All highlighters return
  * the same [PythonSpan] kinds, so the colors are shared: keyword
@@ -157,6 +160,7 @@ fun spansForLanguage(text: String, language: SyntaxLanguage): List<PythonSpan> =
         SyntaxLanguage.GROOVY -> highlightGroovy(text)
         SyntaxLanguage.SCALA -> highlightScala(text)
         SyntaxLanguage.HASKELL -> highlightHaskell(text)
+        SyntaxLanguage.ELIXIR -> highlightElixir(text)
         else -> emptyList()
     }
 
@@ -7618,6 +7622,520 @@ fun highlightHaskell(text: String): List<PythonSpan> {
                 val word = text.substring(i, j)
                 if (word in HASKELL_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                }
+                i = j
+            }
+            else -> i++
+        }
+    }
+    return out
+}
+
+/**
+ * Elixir keywords, in two halves. The first half is the true
+ * reserved words — a variable with one of these names does not
+ * compile (probe p-reserved-*, Elixir 1.14.0). The second half
+ * is Kernel macro names: `defmodule = 1`, `def = 1`, `if = 1`
+ * and `case = 1` all compile, so they are not reserved words,
+ * but the dispatch names them and every Elixir highlighter
+ * dyes them, so they are in the table too — the same
+ * precedent as Ruby's `require`, a method name that dyes.
+ */
+private val ELIXIR_KEYWORDS = setOf(
+    "after", "and", "catch", "do", "else", "end", "false", "fn",
+    "in", "nil", "not", "or", "rescue", "true", "when",
+    "__MODULE__", "__DIR__", "__ENV__", "__CALLER__",
+    "alias", "case", "cond", "def", "defcallback", "defdelegate",
+    "defexception", "defguard", "defguardp", "defimpl", "defmacro",
+    "defmacrop", "defmodule", "defoverridable", "defp", "defprotocol",
+    "defrecord", "defstruct", "for", "if", "import", "quote", "raise",
+    "receive", "require", "super", "throw", "try", "unless", "unquote",
+    "use", "with"
+)
+
+/**
+ * Whether [c] can start an Elixir identifier: a letter
+ * (lowercase for values and variables, uppercase for module
+ * names) or an underscore. A digit never starts one, a
+ * question mark never starts one — `?a` is a character
+ * literal, not an identifier — and a dollar never starts
+ * one either.
+ */
+private fun isElixirIdentifierStart(c: Char): Boolean =
+    c.isLetter() || c == '_'
+
+/**
+ * Whether [c] can sit inside an Elixir identifier: letters,
+ * digits, underscore, and a trailing `?` or `!` — `empty?`
+ * and `save!` are each one name (probe p-ident-*), so the
+ * word reader must take them as part of the word. A dollar
+ * is NOT an identifier character in Elixir, the opposite of
+ * Scala: `let $foo = 1` does not compile in Haskell and
+ * `x = $foo` does not compile in Elixir either, so `$` is
+ * left out on purpose. A keyword only counts whole —
+ * `endless` must not dye `end`, `inform` must not dye `in`,
+ * `format` must not dye `for` — so the word reader and the
+ * boundary check share this one definition.
+ */
+private fun isElixirIdentifierChar(c: Char): Boolean =
+    c.isLetterOrDigit() || c == '_' || c == '?' || c == '!'
+
+/**
+ * Scan one Elixir double-quoted string or single-quoted
+ * charlist starting at the quote at [start]: unlike Dart,
+ * C#, Groovy and Haskell, an Elixir string CAN span lines
+ * — a bare newline inside is just a newline in the value
+ * (probe p-string-spans-lines), so there is no line-end
+ * cutoff here, the string only ends at its closing quote.
+ * A backslash escapes the next char. A `#` followed by a
+ * brace opens an interpolation hole, skipped by
+ * [skipElixirHole], so a quote inside it never ends the
+ * string early; a `#` on its own is literal text, and a
+ * dollar is literal text too — Elixir has no `$` style
+ * interpolation, `"cost $5"` stays green whole. An unclosed
+ * string runs to the end of the file. Returns the offset
+ * just past the string.
+ */
+private fun scanElixirQuotedString(
+    text: String,
+    start: Int,
+    quote: Char,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = start + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == quote) {
+            j++
+            out?.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '#' && j + 1 < n && text[j + 1] == '{') {
+            j = skipElixirHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Elixir triple-quoted heredoc starting at the
+ * first quote at [start]: three quotes open it, and the same
+ * three close it — a shorter run of quotes inside is just
+ * content, so a heredoc can hold a single or a double quote.
+ * Backslashes escape the next char, and a `#` followed by a
+ * brace opens an interpolation hole, skipped by
+ * [skipElixirHole], the same as a single-line string. A
+ * heredoc may span lines. An unclosed heredoc runs to the
+ * end of the file. Returns the offset just past the heredoc.
+ */
+private fun scanElixirTripleString(
+    text: String,
+    start: Int,
+    quote: Char,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = start + 3
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += if (j + 1 < n) 2 else 1
+            continue
+        }
+        if (c == quote) {
+            var k = j
+            while (k < n && text[k] == quote) k++
+            if (k - j >= 3) {
+                val end = j + 3
+                out?.add(PythonSpan(start, end, PythonSpanKind.String))
+                return end
+            }
+            j = k
+            continue
+        }
+        if (c == '#' && j + 1 < n && text[j + 1] == '{') {
+            j = skipElixirHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Elixir string starting at [start]: a run of
+ * three quotes makes it a heredoc, anything else is a plain
+ * double-quoted string or a single-quoted charlist — both
+ * span lines and both interpolate. Returns [start]
+ * unchanged when there is no string at [start] at all.
+ * [out] is null when the caller only wants to skip past the
+ * string, for example inside an interpolation hole.
+ */
+private fun scanElixirStringAt(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    val quote = text[start]
+    if (quote != '"' && quote != '\'') return start
+    if (start + 2 < n && text[start + 1] == quote && text[start + 2] == quote) {
+        return scanElixirTripleString(text, start, quote, out)
+    }
+    return scanElixirQuotedString(text, start, quote, out)
+}
+
+/**
+ * Scan one Elixir triple-quoted sigil starting at the tilde
+ * at [start]: the delimiter is three quotes, and the same
+ * three close it. Escapes follow the single-delimiter sigil
+ * rule in [scanElixirSigil] — a backslash escapes the next
+ * char when the sigil interpolates, and only the delimiter
+ * or another backslash when it does not — and a `#`
+ * followed by a brace opens an interpolation hole, skipped
+ * by [skipElixirHole], only when [interp] is true. An
+ * unclosed sigil runs to the end of the file. Returns the
+ * offset just past the sigil.
+ */
+private fun scanElixirTripleSigil(
+    text: String,
+    start: Int,
+    quote: Char,
+    interp: Boolean,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    var j = start + 5
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            if (interp) {
+                j += if (j + 1 < n) 2 else 1
+            } else if (j + 1 < n && (text[j + 1] == quote || text[j + 1] == '\\')) {
+                j += 2
+            } else {
+                j++
+            }
+            continue
+        }
+        if (c == quote) {
+            var k = j
+            while (k < n && text[k] == quote) k++
+            if (k - j >= 3) {
+                var end = j + 3
+                // Modifiers follow the closer and are part of
+                // the sigil: ~s"""x"""a.
+                while (end < n && text[end] in 'a'..'z') end++
+                out?.add(PythonSpan(start, end, PythonSpanKind.String))
+                return end
+            }
+            j = k
+            continue
+        }
+        if (interp && c == '#' && j + 1 < n && text[j + 1] == '{') {
+            j = skipElixirHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Elixir sigil starting at the tilde at [start]:
+ * a tilde, one letter, then a delimiter — a paired one
+ * `(`, `[`, `{`, `<` with its matching closer, or a
+ * same-char one `|`, `/`, `"`, `'`. The delimiters do NOT
+ * nest — `~s(a (b) c)` does not compile, the first closer
+ * ends the sigil (probe p-sigil-nest-*), so there is no
+ * depth counting here, unlike Dart's block comments. A
+ * lowercase sigil letter interpolates (`~s`, `~w`, `~r`,
+ * `~c`) and a backslash escapes the next char; an uppercase
+ * one does not (`~S`, `~W`, `~R`, `~C`) and a backslash
+ * only escapes the delimiter itself or another backslash —
+ * `~S/a\/b/` is `a/b`, but `~S/a\nb/` keeps the backslash
+ * (probe p-sigil-S-*). A `#` followed by a brace opens an
+ * interpolation hole, skipped by [skipElixirHole], only in
+ * a lowercase sigil. A triple-quoted delimiter goes to
+ * [scanElixirTripleSigil]. The modifiers after the closer
+ * (`~w[...]a`, `~r/.../i`) are part of the sigil and are
+ * dyed with it. An unclosed sigil runs to the end of
+ * the file. Returns [start] unchanged when there is no
+ * sigil at [start] at all — a lone tilde, or a tilde
+ * followed by something other than a letter plus a
+ * delimiter.
+ */
+private fun scanElixirSigil(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    if (start + 2 >= n) return start
+    val letter = text[start + 1]
+    if (!letter.isLetter()) return start
+    val delim = text[start + 2]
+    val closer = when (delim) {
+        '(' -> ')'
+        '[' -> ']'
+        '{' -> '}'
+        '<' -> '>'
+        '|' -> '|'
+        '/' -> '/'
+        '"' -> '"'
+        '\'' -> '\''
+        else -> return start
+    }
+    val interp = letter.isLowerCase()
+    if ((delim == '"' || delim == '\'') &&
+        start + 4 < n && text[start + 3] == delim && text[start + 4] == delim
+    ) {
+        return scanElixirTripleSigil(text, start, delim, interp, out)
+    }
+    var j = start + 3
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            if (interp) {
+                j += if (j + 1 < n) 2 else 1
+            } else if (j + 1 < n && (text[j + 1] == closer || text[j + 1] == '\\')) {
+                j += 2
+            } else {
+                j++
+            }
+            continue
+        }
+        if (c == closer) {
+            j++
+            // Modifiers follow the closer and are part of the
+            // sigil: ~w[foo bar]a, ~r/x/i. They are lowercase
+            // letters only.
+            while (j < n && text[j] in 'a'..'z') j++
+            out?.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        if (interp && c == '#' && j + 1 < n && text[j + 1] == '{') {
+            j = skipElixirHole(text, j + 1)
+            continue
+        }
+        j++
+    }
+    out?.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
+ * Scan one Elixir character literal starting at the
+ * question mark at [questionAt]: `?a`, `?\n`, `?\\`,
+ * `?\"`, and even `? ` (a space is a character too) and
+ * `?` followed by a newline (a newline is a character
+ * too) — the literal is the question mark plus the one
+ * character after it, or plus a backslash pair. A lone
+ * question mark at the end of the file is not a literal.
+ * Returns the offset just past the literal.
+ */
+private fun scanElixirChar(
+    text: String,
+    questionAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val n = text.length
+    if (questionAt + 1 >= n) return questionAt + 1
+    val end = if (text[questionAt + 1] == '\\') {
+        if (questionAt + 2 < n) questionAt + 3 else n
+    } else {
+        questionAt + 2
+    }
+    out?.add(PythonSpan(questionAt, end, PythonSpanKind.String))
+    return end
+}
+
+/**
+ * Scan one Elixir quoted atom starting at the colon at
+ * [colonAt]: `:"foo bar"` or `:'foo bar'`. A quoted atom
+ * interpolates, like a string (`:"a#{1}b"` is `:a1b`,
+ * probe p-atom-quoted-interp), so the string scanner does
+ * the work with no span of its own and the keyword span
+ * is added here, covering the colon and the quotes whole.
+ * There is no triple-quoted atom — `:"""x"""` does not
+ * compile (probe p-atom-triple) — so this never takes the
+ * heredoc branch, only the single-line scan. Returns the
+ * offset just past the atom.
+ */
+private fun scanElixirQuotedAtom(
+    text: String,
+    colonAt: Int,
+    out: MutableList<PythonSpan>?
+): Int {
+    val quote = text[colonAt + 1]
+    val j = scanElixirQuotedString(text, colonAt + 1, quote, null)
+    out?.add(PythonSpan(colonAt, j, PythonSpanKind.Keyword))
+    return j
+}
+
+/**
+ * Skip one Elixir interpolation hole starting at the brace
+ * at [openAt]: braces count, so a hole inside a hole and a
+ * map literal inside a hole both close at the right place.
+ * A `#` followed by a brace opens a nested hole; a `#` on
+ * its own starts a line comment, skipped to the end of its
+ * line — Elixir has no block comments, so a `#` inside a
+ * hole is always a line comment. Strings, charlists,
+ * heredocs and sigils inside the hole are skipped whole by
+ * [scanElixirStringAt] and [scanElixirSigil], so a quote or
+ * a brace inside them never counts. A `?` is a character
+ * literal only when the character before it is not an
+ * identifier character — inside `#{empty?}` the `?` is
+ * part of the name `empty?`, and skipping it plus the
+ * closing brace would swallow the hole whole. An unclosed
+ * hole runs to the end of the file. Returns the offset just
+ * past the hole.
+ */
+private fun skipElixirHole(text: String, openAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = openAt + 1
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '#' && j + 1 < n && text[j + 1] == '{' -> {
+                depth++
+                j += 2
+            }
+            c == '#' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '"' || c == '\'' -> {
+                val next = scanElixirStringAt(text, j, null)
+                j = if (next == j) j + 1 else next
+            }
+            c == '~' -> {
+                val next = scanElixirSigil(text, j, null)
+                j = if (next == j) j + 1 else next
+            }
+            c == '?' && (j == 0 || !isElixirIdentifierChar(text[j - 1])) -> {
+                j += if (j + 1 < n && text[j + 1] == '\\') {
+                    if (j + 2 < n) 3 else 2
+                } else if (j + 1 < n) 2 else 1
+            }
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+                if (depth == 0) return j
+            }
+            else -> j++
+        }
+    }
+    return n
+}
+
+/**
+ * Highlight Elixir source in one linear pass: strings
+ * first (double-quoted strings and single-quoted charlists
+ * both span lines and both interpolate, heredocs are
+ * triple-quoted — see [scanElixirStringAt]), then sigils
+ * (their delimiters do NOT nest, lowercase interpolates
+ * and uppercase does not — see [scanElixirSigil]), then
+ * character literals (`?a` — see [scanElixirChar]), then
+ * `#` line comments (Elixir has no block comments), then
+ * atoms (`:foo`, `:"foo bar"` — see [scanElixirQuotedAtom])
+ * and module attributes (`@doc`, `@spec` — a space between
+ * the `@` and the name still reads the attribute), then
+ * words looked up case-sensitively in the keyword table. A
+ * word followed by a single colon (`foo:` in a keyword list
+ * or a map) is an atom too and dyes whole, colon included;
+ * a word followed by two colons is not (`<<1::8>>` keeps
+ * its `::` plain). A keyword inside a string, a sigil, a
+ * comment or an interpolation hole is never dyed; a keyword
+ * inside a longer identifier (`endless`, `inform`,
+ * `format`) is never dyed; a `?` or `!` is part of the
+ * identifier, so `empty?` never dyes; a dollar is not, so
+ * `$foo` is a compile error and dyes nothing. The words
+ * `module`, `data`, `type`, `class`, `let`, `where`,
+ * `send` and `is_atom` are not Elixir keywords and stay
+ * black. Numbers stay plain, and the `|>`, `=>`, `->`,
+ * `::`, `..`, `&&`, `||`, `++`, `--`, `<>` and `=~`
+ * operators stay plain punctuation — the colors are
+ * provisional, copied from the Python set, until a
+ * screenshot of MT opening a .ex file says otherwise.
+ */
+fun highlightElixir(text: String): List<PythonSpan> {
+    val out = ArrayList<PythonSpan>()
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        val c = text[i]
+        when {
+            c == '"' || c == '\'' -> {
+                val next = scanElixirStringAt(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == '~' -> {
+                val next = scanElixirSigil(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == '#' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '?' -> {
+                val next = scanElixirChar(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
+            c == ':' -> {
+                when {
+                    i + 1 < n && text[i + 1] == ':' -> i += 2
+                    i + 1 < n && isElixirIdentifierStart(text[i + 1]) -> {
+                        var j = i + 1
+                        while (j < n && isElixirIdentifierChar(text[j])) j++
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        i = j
+                    }
+                    i + 1 < n && (text[i + 1] == '"' || text[i + 1] == '\'') -> {
+                        val next = scanElixirQuotedAtom(text, i, out)
+                        i = if (next == i) i + 1 else next
+                    }
+                    else -> i++
+                }
+            }
+            c == '@' -> {
+                var j = i + 1
+                while (j < n && (text[j] == ' ' || text[j] == '\t')) j++
+                if (j < n && isElixirIdentifierStart(text[j])) {
+                    while (j < n && isElixirIdentifierChar(text[j])) j++
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i++
+                }
+            }
+            isElixirIdentifierStart(c) -> {
+                var j = i
+                while (j < n && isElixirIdentifierChar(text[j])) j++
+                val word = text.substring(i, j)
+                if (word in ELIXIR_KEYWORDS) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                } else if (j < n && text[j] == ':' &&
+                    (j + 1 >= n || text[j + 1] != ':')
+                ) {
+                    out.add(PythonSpan(i, j + 1, PythonSpanKind.Keyword))
+                    j++
                 }
                 i = j
             }

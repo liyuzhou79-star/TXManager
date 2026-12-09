@@ -9595,4 +9595,486 @@ class SyntaxLanguageTest {
         assertEquals(6, spans[0].start)
         assertEquals(11, spans[0].end)
     }
+
+    @Test
+    fun elixirResolve() {
+        assertEquals(
+            SyntaxLanguage.ELIXIR,
+            resolveSyntaxLanguage("Greeter.ex", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.ELIXIR,
+            resolveSyntaxLanguage("script.exs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.ELIXIR,
+            resolveSyntaxLanguage("GREETER.EX", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Greeter.ex.bak", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("page.eex", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.HASKELL,
+            resolveSyntaxLanguage("Main.hs", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.ELIXIR,
+            resolveSyntaxLanguage("notes.txt", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("Greeter.ex", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            SyntaxLanguage.ELIXIR,
+            resolveSyntaxLanguage("test.py", SyntaxLanguage.ELIXIR)
+        )
+        val text = "defmodule Greeter do"
+        assertTrue(spansForLanguage(text, SyntaxLanguage.ELIXIR).isNotEmpty())
+        assertTrue(spansForLanguage(text, SyntaxLanguage.PLAIN).isEmpty())
+    }
+
+    @Test
+    fun elixirKeywords() {
+        val text = "defmodule Greeter do\n" +
+            "  @moduledoc \"Greets.\"\n" +
+            "  import String, only: [upcase: 1]\n" +
+            "  alias Greeter.Helper\n" +
+            "  require Logger\n" +
+            "  use GenServer\n" +
+            "  def hello(name) when is_binary(name) do\n" +
+            "    if name == \"\" do\n" +
+            "      raise \"empty\"\n" +
+            "    else\n" +
+            "      \"Hello, #{name}!\"\n" +
+            "    end\n" +
+            "  end\n" +
+            "  defp shout(text), do: text\n" +
+            "  def describe(age) do\n" +
+            "    case age do\n" +
+            "      n when n < 18 -> \"young\"\n" +
+            "      _ -> \"old\"\n" +
+            "    end\n" +
+            "  end\n" +
+            "  def check(list) do\n" +
+            "    cond do\n" +
+            "      list == [] -> :empty\n" +
+            "      true -> :many\n" +
+            "    end\n" +
+            "  end\n" +
+            "  def loop do\n" +
+            "    for x <- 1..3, do: x\n" +
+            "    with {:ok, a} <- {:ok, 1} do\n" +
+            "      a\n" +
+            "    end\n" +
+            "  end\n" +
+            "  def listen do\n" +
+            "    receive do\n" +
+            "      {:hello, n} -> n\n" +
+            "    after\n" +
+            "      1000 -> :timeout\n" +
+            "    end\n" +
+            "  end\n" +
+            "  def safe(fun) do\n" +
+            "    try do\n" +
+            "      fun.()\n" +
+            "    rescue\n" +
+            "      e in RuntimeError -> e\n" +
+            "    catch\n" +
+            "      :exit, _ -> :caught\n" +
+            "    end\n" +
+            "  end\n" +
+            "  def fun, do: fn x -> x * 2 end\n" +
+            "  def q, do: quote(do: 1)\n" +
+            "  def u(x), do: unquote(x)\n" +
+            "  def s, do: super()\n" +
+            "  def t(x), do: throw(x)\n" +
+            "  def m, do: __MODULE__\n" +
+            "end\n"
+        val spans = highlightElixir(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (word in listOf(
+            "defmodule", "do", "import", "alias", "require",
+            "use", "def", "when", "if", "raise", "else", "end",
+            "defp", "case", "cond", "true", "for", "with", "receive",
+            "after", "try", "rescue", "catch", "fn", "quote",
+            "unquote", "super", "throw", "__MODULE__"
+        )) {
+            assertTrue(words.contains(word))
+        }
+        // Module names and ordinary identifiers stay plain.
+        assertTrue(!words.contains("Greeter"))
+        assertTrue(!words.contains("Helper"))
+        assertTrue(!words.contains("Logger"))
+        assertTrue(!words.contains("GenServer"))
+        assertTrue(!words.contains("String"))
+        assertTrue(!words.contains("RuntimeError"))
+        assertTrue(!words.contains("hello"))
+        assertTrue(!words.contains("name"))
+    }
+
+    @Test
+    fun elixirStringsSpanLines() {
+        // Unlike Dart, C#, Groovy and Haskell, an Elixir
+        // string CAN span lines: the unclosed string does not
+        // end at the line end, the next line is still string.
+        val text = "s = \"first\nsecond\""
+        val spans = highlightElixir(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"first\nsecond\""
+        })
+        // A charlist spans lines too.
+        val list = "c = 'first\nsecond'"
+        val listSpans = highlightElixir(list)
+        assertEquals(1, listSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(listSpans.any {
+            it.kind == PythonSpanKind.String &&
+                list.substring(it.start, it.end) == "'first\nsecond'"
+        })
+    }
+
+    @Test
+    fun elixirStringInterpolation() {
+        val text = "s = \"Hello #{name}!\""
+        val spans = highlightElixir(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "\"Hello #{name}!\""
+        })
+        // A nested string inside the hole does not end the
+        // outer string early, and neither does a brace inside
+        // the nested string.
+        val nested = "s = \"outer #{\"inner #{x}\"} end\""
+        val nestedSpans = highlightElixir(nested)
+        assertEquals(1, nestedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(nestedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                nested.substring(it.start, it.end) == "\"outer #{\"inner #{x}\"} end\""
+        })
+        // A comment inside the hole is skipped, the hole still
+        // closes on the line after it.
+        val commented = "s = \"a #{1 # note\n} b\""
+        val commentedSpans = highlightElixir(commented)
+        assertEquals(1, commentedSpans.count { it.kind == PythonSpanKind.String })
+        // A ? at the end of an identifier inside a hole must
+        // not swallow the closing brace.
+        val question = "s = \"#{empty?}\""
+        val questionSpans = highlightElixir(question)
+        assertEquals(1, questionSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(questionSpans.any {
+            it.kind == PythonSpanKind.String &&
+                question.substring(it.start, it.end) == "\"#{empty?}\""
+        })
+    }
+
+    @Test
+    fun elixirStringDollarAndHashLiteral() {
+        // Elixir has no $ interpolation: the dollar stays
+        // literal text inside the one green span.
+        val plain = "s = \"Hello \$name\";"
+        val plainSpans = highlightElixir(plain)
+        assertEquals(1, plainSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(plainSpans.any {
+            it.kind == PythonSpanKind.String &&
+                plain.substring(it.start, it.end) == "\"Hello \$name\""
+        })
+        val cost = "s = \"cost \$5\";"
+        assertEquals(1, highlightElixir(cost).count { it.kind == PythonSpanKind.String })
+        // A # that is not followed by a brace is literal text
+        // too, not a comment.
+        val hash = "s = \"with # inside\";"
+        val hashSpans = highlightElixir(hash)
+        assertEquals(1, hashSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(hashSpans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(hashSpans.none {
+            hash.substring(it.start, it.end) == "defmodule"
+        })
+        // An escaped quote does not end the string early.
+        val escaped = "s = \"with \\\" quote\";"
+        val escapedSpans = highlightElixir(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == "\"with \\\" quote\""
+        })
+    }
+
+    @Test
+    fun elixirHeredoc() {
+        val text = "s = \"\"\"\nhello #{name}\n\"\"\""
+        val spans = highlightElixir(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == text.substring(4)
+        })
+        val list = "c = '''\nhello #{name}\n'''"
+        val listSpans = highlightElixir(list)
+        assertEquals(1, listSpans.count { it.kind == PythonSpanKind.String })
+        // One or two quotes inside are content, only three
+        // close the heredoc.
+        val quotes = "s = \"\"\"a \" b \"\" c\"\"\""
+        val quoteSpans = highlightElixir(quotes)
+        assertEquals(1, quoteSpans.count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun elixirCharlist() {
+        // A charlist is a string, not a single character:
+        // 'ab' is legal in Elixir, unlike Haskell / C#.
+        val text = "c = 'ab';"
+        val spans = highlightElixir(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "'ab'"
+        })
+        val interp = "c = 'x #{1}';"
+        assertEquals(1, highlightElixir(interp).count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun elixirSigils() {
+        val text = "a = ~s/hello/\n" +
+            "b = ~w[foo bar]a\n" +
+            "c = ~r/^hello\\s+\\w+\$/i\n" +
+            "d = ~c\"abc\"\n" +
+            "e = ~s/a #{1}/\n" +
+            "f = ~S/a #{1}/\n"
+        val spans = highlightElixir(text)
+        assertEquals(6, spans.count { it.kind == PythonSpanKind.String })
+        for (sigil in listOf(
+            "~s/hello/", "~w[foo bar]a", "~r/^hello\\s+\\w+\$/i",
+            "~c\"abc\"", "~s/a #{1}/", "~S/a #{1}/"
+        )) {
+            assertTrue(spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == sigil
+            })
+        }
+        // The uppercase sigil does not interpolate, but the
+        // whole thing is still one green span.
+        val upper = "f = ~S/a #{1}/"
+        val upperSpans = highlightElixir(upper)
+        assertEquals(1, upperSpans.count { it.kind == PythonSpanKind.String })
+        // A heredoc sigil is one span too.
+        val heredoc = "g = ~s\"\"\"\nmulti\nline\n\"\"\""
+        assertEquals(1, highlightElixir(heredoc).count { it.kind == PythonSpanKind.String })
+    }
+
+    @Test
+    fun elixirSigilNoNesting() {
+        // Sigil delimiters do NOT nest: ~s(a (b) c) does not
+        // compile, the first closer ends the sigil and the
+        // code after it dyes as code again.
+        val text = "~s(a (b) c)"
+        val spans = highlightElixir(text)
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.String &&
+                text.substring(it.start, it.end) == "~s(a (b)"
+        })
+        // An escaped delimiter does not close the sigil.
+        val escaped = "~s(a \\(b\\) c)"
+        val escapedSpans = highlightElixir(escaped)
+        assertEquals(1, escapedSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(escapedSpans.any {
+            it.kind == PythonSpanKind.String &&
+                escaped.substring(it.start, it.end) == escaped
+        })
+        // In an uppercase sigil a backslash only escapes the
+        // delimiter itself.
+        val upper = "~S/a\\/b/"
+        val upperSpans = highlightElixir(upper)
+        assertEquals(1, upperSpans.count { it.kind == PythonSpanKind.String })
+        assertTrue(upperSpans.any {
+            it.kind == PythonSpanKind.String &&
+                upper.substring(it.start, it.end) == upper
+        })
+    }
+
+    @Test
+    fun elixirChars() {
+        for (lit in listOf("?a", "?\\n", "?\\\\", "?\\\"", "? ")) {
+            val text = "c = $lit;"
+            val spans = highlightElixir(text)
+            assertEquals(1, spans.count { it.kind == PythonSpanKind.String })
+            assertTrue(spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == lit
+            })
+        }
+        // A lone question mark at the end of the file is not
+        // a character literal.
+        assertTrue(highlightElixir("?").isEmpty())
+    }
+
+    @Test
+    fun elixirAtoms() {
+        val text = "a = :ok\n" +
+            "b = :foo?\n" +
+            "c = :foo!\n" +
+            "d = :\"foo bar\"\n" +
+            "e = :'foo bar'\n"
+        val spans = highlightElixir(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (atom in listOf(":ok", ":foo?", ":foo!", ":\"foo bar\"", ":'foo bar'")) {
+            assertTrue(words.contains(atom))
+        }
+        // A quoted atom interpolates, like a string.
+        val interp = "x = :\"a#{1}b\""
+        val interpSpans = highlightElixir(interp)
+        assertEquals(1, interpSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(interpSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                interp.substring(it.start, it.end) == ":\"a#{1}b\""
+        })
+    }
+
+    @Test
+    fun elixirKeywordAtom() {
+        // A word followed by a single colon is an atom: the
+        // word dyes whole, colon included.
+        val text = "opts = [foo: 1, bar?: 2]"
+        val spans = highlightElixir(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("foo:"))
+        assertTrue(words.contains("bar?:"))
+        val map = "m = %{a: 1}"
+        val mapSpans = highlightElixir(map)
+        assertTrue(mapSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                map.substring(it.start, it.end) == "a:"
+        })
+        // Two colons are not an atom: <<1::8>> stays plain.
+        val bits = "b = <<1::8>>"
+        assertTrue(highlightElixir(bits).isEmpty())
+    }
+
+    @Test
+    fun elixirAttributes() {
+        val text = "@moduledoc \"Docs.\"\n" +
+            "@doc \"More.\"\n" +
+            "@spec foo(integer()) :: integer()\n" +
+            "@behaviour GenServer\n" +
+            "@impl true\n"
+        val spans = highlightElixir(text)
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        for (attr in listOf(
+            "@moduledoc", "@doc", "@spec", "@behaviour", "@impl"
+        )) {
+            assertTrue(words.contains(attr))
+        }
+        // A space between @ and the name still reads the
+        // attribute.
+        val spaced = "x = @ foo"
+        val spacedSpans = highlightElixir(spaced)
+        assertEquals(1, spacedSpans.count { it.kind == PythonSpanKind.Keyword })
+        assertTrue(spacedSpans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                spaced.substring(it.start, it.end) == "@ foo"
+        })
+        // A bare @ dyes nothing.
+        assertTrue(highlightElixir("x = @").isEmpty())
+    }
+
+    @Test
+    fun elixirLineComments() {
+        val text = "x = 1 # a comment\n" +
+            "y = 2 # another\n"
+        val spans = highlightElixir(text)
+        assertEquals(2, spans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "# a comment"
+        })
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Comment &&
+                text.substring(it.start, it.end) == "# another"
+        })
+        // A # inside a string is not a comment.
+        val inString = "s = \"a # b\" # real"
+        val inStringSpans = highlightElixir(inString)
+        assertEquals(1, inStringSpans.count { it.kind == PythonSpanKind.Comment })
+        assertTrue(inStringSpans.any {
+            it.kind == PythonSpanKind.Comment &&
+                inString.substring(it.start, it.end) == "# real"
+        })
+        // A # inside a sigil is not a comment either.
+        val inSigil = "s = ~s/a # b/"
+        assertTrue(highlightElixir(inSigil).none { it.kind == PythonSpanKind.Comment })
+    }
+
+    @Test
+    fun elixirWholeWordOnly() {
+        val text = "endless = 1\ninform = 2\nformat = 3\nDef = 4\nModule = 5\nCASE = 6"
+        val spans = highlightElixir(text)
+        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+        for (word in listOf("endless", "inform", "format", "Def", "Module", "CASE")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == word
+            })
+        }
+    }
+
+    @Test
+    fun elixirNonKeywords() {
+        // These are all legal variable names in Elixir, not
+        // keywords — the compiler proves it (probe p-notreserved-*).
+        val text = "module = 1\ndata = 2\ntype = 3\nclass = 4\nlet = 5\nwhere = 6\nsend = 7\nis_atom = 8"
+        val spans = highlightElixir(text)
+        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+    }
+
+    @Test
+    fun elixirNumbersPlain() {
+        val text = "a = 42\nb = 0xFF\nc = 0o17\nd = 0b101\ne = 1_000\nf = 1.5\ng = 1.0e10"
+        val spans = highlightElixir(text)
+        assertTrue(spans.isEmpty())
+        // 1e10 does not compile in Elixir (the exponent needs
+        // a dot first), but the highlighter just skips it
+        // without crashing or dyeing anything.
+        assertTrue(highlightElixir("x = 1e10").isEmpty())
+    }
+
+    @Test
+    fun elixirOperatorsPlain() {
+        val text = "a |> b()\nc = [a: 1] ++ [2]\nd = x => y\ne = fn a -> a end\nf = 1..3\ng = a && b\nh = a || b\ni = a <> b\nj = x =~ y"
+        val spans = highlightElixir(text)
+        for (op in listOf("|>", "++", "=>", "->", "..", "&&", "||", "<>", "=~")) {
+            assertTrue(spans.none {
+                text.substring(it.start, it.end) == op
+            })
+        }
+        // Only fn and end dye in that sample.
+        val words = spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }.toSet()
+        assertTrue(words.contains("fn"))
+        assertTrue(words.contains("end"))
+    }
+
+    @Test
+    fun elixirEmptyAndTrailingKeyword() {
+        assertTrue(highlightElixir("").isEmpty())
+        assertTrue(highlightElixir("   ").isEmpty())
+        // A keyword at the end of the file, with no trailing
+        // space, still dyes.
+        val spans = highlightElixir("x = 1\nend")
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Keyword, spans[0].kind)
+        assertEquals(6, spans[0].start)
+        assertEquals(9, spans[0].end)
+    }
 }

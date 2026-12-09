@@ -779,6 +779,7 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                         SyntaxLanguage.GROOVY,
                         SyntaxLanguage.SCALA,
                         SyntaxLanguage.HASKELL,
+                        SyntaxLanguage.ELIXIR,
                         SyntaxLanguage.PLAIN
                     )) {
                         Row(
@@ -853,6 +854,8 @@ private fun TextViewer(file: File, onBack: () -> Unit) {
                                             R.string.text_editor_syntax_scala
                                         SyntaxLanguage.HASKELL ->
                                             R.string.text_editor_syntax_haskell
+                                        SyntaxLanguage.ELIXIR ->
+                                            R.string.text_editor_syntax_elixir
                                         SyntaxLanguage.PLAIN ->
                                             R.string.text_editor_syntax_plain
                                     }
