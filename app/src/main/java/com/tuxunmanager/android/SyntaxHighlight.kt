@@ -1375,12 +1375,14 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 729 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 767 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
- * v0.1.153: ccmp / ccmn / fccmp / fccmpe) plus 347 dotted
+ * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
+ * conditional words from v0.1.154: cmovc / setc / jc and
+ * 35 more alias spellings) plus 347 dotted
  * RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 1076 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 1114 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py).
  * The groups are only comments; lookup is one set.
@@ -1455,20 +1457,23 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "stmdb", "stmea", "stmfd", "stmia", "stmib", "strd", "strex", "strexb",
     "strexd", "strexh", "swi", "sxtab", "sxtah", "sxtb16", "teq", "umlal",
     "umlals", "umulls", "usad8", "usada8", "usat", "uxtab", "uxtah", "uxtb16",
-    // x86 通用 (304)
+    // x86 通用 (342)
     "aaa", "aad", "aam", "aas", "adcx", "adox", "aesdec", "aesdeclast",
     "aesenc", "aesenclast", "aeskeygenassist", "andn", "arpl", "bextr", "blsi", "blsmsk",
     "blsr", "bound", "bsf", "bsr", "bswap", "bt", "btc", "btr",
     "bts", "call", "cbw", "cdq", "cdqe", "clc", "cld", "clflush",
     "clflushopt", "cli", "clwb", "cmc", "cmova", "cmovae", "cmovb", "cmovbe",
-    "cmove", "cmovg", "cmovge", "cmovl", "cmovle", "cmovne", "cmovno", "cmovnp",
-    "cmovns", "cmovo", "cmovp", "cmovs", "cmps", "cmpsb", "cmpsd", "cmpsl",
-    "cmpsq", "cmpsw", "cmpxchg", "cmpxchg16b", "cmpxchg8b", "cpuid", "cqo", "crc32",
-    "cwd", "cwde", "daa", "das", "dec", "div", "enter", "fxrstor",
-    "fxsave", "idiv", "imul", "in", "inc", "insb", "insl", "insw",
-    "int", "int3", "into", "invlpg", "invpcid", "iret", "iretq", "ja",
-    "jae", "jb", "jbe", "jcxz", "je", "jecxz", "jg", "jge",
-    "jl", "jle", "jmp", "jne", "jno", "jnp", "jns", "jnz",
+    "cmovc", "cmove", "cmovg", "cmovge", "cmovl", "cmovle", "cmovna", "cmovnae",
+    "cmovnb", "cmovnbe", "cmovnc", "cmovne", "cmovng", "cmovnge", "cmovnl", "cmovnle",
+    "cmovno", "cmovnp", "cmovns", "cmovnz", "cmovo", "cmovp", "cmovpe", "cmovpo",
+    "cmovs", "cmovz", "cmps", "cmpsb", "cmpsd", "cmpsl", "cmpsq", "cmpsw",
+    "cmpxchg", "cmpxchg16b", "cmpxchg8b", "cpuid", "cqo", "crc32", "cwd", "cwde",
+    "daa", "das", "dec", "div", "enter", "fxrstor", "fxsave", "idiv",
+    "imul", "in", "inc", "insb", "insl", "insw", "int", "int3",
+    "into", "invlpg", "invpcid", "iret", "iretq", "ja", "jae", "jb",
+    "jbe", "jc", "jcxz", "je", "jecxz", "jg", "jge", "jl",
+    "jle", "jmp", "jna", "jnae", "jnb", "jnbe", "jnc", "jne",
+    "jng", "jnge", "jnl", "jnle", "jno", "jnp", "jns", "jnz",
     "jo", "jp", "jpe", "jpo", "jrcxz", "js", "jz", "lahf",
     "lar", "lea", "leave", "lfence", "lgdt", "lidt", "lldt", "lmsw",
     "lods", "lodsb", "lodsl", "lodsq", "lodsw", "loop", "loope", "loopne",
@@ -1483,17 +1488,19 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "rdmsr", "rdrand", "rdseed", "rdtsc", "rdtscp", "rep", "repe", "repne",
     "repnz", "repz", "retf", "retn", "rol", "rorx", "sahf", "sal",
     "sar", "sarx", "sbb", "scas", "scasb", "scasl", "scasq", "scasw",
-    "seta", "setae", "setb", "setbe", "sete", "setg", "setge", "setl",
-    "setle", "setne", "setno", "setnp", "setns", "seto", "setp", "sets",
-    "sfence", "sgdt", "sha1msg1", "sha1msg2", "sha1nexte", "sha1rnds4", "sha256msg1", "sha256msg2",
-    "sha256rnds2", "shld", "shlx", "shr", "shrd", "shrx", "sidt", "sldt",
-    "smsw", "stc", "std", "sti", "stos", "stosb", "stosl", "stosq",
-    "stosw", "syscall", "sysenter", "sysexit", "sysret", "test", "tzcnt", "ud1",
-    "ud2", "verr", "verw", "vfmadd132ps", "vfmadd213ps", "vfmadd231ps", "vfmsub132ps", "vfmsub213ps",
-    "vfmsub231ps", "vfnmadd132ps", "vfnmadd213ps", "vfnmadd231ps", "vfnmsub132ps", "vfnmsub213ps", "vfnmsub231ps", "vmovaps",
-    "vmovdqa", "vmovdqu", "vmovups", "vpaddd", "vpxor", "vzeroall", "vzeroupper", "wbinvd",
-    "wrfsbase", "wrgsbase", "wrmsr", "xadd", "xchg", "xgetbv", "xlat", "xlatb",
-    "xor", "xrstor", "xrstors", "xsave", "xsavec", "xsaveopt", "xsaves", "xsetbv",
+    "seta", "setae", "setb", "setbe", "setc", "sete", "setg", "setge",
+    "setl", "setle", "setna", "setnae", "setnb", "setnbe", "setnc", "setne",
+    "setng", "setnge", "setnl", "setnle", "setno", "setnp", "setns", "setnz",
+    "seto", "setp", "setpe", "setpo", "sets", "setz", "sfence", "sgdt",
+    "sha1msg1", "sha1msg2", "sha1nexte", "sha1rnds4", "sha256msg1", "sha256msg2", "sha256rnds2", "shld",
+    "shlx", "shr", "shrd", "shrx", "sidt", "sldt", "smsw", "stc",
+    "std", "sti", "stos", "stosb", "stosl", "stosq", "stosw", "syscall",
+    "sysenter", "sysexit", "sysret", "test", "tzcnt", "ud1", "ud2", "verr",
+    "verw", "vfmadd132ps", "vfmadd213ps", "vfmadd231ps", "vfmsub132ps", "vfmsub213ps", "vfmsub231ps", "vfnmadd132ps",
+    "vfnmadd213ps", "vfnmadd231ps", "vfnmsub132ps", "vfnmsub213ps", "vfnmsub231ps", "vmovaps", "vmovdqa", "vmovdqu",
+    "vmovups", "vpaddd", "vpxor", "vzeroall", "vzeroupper", "wbinvd", "wrfsbase", "wrgsbase",
+    "wrmsr", "xadd", "xchg", "xgetbv", "xlat", "xlatb", "xor", "xrstor",
+    "xrstors", "xsave", "xsavec", "xsaveopt", "xsaves", "xsetbv",
     // RISC-V RV64I (77 new; 17 overlap the table above and are not repeated:
     // add, and, beq, bge, bgt, ble, blt, bne, call, neg, nop, not, or, ret,
     // sub, wfi, xor)
@@ -1625,7 +1632,19 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * (--target=aarch64-linux-gnu, probe-a64condsel.py,
  * verified-table-a64condsel.txt) and clang 18.0.4 for the
  * compare words (probe-a64condcmp.py,
- * verified-table-a64condcmp.txt).
+ * verified-table-a64condcmp.txt). On x86 the condition is a
+ * suffix pasted on the end of the word (cmovc / setc / jc),
+ * not an operand: each of the three families takes all 30
+ * suffix spellings for the 16 conditions (o / no / b = c =
+ * nae / ae = nb = nc / e = z / ne = nz / be = na / a = nbe /
+ * s / ns / p = pe / np = po / l = nge / ge = nl / le = ng /
+ * g = nle), and an alias encodes exactly like its plain
+ * spelling (cmovc = cmovb, setc = setb, jc = jb — readelf on
+ * real bytes, probe-x86cond.py, verified-table-x86cond.txt).
+ * The bare family names cmov / set do not assemble and are
+ * not in the table; a bare j does not assemble on x86 either,
+ * but it is already in the table as the RISC-V jump, so it
+ * dyes anyway — the same shared-scanner flaw as al / cs above.
  */
 private val ASSEMBLY_COND_CODES = setOf(
     "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
@@ -1835,11 +1854,11 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (729 plain
+ * .s file says otherwise. The mnemonic tables (767 plain
  * words + 347 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-a32cond.py,
- * probe-a64condsel.py, probe-a64condcmp.py).
+ * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()

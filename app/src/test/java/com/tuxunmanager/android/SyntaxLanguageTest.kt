@@ -12441,6 +12441,145 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun x86CondAllDye() {
+        // Every alias spelling the probe verified
+        // (probe-x86cond.py, verified-table-x86cond.txt):
+        // cmovcc / setcc / jcc each take all 30 suffix
+        // spellings for the 16 conditions — the 38 words
+        // below were missing from the table and now dye.
+        // The list is the probe output, never hand-typed,
+        // so the counts below catch any drift between the
+        // tables and this test.
+        val words = listOf(
+            "cmovc", "cmovna", "cmovnae", "cmovnb", "cmovnbe", "cmovnc",
+            "cmovng", "cmovnge", "cmovnl", "cmovnle", "cmovnz", "cmovpe",
+            "cmovpo", "cmovz",
+            "setc", "setna", "setnae", "setnb", "setnbe", "setnc",
+            "setng", "setnge", "setnl", "setnle", "setnz", "setpe",
+            "setpo", "setz",
+            "jc", "jna", "jnae", "jnb", "jnbe", "jnc",
+            "jng", "jnge", "jnl", "jnle",
+        )
+        assertEquals(38, words.size)
+        assertEquals(14, words.count { it.startsWith("cmov") })
+        assertEquals(14, words.count { it.startsWith("set") })
+        assertEquals(10, words.count { it.startsWith("j") })
+        val lines = words.map { word ->
+            when {
+                word.startsWith("cmov") -> "$word %eax, %ebx"
+                word.startsWith("set") -> "$word %al"
+                else -> "$word L_verify"
+            }
+        }
+        val text = lines.joinToString("\n") + "\nL_verify:\n    ret"
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86CondNotDyed() {
+        // The bare family names cmov / set / cmovcc do not
+        // assemble (probe-x86cond.py boundary) and are not in
+        // the table, so they dye nothing at all. A word followed
+        // by a colon at the start of a line is a label, not an
+        // instruction, and the span covers the word without
+        // the colon. The plain spellings cmove / sete / je were
+        // already in the table and still dye.
+        val bareText = "cmov %eax, %ebx\nset %al\ncmovcc %eax, %ebx"
+        val bareSpans = highlightAssembly(bareText)
+        for (word in listOf("cmov", "set", "cmovcc")) {
+            assertTrue(
+                bareSpans.none {
+                    bareText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "cmovc:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "cmovc"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "cmovc:"
+            }
+        )
+        val plainText = "cmove %eax, %ebx\nsete %al\nje L_done\nL_done:\n    ret"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("cmove", "sete", "je")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86CondSample() {
+        // One small x86 sample, in the shape of
+        // test-highlight-x86cond.s: conditional moves / sets /
+        // jumps, a label, registers, a string, a comment and a
+        // directive — none of them dyes the wrong thing.
+        val text = "x86cond_demo:\n" +
+            "    cmovc %eax, %ebx\n" +
+            "    cmovnbe %rax, %rbx\n" +
+            "    setc %al\n" +
+            "    setz %bl\n" +
+            "    jc L_done\n" +
+            "    jnle L_done\n" +
+            "    je L_done\n" +
+            "L_done:\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "x86cond_demo", "cmovc", "cmovnbe", "setc", "setz",
+            "jc", "jnle", "je", "L_done", "ret",
+            "eax", "ebx", "rax", "rbx", "al", "bl",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun x86CondCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): CMOVC / Setc / JC dye just like
+        // cmovc / setc / jc, because the lookup runs on the
+        // lowercased word.
+        val text = "CMOVC %EAX, %EBX\nSetc %AL\nJC L_done\nL_done:\n    ret"
+        val spans = highlightAssembly(text)
+        for (word in listOf("CMOVC", "Setc", "JC")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
