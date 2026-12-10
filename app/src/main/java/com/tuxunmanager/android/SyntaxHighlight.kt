@@ -1383,7 +1383,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py).
  * The groups are only comments; lookup is one set.
  * Left out on purpose: bnv (branch never, deprecated,
- * clang rejects it), the Intel-syntax d-suffixed
+ * clang rejects it — the bare A32 word; the dotted A64 form
+ * b.nv is a different thing and assembles, cond 0xF), the Intel-syntax d-suffixed
  * string ops (insd / lodsd / outsd / scasd / stosd —
  * AT&T uses the l forms, which are in here), and
  * iretd (Intel name for iret, which is in here);
@@ -1596,9 +1597,21 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "vfredmax.vs", "vfredmin.vs", "vfredosum.vs", "vfredsum.vs", "vfredusum.vs",
 )
 
-/** Assembly condition codes: the suffix after the dot in b.eq /
- * bl.ne. A bare eq / ne is not a mnemonic — only the dotted
- * form after b / bl dyes, and the span covers the whole b.eq.
+/** Assembly condition codes: the suffix after the dot in b.eq.
+ * A bare eq / ne is not a mnemonic — only the dotted form after
+ * b dyes, and the span covers the whole b.eq. The dotted bl.eq
+ * form does NOT dye as one span: A64 has no conditional BL
+ * (bl.eq does not assemble; A32 only has the bare bleq / blal
+ * forms, which are in [ASSEMBLY_MNEMONICS] and dye on their
+ * own). b.nv assembles in A64 (cond 0xF) — it is not the A32
+ * bare word bnv, which clang rejects. The same 18 codes are
+ * the last operand of the conditional select words (csel x0,
+ * x1, x2, eq), but the operand itself never dyes; and the four
+ * alias words cinc / cinv / cset / csetm only take the 16
+ * codes from eq to le (al and nv fail with "condition codes
+ * AL and NV are invalid for this instruction"). Verified
+ * against clang 18.1.3 (--target=aarch64-linux-gnu,
+ * probe-a64condsel.py, verified-table-a64condsel.txt).
  */
 private val ASSEMBLY_COND_CODES = setOf(
     "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
@@ -1790,8 +1803,9 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
  * name); a label is only a label at the start of a line,
  * followed by a colon, and the span covers the label without
  * the colon — a label used as an operand (b .L1) stays plain.
- * b / bl followed by a dot and a condition code dye as one
- * span (b.eq). An A32 mnemonic with a condition-code suffix
+ * b followed by a dot and a condition code dyes as one
+ * span (b.eq) — bl.eq does not, A64 has no conditional BL.
+ * An A32 mnemonic with a condition-code suffix
  * pasted on the end, with no dot (moveq / addne), dyes as one
  * span too, through [isAssemblyCondMnemonic] — the suffix is
  * peeled off and both halves are checked, so moveq dyes but
@@ -1810,7 +1824,8 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
  * .s file says otherwise. The mnemonic tables (725 plain
  * words + 347 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
- * probe-riscv.py, probe-riscv150.py, probe-a32cond.py).
+ * probe-riscv.py, probe-riscv150.py, probe-a32cond.py,
+ * probe-a64condsel.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -1890,7 +1905,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                             }
                             if (best != -1) end = best
                         }
-                        if (end == j && (lower == "b" || lower == "bl") && j < n && text[j] == '.') {
+                        if (end == j && lower == "b" && j < n && text[j] == '.') {
                             var k = j + 1
                             while (k < n && text[k].isLetter()) k++
                             val cond = text.substring(j + 1, k).lowercase()

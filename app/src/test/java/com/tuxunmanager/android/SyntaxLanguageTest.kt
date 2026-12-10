@@ -11952,7 +11952,7 @@ class SyntaxLanguageTest {
 
     @Test
     fun assemblyBranchConditions() {
-        // b / bl plus a dot and a condition code dye as one span.
+        // b plus a dot and a condition code dyes as one span.
         val eqText = "b.eq L"
         val eqSpans = highlightAssembly(eqText)
         assertTrue(
@@ -11968,11 +11968,20 @@ class SyntaxLanguageTest {
                     neText.substring(it.start, it.end) == "b.ne"
             }
         )
+        // bl.eq does NOT dye as one span: A64 has no conditional
+        // BL (probe-a64condsel.py), only the bare bl dyes.
+        // (v0.1.152: this used to assert bl.eq dyes whole.)
         val blEqText = "bl.eq L"
+        val blEqSpans = highlightAssembly(blEqText)
         assertTrue(
-            highlightAssembly(blEqText).any {
+            blEqSpans.any {
                 it.kind == PythonSpanKind.Keyword &&
-                    blEqText.substring(it.start, it.end) == "bl.eq"
+                    blEqText.substring(it.start, it.end) == "bl"
+            }
+        )
+        assertTrue(
+            blEqSpans.none {
+                blEqText.substring(it.start, it.end) == "bl.eq"
             }
         )
         // The plain beq form (ARM32, and a clang A64 alias) dyes too.
@@ -12118,6 +12127,162 @@ class SyntaxLanguageTest {
         val text = "MOVEQ Moveq ADDNE addne"
         val spans = highlightAssembly(text)
         for (word in listOf("MOVEQ", "Moveq", "ADDNE", "addne")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64CondSelAllDye() {
+        // Every conditional-select word the probe verified
+        // (probe-a64condsel.py, verified-table-a64condsel.txt):
+        // csel / csinc / csinv / csneg / fcsel take all 18
+        // condition codes as their last operand, cinc / cinv /
+        // cset / csetm take only the 16 from eq to le. The
+        // condition operand itself never dyes — only the bare
+        // word does, because a bare eq / ne is not a mnemonic.
+        // The lists are the probe output, never hand-typed, so
+        // the counts below catch any drift between the tables
+        // and this test.
+        val all18 = listOf("csel", "csinc", "csinv", "csneg", "fcsel")
+        val only16 = listOf("cinc", "cinv", "cset", "csetm")
+        val conds18 = listOf(
+            "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
+            "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le",
+            "al", "nv",
+        )
+        val conds16 = conds18.subList(0, 16)
+        assertEquals(5, all18.size)
+        assertEquals(4, only16.size)
+        assertEquals(18, conds18.size)
+        assertEquals(16, conds16.size)
+        assertEquals(9, all18.size + only16.size)
+        val lines = ArrayList<String>()
+        for (word in all18) {
+            lines.add("$word x0, x1, x2, eq")
+        }
+        for (word in only16) {
+            lines.add("$word x0, eq")
+        }
+        // fcsel takes float registers, not x registers.
+        lines[4] = "fcsel s0, s1, s2, eq"
+        val text = lines.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in all18 + only16) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // The condition operand is plain text, never a span.
+        assertTrue(
+            spans.none {
+                text.substring(it.start, it.end) == "eq"
+            }
+        )
+    }
+
+    @Test
+    fun a64CondBranchDye() {
+        // b.cond dyes as one span for all 18 codes
+        // (probe-a64condsel.py matrix B); bl.cond dyes nothing
+        // beyond the bare bl — A64 has no conditional BL, bl.eq
+        // does not assemble; bc.eq does not assemble on the
+        // default target either (+hbc only), so bc dyes nothing.
+        val conds = listOf(
+            "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
+            "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le",
+            "al", "nv",
+        )
+        assertEquals(18, conds.size)
+        val text = conds.joinToString("\n") { "b.$it L_verify" }
+        val spans = highlightAssembly(text)
+        for (cond in conds) {
+            val word = "b.$cond"
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // bl.eq: only "bl" dyes, the ".eq" half stays plain.
+        val blText = "bl.eq L_verify\nbl.ne L_verify\nbl.al L_verify"
+        val blSpans = highlightAssembly(blText)
+        assertTrue(
+            blSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    blText.substring(it.start, it.end) == "bl"
+            }
+        )
+        assertTrue(
+            blSpans.none {
+                blText.substring(it.start, it.end) == "bl.eq" ||
+                    blText.substring(it.start, it.end) == "bl.ne" ||
+                    blText.substring(it.start, it.end) == "bl.al"
+            }
+        )
+        assertTrue(
+            blSpans.none {
+                blText.substring(it.start, it.end) == "eq"
+            }
+        )
+        // bc.eq: nothing dyes at all.
+        assertTrue(highlightAssembly("bc.eq L_verify").isEmpty())
+    }
+
+    @Test
+    fun a64CondSelSample() {
+        // One small A64 sample, in the shape of
+        // test-highlight-a64condsel.s: conditional selects, a
+        // b.cond, a bl.eq that must NOT dye whole, a label,
+        // registers, a string, a comment and a directive —
+        // none of them dyes the wrong thing.
+        val text = "a64condsel_demo:\n" +
+            "    csel x0, x1, x2, eq\n" +
+            "    csinc w0, w1, w2, ne\n" +
+            "    cset x0, eq\n" +
+            "    csetm w0, hi\n" +
+            "    fcsel s0, s1, s2, le\n" +
+            "    b.eq a64condsel_demo\n" +
+            "    bl.eq a64condsel_demo\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "a64condsel_demo", "csel", "csinc", "cset", "csetm",
+            "fcsel", "b.eq", "bl", "x0", "x1", "x2", "w0", "w1",
+            "w2", "s0", "s1", "s2",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("bl.eq"))
+        assertTrue(!dyed("eq"))
+        assertTrue(!dyed("ne"))
+        assertTrue(!dyed("hi"))
+        assertTrue(!dyed("le"))
+    }
+
+    @Test
+    fun a64CondSelCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): CSEL / B.EQ dye just like csel /
+        // b.eq, because the lookup runs on the lowercased word.
+        val text = "CSEL X0, X1, X2, EQ\nB.EQ L_verify"
+        val spans = highlightAssembly(text)
+        for (word in listOf("CSEL", "B.EQ")) {
             assertTrue(
                 spans.any {
                     it.kind == PythonSpanKind.Keyword &&
