@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 1538 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 1592 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1396,9 +1396,15 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * pclmulhqhqdq and 3 more — BMI2 1, PCLMULQDQ
  * aliases 4, 83 more FMA / CET words from
  * v0.1.160: vfmadd132pd / endbr64 and 81 more
- * — FMA3 48, FMA4 20, CET 15) plus 347
- * dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 1885 words all together,
+ * — FMA3 48, FMA4 20, CET 15, 54 more
+ * system-level / extension words from
+ * v0.1.161: encls / tilezero and 52 more
+ * — SGX 3, TSX 4, AMX 10, KL 11, VNNI 4,
+ * GFNI 3, XSAVE64 4, SMAP 2, WAITPKG 3,
+ * MOVDIR 2, ENQCMD 2, SERIALIZE 1, CLDEMOTE 1,
+ * WBNOINVD 1, PCONFIG 1, MONITORX 2) plus
+ * 347 dotted RISC-V words in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 1939 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py).
  * The groups are only comments; lookup is one set.
@@ -1496,124 +1502,131 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "stmdb", "stmea", "stmfd", "stmia", "stmib", "strd", "strex", "strexb",
     "strexd", "strexh", "swi", "sxtab", "sxtah", "sxtb16", "teq", "umlal",
     "umlals", "umulls", "usad8", "usada8", "usat", "uxtab", "uxtah", "uxtb16",
-    // x86 通用 (931)
+    // x86 通用 (985)
     "aaa", "aad", "aam", "aas", "adcx", "addpd", "addps", "addsd",
-    "addss", "addsubpd", "addsubps", "adox", "aesdec", "aesdeclast", "aesenc", "aesenclast",
+    "addss", "addsubpd", "addsubps", "adox", "aesdec", "aesdec128kl", "aesdec256kl", "aesdeclast",
+    "aesdecwide128kl", "aesdecwide256kl", "aesenc", "aesenc128kl", "aesenc256kl", "aesenclast", "aesencwide128kl", "aesencwide256kl",
     "aeskeygenassist", "andn", "andnpd", "andnps", "andpd", "andps", "arpl", "bextr",
     "blendpd", "blendps", "blendvpd", "blendvps", "blsi", "blsmsk", "blsr", "bound",
     "bsf", "bsr", "bswap", "bt", "btc", "btr", "bts", "bzhi",
-    "call", "cbw", "cdq", "cdqe", "clc", "cld", "clflush", "clflushopt",
-    "cli", "clrssbsy", "clwb", "cmc", "cmova", "cmovae", "cmovb", "cmovbe",
-    "cmovc", "cmove", "cmovg", "cmovge", "cmovl", "cmovle", "cmovna", "cmovnae",
-    "cmovnb", "cmovnbe", "cmovnc", "cmovne", "cmovng", "cmovnge", "cmovnl", "cmovnle",
-    "cmovno", "cmovnp", "cmovns", "cmovnz", "cmovo", "cmovp", "cmovpe", "cmovpo",
-    "cmovs", "cmovz", "cmps", "cmpsb", "cmpsd", "cmpsl", "cmpsq", "cmpsw",
-    "cmpxchg", "cmpxchg16b", "cmpxchg8b", "comisd", "comiss", "cpuid", "cqo", "crc32",
-    "cvtdq2pd", "cvtdq2ps", "cvtpd2dq", "cvtpd2pi", "cvtpd2ps", "cvtpi2pd", "cvtpi2ps", "cvtps2dq",
-    "cvtps2pd", "cvtps2pi", "cvtsd2si", "cvtsd2ss", "cvtsi2sd", "cvtsi2ss", "cvtss2sd", "cvtss2si",
-    "cvttpd2dq", "cvttpd2pi", "cvttps2dq", "cvttps2pi", "cwd", "cwde", "daa", "das",
-    "dec", "div", "divpd", "divps", "divsd", "divss", "dppd", "dpps",
-    "emms", "endbr32", "endbr64", "enter", "extractps", "faddp", "fchs", "fclex",
-    "fcmova", "fcmovae", "fcmovb", "fcmovbe", "fcmove", "fcmovna", "fcmovnae", "fcmovnb",
-    "fcmovnbe", "fcmovne", "fcmovnu", "fcmovu", "fcmovz", "fcom", "fcomi", "fcomip",
-    "fcomp", "fcompp", "fdecstp", "fdivp", "fdivr", "fdivrp", "ffree", "fild",
-    "fildl", "fildq", "filds", "fincstp", "finit", "fist", "fistl", "fistp",
-    "fistpl", "fistpq", "fistps", "fists", "fisttp", "fisttpl", "fisttpq", "fisttps",
-    "fldcw", "fldenv", "fldl", "flds", "fldt", "fmulp", "fnclex", "fninit",
-    "fnsave", "fnstcw", "fnstenv", "fnstsw", "fprem", "fprem1", "frndint", "frstor",
-    "fsave", "fscale", "fst", "fstcw", "fstenv", "fstl", "fstp", "fstpl",
-    "fstps", "fstpt", "fsts", "fstsw", "fsubp", "fsubr", "fsubrp", "ftst",
-    "fucom", "fucomi", "fucomip", "fucomp", "fucompp", "fwait", "fxam", "fxch",
-    "fxrstor", "fxsave", "fxtract", "haddpd", "haddps", "hsubpd", "hsubps", "idiv",
-    "imul", "in", "inc", "incsspd", "incsspq", "insb", "insertps", "insl",
-    "insw", "int", "int3", "into", "invlpg", "invpcid", "iret", "iretq",
-    "ja", "jae", "jb", "jbe", "jc", "jcxz", "je", "jecxz",
-    "jg", "jge", "jl", "jle", "jmp", "jna", "jnae", "jnb",
-    "jnbe", "jnc", "jne", "jng", "jnge", "jnl", "jnle", "jno",
-    "jnp", "jns", "jnz", "jo", "jp", "jpe", "jpo", "jrcxz",
-    "js", "jz", "lahf", "lar", "lddqu", "ldmxcsr", "lea", "leave",
-    "lfence", "lgdt", "lidt", "lldt", "lmsw", "lods", "lodsb", "lodsl",
-    "lodsq", "lodsw", "loop", "loope", "loopne", "loopnz", "loopz", "ltr",
-    "lzcnt", "maskmovdqu", "maxpd", "maxps", "maxsd", "maxss", "mfence", "minpd",
-    "minps", "minsd", "minss", "monitor", "movapd", "movaps", "movbe", "movd",
-    "movddup", "movdqa", "movdqu", "movhlps", "movhpd", "movhps", "movlhps", "movlpd",
+    "call", "cbw", "cdq", "cdqe", "clac", "clc", "cld", "cldemote",
+    "clflush", "clflushopt", "cli", "clrssbsy", "clwb", "cmc", "cmova", "cmovae",
+    "cmovb", "cmovbe", "cmovc", "cmove", "cmovg", "cmovge", "cmovl", "cmovle",
+    "cmovna", "cmovnae", "cmovnb", "cmovnbe", "cmovnc", "cmovne", "cmovng", "cmovnge",
+    "cmovnl", "cmovnle", "cmovno", "cmovnp", "cmovns", "cmovnz", "cmovo", "cmovp",
+    "cmovpe", "cmovpo", "cmovs", "cmovz", "cmps", "cmpsb", "cmpsd", "cmpsl",
+    "cmpsq", "cmpsw", "cmpxchg", "cmpxchg16b", "cmpxchg8b", "comisd", "comiss", "cpuid",
+    "cqo", "crc32", "cvtdq2pd", "cvtdq2ps", "cvtpd2dq", "cvtpd2pi", "cvtpd2ps", "cvtpi2pd",
+    "cvtpi2ps", "cvtps2dq", "cvtps2pd", "cvtps2pi", "cvtsd2si", "cvtsd2ss", "cvtsi2sd", "cvtsi2ss",
+    "cvtss2sd", "cvtss2si", "cvttpd2dq", "cvttpd2pi", "cvttps2dq", "cvttps2pi", "cwd", "cwde",
+    "daa", "das", "dec", "div", "divpd", "divps", "divsd", "divss",
+    "dppd", "dpps", "emms", "encls", "enclu", "enclv", "encodekey128", "encodekey256",
+    "endbr32", "endbr64", "enqcmd", "enqcmds", "enter", "extractps", "faddp", "fchs",
+    "fclex", "fcmova", "fcmovae", "fcmovb", "fcmovbe", "fcmove", "fcmovna", "fcmovnae",
+    "fcmovnb", "fcmovnbe", "fcmovne", "fcmovnu", "fcmovu", "fcmovz", "fcom", "fcomi",
+    "fcomip", "fcomp", "fcompp", "fdecstp", "fdivp", "fdivr", "fdivrp", "ffree",
+    "fild", "fildl", "fildq", "filds", "fincstp", "finit", "fist", "fistl",
+    "fistp", "fistpl", "fistpq", "fistps", "fists", "fisttp", "fisttpl", "fisttpq",
+    "fisttps", "fldcw", "fldenv", "fldl", "flds", "fldt", "fmulp", "fnclex",
+    "fninit", "fnsave", "fnstcw", "fnstenv", "fnstsw", "fprem", "fprem1", "frndint",
+    "frstor", "fsave", "fscale", "fst", "fstcw", "fstenv", "fstl", "fstp",
+    "fstpl", "fstps", "fstpt", "fsts", "fstsw", "fsubp", "fsubr", "fsubrp",
+    "ftst", "fucom", "fucomi", "fucomip", "fucomp", "fucompp", "fwait", "fxam",
+    "fxch", "fxrstor", "fxsave", "fxtract", "gf2p8affineinvqb", "gf2p8affineqb", "gf2p8mulb", "haddpd",
+    "haddps", "hsubpd", "hsubps", "idiv", "imul", "in", "inc", "incsspd",
+    "incsspq", "insb", "insertps", "insl", "insw", "int", "int3", "into",
+    "invlpg", "invpcid", "iret", "iretq", "ja", "jae", "jb", "jbe",
+    "jc", "jcxz", "je", "jecxz", "jg", "jge", "jl", "jle",
+    "jmp", "jna", "jnae", "jnb", "jnbe", "jnc", "jne", "jng",
+    "jnge", "jnl", "jnle", "jno", "jnp", "jns", "jnz", "jo",
+    "jp", "jpe", "jpo", "jrcxz", "js", "jz", "lahf", "lar",
+    "lddqu", "ldmxcsr", "lea", "leave", "lfence", "lgdt", "lidt", "lldt",
+    "lmsw", "loadiwkey", "lods", "lodsb", "lodsl", "lodsq", "lodsw", "loop",
+    "loope", "loopne", "loopnz", "loopz", "ltr", "lzcnt", "maskmovdqu", "maxpd",
+    "maxps", "maxsd", "maxss", "mfence", "minpd", "minps", "minsd", "minss",
+    "monitor", "monitorx", "movapd", "movaps", "movbe", "movd", "movddup", "movdir64b",
+    "movdiri", "movdqa", "movdqu", "movhlps", "movhpd", "movhps", "movlhps", "movlpd",
     "movlps", "movmskpd", "movmskps", "movntdq", "movntdqa", "movnti", "movntpd", "movntps",
     "movntq", "movq", "movsb", "movsd", "movshdup", "movsl", "movsldup", "movslq",
     "movsq", "movss", "movsw", "movsx", "movupd", "movups", "movzx", "mpsadbw",
-    "mulpd", "mulps", "mulsd", "mulss", "mulx", "mwait", "not", "or",
-    "orpd", "orps", "out", "outs", "outsb", "outsl", "outsw", "pabsb",
-    "pabsd", "pabsw", "packssdw", "packsswb", "packusdw", "packuswb", "paddb", "paddd",
-    "paddq", "paddsb", "paddsw", "paddusb", "paddusw", "paddw", "palignr", "pand",
-    "pandn", "pause", "pavgb", "pavgw", "pblendvb", "pblendw", "pclmulhqhqdq", "pclmulhqlqdq",
-    "pclmullqhqdq", "pclmullqlqdq", "pclmulqdq", "pcmpeqb", "pcmpeqd", "pcmpeqq", "pcmpeqw", "pcmpestri",
-    "pcmpestrm", "pcmpgtb", "pcmpgtd", "pcmpgtq", "pcmpgtw", "pcmpistri", "pcmpistrm", "pdep",
-    "pext", "pextrb", "pextrd", "pextrq", "pextrw", "phaddd", "phaddsw", "phaddw",
-    "phsubd", "phsubsw", "phsubw", "pinsrb", "pinsrd", "pinsrq", "pinsrw", "pmaddubsw",
-    "pmaddwd", "pmaxsb", "pmaxsd", "pmaxsw", "pmaxub", "pmaxud", "pmaxuw", "pminsb",
-    "pminsd", "pminsw", "pminub", "pminud", "pminuw", "pmovmskb", "pmovsxbd", "pmovsxbw",
-    "pmovsxdq", "pmovsxwd", "pmovsxwq", "pmovzxbd", "pmovzxbw", "pmovzxdq", "pmovzxwd", "pmovzxwq",
-    "pmuldq", "pmulhrsw", "pmulhuw", "pmulhw", "pmulld", "pmullw", "pmuludq", "popa",
-    "popcnt", "popf", "popfd", "popfl", "popfq", "popfw", "por", "prefetch",
-    "prefetchnta", "prefetcht0", "prefetcht1", "prefetcht2", "psadbw", "pshufb", "pshufd", "pshufhw",
-    "pshuflw", "pshufw", "psignb", "psignd", "psignw", "pslld", "pslldq", "psllq",
-    "psllw", "psrad", "psraw", "psrld", "psrldq", "psrlq", "psrlw", "psubb",
-    "psubd", "psubq", "psubsb", "psubsw", "psubusb", "psubusw", "psubw", "ptest",
-    "punpckhbw", "punpckhdq", "punpckhqdq", "punpckhwd", "punpcklbw", "punpckldq", "punpcklqdq", "punpcklwd",
-    "pusha", "pushf", "pushfd", "pushfl", "pushfq", "pushfw", "pxor", "rcl",
-    "rcpps", "rcpss", "rcr", "rdfsbase", "rdgsbase", "rdmsr", "rdrand", "rdseed",
-    "rdsspd", "rdsspq", "rdtsc", "rdtscp", "rep", "repe", "repne", "repnz",
-    "repz", "retf", "retn", "rol", "rorx", "roundpd", "roundps", "roundsd",
-    "roundss", "rsqrtps", "rsqrtss", "rstorssp", "sahf", "sal", "sar", "sarx",
-    "saveprevssp", "sbb", "scas", "scasb", "scasl", "scasq", "scasw", "seta",
-    "setae", "setb", "setbe", "setc", "sete", "setg", "setge", "setl",
-    "setle", "setna", "setnae", "setnb", "setnbe", "setnc", "setne", "setng",
-    "setnge", "setnl", "setnle", "setno", "setnp", "setns", "setnz", "seto",
-    "setp", "setpe", "setpo", "sets", "setssbsy", "setz", "sfence", "sgdt",
-    "sha1msg1", "sha1msg2", "sha1nexte", "sha1rnds4", "sha256msg1", "sha256msg2", "sha256rnds2", "shld",
-    "shlx", "shr", "shrd", "shrx", "shufps", "sidt", "sldt", "smsw",
-    "sqrtpd", "sqrtps", "sqrtsd", "sqrtss", "stc", "std", "sti", "stmxcsr",
-    "stos", "stosb", "stosl", "stosq", "stosw", "subpd", "subps", "subsd",
-    "subss", "syscall", "sysenter", "sysexit", "sysret", "test", "testui", "tzcnt",
-    "ucomisd", "ucomiss", "ud1", "ud2", "unpckhps", "unpcklps", "vaddpd", "vaddps",
-    "vaddsd", "vaddss", "vandnpd", "vandnps", "vandpd", "vandps", "vbroadcastf128", "vbroadcasti128",
-    "vbroadcastsd", "vbroadcastss", "vcomisd", "vcomiss", "vcvtpd2ps", "vcvtps2pd", "vcvtsd2si", "vcvtsd2ss",
-    "vcvtsi2sd", "vcvtsi2ss", "vcvttsd2si", "vcvttss2si", "vdivpd", "vdivps", "vdivsd", "vdivss",
-    "verr", "verw", "vextractf128", "vextracti128", "vfmadd132pd", "vfmadd132ps", "vfmadd132sd", "vfmadd132ss",
-    "vfmadd213pd", "vfmadd213ps", "vfmadd213sd", "vfmadd213ss", "vfmadd231pd", "vfmadd231ps", "vfmadd231sd", "vfmadd231ss",
-    "vfmaddpd", "vfmaddps", "vfmaddsd", "vfmaddss", "vfmaddsub132pd", "vfmaddsub132ps", "vfmaddsub213pd", "vfmaddsub213ps",
-    "vfmaddsub231pd", "vfmaddsub231ps", "vfmaddsubpd", "vfmaddsubps", "vfmsub132pd", "vfmsub132ps", "vfmsub132sd", "vfmsub132ss",
-    "vfmsub213pd", "vfmsub213ps", "vfmsub213sd", "vfmsub213ss", "vfmsub231pd", "vfmsub231ps", "vfmsub231sd", "vfmsub231ss",
-    "vfmsubadd132pd", "vfmsubadd132ps", "vfmsubadd213pd", "vfmsubadd213ps", "vfmsubadd231pd", "vfmsubadd231ps", "vfmsubaddpd", "vfmsubaddps",
-    "vfmsubpd", "vfmsubps", "vfmsubsd", "vfmsubss", "vfnmadd132pd", "vfnmadd132ps", "vfnmadd132sd", "vfnmadd132ss",
-    "vfnmadd213pd", "vfnmadd213ps", "vfnmadd213sd", "vfnmadd213ss", "vfnmadd231pd", "vfnmadd231ps", "vfnmadd231sd", "vfnmadd231ss",
-    "vfnmaddpd", "vfnmaddps", "vfnmaddsd", "vfnmaddss", "vfnmsub132pd", "vfnmsub132ps", "vfnmsub132sd", "vfnmsub132ss",
-    "vfnmsub213pd", "vfnmsub213ps", "vfnmsub213sd", "vfnmsub213ss", "vfnmsub231pd", "vfnmsub231ps", "vfnmsub231sd", "vfnmsub231ss",
-    "vfnmsubpd", "vfnmsubps", "vfnmsubsd", "vfnmsubss", "vgatherdpd", "vgatherdps", "vgatherqpd", "vgatherqps",
-    "vinsertf128", "vinserti128", "vlddqu", "vldmxcsr", "vmaskmovpd", "vmaskmovps", "vmaxpd", "vmaxps",
-    "vmaxsd", "vmaxss", "vminpd", "vminps", "vminsd", "vminss", "vmovapd", "vmovaps",
-    "vmovd", "vmovdqa", "vmovdqu", "vmovmskpd", "vmovmskps", "vmovntdq", "vmovntdqa", "vmovntpd",
-    "vmovntps", "vmovq", "vmovsd", "vmovss", "vmovupd", "vmovups", "vmulpd", "vmulps",
-    "vmulsd", "vmulss", "vorpd", "vorps", "vpabsb", "vpabsd", "vpabsw", "vpackssdw",
-    "vpacksswb", "vpackusdw", "vpackuswb", "vpaddb", "vpaddd", "vpaddq", "vpaddw", "vpalignr",
-    "vpand", "vpandn", "vpblendd", "vpblendvb", "vpblendw", "vpbroadcastb", "vpbroadcastd", "vpbroadcastq",
-    "vpbroadcastw", "vpcmpeqb", "vpcmpeqd", "vpcmpeqw", "vpcmpgtb", "vpcmpgtd", "vpcmpgtq", "vpcmpgtw",
-    "vperm2f128", "vperm2i128", "vpermd", "vpermilpd", "vpermilps", "vpermpd", "vpermps", "vpermq",
-    "vpextrb", "vpextrd", "vpextrq", "vpextrw", "vpgatherdd", "vpgatherdq", "vpgatherqd", "vpgatherqq",
-    "vphaddd", "vphaddsw", "vphaddw", "vphsubd", "vphsubsw", "vphsubw", "vpinsrb", "vpinsrd",
-    "vpinsrq", "vpinsrw", "vpmaddubsw", "vpmaddwd", "vpmaskmovd", "vpmaskmovq", "vpmovmskb", "vpmovsxbd",
-    "vpmovsxbw", "vpmovsxdq", "vpmovsxwd", "vpmovsxwq", "vpmovzxbd", "vpmovzxbw", "vpmovzxdq", "vpmovzxwd",
-    "vpmovzxwq", "vpmuldq", "vpmulhrsw", "vpmulhuw", "vpmulhw", "vpmulld", "vpmullw", "vpmuludq",
-    "vpor", "vpsadbw", "vpshufb", "vpshufd", "vpshufhw", "vpshuflw", "vpsignb", "vpsignd",
-    "vpsignw", "vpslld", "vpslldq", "vpsllq", "vpsllvd", "vpsllw", "vpsrad", "vpsravd",
-    "vpsraw", "vpsrld", "vpsrldq", "vpsrlq", "vpsrlvd", "vpsrlw", "vpsubb", "vpsubd",
-    "vpsubq", "vpsubw", "vptest", "vpunpckhbw", "vpunpckhdq", "vpunpckhqdq", "vpunpckhwd", "vpunpcklbw",
-    "vpunpckldq", "vpunpcklqdq", "vpunpcklwd", "vpxor", "vshufpd", "vshufps", "vsqrtpd", "vsqrtps",
-    "vsqrtsd", "vsqrtss", "vstmxcsr", "vsubpd", "vsubps", "vsubsd", "vsubss", "vtestpd",
-    "vtestps", "vucomisd", "vucomiss", "vunpckhpd", "vunpckhps", "vunpcklpd", "vunpcklps", "vxorpd",
-    "vxorps", "vzeroall", "vzeroupper", "wait", "wbinvd", "wrfsbase", "wrgsbase", "wrmsr",
-    "wrssd", "wrssq", "wrussd", "wrussq", "xadd", "xchg", "xgetbv", "xlat",
-    "xlatb", "xor", "xorpd", "xorps", "xrstor", "xrstors", "xsave", "xsavec",
-    "xsaveopt", "xsaves", "xsetbv",
+    "mulpd", "mulps", "mulsd", "mulss", "mulx", "mwait", "mwaitx", "not",
+    "or", "orpd", "orps", "out", "outs", "outsb", "outsl", "outsw",
+    "pabsb", "pabsd", "pabsw", "packssdw", "packsswb", "packusdw", "packuswb", "paddb",
+    "paddd", "paddq", "paddsb", "paddsw", "paddusb", "paddusw", "paddw", "palignr",
+    "pand", "pandn", "pause", "pavgb", "pavgw", "pblendvb", "pblendw", "pclmulhqhqdq",
+    "pclmulhqlqdq", "pclmullqhqdq", "pclmullqlqdq", "pclmulqdq", "pcmpeqb", "pcmpeqd", "pcmpeqq", "pcmpeqw",
+    "pcmpestri", "pcmpestrm", "pcmpgtb", "pcmpgtd", "pcmpgtq", "pcmpgtw", "pcmpistri", "pcmpistrm",
+    "pconfig", "pdep", "pext", "pextrb", "pextrd", "pextrq", "pextrw", "phaddd",
+    "phaddsw", "phaddw", "phsubd", "phsubsw", "phsubw", "pinsrb", "pinsrd", "pinsrq",
+    "pinsrw", "pmaddubsw", "pmaddwd", "pmaxsb", "pmaxsd", "pmaxsw", "pmaxub", "pmaxud",
+    "pmaxuw", "pminsb", "pminsd", "pminsw", "pminub", "pminud", "pminuw", "pmovmskb",
+    "pmovsxbd", "pmovsxbw", "pmovsxdq", "pmovsxwd", "pmovsxwq", "pmovzxbd", "pmovzxbw", "pmovzxdq",
+    "pmovzxwd", "pmovzxwq", "pmuldq", "pmulhrsw", "pmulhuw", "pmulhw", "pmulld", "pmullw",
+    "pmuludq", "popa", "popcnt", "popf", "popfd", "popfl", "popfq", "popfw",
+    "por", "prefetch", "prefetchnta", "prefetcht0", "prefetcht1", "prefetcht2", "psadbw", "pshufb",
+    "pshufd", "pshufhw", "pshuflw", "pshufw", "psignb", "psignd", "psignw", "pslld",
+    "pslldq", "psllq", "psllw", "psrad", "psraw", "psrld", "psrldq", "psrlq",
+    "psrlw", "psubb", "psubd", "psubq", "psubsb", "psubsw", "psubusb", "psubusw",
+    "psubw", "ptest", "punpckhbw", "punpckhdq", "punpckhqdq", "punpckhwd", "punpcklbw", "punpckldq",
+    "punpcklqdq", "punpcklwd", "pusha", "pushf", "pushfd", "pushfl", "pushfq", "pushfw",
+    "pxor", "rcl", "rcpps", "rcpss", "rcr", "rdfsbase", "rdgsbase", "rdmsr",
+    "rdrand", "rdseed", "rdsspd", "rdsspq", "rdtsc", "rdtscp", "rep", "repe",
+    "repne", "repnz", "repz", "retf", "retn", "rol", "rorx", "roundpd",
+    "roundps", "roundsd", "roundss", "rsqrtps", "rsqrtss", "rstorssp", "sahf", "sal",
+    "sar", "sarx", "saveprevssp", "sbb", "scas", "scasb", "scasl", "scasq",
+    "scasw", "serialize", "seta", "setae", "setb", "setbe", "setc", "sete",
+    "setg", "setge", "setl", "setle", "setna", "setnae", "setnb", "setnbe",
+    "setnc", "setne", "setng", "setnge", "setnl", "setnle", "setno", "setnp",
+    "setns", "setnz", "seto", "setp", "setpe", "setpo", "sets", "setssbsy",
+    "setz", "sfence", "sgdt", "sha1msg1", "sha1msg2", "sha1nexte", "sha1rnds4", "sha256msg1",
+    "sha256msg2", "sha256rnds2", "shld", "shlx", "shr", "shrd", "shrx", "shufps",
+    "sidt", "sldt", "smsw", "sqrtpd", "sqrtps", "sqrtsd", "sqrtss", "stac",
+    "stc", "std", "sti", "stmxcsr", "stos", "stosb", "stosl", "stosq",
+    "stosw", "subpd", "subps", "subsd", "subss", "syscall", "sysenter", "sysexit",
+    "sysret", "tdpbf16ps", "tdpbssd", "tdpbsud", "tdpbusd", "tdpbuud", "tdpfp16ps", "test",
+    "testui", "tileloadd", "tileloaddt1", "tilestored", "tilezero", "tpause", "tzcnt", "ucomisd",
+    "ucomiss", "ud1", "ud2", "umonitor", "umwait", "unpckhps", "unpcklps", "vaddpd",
+    "vaddps", "vaddsd", "vaddss", "vandnpd", "vandnps", "vandpd", "vandps", "vbroadcastf128",
+    "vbroadcasti128", "vbroadcastsd", "vbroadcastss", "vcomisd", "vcomiss", "vcvtpd2ps", "vcvtps2pd", "vcvtsd2si",
+    "vcvtsd2ss", "vcvtsi2sd", "vcvtsi2ss", "vcvttsd2si", "vcvttss2si", "vdivpd", "vdivps", "vdivsd",
+    "vdivss", "verr", "verw", "vextractf128", "vextracti128", "vfmadd132pd", "vfmadd132ps", "vfmadd132sd",
+    "vfmadd132ss", "vfmadd213pd", "vfmadd213ps", "vfmadd213sd", "vfmadd213ss", "vfmadd231pd", "vfmadd231ps", "vfmadd231sd",
+    "vfmadd231ss", "vfmaddpd", "vfmaddps", "vfmaddsd", "vfmaddss", "vfmaddsub132pd", "vfmaddsub132ps", "vfmaddsub213pd",
+    "vfmaddsub213ps", "vfmaddsub231pd", "vfmaddsub231ps", "vfmaddsubpd", "vfmaddsubps", "vfmsub132pd", "vfmsub132ps", "vfmsub132sd",
+    "vfmsub132ss", "vfmsub213pd", "vfmsub213ps", "vfmsub213sd", "vfmsub213ss", "vfmsub231pd", "vfmsub231ps", "vfmsub231sd",
+    "vfmsub231ss", "vfmsubadd132pd", "vfmsubadd132ps", "vfmsubadd213pd", "vfmsubadd213ps", "vfmsubadd231pd", "vfmsubadd231ps", "vfmsubaddpd",
+    "vfmsubaddps", "vfmsubpd", "vfmsubps", "vfmsubsd", "vfmsubss", "vfnmadd132pd", "vfnmadd132ps", "vfnmadd132sd",
+    "vfnmadd132ss", "vfnmadd213pd", "vfnmadd213ps", "vfnmadd213sd", "vfnmadd213ss", "vfnmadd231pd", "vfnmadd231ps", "vfnmadd231sd",
+    "vfnmadd231ss", "vfnmaddpd", "vfnmaddps", "vfnmaddsd", "vfnmaddss", "vfnmsub132pd", "vfnmsub132ps", "vfnmsub132sd",
+    "vfnmsub132ss", "vfnmsub213pd", "vfnmsub213ps", "vfnmsub213sd", "vfnmsub213ss", "vfnmsub231pd", "vfnmsub231ps", "vfnmsub231sd",
+    "vfnmsub231ss", "vfnmsubpd", "vfnmsubps", "vfnmsubsd", "vfnmsubss", "vgatherdpd", "vgatherdps", "vgatherqpd",
+    "vgatherqps", "vinsertf128", "vinserti128", "vlddqu", "vldmxcsr", "vmaskmovpd", "vmaskmovps", "vmaxpd",
+    "vmaxps", "vmaxsd", "vmaxss", "vminpd", "vminps", "vminsd", "vminss", "vmovapd",
+    "vmovaps", "vmovd", "vmovdqa", "vmovdqu", "vmovmskpd", "vmovmskps", "vmovntdq", "vmovntdqa",
+    "vmovntpd", "vmovntps", "vmovq", "vmovsd", "vmovss", "vmovupd", "vmovups", "vmulpd",
+    "vmulps", "vmulsd", "vmulss", "vorpd", "vorps", "vpabsb", "vpabsd", "vpabsw",
+    "vpackssdw", "vpacksswb", "vpackusdw", "vpackuswb", "vpaddb", "vpaddd", "vpaddq", "vpaddw",
+    "vpalignr", "vpand", "vpandn", "vpblendd", "vpblendvb", "vpblendw", "vpbroadcastb", "vpbroadcastd",
+    "vpbroadcastq", "vpbroadcastw", "vpcmpeqb", "vpcmpeqd", "vpcmpeqw", "vpcmpgtb", "vpcmpgtd", "vpcmpgtq",
+    "vpcmpgtw", "vpdpbusd", "vpdpbusds", "vpdpwssd", "vpdpwssds", "vperm2f128", "vperm2i128", "vpermd",
+    "vpermilpd", "vpermilps", "vpermpd", "vpermps", "vpermq", "vpextrb", "vpextrd", "vpextrq",
+    "vpextrw", "vpgatherdd", "vpgatherdq", "vpgatherqd", "vpgatherqq", "vphaddd", "vphaddsw", "vphaddw",
+    "vphsubd", "vphsubsw", "vphsubw", "vpinsrb", "vpinsrd", "vpinsrq", "vpinsrw", "vpmaddubsw",
+    "vpmaddwd", "vpmaskmovd", "vpmaskmovq", "vpmovmskb", "vpmovsxbd", "vpmovsxbw", "vpmovsxdq", "vpmovsxwd",
+    "vpmovsxwq", "vpmovzxbd", "vpmovzxbw", "vpmovzxdq", "vpmovzxwd", "vpmovzxwq", "vpmuldq", "vpmulhrsw",
+    "vpmulhuw", "vpmulhw", "vpmulld", "vpmullw", "vpmuludq", "vpor", "vpsadbw", "vpshufb",
+    "vpshufd", "vpshufhw", "vpshuflw", "vpsignb", "vpsignd", "vpsignw", "vpslld", "vpslldq",
+    "vpsllq", "vpsllvd", "vpsllw", "vpsrad", "vpsravd", "vpsraw", "vpsrld", "vpsrldq",
+    "vpsrlq", "vpsrlvd", "vpsrlw", "vpsubb", "vpsubd", "vpsubq", "vpsubw", "vptest",
+    "vpunpckhbw", "vpunpckhdq", "vpunpckhqdq", "vpunpckhwd", "vpunpcklbw", "vpunpckldq", "vpunpcklqdq", "vpunpcklwd",
+    "vpxor", "vshufpd", "vshufps", "vsqrtpd", "vsqrtps", "vsqrtsd", "vsqrtss", "vstmxcsr",
+    "vsubpd", "vsubps", "vsubsd", "vsubss", "vtestpd", "vtestps", "vucomisd", "vucomiss",
+    "vunpckhpd", "vunpckhps", "vunpcklpd", "vunpcklps", "vxorpd", "vxorps", "vzeroall", "vzeroupper",
+    "wait", "wbinvd", "wbnoinvd", "wrfsbase", "wrgsbase", "wrmsr", "wrssd", "wrssq",
+    "wrussd", "wrussq", "xabort", "xadd", "xbegin", "xchg", "xend", "xgetbv",
+    "xlat", "xlatb", "xor", "xorpd", "xorps", "xrstor", "xrstor64", "xrstors",
+    "xrstors64", "xsave", "xsave64", "xsavec", "xsaveopt", "xsaves", "xsaves64", "xsetbv",
+    "xtest",
     // RISC-V RV64I (77 new; 17 overlap the table above and are not repeated:
     // add, and, beq, bge, bgt, ble, blt, bne, call, neg, nop, not, or, ret,
     // sub, wfi, xor)
@@ -1840,6 +1853,26 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * (Intel CPUs do not have it); the zmm
  * EVEX forms use the same FMA3 mnemonic
  * (vfmadd132ps %zmm0, %zmm1, %zmm2).
+ * The system-level / extension words
+ * from v0.1.161 (probe-sysx.py,
+ * verified-table-sysx.txt): the SGX leaf
+ * names (ecreate / eenter / eexit / ...)
+ * are not mnemonics at all — they are
+ * leaf functions of ENCLS / ENCLU /
+ * ENCLV, and the real mnemonics are
+ * encls / enclu / enclv. The MPX words
+ * (bndmk / bndmov / bndcl / ...) are
+ * real mnemonics in GNU as but this
+ * clang (LLVM 10 dropped MPX) cannot
+ * assemble them, so they are not in
+ * the table. encodekey128 takes two
+ * 32-bit registers (encodekey128 %eax,
+ * %eax); the wide KL forms take a
+ * single memory operand
+ * (aesencwide128kl (%rax)). umonitor
+ * takes a 32-bit or a 64-bit register;
+ * movdir64b writes to a register
+ * (movdir64b (%rax), %rbx).
  */
 private val ASSEMBLY_COND_CODES = setOf(
     "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
@@ -2049,13 +2082,14 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (1538 plain
+ * .s file says otherwise. The mnemonic tables (1592 plain
  * words + 347 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
- * probe-neon.py, probe-bmi.py, probe-fma.py).
+ * probe-neon.py, probe-bmi.py, probe-fma.py,
+ * probe-sysx.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()

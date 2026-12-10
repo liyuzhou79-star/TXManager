@@ -13777,6 +13777,286 @@ class SyntaxLanguageTest {
         }
     }
     @Test
+    fun sysxAllDye() {
+        // Every system-level / extension word the probe
+        // verified (probe-sysx.py,
+        // verified-table-sysx.txt): SGX 3, TSX 4,
+        // AMX 10, KL 11, VNNI 4, GFNI 3, XSAVE64 4,
+        // SMAP 2, WAITPKG 3, MOVDIR 2, ENQCMD 2,
+        // SERIALIZE 1, CLDEMOTE 1, WBNOINVD 1,
+        // PCONFIG 1, MONITORX 2 — the 54 words below
+        // were missing from the table and now dye.
+        // The list is the probe output, never
+        // hand-typed, so the counts below catch any
+        // drift between the tables and this test.
+        // The probe had 62 candidates; the other 8
+        // (the whole MPX group: bndmk / bndmov /
+        // bndcl / bndcu / bndcn / bndldx / bndstx /
+        // bnd) do not assemble in this clang (LLVM
+        // 10 dropped MPX) and are not in this list.
+        val sgxWords = listOf(
+            "encls", "enclu", "enclv",
+        )
+        val tsxWords = listOf(
+            "xabort", "xbegin", "xend", "xtest",
+        )
+        val amxWords = listOf(
+            "tdpbf16ps", "tdpbssd", "tdpbsud", "tdpbusd", "tdpbuud",
+            "tdpfp16ps", "tileloadd", "tileloaddt1", "tilestored", "tilezero",
+        )
+        val klWords = listOf(
+            "aesdec128kl", "aesdec256kl", "aesdecwide128kl", "aesdecwide256kl", "aesenc128kl",
+            "aesenc256kl", "aesencwide128kl", "aesencwide256kl", "encodekey128", "encodekey256",
+            "loadiwkey",
+        )
+        val vnniGfniWords = listOf(
+            "gf2p8affineinvqb", "gf2p8affineqb", "gf2p8mulb", "vpdpbusd", "vpdpbusds",
+            "vpdpwssd", "vpdpwssds",
+        )
+        val xsave64Words = listOf(
+            "xrstor64", "xrstors64", "xsave64", "xsaves64",
+        )
+        val smapWords = listOf(
+            "clac", "stac",
+        )
+        val waitpkgWords = listOf(
+            "tpause", "umonitor", "umwait",
+        )
+        val movdirWords = listOf(
+            "movdir64b", "movdiri",
+        )
+        val enqcmdWords = listOf(
+            "enqcmd", "enqcmds",
+        )
+        val serializeWords = listOf(
+            "serialize",
+        )
+        val cldemoteWords = listOf(
+            "cldemote",
+        )
+        val wbnoinvdWords = listOf(
+            "wbnoinvd",
+        )
+        val pconfigWords = listOf(
+            "pconfig",
+        )
+        val monitorxWords = listOf(
+            "monitorx", "mwaitx",
+        )
+        val words = sgxWords + tsxWords + amxWords + klWords + vnniGfniWords + xsave64Words + smapWords + waitpkgWords + movdirWords + enqcmdWords + serializeWords + cldemoteWords + wbnoinvdWords + pconfigWords + monitorxWords
+        assertEquals(54, words.size)
+        assertEquals(3, sgxWords.size)
+        assertEquals(4, tsxWords.size)
+        assertEquals(10, amxWords.size)
+        assertEquals(11, klWords.size)
+        assertEquals(7, vnniGfniWords.size)
+        assertEquals(4, xsave64Words.size)
+        assertEquals(2, smapWords.size)
+        assertEquals(3, waitpkgWords.size)
+        assertEquals(2, movdirWords.size)
+        assertEquals(2, enqcmdWords.size)
+        assertEquals(1, serializeWords.size)
+        assertEquals(1, cldemoteWords.size)
+        assertEquals(1, wbnoinvdWords.size)
+        assertEquals(1, pconfigWords.size)
+        assertEquals(2, monitorxWords.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sysxNotDyed() {
+        // The 26 near-miss spellings that do not
+        // assemble (probe-sysx.py boundary) are not
+        // in the table, so they dye nothing at all.
+        // The SGX leaf names (ecreate / eenter /
+        // eexit / egetkey / eadd / einit / eremove)
+        // are not mnemonics either — they are leaf
+        // functions of ENCLS / ENCLU / ENCLV, and
+        // the real mnemonics are encls / enclu /
+        // enclv. The MPX words (bndmk / bndmov /
+        // bndcl / bndcu / bndcn / bndldx / bndstx /
+        // bnd) are real mnemonics in GNU as but this
+        // clang cannot assemble them, so this round
+        // they are not in the table either and do
+        // not dye. A word followed by a colon at the
+        // start of a line is a label, not an
+        // instruction, and the span covers the word
+        // without the colon. The plain spellings
+        // rdrand / rdseed / adcx / adox were already
+        // in the table and still dye.
+        val droppedText = "ecreatex (%rax)\nenclss\nenclux\nbndmkk (%rax), %bnd0\n" +
+            "xbeginn 1f\n1:\ntilezer %tmm0\ntdpbssdx %tmm0, %tmm1, %tmm2\n" +
+            "aesenc128klx (%rax), %xmm0\nvpdpbusdx %xmm0, %xmm1, %xmm2\n" +
+            "gf2p8affineqbx $0, %xmm1, %xmm0\nxsave65 (%rax)\nclacc\n" +
+            "tpausee %eax\nmovdir64bx (%rax), %rbx\nenqcmdd (%rax), %rbx\n" +
+            "serializee\ncldemotee (%rax)\nwbnoinvdd\npconfigg\n" +
+            "monitorxx\nmwaitxx\nsgx\nmpx\ntsx\namx\n" +
+            "ecreate (%rax)\neenter (%rax)\neexit\negetkey (%rax), (%rbx)\n" +
+            "eadd (%rax), (%rbx)\neinit (%rax), (%rbx), (%rcx)\neremove (%rax)\n" +
+            "bndmk (%rax), %bnd0\nbndmov %bnd0, %bnd1\nbndcl %rax, %bnd0\n" +
+            "bndcu %rax, %bnd0\nbndcn %rax, %bnd0\nbndldx (%rax), %bnd0\n" +
+            "bndstx %bnd0, (%rax)\nbnd jmp *(%rax)"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "ecreatex", "enclss", "enclux", "bndmkk", "xbeginn",
+            "tilezer", "tdpbssdx", "aesenc128klx", "vpdpbusdx",
+            "gf2p8affineqbx", "xsave65", "clacc", "tpausee",
+            "movdir64bx", "enqcmdd", "serializee", "cldemotee",
+            "wbnoinvdd", "pconfigg", "monitorxx", "mwaitxx",
+            "sgx", "mpx", "tsx", "amx",
+            "ecreate", "eenter", "eexit", "egetkey", "eadd",
+            "einit", "eremove",
+            "bndmk", "bndmov", "bndcl", "bndcu", "bndcn",
+            "bndldx", "bndstx", "bnd",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "encls:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "encls"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "encls:"
+            }
+        )
+        val plainText = "rdrand %rax\nrdseed %rax\nadcx %rax, %rbx\nadox %rax, %rbx"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("rdrand", "rdseed", "adcx", "adox")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sysxSample() {
+        // One small system-level / extension sample,
+        // in the shape of test-highlight-sysx.s: SGX /
+        // TSX / AMX / KL / VNNI / GFNI / XSAVE64 /
+        // SMAP / WAITPKG / MOVDIR / ENQCMD / the
+        // single system instructions, a label,
+        // registers, a string, a comment and a
+        // directive — none of them dyes the wrong
+        // thing. %rax / %rbx / %eax / %xmm0 / %xmm1 /
+        // %xmm2 are registers in the shared table, so
+        // they dye too. %tmm0 / %tmm1 / %tmm2 do not
+        // dye this round — isAssemblyRegister has no
+        // tmm prefix — so they are not asserted here.
+        val text = "sysx_demo:\n" +
+            "    encls\n" +
+            "    enclu\n" +
+            "    enclv\n" +
+            "    xbegin 1f\n" +
+            "1:\n" +
+            "    xend\n" +
+            "    xabort $0\n" +
+            "    xtest\n" +
+            "    tileloadd (%rax), %tmm0\n" +
+            "    tileloaddt1 (%rax), %tmm0\n" +
+            "    tilestored %tmm0, (%rax)\n" +
+            "    tilezero %tmm0\n" +
+            "    tdpbssd %tmm0, %tmm1, %tmm2\n" +
+            "    tdpbf16ps %tmm0, %tmm1, %tmm2\n" +
+            "    aesenc128kl (%rax), %xmm0\n" +
+            "    aesdec256kl (%rax), %xmm0\n" +
+            "    aesencwide128kl (%rax)\n" +
+            "    encodekey128 %eax, %eax\n" +
+            "    loadiwkey %xmm0, %xmm1\n" +
+            "    vpdpbusd %xmm0, %xmm1, %xmm2\n" +
+            "    vpdpwssd %xmm0, %xmm1, %xmm2\n" +
+            "    gf2p8affineqb $0, %xmm1, %xmm0\n" +
+            "    gf2p8mulb %xmm0, %xmm1\n" +
+            "    xsave64 (%rax)\n" +
+            "    xrstor64 (%rax)\n" +
+            "    clac\n" +
+            "    stac\n" +
+            "    tpause %eax\n" +
+            "    umonitor %rax\n" +
+            "    umwait %eax\n" +
+            "    movdir64b (%rax), %rbx\n" +
+            "    movdiri %eax, (%rax)\n" +
+            "    enqcmd (%rax), %rbx\n" +
+            "    enqcmds (%rax), %rbx\n" +
+            "    serialize\n" +
+            "    cldemote (%rax)\n" +
+            "    wbnoinvd\n" +
+            "    pconfig\n" +
+            "    monitorx\n" +
+            "    mwaitx\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "sysx_demo", "encls", "enclu", "enclv", "xbegin",
+            "xend", "xabort", "xtest", "tileloadd", "tileloaddt1",
+            "tilestored", "tilezero", "tdpbssd", "tdpbf16ps",
+            "aesenc128kl", "aesdec256kl", "aesencwide128kl",
+            "encodekey128", "loadiwkey", "vpdpbusd", "vpdpwssd",
+            "gf2p8affineqb", "gf2p8mulb", "xsave64", "xrstor64",
+            "clac", "stac", "tpause", "umonitor", "umwait",
+            "movdir64b", "movdiri", "enqcmd", "enqcmds",
+            "serialize", "cldemote", "wbnoinvd", "pconfig",
+            "monitorx", "mwaitx",
+            "ret", "rax", "rbx", "eax", "xmm0", "xmm1", "xmm2",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(!dyed("tmm0"))
+        assertTrue(!dyed("tmm1"))
+        assertTrue(!dyed("tmm2"))
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun sysxCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): ENCLS / TILEZERO /
+        // AESENC128KL / VPDPBUSD / CLAC / SERIALIZE /
+        // MONITORX / XEND / Encls / TileZero dye just
+        // like encls / tilezero / aesenc128kl /
+        // vpdpbusd / clac / serialize / monitorx /
+        // xend, because the lookup runs on the
+        // lowercased word.
+        val text = "ENCLS\nTILEZERO %TMM0\nAESENC128KL (%RAX), %XMM0\nVPDPBUSD %XMM0, %XMM1, %XMM2\nCLAC\nSERIALIZE\nMONITORX\nXEND\nEncls\nTileZero %tmm0"
+        val spans = highlightAssembly(text)
+        for (word in listOf("ENCLS", "TILEZERO", "AESENC128KL", "VPDPBUSD", "CLAC", "SERIALIZE", "MONITORX", "XEND", "Encls", "TileZero")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
