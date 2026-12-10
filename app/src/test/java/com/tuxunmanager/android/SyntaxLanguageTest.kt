@@ -14762,14 +14762,15 @@ class SyntaxLanguageTest {
         // at all). The plain spellings za0 /
         // za0h / za0v / zt0 / za were verified
         // by the probe and still dye.
-        // Known limitation, pinned here: za0.q /
-        // zt0.s / zt0.b do not assemble either,
-        // but the scanner splits on the dot and
-        // cannot see the suffix, so the za0 /
-        // zt0 half still dyes — the same shared
-        // scanner limitation as a bare al / cs
-        // dyeing as an x86 register (since
-        // v0.1.148), not a bug to fix here.
+        // v0.1.171 fixed the limitation below:
+        // za0.q / zt0.s / zt0.b do not assemble,
+        // and since v0.1.171 the za0 / zt0 half
+        // does not dye either — the register
+        // branch asks hasInvalidTileSuffix
+        // first (probe-zazt-suffix.py). The
+        // full sweep lives in zaZtSuffixNotDyed;
+        // the two lines here are the original
+        // pinned case.
         val droppedText = "zero {za4.s}\n" +
             "ld1w {za4h.s[w12, 0]}, p0/z, [x0]\n" +
             "luti2 z0.b, zt1, z1[0]\n" +
@@ -14800,13 +14801,13 @@ class SyntaxLanguageTest {
         val badSuffixText = "zero {za0.q}\nluti2 z0.b, zt0.s, z1[0]"
         val badSuffixSpans = highlightAssembly(badSuffixText)
         assertTrue(
-            badSuffixSpans.any {
+            badSuffixSpans.none {
                 it.kind == PythonSpanKind.Keyword &&
                     badSuffixText.substring(it.start, it.end) == "za0"
             }
         )
         assertTrue(
-            badSuffixSpans.any {
+            badSuffixSpans.none {
                 it.kind == PythonSpanKind.Keyword &&
                     badSuffixText.substring(it.start, it.end) == "zt0"
             }
@@ -16209,6 +16210,388 @@ class SyntaxLanguageTest {
                 }
             )
         }
+    }
+    @Test
+    fun zaZtSuffixNotDyed() {
+        // Every invalid dot suffix the probe
+        // verified (probe-zazt-suffix.py,
+        // verified-table-zazt-suffix.txt): 148
+        // spellings that do not assemble, so
+        // none of them dyes since v0.1.171 —
+        // before that the base half dyed (the
+        // v0.1.164 known limitation). The list
+        // is the probe output, never hand-typed.
+        // The 14 bases below are the only bases
+        // in this text, so asserting each of
+        // them plain covers every line; the
+        // mnemonics (zero / ld1w / luti2) and
+        // the other registers (p0 / x0 / w12 /
+        // z0 / z1) on these lines still dye.
+        val droppedText = "    zero {za0.a}\n" +
+            "    zero {za0.c}\n" +
+            "    zero {za0.e}\n" +
+            "    zero {za0.f}\n" +
+            "    zero {za0.g}\n" +
+            "    zero {za0.i}\n" +
+            "    zero {za0.j}\n" +
+            "    zero {za0.k}\n" +
+            "    zero {za0.l}\n" +
+            "    zero {za0.m}\n" +
+            "    zero {za0.n}\n" +
+            "    zero {za0.o}\n" +
+            "    zero {za0.p}\n" +
+            "    zero {za0.q}\n" +
+            "    zero {za0.r}\n" +
+            "    zero {za0.t}\n" +
+            "    zero {za0.u}\n" +
+            "    zero {za0.v}\n" +
+            "    zero {za0.w}\n" +
+            "    zero {za0.x}\n" +
+            "    zero {za0.y}\n" +
+            "    zero {za0.z}\n" +
+            "    zero {za0.2}\n" +
+            "    zero {za0.16b}\n" +
+            "    zero {za0.s2}\n" +
+            "    zero {za0.ss}\n" +
+            "    ld1w {za0h.a[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.c[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.e[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.f[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.g[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.i[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.j[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.k[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.l[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.m[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.n[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.o[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.p[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.r[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.t[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.u[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.v[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.w[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.x[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.y[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.z[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.2[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.16b[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.s2[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0h.ss[w12, 0]}, p0/z, [x0]\n" +
+            "    luti2 z0.b, zt0.a, z1[0]\n" +
+            "    luti2 z0.b, zt0.b, z1[0]\n" +
+            "    luti2 z0.b, zt0.c, z1[0]\n" +
+            "    luti2 z0.b, zt0.d, z1[0]\n" +
+            "    luti2 z0.b, zt0.e, z1[0]\n" +
+            "    luti2 z0.b, zt0.f, z1[0]\n" +
+            "    luti2 z0.b, zt0.g, z1[0]\n" +
+            "    luti2 z0.b, zt0.h, z1[0]\n" +
+            "    luti2 z0.b, zt0.i, z1[0]\n" +
+            "    luti2 z0.b, zt0.j, z1[0]\n" +
+            "    luti2 z0.b, zt0.k, z1[0]\n" +
+            "    luti2 z0.b, zt0.l, z1[0]\n" +
+            "    luti2 z0.b, zt0.m, z1[0]\n" +
+            "    luti2 z0.b, zt0.n, z1[0]\n" +
+            "    luti2 z0.b, zt0.o, z1[0]\n" +
+            "    luti2 z0.b, zt0.p, z1[0]\n" +
+            "    luti2 z0.b, zt0.q, z1[0]\n" +
+            "    luti2 z0.b, zt0.r, z1[0]\n" +
+            "    luti2 z0.b, zt0.s, z1[0]\n" +
+            "    luti2 z0.b, zt0.t, z1[0]\n" +
+            "    luti2 z0.b, zt0.u, z1[0]\n" +
+            "    luti2 z0.b, zt0.v, z1[0]\n" +
+            "    luti2 z0.b, zt0.w, z1[0]\n" +
+            "    luti2 z0.b, zt0.x, z1[0]\n" +
+            "    luti2 z0.b, zt0.y, z1[0]\n" +
+            "    luti2 z0.b, zt0.z, z1[0]\n" +
+            "    luti2 z0.b, zt0.2, z1[0]\n" +
+            "    luti2 z0.b, zt0.16b, z1[0]\n" +
+            "    luti2 z0.b, zt0.s2, z1[0]\n" +
+            "    luti2 z0.b, zt0.ss, z1[0]\n" +
+            "    zero {za.a}\n" +
+            "    zero {za.b}\n" +
+            "    zero {za.c}\n" +
+            "    zero {za.e}\n" +
+            "    zero {za.f}\n" +
+            "    zero {za.g}\n" +
+            "    zero {za.i}\n" +
+            "    zero {za.j}\n" +
+            "    zero {za.k}\n" +
+            "    zero {za.l}\n" +
+            "    zero {za.m}\n" +
+            "    zero {za.n}\n" +
+            "    zero {za.o}\n" +
+            "    zero {za.p}\n" +
+            "    zero {za.q}\n" +
+            "    zero {za.r}\n" +
+            "    zero {za.t}\n" +
+            "    zero {za.u}\n" +
+            "    zero {za.v}\n" +
+            "    zero {za.w}\n" +
+            "    zero {za.x}\n" +
+            "    zero {za.y}\n" +
+            "    zero {za.z}\n" +
+            "    zero {za.2}\n" +
+            "    zero {za.16b}\n" +
+            "    zero {za.s2}\n" +
+            "    zero {za.ss}\n" +
+            "    zero {za1.b}\n" +
+            "    zero {za1.q}\n" +
+            "    zero {za1.w}\n" +
+            "    zero {za1.x}\n" +
+            "    zero {za2.b}\n" +
+            "    zero {za2.h}\n" +
+            "    zero {za2.q}\n" +
+            "    zero {za2.w}\n" +
+            "    zero {za2.x}\n" +
+            "    zero {za3.b}\n" +
+            "    zero {za3.h}\n" +
+            "    zero {za3.q}\n" +
+            "    zero {za3.w}\n" +
+            "    zero {za3.x}\n" +
+            "    ld1w {za0v.w[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za0v.x[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za1h.b[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za1h.w[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za1h.x[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za1v.b[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za1v.w[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za1v.x[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2h.b[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2h.h[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2h.w[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2h.x[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2v.b[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2v.h[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2v.w[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2v.x[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za3h.b[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za3h.h[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za3h.w[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za3h.x[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za3v.b[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za3v.h[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za3v.w[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za3v.x[w12, 0]}, p0/z, [x0]\n" +
+            "    zero {za0.Q}\n" +
+            "    luti2 z0.b, zt0.S, z1[0]\n"
+        assertEquals(148, droppedText.count { it == '\n' })
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "za", "za0", "za0h", "za0v", "za1", "za1h", "za1v",
+            "za2", "za2h", "za2v", "za3", "za3h", "za3v", "zt0",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun zaZtSuffixLegalDye() {
+        // The 44 lowercase dot suffixes the
+        // probe verified as real element
+        // shapes (probe-zazt-suffix.py): every
+        // one of them assembles, so every base
+        // still dyes after the v0.1.171 gate —
+        // the gate only rejects suffixes that
+        // are not in the per-base legal set.
+        // The pairs are the probe output, never
+        // hand-typed. The 6 controls are the
+        // no-suffix forms (za0 / za0h / za0v /
+        // zt0 / za bare) plus the real
+        // multi-vector line fvdot za.s, which
+        // is how the bare za suffix is used.
+        val cases = listOf(
+            "    zero {za0.b}" to "za0",
+            "    zero {za0.d}" to "za0",
+            "    zero {za0.h}" to "za0",
+            "    zero {za0.s}" to "za0",
+            "    ld1w {za0h.b[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    ld1w {za0h.d[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    ld1w {za0h.h[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    ld1w {za0h.q[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    ld1w {za0h.s[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    zero {za.d}" to "za",
+            "    zero {za.h}" to "za",
+            "    zero {za.s}" to "za",
+            "    zero {za1.d}" to "za1",
+            "    zero {za1.h}" to "za1",
+            "    zero {za1.s}" to "za1",
+            "    zero {za2.d}" to "za2",
+            "    zero {za2.s}" to "za2",
+            "    zero {za3.d}" to "za3",
+            "    zero {za3.s}" to "za3",
+            "    ld1w {za0v.b[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1w {za0v.d[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1w {za0v.h[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1w {za0v.q[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1w {za0v.s[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1w {za1h.d[w12, 0]}, p0/z, [x0]" to "za1h",
+            "    ld1w {za1h.h[w12, 0]}, p0/z, [x0]" to "za1h",
+            "    ld1w {za1h.q[w12, 0]}, p0/z, [x0]" to "za1h",
+            "    ld1w {za1h.s[w12, 0]}, p0/z, [x0]" to "za1h",
+            "    ld1w {za1v.d[w12, 0]}, p0/z, [x0]" to "za1v",
+            "    ld1w {za1v.h[w12, 0]}, p0/z, [x0]" to "za1v",
+            "    ld1w {za1v.q[w12, 0]}, p0/z, [x0]" to "za1v",
+            "    ld1w {za1v.s[w12, 0]}, p0/z, [x0]" to "za1v",
+            "    ld1w {za2h.d[w12, 0]}, p0/z, [x0]" to "za2h",
+            "    ld1w {za2h.q[w12, 0]}, p0/z, [x0]" to "za2h",
+            "    ld1w {za2h.s[w12, 0]}, p0/z, [x0]" to "za2h",
+            "    ld1w {za2v.d[w12, 0]}, p0/z, [x0]" to "za2v",
+            "    ld1w {za2v.q[w12, 0]}, p0/z, [x0]" to "za2v",
+            "    ld1w {za2v.s[w12, 0]}, p0/z, [x0]" to "za2v",
+            "    ld1w {za3h.d[w12, 0]}, p0/z, [x0]" to "za3h",
+            "    ld1w {za3h.q[w12, 0]}, p0/z, [x0]" to "za3h",
+            "    ld1w {za3h.s[w12, 0]}, p0/z, [x0]" to "za3h",
+            "    ld1w {za3v.d[w12, 0]}, p0/z, [x0]" to "za3v",
+            "    ld1w {za3v.q[w12, 0]}, p0/z, [x0]" to "za3v",
+            "    ld1w {za3v.s[w12, 0]}, p0/z, [x0]" to "za3v",
+        )
+        assertEquals(44, cases.size)
+        val controls = listOf(
+            "    zero {za0}" to "za0",
+            "    zero {za0h}" to "za0h",
+            "    zero {za0v}" to "za0v",
+            "    luti2 z0.b, zt0, z1[0]" to "zt0",
+            "    zero {za}" to "za",
+            "    fvdot za.s[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]" to "za",
+        )
+        assertEquals(6, controls.size)
+        for ((line, word) in cases + controls) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun zaZtSuffixSample() {
+        // One small mixed sample: invalid-suffix
+        // lines stay plain, legal lines dye, and
+        // a label, registers, a string, a comment
+        // and a directive do not dye the wrong
+        // thing. Invalid and legal spellings
+        // share the same bases (za0.q is plain,
+        // za0.s dyes), so the invalid half is
+        // asserted line by line, not with a
+        // global word list — a global "za0 does
+        // not dye" would be wrong, it dyes on
+        // the za0.s line. za0 / za1 / za2h /
+        // za0h / za / zt0 / z0 / z1 / p0 / w8 /
+        // w12 / x0 are the only registers that
+        // dye in this text, so only they are
+        // asserted as dyed. vgx2 is not a
+        // register and never dyes.
+        val text = "zazt_demo:\n" +
+            "    zero {za0.q}\n" +
+            "    zero {za0.s}\n" +
+            "    luti2 z0.b, zt0.s, z1[0]\n" +
+            "    luti2 z0.b, zt0, z1[0]\n" +
+            "    zero {za1.b}\n" +
+            "    zero {za1.s}\n" +
+            "    ld1h {za2h.h[w12, 0]}, p0/z, [x0]\n" +
+            "    ld1w {za2h.s[w12, 0]}, p0/z, [x0]\n" +
+            "    fvdot za.s[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]\n" +
+            "    fvdot za.q[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]\n" +
+            "    mov za0h.q[w12, 0], p0/m, z0.q\n" +
+            "    zero {za}\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "zazt_demo", "zero", "luti2", "ld1h", "ld1w",
+            "fvdot", "mov", "ret",
+            "za0", "za1", "za2h", "za0h", "za", "zt0",
+            "z0", "z1", "p0", "w8", "w12", "x0",
+        )) {
+            assertTrue(dyed(word))
+        }
+        fun linePlain(line: String, word: String) {
+            assertTrue(
+                highlightAssembly(line).none {
+                    line.substring(it.start, it.end) == word
+                }
+            )
+        }
+        linePlain("    zero {za0.q}", "za0")
+        linePlain("    luti2 z0.b, zt0.s, z1[0]", "zt0")
+        linePlain("    zero {za1.b}", "za1")
+        linePlain("    ld1h {za2h.h[w12, 0]}, p0/z, [x0]", "za2h")
+        linePlain("    fvdot za.q[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]", "za")
+        // za0.q: at the start of a line is not
+        // a label (the colon follows the suffix,
+        // not the word), and the whole string
+        // stays plain. A dot with nothing after
+        // it (za0.) is not a suffix, so the base
+        // still dyes.
+        linePlain("za0.q:", "za0")
+        assertTrue(
+            highlightAssembly("    zero {za0.}").any {
+                it.kind == PythonSpanKind.Keyword &&
+                    "    zero {za0.}".substring(it.start, it.end) == "za0"
+            }
+        )
+        assertTrue(!dyed("vgx2"))
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun zaZtSuffixCaseInsensitive() {
+        // The suffix check runs on the
+        // lowercased word and suffix
+        // (probe-zazt-suffix.py boundary):
+        // ZA0.Q / ZT0.S / ZA1.B / ZA.Q stay
+        // plain, just like their lowercase
+        // spellings, while ZA0.S / ZA0H.Q /
+        // ZA.S still dye and the mnemonics dye
+        // uppercase too. The invalid half is
+        // asserted line by line, for the same
+        // shared-base reason as
+        // zaZtSuffixSample.
+        val text = "ZERO {ZA0.Q}\nZERO {ZA0.S}\nLUTI2 Z0.B, ZT0.S, Z1[0]\nLUTI2 Z0.B, ZT0, Z1[0]\nZERO {ZA1.B}\nZERO {ZA1.S}\nFVDOT ZA.Q[W8, 0, VGX2], { Z0.H, Z1.H }, Z0.H[0]\nFVDOT ZA.S[W8, 0, VGX2], { Z0.H, Z1.H }, Z0.H[0]\nMOV ZA0H.Q[W12, 0], P0/M, Z0.Q"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "ZERO", "LUTI2", "FVDOT", "MOV",
+            "ZA0", "ZT0", "ZA1", "ZA", "ZA0H",
+            "Z0", "Z1", "P0", "W8", "W12",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        fun linePlain(line: String, word: String) {
+            assertTrue(
+                highlightAssembly(line).none {
+                    line.substring(it.start, it.end) == word
+                }
+            )
+        }
+        linePlain("ZERO {ZA0.Q}", "ZA0")
+        linePlain("LUTI2 Z0.B, ZT0.S, Z1[0]", "ZT0")
+        linePlain("ZERO {ZA1.B}", "ZA1")
+        linePlain("FVDOT ZA.Q[W8, 0, VGX2], { Z0.H, Z1.H }, Z0.H[0]", "ZA")
+        assertTrue(
+            spans.none {
+                text.substring(it.start, it.end) == "VGX2"
+            }
+        )
     }
     @Test
     fun assemblyResolve() {

@@ -2252,11 +2252,19 @@ private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
  * into za0h plus .s, so the new prefixes
  * cannot mis-dye a suffix. za0.q does not
  * assemble (no .q tile), and neither do
- * za4 / zt1 / zt0.s / za0d — but the za0
- * in za0.q still dyes: the scanner splits
- * on the dot and cannot see the suffix,
- * the same shared-scanner limitation as
- * a bare al / cs dyeing as an x86 register.
+ * za4 / zt1 / zt0.s / za0d. The base name
+ * used to dye anyway in za0.q / zt0.s —
+ * the scanner splits on the dot and could
+ * not see the suffix (v0.1.164, a known
+ * limitation then). Since v0.1.171 the
+ * register branch in [highlightAssembly]
+ * asks [hasInvalidTileSuffix] first: a za /
+ * zt word followed by a dot suffix that is
+ * not a real element shape stays plain
+ * (probe-zazt-suffix.py). The check lives
+ * there, not here, because this function
+ * only sees the word — the suffix lives in
+ * the text past the dot.
  */
 private fun isAssemblyRegister(word: String): Boolean {
     val w = word.lowercase()
@@ -2394,6 +2402,95 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
 }
 
 /**
+ * Whether a za / zt word is followed by a dot suffix that is not
+ * a real element shape, so the whole spelling stays plain
+ * (v0.1.171, probe-zazt-suffix.py, verified-table-zazt-suffix.txt):
+ * the scanner splits za0.q into the word za0 plus the dotted
+ * .q, and [isAssemblyRegister] alone cannot see the suffix, so
+ * this check runs in [highlightAssembly] on the register branch
+ * only, where the text past the word is visible. Any word that
+ * is not a za / zt register returns false at once, so every
+ * other register (z0.b, p0, v0.16b, x0 and friends) never looks
+ * at its suffix. The legal suffixes are per base, not per kind
+ * (the probe's most surprising result): tiles za0 take b / d /
+ * h / s, za1 take d / h / s, za2 and za3 take d / s; slices
+ * za0h / za0v take b / d / h / q / s, za1h / za1v take d / h /
+ * q / s, za2h / za2v / za3h / za3v take d / q / s; the bare za
+ * takes d / h / s (multi-vector instructions only: fvdot za.s,
+ * svdot za.d, bfadd za.h — zero {za} takes no suffix at all);
+ * zt0 takes no suffix at all. Case-insensitive: za0.S and
+ * ZA0H.Q dye, ZA0.Q and ZT0.S stay plain. A dot with nothing
+ * after it (za0. at the end of a line) is not a suffix, so the
+ * base still dyes; a suffix of more than one character
+ * (za0.16b, za0.s2, za0.2) is read as one token and stays
+ * plain unless it is one of the single letters above.
+ * [word] is the word the scanner just read, [text] the whole
+ * file, [after] the index right past the word.
+ */
+private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolean {
+    val w = word.lowercase()
+    // Parse the word the same way isAssemblyRegister does for
+    // za / zt: bare za, tile zaN, slice zaNh / zaNv, ztN.
+    // Anything else is not a za / zt word and returns false at
+    // once, so other registers never look at their suffix.
+    val kind: Int
+    val num: Int
+    if (w == "za") {
+        kind = 0
+        num = -1
+    } else if (w.startsWith("za")) {
+        val tail = w.substring(2)
+        val slice = tail.isNotEmpty() && tail.last() in "hv"
+        val digits = if (slice) tail.dropLast(1) else tail
+        val n = digits.toIntOrNull() ?: return false
+        if (n !in 0..3) return false
+        kind = if (slice) 2 else 1
+        num = n
+    } else if (w.startsWith("zt")) {
+        val n = w.substring(2).toIntOrNull() ?: return false
+        if (n != 0) return false
+        kind = 3
+        num = 0
+    } else {
+        return false
+    }
+    // No dot right after the word: no suffix, nothing to reject.
+    if (after >= text.length || text[after] != '.') return false
+    // A dot with nothing after it (za0. at the end of a line, or
+    // a dot in front of a space / brace) is not a suffix: the
+    // base still dyes.
+    val first = after + 1
+    if (first >= text.length) return false
+    val c = text[first]
+    if (!c.isLetterOrDigit() && c != '_') return false
+    // Read the whole suffix token (letters / digits / _), so a
+    // multi-character suffix (za0.16b, za0.s2) is one token.
+    var s = first
+    while (s < text.length && (text[s].isLetterOrDigit() || text[s] == '_')) s++
+    val suffix = text.substring(first, s).lowercase()
+    // The legal set is per base, not per kind (probe-zazt-suffix.py,
+    // clang 21.0.0): b only ever on za0, h only on za0–za1,
+    // s / d on every tile and slice, q only on slices, and zt0
+    // takes nothing at all.
+    return when (kind) {
+        0 -> suffix != "d" && suffix != "h" && suffix != "s"
+        1 -> when (suffix) {
+            "b" -> num != 0
+            "h" -> num > 1
+            "s", "d" -> false
+            else -> true
+        }
+        2 -> when (suffix) {
+            "b" -> num != 0
+            "h" -> num > 1
+            "s", "d", "q" -> false
+            else -> true
+        }
+        else -> true
+    }
+}
+
+/**
  * Highlight assembly source (.s / .asm) in one linear pass:
  * instruction mnemonics, registers and label definitions dye
  * Keyword teal; strings and char literals dye green; //
@@ -2422,6 +2519,13 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
  * dotted table — the word scanner never includes a dot, so
  * without that check c.addi would dye nothing at all (c is
  * not a mnemonic and the .addi half looks like a directive).
+ * A za / zt tile word followed by a dot suffix that is not a
+ * real element shape stays plain (za0.q, zt0.s, za1.b — v0.1.171,
+ * probe-zazt-suffix.py): the register branch asks
+ * [hasInvalidTileSuffix] before dyeing, so only the legal
+ * suffixes dye (za0.s, za0h.q, za.s, zt0 bare). The check runs
+ * on the register branch only, so other registers (z0.b,
+ * v0.16b) are untouched.
  * Block comments do NOT nest — the first closing mark ends
  * them, like C++. The ; comment is the ARM / NASM / MASM
  * rule; clang's integrated assembler and GNU as both treat ;
@@ -2529,7 +2633,8 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                                 end = k
                             }
                         }
-                        if (end != j || lower in ASSEMBLY_MNEMONICS || isAssemblyRegister(word) ||
+                        if (end != j || lower in ASSEMBLY_MNEMONICS ||
+                            (isAssemblyRegister(word) && !hasInvalidTileSuffix(word, text, j)) ||
                             isAssemblyCondMnemonic(lower)
                         ) {
                             out.add(PythonSpan(i, end, PythonSpanKind.Keyword))
