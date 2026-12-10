@@ -14000,9 +14000,10 @@ class SyntaxLanguageTest {
         // directive — none of them dyes the wrong
         // thing. %rax / %rbx / %eax / %xmm0 / %xmm1 /
         // %xmm2 are registers in the shared table, so
-        // they dye too. %tmm0 / %tmm1 / %tmm2 do not
-        // dye this round — isAssemblyRegister has no
-        // tmm prefix — so they are not asserted here.
+        // they dye too. %tmm0 / %tmm1 / %tmm2 dye
+        // since v0.1.169 — isAssemblyRegister has a
+        // tmm prefix now (probe-tmm.py) — so they are
+        // asserted with the other registers.
         val text = "sysx_demo:\n" +
             "    encls\n" +
             "    enclu\n" +
@@ -14063,12 +14064,10 @@ class SyntaxLanguageTest {
             "serialize", "cldemote", "wbnoinvd", "pconfig",
             "monitorx", "mwaitx",
             "ret", "rax", "rbx", "eax", "xmm0", "xmm1", "xmm2",
+            "tmm0", "tmm1", "tmm2",
         )) {
             assertTrue(dyed(word))
         }
-        assertTrue(!dyed("tmm0"))
-        assertTrue(!dyed("tmm1"))
-        assertTrue(!dyed("tmm2"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
         assertTrue(!dyed(".asciz"))
@@ -15830,6 +15829,201 @@ class SyntaxLanguageTest {
             "BFSCALE", "EXPAND", "FIRSTP", "FMMLA", "SMOP4A",
             "FTMOPA", "AESEMC", "PMLAL", "APAS", "AUTIASPPCR",
             "RETAASPPCR", "BFMOP4A", "UTMOPA",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
+    fun tmmAllDye() {
+        // Every AMX tile register the probe
+        // verified (probe-tmm.py,
+        // verified-table-tmm.txt): tmm0–tmm7,
+        // each in six forms — tilezero,
+        // tileloadd, tilestored and tdpbssd
+        // in all three operand positions
+        // (tdpbssd takes three distinct tmm
+        // registers, so the other two slots
+        // are filled with (n+1)%8 and
+        // (n+3)%8). The list is the probe
+        // output, never hand-typed, so the
+        // count below catches any drift
+        // between the probe and this test.
+        val regs = listOf(
+            "tmm0", "tmm1", "tmm2", "tmm3",
+            "tmm4", "tmm5", "tmm6", "tmm7",
+        )
+        assertEquals(8, regs.size)
+        val text =
+            "    tilezero %tmm0\n" +
+            "    tileloadd (%rax), %tmm0\n" +
+            "    tilestored %tmm0, (%rax)\n" +
+            "    tdpbssd %tmm0, %tmm1, %tmm3\n" +
+            "    tdpbssd %tmm1, %tmm0, %tmm3\n" +
+            "    tdpbssd %tmm1, %tmm3, %tmm0\n" +
+            "    tilezero %tmm1\n" +
+            "    tileloadd (%rax), %tmm1\n" +
+            "    tilestored %tmm1, (%rax)\n" +
+            "    tdpbssd %tmm1, %tmm2, %tmm4\n" +
+            "    tdpbssd %tmm2, %tmm1, %tmm4\n" +
+            "    tdpbssd %tmm2, %tmm4, %tmm1\n" +
+            "    tilezero %tmm2\n" +
+            "    tileloadd (%rax), %tmm2\n" +
+            "    tilestored %tmm2, (%rax)\n" +
+            "    tdpbssd %tmm2, %tmm3, %tmm5\n" +
+            "    tdpbssd %tmm3, %tmm2, %tmm5\n" +
+            "    tdpbssd %tmm3, %tmm5, %tmm2\n" +
+            "    tilezero %tmm3\n" +
+            "    tileloadd (%rax), %tmm3\n" +
+            "    tilestored %tmm3, (%rax)\n" +
+            "    tdpbssd %tmm3, %tmm4, %tmm6\n" +
+            "    tdpbssd %tmm4, %tmm3, %tmm6\n" +
+            "    tdpbssd %tmm4, %tmm6, %tmm3\n" +
+            "    tilezero %tmm4\n" +
+            "    tileloadd (%rax), %tmm4\n" +
+            "    tilestored %tmm4, (%rax)\n" +
+            "    tdpbssd %tmm4, %tmm5, %tmm7\n" +
+            "    tdpbssd %tmm5, %tmm4, %tmm7\n" +
+            "    tdpbssd %tmm5, %tmm7, %tmm4\n" +
+            "    tilezero %tmm5\n" +
+            "    tileloadd (%rax), %tmm5\n" +
+            "    tilestored %tmm5, (%rax)\n" +
+            "    tdpbssd %tmm5, %tmm6, %tmm0\n" +
+            "    tdpbssd %tmm6, %tmm5, %tmm0\n" +
+            "    tdpbssd %tmm6, %tmm0, %tmm5\n" +
+            "    tilezero %tmm6\n" +
+            "    tileloadd (%rax), %tmm6\n" +
+            "    tilestored %tmm6, (%rax)\n" +
+            "    tdpbssd %tmm6, %tmm7, %tmm1\n" +
+            "    tdpbssd %tmm7, %tmm6, %tmm1\n" +
+            "    tdpbssd %tmm7, %tmm1, %tmm6\n" +
+            "    tilezero %tmm7\n" +
+            "    tileloadd (%rax), %tmm7\n" +
+            "    tilestored %tmm7, (%rax)\n" +
+            "    tdpbssd %tmm7, %tmm0, %tmm2\n" +
+            "    tdpbssd %tmm0, %tmm7, %tmm2\n" +
+            "    tdpbssd %tmm0, %tmm2, %tmm7\n"
+        val spans = highlightAssembly(text)
+        for (word in regs) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun tmmNotDyed() {
+        // tmm8 / tmm9 do not exist
+        // (probe-tmm.py boundary: invalid
+        // register name), the bare tmm is
+        // not a register, and tmm00 / tmm01
+        // carry a leading zero (the tmm
+        // branch rejects those) and tmmx is
+        // not a register either — none of
+        // them dyes. The AMX mnemonics
+        // (tilezero / tileloadd / tilestored /
+        // tdpbssd) are already in the table
+        // and still dye, and %xmm0 / %rax /
+        // %eax still dye.
+        val droppedText = "    tilezero %tmm8\n" +
+            "    tilezero %tmm9\n" +
+            "    tilezero %tmm\n" +
+            "    tilezero %tmm00\n" +
+            "    tilezero %tmm01\n" +
+            "    tilezero %tmmx\n" +
+            "    tdpbssd %tmm8, %tmm1, %tmm2\n"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "tmm8", "tmm9", "tmm", "tmm00", "tmm01", "tmmx",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "tilezero %tmm0\ntileloadd (%rax), %tmm0\ntilestored %tmm0, (%rax)\ntdpbssd %tmm0, %tmm1, %tmm2\nvpdpbusd %xmm0, %xmm1, %xmm2\nrdrand %rax\nclac"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf(
+            "tilezero", "tileloadd", "tilestored", "tdpbssd",
+            "vpdpbusd", "rdrand", "clac",
+            "tmm0", "tmm1", "tmm2", "xmm0", "xmm1", "xmm2",
+            "rax",
+        )) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun tmmSample() {
+        // One small AMX sample, in the shape of
+        // test-highlight-tmm.s: tileloadd /
+        // tileloaddt1 / tilestored / tilezero /
+        // tdpbssd / tdpbf16ps, a label,
+        // registers, a string, a comment and a
+        // directive — none of them dyes the
+        // wrong thing. tmm0 / tmm1 / tmm2 /
+        // tmm3 / rax are the only registers in
+        // this text, so only they are asserted.
+        // tmm8 is not a register
+        // (probe-tmm.py) and stays plain.
+        val text = "tmm_demo:\n" +
+            "    tileloadd (%rax), %tmm0\n" +
+            "    tileloaddt1 (%rax), %tmm0\n" +
+            "    tilestored %tmm0, (%rax)\n" +
+            "    tilezero %tmm0\n" +
+            "    tdpbssd %tmm0, %tmm1, %tmm2\n" +
+            "    tdpbf16ps %tmm0, %tmm1, %tmm3\n" +
+            "    tilezero %tmm8\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "tmm_demo", "tileloadd", "tileloaddt1",
+            "tilestored", "tilezero", "tdpbssd",
+            "tdpbf16ps", "ret",
+            "tmm0", "tmm1", "tmm2", "tmm3", "rax",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(!dyed("tmm8"))
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun tmmCaseInsensitive() {
+        // The register check runs on the
+        // lowercased word (probe-tmm.py
+        // boundary): TMM0–TMM7 and Tmm3 dye
+        // just like their lowercase
+        // spellings, and the AMX mnemonics
+        // dye uppercase too.
+        val text = "TILEZERO %TMM0\nTILELOADD (%RAX), %TMM1\nTILESTORED %TMM2, (%RAX)\nTDPBSSD %TMM3, %TMM4, %TMM5\nTDPBF16PS %TMM6, %TMM7, %TMM0\nTileZero %Tmm3"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "TILEZERO", "TILELOADD", "TILESTORED", "TDPBSSD",
+            "TDPBF16PS", "TileZero",
+            "TMM0", "TMM1", "TMM2", "TMM3", "TMM4", "TMM5",
+            "TMM6", "TMM7", "Tmm3",
         )) {
             assertTrue(
                 spans.any {

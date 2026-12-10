@@ -2077,7 +2077,13 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * (aesencwide128kl (%rax)). umonitor
  * takes a 32-bit or a 64-bit register;
  * movdir64b writes to a register
- * (movdir64b (%rax), %rbx).
+ * (movdir64b (%rax), %rbx). The AMX
+ * tile registers tmm0–tmm7 dye since
+ * v0.1.169 (probe-tmm.py,
+ * verified-table-tmm.txt): tilezero /
+ * tileloadd / tilestored / tdpbssd forms
+ * verified for every number, tmm8 does
+ * not assemble.
  * The SVE / SVE2 words from v0.1.162
  * (probe-sve.py, verified-table-sve.txt):
  * most predicated forms are destructive
@@ -2195,6 +2201,7 @@ private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
  * suffix), v0–v31 / q0–q31 / d0–d31 / s0–s31 / h0–h31 / b0–b31,
  * xmm0–xmm31 / ymm0–ymm31 / zmm0–zmm31, z0–z31 /
  * p0–p15 (SVE vectors and predicates, v0.1.162),
+ * tmm0–tmm7 (AMX tile registers, v0.1.169),
  * za0–za3 / za0h / za0v / zt0 and the bare za
  * (SME tiles, slices and lookup table, v0.1.164),
  * the RISC-V float and
@@ -2219,8 +2226,15 @@ private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
  * feature look broken. The scanner splits z0.b
  * into the word z0 plus the dotted .b, which never
  * dyes, and p0 / z never dye either, so the new
- * prefixes cannot mis-dye a suffix. tmm stays out
- * on purpose (v0.1.161). za0–za3 are the SME
+ * prefixes cannot mis-dye a suffix. tmm0–tmm7 are the AMX
+ * tile registers (v0.1.169, probe-tmm.py): every AMX line
+ * uses them, so leaving them plain made the whole AMX block
+ * look broken. tmm8 does not assemble, and neither does the
+ * bare tmm or tmm00 / tmmx — the prefix range is 0..7, nailed
+ * down by the probe, and a leading zero (tmm00 / tmm01) is
+ * rejected in the tmm branch itself. A tile register takes no element suffix
+ * (there is no tmm0.b), so there is no za0.q-style half-dye
+ * problem here. za0–za3 are the SME
  * tiles and zt0 the SME2 lookup-table register
  * (v0.1.164, probe-za.py): za takes an optional
  * h / v slice suffix (za0h / za0v) and the
@@ -2284,6 +2298,20 @@ private fun isAssemblyRegister(word: String): Boolean {
         // it takes no element suffix (zt0.s does not assemble).
         val num = tail.toIntOrNull() ?: return false
         return num == 0
+    }
+    if (prefix == "tmm") {
+        // AMX tile registers tmm0–tmm7 (v0.1.169,
+        // probe-tmm.py): tilezero / tileloadd / tilestored /
+        // tdpbssd forms verified for every number, tmm8 does
+        // not assemble, and the bare tmm never reaches here
+        // (no digit tail). No element suffix on a tile
+        // register, so no za0.q-style half-dye problem.
+        // A leading zero is not a register either
+        // (tmm00 / tmm01 do not assemble), so a tail
+        // longer than one digit may not start with 0.
+        if (tail.length > 1 && tail.startsWith("0")) return false
+        val num = tail.toIntOrNull() ?: return false
+        return num in 0..7
     }
     val max = when (prefix) {
         "x" -> 31
