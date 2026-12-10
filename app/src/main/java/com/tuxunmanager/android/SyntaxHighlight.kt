@@ -2231,8 +2231,15 @@ private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
  * uses them, so leaving them plain made the whole AMX block
  * look broken. tmm8 does not assemble, and neither does the
  * bare tmm or tmm00 / tmmx — the prefix range is 0..7, nailed
- * down by the probe, and a leading zero (tmm00 / tmm01) is
- * rejected in the tmm branch itself. A tile register takes no element suffix
+ * down by the probe. A leading zero in the digit tail is
+ * rejected for every prefix by one shared guard above the
+ * branches (v0.1.170, probe-leadzero.py): x00 / x01 / w00 /
+ * z00 / p00 / v00 / q00 / d00 / b00 / r00 / za00 / zt00 /
+ * xmm00 and friends do not assemble, while a lone 0
+ * (x0 / z0 / p0 / tmm0) still dyes. The guard strips the
+ * r size suffix (d / w / b) and the za slice suffix (h / v)
+ * before looking at the digits, so r00d / za00h are rejected
+ * and r8d / za0h still dye. A tile register takes no element suffix
  * (there is no tmm0.b), so there is no za0.q-style half-dye
  * problem here. za0–za3 are the SME
  * tiles and zt0 the SME2 lookup-table register
@@ -2268,6 +2275,26 @@ private fun isAssemblyRegister(word: String): Boolean {
     if (split == 0 || split == w.length) return false
     val prefix = w.substring(0, split)
     val tail = w.substring(split)
+    // A leading zero is never a register number (v0.1.170,
+    // probe-leadzero.py): x00 / w00 / z00 / p00 / v00 /
+    // q00 / d00 / b00 / r00 / za00 / zt00 / xmm00 and
+    // friends do not assemble, and neither do x01 / z01 /
+    // p01 / r01 (a leading zero with a non-zero digit
+    // after it). A lone 0 (x0 / z0 / p0 / tmm0) still
+    // dyes. The digit tail may carry a size suffix (r8d /
+    // za0h / za0v), so strip it first — the guard looks
+    // at the digits, not at the raw tail. This one guard
+    // covers every prefix, including the tmm branch
+    // (v0.1.169 guarded tmm00 / tmm01 in the tmm branch
+    // itself; that branch-local check is gone now).
+    var digitTail = tail
+    if (prefix == "r" && digitTail.isNotEmpty() && digitTail.last() in "dwb") {
+        digitTail = digitTail.dropLast(1)
+    }
+    if (prefix == "za" && digitTail.isNotEmpty() && digitTail.last() in "hv") {
+        digitTail = digitTail.dropLast(1)
+    }
+    if (digitTail.length > 1 && digitTail.startsWith("0")) return false
     if (prefix == "r") {
         var digits = tail
         var suffixed = false
@@ -2306,10 +2333,8 @@ private fun isAssemblyRegister(word: String): Boolean {
         // not assemble, and the bare tmm never reaches here
         // (no digit tail). No element suffix on a tile
         // register, so no za0.q-style half-dye problem.
-        // A leading zero is not a register either
-        // (tmm00 / tmm01 do not assemble), so a tail
-        // longer than one digit may not start with 0.
-        if (tail.length > 1 && tail.startsWith("0")) return false
+        // A leading zero (tmm00 / tmm01) is rejected by
+        // the shared guard above, not here.
         val num = tail.toIntOrNull() ?: return false
         return num in 0..7
     }

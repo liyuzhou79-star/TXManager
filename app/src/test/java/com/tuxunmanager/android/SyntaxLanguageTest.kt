@@ -16034,6 +16034,183 @@ class SyntaxLanguageTest {
         }
     }
     @Test
+    fun leadZeroNotDyed() {
+        // Every leading-zero spelling the probe
+        // verified (probe-leadzero.py,
+        // verified-table-leadzero.txt): none of
+        // them assembles, so none of them dyes.
+        // The list is the probe output, never
+        // hand-typed — 30 of these dyed before
+        // v0.1.170 (r00d and tmm00 were already
+        // plain: r00d because toIntOrNull
+        // rejects "00d", tmm00 because v0.1.169
+        // guarded the tmm branch; both now go
+        // through the one shared guard).
+        // The mnemonics on these lines (mov /
+        // add / ptrue / tilezero / ldr / str /
+        // fadd / vmovaps / luti2 / zero) are
+        // already in the table and still dye.
+        val droppedText = "    mov x00, x0\n" +
+            "    mov x01, x0\n" +
+            "    mov x000, x0\n" +
+            "    mov X00, X0\n" +
+            "    mov w00, w0\n" +
+            "    mov w01, w0\n" +
+            "    mov v00.16b, v0.16b\n" +
+            "    ldr q00, [x0]\n" +
+            "    ldr d00, [x0]\n" +
+            "    ldr s00, [x0]\n" +
+            "    ldr h00, [x0]\n" +
+            "    str b00, [x0]\n" +
+            "    add z00.b, p0/m, z0.b, z1.b\n" +
+            "    add z01.b, p0/m, z0.b, z1.b\n" +
+            "    ptrue p00.b\n" +
+            "    ptrue p01.b\n" +
+            "    movaps %xmm00, %xmm0\n" +
+            "    vmovaps %ymm00, %ymm0\n" +
+            "    vmovaps %zmm00, %zmm0\n" +
+            "    mov r00, r0\n" +
+            "    mov %r00d, %eax\n" +
+            "    mov %r01, %rax\n" +
+            "    zero {za00.s}\n" +
+            "    mov za00h.q[w12, 0], p0/m, z0.q\n" +
+            "    luti2 z0.b, zt00, z1[0]\n" +
+            "    tilezero %tmm00\n" +
+            "    fadd.d f00, f0, f1\n" +
+            "    add a00, a0, a1\n" +
+            "    add t00, t0, t1\n" +
+            "    fadd.d ft00, ft0, ft1\n" +
+            "    fadd.d fa00, fa0, fa1\n" +
+            "    fadd.d fs00, fs0, fs1\n"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "x00", "x01", "x000", "X00", "w00", "w01", "v00", "q00",
+            "d00", "s00", "h00", "b00", "z00", "z01", "p00", "p01",
+            "xmm00", "ymm00", "zmm00", "r00", "r00d", "r01", "za00", "za00h",
+            "zt00", "tmm00", "f00", "a00", "t00", "ft00", "fa00", "fs00",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun leadZeroLegalDye() {
+        // The bare 0 spellings the probe verified
+        // (probe-leadzero.py): every one of them
+        // assembles, so every one still dyes after
+        // the guard — the guard only rejects a
+        // digit tail longer than one that starts
+        // with 0. r8d / za0h / za0v are the
+        // suffixed forms (r8d from this probe,
+        // za0h from this probe, za0v from
+        // probe-za.py v0.1.164): the guard strips
+        // the suffix first, so they still dye.
+        val words = listOf(
+            "X0", "a0", "b0", "d0", "f0", "fa0", "fs0", "ft0",
+            "h0", "p0", "q0", "r0", "r8", "r8d", "s0", "t0",
+            "tmm0", "v0", "w0", "x0", "xmm0", "ymm0", "z0", "za0",
+            "za0h", "zmm0", "zt0", "za0v",
+        )
+        assertEquals(28, words.size)
+        val text = words.joinToString("\n") { "    mov $it, x0" }
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun leadZeroSample() {
+        // One small mixed sample: leading-zero
+        // lines stay plain, legal lines dye, and
+        // a label, registers, a string, a comment
+        // and a directive do not dye the wrong
+        // thing. x0 / x1 / z0 / z1 / p0 / tmm0 /
+        // r8d / q0 / eax are the only registers
+        // that dye in this text, so only they
+        // are asserted as dyed; x00 / z00 /
+        // p00 / tmm00 / r00d / q00 are the only
+        // leading-zero spellings in this text,
+        // so only they are asserted as plain.
+        val text = "leadzero_demo:\n" +
+            "    mov x00, x0\n" +
+            "    mov x0, x1\n" +
+            "    add z00.b, p0/m, z0.b, z1.b\n" +
+            "    add z0.b, p0/m, z0.b, z1.b\n" +
+            "    ptrue p00.b\n" +
+            "    ptrue p0.b\n" +
+            "    tilezero %tmm00\n" +
+            "    tilezero %tmm0\n" +
+            "    mov %r00d, %eax\n" +
+            "    mov %r8d, %eax\n" +
+            "    ldr q00, [x0]\n" +
+            "    ldr q0, [x0]\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "leadzero_demo", "mov", "add", "ptrue",
+            "tilezero", "ldr", "ret",
+            "x0", "x1", "z0", "z1", "p0", "tmm0",
+            "r8d", "q0", "eax",
+        )) {
+            assertTrue(dyed(word))
+        }
+        for (word in listOf(
+            "x00", "z00", "p00", "tmm00", "r00d", "q00",
+        )) {
+            assertTrue(!dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun leadZeroCaseInsensitive() {
+        // The register check runs on the
+        // lowercased word (probe-leadzero.py
+        // boundary): X00 / W00 / Z00 / P00 /
+        // TMM00 do not dye, just like their
+        // lowercase spellings, while X0 / W0 /
+        // Z0 / P0 / TMM0 still dye and the
+        // mnemonics dye uppercase too.
+        val text = "MOV X00, X0\nMOV W00, W0\nADD Z00.B, P0/M, Z0.B, Z1.B\nPTRUE P00.B\nPTRUE P0.B\nTILEZERO %TMM00\nTILEZERO %TMM0"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "MOV", "ADD", "PTRUE", "TILEZERO",
+            "X0", "W0", "Z0", "Z1", "P0", "TMM0",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("X00", "W00", "Z00", "P00", "TMM00")) {
+            assertTrue(
+                spans.none {
+                    text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
