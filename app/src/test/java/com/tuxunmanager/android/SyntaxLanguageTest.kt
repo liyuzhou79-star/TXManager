@@ -14517,9 +14517,12 @@ class SyntaxLanguageTest {
 
     @Test
     fun smeNotDyed() {
-        // The 21 near-miss spellings that do not
+        // The 20 near-miss spellings that do not
         // assemble (probe-sme.py boundary) are not
         // in the table, so they dye nothing at all.
+        // The bare za used to be in this list;
+        // since v0.1.164 it dyes as the whole
+        // ZA array (zero {za}), so it is gone.
         // mova / movaz are not real words either
         // (unrecognized instruction mnemonic — the
         // MOVA operation assembles as mov, which
@@ -14543,7 +14546,7 @@ class SyntaxLanguageTest {
             "fmlalbx z0.s, z1.h, z2.h\nfmlaltx z0.s, z1.h, z2.h\n" +
             "bfmlalbx z0.s, z1.h, z2.h\nbfmlaltx z0.s, z1.h, z2.h\n" +
             "luti2x z0.b, zt0, z1[0]\nluti4x z0.h, zt0, z1[0]\n" +
-            "sme\nsme2\nza\n" +
+            "sme\nsme2\n" +
             "mova za0h.q, p0/m, z0.q\nmovaz z0.q, p0/m, za0h.q"
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
@@ -14551,7 +14554,7 @@ class SyntaxLanguageTest {
             "addvax", "smopax", "umopax", "fmopax", "bfmopax",
             "usmopax", "sumopax", "fmlalbx", "fmlaltx",
             "bfmlalbx", "bfmlaltx", "luti2x", "luti4x",
-            "sme", "sme2", "za", "mova", "movaz",
+            "sme", "sme2", "mova", "movaz",
         )) {
             assertTrue(
                 droppedSpans.none {
@@ -14598,10 +14601,9 @@ class SyntaxLanguageTest {
         // directive — none of them dyes the wrong
         // thing. z0 / z1 / p0 / p1 / x0 are
         // registers in the shared table, so they
-        // dye too. za0 / zt0 do not dye in this
-        // version (design card item 11) — the
-        // tile name and the lookup-table register
-        // stay plain, pinned here on purpose.
+        // dye too. za0 / zt0 dye since v0.1.164
+        // (the v0.1.163 limitation this version
+        // fixes — design card item 11 is closed).
         val text = "sme_demo:\n" +
             "    smstart\n" +
             "    smstop\n" +
@@ -14629,12 +14631,10 @@ class SyntaxLanguageTest {
             "sme_demo", "smstart", "smstop", "zero", "addva",
             "smopa", "umopa", "fmopa", "bfmopa", "usmopa",
             "sumopa", "luti2", "luti4", "add", "mov", "ld1w",
-            "ret", "z0", "z1", "p0", "p1", "x0",
+            "ret", "z0", "z1", "p0", "p1", "x0", "za0", "zt0",
         )) {
             assertTrue(dyed(word))
         }
-        assertTrue(!dyed("za0"))
-        assertTrue(!dyed("zt0"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
         assertTrue(!dyed(".asciz"))
@@ -14656,6 +14656,211 @@ class SyntaxLanguageTest {
                 spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
+    fun zaRegAllDye() {
+        // Every ZA / ZT register form the probe
+        // verified (probe-za.py,
+        // verified-table-za.txt): 23 forms —
+        // tiles za0.s / za0.h / za0.b / za0.d /
+        // za1.s / za2.s / za3.s, the bare za
+        // (zero {za}, the whole array), slices
+        // za0h / za0v in .s / .d / .q / .b / .h
+        // and za1h / za3h / za1v / za3v in .s,
+        // and zt0 bare. Each line is the first
+        // form the probe verified for that shape,
+        // never hand-typed, so the count below
+        // catches any drift between the probe
+        // and this test.
+        val cases = listOf(
+            "    ld1b {za0h.b[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    ld1b {za0v.b[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1d {za0h.d[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    ld1d {za0v.d[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1h {za0h.h[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    ld1h {za0v.h[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1w {za0h.s[w12, 0]}, p0/z, [x0]" to "za0h",
+            "    ld1w {za0v.s[w12, 0]}, p0/z, [x0]" to "za0v",
+            "    ld1w {za1h.s[w12, 0]}, p0/z, [x0]" to "za1h",
+            "    ld1w {za1v.s[w12, 0]}, p0/z, [x0]" to "za1v",
+            "    ld1w {za3h.s[w12, 0]}, p0/z, [x0]" to "za3h",
+            "    ld1w {za3v.s[w12, 0]}, p0/z, [x0]" to "za3v",
+            "    luti2 z0.b, zt0, z1[0]" to "zt0",
+            "    mov za0h.q[w12, 0], p0/m, z0.q" to "za0h",
+            "    mov za0v.q[w12, 0], p0/m, z0.q" to "za0v",
+            "    zero {za0.b}" to "za0",
+            "    zero {za0.d}" to "za0",
+            "    zero {za0.h}" to "za0",
+            "    zero {za0.s}" to "za0",
+            "    zero {za1.s}" to "za1",
+            "    zero {za2.s}" to "za2",
+            "    zero {za3.s}" to "za3",
+            "    zero {za}" to "za",
+        )
+        assertEquals(23, cases.size)
+        for ((line, word) in cases) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun zaRegNotDyed() {
+        // The 7 whole-word register spellings
+        // that do not assemble (probe-za.py
+        // boundary): za4 / za4h (only tiles
+        // 0–3 exist), zt1 (there is only zt0),
+        // za0d / za0s / za0b / za0q (the
+        // dot-less tile spellings do not exist
+        // at all). The plain spellings za0 /
+        // za0h / za0v / zt0 / za were verified
+        // by the probe and still dye.
+        // Known limitation, pinned here: za0.q /
+        // zt0.s / zt0.b do not assemble either,
+        // but the scanner splits on the dot and
+        // cannot see the suffix, so the za0 /
+        // zt0 half still dyes — the same shared
+        // scanner limitation as a bare al / cs
+        // dyeing as an x86 register (since
+        // v0.1.148), not a bug to fix here.
+        val droppedText = "zero {za4.s}\n" +
+            "ld1w {za4h.s[w12, 0]}, p0/z, [x0]\n" +
+            "luti2 z0.b, zt1, z1[0]\n" +
+            "zero {za0d}\nzero {za0s}\nzero {za0b}\nzero {za0q}"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "za4", "za4h", "zt1", "za0d", "za0s", "za0b", "za0q",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "zero {za0.s}\n" +
+            "ld1w {za0h.s[w12, 0]}, p0/z, [x0]\n" +
+            "ld1w {za0v.s[w12, 0]}, p0/z, [x0]\n" +
+            "luti2 z0.b, zt0, z1[0]\nzero {za}"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("za0", "za0h", "za0v", "zt0", "za")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val badSuffixText = "zero {za0.q}\nluti2 z0.b, zt0.s, z1[0]"
+        val badSuffixSpans = highlightAssembly(badSuffixText)
+        assertTrue(
+            badSuffixSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    badSuffixText.substring(it.start, it.end) == "za0"
+            }
+        )
+        assertTrue(
+            badSuffixSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    badSuffixText.substring(it.start, it.end) == "zt0"
+            }
+        )
+    }
+
+    @Test
+    fun zaRegSample() {
+        // One small SME sample, in the shape
+        // of test-highlight-za.s: state / zero /
+        // accumulate / outer-product / lookup /
+        // tile load/store / tile move, a label,
+        // registers, a string, a comment and a
+        // directive — none of them dyes the wrong
+        // thing. za0 / za / z0 / z1 / p0 / p1 /
+        // za0h / za0v / x0 / w12 are the only
+        // registers in this text, so only they
+        // are asserted.
+        val text = "za_demo:\n" +
+            "    smstart\n" +
+            "    zero {za0.s}\n" +
+            "    zero {za}\n" +
+            "    addva za0.s, p0/m, p0/m, z0.s\n" +
+            "    addha za0.s, p0/m, p0/m, z0.s\n" +
+            "    smopa za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "    luti2 z0.b, zt0, z1[0]\n" +
+            "    ld1w {za0h.s[w12, 0]}, p0/z, [x0]\n" +
+            "    st1w {za0v.s[w12, 0]}, p0, [x0]\n" +
+            "    mov za0h.q[w12, 0], p0/m, z0.q\n" +
+            "    mov z0.q, p0/m, za0v.q[w12, 0]\n" +
+            "    add z0.b, p0/m, z0.b, z1.b\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "za_demo", "smstart", "zero", "addva", "addha",
+            "smopa", "luti2", "ld1w", "st1w", "mov", "add",
+            "ret", "za0", "za", "z0", "z1", "p0", "p1",
+            "za0h", "za0v", "x0", "w12",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun zaRegCaseInsensitive() {
+        // The register lookup runs on the
+        // lowercased word (probe-za.py
+        // boundary): ZA0H / ZA0V / ZT0 / ZA0 /
+        // Za0h / Zt0 dye just like za0h /
+        // za0v / zt0 / za0.
+        val text = "LD1W {ZA0H.S[W12, 0]}, P0/Z, [X0]\nLD1W {ZA0V.S[W12, 0]}, P0/Z, [X0]\nLUTI2 Z0.B, ZT0, Z1[0]\nZERO {ZA0.S}\nLd1w {Za0h.s[w12, 0]}, p0/z, [x0]\nLuti2 z0.b, Zt0, z1[0]"
+        val spans = highlightAssembly(text)
+        for (word in listOf("ZA0H", "ZA0V", "ZT0", "ZA0", "Za0h", "Zt0")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun addhaDye() {
+        // The one SME2 word v0.1.163 missed
+        // (probe-za.py, verified-table-za.txt):
+        // addha dyes. addhax / mopa / luti do
+        // not assemble, so they dye nothing.
+        // addva / smopa / smstart were already
+        // in the table and still dye.
+        val text = "addha za0.s, p0/m, p0/m, z0.s\naddhax za0.s, p0/m, p0/m, z0.s\nmopa za0.s, p0/m, p1/m, z0.b, z1.b\nluti z0.b, zt0, z1[0]\naddva za0.s, p0/m, p0/m, z0.s\nsmopa za0.s, p0/m, p1/m, z0.b, z1.b\nsmstart"
+        val spans = highlightAssembly(text)
+        for (word in listOf("addha", "addva", "smopa", "smstart")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("addhax", "mopa", "luti")) {
+            assertTrue(
+                spans.none {
+                    text.substring(it.start, it.end) == word
                 }
             )
         }
