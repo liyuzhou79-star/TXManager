@@ -13324,13 +13324,18 @@ class SyntaxLanguageTest {
 
     @Test
     fun neonNotDyed() {
-        // The 14 near-miss spellings that do not assemble
+        // The 12 near-miss spellings that do not assemble
         // (probe-neon.py boundary) are not in the table,
         // so they dye nothing at all. sqrshr / uqrshr
-        // are not real A64 words at all — the
-        // shift-by-immediate opcode table has no slot
-        // for them (only the narrowing sqrshrn / uqrshrn
-        // and the register sqrshl / uqrshl are real).
+        // are not NEON words — the shift-by-immediate
+        // opcode table has no slot for them (only the
+        // narrowing sqrshrn / uqrshrn and the register
+        // sqrshl / uqrshl are real) — but v0.1.166
+        // verified them as SME2 multi-vector words
+        // (sqrshr z0.h, { z0.s, z1.s }, #16), so the
+        // bare word dyes now; the NEON form
+        // v0.8b still does not assemble. (v0.1.158
+        // said 14; v0.1.166 flips it.)
         // A word followed by a colon at the start of a
         // line is a label, not an instruction, and the
         // span covers the word without the colon. The
@@ -13341,17 +13346,30 @@ class SyntaxLanguageTest {
             "zip3 v0.8b, v1.8b, v2.8b\ntblx v0.8b, {v1.16b}, v2.8b\n" +
             "ushl2 v0.8b, v1.8b, v2.8b\nsqaddd v0.8b, v1.8b, v2.8b\n" +
             "movvi v0.8b, #0\nld0 {v0.8b}, [x0]\nst0 {v0.8b}, [x0]\n" +
-            "neonadd v0.8b, v1.8b, v2.8b\nsqrshr v0.8b, v1.8b, #1\n" +
-            "uqrshr v0.8b, v1.8b, #1"
+            "neonadd v0.8b, v1.8b, v2.8b"
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
             "addvv", "fmlaa", "ld11", "st11", "zip3",
             "tblx", "ushl2", "sqaddd", "movvi", "ld0",
-            "st0", "neonadd", "sqrshr", "uqrshr",
+            "st0", "neonadd",
         )) {
             assertTrue(
                 droppedSpans.none {
                     droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // sqrshr / sqrshru / uqrshr dye now (v0.1.166:
+        // SME2 multi-vector words — the NEON form
+        // v0.8b still does not assemble, but the bare
+        // word is in the table).
+        val sme2Text = "sqrshr z0.h, { z0.s, z1.s }, #16\nsqrshru z0.h, { z0.s, z1.s }, #16\nuqrshr z0.h, { z0.s, z1.s }, #16"
+        val sme2Spans = highlightAssembly(sme2Text)
+        for (word in listOf("sqrshr", "sqrshru", "uqrshr")) {
+            assertTrue(
+                sme2Spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        sme2Text.substring(it.start, it.end) == word
                 }
             )
         }
@@ -14995,24 +15013,30 @@ class SyntaxLanguageTest {
 
     @Test
     fun a64GenNotDyed() {
-        // The 115 words clang 18 cannot assemble
+        // The 111 words clang 18 cannot assemble
         // (probe-a64gen.py, probes/manifest.txt):
         // CBB/CBH, QV reductions, LDT*/STT*
         // atomics, psb, prediction-restriction
-        // words, the bottom FP8 long converts,
-        // and the rest — none of them is in the
-        // table, so they dye nothing at all.
+        // words and the rest — none of them is
+        // in the table, so they dye nothing at
+        // all. (v0.1.165 said 115; v0.1.166
+        // flips it: the 4 lower-half FP8 long
+        // converts f1cvtl / f2cvtl / bf1cvtl /
+        // bf2cvtl went into the table, so they
+        // dye now — see the still-dye list
+        // below.)
         // The 30 near-miss spellings (probe
         // boundary) are not in the table either.
         // Words already in the table (add / mov /
-        // ldr / dmb / smopa / zero / addha) still
-        // dye.
+        // ldr / dmb / smopa / zero / addha, plus
+        // the 4 lower-half FP8 long converts
+        // from v0.1.166) still dye.
         val droppedText = listOf(
         "addqv", "aesdimc", "aesemc", "andqv", "apas", "autiasppcr", "autibsppcr", "autibza",
-        "bf1cvtl", "bf2cvtl", "bfscale", "brb", "cbble", "cbblo", "cbbls", "cbblt",
+        "bfscale", "brb", "cbble", "cbblo", "cbbls", "cbblt",
         "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt", "cbhs", "cble", "cblo",
         "cbls", "cblt", "cfp", "chkfeat", "cmlo", "cmls", "cosp", "cpp",
-        "dfb", "dupq", "dvp", "eorqv", "expand", "f1cvtl", "f2cvtl", "faddqv",
+        "dfb", "dupq", "dvp", "eorqv", "expand", "faddqv",
         "fcvtnb", "fcvtxn2", "firstp", "fmaxnmqv", "fmaxqv", "fminnmqv", "fminqv", "fmmla",
         "gcsb", "gic", "gicr", "gsb", "lastp", "ldap", "ldap1", "ldapp",
         "ldatxr", "ldnt1sb", "ldnt1sh", "ldnt1sw", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl",
@@ -15027,10 +15051,10 @@ class SyntaxLanguageTest {
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
             "addqv", "aesdimc", "aesemc", "andqv", "apas", "autiasppcr", "autibsppcr", "autibza",
-            "bf1cvtl", "bf2cvtl", "bfscale", "brb", "cbble", "cbblo", "cbbls", "cbblt",
+            "bfscale", "brb", "cbble", "cbblo", "cbbls", "cbblt",
             "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt", "cbhs", "cble", "cblo",
             "cbls", "cblt", "cfp", "chkfeat", "cmlo", "cmls", "cosp", "cpp",
-            "dfb", "dupq", "dvp", "eorqv", "expand", "f1cvtl", "f2cvtl", "faddqv",
+            "dfb", "dupq", "dvp", "eorqv", "expand", "faddqv",
             "fcvtnb", "fcvtxn2", "firstp", "fmaxnmqv", "fmaxqv", "fminnmqv", "fminqv", "fmmla",
             "gcsb", "gic", "gicr", "gsb", "lastp", "ldap", "ldap1", "ldapp",
             "ldatxr", "ldnt1sb", "ldnt1sh", "ldnt1sw", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl",
@@ -15067,10 +15091,11 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        val plainText = "add x0, x1, x2\nmov x0, x1\nldr x0, [x1]\ndmb sy\nsmopa za0.s, p0/m, p1/m, z0.b, z1.b\nzero {za0.s}\naddha za0.s, p0/m, p0/m, z0.s"
+        val plainText = "add x0, x1, x2\nmov x0, x1\nldr x0, [x1]\ndmb sy\nsmopa za0.s, p0/m, p1/m, z0.b, z1.b\nzero {za0.s}\naddha za0.s, p0/m, p0/m, z0.s\nf1cvtl { z0.h, z1.h }, z0.b\nf2cvtl { z0.h, z1.h }, z0.b\nbf1cvtl { z0.h, z1.h }, z0.b\nbf2cvtl { z0.h, z1.h }, z0.b"
         val plainSpans = highlightAssembly(plainText)
         for (word in listOf(
             "add", "mov", "ldr", "dmb", "smopa", "zero", "addha",
+            "f1cvtl", "f2cvtl", "bf1cvtl", "bf2cvtl",
         )) {
             assertTrue(
                 plainSpans.any {
@@ -15162,6 +15187,188 @@ class SyntaxLanguageTest {
             "CAS", "LDADD", "CPYE", "SM3SS1", "BRAA", "LD64B",
             "IRG", "WFET", "SETF8", "TSTART", "BFCVTN", "FMLAL",
             "SHLL", "BFMAX", "FAMAX", "AUTIA", "GCSPUSHM", "ST64BV",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
+    fun sme2MultiVecAllDye() {
+        // Every SME2 multi-vector word the probe
+        // verified (probe-sme2.py,
+        // verified-table-sme2.txt): 38 words —
+        // predicated outer-product, ZA-group
+        // vertical dot, FP8 converts (upper
+        // and lower half), saturating narrow,
+        // unpack, widening multiply-accumulate
+        // and BF16 add / sub. Each word on its
+        // own line; the count below catches any
+        // drift between the probe and this test.
+        val words = listOf(
+        "bf1cvt", "bf1cvtl", "bf2cvt", "bf2cvtl", "bfadd", "bfmops", "bfsub", "bfvdot",
+        "bmopa", "bmops", "f1cvt", "f1cvtl", "f2cvt", "f2cvtl", "fmops", "fvdot",
+        "fvdotb", "fvdott", "smops", "sqcvt", "sqcvtn", "sqcvtu", "sqcvtun", "sqrshr",
+        "sqrshru", "sumops", "sunpk", "suvdot", "svdot", "umops", "uqcvt", "uqcvtn",
+        "uqrshr", "usmlall", "usmops", "usvdot", "uunpk", "uvdot",
+        )
+        assertEquals(38, words.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sme2MultiVecNotDyed() {
+        // The 18 words clang 18 cannot assemble
+        // (probe-sme2.py, probes/manifest.txt):
+        // the 12 MOP4 words (smop4a and
+        // friends — unrecognized mnemonic) and
+        // the 6 TMOPA words (ftmopa and friends
+        // — the operand form is unknown to this
+        // clang) — none of them is in the table,
+        // so they dye nothing at all. The 16
+        // near-miss spellings (probe boundary)
+        // are not in the table either. Words
+        // already in the table (add / mov / ldr
+        // / dmb / smopa / zero / addha and the
+        // upper-half FP8 converts f1cvtlt /
+        // f2cvtlt) still dye.
+        val droppedText = listOf(
+        "bfmop4a", "bfmop4s", "bftmopa", "fmop4a", "fmop4s", "ftmopa", "smop4a", "smop4s",
+        "stmopa", "sumop4a", "sumop4s", "sutmopa", "umop4a", "umop4s", "usmop4a", "usmop4s",
+        "ustmopa", "utmopa",
+        ).joinToString("\n")
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "bfmop4a", "bfmop4s", "bftmopa", "fmop4a", "fmop4s", "ftmopa", "smop4a", "smop4s",
+            "stmopa", "sumop4a", "sumop4s", "sutmopa", "umop4a", "umop4s", "usmop4a", "usmop4s",
+            "ustmopa", "utmopa",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val nearText = listOf(
+        "bfaddx", "bfmop4ax", "bmopax", "f1cvtx", "ftmopax", "fvdotx", "smop4ax", "smopsx",
+        "sqcvtx", "sqrshrx", "sunpkx", "suvdotx", "svdotx", "uqrshrx", "usmlallx", "uunpkx",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "bfaddx", "bfmop4ax", "bmopax", "f1cvtx", "ftmopax", "fvdotx", "smop4ax", "smopsx",
+            "sqcvtx", "sqrshrx", "sunpkx", "suvdotx", "svdotx", "uqrshrx", "usmlallx", "uunpkx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "add x0, x1, x2\nmov x0, x1\nldr x0, [x1]\ndmb sy\nsmopa za0.s, p0/m, p1/m, z0.b, z1.b\nzero {za0.s}\naddha za0.s, p0/m, p0/m, z0.s\nf1cvtlt { z0.h, z1.h }, z0.b\nf2cvtlt { z0.h, z1.h }, z0.b"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf(
+            "add", "mov", "ldr", "dmb", "smopa", "zero", "addha",
+            "f1cvtlt", "f2cvtlt",
+        )) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sme2MultiVecSample() {
+        // One small SME2 sample, in the shape
+        // of test-highlight-sme2.s: predicated
+        // outer-product, ZA-group vertical dot,
+        // FP8 converts, saturating narrow,
+        // unpack, widening multiply-accumulate
+        // and BF16 add — a label, registers, a
+        // string, a comment and a directive —
+        // none of them dyes the wrong thing.
+        // za0 / za / p0 / p1 / w8 / z0 / z1 /
+        // z3 / z16 / z20 are the only registers
+        // in this text, so only they are
+        // asserted. smop4a and ftmopa are
+        // dropped words (probe-sme2.py) and stay
+        // plain; vgx2 / vgx4 are not registers.
+        val text = "sme2_demo:\n" +
+            "    smops za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "    bmopa za0.s, p0/m, p1/m, z0.s, z1.s\n" +
+            "    fmops za0.h, p0/m, p1/m, z0.h, z1.h\n" +
+            "    bfmops za0.h, p0/m, p1/m, z0.h, z1.h\n" +
+            "    fvdot za.s[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]\n" +
+            "    svdot za.s[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]\n" +
+            "    suvdot za.s[w8, 0, vgx4], { z0.b - z3.b }, z0.b[0]\n" +
+            "    fvdotb za.s[w8, 0, vgx4], { z0.b, z1.b }, z0.b[0]\n" +
+            "    f1cvt { z0.h, z1.h }, z0.b\n" +
+            "    f1cvtl { z0.h, z1.h }, z0.b\n" +
+            "    sqcvt z0.h, { z0.s, z1.s }\n" +
+            "    sqcvtn z0.b, { z0.s - z3.s }\n" +
+            "    sqrshr z0.h, { z0.s, z1.s }, #16\n" +
+            "    sunpk { z0.h, z1.h }, z0.b\n" +
+            "    usmlall za.s[w8, 0x0:0x3, vgx2], { z0.b, z1.b }, z0.b\n" +
+            "    bfadd za.h[w8, 0, vgx2], { z0.h, z1.h }\n" +
+            "    smop4a za0.s, z0.s, z16.s\n" +
+            "    ftmopa za0.s, { z0.s, z1.s }, z0.s, z20[0]\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "sme2_demo", "smops", "bmopa", "fmops", "bfmops",
+            "fvdot", "svdot", "suvdot", "fvdotb", "f1cvt",
+            "f1cvtl", "sqcvt", "sqcvtn", "sqrshr", "sunpk",
+            "usmlall", "bfadd", "ret",
+            "za0", "za", "p0", "p1", "w8", "z0", "z1",
+            "z3", "z16", "z20",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(!dyed("smop4a"))
+        assertTrue(!dyed("ftmopa"))
+        assertTrue(!dyed("vgx2"))
+        assertTrue(!dyed("vgx4"))
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun sme2MultiVecCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-sme2.py
+        // boundary): SMOPS / BMOPA / FMOPS /
+        // BFMOPS / FVDOT / SVDOT / SUVDOT /
+        // FVDOTB / F1CVT / F1CVTL / SQCVT /
+        // SQCVTN / UQCVT / SUNPK / USMLALL /
+        // BFADD / BFVDOT / UUNPK dye just like
+        // their lowercase spellings.
+        val text = "SMOPS za0.s, p0/m, p1/m, z0.b, z1.b\nBMOPA za0.s, p0/m, p1/m, z0.s, z1.s\nFMOPS za0.h, p0/m, p1/m, z0.h, z1.h\nBFMOPS za0.h, p0/m, p1/m, z0.h, z1.h\nFVDOT za.s[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]\nSVDOT za.s[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]\nSUVDOT za.s[w8, 0, vgx4], { z0.b - z3.b }, z0.b[0]\nFVDOTB za.s[w8, 0, vgx4], { z0.b, z1.b }, z0.b[0]\nF1CVT { z0.h, z1.h }, z0.b\nF1CVTL { z0.h, z1.h }, z0.b\nSQCVT z0.h, { z0.s, z1.s }\nSQCVTN z0.b, { z0.s - z3.s }\nUQCVT z0.h, { z0.s, z1.s }\nSUNPK { z0.h, z1.h }, z0.b\nUSMLALL za.s[w8, 0x0:0x3, vgx2], { z0.b, z1.b }, z0.b\nBFADD za.h[w8, 0, vgx2], { z0.h, z1.h }\nBFVDOT za.s[w8, 0, vgx2], { z0.h, z1.h }, z0.h[0]\nUUNPK { z0.h, z1.h }, z0.b"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "SMOPS", "BMOPA", "FMOPS", "BFMOPS", "FVDOT", "SVDOT",
+            "SUVDOT", "FVDOTB", "F1CVT", "F1CVTL", "SQCVT", "SQCVTN",
+            "UQCVT", "SUNPK", "USMLALL", "BFADD", "BFVDOT", "UUNPK",
         )) {
             assertTrue(
                 spans.any {
