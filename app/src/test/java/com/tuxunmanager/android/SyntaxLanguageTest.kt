@@ -15013,18 +15013,21 @@ class SyntaxLanguageTest {
 
     @Test
     fun a64GenNotDyed() {
-        // The 111 words clang 18 cannot assemble
+        // The 68 words clang 18 cannot assemble
         // (probe-a64gen.py, probes/manifest.txt):
-        // CBB/CBH, QV reductions, LDT*/STT*
-        // atomics, psb, prediction-restriction
-        // words and the rest — none of them is
-        // in the table, so they dye nothing at
-        // all. (v0.1.165 said 115; v0.1.166
-        // flips it: the 4 lower-half FP8 long
-        // converts f1cvtl / f2cvtl / bf1cvtl /
-        // bf2cvtl went into the table, so they
-        // dye now — see the still-dye list
-        // below.)
+        // CBB/CBH, LDT*/STT* atomics, psb and
+        // the rest — none of them is in the
+        // table, so they dye nothing at all.
+        // (v0.1.165 said 115; v0.1.166 flips it:
+        // the 4 lower-half FP8 long converts
+        // f1cvtl / f2cvtl / bf1cvtl / bf2cvtl
+        // went into the table; v0.1.167 flips it
+        // again: the 43 words left over from
+        // v0.1.165 — QV reductions, wide add-sub,
+        // indexed dot and friends
+        // (probe-leftovers.py) — went into the
+        // table, so they dye now — see the
+        // still-dye list below.)
         // The 30 near-miss spellings (probe
         // boundary) are not in the table either.
         // Words already in the table (add / mov /
@@ -15032,39 +15035,31 @@ class SyntaxLanguageTest {
         // the 4 lower-half FP8 long converts
         // from v0.1.166) still dye.
         val droppedText = listOf(
-        "addqv", "aesdimc", "aesemc", "andqv", "apas", "autiasppcr", "autibsppcr", "autibza",
-        "bfscale", "brb", "cbble", "cbblo", "cbbls", "cbblt",
-        "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt", "cbhs", "cble", "cblo",
-        "cbls", "cblt", "cfp", "chkfeat", "cmlo", "cmls", "cosp", "cpp",
-        "dfb", "dupq", "dvp", "eorqv", "expand", "faddqv",
-        "fcvtnb", "fcvtxn2", "firstp", "fmaxnmqv", "fmaxqv", "fminnmqv", "fminqv", "fmmla",
-        "gcsb", "gic", "gicr", "gsb", "lastp", "ldap", "ldap1", "ldapp",
-        "ldatxr", "ldnt1sb", "ldnt1sh", "ldnt1sw", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl",
-        "ldtclr", "ldtclra", "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtset", "ldtseta",
-        "ldtsetal", "ldtsetl", "ldtxr", "madpt", "mlapt", "orqv", "pacibza", "pmlal",
-        "psb", "psel", "retaasppcr", "retabsppcr", "revd", "rprfm", "saddwb", "saddwt",
-        "shll2", "shuh", "smaxqv", "sminqv", "ssubwb", "ssubwt", "stcph", "stl1",
+
+        "aesdimc", "aesemc", "apas", "autiasppcr", "autibsppcr", "autibza", "bfscale", "cbble",
+        "cbblo", "cbbls", "cbblt", "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt",
+        "cbhs", "cble", "cblo", "cbls", "cblt", "cmlo", "cmls", "expand",
+        "firstp", "fmmla", "gcsb", "gic", "gicr", "gsb", "lastp", "ldap",
+        "ldapp", "ldatxr", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl", "ldtclr", "ldtclra",
+        "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtset", "ldtseta", "ldtsetal", "ldtsetl",
+        "ldtxr", "pacibza", "pmlal", "psb", "retaasppcr", "retabsppcr", "shuh", "stcph",
         "stlp", "stltxr", "stshh", "sttadd", "sttaddl", "sttclr", "sttclrl", "sttnp",
-        "sttp", "sttset", "sttsetl", "sttxr", "sudot", "uaddwb", "uaddwt", "umaxqv",
-        "uminqv", "usubwb", "usubwt",
+        "sttp", "sttset", "sttsetl", "sttxr",
+
         ).joinToString("\n")
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
-            "addqv", "aesdimc", "aesemc", "andqv", "apas", "autiasppcr", "autibsppcr", "autibza",
-            "bfscale", "brb", "cbble", "cbblo", "cbbls", "cbblt",
-            "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt", "cbhs", "cble", "cblo",
-            "cbls", "cblt", "cfp", "chkfeat", "cmlo", "cmls", "cosp", "cpp",
-            "dfb", "dupq", "dvp", "eorqv", "expand", "faddqv",
-            "fcvtnb", "fcvtxn2", "firstp", "fmaxnmqv", "fmaxqv", "fminnmqv", "fminqv", "fmmla",
-            "gcsb", "gic", "gicr", "gsb", "lastp", "ldap", "ldap1", "ldapp",
-            "ldatxr", "ldnt1sb", "ldnt1sh", "ldnt1sw", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl",
-            "ldtclr", "ldtclra", "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtset", "ldtseta",
-            "ldtsetal", "ldtsetl", "ldtxr", "madpt", "mlapt", "orqv", "pacibza", "pmlal",
-            "psb", "psel", "retaasppcr", "retabsppcr", "revd", "rprfm", "saddwb", "saddwt",
-            "shll2", "shuh", "smaxqv", "sminqv", "ssubwb", "ssubwt", "stcph", "stl1",
+
+            "aesdimc", "aesemc", "apas", "autiasppcr", "autibsppcr", "autibza", "bfscale", "cbble",
+            "cbblo", "cbbls", "cbblt", "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt",
+            "cbhs", "cble", "cblo", "cbls", "cblt", "cmlo", "cmls", "expand",
+            "firstp", "fmmla", "gcsb", "gic", "gicr", "gsb", "lastp", "ldap",
+            "ldapp", "ldatxr", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl", "ldtclr", "ldtclra",
+            "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtset", "ldtseta", "ldtsetal", "ldtsetl",
+            "ldtxr", "pacibza", "pmlal", "psb", "retaasppcr", "retabsppcr", "shuh", "stcph",
             "stlp", "stltxr", "stshh", "sttadd", "sttaddl", "sttclr", "sttclrl", "sttnp",
-            "sttp", "sttset", "sttsetl", "sttxr", "sudot", "uaddwb", "uaddwt", "umaxqv",
-            "uminqv", "usubwb", "usubwt",
+            "sttp", "sttset", "sttsetl", "sttxr",
+
         )) {
             assertTrue(
                 droppedSpans.none {
@@ -15091,11 +15086,16 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        val plainText = "add x0, x1, x2\nmov x0, x1\nldr x0, [x1]\ndmb sy\nsmopa za0.s, p0/m, p1/m, z0.b, z1.b\nzero {za0.s}\naddha za0.s, p0/m, p0/m, z0.s\nf1cvtl { z0.h, z1.h }, z0.b\nf2cvtl { z0.h, z1.h }, z0.b\nbf1cvtl { z0.h, z1.h }, z0.b\nbf2cvtl { z0.h, z1.h }, z0.b"
+        val plainText = "add x0, x1, x2\nmov x0, x1\nldr x0, [x1]\ndmb sy\nsmopa za0.s, p0/m, p1/m, z0.b, z1.b\nzero {za0.s}\naddha za0.s, p0/m, p0/m, z0.s\nf1cvtl { z0.h, z1.h }, z0.b\nf2cvtl { z0.h, z1.h }, z0.b\nbf1cvtl { z0.h, z1.h }, z0.b\nbf2cvtl { z0.h, z1.h }, z0.b\naddqv v0.16b, p0, z1.b\nandqv v0.16b, p0, z1.b\nbrb iall\ncfp rctx, x0\nchkfeat x16\ncosp rctx, x0\ncpp rctx, x0\ndfb\ndupq z0.b, z1.b[0]\ndvp rctx, x0\neorqv v0.16b, p0, z1.b\nfaddqv v0.8h, p0, z1.h\nfcvtnb z0.b, { z2.s, z3.s }\nfcvtxn2 v0.4s, v1.2d\nfmaxnmqv v0.8h, p0, z1.h\nfmaxqv v0.8h, p0, z1.h\nfminnmqv v0.8h, p0, z1.h\nfminqv v0.8h, p0, z1.h\nldap1 {v0.d}[0], [x0]\nldnt1sb { z0.s }, p0/z, [z1.s, x0]\nldnt1sh { z0.s }, p0/z, [z1.s, x0]\nldnt1sw { z0.d }, p0/z, [z1.d, x0]\nmadpt z0.d, z1.d, z2.d\nmlapt z0.d, z1.d, z2.d\norqv v0.16b, p0, z1.b\npsel p0, p1, p2.b[w12, 0]\nrevd z0.q, p0/m, z1.q\nrprfm pldkeep, x0, [x1]\nsaddwb z0.h, z1.h, z2.b\nsaddwt z0.h, z1.h, z2.b\nshll2 v0.8h, v1.16b, #8\nsmaxqv v0.16b, p0, z1.b\nsminqv v0.16b, p0, z1.b\nssubwb z0.h, z1.h, z2.b\nssubwt z0.h, z1.h, z2.b\nstl1 {v0.d}[0], [x0]\nsudot z0.s, z1.b, z2.b[0]\nuaddwb z0.h, z1.h, z2.b\nuaddwt z0.h, z1.h, z2.b\numaxqv v0.16b, p0, z1.b\numinqv v0.16b, p0, z1.b\nusubwb z0.h, z1.h, z2.b\nusubwt z0.h, z1.h, z2.b"
         val plainSpans = highlightAssembly(plainText)
         for (word in listOf(
-            "add", "mov", "ldr", "dmb", "smopa", "zero", "addha",
-            "f1cvtl", "f2cvtl", "bf1cvtl", "bf2cvtl",
+            "add", "mov", "ldr", "dmb", "smopa", "zero", "addha", "f1cvtl",
+            "f2cvtl", "bf1cvtl", "bf2cvtl", "addqv", "andqv", "brb", "cfp", "chkfeat",
+            "cosp", "cpp", "dfb", "dupq", "dvp", "eorqv", "faddqv", "fcvtnb",
+            "fcvtxn2", "fmaxnmqv", "fmaxqv", "fminnmqv", "fminqv", "ldap1", "ldnt1sb", "ldnt1sh",
+            "ldnt1sw", "madpt", "mlapt", "orqv", "psel", "revd", "rprfm", "saddwb",
+            "saddwt", "shll2", "smaxqv", "sminqv", "ssubwb", "ssubwt", "stl1", "sudot",
+            "uaddwb", "uaddwt", "umaxqv", "uminqv", "usubwb", "usubwt",
         )) {
             assertTrue(
                 plainSpans.any {
@@ -15118,8 +15118,9 @@ class SyntaxLanguageTest {
         // za0h / w12 / p0 / z0 / z1 / v0 /
         // v1 / v2 / v3 / d0 are the only
         // registers in this text, so only they
-        // are asserted. addqv is a dropped word
-        // (probe-a64gen.py) and stays plain.
+        // are asserted. addqv went into the table
+        // with v0.1.167 (probe-leftovers.py) and
+        // dyes now.
         val text = "a64gen_demo:\n" +
             "    cas x0, x1, [x2]\n" +
             "    ldadd x0, x1, [x2]\n" +
@@ -15157,14 +15158,13 @@ class SyntaxLanguageTest {
             "ldar", "ld64b", "st64bv", "ld1q", "cpye",
             "seten", "gcspushm", "braa", "autia", "tstart",
             "hint", "wfet", "setf8", "irg", "sm3ss1",
-            "fdot", "fmlal", "shll", "bfmax", "ret",
+            "fdot", "fmlal", "shll", "bfmax", "addqv", "ret",
             "x0", "x1", "x2", "x3", "za0h", "w12",
             "p0", "z0", "z1", "v0", "v1", "v2",
             "v3", "d0",
         )) {
             assertTrue(dyed(word))
         }
-        assertTrue(!dyed("addqv"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
         assertTrue(!dyed(".asciz"))
@@ -15369,6 +15369,220 @@ class SyntaxLanguageTest {
             "SMOPS", "BMOPA", "FMOPS", "BFMOPS", "FVDOT", "SVDOT",
             "SUVDOT", "FVDOTB", "F1CVT", "F1CVTL", "SQCVT", "SQCVTN",
             "UQCVT", "SUNPK", "USMLALL", "BFADD", "BFVDOT", "UUNPK",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
+    fun a64LeftoversAllDye() {
+        // Every word left over from v0.1.165
+        // that the probe verified this round
+        // (probe-leftovers.py,
+        // verified-table-leftovers.txt): 43 words —
+        // QV reductions, wide add-sub, indexed
+        // dot, pointer arithmetic, non-temporal
+        // gathers, FP8 narrow, indexed dup,
+        // reverse, predicate select, range
+        // prefetch, branch record, feature
+        // check, RCPC3 element forms, shift
+        // and the bare barrier. Each word on its
+        // own line; the count below catches any
+        // drift between the probe and this test.
+        val words = listOf(
+        "addqv", "andqv", "brb", "cfp", "chkfeat", "cosp", "cpp", "dfb",
+        "dupq", "dvp", "eorqv", "faddqv", "fcvtnb", "fcvtxn2", "fmaxnmqv", "fmaxqv",
+        "fminnmqv", "fminqv", "ldap1", "ldnt1sb", "ldnt1sh", "ldnt1sw", "madpt", "mlapt",
+        "orqv", "psel", "revd", "rprfm", "saddwb", "saddwt", "shll2", "smaxqv",
+        "sminqv", "ssubwb", "ssubwt", "stl1", "sudot", "uaddwb", "uaddwt", "umaxqv",
+        "uminqv", "usubwb", "usubwt",
+        )
+        assertEquals(43, words.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64LeftoversNotDyed() {
+        // The 68 words clang 18 cannot assemble
+        // (probe-leftovers.py, probes/manifest.txt):
+        // the 14 CBB / CBH words, the 18 LDT* /
+        // STT* atomic words, the 11 ldap-family
+        // words, aesemc / aesdimc / pmlal (the
+        // braced form fails at the brace),
+        // fmmla (no such feature token), gcsb
+        // (the encoding is HINT #19 but the
+        // mnemonic takes no operand), cmlo /
+        // cmls (the real spellings are cmplo /
+        // cmpls), bfscale / expand / firstp /
+        // lastp and friends — none of them is in
+        // the table, so they dye nothing at all.
+        // The 16 near-miss spellings (probe
+        // boundary) are not in the table either.
+        // Words already in the table (add / mov /
+        // ldr / dmb / smopa / zero / addha, the
+        // upper-half FP8 converts f1cvtlt /
+        // f2cvtlt, and cmplo / cmpls — the real
+        // spellings behind cmlo / cmls) still dye.
+        val droppedText = listOf(
+        "aesdimc", "aesemc", "apas", "autiasppcr", "autibsppcr", "autibza", "bfscale", "cbble",
+        "cbblo", "cbbls", "cbblt", "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt",
+        "cbhs", "cble", "cblo", "cbls", "cblt", "cmlo", "cmls", "expand",
+        "firstp", "fmmla", "gcsb", "gic", "gicr", "gsb", "lastp", "ldap",
+        "ldapp", "ldatxr", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl", "ldtclr", "ldtclra",
+        "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtset", "ldtseta", "ldtsetal", "ldtsetl",
+        "ldtxr", "pacibza", "pmlal", "psb", "retaasppcr", "retabsppcr", "shuh", "stcph",
+        "stlp", "stltxr", "stshh", "sttadd", "sttaddl", "sttclr", "sttclrl", "sttnp",
+        "sttp", "sttset", "sttsetl", "sttxr",
+        ).joinToString("\n")
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "aesdimc", "aesemc", "apas", "autiasppcr", "autibsppcr", "autibza", "bfscale", "cbble",
+            "cbblo", "cbbls", "cbblt", "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt",
+            "cbhs", "cble", "cblo", "cbls", "cblt", "cmlo", "cmls", "expand",
+            "firstp", "fmmla", "gcsb", "gic", "gicr", "gsb", "lastp", "ldap",
+            "ldapp", "ldatxr", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl", "ldtclr", "ldtclra",
+            "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtset", "ldtseta", "ldtsetal", "ldtsetl",
+            "ldtxr", "pacibza", "pmlal", "psb", "retaasppcr", "retabsppcr", "shuh", "stcph",
+            "stlp", "stltxr", "stshh", "sttadd", "sttaddl", "sttclr", "sttclrl", "sttnp",
+            "sttp", "sttset", "sttsetl", "sttxr",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val nearText = listOf(
+        "addqvx", "brbx", "chkfeatx", "cmlox", "dupqx", "fcvtnbx", "fcvtxn2x", "fmmlax",
+        "ldnt1sbx", "madptx", "pmlalx", "pselx", "revdx", "rprfmx", "saddwbx", "sudotx",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "addqvx", "brbx", "chkfeatx", "cmlox", "dupqx", "fcvtnbx", "fcvtxn2x", "fmmlax",
+            "ldnt1sbx", "madptx", "pmlalx", "pselx", "revdx", "rprfmx", "saddwbx", "sudotx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "add x0, x1, x2\nmov x0, x1\nldr x0, [x1]\ndmb sy\nsmopa za0.s, p0/m, p1/m, z0.b, z1.b\nzero {za0.s}\naddha za0.s, p0/m, p0/m, z0.s\nf1cvtlt { z0.h, z1.h }, z0.b\nf2cvtlt { z0.h, z1.h }, z0.b\ncmplo p0.b, p0/z, z0.b, z1.d\ncmpls p0.b, p0/z, z0.b, z1.d"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf(
+            "add", "mov", "ldr", "dmb", "smopa", "zero", "addha",
+            "f1cvtlt", "f2cvtlt", "cmplo", "cmpls",
+        )) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64LeftoversSample() {
+        // One small sample of the words left
+        // over from v0.1.165, in the shape of
+        // test-highlight-leftovers.s: prediction
+        // restriction, QV reduction, wide add,
+        // indexed dot, pointer arithmetic,
+        // non-temporal gather, FP8 narrow,
+        // indexed dup, reverse, predicate
+        // select, narrow convert, range
+        // prefetch, branch record, feature
+        // check, RCPC3 element form, shift and
+        // the bare barrier — a label, registers,
+        // a string, a comment and a directive —
+        // none of them dyes the wrong thing.
+        // x0 / x1 / x16 / v0 / v1 / z0 / z1 /
+        // z2 / z3 / p0 / p1 / p2 / w12 are the
+        // only registers in this text, so only
+        // they are asserted. fmmla and gcsb are
+        // dropped words (probe-leftovers.py) and
+        // stay plain; rctx / pldkeep / iall are
+        // not registers and are not asserted.
+        val text = "leftovers_demo:\n" +
+            "    cfp rctx, x0\n" +
+            "    cosp rctx, x0\n" +
+            "    addqv v0.16b, p0, z1.b\n" +
+            "    faddqv v0.8h, p0, z1.h\n" +
+            "    saddwb z0.h, z1.h, z2.b\n" +
+            "    sudot z0.s, z1.b, z2.b[0]\n" +
+            "    madpt z0.d, z1.d, z2.d\n" +
+            "    ldnt1sb { z0.s }, p0/z, [z1.s, x0]\n" +
+            "    ldnt1sw { z0.d }, p0/z, [z1.d, x0]\n" +
+            "    fcvtnb z0.b, { z2.s, z3.s }\n" +
+            "    dupq z0.b, z1.b[0]\n" +
+            "    revd z0.q, p0/m, z1.q\n" +
+            "    psel p0, p1, p2.b[w12, 0]\n" +
+            "    fcvtxn2 v0.4s, v1.2d\n" +
+            "    rprfm pldkeep, x0, [x1]\n" +
+            "    brb iall\n" +
+            "    chkfeat x16\n" +
+            "    ldap1 {v0.d}[0], [x0]\n" +
+            "    shll2 v0.8h, v1.16b, #8\n" +
+            "    dfb\n" +
+            "    fmmla z0.s, z1.b, z2.b\n" +
+            "    gcsb\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "leftovers_demo", "cfp", "cosp", "addqv", "faddqv",
+            "saddwb", "sudot", "madpt", "ldnt1sb", "ldnt1sw",
+            "fcvtnb", "dupq", "revd", "psel", "fcvtxn2",
+            "rprfm", "brb", "chkfeat", "ldap1", "shll2",
+            "dfb", "ret",
+            "x0", "x1", "x16", "v0", "v1", "z0", "z1",
+            "z2", "z3", "p0", "p1", "p2", "w12",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(!dyed("fmmla"))
+        assertTrue(!dyed("gcsb"))
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun a64LeftoversCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-leftovers.py
+        // boundary): ADDQV / SADDWB / SUDOT /
+        // MADPT / LDNT1SB / FCVTNB / DUPQ /
+        // REVD / PSEL / FCVTXN2 / RPRFM / BRB /
+        // CHKFEAT / CFP / SHLL2 / LDAP1 /
+        // FADDQV / UMAXQV dye just like their
+        // lowercase spellings.
+        val text = "ADDQV v0.16b, p0, z1.b\nSADDWB z0.h, z1.h, z2.b\nSUDOT z0.s, z1.b, z2.b[0]\nMADPT z0.d, z1.d, z2.d\nLDNT1SB { z0.s }, p0/z, [z1.s, x0]\nFCVTNB z0.b, { z2.s, z3.s }\nDUPQ z0.b, z1.b[0]\nREVD z0.q, p0/m, z1.q\nPSEL p0, p1, p2.b[w12, 0]\nFCVTXN2 v0.4s, v1.2d\nRPRFM pldkeep, x0, [x1]\nBRB iall\nCHKFEAT x16\nCFP rctx, x0\nSHLL2 v0.8h, v1.16b, #8\nLDAP1 {v0.d}[0], [x0]\nFADDQV v0.8h, p0, z1.h\nUMAXQV v0.16b, p0, z1.b"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "ADDQV", "SADDWB", "SUDOT", "MADPT", "LDNT1SB",
+            "FCVTNB", "DUPQ", "REVD", "PSEL", "FCVTXN2",
+            "RPRFM", "BRB", "CHKFEAT", "CFP", "SHLL2",
+            "LDAP1", "FADDQV", "UMAXQV",
         )) {
             assertTrue(
                 spans.any {
