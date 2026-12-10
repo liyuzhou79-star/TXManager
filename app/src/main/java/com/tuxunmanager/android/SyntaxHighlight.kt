@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2691 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2701 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1460,14 +1460,19 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * RISC-V Zba / Zbb words from v0.1.173
  * (probe-riscv173.py,
  * verified-table-zbazbb.txt) — sh1add /
- * add.uw / cpop / sext.b and 22 more, plus
+ * add.uw / cpop / sext.b and 22 more, 10 more
+ * RISC-V Zbc / Zbs words from v0.1.174
+ * (probe-riscv174.py,
+ * verified-table-zbczbs.txt) — clmul /
+ * bset / bclr and 7 more, plus
  * 356 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3047 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3057 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py),
  * and clang 21.0.0 (NDK r30) for the v0.1.168 words
- * (probe-newclang.py), and clang 23.0.1 (NDK r31
+ * (probe-newclang.py) and the v0.1.174 words
+ * (probe-riscv174.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1874,6 +1879,10 @@ private val ASSEMBLY_MNEMONICS = setOf(
     // RISC-V Zbb (14)
     "clzw", "cpop", "cpopw", "ctzw", "max", "maxu", "min", "minu",
     "rev8", "rolw", "rori", "roriw", "rorw", "xnor",
+    // RISC-V Zbc (3)
+    "clmul", "clmulh", "clmulr",
+    // RISC-V Zbs (7)
+    "bclr", "bclri", "bexti", "binv", "binvi", "bset", "bseti",
 )
 
 /** Dotted RISC-V instruction mnemonics: 356 words, every one
@@ -1902,6 +1911,12 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * -march=rv64gc_zba_zbb; without _zba / _zbb they do
  * not assemble, and slli.uw takes a 6-bit immediate
  * 0..63 (64 fails), rori 0..63, roriw 0..31.
+ * The Zbc / Zbs words from v0.1.174 (clmul / bset /
+ * bclr and 7 more, probe-riscv174.py) are all plain,
+ * no dotted words; they need -march=rv64gc_zbc_zbs,
+ * bseti / bexti take a 6-bit immediate 0..63 (64
+ * fails), and the old draft spellings sbset / sbclr /
+ * sbinv / sbext do not assemble at all.
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -2566,11 +2581,11 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2691 plain
+ * .s file says otherwise. The mnemonic tables (2701 plain
  * words + 356 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
- * probe-a32cond.py,
+ * probe-riscv174.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,

@@ -17551,4 +17551,214 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun riscvZbcZbsAllDye() {
+        // Every new Zbc / Zbs word the probe
+        // verified this round (probe-riscv174.py,
+        // verified-table-zbczbs.txt): 10 words —
+        // Zbc carry-less multiplies (clmul /
+        // clmulh / clmulr) and Zbs single-bit
+        // ops (bclr / bclri / bexti / binv /
+        // binvi / bset / bseti).
+        // Each word on its own line, in its real
+        // operand form; the count below catches
+        // any drift between the probe and this test.
+        val words = listOf(
+        "bclr", "bclri", "bexti", "binv", "binvi", "bset", "bseti", "clmul",
+        "clmulh", "clmulr",
+        )
+        assertEquals(10, words.size)
+        val text = listOf(
+            "bclr a0, a1, a2",
+            "bclri a0, a1, 5",
+            "bexti a0, a1, 5",
+            "binv a0, a1, a2",
+            "binvi a0, a1, 5",
+            "bset a0, a1, a2",
+            "bseti a0, a1, 5",
+            "clmul a0, a1, a2",
+            "clmulh a0, a1, a2",
+            "clmulr a0, a1, a2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZbcZbsNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-riscv174.py boundary): each new
+        // word + x, and the old draft spellings
+        // sbset / sbclr / sbinv / sbext / sbseti /
+        // sbclri / sbinvi / sbexti (Bitmanip 0.92
+        // draft names, renamed to b* before
+        // ratification — clang rejects them, so
+        // the whole line stays plain). The word
+        // already in the table (bext) still dyes.
+        val nearText = listOf(
+        "bclrix", "bclrx", "bextix", "binvix", "binvx", "bsetix", "bsetx", "clmulhx",
+        "clmulrx", "clmulx",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "bclrix", "bclrx", "bextix", "binvix", "binvx", "bsetix", "bsetx", "clmulhx",
+            "clmulrx", "clmulx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val sbText = listOf(
+            "sbclr a0, a1, a2",
+            "sbclri a0, a1, 5",
+            "sbext a0, a1, a2",
+            "sbexti a0, a1, 5",
+            "sbinv a0, a1, a2",
+            "sbinvi a0, a1, 5",
+            "sbset a0, a1, a2",
+            "sbseti a0, a1, 5",
+        ).joinToString("\n")
+        val sbSpans = highlightAssembly(sbText)
+        // Registers (a0 / a1 / a2) dye Keyword in assembly
+        // highlighting, so only the sb* words themselves
+        // are asserted plain — not the whole line.
+        for (word in listOf(
+            "sbclr", "sbclri", "sbext", "sbexti",
+            "sbinv", "sbinvi", "sbset", "sbseti",
+        )) {
+            assertTrue(
+                sbSpans.none {
+                    sbText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "bext a0, a1, a2"
+        val plainSpans = highlightAssembly(plainText)
+        assertTrue(
+            plainSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    plainText.substring(it.start, it.end) == "bext"
+            }
+        )
+    }
+
+    @Test
+    fun riscvZbcZbsSample() {
+        // One small Zbc / Zbs routine, end to end,
+        // in the shape of test-highlight-zbczbs.s:
+        // the 10 new words in their real operand
+        // forms, bext already in the table,
+        // plus a label, registers, a string and a
+        // comment — and the directives stay plain.
+        // a0 / a1 / a2 are the only registers in
+        // this text, so only they are asserted.
+        val text = """
+            .text
+            .globl zbczbs_demo
+        zbczbs_demo:
+            bclr a0, a1, a2
+            bclri a0, a1, 5
+            bexti a0, a1, 5
+            binv a0, a1, a2
+            binvi a0, a1, 5
+            bset a0, a1, a2
+            bseti a0, a1, 5
+            clmul a0, a1, a2
+            clmulh a0, a1, a2
+            clmulr a0, a1, a2
+            bext a0, a1, a2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "zbczbs_demo", "bclr", "bclri", "bexti", "binv", "binvi", "bset", "bseti",
+            "clmul", "clmulh", "clmulr", "bext", "ret", "a0", "a1", "a2",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvZbcZbsCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-riscv174.py
+        // boundary, 11/11 uppercase assemble):
+        // CLMUL / BSET / BCLRI and the other
+        // 7 new words dye just like their
+        // lowercase spellings, while the old
+        // draft spellings SBSET / SBCLR stay
+        // plain even in uppercase.
+        val text = listOf(
+            "BCLR A0, A1, A2",
+            "BCLRI A0, A1, 5",
+            "BEXTI A0, A1, 5",
+            "BINV A0, A1, A2",
+            "BINVI A0, A1, 5",
+            "BSET A0, A1, A2",
+            "BSETI A0, A1, 5",
+            "CLMUL A0, A1, A2",
+            "CLMULH A0, A1, A2",
+            "CLMULR A0, A1, A2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "BCLR", "BCLRI", "BEXTI", "BINV", "BINVI", "BSET", "BSETI", "CLMUL",
+            "CLMULH", "CLMULR",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val sbText = "SBSET a0, a1, a2\nSBCLR a0, a1, a2\nSBINVI a0, a1, 5"
+        val sbSpans = highlightAssembly(sbText)
+        // Registers dye Keyword, so only the SB* words
+        // themselves are asserted plain.
+        for (word in listOf("SBSET", "SBCLR", "SBINVI")) {
+            assertTrue(
+                sbSpans.none {
+                    sbText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }
