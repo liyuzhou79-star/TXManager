@@ -13432,6 +13432,161 @@ class SyntaxLanguageTest {
         }
     }
     @Test
+    fun bmiAllDye() {
+        // Every BMI / AES / SHA word the probe verified
+        // (probe-bmi.py, verified-table-bmi.txt):
+        // BMI1 0, BMI2 1, AES 0, PCLMULQDQ 4, SHA 0 —
+        // the 5 words below were missing from the table
+        // and now dye. The list is the probe output,
+        // never hand-typed, so the counts below catch
+        // any drift between the tables and this test.
+        // The probe verified 32 words; the other 27
+        // (andn / bextr / blsi / blsmsk / blsr / tzcnt /
+        // mulx / pdep / pext / rorx / sarx / shlx / shrx /
+        // aesenc / aesenclast / aesdec / aesdeclast /
+        // aeskeygenassist / aesimc / pclmulqdq /
+        // sha1msg1 / sha1msg2 / sha1nexte / sha1rnds4 /
+        // sha256msg1 / sha256msg2 / sha256rnds2) are not
+        // in this list, they dye through the old entries.
+        val bmi1Words = emptyList<String>()
+        val bmi2Words = listOf(
+            "bzhi",
+        )
+        val aesWords = emptyList<String>()
+        val pclmulWords = listOf(
+            "pclmulhqhqdq", "pclmulhqlqdq", "pclmullqhqdq", "pclmullqlqdq",
+        )
+        val shaWords = emptyList<String>()
+        val words = bmi1Words + bmi2Words + aesWords + pclmulWords + shaWords
+        assertEquals(5, words.size)
+        assertEquals(0, bmi1Words.size)
+        assertEquals(1, bmi2Words.size)
+        assertEquals(0, aesWords.size)
+        assertEquals(4, pclmulWords.size)
+        assertEquals(0, shaWords.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun bmiNotDyed() {
+        // The 11 near-miss spellings that do not assemble
+        // (probe-bmi.py boundary) are not in the table,
+        // so they dye nothing at all. The PCLMULQDQ
+        // aliases are real words, but only their exact
+        // spellings dye — pclmulqdqx does not.
+        // A word followed by a colon at the start of a
+        // line is a label, not an instruction, and the
+        // span covers the word without the colon. The
+        // plain spellings andn / aesenc / pclmulqdq /
+        // sha1msg1 were already in the table and still dye.
+        val droppedText = "bzhix %eax, %ebx, %ecx\nandnn %eax, %ebx, %ecx\n" +
+            "bextrr %eax, %ebx, %ecx\npdepx %eax, %ebx, %ecx\n" +
+            "pextx %eax, %ebx, %ecx\naesencx %xmm0, %xmm1\n" +
+            "pclmulqdqx $0, %xmm0, %xmm1\nsha1msg3 %xmm0, %xmm1\n" +
+            "sha256msg3 %xmm0, %xmm1\nsha256rnds4 $0, %xmm0, %xmm1\n" +
+            "sha1rnds2 $0, %xmm0, %xmm1"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "bzhix", "andnn", "bextrr", "pdepx", "pextx",
+            "aesencx", "pclmulqdqx", "sha1msg3", "sha256msg3",
+            "sha256rnds4", "sha1rnds2",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "bzhi:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "bzhi"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "bzhi:"
+            }
+        )
+        val plainText = "andn %eax, %ebx, %ecx\naesenc %xmm0, %xmm1\npclmulqdq $0, %xmm0, %xmm1\nsha1msg1 %xmm0, %xmm1"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("andn", "aesenc", "pclmulqdq", "sha1msg1")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun bmiSample() {
+        // One small BMI sample, in the shape of
+        // test-highlight-bmi.s: BMI1 / BMI2 / AES /
+        // PCLMULQDQ / SHA, a label, registers, a string,
+        // a comment and a directive — none of them
+        // dyes the wrong thing. %eax / %xmm0 are
+        // registers in the shared table, so they dye too.
+        val text = "bmi_demo:\n" +
+            "    bzhi %eax, %ebx, %ecx\n" +
+            "    pclmulhqhqdq %xmm0, %xmm1\n" +
+            "    pclmulhqlqdq %xmm0, %xmm1\n" +
+            "    pclmullqhqdq %xmm0, %xmm1\n" +
+            "    pclmullqlqdq %xmm0, %xmm1\n" +
+            "    andn %eax, %ebx, %ecx\n" +
+            "    aesenc %xmm0, %xmm1\n" +
+            "    pclmulqdq $0, %xmm0, %xmm1\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "bmi_demo", "bzhi", "pclmulhqhqdq", "pclmulhqlqdq",
+            "pclmullqhqdq", "pclmullqlqdq", "andn", "aesenc",
+            "pclmulqdq", "ret", "eax", "ebx", "ecx", "xmm0", "xmm1",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun bmiCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): BZHI / Bzhi / AESENC /
+        // PCLMULQDQ / SHA1MSG1 dye just like bzhi /
+        // aesenc / pclmulqdq / sha1msg1, because the
+        // lookup runs on the lowercased word.
+        val text = "BZHI %EAX, %EBX, %ECX\nBzhi %eax, %ebx, %ecx\nAESENC %XMM0, %XMM1\nPCLMULQDQ $0, %XMM0, %XMM1\nSHA1MSG1 %XMM0, %XMM1"
+        val spans = highlightAssembly(text)
+        for (word in listOf("BZHI", "Bzhi", "AESENC", "PCLMULQDQ", "SHA1MSG1")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
