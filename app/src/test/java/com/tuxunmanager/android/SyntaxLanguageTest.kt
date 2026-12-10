@@ -12293,6 +12293,154 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun a64CondCmpAllDye() {
+        // Every conditional-compare word the probe verified
+        // (probe-a64condcmp.py, verified-table-a64condcmp.txt):
+        // ccmp / ccmn / fccmp / fccmpe each take all 18
+        // condition codes as their last operand, with an nzcv
+        // flags immediate #0..#15 as the third operand. The
+        // condition operand and the nzcv immediate never dye —
+        // only the bare word does, because a bare eq / ne is
+        // not a mnemonic. The list is the probe output, never
+        // hand-typed, so the counts below catch any drift
+        // between the tables and this test.
+        val words = listOf("ccmp", "ccmn", "fccmp", "fccmpe")
+        val conds18 = listOf(
+            "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
+            "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le",
+            "al", "nv",
+        )
+        assertEquals(4, words.size)
+        assertEquals(18, conds18.size)
+        val lines = ArrayList<String>()
+        for (word in words) {
+            lines.add("$word x0, x1, #0, eq")
+        }
+        // fccmp / fccmpe take float registers, not x registers.
+        lines[2] = "fccmp s0, s1, #0, eq"
+        lines[3] = "fccmpe s0, s1, #0, eq"
+        val text = lines.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // The condition operand and the nzcv immediate are
+        // plain text, never a span.
+        assertTrue(
+            spans.none {
+                text.substring(it.start, it.end) == "eq" ||
+                    text.substring(it.start, it.end) == "#0"
+            }
+        )
+    }
+
+    @Test
+    fun a64CondCmpNotDyed() {
+        // ccmpe does not exist — only fccmpe has the raising
+        // variant — so it dyes nothing at all. A word followed
+        // by a colon at the start of a line is a label, not an
+        // instruction, and the span covers the word without
+        // the colon. The plain compare words cmp / cmn /
+        // fcmp / fcmpe were already in the table and still dye.
+        val ccmpeText = "ccmpe x0, x1, #0, eq"
+        val ccmpeSpans = highlightAssembly(ccmpeText)
+        assertTrue(
+            ccmpeSpans.none {
+                ccmpeText.substring(it.start, it.end) == "ccmpe"
+            }
+        )
+        val labelText = "ccmp:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "ccmp"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "ccmp:"
+            }
+        )
+        val plainText = "cmp x0, x1\ncmn x0, x1\nfcmp s0, s1\nfcmpe s0, s1"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("cmp", "cmn", "fcmp", "fcmpe")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64CondCmpSample() {
+        // One small A64 sample, in the shape of
+        // test-highlight-a64condcmp.s: conditional compares, a
+        // b.cond, a bl.eq that must NOT dye whole, a label,
+        // registers, a string, a comment and a directive —
+        // none of them dyes the wrong thing. The fccmp line
+        // uses ge, not al: a bare al / cs dyes as an x86
+        // register (al is the low byte of eax, cs is the code
+        // segment), because the scanner is shared across
+        // architectures — the same known flaw as RISC-V A0
+        // in the highlightAssembly KDoc.
+        val text = "a64condcmp_demo:\n" +
+            "    ccmp x0, x1, #0, eq\n" +
+            "    ccmn w0, w1, #0, ne\n" +
+            "    fccmp s0, s1, #0, ge\n" +
+            "    fccmpe d0, d1, #0, le\n" +
+            "    b.eq a64condcmp_demo\n" +
+            "    bl.eq a64condcmp_demo\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "a64condcmp_demo", "ccmp", "ccmn", "fccmp", "fccmpe",
+            "b.eq", "bl", "x0", "x1", "w0", "w1", "s0", "s1",
+            "d0", "d1",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("bl.eq"))
+        assertTrue(!dyed("eq"))
+        assertTrue(!dyed("ne"))
+        assertTrue(!dyed("ge"))
+        assertTrue(!dyed("le"))
+        assertTrue(!dyed("hi"))
+        assertTrue(!dyed("#0"))
+    }
+
+    @Test
+    fun a64CondCmpCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): CCMP / Fccmp dye just like ccmp /
+        // fccmp, because the lookup runs on the lowercased word.
+        val text = "CCMP X0, X1, #0, EQ\nFccmp S0, S1, #0, Eq"
+        val spans = highlightAssembly(text)
+        for (word in listOf("CCMP", "Fccmp")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(

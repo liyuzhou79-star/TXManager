@@ -1375,10 +1375,12 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 725 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 729 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
- * v0.1.149) plus 347 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 1072 words all together,
+ * v0.1.149, 4 new A64 conditional-compare words from
+ * v0.1.153: ccmp / ccmn / fccmp / fccmpe) plus 347 dotted
+ * RISC-V words in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 1076 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py).
  * The groups are only comments; lookup is one set.
@@ -1403,17 +1405,22 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * registers are the exception — clang rejects A0 —
  * but the shared scanner cannot tell the arch apart,
  * so a capital register still dyes; a known small flaw.)
+ * For the same reason, a bare condition code that is
+ * also an x86 register name (al is the low byte of
+ * eax, cs is the code segment) dyes as a register —
+ * so `ccmp x0, x1, #0, al` dyes its al, while eq /
+ * ne / ge / le stay plain.
  */
 private val ASSEMBLY_MNEMONICS = setOf(
-    // A64 通用 (206)
+    // A64 通用 (210)
     "abs", "adc", "adcs", "add", "addp", "adds", "adr", "adrp",
     "aesd", "aese", "aesimc", "aesmc", "and", "ands", "asr", "asrv",
     "at", "b", "bfi", "bfxil", "bic", "bics", "bl", "blr",
-    "br", "brk", "cbnz", "cbz", "cinc", "cinv", "clrex", "clz",
+    "br", "brk", "cbnz", "cbz", "ccmn", "ccmp", "cinc", "cinv", "clrex", "clz",
     "cmeq", "cmgt", "cmn", "cmp", "crc32b", "crc32cb", "crc32ch", "crc32cw",
     "crc32cx", "crc32h", "crc32w", "crc32x", "csel", "cset", "csetm", "csinc",
     "csinv", "csneg", "dc", "dmb", "dsb", "dup", "eon", "eor",
-    "eors", "ext", "extr", "fabs", "fadd", "fcmp", "fcmpe", "fcsel",
+    "eors", "ext", "extr", "fabs", "fadd", "fccmp", "fccmpe", "fcmp", "fcmpe", "fcsel",
     "fcvt", "fcvtzs", "fcvtzu", "fdiv", "fmax", "fmin", "fmov", "fmul",
     "fneg", "frintn", "frintz", "fsqrt", "fsub", "hlt", "hvc", "ic",
     "ins", "isb", "ldaxp", "ldaxr", "ldp", "ldpsw", "ldr", "ldrb",
@@ -1609,9 +1616,16 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * x1, x2, eq), but the operand itself never dyes; and the four
  * alias words cinc / cinv / cset / csetm only take the 16
  * codes from eq to le (al and nv fail with "condition codes
- * AL and NV are invalid for this instruction"). Verified
- * against clang 18.1.3 (--target=aarch64-linux-gnu,
- * probe-a64condsel.py, verified-table-a64condsel.txt).
+ * AL and NV are invalid for this instruction"). The four
+ * conditional compare words (ccmp x0, x1, #0, eq) take all
+ * 18 codes as their last operand, with an nzcv flags immediate
+ * #0..#15 as the third operand — the operands themselves never
+ * dye, only the word does. There is no ccmpe (only fccmpe has
+ * the raising variant). Verified against clang 18.1.3
+ * (--target=aarch64-linux-gnu, probe-a64condsel.py,
+ * verified-table-a64condsel.txt) and clang 18.0.4 for the
+ * compare words (probe-a64condcmp.py,
+ * verified-table-a64condcmp.txt).
  */
 private val ASSEMBLY_COND_CODES = setOf(
     "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
@@ -1821,11 +1835,11 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (725 plain
+ * .s file says otherwise. The mnemonic tables (729 plain
  * words + 347 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-a32cond.py,
- * probe-a64condsel.py).
+ * probe-a64condsel.py, probe-a64condcmp.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
