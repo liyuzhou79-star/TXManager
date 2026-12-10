@@ -12193,8 +12193,10 @@ class SyntaxLanguageTest {
         // b.cond dyes as one span for all 18 codes
         // (probe-a64condsel.py matrix B); bl.cond dyes nothing
         // beyond the bare bl — A64 has no conditional BL, bl.eq
-        // does not assemble; bc.eq does not assemble on the
-        // default target either (+hbc only), so bc dyes nothing.
+        // does not assemble; bc.eq assembles (+hbc only,
+        // probe-a64gen.py), so bc.eq dyes its bc stem the
+        // way bl.eq dyes bl — the .eq half stays plain.
+        // (v0.1.152 said bc dyes nothing; v0.1.165 flips it.)
         val conds = listOf(
             "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
             "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le",
@@ -12233,8 +12235,28 @@ class SyntaxLanguageTest {
                 blText.substring(it.start, it.end) == "eq"
             }
         )
-        // bc.eq: nothing dyes at all.
-        assertTrue(highlightAssembly("bc.eq L_verify").isEmpty())
+        // bc.eq: only "bc" dyes, the ".eq" half stays plain
+        // (bc is the stem of bc.<cond>, v0.1.165).
+        val bcText = "bc.eq L_verify\nbc.ne L_verify\nbc.al L_verify"
+        val bcSpans = highlightAssembly(bcText)
+        assertTrue(
+            bcSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    bcText.substring(it.start, it.end) == "bc"
+            }
+        )
+        assertTrue(
+            bcSpans.none {
+                bcText.substring(it.start, it.end) == "bc.eq" ||
+                    bcText.substring(it.start, it.end) == "bc.ne" ||
+                    bcText.substring(it.start, it.end) == "bc.al"
+            }
+        )
+        assertTrue(
+            bcSpans.none {
+                bcText.substring(it.start, it.end) == "eq"
+            }
+        )
     }
 
     @Test
@@ -14861,6 +14883,290 @@ class SyntaxLanguageTest {
             assertTrue(
                 spans.none {
                     text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
+    fun a64GenAllDye() {
+        // Every A64 general-group word the probe
+        // verified (probe-a64gen.py,
+        // verified-table-a64gen.txt): 640 words —
+        // atomic / load-store / system / MOPS /
+        // GCS / LS64 / MTE, NEON, SVE and SME
+        // words the earlier probes missed. Each
+        // word on its own line; the count below
+        // catches any drift between the probe
+        // and this test.
+        val words = listOf(
+        "addg", "addhnb", "addhnt", "addpt", "addspl", "addsvl", "asrd", "asrr",
+        "autda", "autdb", "autdza", "autdzb", "autia", "autia1716", "autia171615", "autiasp",
+        "autiasppc", "autiaz", "autib", "autib1716", "autib171615", "autibsp", "autibsppc", "autibz",
+        "autiza", "autizb", "axflag", "bc", "bext", "bfclamp", "bfcvt", "bfcvtn",
+        "bfcvtn2", "bfcvtnt", "bfm", "bfmax", "bfmaxnm", "bfmin", "bfminnm", "bfmla",
+        "bfmul", "blraa", "blraaz", "blrab", "blrabz", "braa", "braaz", "brab",
+        "brabz", "bti", "cas", "casa", "casab", "casah", "casal", "casalb",
+        "casalh", "casb", "cash", "casl", "caslb", "caslh", "casp", "caspa",
+        "caspal", "caspl", "cfinv", "clrbhb", "cmpp", "cneg", "cpy", "cpye",
+        "cpyen", "cpyern", "cpyert", "cpyertn", "cpyertrn", "cpyertwn", "cpyet", "cpyetn",
+        "cpyetrn", "cpyetwn", "cpyewn", "cpyewt", "cpyewtn", "cpyewtrn", "cpyewtwn", "cpyfe",
+        "cpyfen", "cpyfern", "cpyfert", "cpyfertn", "cpyfertrn", "cpyfertwn", "cpyfet", "cpyfetn",
+        "cpyfetrn", "cpyfetwn", "cpyfewn", "cpyfewt", "cpyfewtn", "cpyfewtrn", "cpyfewtwn", "cpyfm",
+        "cpyfmn", "cpyfmrn", "cpyfmrt", "cpyfmrtn", "cpyfmrtrn", "cpyfmrtwn", "cpyfmt", "cpyfmtn",
+        "cpyfmtrn", "cpyfmtwn", "cpyfmwn", "cpyfmwt", "cpyfmwtn", "cpyfmwtrn", "cpyfmwtwn", "cpyfp",
+        "cpyfpn", "cpyfprn", "cpyfprt", "cpyfprtn", "cpyfprtrn", "cpyfprtwn", "cpyfpt", "cpyfptn",
+        "cpyfptrn", "cpyfptwn", "cpyfpwn", "cpyfpwt", "cpyfpwtn", "cpyfpwtrn", "cpyfpwtwn", "cpym",
+        "cpymn", "cpymrn", "cpymrt", "cpymrtn", "cpymrtrn", "cpymrtwn", "cpymt", "cpymtn",
+        "cpymtrn", "cpymtwn", "cpymwn", "cpymwt", "cpymwtn", "cpymwtrn", "cpymwtwn", "cpyp",
+        "cpypn", "cpyprn", "cpyprt", "cpyprtn", "cpyprtrn", "cpyprtwn", "cpypt", "cpyptn",
+        "cpyptrn", "cpyptwn", "cpypwn", "cpypwt", "cpypwtn", "cpypwtrn", "cpypwtwn", "csdb",
+        "ctermeq", "ctermne", "ctz", "dcps1", "dcps2", "dcps3", "dgh", "drps",
+        "eorbt", "eortb", "eret", "eretaa", "eretab", "esb", "extq", "f1cvtlt",
+        "f2cvtlt", "facle", "faclt", "famax", "famin", "fcadd", "fclamp", "fcmuo",
+        "fcpy", "fcvtl2", "fcvtlt", "fcvtn2", "fcvtnt", "fcvtx", "fcvtxnt", "fdot",
+        "fdup", "fjcvtzs", "flogb", "fmadd", "fmlal", "fmlal2", "fmlallbb", "fmlallbt",
+        "fmlalltb", "fmlalltt", "fmlsl", "fmlsl2", "fmsub", "fnmadd", "fnmsub", "fnmul",
+        "frint32x", "frint32z", "frint64x", "frint64z", "ftsmul", "ftssel", "gcspopcx", "gcspopm",
+        "gcspopx", "gcspushm", "gcspushx", "gcsss1", "gcsss2", "gcsstr", "gcssttr", "gmi",
+        "hint", "hinte", "irg", "ld1q", "ld3q", "ld64b", "ldadd", "ldadda",
+        "ldaddab", "ldaddah", "ldaddal", "ldaddalb", "ldaddalh", "ldaddb", "ldaddh", "ldaddl",
+        "ldaddlb", "ldaddlh", "ldapr", "ldaprb", "ldaprh", "ldapur", "ldapurb", "ldapurh",
+        "ldapursb", "ldapursh", "ldapursw", "ldar", "ldarb", "ldarh", "ldaxrb", "ldaxrh",
+        "ldclr", "ldclra", "ldclrab", "ldclrah", "ldclral", "ldclralb", "ldclralh", "ldclrb",
+        "ldclrh", "ldclrl", "ldclrlb", "ldclrlh", "ldeor", "ldeora", "ldeorab", "ldeorah",
+        "ldeoral", "ldeoralb", "ldeoralh", "ldeorb", "ldeorh", "ldeorl", "ldeorlb", "ldeorlh",
+        "ldg", "ldgm", "ldiapp", "ldlar", "ldlarb", "ldlarh", "ldnf1b", "ldnf1d",
+        "ldnf1h", "ldnf1sb", "ldnf1sh", "ldnf1sw", "ldnf1w", "ldnp", "ldraa", "ldrab",
+        "ldset", "ldseta", "ldsetab", "ldsetah", "ldsetal", "ldsetalb", "ldsetalh", "ldsetb",
+        "ldseth", "ldsetl", "ldsetlb", "ldsetlh", "ldsmax", "ldsmaxa", "ldsmaxab", "ldsmaxah",
+        "ldsmaxal", "ldsmaxalb", "ldsmaxalh", "ldsmaxb", "ldsmaxh", "ldsmaxl", "ldsmaxlb", "ldsmaxlh",
+        "ldsmin", "ldsmina", "ldsminab", "ldsminah", "ldsminal", "ldsminalb", "ldsminalh", "ldsminb",
+        "ldsminh", "ldsminl", "ldsminlb", "ldsminlh", "ldtr", "ldtrb", "ldtrh", "ldtrsb",
+        "ldtrsh", "ldtrsw", "ldumax", "ldumaxa", "ldumaxab", "ldumaxah", "ldumaxal", "ldumaxalb",
+        "ldumaxalh", "ldumaxb", "ldumaxh", "ldumaxl", "ldumaxlb", "ldumaxlh", "ldumin", "ldumina",
+        "lduminab", "lduminah", "lduminal", "lduminalb", "lduminalh", "lduminb", "lduminh", "lduminl",
+        "lduminlb", "lduminlh", "ldxrb", "ldxrh", "lslr", "lsrr", "mad", "maddpt",
+        "mneg", "mrrs", "msb", "msrr", "msubpt", "nand", "nands", "nor",
+        "nors", "nots", "orns", "pacda", "pacdb", "pacdza", "pacdzb", "pacga",
+        "pacia", "pacia1716", "pacia171615", "paciasp", "paciasppc", "paciaz", "pacib", "pacib1716",
+        "pacib171615", "pacibsp", "pacibsppc", "pacibz", "paciza", "pacizb", "pacm", "pacnbiasppc",
+        "pacnbibsppc", "pmul", "pssbb", "ptrues", "raddhnb", "raddhnt", "rdffr", "rdffrs",
+        "rdsvl", "retaa", "retaasppc", "retab", "retabsppc", "rmif", "rshrn", "rshrn2",
+        "rsubhnb", "rsubhnt", "sclamp", "sdivr", "seten", "setet", "setetn", "setf16",
+        "setf8", "setffr", "setgen", "setget", "setgetn", "setgm", "setgmn", "setgmt",
+        "setgmtn", "setgp", "setgpn", "setgpt", "setgptn", "setm", "setmn", "setmt",
+        "setmtn", "setpn", "setpt", "setptn", "sha1c", "sha1m", "sha1p", "shadd",
+        "shll", "shrn", "shrn2", "shsub", "shsubr", "sm3partw1", "sm3partw2", "sm3ss1",
+        "sm3tt1a", "sm3tt1b", "sm3tt2a", "sm3tt2b", "smaddl", "smnegl", "smsubl", "smullb",
+        "smullt", "sqcadd", "sqdmlalbt", "sqdmlslbt", "sqdmullb", "sqdmullt", "sqrshlr", "sqshlr",
+        "sqshrunb", "sqshrunt", "sqsubr", "sqxtnb", "sqxtnt", "sqxtunb", "sqxtunt", "srhadd",
+        "srshlr", "srsra", "ssbb", "ssra", "ssubltb", "st1q", "st2g", "st3q",
+        "st4q", "st64b", "st64bv", "st64bv0", "stadd", "staddb", "staddh", "staddl",
+        "staddlb", "staddlh", "stclr", "stclrb", "stclrh", "stclrl", "stclrlb", "stclrlh",
+        "steor", "steorb", "steorh", "steorl", "steorlb", "steorlh", "stg", "stgm",
+        "stgp", "stilp", "stllr", "stllrb", "stllrh", "stlr", "stlrb", "stlrh",
+        "stlur", "stlurb", "stlurh", "stlxrb", "stlxrh", "stnp", "stset", "stsetb",
+        "stseth", "stsetl", "stsetlb", "stsetlh", "stsmax", "stsmaxb", "stsmaxh", "stsmaxl",
+        "stsmaxlb", "stsmaxlh", "stsmin", "stsminb", "stsminh", "stsminl", "stsminlb", "stsminlh",
+        "sttr", "sttrb", "sttrh", "stumax", "stumaxb", "stumaxh", "stumaxl", "stumaxlb",
+        "stumaxlh", "stumin", "stuminb", "stuminh", "stuminl", "stuminlb", "stuminlh", "stxrb",
+        "stxrh", "stz2g", "stzg", "stzgm", "subg", "subhnb", "subhnt", "subp",
+        "subpt", "subr", "sunpkhi", "sunpklo", "swp", "swpa", "swpab", "swpah",
+        "swpal", "swpalb", "swpalh", "swpb", "swph", "swpl", "swplb", "swplh",
+        "sysl", "sysp", "tblq", "tbxq", "tcancel", "tcommit", "tlbip", "trcit",
+        "tsb", "tstart", "ttest", "uclamp", "udf", "udivr", "uhadd", "uhsub",
+        "uhsubr", "umaddl", "umnegl", "umsubl", "umullb", "umullt", "uqrshlr", "uqshlr",
+        "uqsubr", "uqxtnb", "uqxtnt", "urecpe", "urhadd", "urshlr", "ursqrte", "ursra",
+        "usra", "uunpkhi", "uunpklo", "uzpq1", "uzpq2", "wfet", "wfit", "whilerw",
+        "whilewr", "wrffr", "xaflag", "xpacd", "xpaci", "xpaclri", "zipq1", "zipq2",
+        )
+        assertEquals(640, words.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64GenNotDyed() {
+        // The 115 words clang 18 cannot assemble
+        // (probe-a64gen.py, probes/manifest.txt):
+        // CBB/CBH, QV reductions, LDT*/STT*
+        // atomics, psb, prediction-restriction
+        // words, the bottom FP8 long converts,
+        // and the rest — none of them is in the
+        // table, so they dye nothing at all.
+        // The 30 near-miss spellings (probe
+        // boundary) are not in the table either.
+        // Words already in the table (add / mov /
+        // ldr / dmb / smopa / zero / addha) still
+        // dye.
+        val droppedText = listOf(
+        "addqv", "aesdimc", "aesemc", "andqv", "apas", "autiasppcr", "autibsppcr", "autibza",
+        "bf1cvtl", "bf2cvtl", "bfscale", "brb", "cbble", "cbblo", "cbbls", "cbblt",
+        "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt", "cbhs", "cble", "cblo",
+        "cbls", "cblt", "cfp", "chkfeat", "cmlo", "cmls", "cosp", "cpp",
+        "dfb", "dupq", "dvp", "eorqv", "expand", "f1cvtl", "f2cvtl", "faddqv",
+        "fcvtnb", "fcvtxn2", "firstp", "fmaxnmqv", "fmaxqv", "fminnmqv", "fminqv", "fmmla",
+        "gcsb", "gic", "gicr", "gsb", "lastp", "ldap", "ldap1", "ldapp",
+        "ldatxr", "ldnt1sb", "ldnt1sh", "ldnt1sw", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl",
+        "ldtclr", "ldtclra", "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtset", "ldtseta",
+        "ldtsetal", "ldtsetl", "ldtxr", "madpt", "mlapt", "orqv", "pacibza", "pmlal",
+        "psb", "psel", "retaasppcr", "retabsppcr", "revd", "rprfm", "saddwb", "saddwt",
+        "shll2", "shuh", "smaxqv", "sminqv", "ssubwb", "ssubwt", "stcph", "stl1",
+        "stlp", "stltxr", "stshh", "sttadd", "sttaddl", "sttclr", "sttclrl", "sttnp",
+        "sttp", "sttset", "sttsetl", "sttxr", "sudot", "uaddwb", "uaddwt", "umaxqv",
+        "uminqv", "usubwb", "usubwt",
+        ).joinToString("\n")
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "addqv", "aesdimc", "aesemc", "andqv", "apas", "autiasppcr", "autibsppcr", "autibza",
+            "bf1cvtl", "bf2cvtl", "bfscale", "brb", "cbble", "cbblo", "cbbls", "cbblt",
+            "cbge", "cbhle", "cbhlo", "cbhls", "cbhlt", "cbhs", "cble", "cblo",
+            "cbls", "cblt", "cfp", "chkfeat", "cmlo", "cmls", "cosp", "cpp",
+            "dfb", "dupq", "dvp", "eorqv", "expand", "f1cvtl", "f2cvtl", "faddqv",
+            "fcvtnb", "fcvtxn2", "firstp", "fmaxnmqv", "fmaxqv", "fminnmqv", "fminqv", "fmmla",
+            "gcsb", "gic", "gicr", "gsb", "lastp", "ldap", "ldap1", "ldapp",
+            "ldatxr", "ldnt1sb", "ldnt1sh", "ldnt1sw", "ldtadd", "ldtadda", "ldtaddal", "ldtaddl",
+            "ldtclr", "ldtclra", "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtset", "ldtseta",
+            "ldtsetal", "ldtsetl", "ldtxr", "madpt", "mlapt", "orqv", "pacibza", "pmlal",
+            "psb", "psel", "retaasppcr", "retabsppcr", "revd", "rprfm", "saddwb", "saddwt",
+            "shll2", "shuh", "smaxqv", "sminqv", "ssubwb", "ssubwt", "stcph", "stl1",
+            "stlp", "stltxr", "stshh", "sttadd", "sttaddl", "sttclr", "sttclrl", "sttnp",
+            "sttp", "sttset", "sttsetl", "sttxr", "sudot", "uaddwb", "uaddwt", "umaxqv",
+            "uminqv", "usubwb", "usubwt",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val nearText = listOf(
+        "addhnbx", "autiax", "bcx", "bfcvtx", "braax", "casx", "cbblex", "cpyex",
+        "ctermeqx", "fmaddx", "gcs", "gcspushmx", "irgx", "ld1qx", "ld64bx", "ldaddx",
+        "lse", "mops", "paciax", "sclampx", "setex", "setf8x", "sha1cx", "shaddx",
+        "sm3ss1x", "st64bx", "staddx", "swpx", "tstartx", "wfetx",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "addhnbx", "autiax", "bcx", "bfcvtx", "braax", "casx", "cbblex", "cpyex",
+            "ctermeqx", "fmaddx", "gcs", "gcspushmx", "irgx", "ld1qx", "ld64bx", "ldaddx",
+            "lse", "mops", "paciax", "sclampx", "setex", "setf8x", "sha1cx", "shaddx",
+            "sm3ss1x", "st64bx", "staddx", "swpx", "tstartx", "wfetx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "add x0, x1, x2\nmov x0, x1\nldr x0, [x1]\ndmb sy\nsmopa za0.s, p0/m, p1/m, z0.b, z1.b\nzero {za0.s}\naddha za0.s, p0/m, p0/m, z0.s"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf(
+            "add", "mov", "ldr", "dmb", "smopa", "zero", "addha",
+        )) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64GenSample() {
+        // One small A64 sample, in the shape
+        // of test-highlight-a64gen.s: atomic /
+        // load-store / system / MOPS / GCS /
+        // pointer-auth / TME / NEON / SVE, a
+        // label, registers, a string, a comment
+        // and a directive — none of them dyes
+        // the wrong thing. x0 / x1 / x2 / x3 /
+        // za0h / w12 / p0 / z0 / z1 / v0 /
+        // v1 / v2 / v3 / d0 are the only
+        // registers in this text, so only they
+        // are asserted. addqv is a dropped word
+        // (probe-a64gen.py) and stays plain.
+        val text = "a64gen_demo:\n" +
+            "    cas x0, x1, [x2]\n" +
+            "    ldadd x0, x1, [x2]\n" +
+            "    stadd x0, [x1]\n" +
+            "    swp x0, x1, [x2]\n" +
+            "    ldar x0, [x1]\n" +
+            "    ld64b x0, [x1]\n" +
+            "    st64bv x0, x2, [x3]\n" +
+            "    ld1q {za0h.q[w12, 0]}, p0/z, [x0]\n" +
+            "    cpye [x0]!, [x1]!, x2!\n" +
+            "    seten [x0]!, x1!, x2\n" +
+            "    gcspushm x0\n" +
+            "    braa x0, x1\n" +
+            "    autia x0, x1\n" +
+            "    tstart x0\n" +
+            "    hint #0\n" +
+            "    wfet x0\n" +
+            "    setf8\n" +
+            "    irg x0, x1\n" +
+            "    sm3ss1 v0.4s, v1.4s, v2.4s, v3.4s\n" +
+            "    fdot v0.4s, v1.16b, v2.16b\n" +
+            "    fmlal v0.4s, v1.4h, v2.4h\n" +
+            "    shll v0.8h, v1.8b, #8\n" +
+            "    bfmax z0.h, p0/m, z0.h, z1.h\n" +
+            "    addqv d0, p0, z0.s\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "a64gen_demo", "cas", "ldadd", "stadd", "swp",
+            "ldar", "ld64b", "st64bv", "ld1q", "cpye",
+            "seten", "gcspushm", "braa", "autia", "tstart",
+            "hint", "wfet", "setf8", "irg", "sm3ss1",
+            "fdot", "fmlal", "shll", "bfmax", "ret",
+            "x0", "x1", "x2", "x3", "za0h", "w12",
+            "p0", "z0", "z1", "v0", "v1", "v2",
+            "v3", "d0",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(!dyed("addqv"))
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun a64GenCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-a64gen.py
+        // boundary): CAS / LDADD / CPYE /
+        // SM3SS1 / BRAA / LD64B / IRG / WFET /
+        // SETF8 / TSTART / BFCVTN / FMLAL /
+        // SHLL / BFMAX / FAMAX / AUTIA /
+        // GCSPUSHM / ST64BV dye just like
+        // their lowercase spellings.
+        val text = "CAS x0, x1, [x2]\nLDADD x0, x1, [x2]\nCPYE [x0]!, [x1]!, x2!\nSM3SS1 v0.4s, v1.4s, v2.4s, v3.4s\nBRAA x0, x1\nLD64B x0, [x1]\nIRG x0, x1\nWFET x0\nSETF8\nTSTART x0\nBFCVTN v0.4h, v1.4s\nFMLAL v0.4s, v1.4h, v2.4h\nSHLL v0.8h, v1.8b, #8\nBFMAX z0.h, p0/m, z0.h, z1.h\nFAMAX z0.s, p0/m, z0.s, z1.s\nAUTIA x0, x1\nGCSPUSHM x0\nST64BV x0, x2, [x3]"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "CAS", "LDADD", "CPYE", "SM3SS1", "BRAA", "LD64B",
+            "IRG", "WFET", "SETF8", "TSTART", "BFCVTN", "FMLAL",
+            "SHLL", "BFMAX", "FAMAX", "AUTIA", "GCSPUSHM", "ST64BV",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
                 }
             )
         }
