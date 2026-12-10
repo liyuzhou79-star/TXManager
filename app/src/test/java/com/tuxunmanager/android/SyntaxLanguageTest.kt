@@ -12644,8 +12644,9 @@ class SyntaxLanguageTest {
         // fcom3 / feni / fdisi / fsetpm do not assemble
         // (probe-x87.py boundary) and are not in the table,
         // so they dye nothing at all. The AT&T suffixed
-        // memory forms fildl / fistpl assemble but are not in
-        // this version's table either, so they do not dye.
+        // memory forms fildl / fistpl assemble and entered
+        // the table in v0.1.156, so they dye now (the
+        // not-dyed assertion for them lived here until then).
         // A word followed by a colon at the start of a line
         // is a label, not an instruction, and the span covers
         // the word without the colon. The plain spellings fld
@@ -12669,8 +12670,9 @@ class SyntaxLanguageTest {
         val suffixSpans = highlightAssembly(suffixText)
         for (word in listOf("fildl", "fistpl")) {
             assertTrue(
-                suffixSpans.none {
-                    suffixText.substring(it.start, it.end) == word
+                suffixSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        suffixText.substring(it.start, it.end) == word
                 }
             )
         }
@@ -12745,6 +12747,185 @@ class SyntaxLanguageTest {
         val text = "FLD %ST(1)\nFstP %ST(1)\nFCMOVB %ST(1), %ST"
         val spans = highlightAssembly(text)
         for (word in listOf("FLD", "FstP", "FCMOVB")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x87RestAllDye() {
+        // Every remaining x87 word the probe verified
+        // (probe-x87rest.py, verified-table-x87rest.txt):
+        // control / environment 21, transcendental 7, AT&T
+        // memory-suffixed 16 — the 44 words below were
+        // missing from the table and now dye. The list is
+        // the probe output, never hand-typed, so the counts
+        // below catch any drift between the tables and this
+        // test. Note: the probe added 7 words the dispatch
+        // did not list — fninit / wait (the no-wait / bare
+        // spellings of finit / fwait, same encoding) and
+        // the fst / fstp suffixed forms fsts / fstl /
+        // fstps / fstpl / fstpt (GCC emits them just like
+        // the fld / fild / fist ones).
+        val controlEnv = listOf(
+            "finit", "fninit",
+            "fldcw", "fstcw", "fnstcw", "fstsw", "fnstsw",
+            "fclex", "fnclex",
+            "ffree", "fxch", "fdecstp", "fincstp",
+            "fldenv", "fstenv", "fnstenv",
+            "fsave", "fnsave", "frstor",
+            "fwait", "wait",
+        )
+        val transcendental = listOf(
+            "fprem", "fprem1", "fscale", "fxtract",
+            "frndint", "ftst", "fxam",
+        )
+        val suffixed = listOf(
+            "flds", "fldl", "fldt",
+            "filds", "fildl", "fildq",
+            "fists", "fistl",
+            "fistps", "fistpl", "fistpq",
+            "fsts", "fstl", "fstps", "fstpl", "fstpt",
+        )
+        val words = controlEnv + transcendental + suffixed
+        assertEquals(44, words.size)
+        assertEquals(21, controlEnv.size)
+        assertEquals(7, transcendental.size)
+        assertEquals(16, suffixed.size)
+        val lines = words.map { word ->
+            when (word) {
+                "fldcw", "fstcw", "fnstcw", "fldenv", "fstenv",
+                "fnstenv", "fsave", "fnsave", "frstor" ->
+                    "$word (%rax)"
+                "fstsw", "fnstsw" -> "$word %ax"
+                "ffree", "fxch" -> "$word %st(1)"
+                in suffixed -> "$word (%rax)"
+                else -> word
+            }
+        }
+        val text = lines.joinToString("\n") + "\n    ret"
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x87RestNotDyed() {
+        // The 14 suffixed spellings that do not assemble
+        // (probe-x87rest.py matrix C dropouts) and the
+        // 287-era words fcom2 / feni / fdisi / fsetpm are
+        // not in the table, so they dye nothing at all. A
+        // word followed by a colon at the start of a line
+        // is a label, not an instruction, and the span covers
+        // the word without the colon. The plain spellings fld
+        // / fadd / fsqrt were already in the table and still
+        // dye.
+        val droppedText = "fldq (%rax)\nfldw (%rax)\nfstt (%rax)\n" +
+            "fstq (%rax)\nfstw (%rax)\nfstpq (%rax)\n" +
+            "fstpw (%rax)\nfildt (%rax)\nfildw (%rax)\n" +
+            "fistpt (%rax)\nfistpw (%rax)\nfistq (%rax)\n" +
+            "fistt (%rax)\nfistw (%rax)\n" +
+            "fcom2\nfeni\nfdisi\nfsetpm"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "fldq", "fldw", "fstt", "fstq", "fstw", "fstpq",
+            "fstpw", "fildt", "fildw", "fistpt", "fistpw",
+            "fistq", "fistt", "fistw",
+            "fcom2", "feni", "fdisi", "fsetpm",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "finit:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "finit"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "finit:"
+            }
+        )
+        val plainText = "fld %st(1)\nfadd %st(1)\nfsqrt"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("fld", "fadd", "fsqrt")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x87RestSample() {
+        // One small x87 sample, in the shape of
+        // test-highlight-x87rest.s: control / environment,
+        // transcendental, suffixed memory forms, a label,
+        // registers, a string, a comment and a directive —
+        // none of them dyes the wrong thing. The st in
+        // %st(1) is not a register in the shared table, so
+        // it stays black on purpose.
+        val text = "x87rest_demo:\n" +
+            "    finit\n" +
+            "    fldcw (%rax)\n" +
+            "    fstsw %ax\n" +
+            "    ffree %st(1)\n" +
+            "    fxch %st(1)\n" +
+            "    fprem\n" +
+            "    fscale\n" +
+            "    flds (%rax)\n" +
+            "    fildq (%rax)\n" +
+            "    fistpl (%rax)\n" +
+            "    fstpt (%rax)\n" +
+            "    fwait\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "x87rest_demo", "finit", "fldcw", "fstsw", "ffree",
+            "fxch", "fprem", "fscale", "flds", "fildq",
+            "fistpl", "fstpt", "fwait", "ret", "rax", "ax",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+        assertTrue(!dyed("st"))
+    }
+
+    @Test
+    fun x87RestCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): FINIT / FldCw / FXCH / FPREM /
+        // FLDL dye just like finit / fldcw / fxch / fprem /
+        // fldl, because the lookup runs on the lowercased word.
+        val text = "FINIT\nFldCw (%rax)\nFXCH %ST(1)\nFPREM\nFLDL (%rax)"
+        val spans = highlightAssembly(text)
+        for (word in listOf("FINIT", "FldCw", "FXCH", "FPREM", "FLDL")) {
             assertTrue(
                 spans.any {
                     it.kind == PythonSpanKind.Keyword &&

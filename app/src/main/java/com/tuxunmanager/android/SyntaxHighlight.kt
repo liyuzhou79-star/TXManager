@@ -1375,16 +1375,19 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 804 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 848 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
  * conditional words from v0.1.154: cmovc / setc / jc and
  * 35 more alias spellings, 37 new x87 words from v0.1.155:
  * faddp / fcom / fcmovb and 34 more — fcmov has 13 spellings,
- * 8 plain + 5 aliases) plus 347 dotted
+ * 8 plain + 5 aliases, 44 more x87 words from v0.1.156:
+ * finit / fprem / flds and 41 more — control /
+ * environment 21, transcendental 7, AT&T
+ * memory-suffixed 16) plus 347 dotted
  * RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 1151 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 1195 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py).
  * The groups are only comments; lookup is one set.
@@ -1459,7 +1462,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "stmdb", "stmea", "stmfd", "stmia", "stmib", "strd", "strex", "strexb",
     "strexd", "strexh", "swi", "sxtab", "sxtah", "sxtb16", "teq", "umlal",
     "umlals", "umulls", "usad8", "usada8", "usat", "uxtab", "uxtah", "uxtb16",
-    // x86 通用 (379)
+    // x86 通用 (423)
     "aaa", "aad", "aam", "aas", "adcx", "adox", "aesdec", "aesdeclast",
     "aesenc", "aesenclast", "aeskeygenassist", "andn", "arpl", "bextr", "blsi", "blsmsk",
     "blsr", "bound", "bsf", "bsr", "bswap", "bt", "btc", "btr",
@@ -1470,12 +1473,17 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "cmovno", "cmovnp", "cmovns", "cmovnz", "cmovo", "cmovp", "cmovpe", "cmovpo",
     "cmovs", "cmovz", "cmps", "cmpsb", "cmpsd", "cmpsl", "cmpsq", "cmpsw",
     "cmpxchg", "cmpxchg16b", "cmpxchg8b", "cpuid", "cqo", "crc32", "cwd", "cwde",
-    "daa", "das", "dec", "div", "enter", "faddp", "fchs", "fcmova",
-    "fcmovae", "fcmovb", "fcmovbe", "fcmove", "fcmovna", "fcmovnae", "fcmovnb", "fcmovnbe",
-    "fcmovne", "fcmovnu", "fcmovu", "fcmovz", "fcom", "fcomi", "fcomip", "fcomp",
-    "fcompp", "fdivp", "fdivr", "fdivrp", "fild", "fist", "fistp", "fmulp",
-    "fst", "fstp", "fsubp", "fsubr", "fsubrp", "fucom", "fucomi", "fucomip",
-    "fucomp", "fucompp", "fxrstor", "fxsave", "idiv",
+    "daa", "das", "dec", "div", "enter", "faddp", "fchs", "fclex",
+    "fcmova", "fcmovae", "fcmovb", "fcmovbe", "fcmove", "fcmovna", "fcmovnae", "fcmovnb",
+    "fcmovnbe", "fcmovne", "fcmovnu", "fcmovu", "fcmovz", "fcom", "fcomi", "fcomip",
+    "fcomp", "fcompp", "fdecstp", "fdivp", "fdivr", "fdivrp", "ffree", "fild",
+    "fildl", "fildq", "filds", "fincstp", "finit", "fist", "fistl", "fistp",
+    "fistpl", "fistpq", "fistps", "fists", "fldcw", "fldenv", "fldl", "flds",
+    "fldt", "fmulp", "fnclex", "fninit", "fnsave", "fnstcw", "fnstenv", "fnstsw",
+    "fprem", "fprem1", "frndint", "frstor", "fsave", "fscale", "fst", "fstcw",
+    "fstenv", "fstl", "fstp", "fstpl", "fstps", "fstpt", "fsts", "fstsw",
+    "fsubp", "fsubr", "fsubrp", "ftst", "fucom", "fucomi", "fucomip", "fucomp",
+    "fucompp", "fwait", "fxam", "fxch", "fxrstor", "fxsave", "fxtract", "idiv",
     "imul", "in", "inc", "insb", "insl", "insw", "int", "int3",
     "into", "invlpg", "invpcid", "iret", "iretq", "ja", "jae", "jb",
     "jbe", "jc", "jcxz", "je", "jecxz", "jg", "jge", "jl",
@@ -1505,7 +1513,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "sysenter", "sysexit", "sysret", "test", "tzcnt", "ud1", "ud2", "verr",
     "verw", "vfmadd132ps", "vfmadd213ps", "vfmadd231ps", "vfmsub132ps", "vfmsub213ps", "vfmsub231ps", "vfnmadd132ps",
     "vfnmadd213ps", "vfnmadd231ps", "vfnmsub132ps", "vfnmsub213ps", "vfnmsub231ps", "vmovaps", "vmovdqa", "vmovdqu",
-    "vmovups", "vpaddd", "vpxor", "vzeroall", "vzeroupper", "wbinvd", "wrfsbase", "wrgsbase",
+    "vmovups", "vpaddd", "vpxor", "vzeroall", "vzeroupper", "wait", "wbinvd", "wrfsbase", "wrgsbase",
     "wrmsr", "xadd", "xchg", "xgetbv", "xlat", "xlatb", "xor", "xrstor",
     "xrstors", "xsave", "xsavec", "xsaveopt", "xsaves", "xsetbv",
     // RISC-V RV64I (77 new; 17 overlap the table above and are not repeated:
@@ -1663,8 +1671,18 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * fcmov does not assemble either. The memory-only x87 words
  * fild / fist / fistp take a size suffix in AT&T syntax
  * (fildl / fistl / fistpl), so the bare word only appears in
- * Intel-syntax files — the suffixed spellings are not in the
- * table yet.
+ * Intel-syntax files. The suffixed spellings are in the table
+ * since v0.1.156 — all 16 that assemble (flds / fldl / fldt /
+ * filds / fildl / fildq / fists / fistl / fistps / fistpl /
+ * fistpq / fsts / fstl / fstps / fstpl / fstpt), probed
+ * word by word (probe-x87rest.py,
+ * verified-table-x87rest.txt); the 14 that
+ * do not assemble (fldq / fldw / fstt / fstq / fstw / fstpq /
+ * fstpw / fildt / fildw / fistpt / fistpw / fistq / fistt /
+ * fistw) are not. fninit / wait are the no-wait / bare
+ * spellings of finit / fwait and encode the same (db e3 /
+ * 9b). ffree takes %st(i) and never stands alone; fxch
+ * may stand alone (fxch = fxch %st(1), d9 c9).
  */
 private val ASSEMBLY_COND_CODES = setOf(
     "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
@@ -1874,12 +1892,12 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (804 plain
+ * .s file says otherwise. The mnemonic tables (848 plain
  * words + 347 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
- * probe-x87.py).
+ * probe-x87.py, probe-x87rest.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
