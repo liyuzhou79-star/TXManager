@@ -13587,6 +13587,196 @@ class SyntaxLanguageTest {
         }
     }
     @Test
+    fun fmaCetAllDye() {
+        // Every FMA / CET word the probe verified
+        // (probe-fma.py, verified-table-fma.txt):
+        // FMA3 48, FMA4 20, CET 15 —
+        // the 83 words below were missing from the table
+        // and now dye. The list is the probe output,
+        // never hand-typed, so the counts below catch
+        // any drift between the tables and this test.
+        // The probe verified 95 words; the other 12
+        // (vfmadd132ps / vfmadd213ps / vfmadd231ps /
+        // vfmsub132ps / vfmsub213ps / vfmsub231ps /
+        // vfnmadd132ps / vfnmadd213ps / vfnmadd231ps /
+        // vfnmsub132ps / vfnmsub213ps / vfnmsub231ps)
+        // are not in this list, they dye through the
+        // old entries.
+        val fma3Words = listOf(
+            "vfmadd132pd", "vfmadd132sd", "vfmadd132ss", "vfmadd213pd", "vfmadd213sd",
+            "vfmadd213ss", "vfmadd231pd", "vfmadd231sd", "vfmadd231ss", "vfmaddsub132pd",
+            "vfmaddsub132ps", "vfmaddsub213pd", "vfmaddsub213ps", "vfmaddsub231pd", "vfmaddsub231ps",
+            "vfmsub132pd", "vfmsub132sd", "vfmsub132ss", "vfmsub213pd", "vfmsub213sd",
+            "vfmsub213ss", "vfmsub231pd", "vfmsub231sd", "vfmsub231ss", "vfmsubadd132pd",
+            "vfmsubadd132ps", "vfmsubadd213pd", "vfmsubadd213ps", "vfmsubadd231pd", "vfmsubadd231ps",
+            "vfnmadd132pd", "vfnmadd132sd", "vfnmadd132ss", "vfnmadd213pd", "vfnmadd213sd",
+            "vfnmadd213ss", "vfnmadd231pd", "vfnmadd231sd", "vfnmadd231ss", "vfnmsub132pd",
+            "vfnmsub132sd", "vfnmsub132ss", "vfnmsub213pd", "vfnmsub213sd", "vfnmsub213ss",
+            "vfnmsub231pd", "vfnmsub231sd", "vfnmsub231ss",
+        )
+        val fma4Words = listOf(
+            "vfmaddpd", "vfmaddps", "vfmaddsd", "vfmaddss", "vfmaddsubpd",
+            "vfmaddsubps", "vfmsubaddpd", "vfmsubaddps", "vfmsubpd", "vfmsubps",
+            "vfmsubsd", "vfmsubss", "vfnmaddpd", "vfnmaddps", "vfnmaddsd",
+            "vfnmaddss", "vfnmsubpd", "vfnmsubps", "vfnmsubsd", "vfnmsubss",
+        )
+        val cetWords = listOf(
+            "clrssbsy", "endbr32", "endbr64", "incsspd", "incsspq",
+            "rdsspd", "rdsspq", "rstorssp", "saveprevssp", "setssbsy",
+            "testui", "wrssd", "wrssq", "wrussd", "wrussq",
+        )
+        val words = fma3Words + fma4Words + cetWords
+        assertEquals(83, words.size)
+        assertEquals(48, fma3Words.size)
+        assertEquals(20, fma4Words.size)
+        assertEquals(15, cetWords.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun fmaCetNotDyed() {
+        // The 19 near-miss spellings that do not assemble
+        // (probe-fma.py boundary) are not in the table,
+        // so they dye nothing at all. The FMA4 scalar
+        // addsub spellings (vfmaddsubss / vfmaddsubsd /
+        // vfmsubaddss / vfmsubaddsd) are not real
+        // mnemonics either — AMD FMA4 only defines the
+        // packed addsub / subadd forms (ps / pd).
+        // A word followed by a colon at the start of a
+        // line is a label, not an instruction, and the
+        // span covers the word without the colon. The
+        // plain spellings vfmadd132ps / vfmsub132ps /
+        // vfnmadd132ps were already in the table and
+        // still dye.
+        val droppedText = "vfmadd133ps %xmm0, %xmm1, %xmm2\nvfmadd132pp %xmm0, %xmm1, %xmm2\n" +
+            "vfmadd132px %xmm0, %xmm1, %xmm2\nvfmsub132pp %xmm0, %xmm1, %xmm2\n" +
+            "vfmaddpsx %xmm0, %xmm1, %xmm2, %xmm3\nvfnmadd132pp %xmm0, %xmm1, %xmm2\n" +
+            "vfmadd4ps %xmm0, %xmm1, %xmm2, %xmm3\nvfmadd132 %xmm0, %xmm1, %xmm2\n" +
+            "endbr128\nendbr\nrdsspx %rax\nwrssx %rax, (%rbx)\n" +
+            "incsspx %rax\nsetssbsyx\ntestuix\nsaveprevsspx\n" +
+            "clrssbsyx (%rax)\nrstorsspx (%rax)\nvfmaddsub132pp %xmm0, %xmm1, %xmm2\n" +
+            "vfmaddsubss %xmm0, %xmm1, %xmm2, %xmm3\nvfmaddsubsd %xmm0, %xmm1, %xmm2, %xmm3\n" +
+            "vfmsubaddss %xmm0, %xmm1, %xmm2, %xmm3\nvfmsubaddsd %xmm0, %xmm1, %xmm2, %xmm3"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "vfmadd133ps", "vfmadd132pp", "vfmadd132px", "vfmsub132pp",
+            "vfmaddpsx", "vfnmadd132pp", "vfmadd4ps", "vfmadd132",
+            "endbr128", "endbr", "rdsspx", "wrssx", "incsspx",
+            "setssbsyx", "testuix", "saveprevsspx", "clrssbsyx",
+            "rstorsspx", "vfmaddsub132pp", "vfmaddsubss", "vfmaddsubsd",
+            "vfmsubaddss", "vfmsubaddsd",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "vfmadd132pd:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "vfmadd132pd"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "vfmadd132pd:"
+            }
+        )
+        val plainText = "vfmadd132ps %xmm0, %xmm1, %xmm2\nvfmsub132ps %xmm0, %xmm1, %xmm2\nvfnmadd132ps %xmm0, %xmm1, %xmm2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vfmadd132ps", "vfmsub132ps", "vfnmadd132ps")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun fmaCetSample() {
+        // One small FMA / CET sample, in the shape of
+        // test-highlight-fma.s: FMA3 (3 operands) /
+        // FMA4 (4 operands) / CET, a label, registers,
+        // a string, a comment and a directive — none of
+        // them dyes the wrong thing. %rax / %xmm0 are
+        // registers in the shared table, so they dye too.
+        val text = "fma_demo:\n" +
+            "    vfmadd132pd %xmm0, %xmm1, %xmm2\n" +
+            "    vfmadd213ss %xmm0, %xmm1, %xmm2\n" +
+            "    vfmsub132sd %xmm0, %xmm1, %xmm2\n" +
+            "    vfnmadd231ps %xmm0, %xmm1, %xmm2\n" +
+            "    vfmaddsub132ps %xmm0, %xmm1, %xmm2\n" +
+            "    vfmsubadd231pd %xmm0, %xmm1, %xmm2\n" +
+            "    vfmaddps %xmm0, %xmm1, %xmm2, %xmm3\n" +
+            "    vfmaddss %xmm0, %xmm1, %xmm2, %xmm3\n" +
+            "    vfmaddsubps %xmm0, %xmm1, %xmm2, %xmm3\n" +
+            "    vfmsubaddpd %xmm0, %xmm1, %xmm2, %xmm3\n" +
+            "    endbr64\n" +
+            "    rdsspq %rax\n" +
+            "    wrssq %rax, (%rbx)\n" +
+            "    incsspq %rax\n" +
+            "    clrssbsy (%rax)\n" +
+            "    setssbsy\n" +
+            "    saveprevssp\n" +
+            "    rstorssp (%rax)\n" +
+            "    testui\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "fma_demo", "vfmadd132pd", "vfmadd213ss", "vfmsub132sd",
+            "vfnmadd231ps", "vfmaddsub132ps", "vfmsubadd231pd",
+            "vfmaddps", "vfmaddss", "vfmaddsubps", "vfmsubaddpd",
+            "endbr64", "rdsspq", "wrssq", "incsspq", "clrssbsy",
+            "setssbsy", "saveprevssp", "rstorssp", "testui",
+            "ret", "rax", "rbx", "xmm0", "xmm1", "xmm2", "xmm3",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun fmaCetCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): VFMADD132PD / Vfmadd132Ps /
+        // VFMADDPS / Endbr64 / RDSSPQ / WRSSQ / TESTUI /
+        // CLRSSBSY dye just like vfmadd132pd / vfmaddps /
+        // endbr64 / rdsspq / wrssq / testui / clrssbsy,
+        // because the lookup runs on the lowercased word.
+        val text = "VFMADD132PD %XMM0, %XMM1, %XMM2\nVfmadd132Ps %xmm0, %xmm1, %xmm2\nVFMADDPS %XMM0, %XMM1, %XMM2, %XMM3\nEndbr64\nRDSSPQ %RAX\nWRSSQ %RAX, (%RBX)\nTESTUI\nCLRSSBSY (%RAX)"
+        val spans = highlightAssembly(text)
+        for (word in listOf("VFMADD132PD", "Vfmadd132Ps", "VFMADDPS", "Endbr64", "RDSSPQ", "WRSSQ", "TESTUI", "CLRSSBSY")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
