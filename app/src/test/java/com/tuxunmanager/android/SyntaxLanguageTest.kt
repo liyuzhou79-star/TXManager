@@ -17294,4 +17294,261 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun riscvZbaZbbAllDye() {
+        // Every new Zba / Zbb word the probe
+        // verified this round (probe-riscv173.py,
+        // verified-table-zbazbb.txt): 26 words —
+        // Zba shifts-and-adds (sh1add / sh2add /
+        // sh3add, the .uw forms, add.uw, slli.uw)
+        // and Zbb bit manipulation (clzw / cpop /
+        // cpopw / ctzw / maxu / minu / rev8 /
+        // rolw / rori / roriw / rorw / xnor /
+        // orc.b / sext.b / sext.h / zext.h).
+        // Each word on its own line, in its real
+        // operand form; the count below catches
+        // any drift between the probe and this test.
+        val words = listOf(
+        "add.uw", "clzw", "cpop", "cpopw", "ctzw", "max", "maxu", "min",
+        "minu", "orc.b", "rev8", "rolw", "rori", "roriw", "rorw", "sext.b",
+        "sext.h", "sh1add", "sh1add.uw", "sh2add", "sh2add.uw", "sh3add", "sh3add.uw", "slli.uw",
+        "xnor", "zext.h",
+        )
+        assertEquals(26, words.size)
+        val text = listOf(
+            "add.uw a0, a1, a2",
+            "clzw a0, a1",
+            "cpop a0, a1",
+            "cpopw a0, a1",
+            "ctzw a0, a1",
+            "max a0, a1, a2",
+            "maxu a0, a1, a2",
+            "min a0, a1, a2",
+            "minu a0, a1, a2",
+            "orc.b a0, a1",
+            "rev8 a0, a1",
+            "rolw a0, a1, a2",
+            "rori a0, a1, 7",
+            "roriw a0, a1, 7",
+            "rorw a0, a1, a2",
+            "sext.b a0, a1",
+            "sext.h a0, a1",
+            "sh1add a0, a1, a2",
+            "sh1add.uw a0, a1, a2",
+            "sh2add a0, a1, a2",
+            "sh2add.uw a0, a1, a2",
+            "sh3add a0, a1, a2",
+            "sh3add.uw a0, a1, a2",
+            "slli.uw a0, a1, 5",
+            "xnor a0, a1, a2",
+            "zext.h a0, a1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZbaZbbNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-riscv173.py boundary): each plain
+        // new word + x, and the dotted new words
+        // with one letter changed in the stem
+        // (addu.w / sh1addu.w / sh2addu.w /
+        // sh3addu.w / slliu.w / sext.q / sext.i /
+        // zext.q / orc.c) — the stem itself is
+        // not a mnemonic either, so the whole
+        // line stays plain. (A +x / extra-dot
+        // form would still dye its in-table
+        // prefix — add.uwx dyes add.uw, sext.b.z
+        // dyes sext.b — so those forms are not
+        // asserted here.) Words already in the
+        // table (andn / orn / clz / ctz / rol /
+        // ror, sext.w / zext.w)
+        // still dye.
+        val nearText = listOf(
+        "clzwx", "cpopwx", "cpopx", "ctzwx", "maxux", "maxx", "minux", "minx",
+        "rev8x", "rolwx", "roriwx", "rorix", "rorwx", "sh1addx", "sh2addx", "sh3addx",
+        "xnorx",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "clzwx", "cpopwx", "cpopx", "ctzwx", "maxux", "maxx", "minux", "minx",
+            "rev8x", "rolwx", "roriwx", "rorix", "rorwx", "sh1addx", "sh2addx", "sh3addx",
+            "xnorx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val dottedNearText = listOf(
+        "addu.w", "orc.c", "sext.i", "sext.q", "sh1addu.w", "sh2addu.w", "sh3addu.w", "slliu.w",
+        "zext.q",
+        ).joinToString("\n")
+        val dottedNearSpans = highlightAssembly(dottedNearText)
+        assertTrue(
+            dottedNearSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val plainText = "andn a0, a1, a2\norn a0, a1, a2\nclz a0, a1\nctz a0, a1\nrol a0, a1, a2\nror a0, a1, a2\nsext.w a0, a1\nzext.w a0, a1"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf(
+            "andn", "orn", "clz", "ctz", "rol",
+            "ror", "sext.w", "zext.w",
+        )) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZbaZbbSample() {
+        // One small Zba / Zbb routine, end to end,
+        // in the shape of test-highlight-zbazbb.s:
+        // the 26 new words in their real operand
+        // forms, the 6 words already in the table,
+        // plus a label, registers, a string and a
+        // comment — and the directives stay plain.
+        // a0 / a1 / a2 are the only registers in
+        // this text, so only they are asserted.
+        val text = """
+            .text
+            .globl zbazbb_demo
+        zbazbb_demo:
+            add.uw a0, a1, a2
+            clzw a0, a1
+            cpop a0, a1
+            cpopw a0, a1
+            ctzw a0, a1
+            max a0, a1, a2
+            maxu a0, a1, a2
+            min a0, a1, a2
+            minu a0, a1, a2
+            orc.b a0, a1
+            rev8 a0, a1
+            rolw a0, a1, a2
+            rori a0, a1, 7
+            roriw a0, a1, 7
+            rorw a0, a1, a2
+            sext.b a0, a1
+            sext.h a0, a1
+            sh1add a0, a1, a2
+            sh1add.uw a0, a1, a2
+            sh2add a0, a1, a2
+            sh2add.uw a0, a1, a2
+            sh3add a0, a1, a2
+            sh3add.uw a0, a1, a2
+            slli.uw a0, a1, 5
+            xnor a0, a1, a2
+            zext.h a0, a1
+            andn a0, a1, a2
+            orn a0, a1, a2
+            clz a0, a1
+            ctz a0, a1
+            rol a0, a1, a2
+            ror a0, a1, a2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "zbazbb_demo", "add.uw", "clzw", "cpop", "cpopw", "ctzw", "max", "maxu",
+            "min", "minu", "orc.b", "rev8", "rolw", "rori", "roriw", "rorw",
+            "sext.b", "sext.h", "sh1add", "sh1add.uw", "sh2add", "sh2add.uw", "sh3add", "sh3add.uw",
+            "slli.uw", "xnor", "zext.h", "andn", "orn", "clz", "ctz", "rol",
+            "ror", "ret", "a0", "a1", "a2",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvZbaZbbCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-riscv173.py
+        // boundary, 32/32 uppercase assemble):
+        // SH1ADD / ADD.UW / CPOP / SEXT.B /
+        // ZEXT.H and the other 21 new words dye
+        // just like their lowercase spellings.
+        val text = listOf(
+            "ADD.UW A0, A1, A2",
+            "CLZW A0, A1",
+            "CPOP A0, A1",
+            "CPOPW A0, A1",
+            "CTZW A0, A1",
+            "MAX A0, A1, A2",
+            "MAXU A0, A1, A2",
+            "MIN A0, A1, A2",
+            "MINU A0, A1, A2",
+            "ORC.B A0, A1",
+            "REV8 A0, A1",
+            "ROLW A0, A1, A2",
+            "RORI A0, A1, 7",
+            "RORIW A0, A1, 7",
+            "RORW A0, A1, A2",
+            "SEXT.B A0, A1",
+            "SEXT.H A0, A1",
+            "SH1ADD A0, A1, A2",
+            "SH1ADD.UW A0, A1, A2",
+            "SH2ADD A0, A1, A2",
+            "SH2ADD.UW A0, A1, A2",
+            "SH3ADD A0, A1, A2",
+            "SH3ADD.UW A0, A1, A2",
+            "SLLI.UW A0, A1, 5",
+            "XNOR A0, A1, A2",
+            "ZEXT.H A0, A1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "ADD.UW", "CLZW", "CPOP", "CPOPW", "CTZW", "MAX", "MAXU", "MIN",
+            "MINU", "ORC.B", "REV8", "ROLW", "RORI", "RORIW", "RORW", "SEXT.B",
+            "SEXT.H", "SH1ADD", "SH1ADD.UW", "SH2ADD", "SH2ADD.UW", "SH3ADD", "SH3ADD.UW", "SLLI.UW",
+            "XNOR", "ZEXT.H",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }

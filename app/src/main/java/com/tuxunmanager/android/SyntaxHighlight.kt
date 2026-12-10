@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2674 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2691 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1456,11 +1456,16 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * verified-table-r31.txt) — LSCP
  * load-acquire pairs / GCIE GICv5 CPU
  * interface / HINT aliases (ldap / gic /
- * gcsb / psb / shuh and 6 more) plus
- * 347 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3021 words all together,
+ * gcsb / psb / shuh and 6 more), 26 more
+ * RISC-V Zba / Zbb words from v0.1.173
+ * (probe-riscv173.py,
+ * verified-table-zbazbb.txt) — sh1add /
+ * add.uw / cpop / sext.b and 22 more, plus
+ * 356 dotted RISC-V words in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3047 words all together,
  * every one assembled as a real instruction against
- * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py),
+ * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
+ * probe-riscv173.py),
  * and clang 21.0.0 (NDK r30) for the v0.1.168 words
  * (probe-newclang.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
@@ -1864,12 +1869,17 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "fld", "fsd",
     // RISC-V V (3)
     "vsetivli", "vsetvl", "vsetvli",
+    // RISC-V Zba (3)
+    "sh1add", "sh2add", "sh3add",
+    // RISC-V Zbb (14)
+    "clzw", "cpop", "cpopw", "ctzw", "max", "maxu", "min", "minu",
+    "rev8", "rolw", "rori", "roriw", "rorw", "xnor",
 )
 
-/** Dotted RISC-V instruction mnemonics: 347 words, every one
+/** Dotted RISC-V instruction mnemonics: 356 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
- * probe-riscv150.py).
+ * probe-riscv150.py, probe-riscv173.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
@@ -1887,6 +1897,11 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * vluxei* / vloxei* / vsuxei* / vsoxei*, vle*ff, vl1re* /
  * vs1r.v, vfmacc* and friends, vfwcvt* / vfncvt*, vfred*)
  * was filled in v0.1.150 — 125 words.
+ * The Zba / Zbb words from v0.1.173 (sh1add / add.uw /
+ * cpop / sext.b and 20 more, probe-riscv173.py) need
+ * -march=rv64gc_zba_zbb; without _zba / _zbb they do
+ * not assemble, and slli.uw takes a 6-bit immediate
+ * 0..63 (64 fails), rori 0..63, roriw 0..31.
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -1950,6 +1965,10 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "vfwcvt.f.f.v", "vfwcvt.f.x.v", "vfwcvt.f.xu.v", "vfwcvt.rtz.x.f.v", "vfwcvt.rtz.xu.f.v", "vfwcvt.x.f.v", "vfwcvt.xu.f.v",
     // V 浮点规约 (5)
     "vfredmax.vs", "vfredmin.vs", "vfredosum.vs", "vfredsum.vs", "vfredusum.vs",
+    // Zba 带点 (5)
+    "add.uw", "sh1add.uw", "sh2add.uw", "sh3add.uw", "slli.uw",
+    // Zbb 带点 (4)
+    "orc.b", "sext.b", "sext.h", "zext.h",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -2547,10 +2566,11 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2674 plain
- * words + 347 dotted words) were verified word by word
+ * .s file says otherwise. The mnemonic tables (2691 plain
+ * words + 356 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
- * probe-riscv.py, probe-riscv150.py, probe-a32cond.py,
+ * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
+ * probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
