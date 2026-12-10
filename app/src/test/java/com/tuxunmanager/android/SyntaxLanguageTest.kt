@@ -12936,6 +12936,285 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun simdAllDye() {
+        // Every SIMD word the probe verified
+        // (probe-simd.py, verified-table-simd.txt):
+        // SSE 44, SSE2 101 (pd 36 + int 65), SSE3 14,
+        // SSSE3 16, SSE4 50 (4.1 45 + 4.2 5), AVX 81
+        // (float 56 + mov 25), AVX2 114 (int 95 + mov 19)
+        // — the 420 words below were missing from the
+        // table and now dye. The list is the probe
+        // output, never hand-typed, so the counts below
+        // catch any drift between the tables and this
+        // test. Note: the probe added vmovd / vmovq
+        // (real AVX words — vmovd was first written
+        // down as a near-miss that does not assemble,
+        // until the probe proved it does), and emms is
+        // an MMX word, not SSE — it is in here because
+        // the same files use it, and the design card
+        // says so plainly.
+        val sse = listOf(
+            "addps", "addss", "andnps", "andps", "comiss",
+            "cvtpi2ps", "cvtps2pd", "cvtps2pi", "cvtsd2ss", "cvtsi2ss",
+            "cvtss2sd", "cvtss2si", "cvttps2pi", "divps", "divss",
+            "emms", "ldmxcsr", "maxps", "maxss", "minps",
+            "minss", "movhlps", "movhps", "movlhps", "movlps",
+            "movntps", "movntq", "mulps", "mulss", "orps",
+            "rcpps", "rcpss", "rsqrtps", "rsqrtss", "shufps",
+            "sqrtps", "sqrtss", "stmxcsr", "subps", "subss",
+            "ucomiss", "unpckhps", "unpcklps", "xorps",
+        )
+        val sse2Pd = listOf(
+            "addpd", "addsd", "andnpd", "andpd", "comisd",
+            "cvtdq2pd", "cvtdq2ps", "cvtpd2dq", "cvtpd2pi", "cvtpd2ps",
+            "cvtpi2pd", "cvtps2dq", "cvtsd2si", "cvtsi2sd", "cvttpd2dq",
+            "cvttpd2pi", "cvttps2dq", "divpd", "divsd", "maxpd",
+            "maxsd", "minpd", "minsd", "movhpd", "movlpd",
+            "movmskpd", "movntpd", "mulpd", "mulsd", "orpd",
+            "sqrtpd", "sqrtsd", "subpd", "subsd", "ucomisd",
+            "xorpd",
+        )
+        val sse2Int = listOf(
+            "maskmovdqu", "movntdq", "movnti", "packssdw", "packsswb",
+            "packuswb", "paddb", "paddq", "paddsb", "paddsw",
+            "paddusb", "paddusw", "paddw", "pand", "pandn",
+            "pavgb", "pavgw", "pcmpeqb", "pcmpeqw", "pcmpgtb",
+            "pcmpgtd", "pcmpgtw", "pextrw", "pinsrw", "pmaddwd",
+            "pmaxsw", "pmaxub", "pminsw", "pminub", "pmulhuw",
+            "pmulhw", "pmullw", "pmuludq", "por", "psadbw",
+            "pshufd", "pshufhw", "pshuflw", "pshufw", "pslld",
+            "pslldq", "psllq", "psllw", "psrad", "psraw",
+            "psrld", "psrldq", "psrlq", "psrlw", "psubb",
+            "psubd", "psubq", "psubsb", "psubsw", "psubusb",
+            "psubusw", "psubw", "punpckhbw", "punpckhdq", "punpckhqdq",
+            "punpckhwd", "punpcklbw", "punpckldq", "punpcklqdq", "punpcklwd",
+        )
+        val sse3 = listOf(
+            "addsubpd", "addsubps", "fisttp", "fisttpl", "fisttpq",
+            "fisttps", "haddpd", "haddps", "hsubpd", "hsubps",
+            "lddqu", "movddup", "movshdup", "movsldup",
+        )
+        val ssse3 = listOf(
+            "pabsb", "pabsd", "pabsw", "palignr", "phaddd",
+            "phaddsw", "phaddw", "phsubd", "phsubsw", "phsubw",
+            "pmaddubsw", "pmulhrsw", "pshufb", "psignb", "psignd",
+            "psignw",
+        )
+        val sse41 = listOf(
+            "blendpd", "blendps", "blendvpd", "blendvps", "dppd",
+            "dpps", "extractps", "insertps", "movntdqa", "mpsadbw",
+            "packusdw", "pblendvb", "pblendw", "pcmpeqq", "pextrb",
+            "pextrd", "pextrq", "pinsrb", "pinsrd", "pinsrq",
+            "pmaxsb", "pmaxsd", "pmaxud", "pmaxuw", "pminsb",
+            "pminsd", "pminud", "pminuw", "pmovsxbd", "pmovsxbw",
+            "pmovsxdq", "pmovsxwd", "pmovsxwq", "pmovzxbd", "pmovzxbw",
+            "pmovzxdq", "pmovzxwd", "pmovzxwq", "pmuldq", "pmulld",
+            "ptest", "roundpd", "roundps", "roundsd", "roundss",
+        )
+        val sse42 = listOf(
+            "pcmpestri", "pcmpestrm", "pcmpgtq", "pcmpistri", "pcmpistrm",
+        )
+        val avxFloat = listOf(
+            "vaddpd", "vaddps", "vaddsd", "vaddss", "vandnpd",
+            "vandnps", "vandpd", "vandps", "vcomisd", "vcomiss",
+            "vcvtpd2ps", "vcvtps2pd", "vcvtsd2si", "vcvtsd2ss", "vcvtsi2sd",
+            "vcvtsi2ss", "vcvttsd2si", "vcvttss2si", "vdivpd", "vdivps",
+            "vdivsd", "vdivss", "vmaxpd", "vmaxps", "vmaxsd",
+            "vmaxss", "vminpd", "vminps", "vminsd", "vminss",
+            "vmulpd", "vmulps", "vmulsd", "vmulss", "vorpd",
+            "vorps", "vshufpd", "vshufps", "vsqrtpd", "vsqrtps",
+            "vsqrtsd", "vsqrtss", "vsubpd", "vsubps", "vsubsd",
+            "vsubss", "vtestpd", "vtestps", "vucomisd", "vucomiss",
+            "vunpckhpd", "vunpckhps", "vunpcklpd", "vunpcklps", "vxorpd",
+            "vxorps",
+        )
+        val avxMov = listOf(
+            "vbroadcastf128", "vbroadcastsd", "vbroadcastss", "vextractf128", "vinsertf128",
+            "vlddqu", "vldmxcsr", "vmaskmovpd", "vmaskmovps", "vmovapd",
+            "vmovd", "vmovmskpd", "vmovmskps", "vmovntdq", "vmovntdqa",
+            "vmovntpd", "vmovntps", "vmovq", "vmovsd", "vmovss",
+            "vmovupd", "vperm2f128", "vpermilpd", "vpermilps", "vstmxcsr",
+        )
+        val avx2Int = listOf(
+            "vpabsb", "vpabsd", "vpabsw", "vpackssdw", "vpacksswb",
+            "vpackusdw", "vpackuswb", "vpaddb", "vpaddq", "vpaddw",
+            "vpalignr", "vpand", "vpandn", "vpblendd", "vpblendvb",
+            "vpblendw", "vpcmpeqb", "vpcmpeqd", "vpcmpeqw", "vpcmpgtb",
+            "vpcmpgtd", "vpcmpgtq", "vpcmpgtw", "vpermd", "vpermpd",
+            "vpermps", "vpermq", "vpextrb", "vpextrd", "vpextrq",
+            "vpextrw", "vphaddd", "vphaddsw", "vphaddw", "vphsubd",
+            "vphsubsw", "vphsubw", "vpinsrb", "vpinsrd", "vpinsrq",
+            "vpinsrw", "vpmaddubsw", "vpmaddwd", "vpmovsxbd", "vpmovsxbw",
+            "vpmovsxdq", "vpmovsxwd", "vpmovsxwq", "vpmovzxbd", "vpmovzxbw",
+            "vpmovzxdq", "vpmovzxwd", "vpmovzxwq", "vpmuldq", "vpmulhrsw",
+            "vpmulhuw", "vpmulhw", "vpmulld", "vpmullw", "vpmuludq",
+            "vpor", "vpsadbw", "vpshufb", "vpshufd", "vpshufhw",
+            "vpshuflw", "vpsignb", "vpsignd", "vpsignw", "vpslld",
+            "vpslldq", "vpsllq", "vpsllvd", "vpsllw", "vpsrad",
+            "vpsravd", "vpsraw", "vpsrld", "vpsrldq", "vpsrlq",
+            "vpsrlvd", "vpsrlw", "vpsubb", "vpsubd", "vpsubq",
+            "vpsubw", "vptest", "vpunpckhbw", "vpunpckhdq", "vpunpckhqdq",
+            "vpunpckhwd", "vpunpcklbw", "vpunpckldq", "vpunpcklqdq", "vpunpcklwd",
+        )
+        val avx2Mov = listOf(
+            "vbroadcasti128", "vextracti128", "vgatherdpd", "vgatherdps", "vgatherqpd",
+            "vgatherqps", "vinserti128", "vpbroadcastb", "vpbroadcastd", "vpbroadcastq",
+            "vpbroadcastw", "vperm2i128", "vpgatherdd", "vpgatherdq", "vpgatherqd",
+            "vpgatherqq", "vpmaskmovd", "vpmaskmovq", "vpmovmskb",
+        )
+        val words = sse + sse2Pd + sse2Int + sse3 + ssse3 + sse41 + sse42 + avxFloat + avxMov + avx2Int + avx2Mov
+        assertEquals(420, words.size)
+        assertEquals(44, sse.size)
+        assertEquals(36, sse2Pd.size)
+        assertEquals(65, sse2Int.size)
+        assertEquals(14, sse3.size)
+        assertEquals(16, ssse3.size)
+        assertEquals(45, sse41.size)
+        assertEquals(5, sse42.size)
+        assertEquals(56, avxFloat.size)
+        assertEquals(25, avxMov.size)
+        assertEquals(95, avx2Int.size)
+        assertEquals(19, avx2Mov.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun simdNotDyed() {
+        // The 13 near-miss spellings that do not assemble
+        // (probe-simd.py boundary) are not in the table,
+        // so they dye nothing at all. A word followed by
+        // a colon at the start of a line is a label, not
+        // an instruction, and the span covers the word
+        // without the colon. The plain spellings movaps /
+        // pxor / vmovdqa were already in the table and
+        // still dye.
+        val droppedText = "addpp %xmm0, %xmm1\npshuf $0, %xmm0, %xmm1\n" +
+            "vadd %xmm0, %xmm1\nmovnt %xmm0, (%rax)\n" +
+            "padd %xmm0, %xmm1\nblend $0, %xmm0, %xmm1\n" +
+            "round $0, %xmm0, %xmm1\nvperm %ymm0, %ymm1, %ymm2\n" +
+            "vbroadcast %xmm0, %ymm0\nextract $0, %xmm0, %eax\n" +
+            "insert $0, %xmm0, %xmm1\nvzero\nemms2"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "addpp", "pshuf", "vadd", "movnt", "padd",
+            "blend", "round", "vperm", "vbroadcast",
+            "extract", "insert", "vzero", "emms2",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "fisttp:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "fisttp"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "fisttp:"
+            }
+        )
+        val plainText = "movaps %xmm0, %xmm1\npxor %xmm0, %xmm1\nvmovdqa %ymm0, %ymm1"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("movaps", "pxor", "vmovdqa")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun simdSample() {
+        // One small SIMD sample, in the shape of
+        // test-highlight-simd.s: single / double /
+        // integer packed, converts, compares, imm8,
+        // VEX three- and four-operand forms, a gather,
+        // a label, registers, a string, a comment and
+        // a directive — none of them dyes the wrong
+        // thing. xmm0 / ymm0 are registers in the
+        // shared table, so they dye too.
+        val text = "simd_demo:\n" +
+            "    addps %xmm0, %xmm1\n" +
+            "    addss %xmm0, %xmm1\n" +
+            "    cvtsi2ss %eax, %xmm0\n" +
+            "    comiss %xmm0, %xmm1\n" +
+            "    pshufd $0, %xmm0, %xmm1\n" +
+            "    pinsrw $0, %eax, %xmm0\n" +
+            "    pextrw $0, %xmm0, %eax\n" +
+            "    movntps %xmm0, (%rax)\n" +
+            "    paddb %xmm0, %xmm1\n" +
+            "    pmuludq %xmm0, %xmm1\n" +
+            "    haddps %xmm0, %xmm1\n" +
+            "    pabsb %xmm0, %xmm1\n" +
+            "    blendps $0, %xmm0, %xmm1\n" +
+            "    roundps $0, %xmm0, %xmm1\n" +
+            "    pcmpgtq %xmm0, %xmm1\n" +
+            "    vaddps %ymm0, %ymm1, %ymm2\n" +
+            "    vmulps %ymm0, %ymm1, %ymm2\n" +
+            "    vshufps $0, %ymm0, %ymm1, %ymm2\n" +
+            "    vbroadcastss %xmm0, %ymm0\n" +
+            "    vpermq $0, %ymm0, %ymm1\n" +
+            "    vpgatherdd %ymm0, (%rax, %ymm1, 4), %ymm2\n" +
+            "    vpmaskmovd (%rax), %ymm0, %ymm1\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "simd_demo", "addps", "addss", "cvtsi2ss", "comiss",
+            "pshufd", "pinsrw", "pextrw", "movntps", "paddb",
+            "pmuludq", "haddps", "pabsb", "blendps", "roundps",
+            "pcmpgtq", "vaddps", "vmulps", "vshufps",
+            "vbroadcastss", "vpermq", "vpgatherdd", "vpmaskmovd",
+            "ret", "rax", "eax", "xmm0", "xmm1", "ymm0", "ymm1",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun simdCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): ADDPS / AddSs / CVTSI2SS /
+        // PSHUFD / VADDPS dye just like addps / addss /
+        // cvtsi2ss / pshufd / vaddps, because the lookup
+        // runs on the lowercased word.
+        val text = "ADDPS %xmm0, %xmm1\nAddSs %xmm0, %xmm1\nCVTSI2SS %eax, %xmm0\nPSHUFD $0, %xmm0, %xmm1\nVADDPS %ymm0, %ymm1, %ymm2"
+        val spans = highlightAssembly(text)
+        for (word in listOf("ADDPS", "AddSs", "CVTSI2SS", "PSHUFD", "VADDPS")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
