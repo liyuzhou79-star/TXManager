@@ -13215,6 +13215,223 @@ class SyntaxLanguageTest {
         }
     }
     @Test
+    fun neonAllDye() {
+        // Every NEON word the probe verified
+        // (probe-neon.py, verified-table-neon.txt):
+        // NEON integer 78, NEON shift 41, NEON compare
+        // 13, NEON float 35, NEON load/store 12,
+        // NEON move 3 — the 182 words below were
+        // missing from the table and now dye. The list
+        // is the probe output, never hand-typed, so the
+        // counts below catch any drift between the tables
+        // and this test. The probe verified 187 words;
+        // the other 5 (faddp / mla / mls / smlal /
+        // umlal — smlal / umlal were already in the
+        // table through the A32 group) are not in this
+        // list, they dye through the old entries.
+        val neonInt = listOf(
+            "addhn", "addhn2", "addv", "bif", "bit",
+            "bsl", "cls", "cnt", "raddhn", "raddhn2",
+            "rsubhn", "rsubhn2", "sabal", "sabal2", "sabd",
+            "sabdl", "sabdl2", "sadalp", "saddl", "saddl2",
+            "saddlp", "saddlv", "saddw", "saddw2", "smaxp",
+            "smaxv", "sminp", "sminv", "smlal2", "smlsl",
+            "smlsl2", "smull2", "sqabs", "sqdmlal", "sqdmlal2",
+            "sqdmlsl", "sqdmlsl2", "sqdmulh", "sqdmull", "sqdmull2",
+            "sqneg", "sqrdmlah", "sqrdmlsh", "sqrdmulh", "sqsub",
+            "ssubl", "ssubl2", "ssubw", "ssubw2", "subhn",
+            "subhn2", "suqadd", "uabal", "uabal2", "uabd",
+            "uabdl", "uabdl2", "uadalp", "uaddl", "uaddl2",
+            "uaddlp", "uaddlv", "uaddw", "uaddw2", "umaxp",
+            "umaxv", "uminp", "uminv", "umlal2", "umlsl",
+            "umlsl2", "umull2", "uqsub", "usqadd", "usubl",
+            "usubl2", "usubw", "usubw2",
+        )
+        val neonShift = listOf(
+            "sli", "sqrshl", "sqrshrn", "sqrshrn2", "sqrshrun",
+            "sqrshrun2", "sqshl", "sqshlu", "sqshrn", "sqshrn2",
+            "sqshrun", "sqshrun2", "sqxtn", "sqxtn2", "sqxtun",
+            "sqxtun2", "sri", "srshl", "srshr", "sshl",
+            "sshll", "sshll2", "sxtl", "sxtl2", "uqrshl",
+            "uqrshrn", "uqrshrn2", "uqshl", "uqshrn", "uqshrn2",
+            "uqxtn", "uqxtn2", "urshl", "urshr", "ushl",
+            "ushll", "ushll2", "uxtl", "uxtl2", "xtn",
+            "xtn2",
+        )
+        val neonCmp = listOf(
+            "cmge", "cmhi", "cmhs", "cmle", "cmlt",
+            "cmtst", "facge", "facgt", "fcmeq", "fcmge",
+            "fcmgt", "fcmle", "fcmlt",
+        )
+        val neonFloat = listOf(
+            "fabd", "fcvtas", "fcvtau", "fcvtl", "fcvtms",
+            "fcvtmu", "fcvtn", "fcvtns", "fcvtnu", "fcvtps",
+            "fcvtpu", "fcvtxn", "fmaxnm", "fmaxnmp", "fmaxnmv",
+            "fmaxp", "fmaxv", "fminnm", "fminnmp", "fminnmv",
+            "fminp", "fminv", "fmla", "fmls", "fmulx",
+            "frecpe", "frecps", "frecpx", "frinta", "frinti",
+            "frintm", "frintp", "frintx", "frsqrte", "frsqrts",
+        )
+        val neonLdst = listOf(
+            "ld1", "ld1r", "ld2", "ld2r", "ld3",
+            "ld3r", "ld4", "ld4r", "st1", "st2",
+            "st3", "st4",
+        )
+        val neonMov = listOf(
+            "movi", "mvni", "tbx",
+        )
+        val words = neonInt + neonShift + neonCmp + neonFloat + neonLdst + neonMov
+        assertEquals(182, words.size)
+        assertEquals(78, neonInt.size)
+        assertEquals(41, neonShift.size)
+        assertEquals(13, neonCmp.size)
+        assertEquals(35, neonFloat.size)
+        assertEquals(12, neonLdst.size)
+        assertEquals(3, neonMov.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun neonNotDyed() {
+        // The 14 near-miss spellings that do not assemble
+        // (probe-neon.py boundary) are not in the table,
+        // so they dye nothing at all. sqrshr / uqrshr
+        // are not real A64 words at all — the
+        // shift-by-immediate opcode table has no slot
+        // for them (only the narrowing sqrshrn / uqrshrn
+        // and the register sqrshl / uqrshl are real).
+        // A word followed by a colon at the start of a
+        // line is a label, not an instruction, and the
+        // span covers the word without the colon. The
+        // plain spellings add / dup / tbl / zip1 were
+        // already in the table and still dye.
+        val droppedText = "addvv b0, v0.8b\nfmlaa v0.4s, v1.4s, v2.4s\n" +
+            "ld11 {v0.8b}, [x0]\nst11 {v0.8b}, [x0]\n" +
+            "zip3 v0.8b, v1.8b, v2.8b\ntblx v0.8b, {v1.16b}, v2.8b\n" +
+            "ushl2 v0.8b, v1.8b, v2.8b\nsqaddd v0.8b, v1.8b, v2.8b\n" +
+            "movvi v0.8b, #0\nld0 {v0.8b}, [x0]\nst0 {v0.8b}, [x0]\n" +
+            "neonadd v0.8b, v1.8b, v2.8b\nsqrshr v0.8b, v1.8b, #1\n" +
+            "uqrshr v0.8b, v1.8b, #1"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "addvv", "fmlaa", "ld11", "st11", "zip3",
+            "tblx", "ushl2", "sqaddd", "movvi", "ld0",
+            "st0", "neonadd", "sqrshr", "uqrshr",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "addv:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "addv"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "addv:"
+            }
+        )
+        val plainText = "add v0.8b, v1.8b, v2.8b\ndup v0.8b, w0\ntbl v0.8b, {v1.16b}, v2.8b\nzip1 v0.8b, v1.8b, v2.8b"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("add", "dup", "tbl", "zip1")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun neonSample() {
+        // One small NEON sample, in the shape of
+        // test-highlight-neon.s: integer / shift /
+        // compare / float / load-store / move /
+        // horizontal, a label, registers, a string,
+        // a comment and a directive — none of them
+        // dyes the wrong thing. v0 / s0 / x0 / w0
+        // are registers in the shared table, so they
+        // dye too (the .8b / .4s arrangement suffix
+        // after the dot stays plain).
+        val text = "neon_demo:\n" +
+            "    addv b0, v0.8b\n" +
+            "    fmla v0.4s, v1.4s, v2.4s\n" +
+            "    ld1 {v0.8b}, [x0]\n" +
+            "    st1 {v0.8b}, [x0]\n" +
+            "    ushl v0.8b, v1.8b, v2.8b\n" +
+            "    sqshl v0.8b, v1.8b, v2.8b\n" +
+            "    sqrshl v0.8b, v1.8b, v2.8b\n" +
+            "    cmge v0.8b, v1.8b, v2.8b\n" +
+            "    cmtst v0.8b, v1.8b, v2.8b\n" +
+            "    fmaxv s0, v0.4s\n" +
+            "    fminv s0, v0.4s\n" +
+            "    movi v0.8b, #0\n" +
+            "    mvni v0.8h, #0\n" +
+            "    tbx v0.8b, {v1.16b}, v2.8b\n" +
+            "    dup v0.8b, w0\n" +
+            "    zip1 v0.8b, v1.8b, v2.8b\n" +
+            "    tbl v0.8b, {v1.16b}, v2.8b\n" +
+            "    sabd v0.8b, v1.8b, v2.8b\n" +
+            "    smlal v0.8h, v1.8b, v2.8b\n" +
+            "    sqdmulh v0.8h, v1.8h, v2.8h\n" +
+            "    ld1r {v0.8b}, [x0]\n" +
+            "    st4 {v0.8b, v1.8b, v2.8b, v3.8b}, [x0]\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "neon_demo", "addv", "fmla", "ld1", "st1", "ushl",
+            "sqshl", "sqrshl", "cmge", "cmtst", "fmaxv", "fminv",
+            "movi", "mvni", "tbx", "dup", "zip1", "tbl",
+            "sabd", "smlal", "sqdmulh", "ld1r", "st4",
+            "ret", "x0", "w0", "v0", "v1", "v2", "s0", "b0",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun neonCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): ADDV / Fmla / LD1 / USHl
+        // dye just like addv / fmla / ld1 / ushl,
+        // because the lookup runs on the lowercased word.
+        val text = "ADDV B0, V0.8B\nFmla V0.4S, V1.4S, V2.4S\nLD1 {V0.8B}, [X0]\nUSHl V0.8B, V1.8B, V2.8B"
+        val spans = highlightAssembly(text)
+        for (word in listOf("ADDV", "Fmla", "LD1", "USHl")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
