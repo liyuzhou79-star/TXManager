@@ -14464,6 +14464,203 @@ class SyntaxLanguageTest {
         }
     }
     @Test
+    fun smeAllDye() {
+        // Every SME / SME2 word the probe
+        // verified (probe-sme.py,
+        // verified-table-sme.txt): state 2,
+        // ZA 2, outer-product 4, SME2
+        // outer-product 2, lookup 2 — the 12 words
+        // below were missing from the table and now
+        // dye. The list is the probe output, never
+        // hand-typed, so the counts below catch any
+        // drift between the tables and this test.
+        // The probe had 14 candidates; mova /
+        // movaz dropped out (not mnemonics at
+        // all — clang emits mov for the MOVA
+        // operation), and zero was already a
+        // RISC-V register name but not in the
+        // mnemonic table, so it counts as a
+        // missing word here.
+        val smeStateWords = listOf(
+            "smstart", "smstop",
+        )
+        val smeZaWords = listOf(
+            "addva", "zero",
+        )
+        val smeMopaWords = listOf(
+            "bfmopa", "fmopa", "smopa", "umopa",
+        )
+        val sme2MopaWords = listOf(
+            "sumopa", "usmopa",
+        )
+        val sme2LutiWords = listOf(
+            "luti2", "luti4",
+        )
+        val words = smeStateWords + smeZaWords + smeMopaWords + sme2MopaWords + sme2LutiWords
+        assertEquals(12, words.size)
+        assertEquals(2, smeStateWords.size)
+        assertEquals(2, smeZaWords.size)
+        assertEquals(4, smeMopaWords.size)
+        assertEquals(2, sme2MopaWords.size)
+        assertEquals(2, sme2LutiWords.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun smeNotDyed() {
+        // The 21 near-miss spellings that do not
+        // assemble (probe-sme.py boundary) are not
+        // in the table, so they dye nothing at all.
+        // mova / movaz are not real words either
+        // (unrecognized instruction mnemonic — the
+        // MOVA operation assembles as mov, which
+        // was already in the table and still dyes).
+        // A word followed by a colon at the start
+        // of a line is a label, not an instruction,
+        // and the span covers the word without the
+        // colon. The plain spellings add / mov /
+        // ld1w / st1w / fmla / sdot / smmla /
+        // bfdot / ldr / str were already in the
+        // table and still dye.
+        val droppedText = "smstartx\nsmstopx\nzerox {za0.s}\n" +
+            "movax za0h.q, p0/m, z0.q\nmovazx z0.q, p0/m, za0h.q\n" +
+            "addvax za0.s, p0/m, p0/m, z0.s\n" +
+            "smopax za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "umopax za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "fmopax za0.s, p0/m, p1/m, z0.s, z1.s\n" +
+            "bfmopax za0.s, p0/m, p1/m, z0.h, z1.h\n" +
+            "usmopax za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "sumopax za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "fmlalbx z0.s, z1.h, z2.h\nfmlaltx z0.s, z1.h, z2.h\n" +
+            "bfmlalbx z0.s, z1.h, z2.h\nbfmlaltx z0.s, z1.h, z2.h\n" +
+            "luti2x z0.b, zt0, z1[0]\nluti4x z0.h, zt0, z1[0]\n" +
+            "sme\nsme2\nza\n" +
+            "mova za0h.q, p0/m, z0.q\nmovaz z0.q, p0/m, za0h.q"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "smstartx", "smstopx", "zerox", "movax", "movazx",
+            "addvax", "smopax", "umopax", "fmopax", "bfmopax",
+            "usmopax", "sumopax", "fmlalbx", "fmlaltx",
+            "bfmlalbx", "bfmlaltx", "luti2x", "luti4x",
+            "sme", "sme2", "za", "mova", "movaz",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "smstart:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "smstart"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "smstart:"
+            }
+        )
+        val plainText = "add z0.b, p0/m, z0.b, z1.b\nmov z0.b, p0/m, z1.b\n" +
+            "ld1w z0.s, p0/z, [x0]\nst1w z0.s, p0, [x0]\n" +
+            "fmla z0.s, p0/m, z1.s, z2.s\nsdot z0.s, z1.b, z2.b\n" +
+            "smmla z0.s, z1.b, z2.b\nbfdot z0.s, z1.h, z2.h\n" +
+            "ldr x0, [x1]\nstr x0, [x1]"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("add", "mov", "ld1w", "st1w", "fmla",
+            "sdot", "smmla", "bfdot", "ldr", "str")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun smeSample() {
+        // One small SME / SME2 sample, in the shape
+        // of test-highlight-sme.s: state / ZA /
+        // outer-product / lookup, a label,
+        // registers, a string, a comment and a
+        // directive — none of them dyes the wrong
+        // thing. z0 / z1 / p0 / p1 / x0 are
+        // registers in the shared table, so they
+        // dye too. za0 / zt0 do not dye in this
+        // version (design card item 11) — the
+        // tile name and the lookup-table register
+        // stay plain, pinned here on purpose.
+        val text = "sme_demo:\n" +
+            "    smstart\n" +
+            "    smstop\n" +
+            "    zero {za0.s}\n" +
+            "    addva za0.s, p0/m, p0/m, z0.s\n" +
+            "    smopa za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "    umopa za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "    fmopa za0.s, p0/m, p1/m, z0.s, z1.s\n" +
+            "    bfmopa za0.s, p0/m, p1/m, z0.h, z1.h\n" +
+            "    usmopa za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "    sumopa za0.s, p0/m, p1/m, z0.b, z1.b\n" +
+            "    luti2 z0.b, zt0, z1[0]\n" +
+            "    luti4 z0.h, zt0, z1[0]\n" +
+            "    add z0.b, p0/m, z0.b, z1.b\n" +
+            "    mov z0.b, p0/m, z1.b\n" +
+            "    ld1w z0.s, p0/z, [x0]\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "sme_demo", "smstart", "smstop", "zero", "addva",
+            "smopa", "umopa", "fmopa", "bfmopa", "usmopa",
+            "sumopa", "luti2", "luti4", "add", "mov", "ld1w",
+            "ret", "z0", "z1", "p0", "p1", "x0",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(!dyed("za0"))
+        assertTrue(!dyed("zt0"))
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun smeCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): SMSTART / SMOPA / ZERO /
+        // ADDVA / FMOPA / LUTI2 / Smstart / Smopa dye
+        // just like smstart / smopa / zero / addva /
+        // fmopa / luti2, because the lookup runs on
+        // the lowercased word.
+        val text = "SMSTART\nSMOPA za0.s, p0/m, p1/m, z0.b, z1.b\nZERO {za0.s}\nADDVA za0.s, p0/m, p0/m, z0.s\nFMOPA za0.s, p0/m, p1/m, z0.s, z1.s\nLUTI2 z0.b, zt0, z1[0]\nSmstart\nSmopa za0.s, p0/m, p1/m, z0.b, z1.b"
+        val spans = highlightAssembly(text)
+        for (word in listOf("SMSTART", "SMOPA", "ZERO", "ADDVA", "FMOPA", "LUTI2", "Smstart", "Smopa")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
