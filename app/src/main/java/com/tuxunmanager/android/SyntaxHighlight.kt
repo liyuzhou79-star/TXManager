@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 1592 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 1858 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1402,9 +1402,19 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * — SGX 3, TSX 4, AMX 10, KL 11, VNNI 4,
  * GFNI 3, XSAVE64 4, SMAP 2, WAITPKG 3,
  * MOVDIR 2, ENQCMD 2, SERIALIZE 1, CLDEMOTE 1,
- * WBNOINVD 1, PCONFIG 1, MONITORX 2) plus
+ * WBNOINVD 1, PCONFIG 1, MONITORX 2, 266 more
+ * SVE / SVE2 words from v0.1.162: ptrue /
+ * ld1b and 264 more — predicate 6, count
+ * 15, inc/dec 20, while 8, brk 10,
+ * vector-length 3, misc 2, integer 27,
+ * float 10, load/store 61, dot 3, i8mm 3,
+ * complex 4, abs-diff 10, widening 30,
+ * shift 14, bit 8, SHA512 4, SM4 2, SHA3 1,
+ * bitperm 2, misc 9, LD1RO 4, LD1RQ 4,
+ * BF16 4, BF16p1 2 — AES and SHA2 add
+ * nothing, already in the table) plus
  * 347 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 1939 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 2205 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py).
  * The groups are only comments; lookup is one set.
@@ -1436,56 +1446,90 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * ne / ge / le stay plain.
  */
 private val ASSEMBLY_MNEMONICS = setOf(
-    // A64 通用 (392)
-    "abs", "adc", "adcs", "add", "addhn", "addhn2", "addp", "adds",
-    "addv", "adr", "adrp", "aesd", "aese", "aesimc", "aesmc", "and",
-    "ands", "asr", "asrv", "at", "b", "bfi", "bfxil", "bic",
-    "bics", "bif", "bit", "bl", "blr", "br", "brk", "bsl",
-    "cbnz", "cbz", "ccmn", "ccmp", "cinc", "cinv", "clrex", "cls",
-    "clz", "cmeq", "cmge", "cmgt", "cmhi", "cmhs", "cmle", "cmlt",
-    "cmn", "cmp", "cmtst", "cnt", "crc32b", "crc32cb", "crc32ch", "crc32cw",
+    // A64 通用 (658)
+    "abs", "adc", "adclb", "adclt", "adcs", "add", "addhn", "addhn2",
+    "addp", "addpl", "adds", "addv", "addvl", "adr", "adrp", "aesd",
+    "aese", "aesimc", "aesmc", "and", "ands", "andv", "asr", "asrv",
+    "at", "b", "bcax", "bdep", "bfdot", "bfi", "bfmlalb", "bfmlalt",
+    "bfmlslb", "bfmlslt", "bfmmla", "bfxil", "bgrp", "bic", "bics", "bif",
+    "bit", "bl", "blr", "br", "brk", "brka", "brkas", "brkb",
+    "brkbs", "brkn", "brkns", "brkpa", "brkpas", "brkpb", "brkpbs", "bsl",
+    "bsl1n", "bsl2n", "cadd", "cbnz", "cbz", "ccmn", "ccmp", "cdot",
+    "cinc", "cinv", "clasta", "clastb", "clrex", "cls", "clz", "cmeq",
+    "cmge", "cmgt", "cmhi", "cmhs", "cmla", "cmle", "cmlt", "cmn",
+    "cmp", "cmpeq", "cmpge", "cmpgt", "cmphi", "cmphs", "cmple", "cmplo",
+    "cmpls", "cmplt", "cmpne", "cmtst", "cnot", "cnt", "cntb", "cntd",
+    "cnth", "cntp", "cntw", "compact", "crc32b", "crc32cb", "crc32ch", "crc32cw",
     "crc32cx", "crc32h", "crc32w", "crc32x", "csel", "cset", "csetm", "csinc",
-    "csinv", "csneg", "dc", "dmb", "dsb", "dup", "eon", "eor",
-    "eors", "ext", "extr", "fabd", "fabs", "facge", "facgt", "fadd",
-    "fccmp", "fccmpe", "fcmeq", "fcmge", "fcmgt", "fcmle", "fcmlt", "fcmp",
-    "fcmpe", "fcsel", "fcvt", "fcvtas", "fcvtau", "fcvtl", "fcvtms", "fcvtmu",
-    "fcvtn", "fcvtns", "fcvtnu", "fcvtps", "fcvtpu", "fcvtxn", "fcvtzs", "fcvtzu",
-    "fdiv", "fmax", "fmaxnm", "fmaxnmp", "fmaxnmv", "fmaxp", "fmaxv", "fmin",
-    "fminnm", "fminnmp", "fminnmv", "fminp", "fminv", "fmla", "fmls", "fmov",
-    "fmul", "fmulx", "fneg", "frecpe", "frecps", "frecpx", "frinta", "frinti",
-    "frintm", "frintn", "frintp", "frintx", "frintz", "frsqrte", "frsqrts", "fsqrt",
-    "fsub", "hlt", "hvc", "ic", "ins", "isb", "ld1", "ld1r",
-    "ld2", "ld2r", "ld3", "ld3r", "ld4", "ld4r", "ldaxp", "ldaxr",
+    "csinv", "csneg", "dc", "decb", "decd", "dech", "decp", "decw",
+    "dmb", "dsb", "dup", "dupm", "eon", "eor", "eor3", "eors",
+    "eorv", "ext", "extr", "fabd", "fabs", "facge", "facgt", "fadd",
+    "fadda", "faddv", "fccmp", "fccmpe", "fcmeq", "fcmge", "fcmgt", "fcmla",
+    "fcmle", "fcmlt", "fcmne", "fcmp", "fcmpe", "fcsel", "fcvt", "fcvtas",
+    "fcvtau", "fcvtl", "fcvtms", "fcvtmu", "fcvtn", "fcvtns", "fcvtnu", "fcvtps",
+    "fcvtpu", "fcvtxn", "fcvtzs", "fcvtzu", "fdiv", "fexpa", "fmad", "fmax",
+    "fmaxnm", "fmaxnmp", "fmaxnmv", "fmaxp", "fmaxv", "fmin", "fminnm", "fminnmp",
+    "fminnmv", "fminp", "fminv", "fmla", "fmlalb", "fmlalt", "fmls", "fmlslb",
+    "fmlslt", "fmov", "fmsb", "fmul", "fmulx", "fneg", "fnmad", "fnmla",
+    "fnmls", "fnmsb", "frecpe", "frecps", "frecpx", "frinta", "frinti", "frintm",
+    "frintn", "frintp", "frintx", "frintz", "frsqrte", "frsqrts", "fsqrt", "fsub",
+    "ftmad", "histcnt", "histseg", "hlt", "hvc", "ic", "incb", "incd",
+    "inch", "incp", "incw", "index", "ins", "insr", "isb", "lasta",
+    "lastb", "ld1", "ld1b", "ld1d", "ld1h", "ld1r", "ld1rb", "ld1rd",
+    "ld1rh", "ld1rob", "ld1rod", "ld1roh", "ld1row", "ld1rqb", "ld1rqd", "ld1rqh",
+    "ld1rqw", "ld1rsb", "ld1rsh", "ld1rsw", "ld1rw", "ld1sb", "ld1sh", "ld1sw",
+    "ld1w", "ld2", "ld2b", "ld2d", "ld2h", "ld2r", "ld2w", "ld3",
+    "ld3b", "ld3d", "ld3h", "ld3r", "ld3w", "ld4", "ld4b", "ld4d",
+    "ld4h", "ld4r", "ld4w", "ldaxp", "ldaxr", "ldff1b", "ldff1d", "ldff1h",
+    "ldff1sb", "ldff1sh", "ldff1sw", "ldff1w", "ldnt1b", "ldnt1d", "ldnt1h", "ldnt1w",
     "ldp", "ldpsw", "ldr", "ldrb", "ldrh", "ldrsb", "ldrsh", "ldrsw",
     "ldur", "ldurb", "ldurh", "ldursb", "ldursh", "ldursw", "ldxp", "ldxr",
-    "lsl", "lslv", "lsr", "lsrv", "madd", "mov", "movi", "movk",
-    "movn", "movz", "mrs", "msr", "msub", "mul", "mvn", "mvni",
-    "neg", "negs", "ngc", "ngcs", "nop", "orn", "orr", "orrs",
-    "pmull", "pmull2", "prfm", "prfum", "raddhn", "raddhn2", "rbit", "ret",
-    "rev", "rev16", "rev32", "rev64", "ror", "rorv", "rsubhn", "rsubhn2",
-    "sabal", "sabal2", "sabd", "sabdl", "sabdl2", "sadalp", "saddl", "saddl2",
-    "saddlp", "saddlv", "saddw", "saddw2", "sbc", "sbcs", "sbfiz", "sbfm",
-    "sbfx", "scvtf", "sdiv", "sev", "sevl", "sha1h", "sha1su0", "sha1su1",
-    "sha256h", "sha256h2", "sha256su0", "sha256su1", "shl", "sli", "smax", "smaxp",
-    "smaxv", "smc", "smin", "sminp", "sminv", "smlal2", "smlsl", "smlsl2",
-    "smov", "smulh", "smull", "smull2", "sqabs", "sqadd", "sqdmlal", "sqdmlal2",
-    "sqdmlsl", "sqdmlsl2", "sqdmulh", "sqdmull", "sqdmull2", "sqneg", "sqrdmlah", "sqrdmlsh",
-    "sqrdmulh", "sqrshl", "sqrshrn", "sqrshrn2", "sqrshrun", "sqrshrun2", "sqshl", "sqshlu",
-    "sqshrn", "sqshrn2", "sqshrun", "sqshrun2", "sqsub", "sqxtn", "sqxtn2", "sqxtun",
-    "sqxtun2", "sri", "srshl", "srshr", "sshl", "sshll", "sshll2", "sshr",
-    "ssubl", "ssubl2", "ssubw", "ssubw2", "st1", "st2", "st3", "st4",
-    "stlxp", "stlxr", "stp", "str", "strb", "strh", "stur", "sturb",
-    "sturh", "stxp", "stxr", "sub", "subhn", "subhn2", "subs", "suqadd",
-    "svc", "sxtb", "sxth", "sxtl", "sxtl2", "sxtw", "sys", "tbl",
-    "tbnz", "tbx", "tbz", "tlbi", "trn1", "trn2", "tst", "uabal",
-    "uabal2", "uabd", "uabdl", "uabdl2", "uadalp", "uaddl", "uaddl2", "uaddlp",
-    "uaddlv", "uaddw", "uaddw2", "ubfiz", "ubfm", "ubfx", "ucvtf", "udiv",
-    "umax", "umaxp", "umaxv", "umin", "uminp", "uminv", "umlal2", "umlsl",
-    "umlsl2", "umov", "umulh", "umull", "umull2", "uqadd", "uqrshl", "uqrshrn",
-    "uqrshrn2", "uqshl", "uqshrn", "uqshrn2", "uqsub", "uqxtn", "uqxtn2", "urshl",
-    "urshr", "ushl", "ushll", "ushll2", "ushr", "usqadd", "usubl", "usubl2",
-    "usubw", "usubw2", "uxtb", "uxth", "uxtl", "uxtl2", "uxtw", "uzp1",
-    "uzp2", "wfe", "wfi", "xtn", "xtn2", "yield", "zip1", "zip2",
+    "lsl", "lslv", "lsr", "lsrv", "madd", "match", "mov", "movi",
+    "movk", "movn", "movprfx", "movz", "mrs", "msr", "msub", "mul",
+    "mvn", "mvni", "nbsl", "neg", "negs", "ngc", "ngcs", "nmatch",
+    "nop", "orn", "orr", "orrs", "orv", "pfalse", "pfirst", "pmull",
+    "pmull2", "pmullb", "pmullt", "pnext", "prfb", "prfd", "prfh", "prfm",
+    "prfum", "prfw", "ptrue", "punpkhi", "punpklo", "raddhn", "raddhn2", "rax1",
+    "rbit", "rdvl", "ret", "rev", "rev16", "rev32", "rev64", "revb",
+    "revh", "revw", "ror", "rorv", "rshrnb", "rshrnt", "rsubhn", "rsubhn2",
+    "saba", "sabal", "sabal2", "sabalb", "sabalt", "sabd", "sabdl", "sabdl2",
+    "sabdlb", "sabdlt", "sadalp", "saddl", "saddl2", "saddlb", "saddlbt", "saddlp",
+    "saddlt", "saddlv", "saddv", "saddw", "saddw2", "sbc", "sbclb", "sbclt",
+    "sbcs", "sbfiz", "sbfm", "sbfx", "scvtf", "sdiv", "sdot", "sev",
+    "sevl", "sha1h", "sha1su0", "sha1su1", "sha256h", "sha256h2", "sha256su0", "sha256su1",
+    "sha512h", "sha512h2", "sha512su0", "sha512su1", "shl", "shrnb", "shrnt", "sli",
+    "sm4e", "sm4ekey", "smax", "smaxp", "smaxv", "smc", "smin", "sminp",
+    "sminv", "smlal2", "smlalb", "smlalt", "smlsl", "smlsl2", "smlslb", "smlslt",
+    "smov", "smulh", "smull", "smull2", "splice", "sqabs", "sqadd", "sqdecb",
+    "sqdecd", "sqdech", "sqdecp", "sqdecw", "sqdmlal", "sqdmlal2", "sqdmlalb", "sqdmlalt",
+    "sqdmlsl", "sqdmlsl2", "sqdmlslb", "sqdmlslt", "sqdmulh", "sqdmull", "sqdmull2", "sqincb",
+    "sqincd", "sqinch", "sqincp", "sqincw", "sqneg", "sqrdcmlah", "sqrdmlah", "sqrdmlsh",
+    "sqrdmulh", "sqrshl", "sqrshrn", "sqrshrn2", "sqrshrnb", "sqrshrnt", "sqrshrun", "sqrshrun2",
+    "sqrshrunb", "sqrshrunt", "sqshl", "sqshlu", "sqshrn", "sqshrn2", "sqshrnb", "sqshrnt",
+    "sqshrun", "sqshrun2", "sqsub", "sqxtn", "sqxtn2", "sqxtun", "sqxtun2", "sri",
+    "srshl", "srshr", "sshl", "sshll", "sshll2", "sshllb", "sshllt", "sshr",
+    "ssubl", "ssubl2", "ssublb", "ssublbt", "ssublt", "ssubw", "ssubw2", "st1",
+    "st1b", "st1d", "st1h", "st1w", "st2", "st2b", "st2d", "st2h",
+    "st2w", "st3", "st3b", "st3d", "st3h", "st3w", "st4", "st4b",
+    "st4d", "st4h", "st4w", "stlxp", "stlxr", "stnt1b", "stnt1d", "stnt1h",
+    "stnt1w", "stp", "str", "strb", "strh", "stur", "sturb", "sturh",
+    "stxp", "stxr", "sub", "subhn", "subhn2", "subs", "suqadd", "svc",
+    "sxtb", "sxth", "sxtl", "sxtl2", "sxtw", "sys", "tbl", "tbnz",
+    "tbx", "tbz", "tlbi", "trn1", "trn2", "tst", "uaba", "uabal",
+    "uabal2", "uabalb", "uabalt", "uabd", "uabdl", "uabdl2", "uabdlb", "uabdlt",
+    "uadalp", "uaddl", "uaddl2", "uaddlb", "uaddlp", "uaddlt", "uaddlv", "uaddv",
+    "uaddw", "uaddw2", "ubfiz", "ubfm", "ubfx", "ucvtf", "udiv", "udot",
+    "umax", "umaxp", "umaxv", "umin", "uminp", "uminv", "umlal2", "umlalb",
+    "umlalt", "umlsl", "umlsl2", "umlslb", "umlslt", "ummla", "umov", "umulh",
+    "umull", "umull2", "uqadd", "uqdecb", "uqdecd", "uqdech", "uqdecp", "uqdecw",
+    "uqincb", "uqincd", "uqinch", "uqincp", "uqincw", "uqrshl", "uqrshrn", "uqrshrn2",
+    "uqrshrnb", "uqrshrnt", "uqshl", "uqshrn", "uqshrn2", "uqshrnb", "uqshrnt", "uqsub",
+    "uqxtn", "uqxtn2", "urshl", "urshr", "usdot", "ushl", "ushll", "ushll2",
+    "ushllb", "ushllt", "ushr", "usmmla", "usqadd", "usubl", "usubl2", "usublb",
+    "usublt", "usubw", "usubw2", "uxtb", "uxth", "uxtl", "uxtl2", "uxtw",
+    "uzp1", "uzp2", "wfe", "wfi", "whilege", "whilegt", "whilehi", "whilehs",
+    "whilele", "whilelo", "whilels", "whilelt", "xar", "xtn", "xtn2", "yield",
+    "zip1", "zip2",
     // A32 通用 (120)
     "bal", "bcc", "bcs", "beq", "bfc", "bge", "bgt", "bhi",
     "bhs", "bkpt", "blal", "blcc", "blcs", "ble", "bleq", "blge",
@@ -1873,6 +1917,19 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * takes a 32-bit or a 64-bit register;
  * movdir64b writes to a register
  * (movdir64b (%rax), %rbx).
+ * The SVE / SVE2 words from v0.1.162
+ * (probe-sve.py, verified-table-sve.txt):
+ * most predicated forms are destructive
+ * (add z0.b, p0/m, z0.b, z1.b — the
+ * destination must be the first source),
+ * but fmla / fmad are not (fmla z0.s,
+ * p0/m, z1.s, z2.s assembles with four
+ * distinct registers). sdiv / udiv take
+ * only .s / .d. fcvtps has a NEON form
+ * only (fcvtps v0.4s, v1.4s); the SVE
+ * predicated form does not assemble.
+ * uaddlbt / usublbt / uqshrunb /
+ * uqshrunt are not real words at all.
  */
 private val ASSEMBLY_COND_CODES = setOf(
     "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
@@ -1947,7 +2004,9 @@ private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
  * Whether [word] names an assembly register (case-insensitive):
  * x0–x31 / w0–w30, r0–r15 (r8–r15 also take a d / w / b size
  * suffix), v0–v31 / q0–q31 / d0–d31 / s0–s31 / h0–h31 / b0–b31,
- * xmm0–xmm31 / ymm0–ymm31 / zmm0–zmm31, the RISC-V float and
+ * xmm0–xmm31 / ymm0–ymm31 / zmm0–zmm31, z0–z31 /
+ * p0–p15 (SVE vectors and predicates, v0.1.162),
+ * the RISC-V float and
  * ABI registers f0–f31 / a0–a7 / t0–t6 / ft0–ft11 / fa0–fa7 /
  * fs0–fs11, the named registers sp / lr / pc / fp / ip / sl /
  * xzr / wzr / rip / gp / tp / ra / zero, the x86 general
@@ -1962,7 +2021,15 @@ private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
  * v32 / q32 / d32 / s32 / h32 / b32 / xmm32 / ymm32 /
  * zmm32 / eip do not assemble at all, and neither do the
  * RISC-V out-of-range names x32 / f32 / a8 / t7 / s12 /
- * ft12 / fa8 / fs12.
+ * ft12 / fa8 / fs12. z0–z31 are the SVE vector
+ * registers and p0–p15 the SVE predicates
+ * (v0.1.162, probe-sve.py): every SVE line uses
+ * them, so leaving them plain would make the whole
+ * feature look broken. The scanner splits z0.b
+ * into the word z0 plus the dotted .b, which never
+ * dyes, and p0 / z never dye either, so the new
+ * prefixes cannot mis-dye a suffix. tmm stays out
+ * on purpose (v0.1.161).
  */
 private fun isAssemblyRegister(word: String): Boolean {
     val w = word.lowercase()
@@ -1997,6 +2064,8 @@ private fun isAssemblyRegister(word: String): Boolean {
         "x" -> 31
         "w" -> 30
         "v", "q", "d", "s", "h", "b" -> 31
+        "z" -> 31
+        "p" -> 15
         "xmm", "ymm", "zmm" -> 31
         "f" -> 31
         "a" -> 7
@@ -2082,14 +2151,14 @@ private fun isAssemblyCondMnemonic(lower: String): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (1592 plain
+ * .s file says otherwise. The mnemonic tables (1858 plain
  * words + 347 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
- * probe-sysx.py).
+ * probe-sysx.py, probe-sve.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()

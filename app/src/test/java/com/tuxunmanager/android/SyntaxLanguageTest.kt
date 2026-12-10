@@ -14057,6 +14057,413 @@ class SyntaxLanguageTest {
         }
     }
     @Test
+    fun sveAllDye() {
+        // Every SVE / SVE2 word the probe
+        // verified (probe-sve.py,
+        // verified-table-sve.txt): predicate 6,
+        // count 15, inc/dec 20, while 8, brk 10,
+        // vector-length 3, misc 2, integer 27,
+        // float 10, load/store 61, dot 3, i8mm 3,
+        // complex 4, abs-diff 10, widening 30,
+        // shift 14, bit 8, AES 0, SHA2 0, SHA512 4,
+        // SM4 2, SHA3 1, bitperm 2, misc 9, LD1RO 4,
+        // LD1RQ 4, BF16 4, BF16p1 2 — the 266 words
+        // below were missing from the table and now
+        // dye. The list is the probe output, never
+        // hand-typed, so the counts below catch any
+        // drift between the tables and this test.
+        // The probe had 377 candidates; the other
+        // 111 were already in the table (AES and
+        // SHA2 add nothing — aese / sha256h and
+        // friends were already there).
+        val svePredWords = listOf(
+            "pfalse", "pfirst", "pnext", "ptrue", "punpkhi",
+            "punpklo",
+        )
+        val sveCountWords = listOf(
+            "cntb", "cntd", "cnth", "cntp", "cntw",
+            "decb", "decd", "dech", "decp", "decw",
+            "incb", "incd", "inch", "incp", "incw",
+        )
+        val sveIncdecWords = listOf(
+            "sqdecb", "sqdecd", "sqdech", "sqdecp", "sqdecw",
+            "sqincb", "sqincd", "sqinch", "sqincp", "sqincw",
+            "uqdecb", "uqdecd", "uqdech", "uqdecp", "uqdecw",
+            "uqincb", "uqincd", "uqinch", "uqincp", "uqincw",
+        )
+        val sveWhileWords = listOf(
+            "whilege", "whilegt", "whilehi", "whilehs", "whilele",
+            "whilelo", "whilels", "whilelt",
+        )
+        val sveBrkWords = listOf(
+            "brka", "brkas", "brkb", "brkbs", "brkn",
+            "brkns", "brkpa", "brkpas", "brkpb", "brkpbs",
+        )
+        val sveVlWords = listOf(
+            "addpl", "addvl", "rdvl",
+        )
+        val sveMiscWords = listOf(
+            "index", "movprfx",
+        )
+        val sveIntWords = listOf(
+            "andv", "clasta", "clastb", "cmpeq", "cmpge",
+            "cmpgt", "cmphi", "cmphs", "cmple", "cmplo",
+            "cmpls", "cmplt", "cmpne", "cnot", "compact",
+            "dupm", "eorv", "insr", "lasta", "lastb",
+            "orv", "revb", "revh", "revw", "saddv",
+            "splice", "uaddv",
+        )
+        val sveFpWords = listOf(
+            "fadda", "faddv", "fcmne", "fexpa", "fmad",
+            "fmsb", "fnmad", "fnmla", "fnmls", "fnmsb",
+        )
+        val sveLdstWords = listOf(
+            "ld1b", "ld1d", "ld1h", "ld1rb", "ld1rd",
+            "ld1rh", "ld1rsb", "ld1rsh", "ld1rsw", "ld1rw",
+            "ld1sb", "ld1sh", "ld1sw", "ld1w", "ld2b",
+            "ld2d", "ld2h", "ld2w", "ld3b", "ld3d",
+            "ld3h", "ld3w", "ld4b", "ld4d", "ld4h",
+            "ld4w", "ldff1b", "ldff1d", "ldff1h", "ldff1sb",
+            "ldff1sh", "ldff1sw", "ldff1w", "ldnt1b", "ldnt1d",
+            "ldnt1h", "ldnt1w", "prfb", "prfd", "prfh",
+            "prfw", "st1b", "st1d", "st1h", "st1w",
+            "st2b", "st2d", "st2h", "st2w", "st3b",
+            "st3d", "st3h", "st3w", "st4b", "st4d",
+            "st4h", "st4w", "stnt1b", "stnt1d", "stnt1h",
+            "stnt1w",
+        )
+        val sve2DotWords = listOf(
+            "cdot", "sdot", "udot",
+        )
+        val sve2I8mmWords = listOf(
+            "ummla", "usdot", "usmmla",
+        )
+        val sve2ComplexWords = listOf(
+            "cadd", "cmla", "fcmla", "sqrdcmlah",
+        )
+        val sve2AbsdiffWords = listOf(
+            "saba", "sabalb", "sabalt", "sabdlb", "sabdlt",
+            "uaba", "uabalb", "uabalt", "uabdlb", "uabdlt",
+        )
+        val sve2WideWords = listOf(
+            "adclb", "adclt", "saddlb", "saddlbt", "saddlt",
+            "sbclb", "sbclt", "smlalb", "smlalt", "smlslb",
+            "smlslt", "sqdmlalb", "sqdmlalt", "sqdmlslb", "sqdmlslt",
+            "sshllb", "sshllt", "ssublb", "ssublbt", "ssublt",
+            "uaddlb", "uaddlt", "umlalb", "umlalt", "umlslb",
+            "umlslt", "ushllb", "ushllt", "usublb", "usublt",
+        )
+        val sve2ShiftWords = listOf(
+            "rshrnb", "rshrnt", "shrnb", "shrnt", "sqrshrnb",
+            "sqrshrnt", "sqrshrunb", "sqrshrunt", "sqshrnb", "sqshrnt",
+            "uqrshrnb", "uqrshrnt", "uqshrnb", "uqshrnt",
+        )
+        val sve2BitWords = listOf(
+            "bcax", "bsl1n", "bsl2n", "eor3", "nbsl",
+            "pmullb", "pmullt", "xar",
+        )
+        val sve2AesWords = emptyList<String>()
+        val sve2Sha2Words = emptyList<String>()
+        val sve2Sha512Words = listOf(
+            "sha512h", "sha512h2", "sha512su0", "sha512su1",
+        )
+        val sve2Sm4Words = listOf(
+            "sm4e", "sm4ekey",
+        )
+        val sve2Sha3Words = listOf(
+            "rax1",
+        )
+        val sve2BitpermWords = listOf(
+            "bdep", "bgrp",
+        )
+        val sve2MiscWords = listOf(
+            "fmlalb", "fmlalt", "fmlslb", "fmlslt", "ftmad",
+            "histcnt", "histseg", "match", "nmatch",
+        )
+        val sve2Ld1roWords = listOf(
+            "ld1rob", "ld1rod", "ld1roh", "ld1row",
+        )
+        val sve2Ld1rqWords = listOf(
+            "ld1rqb", "ld1rqd", "ld1rqh", "ld1rqw",
+        )
+        val sve2Bf16Words = listOf(
+            "bfdot", "bfmlalb", "bfmlalt", "bfmmla",
+        )
+        val sve2Bf16p1Words = listOf(
+            "bfmlslb", "bfmlslt",
+        )
+        val words = svePredWords + sveCountWords + sveIncdecWords + sveWhileWords + sveBrkWords + sveVlWords + sveMiscWords + sveIntWords + sveFpWords + sveLdstWords + sve2DotWords + sve2I8mmWords + sve2ComplexWords + sve2AbsdiffWords + sve2WideWords + sve2ShiftWords + sve2BitWords + sve2AesWords + sve2Sha2Words + sve2Sha512Words + sve2Sm4Words + sve2Sha3Words + sve2BitpermWords + sve2MiscWords + sve2Ld1roWords + sve2Ld1rqWords + sve2Bf16Words + sve2Bf16p1Words
+        assertEquals(266, words.size)
+        assertEquals(6, svePredWords.size)
+        assertEquals(15, sveCountWords.size)
+        assertEquals(20, sveIncdecWords.size)
+        assertEquals(8, sveWhileWords.size)
+        assertEquals(10, sveBrkWords.size)
+        assertEquals(3, sveVlWords.size)
+        assertEquals(2, sveMiscWords.size)
+        assertEquals(27, sveIntWords.size)
+        assertEquals(10, sveFpWords.size)
+        assertEquals(61, sveLdstWords.size)
+        assertEquals(3, sve2DotWords.size)
+        assertEquals(3, sve2I8mmWords.size)
+        assertEquals(4, sve2ComplexWords.size)
+        assertEquals(10, sve2AbsdiffWords.size)
+        assertEquals(30, sve2WideWords.size)
+        assertEquals(14, sve2ShiftWords.size)
+        assertEquals(8, sve2BitWords.size)
+        assertEquals(0, sve2AesWords.size)
+        assertEquals(0, sve2Sha2Words.size)
+        assertEquals(4, sve2Sha512Words.size)
+        assertEquals(2, sve2Sm4Words.size)
+        assertEquals(1, sve2Sha3Words.size)
+        assertEquals(2, sve2BitpermWords.size)
+        assertEquals(9, sve2MiscWords.size)
+        assertEquals(4, sve2Ld1roWords.size)
+        assertEquals(4, sve2Ld1rqWords.size)
+        assertEquals(4, sve2Bf16Words.size)
+        assertEquals(2, sve2Bf16p1Words.size)
+        val text = words.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sveNotDyed() {
+        // The 38 near-miss spellings that do not
+        // assemble (probe-sve.py boundary) are not
+        // in the table, so they dye nothing at all.
+        // uaddlbt / usublbt / uqshrunb / uqshrunt
+        // are not real words at all (unrecognized
+        // instruction mnemonic — only saddlbt /
+        // ssublbt / sqrshrunb / sqrshrunt exist),
+        // so they do not dye either. A word
+        // followed by a colon at the start of a
+        // line is a label, not an instruction, and
+        // the span covers the word without the
+        // colon. The plain spellings add / mov /
+        // dup / sel / neg / rev / smaxv / fcvtzs /
+        // scvtf / fcmeq / srshl / urshl / tbl /
+        // zip1 / fmla / fmov / fabd / sha256h /
+        // aese / addv / sqrshrn were already in
+        // the table and still dye.
+        val droppedText = "addvx z0.b, p0/m, z0.b, z1.b\nld1bx z0.b, p0/z, [x0]\n" +
+            "ptruex p0.b\nsdotx z0.s, z1.b, z2.b\nsmmlax z0.s, z1.b, z2.b\n" +
+            "whilelox p0.b, x0, x1\nbrkax p0.b, p1/z, p2.b\nmovprfxx z0, z1\n" +
+            "add z0.b, p0/m, z0.b, z2.b\nsve\nsve2\nbf16x z0.s, z1.h, z2.h\n" +
+            "st1rob z0.b, p0, [x0]\nfmovx z0.s, #1.0\ndupmx z0.b, #1\n" +
+            "indexx z0.b, #0, #1\npfalsee p0.b\ncntpp x0, p0, p1.b\n" +
+            "rdvlx x0, #1\naddvlx x0, x1, #1\ncaddx z0.h, z0.h, z1.h, #90\n" +
+            "histcntx z0.s, p0/z, z1.s, z2.s\nmatchx p0.b, p1/z, z0.b, z1.b\n" +
+            "tbxx z0.b, z0.b, z1.b\nxarx z0.b, z0.b, z2.b, #1\n" +
+            "bdepx z0.d, z0.d, z1.d\nsm4ex z0.s, z0.s, z2.s\n" +
+            "sha256hx q0, q1, v2.4s\nftmadx z0.s, z0.s, z2.s, #0\n" +
+            "bfdotx z0.s, z1.h, z2.h\npunpklox p0.h, p1.b\n" +
+            "pnextx p0.b, p1, p0.b\nsqincbx x0, w0\n" +
+            "fcmeqx p0.s, p1/z, z0.s, z1.s\ncmlax z0.s, z0.s, z2.s, #0\n" +
+            "ld1rowx z0.s, p0/z, [x0]\neor3x z0.b, z0.b, z1.b, z2.b\n" +
+            "rax1x z0.d, z0.d, z1.d\nbfmmlax z0.s, z1.h, z2.h\n" +
+            "uaddlbt z0.h, z1.b, z2.b\nusublbt z0.h, z1.b, z2.b\n" +
+            "uqshrunb z0.b, z1.h, #1\nuqshrunt z0.b, z1.h, #1"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (word in listOf(
+            "addvx", "ld1bx", "ptruex", "sdotx", "smmlax",
+            "whilelox", "brkax", "movprfxx", "sve", "sve2",
+            "bf16x", "st1rob", "fmovx", "dupmx", "indexx",
+            "pfalsee", "cntpp", "rdvlx", "addvlx", "caddx",
+            "histcntx", "matchx", "tbxx", "xarx", "bdepx",
+            "sm4ex", "sha256hx", "ftmadx", "bfdotx",
+            "punpklox", "pnextx", "sqincbx", "fcmeqx",
+            "cmlax", "ld1rowx", "eor3x", "rax1x", "bfmmlax",
+            "uaddlbt", "usublbt", "uqshrunb", "uqshrunt",
+        )) {
+            assertTrue(
+                droppedSpans.none {
+                    droppedText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "ptrue:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "ptrue"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "ptrue:"
+            }
+        )
+        val plainText = "add z0.b, p0/m, z0.b, z1.b\nmov z0.b, z1.b\ndup z0.b, w0\n" +
+            "sel z0.b, p0, z1.b, z2.b\nneg z0.b, p0/m, z1.b\nrev z0.b, p0/m, z1.b\n" +
+            "smaxv b0, p0, z0.b\nfcvtzs z0.s, p0/m, z1.s\nscvtf z0.s, p0/m, z1.s\n" +
+            "fcmeq p0.s, p1/z, z0.s, z1.s\nsrshl z0.b, p0/m, z0.b, z1.b\n" +
+            "urshl z0.b, p0/m, z0.b, z1.b\ntbl z0.b, z0.b, z1.b\n" +
+            "zip1 z0.b, z0.b, z1.b\nfmla z0.s, p0/m, z1.s, z2.s\n" +
+            "fmov z0.s, #1.0\nfabd z0.s, p0/m, z1.s, z2.s\n" +
+            "sha256h q0, q1, v2.4s\naese z0.b, z0.b, z2.b\n" +
+            "addv b0, v0.16b\nsqrshrn v0.8b, v1.8h, #1"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("add", "mov", "dup", "sel", "neg", "rev",
+            "smaxv", "fcvtzs", "scvtf", "fcmeq", "srshl", "urshl",
+            "tbl", "zip1", "fmla", "fmov", "fabd", "sha256h",
+            "aese", "addv", "sqrshrn")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sveSample() {
+        // One small SVE / SVE2 sample, in the shape
+        // of test-highlight-sve.s: predicate / count /
+        // while / brk / vector-length / integer /
+        // float / load-store / dot / i8mm / complex /
+        // abs-diff / widening / shift / bit / AES /
+        // SHA2 / SHA512 / SM4 / SHA3 / bitperm /
+        // hist / LD1RO / LD1RQ / BF16, a label,
+        // registers, a string, a comment and a
+        // directive — none of them dyes the wrong
+        // thing. z0 / z1 / z2 / p0 / p1 / p2 / x0 /
+        // x1 / w0 / d0 / q0 / q1 / v2 are registers
+        // in the shared table, so they dye too.
+        val text = "sve_demo:\n" +
+            "    ptrue p0.b\n" +
+            "    pfalse p0.b\n" +
+            "    ptest p0, p1.b\n" +
+            "    punpklo p0.h, p1.b\n" +
+            "    pnext p0.b, p1, p0.b\n" +
+            "    pfirst p0.b, p1, p0.b\n" +
+            "    cntp x0, p0, p1.b\n" +
+            "    cntb x0\n" +
+            "    incp z0.d, p0\n" +
+            "    decp z0.d, p0\n" +
+            "    sqincb x0, w0\n" +
+            "    uqincb x0, #1\n" +
+            "    sqincp z0.d, p0\n" +
+            "    whilelo p0.b, x0, x1\n" +
+            "    brka p0.b, p1/z, p2.b\n" +
+            "    brkn p0.b, p1/z, p2.b, p0.b\n" +
+            "    rdvl x0, #1\n" +
+            "    addvl x0, x1, #1\n" +
+            "    addpl x0, x1, #1\n" +
+            "    movprfx z0, z1\n" +
+            "    add z0.b, p0/m, z0.b, z2.b\n" +
+            "    index z0.b, #0, #1\n" +
+            "    sdiv z0.s, p0/m, z0.s, z1.s\n" +
+            "    saddv d0, p0, z0.s\n" +
+            "    cmpeq p0.b, p1/z, z0.b, z1.b\n" +
+            "    sel z0.b, p0, z1.b, z2.b\n" +
+            "    dup z0.b, w0\n" +
+            "    dupm z0.b, #1\n" +
+            "    zip1 z0.b, z0.b, z1.b\n" +
+            "    tbl z0.b, z0.b, z1.b\n" +
+            "    fadd z0.s, p0/m, z0.s, z1.s\n" +
+            "    frecpe z0.s, z1.s\n" +
+            "    fscale z0.s, p0/m, z0.s, z2.s\n" +
+            "    fmla z0.s, p0/m, z1.s, z2.s\n" +
+            "    fcvtzs z0.s, p0/m, z1.s\n" +
+            "    fcmeq p0.s, p1/z, z0.s, z1.s\n" +
+            "    fmov z0.s, #1.0\n" +
+            "    ld1b z0.b, p0/z, [x0]\n" +
+            "    ld1sb z0.s, p0/z, [x0]\n" +
+            "    ld1w z0.s, p0/z, [x0, z1.s, uxtw]\n" +
+            "    st1w z0.s, p0, [x0, z1.s, uxtw]\n" +
+            "    prfb pldl1keep, p0, [x0]\n" +
+            "    sdot z0.s, z1.b, z2.b\n" +
+            "    usdot z0.s, z1.b, z2.b\n" +
+            "    smmla z0.s, z1.b, z2.b\n" +
+            "    cadd z0.h, z0.h, z1.h, #90\n" +
+            "    cmla z0.s, z0.s, z2.s, #0\n" +
+            "    fcmla z0.s, p0/m, z1.s, z2.s, #0\n" +
+            "    saba z0.b, z0.b, z1.b\n" +
+            "    sabdlb z0.h, z1.b, z2.b\n" +
+            "    saddlb z0.h, z1.b, z2.b\n" +
+            "    sqdmulh z0.h, z0.h, z1.h\n" +
+            "    sqrshrnb z0.b, z1.h, #1\n" +
+            "    addp z0.b, p0/m, z0.b, z1.b\n" +
+            "    eor3 z0.b, z0.b, z1.b, z2.b\n" +
+            "    xar z0.b, z0.b, z2.b, #1\n" +
+            "    pmullb z0.h, z1.b, z2.b\n" +
+            "    aese z0.b, z0.b, z2.b\n" +
+            "    sha256h q0, q1, v2.4s\n" +
+            "    sha512h q0, q1, v2.2d\n" +
+            "    sm4e z0.s, z0.s, z2.s\n" +
+            "    rax1 z0.d, z0.d, z1.d\n" +
+            "    bdep z0.d, z0.d, z1.d\n" +
+            "    histcnt z0.s, p0/z, z1.s, z2.s\n" +
+            "    match p0.b, p1/z, z0.b, z1.b\n" +
+            "    ftmad z0.s, z0.s, z2.s, #0\n" +
+            "    ld1rob z0.b, p0/z, [x0]\n" +
+            "    ld1rqb z0.b, p0/z, [x0]\n" +
+            "    bfdot z0.s, z1.h, z2.h\n" +
+            "    bfmlslb z0.s, z1.h, z2.h\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "sve_demo", "ptrue", "pfalse", "ptest", "punpklo",
+            "pnext", "pfirst", "cntp", "cntb", "incp", "decp",
+            "sqincb", "uqincb", "sqincp", "whilelo", "brka",
+            "brkn", "rdvl", "addvl", "addpl", "movprfx",
+            "add", "index", "sdiv", "saddv", "cmpeq", "sel",
+            "dup", "dupm", "zip1", "tbl", "fadd", "frecpe",
+            "fscale", "fmla", "fcvtzs", "fcmeq", "fmov",
+            "ld1b", "ld1sb", "ld1w", "st1w", "prfb", "sdot",
+            "usdot", "smmla", "cadd", "cmla", "fcmla", "saba",
+            "sabdlb", "saddlb", "sqdmulh", "sqrshrnb", "addp",
+            "eor3", "xar", "pmullb", "aese", "sha256h",
+            "sha512h", "sm4e", "rax1", "bdep", "histcnt",
+            "match", "ftmad", "ld1rob", "ld1rqb", "bfdot",
+            "bfmlslb",
+            "ret", "z0", "z1", "z2", "p0", "p1", "p2", "x0",
+            "x1", "w0", "d0", "q0", "q1", "v2",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(!dyed("pldl1keep"))
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+    }
+
+    @Test
+    fun sveCaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): PTRUE / LD1B / SDOT /
+        // SMMLA / PUNPKLO / BRKA / WHILELO / Ptrue /
+        // Ld1b dye just like ptrue / ld1b / sdot /
+        // smmla / punpklo / brka / whilelo, because
+        // the lookup runs on the lowercased word.
+        val text = "PTRUE p0.b\nLD1B z0.b, p0/z, [x0]\nSDOT z0.s, z1.b, z2.b\nSMMLA z0.s, z1.b, z2.b\nPUNPKLO p0.h, p1.b\nBRKA p0.b, p1/z, p2.b\nWHILELO p0.b, x0, x1\nPtrue p0.b\nLd1b z0.b, p0/z, [x0]"
+        val spans = highlightAssembly(text)
+        for (word in listOf("PTRUE", "LD1B", "SDOT", "SMMLA", "PUNPKLO", "BRKA", "WHILELO", "Ptrue", "Ld1b")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
