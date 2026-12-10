@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2663 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2674 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1449,13 +1449,22 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * branches / LDT/STT atomics / MOP4 /
  * TMOPA / AES multi-vector / pointer auth
  * (cbble / ldtadd / smop4a / ftmopa /
- * aesemc / apas and 65 more) plus
+ * aesemc / apas and 65 more), 11 more words
+ * the new toolchain (clang 23.0.1, NDK r31
+ * Beta 1) could assemble from v0.1.172
+ * (probe-r31.py,
+ * verified-table-r31.txt) — LSCP
+ * load-acquire pairs / GCIE GICv5 CPU
+ * interface / HINT aliases (ldap / gic /
+ * gcsb / psb / shuh and 6 more) plus
  * 347 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3010 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3021 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py),
  * and clang 21.0.0 (NDK r30) for the v0.1.168 words
- * (probe-newclang.py).
+ * (probe-newclang.py), and clang 23.0.1 (NDK r31
+ * Beta 1) for the v0.1.172 words
+ * (probe-r31.py).
  * The groups are only comments; lookup is one set.
  * Left out on purpose: bnv (branch never, deprecated,
  * clang rejects it — the bare A32 word; the dotted A64 form
@@ -1472,11 +1481,14 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * did not know the MOP4 words and the TMOPA
  * operand form was unknown to it. Of the 68
  * words clang 18 could not assemble, 53 more
- * went in this version (CBB/CBH, LDT/STT
+ * went in v0.1.168 (CBB/CBH, LDT/STT
  * atomics, bfscale, expand, fmmla and
- * friends) and the 15 left (cmlo / cmls,
- * gcsb, ldap and friends) stay out until
- * the toolchain catches up too.
+ * friends); 11 more went in v0.1.172
+ * (ldap / gic / gcsb / psb / shuh and
+ * friends) once the probe moved to clang
+ * 23.0.1 (NDK r31 Beta 1), and the 4 left
+ * (autibza / pacibza, cmlo / cmls) stay out
+ * until the toolchain catches up too.
  * The Intel-syntax d-suffixed
  * string ops (insd / lodsd / outsd / scasd / stosd —
  * AT&T uses the l forms, which are in here), and
@@ -1503,7 +1515,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * ne / ge / le stay plain.
  */
 private val ASSEMBLY_MNEMONICS = setOf(
-    // A64 通用 (1463)
+    // A64 通用 (1474)
     "abs", "adc", "adclb", "adclt", "adcs", "add", "addg", "addha",
     "addhn", "addhn2", "addhnb", "addhnt", "addp", "addpl", "addpt", "addqv",
     "adds", "addspl", "addsvl", "addv", "addva", "addvl", "adr", "adrp",
@@ -1566,66 +1578,67 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "fnmsb", "fnmsub", "fnmul", "frecpe", "frecps", "frecpx", "frint32x", "frint32z",
     "frint64x", "frint64z", "frinta", "frinti", "frintm", "frintn", "frintp", "frintx",
     "frintz", "frsqrte", "frsqrts", "fsqrt", "fsub", "ftmad", "ftmopa", "ftsmul",
-    "ftssel", "fvdot", "fvdotb", "fvdott", "gcspopcx", "gcspopm", "gcspopx", "gcspushm",
-    "gcspushx", "gcsss1", "gcsss2", "gcsstr", "gcssttr", "gmi", "hint", "hinte",
-    "histcnt", "histseg", "hlt", "hvc", "ic", "incb", "incd", "inch",
-    "incp", "incw", "index", "ins", "insr", "irg", "isb", "lasta",
-    "lastb", "lastp", "ld1", "ld1b", "ld1d", "ld1h", "ld1q", "ld1r",
-    "ld1rb", "ld1rd", "ld1rh", "ld1rob", "ld1rod", "ld1roh", "ld1row", "ld1rqb",
-    "ld1rqd", "ld1rqh", "ld1rqw", "ld1rsb", "ld1rsh", "ld1rsw", "ld1rw", "ld1sb",
-    "ld1sh", "ld1sw", "ld1w", "ld2", "ld2b", "ld2d", "ld2h", "ld2r",
-    "ld2w", "ld3", "ld3b", "ld3d", "ld3h", "ld3q", "ld3r", "ld3w",
-    "ld4", "ld4b", "ld4d", "ld4h", "ld4r", "ld4w", "ld64b", "ldadd",
-    "ldadda", "ldaddab", "ldaddah", "ldaddal", "ldaddalb", "ldaddalh", "ldaddb", "ldaddh",
-    "ldaddl", "ldaddlb", "ldaddlh", "ldap1", "ldapr", "ldaprb", "ldaprh", "ldapur",
-    "ldapurb", "ldapurh", "ldapursb", "ldapursh", "ldapursw", "ldar", "ldarb", "ldarh",
-    "ldatxr", "ldaxp", "ldaxr", "ldaxrb", "ldaxrh", "ldclr", "ldclra", "ldclrab",
-    "ldclrah", "ldclral", "ldclralb", "ldclralh", "ldclrb", "ldclrh", "ldclrl", "ldclrlb",
-    "ldclrlh", "ldeor", "ldeora", "ldeorab", "ldeorah", "ldeoral", "ldeoralb", "ldeoralh",
-    "ldeorb", "ldeorh", "ldeorl", "ldeorlb", "ldeorlh", "ldff1b", "ldff1d", "ldff1h",
-    "ldff1sb", "ldff1sh", "ldff1sw", "ldff1w", "ldg", "ldgm", "ldiapp", "ldlar",
-    "ldlarb", "ldlarh", "ldnf1b", "ldnf1d", "ldnf1h", "ldnf1sb", "ldnf1sh", "ldnf1sw",
-    "ldnf1w", "ldnp", "ldnt1b", "ldnt1d", "ldnt1h", "ldnt1sb", "ldnt1sh", "ldnt1sw",
-    "ldnt1w", "ldp", "ldpsw", "ldr", "ldraa", "ldrab", "ldrb", "ldrh",
-    "ldrsb", "ldrsh", "ldrsw", "ldset", "ldseta", "ldsetab", "ldsetah", "ldsetal",
-    "ldsetalb", "ldsetalh", "ldsetb", "ldseth", "ldsetl", "ldsetlb", "ldsetlh", "ldsmax",
-    "ldsmaxa", "ldsmaxab", "ldsmaxah", "ldsmaxal", "ldsmaxalb", "ldsmaxalh", "ldsmaxb", "ldsmaxh",
-    "ldsmaxl", "ldsmaxlb", "ldsmaxlh", "ldsmin", "ldsmina", "ldsminab", "ldsminah", "ldsminal",
-    "ldsminalb", "ldsminalh", "ldsminb", "ldsminh", "ldsminl", "ldsminlb", "ldsminlh", "ldtadd",
-    "ldtadda", "ldtaddal", "ldtaddl", "ldtclr", "ldtclra", "ldtclral", "ldtclrl", "ldtnp",
-    "ldtp", "ldtr", "ldtrb", "ldtrh", "ldtrsb", "ldtrsh", "ldtrsw", "ldtset",
-    "ldtseta", "ldtsetal", "ldtsetl", "ldtxr", "ldumax", "ldumaxa", "ldumaxab", "ldumaxah",
-    "ldumaxal", "ldumaxalb", "ldumaxalh", "ldumaxb", "ldumaxh", "ldumaxl", "ldumaxlb", "ldumaxlh",
-    "ldumin", "ldumina", "lduminab", "lduminah", "lduminal", "lduminalb", "lduminalh", "lduminb",
-    "lduminh", "lduminl", "lduminlb", "lduminlh", "ldur", "ldurb", "ldurh", "ldursb",
-    "ldursh", "ldursw", "ldxp", "ldxr", "ldxrb", "ldxrh", "lsl", "lslr",
-    "lslv", "lsr", "lsrr", "lsrv", "luti2", "luti4", "mad", "madd",
-    "maddpt", "madpt", "match", "mlapt", "mneg", "mov", "movi", "movk",
-    "movn", "movprfx", "movz", "mrrs", "mrs", "msb", "msr", "msrr",
-    "msub", "msubpt", "mul", "mvn", "mvni", "nand", "nands", "nbsl",
-    "neg", "negs", "ngc", "ngcs", "nmatch", "nop", "nor", "nors",
-    "nots", "orn", "orns", "orqv", "orr", "orrs", "orv", "pacda",
-    "pacdb", "pacdza", "pacdzb", "pacga", "pacia", "pacia1716", "pacia171615", "paciasp",
-    "paciasppc", "paciaz", "pacib", "pacib1716", "pacib171615", "pacibsp", "pacibsppc", "pacibz",
-    "paciza", "pacizb", "pacm", "pacnbiasppc", "pacnbibsppc", "pfalse", "pfirst", "pmlal",
-    "pmul", "pmull", "pmull2", "pmullb", "pmullt", "pnext", "prfb", "prfd",
-    "prfh", "prfm", "prfum", "prfw", "psel", "pssbb", "ptrue", "ptrues",
-    "punpkhi", "punpklo", "raddhn", "raddhn2", "raddhnb", "raddhnt", "rax1", "rbit",
-    "rdffr", "rdffrs", "rdsvl", "rdvl", "ret", "retaa", "retaasppc", "retaasppcr",
-    "retab", "retabsppc", "retabsppcr", "rev", "rev16", "rev32", "rev64", "revb",
-    "revd", "revh", "revw", "rmif", "ror", "rorv", "rprfm", "rshrn",
-    "rshrn2", "rshrnb", "rshrnt", "rsubhn", "rsubhn2", "rsubhnb", "rsubhnt", "saba",
-    "sabal", "sabal2", "sabalb", "sabalt", "sabd", "sabdl", "sabdl2", "sabdlb",
-    "sabdlt", "sadalp", "saddl", "saddl2", "saddlb", "saddlbt", "saddlp", "saddlt",
-    "saddlv", "saddv", "saddw", "saddw2", "saddwb", "saddwt", "sbc", "sbclb",
-    "sbclt", "sbcs", "sbfiz", "sbfm", "sbfx", "sclamp", "scvtf", "sdiv",
-    "sdivr", "sdot", "seten", "setet", "setetn", "setf16", "setf8", "setffr",
-    "setgen", "setget", "setgetn", "setgm", "setgmn", "setgmt", "setgmtn", "setgp",
-    "setgpn", "setgpt", "setgptn", "setm", "setmn", "setmt", "setmtn", "setpn",
-    "setpt", "setptn", "sev", "sevl", "sha1c", "sha1h", "sha1m", "sha1p",
-    "sha1su0", "sha1su1", "sha256h", "sha256h2", "sha256su0", "sha256su1", "sha512h", "sha512h2",
-    "sha512su0", "sha512su1", "shadd", "shl", "shll", "shll2", "shrn", "shrn2",
-    "shrnb", "shrnt", "shsub", "shsubr", "sli", "sm3partw1", "sm3partw2", "sm3ss1",
+    "ftssel", "fvdot", "fvdotb", "fvdott", "gcsb", "gcspopcx", "gcspopm", "gcspopx",
+    "gcspushm", "gcspushx", "gcsss1", "gcsss2", "gcsstr", "gcssttr", "gic", "gicr",
+    "gmi", "gsb", "hint", "hinte", "histcnt", "histseg", "hlt", "hvc",
+    "ic", "incb", "incd", "inch", "incp", "incw", "index", "ins",
+    "insr", "irg", "isb", "lasta", "lastb", "lastp", "ld1", "ld1b",
+    "ld1d", "ld1h", "ld1q", "ld1r", "ld1rb", "ld1rd", "ld1rh", "ld1rob",
+    "ld1rod", "ld1roh", "ld1row", "ld1rqb", "ld1rqd", "ld1rqh", "ld1rqw", "ld1rsb",
+    "ld1rsh", "ld1rsw", "ld1rw", "ld1sb", "ld1sh", "ld1sw", "ld1w", "ld2",
+    "ld2b", "ld2d", "ld2h", "ld2r", "ld2w", "ld3", "ld3b", "ld3d",
+    "ld3h", "ld3q", "ld3r", "ld3w", "ld4", "ld4b", "ld4d", "ld4h",
+    "ld4r", "ld4w", "ld64b", "ldadd", "ldadda", "ldaddab", "ldaddah", "ldaddal",
+    "ldaddalb", "ldaddalh", "ldaddb", "ldaddh", "ldaddl", "ldaddlb", "ldaddlh", "ldap",
+    "ldap1", "ldapp", "ldapr", "ldaprb", "ldaprh", "ldapur", "ldapurb", "ldapurh",
+    "ldapursb", "ldapursh", "ldapursw", "ldar", "ldarb", "ldarh", "ldatxr", "ldaxp",
+    "ldaxr", "ldaxrb", "ldaxrh", "ldclr", "ldclra", "ldclrab", "ldclrah", "ldclral",
+    "ldclralb", "ldclralh", "ldclrb", "ldclrh", "ldclrl", "ldclrlb", "ldclrlh", "ldeor",
+    "ldeora", "ldeorab", "ldeorah", "ldeoral", "ldeoralb", "ldeoralh", "ldeorb", "ldeorh",
+    "ldeorl", "ldeorlb", "ldeorlh", "ldff1b", "ldff1d", "ldff1h", "ldff1sb", "ldff1sh",
+    "ldff1sw", "ldff1w", "ldg", "ldgm", "ldiapp", "ldlar", "ldlarb", "ldlarh",
+    "ldnf1b", "ldnf1d", "ldnf1h", "ldnf1sb", "ldnf1sh", "ldnf1sw", "ldnf1w", "ldnp",
+    "ldnt1b", "ldnt1d", "ldnt1h", "ldnt1sb", "ldnt1sh", "ldnt1sw", "ldnt1w", "ldp",
+    "ldpsw", "ldr", "ldraa", "ldrab", "ldrb", "ldrh", "ldrsb", "ldrsh",
+    "ldrsw", "ldset", "ldseta", "ldsetab", "ldsetah", "ldsetal", "ldsetalb", "ldsetalh",
+    "ldsetb", "ldseth", "ldsetl", "ldsetlb", "ldsetlh", "ldsmax", "ldsmaxa", "ldsmaxab",
+    "ldsmaxah", "ldsmaxal", "ldsmaxalb", "ldsmaxalh", "ldsmaxb", "ldsmaxh", "ldsmaxl", "ldsmaxlb",
+    "ldsmaxlh", "ldsmin", "ldsmina", "ldsminab", "ldsminah", "ldsminal", "ldsminalb", "ldsminalh",
+    "ldsminb", "ldsminh", "ldsminl", "ldsminlb", "ldsminlh", "ldtadd", "ldtadda", "ldtaddal",
+    "ldtaddl", "ldtclr", "ldtclra", "ldtclral", "ldtclrl", "ldtnp", "ldtp", "ldtr",
+    "ldtrb", "ldtrh", "ldtrsb", "ldtrsh", "ldtrsw", "ldtset", "ldtseta", "ldtsetal",
+    "ldtsetl", "ldtxr", "ldumax", "ldumaxa", "ldumaxab", "ldumaxah", "ldumaxal", "ldumaxalb",
+    "ldumaxalh", "ldumaxb", "ldumaxh", "ldumaxl", "ldumaxlb", "ldumaxlh", "ldumin", "ldumina",
+    "lduminab", "lduminah", "lduminal", "lduminalb", "lduminalh", "lduminb", "lduminh", "lduminl",
+    "lduminlb", "lduminlh", "ldur", "ldurb", "ldurh", "ldursb", "ldursh", "ldursw",
+    "ldxp", "ldxr", "ldxrb", "ldxrh", "lsl", "lslr", "lslv", "lsr",
+    "lsrr", "lsrv", "luti2", "luti4", "mad", "madd", "maddpt", "madpt",
+    "match", "mlapt", "mneg", "mov", "movi", "movk", "movn", "movprfx",
+    "movz", "mrrs", "mrs", "msb", "msr", "msrr", "msub", "msubpt",
+    "mul", "mvn", "mvni", "nand", "nands", "nbsl", "neg", "negs",
+    "ngc", "ngcs", "nmatch", "nop", "nor", "nors", "nots", "orn",
+    "orns", "orqv", "orr", "orrs", "orv", "pacda", "pacdb", "pacdza",
+    "pacdzb", "pacga", "pacia", "pacia1716", "pacia171615", "paciasp", "paciasppc", "paciaz",
+    "pacib", "pacib1716", "pacib171615", "pacibsp", "pacibsppc", "pacibz", "paciza", "pacizb",
+    "pacm", "pacnbiasppc", "pacnbibsppc", "pfalse", "pfirst", "pmlal", "pmul", "pmull",
+    "pmull2", "pmullb", "pmullt", "pnext", "prfb", "prfd", "prfh", "prfm",
+    "prfum", "prfw", "psb", "psel", "pssbb", "ptrue", "ptrues", "punpkhi",
+    "punpklo", "raddhn", "raddhn2", "raddhnb", "raddhnt", "rax1", "rbit", "rdffr",
+    "rdffrs", "rdsvl", "rdvl", "ret", "retaa", "retaasppc", "retaasppcr", "retab",
+    "retabsppc", "retabsppcr", "rev", "rev16", "rev32", "rev64", "revb", "revd",
+    "revh", "revw", "rmif", "ror", "rorv", "rprfm", "rshrn", "rshrn2",
+    "rshrnb", "rshrnt", "rsubhn", "rsubhn2", "rsubhnb", "rsubhnt", "saba", "sabal",
+    "sabal2", "sabalb", "sabalt", "sabd", "sabdl", "sabdl2", "sabdlb", "sabdlt",
+    "sadalp", "saddl", "saddl2", "saddlb", "saddlbt", "saddlp", "saddlt", "saddlv",
+    "saddv", "saddw", "saddw2", "saddwb", "saddwt", "sbc", "sbclb", "sbclt",
+    "sbcs", "sbfiz", "sbfm", "sbfx", "sclamp", "scvtf", "sdiv", "sdivr",
+    "sdot", "seten", "setet", "setetn", "setf16", "setf8", "setffr", "setgen",
+    "setget", "setgetn", "setgm", "setgmn", "setgmt", "setgmtn", "setgp", "setgpn",
+    "setgpt", "setgptn", "setm", "setmn", "setmt", "setmtn", "setpn", "setpt",
+    "setptn", "sev", "sevl", "sha1c", "sha1h", "sha1m", "sha1p", "sha1su0",
+    "sha1su1", "sha256h", "sha256h2", "sha256su0", "sha256su1", "sha512h", "sha512h2", "sha512su0",
+    "sha512su1", "shadd", "shl", "shll", "shll2", "shrn", "shrn2", "shrnb",
+    "shrnt", "shsub", "shsubr", "shuh", "sli", "sm3partw1", "sm3partw2", "sm3ss1",
     "sm3tt1a", "sm3tt1b", "sm3tt2a", "sm3tt2b", "sm4e", "sm4ekey", "smaddl", "smax",
     "smaxp", "smaxqv", "smaxv", "smc", "smin", "sminp", "sminqv", "sminv",
     "smlal2", "smlalb", "smlalt", "smlsl", "smlsl2", "smlslb", "smlslt", "smnegl",
@@ -1647,46 +1660,47 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "st3", "st3b", "st3d", "st3h", "st3q", "st3w", "st4", "st4b",
     "st4d", "st4h", "st4q", "st4w", "st64b", "st64bv", "st64bv0", "stadd",
     "staddb", "staddh", "staddl", "staddlb", "staddlh", "stclr", "stclrb", "stclrh",
-    "stclrl", "stclrlb", "stclrlh", "steor", "steorb", "steorh", "steorl", "steorlb",
-    "steorlh", "stg", "stgm", "stgp", "stilp", "stl1", "stllr", "stllrb",
-    "stllrh", "stlr", "stlrb", "stlrh", "stltxr", "stlur", "stlurb", "stlurh",
-    "stlxp", "stlxr", "stlxrb", "stlxrh", "stmopa", "stnp", "stnt1b", "stnt1d",
-    "stnt1h", "stnt1w", "stp", "str", "strb", "strh", "stset", "stsetb",
-    "stseth", "stsetl", "stsetlb", "stsetlh", "stsmax", "stsmaxb", "stsmaxh", "stsmaxl",
-    "stsmaxlb", "stsmaxlh", "stsmin", "stsminb", "stsminh", "stsminl", "stsminlb", "stsminlh",
-    "sttadd", "sttaddl", "sttclr", "sttclrl", "sttnp", "sttp", "sttr", "sttrb",
-    "sttrh", "sttset", "sttsetl", "sttxr", "stumax", "stumaxb", "stumaxh", "stumaxl",
-    "stumaxlb", "stumaxlh", "stumin", "stuminb", "stuminh", "stuminl", "stuminlb", "stuminlh",
-    "stur", "sturb", "sturh", "stxp", "stxr", "stxrb", "stxrh", "stz2g",
-    "stzg", "stzgm", "sub", "subg", "subhn", "subhn2", "subhnb", "subhnt",
-    "subp", "subpt", "subr", "subs", "sudot", "sumop4a", "sumop4s", "sumopa",
-    "sumops", "sunpk", "sunpkhi", "sunpklo", "suqadd", "sutmopa", "suvdot", "svc",
-    "svdot", "swp", "swpa", "swpab", "swpah", "swpal", "swpalb", "swpalh",
-    "swpb", "swph", "swpl", "swplb", "swplh", "sxtb", "sxth", "sxtl",
-    "sxtl2", "sxtw", "sys", "sysl", "sysp", "tbl", "tblq", "tbnz",
-    "tbx", "tbxq", "tbz", "tcancel", "tcommit", "tlbi", "tlbip", "trcit",
-    "trn1", "trn2", "tsb", "tst", "tstart", "ttest", "uaba", "uabal",
-    "uabal2", "uabalb", "uabalt", "uabd", "uabdl", "uabdl2", "uabdlb", "uabdlt",
-    "uadalp", "uaddl", "uaddl2", "uaddlb", "uaddlp", "uaddlt", "uaddlv", "uaddv",
-    "uaddw", "uaddw2", "uaddwb", "uaddwt", "ubfiz", "ubfm", "ubfx", "uclamp",
-    "ucvtf", "udf", "udiv", "udivr", "udot", "uhadd", "uhsub", "uhsubr",
-    "umaddl", "umax", "umaxp", "umaxqv", "umaxv", "umin", "uminp", "uminqv",
-    "uminv", "umlal2", "umlalb", "umlalt", "umlsl", "umlsl2", "umlslb", "umlslt",
-    "ummla", "umnegl", "umop4a", "umop4s", "umopa", "umops", "umov", "umsubl",
-    "umulh", "umull", "umull2", "umullb", "umullt", "uqadd", "uqcvt", "uqcvtn",
-    "uqdecb", "uqdecd", "uqdech", "uqdecp", "uqdecw", "uqincb", "uqincd", "uqinch",
-    "uqincp", "uqincw", "uqrshl", "uqrshlr", "uqrshr", "uqrshrn", "uqrshrn2", "uqrshrnb",
-    "uqrshrnt", "uqshl", "uqshlr", "uqshrn", "uqshrn2", "uqshrnb", "uqshrnt", "uqsub",
-    "uqsubr", "uqxtn", "uqxtn2", "uqxtnb", "uqxtnt", "urecpe", "urhadd", "urshl",
-    "urshlr", "urshr", "ursqrte", "ursra", "usdot", "ushl", "ushll", "ushll2",
-    "ushllb", "ushllt", "ushr", "usmlall", "usmmla", "usmop4a", "usmop4s", "usmopa",
-    "usmops", "usqadd", "usra", "ustmopa", "usubl", "usubl2", "usublb", "usublt",
-    "usubw", "usubw2", "usubwb", "usubwt", "usvdot", "utmopa", "uunpk", "uunpkhi",
-    "uunpklo", "uvdot", "uxtb", "uxth", "uxtl", "uxtl2", "uxtw", "uzp1",
-    "uzp2", "uzpq1", "uzpq2", "wfe", "wfet", "wfi", "wfit", "whilege",
-    "whilegt", "whilehi", "whilehs", "whilele", "whilelo", "whilels", "whilelt", "whilerw",
-    "whilewr", "wrffr", "xaflag", "xar", "xpacd", "xpaci", "xpaclri", "xtn",
-    "xtn2", "yield", "zero", "zip1", "zip2", "zipq1", "zipq2",
+    "stclrl", "stclrlb", "stclrlh", "stcph", "steor", "steorb", "steorh", "steorl",
+    "steorlb", "steorlh", "stg", "stgm", "stgp", "stilp", "stl1", "stllr",
+    "stllrb", "stllrh", "stlp", "stlr", "stlrb", "stlrh", "stltxr", "stlur",
+    "stlurb", "stlurh", "stlxp", "stlxr", "stlxrb", "stlxrh", "stmopa", "stnp",
+    "stnt1b", "stnt1d", "stnt1h", "stnt1w", "stp", "str", "strb", "strh",
+    "stset", "stsetb", "stseth", "stsetl", "stsetlb", "stsetlh", "stshh", "stsmax",
+    "stsmaxb", "stsmaxh", "stsmaxl", "stsmaxlb", "stsmaxlh", "stsmin", "stsminb", "stsminh",
+    "stsminl", "stsminlb", "stsminlh", "sttadd", "sttaddl", "sttclr", "sttclrl", "sttnp",
+    "sttp", "sttr", "sttrb", "sttrh", "sttset", "sttsetl", "sttxr", "stumax",
+    "stumaxb", "stumaxh", "stumaxl", "stumaxlb", "stumaxlh", "stumin", "stuminb", "stuminh",
+    "stuminl", "stuminlb", "stuminlh", "stur", "sturb", "sturh", "stxp", "stxr",
+    "stxrb", "stxrh", "stz2g", "stzg", "stzgm", "sub", "subg", "subhn",
+    "subhn2", "subhnb", "subhnt", "subp", "subpt", "subr", "subs", "sudot",
+    "sumop4a", "sumop4s", "sumopa", "sumops", "sunpk", "sunpkhi", "sunpklo", "suqadd",
+    "sutmopa", "suvdot", "svc", "svdot", "swp", "swpa", "swpab", "swpah",
+    "swpal", "swpalb", "swpalh", "swpb", "swph", "swpl", "swplb", "swplh",
+    "sxtb", "sxth", "sxtl", "sxtl2", "sxtw", "sys", "sysl", "sysp",
+    "tbl", "tblq", "tbnz", "tbx", "tbxq", "tbz", "tcancel", "tcommit",
+    "tlbi", "tlbip", "trcit", "trn1", "trn2", "tsb", "tst", "tstart",
+    "ttest", "uaba", "uabal", "uabal2", "uabalb", "uabalt", "uabd", "uabdl",
+    "uabdl2", "uabdlb", "uabdlt", "uadalp", "uaddl", "uaddl2", "uaddlb", "uaddlp",
+    "uaddlt", "uaddlv", "uaddv", "uaddw", "uaddw2", "uaddwb", "uaddwt", "ubfiz",
+    "ubfm", "ubfx", "uclamp", "ucvtf", "udf", "udiv", "udivr", "udot",
+    "uhadd", "uhsub", "uhsubr", "umaddl", "umax", "umaxp", "umaxqv", "umaxv",
+    "umin", "uminp", "uminqv", "uminv", "umlal2", "umlalb", "umlalt", "umlsl",
+    "umlsl2", "umlslb", "umlslt", "ummla", "umnegl", "umop4a", "umop4s", "umopa",
+    "umops", "umov", "umsubl", "umulh", "umull", "umull2", "umullb", "umullt",
+    "uqadd", "uqcvt", "uqcvtn", "uqdecb", "uqdecd", "uqdech", "uqdecp", "uqdecw",
+    "uqincb", "uqincd", "uqinch", "uqincp", "uqincw", "uqrshl", "uqrshlr", "uqrshr",
+    "uqrshrn", "uqrshrn2", "uqrshrnb", "uqrshrnt", "uqshl", "uqshlr", "uqshrn", "uqshrn2",
+    "uqshrnb", "uqshrnt", "uqsub", "uqsubr", "uqxtn", "uqxtn2", "uqxtnb", "uqxtnt",
+    "urecpe", "urhadd", "urshl", "urshlr", "urshr", "ursqrte", "ursra", "usdot",
+    "ushl", "ushll", "ushll2", "ushllb", "ushllt", "ushr", "usmlall", "usmmla",
+    "usmop4a", "usmop4s", "usmopa", "usmops", "usqadd", "usra", "ustmopa", "usubl",
+    "usubl2", "usublb", "usublt", "usubw", "usubw2", "usubwb", "usubwt", "usvdot",
+    "utmopa", "uunpk", "uunpkhi", "uunpklo", "uvdot", "uxtb", "uxth", "uxtl",
+    "uxtl2", "uxtw", "uzp1", "uzp2", "uzpq1", "uzpq2", "wfe", "wfet",
+    "wfi", "wfit", "whilege", "whilegt", "whilehi", "whilehs", "whilele", "whilelo",
+    "whilels", "whilelt", "whilerw", "whilewr", "wrffr", "xaflag", "xar", "xpacd",
+    "xpaci", "xpaclri", "xtn", "xtn2", "yield", "zero", "zip1", "zip2",
+    "zipq1", "zipq2",
     // A32 通用 (120)
     "bal", "bcc", "bcs", "beq", "bfc", "bge", "bgt", "bhi",
     "bhs", "bkpt", "blal", "blcc", "blcs", "ble", "bleq", "blge",
@@ -2533,7 +2547,7 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2663 plain
+ * .s file says otherwise. The mnemonic tables (2674 plain
  * words + 347 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-a32cond.py,
@@ -2543,7 +2557,8 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * probe-sysx.py, probe-sve.py, probe-sme.py,
  * probe-za.py, probe-a64gen.py, probe-sme2.py,
  * probe-leftovers.py) and clang 21.0.0 (NDK r30,
- * probe-newclang.py).
+ * probe-newclang.py) and clang 23.0.1 (NDK r31
+ * Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
