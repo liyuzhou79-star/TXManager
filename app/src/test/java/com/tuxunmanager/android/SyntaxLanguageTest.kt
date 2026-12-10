@@ -17761,4 +17761,174 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun riscvZbkAllDye() {
+        // Every new Zbk* word the probe
+        // verified this round (probe-riscv175.py,
+        // verified-table-zbk.txt): 8 words —
+        // Zbkb pack / packh / packw / brev8 /
+        // zip / unzip and Zbkx xperm4 / xperm8.
+        // zip / unzip are RV32-only (they do
+        // not assemble under rv64), but the
+        // highlighter does not split RV32 from
+        // RV64 — a word in the table dyes.
+        // Each word on its own line, in its real
+        // operand form; the count below catches
+        // any drift between the probe and this test.
+        val words = listOf(
+        "brev8", "pack", "packh", "packw", "unzip", "xperm4", "xperm8", "zip",
+        )
+        assertEquals(8, words.size)
+        val text = listOf(
+            "brev8 a0, a1",
+            "pack a0, a1, a2",
+            "packh a0, a1, a2",
+            "packw a0, a1, a2",
+            "unzip a0, a1",
+            "xperm4 a0, a1, a2",
+            "xperm8 a0, a1, a2",
+            "zip a0, a1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZbkNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-riscv175.py boundary): each new
+        // word + x (zipx / unzipx were checked
+        // against the rv32 target, the rest
+        // against rv64). The words already in
+        // the table (clmul / clmulh / rev8)
+        // still dye.
+        val nearText = listOf(
+        "brev8x", "packhx", "packwx", "packx", "unzipx", "xperm4x", "xperm8x", "zipx",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "brev8x", "packhx", "packwx", "packx", "unzipx", "xperm4x", "xperm8x", "zipx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "clmul a0, a1, a2\nclmulh a0, a1, a2\nrev8 a0, a1"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("clmul", "clmulh", "rev8")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZbkSample() {
+        // One small Zbk* routine, end to end,
+        // in the shape of test-highlight-zbk.s:
+        // the 8 new words in their real operand
+        // forms, clmul / clmulh / rev8 already
+        // in the table, plus a label, registers,
+        // a string and a comment — and the
+        // directives stay plain.
+        // a0 / a1 / a2 are the only registers in
+        // this text, so only they are asserted.
+        val text = """
+            .text
+            .globl zbk_demo
+        zbk_demo:
+            brev8 a0, a1
+            pack a0, a1, a2
+            packh a0, a1, a2
+            packw a0, a1, a2
+            unzip a0, a1
+            xperm4 a0, a1, a2
+            xperm8 a0, a1, a2
+            zip a0, a1
+            clmul a0, a1, a2
+            clmulh a0, a1, a2
+            rev8 a0, a1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "zbk_demo", "brev8", "pack", "packh", "packw", "unzip", "xperm4", "xperm8",
+            "zip", "clmul", "clmulh", "rev8", "ret", "a0", "a1", "a2",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvZbkCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-riscv175.py
+        // boundary, 11/11 uppercase assemble):
+        // BREV8 / PACK / XPERM8 / ZIP and the
+        // other 4 new words dye just like their
+        // lowercase spellings. ZIP / UNZIP in
+        // uppercase were checked against the
+        // rv32 target, the rest against rv64.
+        val text = listOf(
+            "BREV8 A0, A1",
+            "PACK A0, A1, A2",
+            "PACKH A0, A1, A2",
+            "PACKW A0, A1, A2",
+            "UNZIP A0, A1",
+            "XPERM4 A0, A1, A2",
+            "XPERM8 A0, A1, A2",
+            "ZIP A0, A1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "BREV8", "PACK", "PACKH", "PACKW", "UNZIP", "XPERM4", "XPERM8", "ZIP",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }
