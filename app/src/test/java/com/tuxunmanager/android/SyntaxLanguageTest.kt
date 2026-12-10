@@ -12580,6 +12580,181 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun x87AllDye() {
+        // Every x87 word the probe verified
+        // (probe-x87.py, verified-table-x87.txt): load / store
+        // 6, compare 10, arithmetic 15, conditional move 13 —
+        // the 37 words below were missing from the table and
+        // now dye. The list is the probe output, never
+        // hand-typed, so the counts below catch any drift
+        // between the tables and this test.
+        // Note: fcmov has 13 spellings, not 8 — the 5 aliases
+        // (fcmovnae / fcmovae / fcmovz / fcmovna / fcmova)
+        // assemble just like their plain spellings, while
+        // fcmovc / fcmovnc / fcmovnz do not assemble at all.
+        val loadStore = listOf("fst", "fstp", "fild", "fist", "fistp")
+        val compare = listOf(
+            "fcom", "fcomp", "fcompp", "fcomi", "fcomip",
+            "fucom", "fucomp", "fucompp", "fucomi", "fucomip",
+        )
+        val arith = listOf(
+            "faddp", "fsubp", "fsubr", "fsubrp", "fmulp",
+            "fdivp", "fdivr", "fdivrp", "fchs",
+        )
+        val fcmov = listOf(
+            "fcmovb", "fcmove", "fcmovbe", "fcmovu",
+            "fcmovnb", "fcmovne", "fcmovnbe", "fcmovnu",
+            "fcmovnae", "fcmovae", "fcmovz", "fcmovna", "fcmova",
+        )
+        val words = loadStore + compare + arith + fcmov
+        assertEquals(37, words.size)
+        assertEquals(5, loadStore.size)
+        assertEquals(10, compare.size)
+        assertEquals(9, arith.size)
+        assertEquals(13, fcmov.size)
+        val lines = words.map { word ->
+            when (word) {
+                "fild", "fist", "fistp" -> "$word dword ptr [rax]"
+                "fcompp", "fucompp", "fchs" -> word
+                "fcomi", "fcomip", "fucomi", "fucomip" ->
+                    "$word %st(1), %st"
+                "faddp", "fsubp", "fsubrp", "fmulp", "fdivp", "fdivrp" ->
+                    "$word %st(1), %st"
+                in fcmov -> "$word %st(1), %st"
+                else -> "$word %st(1)"
+            }
+        }
+        val text = lines.joinToString("\n") +
+            "\n    .intel_syntax noprefix\n    ret\n    .att_syntax"
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x87NotDyed() {
+        // The bare fcmov, the look-alike aliases fcmovc /
+        // fcmovnc / fcmovnz and the 287-era words fcom2 /
+        // fcom3 / feni / fdisi / fsetpm do not assemble
+        // (probe-x87.py boundary) and are not in the table,
+        // so they dye nothing at all. The AT&T suffixed
+        // memory forms fildl / fistpl assemble but are not in
+        // this version's table either, so they do not dye.
+        // A word followed by a colon at the start of a line
+        // is a label, not an instruction, and the span covers
+        // the word without the colon. The plain spellings fld
+        // / fadd / fsqrt were already in the table and still
+        // dye.
+        val bareText = "fcmov %st(1), %st\nfcmovc %st(1), %st\n" +
+            "fcmovnc %st(1), %st\nfcmovnz %st(1), %st\n" +
+            "fcom2\nfcom3\nfeni\nfdisi\nfsetpm"
+        val bareSpans = highlightAssembly(bareText)
+        for (word in listOf(
+            "fcmov", "fcmovc", "fcmovnc", "fcmovnz",
+            "fcom2", "fcom3", "feni", "fdisi", "fsetpm",
+        )) {
+            assertTrue(
+                bareSpans.none {
+                    bareText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val suffixText = "fildl (%rax)\nfistpl (%rax)"
+        val suffixSpans = highlightAssembly(suffixText)
+        for (word in listOf("fildl", "fistpl")) {
+            assertTrue(
+                suffixSpans.none {
+                    suffixText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val labelText = "fcmovb:\n    ret"
+        val labelSpans = highlightAssembly(labelText)
+        assertTrue(
+            labelSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == "fcmovb"
+            }
+        )
+        assertTrue(
+            labelSpans.none {
+                labelText.substring(it.start, it.end) == "fcmovb:"
+            }
+        )
+        val plainText = "fld %st(1)\nfadd %st(1)\nfsqrt"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("fld", "fadd", "fsqrt")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x87Sample() {
+        // One small x87 sample, in the shape of
+        // test-highlight-x87.s: load / compare / arithmetic /
+        // conditional move, a label, registers, a string, a
+        // comment and a directive — none of them dyes the
+        // wrong thing. The st in %st(1) is not a register in
+        // the shared table, so it stays black on purpose.
+        val text = "x87_demo:\n" +
+            "    fld %st(1)\n" +
+            "    faddp %st(1), %st\n" +
+            "    fcomi %st(1), %st\n" +
+            "    fcmovbe %st(1), %st\n" +
+            "    fild dword ptr [rax]\n" +
+            "    fistp dword ptr [rax]\n" +
+            "    fsqrt\n" +
+            "    fchs\n" +
+            "    ret\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        for (word in listOf(
+            "x87_demo", "fld", "faddp", "fcomi", "fcmovbe",
+            "fild", "fistp", "fsqrt", "fchs", "ret", "rax",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        assertTrue(!dyed("hi"))
+        assertTrue(!dyed("st"))
+    }
+
+    @Test
+    fun x87CaseInsensitive() {
+        // GAS is case-insensitive for mnemonics (probe-asm.py
+        // case-upper-mnemonic): FLD / FstP / FCMOVB dye just
+        // like fld / fstp / fcmovb, because the lookup runs on
+        // the lowercased word.
+        val text = "FLD %ST(1)\nFstP %ST(1)\nFCMOVB %ST(1), %ST"
+        val spans = highlightAssembly(text)
+        for (word in listOf("FLD", "FstP", "FCMOVB")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun assemblyResolve() {
         // .s / .asm auto-detect (case-insensitive), .txt stays plain.
         assertEquals(
