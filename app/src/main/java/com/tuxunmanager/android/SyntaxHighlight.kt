@@ -1527,10 +1527,10 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * clang rejects it — the bare A32 word; the dotted A64 form
  * b.nv is a different thing and assembles, cond 0xF). bc is in
  * here as the stem of bc.<cond>: all 18 bc.<cond> assemble
- * (+hbc only, probe-a64gen.py), so bc.eq dyes its bc stem
- * the way bl.eq dyes bl; a bare bc never assembles, so it
- * over-dyes — a known small flaw, same class as al / cs
- * below. Of the 52 SME2 multi-vector words, 38 went
+ * (+hbc only, probe-a64gen.py), so bc.eq dyes whole since
+ * v0.1.184 (the b.cond branch takes bc too); a bare bc never
+ * assembles, so it still over-dyes — a known small flaw.
+ * Of the 52 SME2 multi-vector words, 38 went
  * in this version; the 12 MOP4 words (smop4a and
  * friends) and the 6 TMOPA words (ftmopa and
  * friends) went in too, in v0.1.168, once the
@@ -1567,9 +1567,13 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * so a capital register still dyes; a known small flaw.)
  * For the same reason, a bare condition code that is
  * also an x86 register name (al is the low byte of
- * eax, cs is the code segment) dyes as a register —
- * so `ccmp x0, x1, #0, al` dyes its al, while eq /
- * ne / ge / le stay plain.
+ * eax, cs is the code segment) used to dye as a register —
+ * so `ccmp x0, x1, #0, al` dyed its al, while eq /
+ * ne / ge / le stay plain. Since v0.1.184 the register
+ * branch asks [isAlCsConditionCode] first: on a line whose
+ * mnemonic takes a condition-code operand, the bare al / cs
+ * stays plain; anywhere else (mov al, 1, setc %al, push cs)
+ * it still dyes.
  */
 private val ASSEMBLY_MNEMONICS = setOf(
     // A64 通用 (1474)
@@ -2346,7 +2350,9 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * The bare family names cmov / set do not assemble and are
  * not in the table; a bare j does not assemble on x86 either,
  * but it is already in the table as the RISC-V jump, so it
- * dyes anyway — the same shared-scanner flaw as al / cs above.
+ * dyes anyway — a shared-scanner flaw of the same class as
+ * the old al / cs one (bare al / cs in a condition-code
+ * position stopped dyeing in v0.1.184; bare j stays).
  * On x86 the x87 floating-point conditional move takes 13
  * spellings, not 8: the 8 plain ones (fcmovb / fcmove /
  * fcmovbe / fcmovu / fcmovnb / fcmovne / fcmovnbe / fcmovnu)
@@ -2586,6 +2592,37 @@ private val ASSEMBLY_COND_MNEMONICS = setOf(
 private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
     "bkpt", "clrex", "cpsid", "cpsie", "dmb", "dsb", "isb", "it",
     "pld", "pli", "setend",
+)
+
+/**
+ * Mnemonics whose last operand is a bare condition code, so a
+ * bare al / cs on the same line is the condition, not a register
+ * (v0.1.184, probe-alcs184.py): the A64 conditional selects
+ * csel / csinc / csinv / csneg / fcsel take all 18 codes
+ * (probe-a64condsel.py), the A64 conditional sets cinc / cinv /
+ * cset / csetm take only the 16 codes from eq to le (al and nv
+ * fail with "condition codes AL and NV are invalid for this
+ * instruction", probe-a64condsel.py) — but the operand is still
+ * a condition-code position, so the rule is positional, not
+ * "does it assemble": cinc x0, x1, al stays plain even though
+ * the assembler rejects it. The A64 conditional compares ccmp /
+ * ccmn / fccmp / fccmpe take all 18 codes (probe-a64condcmp.py,
+ * 4 words x 18 codes = 72 pairs). The A32 IT instruction it
+ * takes one condition code as its only operand (it al opens a
+ * block whose next instruction carries the al condition,
+ * probe-alcs184.py). ccmpe / ccmne are not real mnemonics
+ * (clang: unrecognized instruction mnemonic, did you mean:
+ * ccmp / ccmn), so they are not in here. Every word in here
+ * is in [ASSEMBLY_MNEMONICS] too, so the mnemonic itself dyes;
+ * this set is only consulted by [isAlCsConditionCode] to decide
+ * whether a bare al / cs on the same line is a condition code.
+ * Case-insensitive at the use site, like the main table.
+ */
+private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
+    "csel", "csinc", "csinv", "csneg", "fcsel",
+    "cinc", "cinv", "cset", "csetm",
+    "ccmp", "ccmn", "fccmp", "fccmpe",
+    "it",
 )
 
 /**
@@ -2906,6 +2943,66 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
 }
 
 /**
+ * Whether the bare word [word] at [at] in [text] is a condition
+ * code, not a register (v0.1.184, probe-alcs184.py): only the
+ * bare words al and cs can be both, so anything else returns
+ * false at once. The line's mnemonic decides — walk back to the
+ * line start, skip spaces and tabs, and read the first word; a
+ * word followed by a colon is a label (foo: csel ... / .L1:
+ * csel ...), so skip it and read the next word as the mnemonic
+ * instead; a line that starts with a dot directive (.word al)
+ * has no mnemonic, so it never counts. When the word itself is
+ * the first word of the line there is no mnemonic before it, so
+ * it stays a register (a bare al / cs leading a line, a
+ * literal-pool symbol like =al, and a RISC-V symbol named cs
+ * are the known leftovers — the shared scanner cannot tell the
+ * arch apart, and no verified RISC-V sample contains a bare cs
+ * or al at all). When the mnemonic, lowercased, is in
+ * [ASSEMBLY_COND_CODE_MNEMONICS], the al / cs on that line is
+ * the condition-code operand and stays plain — positional, not
+ * "does it assemble": cinc x0, x1, al is rejected by the
+ * assembler and still counts as a condition-code position.
+ * Case-insensitive: CSEL X0, X1, X2, AL stays plain, MOV AL, 1
+ * still dyes. The check runs in [highlightAssembly] on the
+ * register branch only, like [hasInvalidTileSuffix], so the
+ * mnemonic table, the dotted table, the b.cond branch and the
+ * label branch never see it.
+ */
+private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
+    val lower = word.lowercase()
+    if (lower != "al" && lower != "cs") return false
+    var lineStart = at - 1
+    while (lineStart >= 0 && text[lineStart] != '\n') lineStart--
+    lineStart++
+    var p = lineStart
+    while (p < at && (text[p] == ' ' || text[p] == '\t')) p++
+    if (p >= at) return false
+    // A leading dot means a directive (.word) or a local label
+    // (.L1:): read the word with its dot, then decide by the
+    // colon after it.
+    val wordStart = p
+    if (text[p] == '.') p++
+    if (p >= at || (!text[p].isLetter() && text[p] != '_')) return false
+    while (p < at && (text[p].isLetterOrDigit() || text[p] == '_')) p++
+    val firstEnd = p
+    if (firstEnd < text.length && text[firstEnd] == ':') {
+        // A label: skip it and read the next word as the mnemonic.
+        p = firstEnd + 1
+        while (p < at && (text[p] == ' ' || text[p] == '\t')) p++
+        if (p >= at) return false
+        val mnemonicStart = p
+        if (!text[p].isLetter() && text[p] != '_') return false
+        while (p < at && (text[p].isLetterOrDigit() || text[p] == '_')) p++
+        if (mnemonicStart == at) return false
+        return text.substring(mnemonicStart, p).lowercase() in ASSEMBLY_COND_CODE_MNEMONICS
+    }
+    // No colon: a dotted first word is a directive, not a mnemonic.
+    if (text[wordStart] == '.') return false
+    if (wordStart == at) return false
+    return text.substring(wordStart, firstEnd).lowercase() in ASSEMBLY_COND_CODE_MNEMONICS
+}
+
+/**
  * Highlight assembly source (.s / .asm) in one linear pass:
  * instruction mnemonics, registers and label definitions dye
  * Keyword teal; strings and char literals dye green; //
@@ -2923,8 +3020,8 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * name); a label is only a label at the start of a line,
  * followed by a colon, and the span covers the label without
  * the colon — a label used as an operand (b .L1) stays plain.
- * b followed by a dot and a condition code dyes as one
- * span (b.eq) — bl.eq does not, A64 has no conditional BL.
+ * b / bc followed by a dot and a condition code dye as one
+ * span (b.eq / bc.eq, v0.1.184 for bc) — bl.eq does not, A64 has no conditional BL.
  * An A32 mnemonic with a condition-code suffix
  * pasted on the end, with no dot (moveq / addne), dyes as one
  * span too, through [isAssemblyCondMnemonic] — the suffix is
@@ -2940,7 +3037,13 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * [hasInvalidTileSuffix] before dyeing, so only the legal
  * suffixes dye (za0.s, za0h.q, za.s, zt0 bare). The check runs
  * on the register branch only, so other registers (z0.b,
- * v0.16b) are untouched.
+ * v0.16b) are untouched. A bare al / cs on a line whose
+ * mnemonic takes a condition-code operand stays plain
+ * (csel ... al, ccmp ... cs, it al — v0.1.184,
+ * probe-alcs184.py): the register branch asks
+ * [isAlCsConditionCode] before dyeing, so only real register
+ * uses dye (mov al, 1, setc %al, push cs). The check runs on
+ * the register branch only, like the tile check above.
  * Block comments do NOT nest — the first closing mark ends
  * them, like C++. The ; comment is the ARM / NASM / MASM
  * rule; clang's integrated assembler and GNU as both treat ;
@@ -2954,7 +3057,8 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
  * probe-riscv177.py, probe-a32vfp178.py, probe-a32armv8fp179.py,
- * probe-a32neon180.py, probe-a32neon181.py, probe-a32vfp182.py, probe-mpx183.py, probe-a32cond.py,
+ * probe-a32neon180.py, probe-a32neon181.py, probe-a32vfp182.py, probe-mpx183.py, probe-alcs184.py,
+ * probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
@@ -3042,7 +3146,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                             }
                             if (best != -1) end = best
                         }
-                        if (end == j && lower == "b" && j < n && text[j] == '.') {
+                        if (end == j && (lower == "b" || lower == "bc") && j < n && text[j] == '.') {
                             var k = j + 1
                             while (k < n && text[k].isLetter()) k++
                             val cond = text.substring(j + 1, k).lowercase()
@@ -3053,7 +3157,8 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                             }
                         }
                         if (end != j || lower in ASSEMBLY_MNEMONICS ||
-                            (isAssemblyRegister(word) && !hasInvalidTileSuffix(word, text, j)) ||
+                            (isAssemblyRegister(word) && !hasInvalidTileSuffix(word, text, j) &&
+                                !isAlCsConditionCode(word, text, i)) ||
                             isAssemblyCondMnemonic(lower)
                         ) {
                             out.add(PythonSpan(i, end, PythonSpanKind.Keyword))

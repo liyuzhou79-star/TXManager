@@ -12194,9 +12194,11 @@ class SyntaxLanguageTest {
         // (probe-a64condsel.py matrix B); bl.cond dyes nothing
         // beyond the bare bl — A64 has no conditional BL, bl.eq
         // does not assemble; bc.eq assembles (+hbc only,
-        // probe-a64gen.py), so bc.eq dyes its bc stem the
-        // way bl.eq dyes bl — the .eq half stays plain.
-        // (v0.1.152 said bc dyes nothing; v0.1.165 flips it.)
+        // probe-a64gen.py), so bc.eq dyes whole since v0.1.184
+        // (the b.cond branch takes bc too) — the .eq half no
+        // longer stays plain.
+        // (v0.1.152 said bc dyes nothing; v0.1.165 flipped it
+        // to stem-only; v0.1.184 flips it to whole-span.)
         val conds = listOf(
             "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl",
             "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le",
@@ -12235,23 +12237,20 @@ class SyntaxLanguageTest {
                 blText.substring(it.start, it.end) == "eq"
             }
         )
-        // bc.eq: only "bc" dyes, the ".eq" half stays plain
-        // (bc is the stem of bc.<cond>, v0.1.165).
+        // bc.eq: the whole bc.<cond> dyes as one span since
+        // v0.1.184 (the b.cond branch takes bc too — bc is the
+        // stem of bc.<cond>, all 18 forms assemble with +hbc,
+        // probe-a64gen.py). bl.eq still dyes only its bl half.
         val bcText = "bc.eq L_verify\nbc.ne L_verify\nbc.al L_verify"
         val bcSpans = highlightAssembly(bcText)
-        assertTrue(
-            bcSpans.any {
-                it.kind == PythonSpanKind.Keyword &&
-                    bcText.substring(it.start, it.end) == "bc"
-            }
-        )
-        assertTrue(
-            bcSpans.none {
-                bcText.substring(it.start, it.end) == "bc.eq" ||
-                    bcText.substring(it.start, it.end) == "bc.ne" ||
-                    bcText.substring(it.start, it.end) == "bc.al"
-            }
-        )
+        for (word in listOf("bc.eq", "bc.ne", "bc.al")) {
+            assertTrue(
+                bcSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        bcText.substring(it.start, it.end) == word
+                }
+            )
+        }
         assertTrue(
             bcSpans.none {
                 bcText.substring(it.start, it.end) == "eq"
@@ -12272,6 +12271,8 @@ class SyntaxLanguageTest {
             "    cset x0, eq\n" +
             "    csetm w0, hi\n" +
             "    fcsel s0, s1, s2, le\n" +
+            "    csel x0, x1, x2, al\n" +
+            "    cset x0, cs\n" +
             "    b.eq a64condsel_demo\n" +
             "    bl.eq a64condsel_demo\n" +
             "    .asciz \"hi\" // done\n"
@@ -12295,6 +12296,10 @@ class SyntaxLanguageTest {
         assertTrue(!dyed("ne"))
         assertTrue(!dyed("hi"))
         assertTrue(!dyed("le"))
+        // Since v0.1.184 the trailing al / cs on a conditional
+        // select line is the condition code, not a register.
+        assertTrue(!dyed("al"))
+        assertTrue(!dyed("cs"))
     }
 
     @Test
@@ -12407,17 +12412,18 @@ class SyntaxLanguageTest {
         // test-highlight-a64condcmp.s: conditional compares, a
         // b.cond, a bl.eq that must NOT dye whole, a label,
         // registers, a string, a comment and a directive —
-        // none of them dyes the wrong thing. The fccmp line
-        // uses ge, not al: a bare al / cs dyes as an x86
-        // register (al is the low byte of eax, cs is the code
-        // segment), because the scanner is shared across
-        // architectures — the same known flaw as RISC-V A0
-        // in the highlightAssembly KDoc.
+        // none of them dyes the wrong thing. The ccmp line
+        // now uses al and the fccmp line cs: since v0.1.184 a
+        // bare al / cs on a conditional-compare line is the
+        // condition code and stays plain (isAlCsConditionCode),
+        // while eq / ne / ge / le never dyed at all.
         val text = "a64condcmp_demo:\n" +
             "    ccmp x0, x1, #0, eq\n" +
             "    ccmn w0, w1, #0, ne\n" +
             "    fccmp s0, s1, #0, ge\n" +
             "    fccmpe d0, d1, #0, le\n" +
+            "    ccmp x0, x1, #0, al\n" +
+            "    fccmp s0, s1, #0, cs\n" +
             "    b.eq a64condcmp_demo\n" +
             "    bl.eq a64condcmp_demo\n" +
             "    .asciz \"hi\" // done\n"
@@ -12443,6 +12449,10 @@ class SyntaxLanguageTest {
         assertTrue(!dyed("le"))
         assertTrue(!dyed("hi"))
         assertTrue(!dyed("#0"))
+        // Since v0.1.184 the trailing al / cs on a conditional
+        // compare line is the condition code, not a register.
+        assertTrue(!dyed("al"))
+        assertTrue(!dyed("cs"))
     }
 
     @Test
@@ -12460,6 +12470,231 @@ class SyntaxLanguageTest {
                 }
             )
         }
+    }
+
+    @Test
+    fun alCsCondCodeNotDyed() {
+        // Since v0.1.184 a bare al / cs on a line whose mnemonic
+        // takes a condition-code operand is the condition, not
+        // a register (probe-alcs184.py, verified-table-alcs184.txt):
+        // 13 A64 words x al / cs = 26 lines, plus A32 it x al / cs,
+        // plus a label-prefixed line and an all-caps line. Each
+        // line is asserted word by word — the mnemonic and the
+        // registers on the line still dye, only the trailing
+        // al / cs stays plain, so a whole-line zero-Keyword
+        // assertion would be wrong here. The cinc / cset lines
+        // with al are rejected by the assembler (al is invalid
+        // for those four words) and still count as a
+        // condition-code position — the rule is positional.
+        val condLines = listOf(
+            "csel x0, x1, x2, al" to "al",
+            "csel x0, x1, x2, cs" to "cs",
+            "csinc w0, w1, w2, al" to "al",
+            "csinv x0, x1, x2, cs" to "cs",
+            "csneg x0, x1, x2, al" to "al",
+            "fcsel s0, s1, s2, cs" to "cs",
+            "cinc x0, x1, cs" to "cs",
+            "cinc x0, x1, al" to "al",
+            "cinv x0, x1, cs" to "cs",
+            "cset x0, cs" to "cs",
+            "csetm x0, cs" to "cs",
+            "ccmp x0, x1, #0, al" to "al",
+            "ccmp x0, x1, #0, cs" to "cs",
+            "ccmn w0, w1, #0, al" to "al",
+            "fccmp s0, s1, #0, al" to "al",
+            "fccmp s0, s1, #0, cs" to "cs",
+            "fccmpe d0, d1, #0, cs" to "cs",
+            "it al" to "al",
+            "it cs" to "cs",
+            "foo: csel x0, x1, x2, al" to "al",
+            "CSEL X0, X1, X2, AL" to "AL",
+        )
+        assertEquals(21, condLines.size)
+        for ((line, cond) in condLines) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.none {
+                    line.substring(it.start, it.end) == cond
+                }
+            )
+        }
+        // The mnemonics on those lines still dye.
+        for ((line, mnemonic) in listOf(
+            "csel x0, x1, x2, al" to "csel",
+            "ccmp x0, x1, #0, cs" to "ccmp",
+            "it al" to "it",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == mnemonic
+                }
+            )
+        }
+    }
+
+    @Test
+    fun alCsX86StillDye() {
+        // The x86 side is untouched by v0.1.184
+        // (probe-alcs184.py): Intel forms, AT&T forms, the
+        // segment override and the 32-bit segment-register forms
+        // all still dye al / cs as registers — the mnemonic on
+        // the line takes no condition code, so
+        // isAlCsConditionCode stays false.
+        val lines = listOf(
+            "mov al, 1" to "al",
+            "movb \$1, %al" to "al",
+            "movzbq %al, %rax" to "al",
+            "cmpb \$1, %al" to "al",
+            "setc %al" to "al",
+            "push cs" to "cs",
+            "mov eax, cs" to "cs",
+            "mov eax, cs:[ebx]" to "cs",
+            "mov %cs:0x10(%rax), %eax" to "cs",
+            "MOV AL, 1" to "AL",
+        )
+        assertEquals(10, lines.size)
+        for ((line, word) in lines) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun alCsCommentStringNotDyed() {
+        // al / cs inside comments and strings never dye — the
+        // scanner consumes comments and strings before any word
+        // is read, so this was already true before v0.1.184;
+        // these rows nail it down. The b.cond / bc.cond rows
+        // below are the v0.1.184 bc fix: bc.<cond> now dyes
+        // whole, bl.<cond> still dyes only its bl half.
+        for (text in listOf(
+            "// mov al, 1",
+            "/* mov al, cs */",
+            "; mov al, 1",
+            ".asciz \"mov al, cs\"",
+        )) {
+            assertTrue(
+                highlightAssembly(text).none {
+                    it.kind == PythonSpanKind.Keyword
+                }
+            )
+        }
+        // A string al stays a string; the mov al after it dyes.
+        val mixedText = "\"al\" mov al, 1"
+        val mixedSpans = highlightAssembly(mixedText)
+        assertEquals(
+            1,
+            mixedSpans.count {
+                it.kind == PythonSpanKind.Keyword &&
+                    mixedText.substring(it.start, it.end) == "al"
+            }
+        )
+        for ((line, whole) in listOf(
+            "b.al L_verify" to "b.al",
+            "b.cs L_verify" to "b.cs",
+            "bc.al L_verify" to "bc.al",
+            "bc.eq L_verify" to "bc.eq",
+            "bc.ne L_verify" to "bc.ne",
+            "bc.nv L_verify" to "bc.nv",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        // bl.al still dyes only its bl half, and a bc followed
+        // by a non-condition suffix still dyes only its bc half.
+        val blText = "bl.al L_verify"
+        val blSpans = highlightAssembly(blText)
+        assertTrue(
+            blSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    blText.substring(it.start, it.end) == "bl"
+            }
+        )
+        assertTrue(
+            blSpans.none {
+                blText.substring(it.start, it.end) == "bl.al"
+            }
+        )
+        val bcFooText = "bc.foo L_verify"
+        val bcFooSpans = highlightAssembly(bcFooText)
+        assertTrue(
+            bcFooSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    bcFooText.substring(it.start, it.end) == "bc"
+            }
+        )
+        assertTrue(
+            bcFooSpans.none {
+                bcFooText.substring(it.start, it.end) == "bc.foo"
+            }
+        )
+    }
+
+    @Test
+    fun alCsSample() {
+        // One small mixed sample, in the shape of the v0.1.184
+        // regression matrix: conditional-code lines, x86 lines,
+        // a label, b.cond / bc.cond branches, a string, a comment
+        // and a directive — none of them dyes the wrong thing.
+        // The al / cs on the conditional lines stay plain while
+        // the very same words on the x86 lines dye, so those two
+        // are asserted by offset, not by word — dyed("al") would
+        // be true either way. The register list in this sample
+        // is the words that actually appear in it, not copied
+        // from an older sample (v0.1.160).
+        val text = "alcs_demo:\n" +
+            "    csel x0, x1, x2, al\n" +
+            "    ccmp x0, x1, #0, cs\n" +
+            "    it al\n" +
+            "    mov al, 1\n" +
+            "    setc %al\n" +
+            "    push cs\n" +
+            "    b.al alcs_demo\n" +
+            "    bc.eq alcs_demo\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        fun dyedAt(start: Int, end: Int): Boolean =
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    it.start == start && it.end == end
+            }
+        for (word in listOf(
+            "alcs_demo", "csel", "ccmp", "it", "mov", "setc",
+            "push", "b.al", "bc.eq", "x0", "x1", "x2",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        // The condition-code al / cs stay plain, by offset.
+        val cselAl = text.indexOf("al", text.indexOf("csel"))
+        assertTrue(!dyedAt(cselAl, cselAl + 2))
+        val ccmpCs = text.indexOf("cs", text.indexOf("ccmp"))
+        assertTrue(!dyedAt(ccmpCs, ccmpCs + 2))
+        val itAl = text.indexOf("it al") + 3
+        assertTrue(!dyedAt(itAl, itAl + 2))
+        // The same words on the x86 lines dye, by offset.
+        val movAl = text.indexOf("mov al") + 4
+        assertTrue(dyedAt(movAl, movAl + 2))
+        val pushCs = text.indexOf("push cs") + 5
+        assertTrue(dyedAt(pushCs, pushCs + 2))
     }
 
     @Test
