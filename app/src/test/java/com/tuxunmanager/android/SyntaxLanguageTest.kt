@@ -22201,6 +22201,564 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvZvfhAllDye() {
+        // The 44 words the Zvfh / Zvfhmin probe
+        // verified this round (probe-zvfh199.py,
+        // verified-table-zvfh199.txt) that were
+        // ALREADY in the dotted table: the 11
+        // Zvfhmin conversions (vfncvt.f.f.w /
+        // vfncvt.f.x.w / vfncvt.f.xu.w /
+        // vfncvt.x.f.w / vfncvt.xu.f.w /
+        // vfncvt.rod.f.f.w / vfwcvt.f.f.v /
+        // vfwcvt.f.x.v / vfwcvt.f.xu.v /
+        // vfwcvt.x.f.v / vfwcvt.xu.f.v, vd, vs2
+        // form) and 33 of the Zvfh arithmetic
+        // words (vfadd / vfsub / vfmul / vfdiv /
+        // vfmin / vfmax / vfmacc / vfmadd /
+        // vfmsac / vfmsub / vfmv / vfred* /
+        // vfsqrt and friends). This round is a
+        // recheck round (missing-words 0), so
+        // nothing new enters the table — this
+        // test nails that the 44 keep dyeing.
+        // Each word on its own line, in its real
+        // operand form; the count below catches
+        // any drift between the probe and this
+        // test. The V / F / base / C words
+        // already in the table (vadd.vv / vadd.vx
+        // / fadd.s / add / sub / c.addi) still
+        // dye.
+        val words = listOf(
+        "vfadd.vf", "vfadd.vv", "vfdiv.vf", "vfdiv.vv", "vfmacc.vf", "vfmacc.vv", "vfmadd.vf", "vfmadd.vv",
+        "vfmax.vv", "vfmin.vv", "vfmsac.vf", "vfmsac.vv", "vfmsub.vf", "vfmsub.vv", "vfmul.vf", "vfmul.vv",
+        "vfmv.f.s", "vfmv.v.f", "vfncvt.f.f.w", "vfncvt.f.x.w", "vfncvt.f.xu.w", "vfncvt.rod.f.f.w", "vfncvt.x.f.w", "vfncvt.xu.f.w",
+        "vfnmacc.vf", "vfnmacc.vv", "vfnmadd.vf", "vfnmadd.vv", "vfnmsac.vf", "vfnmsac.vv", "vfnmsub.vf", "vfnmsub.vv",
+        "vfredmax.vs", "vfredmin.vs", "vfredosum.vs", "vfredusum.vs", "vfsqrt.v", "vfsub.vf", "vfsub.vv", "vfwcvt.f.f.v",
+        "vfwcvt.f.x.v", "vfwcvt.f.xu.v", "vfwcvt.x.f.v", "vfwcvt.xu.f.v",
+        )
+        assertEquals(44, words.size)
+        val text = listOf(
+            "vfadd.vf v1, v2, fa0",
+            "vfadd.vv v1, v2, v3",
+            "vfdiv.vf v1, v2, fa0",
+            "vfdiv.vv v1, v2, v3",
+            "vfmacc.vf v1, fa0, v2",
+            "vfmacc.vv v1, v2, v3",
+            "vfmadd.vf v1, fa0, v2",
+            "vfmadd.vv v1, v2, v3",
+            "vfmax.vv v1, v2, v3",
+            "vfmin.vv v1, v2, v3",
+            "vfmsac.vf v1, fa0, v2",
+            "vfmsac.vv v1, v2, v3",
+            "vfmsub.vf v1, fa0, v2",
+            "vfmsub.vv v1, v2, v3",
+            "vfmul.vf v1, v2, fa0",
+            "vfmul.vv v1, v2, v3",
+            "vfmv.f.s fa0, v1",
+            "vfmv.v.f v1, fa0",
+            "vfncvt.f.f.w v1, v2",
+            "vfncvt.f.x.w v1, v2",
+            "vfncvt.f.xu.w v1, v2",
+            "vfncvt.rod.f.f.w v1, v2",
+            "vfncvt.x.f.w v1, v2",
+            "vfncvt.xu.f.w v1, v2",
+            "vfnmacc.vf v1, fa0, v2",
+            "vfnmacc.vv v1, v2, v3",
+            "vfnmadd.vf v1, fa0, v2",
+            "vfnmadd.vv v1, v2, v3",
+            "vfnmsac.vf v1, fa0, v2",
+            "vfnmsac.vv v1, v2, v3",
+            "vfnmsub.vf v1, fa0, v2",
+            "vfnmsub.vv v1, v2, v3",
+            "vfredmax.vs v1, v2, v3",
+            "vfredmin.vs v1, v2, v3",
+            "vfredosum.vs v1, v2, v3",
+            "vfredusum.vs v1, v2, v3",
+            "vfsqrt.v v1, v2",
+            "vfsub.vf v1, v2, fa0",
+            "vfsub.vv v1, v2, v3",
+            "vfwcvt.f.f.v v1, v2",
+            "vfwcvt.f.x.v v1, v2",
+            "vfwcvt.f.xu.v v1, v2",
+            "vfwcvt.x.f.v v1, v2",
+            "vfwcvt.xu.f.v v1, v2",
+            "vadd.vv v1, v2, v3",
+            "vadd.vx v1, v2, a0",
+            "fadd.s fa0, fa1, fa2",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "c.addi a0, 1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s", "add", "sub", "c.addi")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZvfhNotDyed() {
+        // The 36 words the Zvfh / Zvfhmin probe
+        // verified this round (probe-zvfh199.py)
+        // that are NOT in the table, plus the
+        // one dropped word vfround.v: they are
+        // base-V words the earlier V rounds never
+        // collected (vfsgnj.vv / vfclass.v /
+        // vfwadd.vv / vfwmacc.vv / vfmerge.vfm
+        // and friends), not Zvfh words — every
+        // one of them assembles under plain
+        // rv64gcv too, so per the dispatch rule
+        // they do NOT enter the table this round,
+        // and vfround.v does not exist at all
+        // (unrecognized in all 10 gates). Each
+        // word is asserted on its own: no Keyword
+        // span whose text is the word itself —
+        // never a whole-line zero-Keyword check,
+        // the registers on the +x lines are
+        // Keyword themselves. The stems are not
+        // plain mnemonics and no in-table dotted
+        // word is a prefix of any of them
+        // (checked against the real source before
+        // writing this test), so the whole string
+        // stays dark — the v0.1.186 scratch-probe
+        // rule. The +x forms dye neither the
+        // whole string nor the bare word: the
+        // dotted scan takes the whole dot-suffix
+        // segment at once ("vvx" in vfadd.vvx),
+        // so the bare word never becomes a
+        // candidate. The V / F words already in
+        // the table (vadd.vv / vadd.vx / fadd.s)
+        // still dye.
+        val stemText = listOf(
+        "vfclass.v",
+        "vfcvt.f.x.v",
+        "vfcvt.f.xu.v",
+        "vfcvt.x.f.v",
+        "vfcvt.xu.f.v",
+        "vfmax.vf",
+        "vfmerge.vfm",
+        "vfmin.vf",
+        "vfrdiv.vf",
+        "vfround.v",
+        "vfrsub.vf",
+        "vfsgnj.vf",
+        "vfsgnj.vv",
+        "vfsgnjn.vf",
+        "vfsgnjn.vv",
+        "vfsgnjx.vf",
+        "vfsgnjx.vv",
+        "vfwadd.vf",
+        "vfwadd.vv",
+        "vfwadd.wf",
+        "vfwadd.wv",
+        "vfwmacc.vf",
+        "vfwmacc.vv",
+        "vfwmsac.vf",
+        "vfwmsac.vv",
+        "vfwmul.vf",
+        "vfwmul.vv",
+        "vfwnmacc.vf",
+        "vfwnmacc.vv",
+        "vfwnmsac.vf",
+        "vfwnmsac.vv",
+        "vfwredosum.vs",
+        "vfwredusum.vs",
+        "vfwsub.vf",
+        "vfwsub.vv",
+        "vfwsub.wf",
+        "vfwsub.wv",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        for (word in listOf(
+        "vfclass.v", "vfcvt.f.x.v", "vfcvt.f.xu.v", "vfcvt.x.f.v", "vfcvt.xu.f.v", "vfmax.vf", "vfmerge.vfm", "vfmin.vf",
+        "vfrdiv.vf", "vfround.v", "vfrsub.vf", "vfsgnj.vf", "vfsgnj.vv", "vfsgnjn.vf", "vfsgnjn.vv", "vfsgnjx.vf",
+        "vfsgnjx.vv", "vfwadd.vf", "vfwadd.vv", "vfwadd.wf", "vfwadd.wv", "vfwmacc.vf", "vfwmacc.vv", "vfwmsac.vf",
+        "vfwmsac.vv", "vfwmul.vf", "vfwmul.vv", "vfwnmacc.vf", "vfwnmacc.vv", "vfwnmsac.vf", "vfwnmsac.vv", "vfwredosum.vs",
+        "vfwredusum.vs", "vfwsub.vf", "vfwsub.vv", "vfwsub.wf", "vfwsub.wv",
+        )) {
+            assertTrue(
+                stemSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val prefixText = listOf(
+        "vfclass.vx v1, v2",
+        "vfcvt.f.x.vx v1, v2",
+        "vfcvt.f.xu.vx v1, v2",
+        "vfcvt.x.f.vx v1, v2",
+        "vfcvt.xu.f.vx v1, v2",
+        "vfmax.vfx v1, v2, fa0",
+        "vfmerge.vfmx v1, v2, fa0, v0",
+        "vfmin.vfx v1, v2, fa0",
+        "vfrdiv.vfx v1, v2, fa0",
+        "vfrsub.vfx v1, v2, fa0",
+        "vfsgnj.vfx v1, v2, fa0",
+        "vfsgnj.vvx v1, v2, v3",
+        "vfsgnjn.vfx v1, v2, fa0",
+        "vfsgnjn.vvx v1, v2, v3",
+        "vfsgnjx.vfx v1, v2, fa0",
+        "vfsgnjx.vvx v1, v2, v3",
+        "vfwadd.vfx v1, v2, fa0",
+        "vfwadd.vvx v1, v2, v3",
+        "vfwadd.wfx v1, v2, fa0",
+        "vfwadd.wvx v1, v2, v3",
+        "vfwmacc.vfx v1, fa0, v2",
+        "vfwmacc.vvx v1, v2, v3",
+        "vfwmsac.vfx v1, fa0, v2",
+        "vfwmsac.vvx v1, v2, v3",
+        "vfwmul.vfx v1, v2, fa0",
+        "vfwmul.vvx v1, v2, v3",
+        "vfwnmacc.vfx v1, fa0, v2",
+        "vfwnmacc.vvx v1, v2, v3",
+        "vfwnmsac.vfx v1, fa0, v2",
+        "vfwnmsac.vvx v1, v2, v3",
+        "vfwredosum.vsx v1, v2, v3",
+        "vfwredusum.vsx v1, v2, v3",
+        "vfwsub.vfx v1, v2, fa0",
+        "vfwsub.vvx v1, v2, v3",
+        "vfwsub.wfx v1, v2, fa0",
+        "vfwsub.wvx v1, v2, v3",
+        ).joinToString("\n")
+        val prefixSpans = highlightAssembly(prefixText)
+        for ((whole, base) in listOf(
+            "vfclass.vx" to "vfclass.v",
+            "vfcvt.f.x.vx" to "vfcvt.f.x.v",
+            "vfcvt.f.xu.vx" to "vfcvt.f.xu.v",
+            "vfcvt.x.f.vx" to "vfcvt.x.f.v",
+            "vfcvt.xu.f.vx" to "vfcvt.xu.f.v",
+            "vfmax.vfx" to "vfmax.vf",
+            "vfmerge.vfmx" to "vfmerge.vfm",
+            "vfmin.vfx" to "vfmin.vf",
+            "vfrdiv.vfx" to "vfrdiv.vf",
+            "vfrsub.vfx" to "vfrsub.vf",
+            "vfsgnj.vfx" to "vfsgnj.vf",
+            "vfsgnj.vvx" to "vfsgnj.vv",
+            "vfsgnjn.vfx" to "vfsgnjn.vf",
+            "vfsgnjn.vvx" to "vfsgnjn.vv",
+            "vfsgnjx.vfx" to "vfsgnjx.vf",
+            "vfsgnjx.vvx" to "vfsgnjx.vv",
+            "vfwadd.vfx" to "vfwadd.vf",
+            "vfwadd.vvx" to "vfwadd.vv",
+            "vfwadd.wfx" to "vfwadd.wf",
+            "vfwadd.wvx" to "vfwadd.wv",
+            "vfwmacc.vfx" to "vfwmacc.vf",
+            "vfwmacc.vvx" to "vfwmacc.vv",
+            "vfwmsac.vfx" to "vfwmsac.vf",
+            "vfwmsac.vvx" to "vfwmsac.vv",
+            "vfwmul.vfx" to "vfwmul.vf",
+            "vfwmul.vvx" to "vfwmul.vv",
+            "vfwnmacc.vfx" to "vfwnmacc.vf",
+            "vfwnmacc.vvx" to "vfwnmacc.vv",
+            "vfwnmsac.vfx" to "vfwnmsac.vf",
+            "vfwnmsac.vvx" to "vfwnmsac.vv",
+            "vfwredosum.vsx" to "vfwredosum.vs",
+            "vfwredusum.vsx" to "vfwredusum.vs",
+            "vfwsub.vfx" to "vfwsub.vf",
+            "vfwsub.vvx" to "vfwsub.vv",
+            "vfwsub.wfx" to "vfwsub.wf",
+            "vfwsub.wvx" to "vfwsub.wv",
+        )) {
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == whole
+                }
+            )
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == base
+                }
+            )
+        }
+        val plainText = "vadd.vv v1, v2, v3\nvadd.vx v1, v2, a0\nfadd.s fa0, fa1, fa2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZvfhSample() {
+        // Two small routines, end to end, in the
+        // shape of test-highlight-zvfhmin.s and
+        // test-highlight-zvfh.s: the 11 Zvfhmin
+        // conversions (all already in the table,
+        // all dye) and the 69 Zvfh arithmetic
+        // words (33 already in the table and
+        // dye, 36 not in the table and stay dark
+        // — the base-V leftovers this round does
+        // NOT collect), in their real operand
+        // forms, add / sub / fadd.s / c.addi
+        // already in the table, plus labels,
+        // registers, a string and a comment — and
+        // the directives stay plain. The zvfhmin
+        // text only uses v1 / v2 plus a0 / a1 /
+        // a2 / fa0 / fa1 / fa2; the zvfh text
+        // also uses v0 / v3 — so only those
+        // registers are asserted in each text.
+        val zvfhminText = """
+            .text
+            .globl zvfhmin_demo
+        zvfhmin_demo:
+            vfncvt.f.f.w v1, v2
+            vfncvt.f.x.w v1, v2
+            vfncvt.f.xu.w v1, v2
+            vfncvt.rod.f.f.w v1, v2
+            vfncvt.x.f.w v1, v2
+            vfncvt.xu.f.w v1, v2
+            vfwcvt.f.f.v v1, v2
+            vfwcvt.f.x.v v1, v2
+            vfwcvt.f.xu.v v1, v2
+            vfwcvt.x.f.v v1, v2
+            vfwcvt.xu.f.v v1, v2
+            add a0, a1, a2
+            sub a0, a1, a2
+            fadd.s fa0, fa1, fa2
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val zvfhText = """
+            .text
+            .globl zvfh_demo
+        zvfh_demo:
+            vfadd.vf v1, v2, fa0
+            vfadd.vv v1, v2, v3
+            vfclass.v v1, v2
+            vfcvt.f.x.v v1, v2
+            vfcvt.f.xu.v v1, v2
+            vfcvt.x.f.v v1, v2
+            vfcvt.xu.f.v v1, v2
+            vfdiv.vf v1, v2, fa0
+            vfdiv.vv v1, v2, v3
+            vfmacc.vf v1, fa0, v2
+            vfmacc.vv v1, v2, v3
+            vfmadd.vf v1, fa0, v2
+            vfmadd.vv v1, v2, v3
+            vfmax.vf v1, v2, fa0
+            vfmax.vv v1, v2, v3
+            vfmerge.vfm v1, v2, fa0, v0
+            vfmin.vf v1, v2, fa0
+            vfmin.vv v1, v2, v3
+            vfmsac.vf v1, fa0, v2
+            vfmsac.vv v1, v2, v3
+            vfmsub.vf v1, fa0, v2
+            vfmsub.vv v1, v2, v3
+            vfmul.vf v1, v2, fa0
+            vfmul.vv v1, v2, v3
+            vfmv.f.s fa0, v1
+            vfmv.v.f v1, fa0
+            vfnmacc.vf v1, fa0, v2
+            vfnmacc.vv v1, v2, v3
+            vfnmadd.vf v1, fa0, v2
+            vfnmadd.vv v1, v2, v3
+            vfnmsac.vf v1, fa0, v2
+            vfnmsac.vv v1, v2, v3
+            vfnmsub.vf v1, fa0, v2
+            vfnmsub.vv v1, v2, v3
+            vfrdiv.vf v1, v2, fa0
+            vfredmax.vs v1, v2, v3
+            vfredmin.vs v1, v2, v3
+            vfredosum.vs v1, v2, v3
+            vfredusum.vs v1, v2, v3
+            vfrsub.vf v1, v2, fa0
+            vfsgnj.vf v1, v2, fa0
+            vfsgnj.vv v1, v2, v3
+            vfsgnjn.vf v1, v2, fa0
+            vfsgnjn.vv v1, v2, v3
+            vfsgnjx.vf v1, v2, fa0
+            vfsgnjx.vv v1, v2, v3
+            vfsqrt.v v1, v2
+            vfsub.vf v1, v2, fa0
+            vfsub.vv v1, v2, v3
+            vfwadd.vf v1, v2, fa0
+            vfwadd.vv v1, v2, v3
+            vfwadd.wf v1, v2, fa0
+            vfwadd.wv v1, v2, v3
+            vfwmacc.vf v1, fa0, v2
+            vfwmacc.vv v1, v2, v3
+            vfwmsac.vf v1, fa0, v2
+            vfwmsac.vv v1, v2, v3
+            vfwmul.vf v1, v2, fa0
+            vfwmul.vv v1, v2, v3
+            vfwnmacc.vf v1, fa0, v2
+            vfwnmacc.vv v1, v2, v3
+            vfwnmsac.vf v1, fa0, v2
+            vfwnmsac.vv v1, v2, v3
+            vfwredosum.vs v1, v2, v3
+            vfwredusum.vs v1, v2, v3
+            vfwsub.vf v1, v2, fa0
+            vfwsub.vv v1, v2, v3
+            vfwsub.wf v1, v2, fa0
+            vfwsub.wv v1, v2, v3
+            add a0, a1, a2
+            sub a0, a1, a2
+            fadd.s fa0, fa1, fa2
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val zvfhminDye = listOf(
+            "vfncvt.f.f.w", "vfncvt.f.x.w", "vfncvt.f.xu.w", "vfncvt.rod.f.f.w", "vfncvt.x.f.w", "vfncvt.xu.f.w", "vfwcvt.f.f.v", "vfwcvt.f.x.v",
+            "vfwcvt.f.xu.v", "vfwcvt.x.f.v", "vfwcvt.xu.f.v", "add", "sub", "fadd.s", "c.addi",
+        )
+        val zvfhDye = listOf(
+            "vfadd.vf", "vfadd.vv", "vfdiv.vf", "vfdiv.vv", "vfmacc.vf", "vfmacc.vv", "vfmadd.vf", "vfmadd.vv",
+            "vfmax.vv", "vfmin.vv", "vfmsac.vf", "vfmsac.vv", "vfmsub.vf", "vfmsub.vv", "vfmul.vf", "vfmul.vv",
+            "vfmv.f.s", "vfmv.v.f", "vfnmacc.vf", "vfnmacc.vv", "vfnmadd.vf", "vfnmadd.vv", "vfnmsac.vf", "vfnmsac.vv",
+            "vfnmsub.vf", "vfnmsub.vv", "vfredmax.vs", "vfredmin.vs", "vfredosum.vs", "vfredusum.vs", "vfsqrt.v", "vfsub.vf",
+            "vfsub.vv", "add", "sub", "fadd.s", "c.addi",
+        )
+        val zvfhDark = listOf(
+            "vfclass.v", "vfcvt.f.x.v", "vfcvt.f.xu.v", "vfcvt.x.f.v", "vfcvt.xu.f.v", "vfmax.vf", "vfmerge.vfm", "vfmin.vf",
+            "vfrdiv.vf", "vfrsub.vf", "vfsgnj.vf", "vfsgnj.vv", "vfsgnjn.vf", "vfsgnjn.vv", "vfsgnjx.vf", "vfsgnjx.vv",
+            "vfwadd.vf", "vfwadd.vv", "vfwadd.wf", "vfwadd.wv", "vfwmacc.vf", "vfwmacc.vv", "vfwmsac.vf", "vfwmsac.vv",
+            "vfwmul.vf", "vfwmul.vv", "vfwnmacc.vf", "vfwnmacc.vv", "vfwnmsac.vf", "vfwnmsac.vv", "vfwredosum.vs", "vfwredusum.vs",
+            "vfwsub.vf", "vfwsub.vv", "vfwsub.wf", "vfwsub.wv",
+        )
+        val zvfhminSpans = highlightAssembly(zvfhminText)
+        for (word in zvfhminDye + listOf("a0", "a1", "a2", "fa0", "fa1", "fa2", "v1", "v2", "ret", "zvfhmin_demo")) {
+            assertTrue(
+                zvfhminSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        zvfhminText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val zvfhSpans = highlightAssembly(zvfhText)
+        for (word in zvfhDye + listOf("a0", "a1", "a2", "fa0", "fa1", "fa2", "v0", "v1", "v2", "v3", "ret", "zvfh_demo")) {
+            assertTrue(
+                zvfhSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        zvfhText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in zvfhDark) {
+            assertTrue(
+                zvfhSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        zvfhText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for ((text, spans) in listOf(zvfhminText to zvfhminSpans, zvfhText to zvfhSpans)) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.String &&
+                        text.substring(it.start, it.end) == "\"hi\""
+                }
+            )
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Comment &&
+                        text.substring(it.start, it.end) == "// done"
+                }
+            )
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        (text.substring(it.start, it.end) == "text" ||
+                            text.substring(it.start, it.end) == "globl" ||
+                            text.substring(it.start, it.end) == "asciz")
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZvfhCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-zvfh199.py
+        // boundary, 80/80 uppercase assemble):
+        // all 44 in-table words in uppercase dye
+        // just like their lowercase spellings.
+        val text = listOf(
+            "VFADD.VF V1, V2, FA0",
+            "VFADD.VV V1, V2, V3",
+            "VFDIV.VF V1, V2, FA0",
+            "VFDIV.VV V1, V2, V3",
+            "VFMACC.VF V1, FA0, V2",
+            "VFMACC.VV V1, V2, V3",
+            "VFMADD.VF V1, FA0, V2",
+            "VFMADD.VV V1, V2, V3",
+            "VFMAX.VV V1, V2, V3",
+            "VFMIN.VV V1, V2, V3",
+            "VFMSAC.VF V1, FA0, V2",
+            "VFMSAC.VV V1, V2, V3",
+            "VFMSUB.VF V1, FA0, V2",
+            "VFMSUB.VV V1, V2, V3",
+            "VFMUL.VF V1, V2, FA0",
+            "VFMUL.VV V1, V2, V3",
+            "VFMV.F.S FA0, V1",
+            "VFMV.V.F V1, FA0",
+            "VFNCVT.F.F.W V1, V2",
+            "VFNCVT.F.X.W V1, V2",
+            "VFNCVT.F.XU.W V1, V2",
+            "VFNCVT.ROD.F.F.W V1, V2",
+            "VFNCVT.X.F.W V1, V2",
+            "VFNCVT.XU.F.W V1, V2",
+            "VFNMACC.VF V1, FA0, V2",
+            "VFNMACC.VV V1, V2, V3",
+            "VFNMADD.VF V1, FA0, V2",
+            "VFNMADD.VV V1, V2, V3",
+            "VFNMSAC.VF V1, FA0, V2",
+            "VFNMSAC.VV V1, V2, V3",
+            "VFNMSUB.VF V1, FA0, V2",
+            "VFNMSUB.VV V1, V2, V3",
+            "VFREDMAX.VS V1, V2, V3",
+            "VFREDMIN.VS V1, V2, V3",
+            "VFREDOSUM.VS V1, V2, V3",
+            "VFREDUSUM.VS V1, V2, V3",
+            "VFSQRT.V V1, V2",
+            "VFSUB.VF V1, V2, FA0",
+            "VFSUB.VV V1, V2, V3",
+            "VFWCVT.F.F.V V1, V2",
+            "VFWCVT.F.X.V V1, V2",
+            "VFWCVT.F.XU.V V1, V2",
+            "VFWCVT.X.F.V V1, V2",
+            "VFWCVT.XU.F.V V1, V2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "VFADD.VF", "VFADD.VV", "VFDIV.VF", "VFDIV.VV", "VFMACC.VF", "VFMACC.VV", "VFMADD.VF", "VFMADD.VV",
+        "VFMAX.VV", "VFMIN.VV", "VFMSAC.VF", "VFMSAC.VV", "VFMSUB.VF", "VFMSUB.VV", "VFMUL.VF", "VFMUL.VV",
+        "VFMV.F.S", "VFMV.V.F", "VFNCVT.F.F.W", "VFNCVT.F.X.W", "VFNCVT.F.XU.W", "VFNCVT.ROD.F.F.W", "VFNCVT.X.F.W", "VFNCVT.XU.F.W",
+        "VFNMACC.VF", "VFNMACC.VV", "VFNMADD.VF", "VFNMADD.VV", "VFNMSAC.VF", "VFNMSAC.VV", "VFNMSUB.VF", "VFNMSUB.VV",
+        "VFREDMAX.VS", "VFREDMIN.VS", "VFREDOSUM.VS", "VFREDUSUM.VS", "VFSQRT.V", "VFSUB.VF", "VFSUB.VV", "VFWCVT.F.F.V",
+        "VFWCVT.F.X.V", "VFWCVT.F.XU.V", "VFWCVT.X.F.V", "VFWCVT.XU.F.V",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
