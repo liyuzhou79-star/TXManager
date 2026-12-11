@@ -20233,6 +20233,258 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvZvksAllDye() {
+        // Every new Zvks word the probe
+        // verified this round (probe-zvks192.py,
+        // verified-table-zvks192.txt): 4 words,
+        // all dotted — vector ShangMi
+        // (vsm4r.vs / vsm4k.vi in Zvksed, SM4;
+        // vsm3me.vv / vsm3c.vi in Zvksh, SM3).
+        // Each word on its own line, in its real
+        // operand form; the count below catches
+        // any drift between the probe and this
+        // test. The forms take different operand
+        // counts — vsm4r.vs takes two
+        // (vsm4r.vs v1, v2), vsm3me.vv takes
+        // three (vsm3me.vv v1, v2, v3) and the
+        // .vi forms take three, the third an
+        // immediate (vsm4k.vi v1, v2, 0) — and
+        // the wrong-count lines below still dye:
+        // the scanner only looks at the word,
+        // not the operand count (the assembler
+        // is the one that rejects them). The V /
+        // F / base words already in the table
+        // (vadd.vv / vadd.vx / fadd.s / add /
+        // sub) still dye.
+        val words = listOf(
+        "vsm4r.vs", "vsm4k.vi", "vsm3me.vv", "vsm3c.vi",
+        )
+        assertEquals(4, words.size)
+        val text = listOf(
+            "vsm4r.vs v1, v2",
+            "vsm4k.vi v1, v2, 0",
+            "vsm3me.vv v1, v2, v3",
+            "vsm3c.vi v1, v2, 0",
+            "vsm4r.vs v1, v2, v3",
+            "vsm3me.vv v1, v2",
+            "vsm4k.vi v1, v2",
+            "vadd.vv v1, v2, v3",
+            "vadd.vx v1, v2, a0",
+            "fadd.s fa0, fa1, fa2",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s", "add", "sub")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZvksNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-zvks192.py boundary): stem-changed
+        // forms and bare stems dye nothing at all —
+        // they are asserted bare, with no operands,
+        // so the zero-Keyword check is not polluted
+        // by the v1 / v2 registers. The +x
+        // forms dye nothing at all either — the
+        // dotted scan checks the whole dot-suffix
+        // segment ("vsm4r.vsx" as one lookup, not
+        // "vsm4r.vs" plus "x"), so a +x form misses
+        // the dotted table entirely and falls through
+        // to the plain stem lookup, and "vsm4r" /
+        // "vsm4k" / "vsm3me" / "vsm3c" are not plain
+        // mnemonics. (The v0.1.186 scratch-probe
+        // rule: whole word not in the table and stem
+        // not a plain mnemonic means the whole string
+        // dyes nothing.) vsm4r.vv does not exist
+        // (vsm4r is .vs only) and dyes nothing. The
+        // Zvknhb SHA words (vsha2ms.vv / vsha2ch.vv /
+        // vsha2cl.vv) do not assemble under _zvks
+        // and are not in the table; the vsha256 /
+        // vsha512 names (vsha256sig0.vv /
+        // vsha512sum0r.vv) do not exist as vector
+        // instructions at all; vandn.vv / vandn.vx
+        // (Zvkb) are not in the table either — all
+        // of them dye nothing. The wrong operand
+        // counts do NOT belong here — vsm4r.vs with
+        // three operands, vsm3me.vv with two and
+        // vsm4k.vi with two still dye the word (the
+        // scanner does not count operands), so they
+        // are asserted in riscvZvksAllDye instead.
+        // The V / F words already in the table
+        // (vadd.vv / vadd.vx / fadd.s) still dye.
+        val stemText = listOf(
+        "vsm4rx.vs", "vsm3mex.vv", "vsm4r", "vsm4k", "vsm3me", "vsm3c",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        assertTrue(
+            stemSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val prefixText = listOf(
+        "vsm4r.vsx v1, v2",
+        "vsm4k.vix v1, v2, 0",
+        "vsm3me.vvx v1, v2, v3",
+        "vsm3c.vix v1, v2, 0",
+        "vsm4r.vv v1, v2, v3",
+        "vsha2ms.vv v1, v2, v3",
+        "vsha2ch.vv v1, v2, v3",
+        "vsha2cl.vv v1, v2, v3",
+        "vsha256sig0.vv v1, v2",
+        "vsha512sum0r.vv v1, v2",
+        "vandn.vv v1, v2, v3",
+        "vandn.vx v1, v2, a0",
+        ).joinToString("\n")
+        val prefixSpans = highlightAssembly(prefixText)
+        for ((whole, prefix) in listOf(
+            "vsm4r.vsx" to "vsm4r.vs",
+            "vsm4k.vix" to "vsm4k.vi",
+            "vsm3me.vvx" to "vsm3me.vv",
+            "vsm3c.vix" to "vsm3c.vi",
+        )) {
+            assertTrue(
+                prefixSpans.none {
+                    prefixText.substring(it.start, it.end) == whole
+                }
+            )
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == prefix
+                }
+            )
+        }
+        for (whole in listOf(
+            "vsm4r.vv",
+            "vsha2ms.vv", "vsha2ch.vv", "vsha2cl.vv",
+            "vsha256sig0.vv", "vsha512sum0r.vv",
+            "vandn.vv", "vandn.vx",
+        )) {
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "vadd.vv v1, v2, v3\nvadd.vx v1, v2, a0\nfadd.s fa0, fa1, fa2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZvksSample() {
+        // One small Zvks routine, end to end,
+        // in the shape of test-highlight-zvks.s:
+        // the 4 new words in their real operand
+        // forms, vadd.vv / vadd.vx / fadd.s /
+        // add / sub already in the table, plus
+        // a label, registers, a string and a
+        // comment — and the directives stay plain.
+        // v1 / v2 / v3 / a0 / a1 / a2 / fa0 /
+        // fa1 / fa2 are the only registers in
+        // this text, so only they are asserted.
+        val text = """
+            .text
+            .globl zvks_demo
+        zvks_demo:
+            vsm4r.vs v1, v2
+            vsm4k.vi v1, v2, 0
+            vsm3me.vv v1, v2, v3
+            vsm3c.vi v1, v2, 0
+            vadd.vv v1, v2, v3
+            vadd.vx v1, v2, a0
+            fadd.s fa0, fa1, fa2
+            add a0, a1, a2
+            sub a0, a1, a2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "zvks_demo", "vsm4r.vs", "vsm4k.vi", "vsm3me.vv", "vsm3c.vi",
+            "vadd.vv", "vadd.vx", "fadd.s", "add", "sub", "ret",
+            "v1", "v2", "v3", "a0", "a1", "a2", "fa0", "fa1", "fa2",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvZvksCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-zvks192.py
+        // boundary, 4/4 uppercase assemble):
+        // VSM4R.VS / VSM4K.VI / VSM3ME.VV /
+        // VSM3C.VI dye just like their
+        // lowercase spellings.
+        val text = listOf(
+            "VSM4R.VS V1, V2",
+            "VSM4K.VI V1, V2, 0",
+            "VSM3ME.VV V1, V2, V3",
+            "VSM3C.VI V1, V2, 0",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "VSM4R.VS", "VSM4K.VI", "VSM3ME.VV", "VSM3C.VI",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
