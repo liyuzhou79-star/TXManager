@@ -1504,8 +1504,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 590 dotted words (358 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3356 words all together,
+ * 601 dotted words (369 RISC-V + 108 A32 VFP + 124 A32 NEON) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3367 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1519,7 +1519,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-a32armv8fp179.py) and the v0.1.180 words
  * (probe-a32neon180.py) and the v0.1.181 words
  * (probe-a32neon181.py) and the v0.1.182 words
- * (probe-a32vfp182.py), and clang 23.0.1 (NDK r31
+ * (probe-a32vfp182.py) and the v0.1.186 words
+ * (probe-zfa186.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1958,10 +1959,10 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vstm", "vstmdb", "vstmia", "vstr",
 )
 
-/** Dotted instruction mnemonics: 590 words, every one
+/** Dotted instruction mnemonics: 601 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
- * probe-riscv150.py, probe-riscv173.py).
+ * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
@@ -2015,6 +2016,21 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * (Zihintpause, no operands) was already in
  * the plain table as the x86 pause, so
  * Zihintpause adds no word this round.
+ * The Zfa words from v0.1.186 (fli.s /
+ * fli.d / fminm.s / fmaxm.s / fround.s /
+ * froundnx.s / fcvtmod.w.d and 4 more,
+ * probe-zfa186.py) are all dotted, no
+ * plain words; they need
+ * -march=rv64gc_zfa (rv32:
+ * rv32gc_zfa). fli.h is a Zfa word
+ * but needs Zfh too (plain _zfa
+ * rejects it), so it waits for the
+ * Zfh version. fcvtmod.w.d takes a
+ * rounding-mode third operand and
+ * only rtz assembles; fli takes one
+ * of 32 immediate constants (1.0 /
+ * 0.5 / 2.0 and friends — 3.14159 /
+ * 0.0 do not).
  * The A32 VFP words from v0.1.178 (vadd.f32 /
  * vcmp.f32 / vcvt.f32.f64 and 53 more dotted,
  * probe-a32vfp178.py) need
@@ -2210,6 +2226,9 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "orc.b", "sext.b", "sext.h", "zext.h",
     // RISC-V Zicond (2)
     "czero.eqz", "czero.nez",
+    // RISC-V Zfa (11)
+    "fcvtmod.w.d", "fli.d", "fli.s", "fmaxm.d", "fmaxm.s", "fminm.d", "fminm.s", "fround.d",
+    "fround.s", "froundnx.d", "froundnx.s",
     // VFP 算术 .f32 (9)
     "vadd.f32", "vdiv.f32", "vmla.f32", "vmls.f32", "vmul.f32", "vnmla.f32", "vnmls.f32", "vnmul.f32",
     "vsub.f32",
@@ -3052,13 +3071,13 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
  * .s file says otherwise. The mnemonic tables (2766 plain
- * words + 590 dotted words) were verified word by word
+ * words + 601 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
  * probe-riscv177.py, probe-a32vfp178.py, probe-a32armv8fp179.py,
  * probe-a32neon180.py, probe-a32neon181.py, probe-a32vfp182.py, probe-mpx183.py, probe-alcs184.py,
- * probe-a32cond.py,
+ * probe-zfa186.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,

@@ -18723,6 +18723,233 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvZfaAllDye() {
+        // Every new Zfa word the probe
+        // verified this round (probe-zfa186.py,
+        // verified-table-zfa186.txt): 11 words,
+        // all dotted — fli.s / fli.d / fminm.s /
+        // fminm.d / fmaxm.s / fmaxm.d / fround.s /
+        // fround.d / froundnx.s / froundnx.d /
+        // fcvtmod.w.d. fli.h is a Zfa word but
+        // needs Zfh too (probe-zfa186.py 1d step),
+        // so it waits for the Zfh version and is
+        // not in this list. Each word on its own
+        // line, in its real operand form; the
+        // count below catches any drift between
+        // the probe and this test.
+        val words = listOf(
+        "fcvtmod.w.d", "fli.d", "fli.s", "fmaxm.d", "fmaxm.s", "fminm.d", "fminm.s", "fround.d",
+        "fround.s", "froundnx.d", "froundnx.s",
+        )
+        assertEquals(11, words.size)
+        val text = listOf(
+            "fcvtmod.w.d a0, fa0, rtz",
+            "fli.d fa0, 1.0",
+            "fli.s fa0, 1.0",
+            "fmaxm.d fa0, fa1, fa2",
+            "fmaxm.s fa0, fa1, fa2",
+            "fminm.d fa0, fa1, fa2",
+            "fminm.s fa0, fa1, fa2",
+            "fround.d fa0, fa1",
+            "fround.s fa0, fa1",
+            "froundnx.d fa0, fa1",
+            "froundnx.s fa0, fa1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZfaNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-zfa186.py boundary): stem-changed
+        // forms dye nothing at all — they are
+        // asserted bare, with no operands, so the
+        // zero-Keyword check is not polluted by
+        // the fa0 / a0 registers. The +x forms
+        // dye nothing at all either — the dotted
+        // scan checks the whole dot-suffix segment
+        // ("fli.sx" as one lookup, not "fli.s"
+        // plus "x"), so a +x form misses the
+        // dotted table entirely and falls through
+        // to the plain stem lookup, and "fli" /
+        // "fminm" / "fcvtmod" are not plain
+        // mnemonics. (Unlike "fence" in
+        // "fence.i2", whose stem IS a plain
+        // mnemonic and dyes. Scratch-probed with
+        // a throwaway main, 2026-12-11: fli.sx /
+        // fminm.sx / fcvtmod.w.dx / vadd.f32x /
+        // czero.eqzx all dye nothing but their
+        // registers. The v0.1.177 / v0.1.178 test
+        // comments claiming "+x still dyes its
+        // in-table prefix" were never asserted
+        // and are wrong — do not copy them.)
+        // fli.h dyes nothing: it waits for the Zfh
+        // version (probe-zfa186.py 1d step).
+        // The F words already in the table
+        // (fmin.s / fmax.s / fadd.s / fcvt.s.d)
+        // still dye — fminm / fmaxm are different
+        // words from fmin / fmax (different NaN
+        // rules), not repeats.
+        val stemText = listOf(
+        "fminmx.s", "fmaxmx.d", "froundx.s", "flx.s", "fcvtmodx.w.d", "fli.h",
+        "fcvtmod.w.s", "fcvtmod.wu.d",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        assertTrue(
+            stemSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val prefixText = listOf(
+        "fli.sx fa0, 1.0",
+        "fminm.sx fa0, fa1, fa2",
+        "fcvtmod.w.dx a0, fa0, rtz",
+        ).joinToString("\n")
+        val prefixSpans = highlightAssembly(prefixText)
+        for ((whole, prefix) in listOf(
+            "fli.sx" to "fli.s",
+            "fminm.sx" to "fminm.s",
+            "fcvtmod.w.dx" to "fcvtmod.w.d",
+        )) {
+            assertTrue(
+                prefixSpans.none {
+                    prefixText.substring(it.start, it.end) == whole
+                }
+            )
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == prefix
+                }
+            )
+        }
+        val plainText = "fmin.s fa0, fa1, fa2\nfmax.s fa0, fa1, fa2\nfadd.s fa0, fa1, fa2\nfcvt.s.d fa0, fa1"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("fmin.s", "fmax.s", "fadd.s", "fcvt.s.d")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZfaSample() {
+        // One small Zfa routine, end to end,
+        // in the shape of test-highlight-zfa.s:
+        // the 11 new words in their real operand
+        // forms, fmin.s / fmax.s / fadd.s /
+        // fcvt.s.d / add / sub already in the
+        // table, plus a label, registers, a
+        // string and a comment — and the
+        // directives stay plain.
+        // a0 / a1 / a2 / fa0 / fa1 / fa2 are
+        // the only registers in this text, so
+        // only they are asserted.
+        val text = """
+            .text
+            .globl zfa_demo
+        zfa_demo:
+            fcvtmod.w.d a0, fa0, rtz
+            fli.d fa0, 1.0
+            fli.s fa0, 1.0
+            fmaxm.d fa0, fa1, fa2
+            fmaxm.s fa0, fa1, fa2
+            fminm.d fa0, fa1, fa2
+            fminm.s fa0, fa1, fa2
+            fround.d fa0, fa1
+            fround.s fa0, fa1
+            froundnx.d fa0, fa1
+            froundnx.s fa0, fa1
+            fadd.s fa0, fa1, fa2
+            fmin.s fa0, fa1, fa2
+            fmax.s fa0, fa1, fa2
+            fcvt.s.d fa0, fa1
+            add a0, a1, a2
+            sub a0, a1, a2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "zfa_demo", "fcvtmod.w.d", "fli.d", "fli.s", "fmaxm.d", "fmaxm.s", "fminm.d", "fminm.s",
+            "fround.d", "fround.s", "froundnx.d", "froundnx.s", "fadd.s", "fmin.s", "fmax.s",
+            "fcvt.s.d", "add", "sub", "ret",
+            "a0", "a1", "a2", "fa0", "fa1", "fa2",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvZfaCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-zfa186.py
+        // boundary, 11/11 uppercase assemble):
+        // FLI.S / FMINM.S / FCVTMOD.W.D dye just
+        // like their lowercase spellings.
+        val text = listOf(
+            "FCVTMOD.W.D A0, FA0, RTZ",
+            "FLI.D FA0, 1.0",
+            "FLI.S FA0, 1.0",
+            "FMAXM.D FA0, FA1, FA2",
+            "FMAXM.S FA0, FA1, FA2",
+            "FMINM.D FA0, FA1, FA2",
+            "FMINM.S FA0, FA1, FA2",
+            "FROUND.D FA0, FA1",
+            "FROUND.S FA0, FA1",
+            "FROUNDNX.D FA0, FA1",
+            "FROUNDNX.S FA0, FA1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "FCVTMOD.W.D", "FLI.D", "FLI.S", "FMAXM.D", "FMAXM.S", "FMINM.D", "FMINM.S", "FROUND.D",
+            "FROUND.S", "FROUNDNX.D", "FROUNDNX.S",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
