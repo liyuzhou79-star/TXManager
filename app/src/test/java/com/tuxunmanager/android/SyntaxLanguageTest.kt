@@ -18184,4 +18184,168 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun riscvZicondAllDye() {
+        // Every new Zicond word the probe
+        // verified this round (probe-riscv177.py,
+        // verified-table-zicond.txt): 2 words,
+        // both dotted — czero.eqz / czero.nez.
+        // Zihintpause adds no word (pause was
+        // already in the plain table as the x86
+        // pause). Each word on its own line, in
+        // its real operand form; the count below
+        // catches any drift between the probe
+        // and this test.
+        val words = listOf(
+        "czero.eqz", "czero.nez",
+        )
+        assertEquals(2, words.size)
+        val text = listOf(
+            "czero.eqz a0, a1, a2",
+            "czero.nez a0, a1, a2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZicondNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-riscv177.py boundary): pause + x.
+        // The dotted new words are not asserted
+        // with a +x form — czero.eqzx still dyes
+        // its in-table prefix czero.eqz (the
+        // dotted scan takes the longest prefix in
+        // the table, same as fence.i2 in v0.1.150)
+        // — so the dotted near-misses here are
+        // stem-changed forms (czeru.eqz /
+        // czero.eqy / czeru.nez / czero.ney),
+        // which dye nothing at all. The words
+        // already in the table (clmul / bset /
+        // max / pause) still dye.
+        val nearText = listOf(
+        "pausex",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "pausex",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val dottedNearText = listOf(
+        "czero.eqy", "czero.ney", "czeru.eqz", "czeru.nez",
+        ).joinToString("\n")
+        val dottedNearSpans = highlightAssembly(dottedNearText)
+        assertTrue(
+            dottedNearSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val plainText = "clmul a0, a1, a2\nbset a0, a1, a2\nmax a0, a1, a2\npause"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("clmul", "bset", "max", "pause")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZicondSample() {
+        // One small Zicond routine, end to end,
+        // in the shape of test-highlight-zicond.s:
+        // the 2 new words in their real operand
+        // forms, pause / clmul / bset / max
+        // already in the table, plus a label,
+        // registers, a string and a comment — and
+        // the directives stay plain.
+        // a0 / a1 / a2 are the only registers in
+        // this text, so only they are asserted.
+        val text = """
+            .text
+            .globl zicond_demo
+        zicond_demo:
+            czero.eqz a0, a1, a2
+            czero.nez a0, a1, a2
+            pause
+            clmul a0, a1, a2
+            bset a0, a1, a2
+            max a0, a1, a2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "zicond_demo", "czero.eqz", "czero.nez", "pause", "clmul", "bset", "max", "ret",
+            "a0", "a1", "a2",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvZicondCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-riscv177.py
+        // boundary, 3/3 uppercase assemble):
+        // CZERO.EQZ / CZERO.NEZ dye just like
+        // their lowercase spellings, and PAUSE
+        // dyes too (it was already in the table
+        // as the x86 pause).
+        val text = listOf(
+            "CZERO.EQZ A0, A1, A2",
+            "CZERO.NEZ A0, A1, A2",
+            "PAUSE",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "CZERO.EQZ", "CZERO.NEZ", "PAUSE",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }

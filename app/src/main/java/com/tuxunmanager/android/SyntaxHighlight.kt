@@ -1472,9 +1472,13 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * RISC-V Zk* words from v0.1.176
  * (probe-riscv176.py,
  * verified-table-zk.txt) — aes64es /
- * sha256sum0 / sm4ed and 26 more, plus
- * 356 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3094 words all together,
+ * sha256sum0 / sm4ed and 26 more, 2 more
+ * RISC-V Zicond words from v0.1.177
+ * (probe-riscv177.py,
+ * verified-table-zicond.txt) — czero.eqz /
+ * czero.nez, plus
+ * 358 dotted RISC-V words in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3096 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py),
@@ -1482,7 +1486,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-newclang.py) and the v0.1.174 words
  * (probe-riscv174.py) and the v0.1.175 words
  * (probe-riscv175.py) and the v0.1.176 words
- * (probe-riscv176.py), and clang 23.0.1 (NDK r31
+ * (probe-riscv176.py) and the v0.1.177 words
+ * (probe-riscv177.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1907,7 +1912,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "sm3p0", "sm3p1", "sm4ed", "sm4ks",
 )
 
-/** Dotted RISC-V instruction mnemonics: 356 words, every one
+/** Dotted RISC-V instruction mnemonics: 358 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py).
@@ -1956,6 +1961,14 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * fails), aes64ks1i takes rnum 0..10 (11 fails),
  * and Zkr adds no mnemonic at all (the entropy
  * source is just the seed CSR).
+ * The Zicond words from v0.1.177 (czero.eqz /
+ * czero.nez, probe-riscv177.py) are both dotted,
+ * no plain words; they need
+ * -march=rv64gc_zicond_zihintpause (rv32:
+ * rv32gc_zicond_zihintpause); pause
+ * (Zihintpause, no operands) was already in
+ * the plain table as the x86 pause, so
+ * Zihintpause adds no word this round.
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -2023,6 +2036,8 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "add.uw", "sh1add.uw", "sh2add.uw", "sh3add.uw", "slli.uw",
     // Zbb 带点 (4)
     "orc.b", "sext.b", "sext.h", "zext.h",
+    // RISC-V Zicond (2)
+    "czero.eqz", "czero.nez",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -2621,11 +2636,11 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
  * .s file says otherwise. The mnemonic tables (2738 plain
- * words + 356 dotted words) were verified word by word
+ * words + 358 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
- * probe-a32cond.py,
+ * probe-riscv177.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
