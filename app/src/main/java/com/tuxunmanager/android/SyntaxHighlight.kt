@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2758 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2766 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1496,12 +1496,19 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * A32 VFP transfer / system words from v0.1.182
  * (probe-a32vfp182.py,
  * verified-table-a32vfp182.txt) — vldr.32 /
- * vldm.32 / vpush.32 and 21 more, plus
+ * vldm.32 / vpush.32 and 21 more, 8 more
+ * x86 MPX words from v0.1.183
+ * (probe-mpx183.py,
+ * verified-table-mpx183.txt) — bndmk /
+ * bndmov / bndcl and 5 more (the GAS track
+ * has authority over the MPX family only;
+ * MPX is a retired extension — dye only,
+ * do not recommend), plus
  * 590 dotted words (358 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3348 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3356 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
- * probe-riscv173.py),
+ * probe-riscv173.py, probe-mpx183.py),
  * and clang 21.0.0 (NDK r30) for the v0.1.168 words
  * (probe-newclang.py) and the v0.1.174 words
  * (probe-riscv174.py) and the v0.1.175 words
@@ -1767,12 +1774,13 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "stmdb", "stmea", "stmfd", "stmia", "stmib", "strd", "strex", "strexb",
     "strexd", "strexh", "swi", "sxtab", "sxtah", "sxtb16", "teq", "umlal",
     "umlals", "umulls", "usad8", "usada8", "usat", "uxtab", "uxtah", "uxtb16",
-    // x86 通用 (985)
+    // x86 通用 (993)
     "aaa", "aad", "aam", "aas", "adcx", "addpd", "addps", "addsd",
     "addss", "addsubpd", "addsubps", "adox", "aesdec", "aesdec128kl", "aesdec256kl", "aesdeclast",
     "aesdecwide128kl", "aesdecwide256kl", "aesenc", "aesenc128kl", "aesenc256kl", "aesenclast", "aesencwide128kl", "aesencwide256kl",
     "aeskeygenassist", "andn", "andnpd", "andnps", "andpd", "andps", "arpl", "bextr",
-    "blendpd", "blendps", "blendvpd", "blendvps", "blsi", "blsmsk", "blsr", "bound",
+    "blendpd", "blendps", "blendvpd", "blendvps", "blsi", "blsmsk", "blsr", "bnd",
+    "bndcl", "bndcn", "bndcu", "bndldx", "bndmk", "bndmov", "bndstx", "bound",
     "bsf", "bsr", "bswap", "bt", "btc", "btr", "bts", "bzhi",
     "call", "cbw", "cdq", "cdqe", "clac", "clc", "cld", "cldemote",
     "clflush", "clflushopt", "cli", "clrssbsy", "clwb", "cmc", "cmova", "cmovae",
@@ -2434,10 +2442,28 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * ENCLV, and the real mnemonics are
  * encls / enclu / enclv. The MPX words
  * (bndmk / bndmov / bndcl / ...) are
- * real mnemonics in GNU as but this
- * clang (LLVM 10 dropped MPX) cannot
- * assemble them, so they are not in
- * the table. encodekey128 takes two
+ * real mnemonics in GNU as 2.42 and have
+ * been in the table since v0.1.183
+ * (probe-mpx183.py, verified-table-
+ * mpx183.txt): this clang (LLVM 10
+ * dropped MPX) cannot assemble them, so
+ * the GAS track has authority over the
+ * MPX family only, and the clang track
+ * keeps authority over every other
+ * family. MPX is a retired extension —
+ * dye only, do not recommend. bndcl /
+ * bndcu / bndcn take the r/m operand
+ * first and the bound register second
+ * (bndcl %rax, %bnd0); bndmk / bndldx
+ * take the memory operand first
+ * (bndmk (%rax), %bnd0) and bndstx the
+ * bound register first (bndstx %bnd0,
+ * (%rax)); in Intel syntax bndmk /
+ * bndldx flip (bndmk bnd0, [rax]) and
+ * assemble to the same bytes. The bnd
+ * prefix also sits on call / ret (bnd
+ * call *(%rax), bnd ret), never on nop.
+ * encodekey128 takes two
  * 32-bit registers (encodekey128 %eax,
  * %eax); the wide KL forms take a
  * single memory operand
@@ -2569,6 +2595,7 @@ private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
  * xmm0–xmm31 / ymm0–ymm31 / zmm0–zmm31, z0–z31 /
  * p0–p15 (SVE vectors and predicates, v0.1.162),
  * tmm0–tmm7 (AMX tile registers, v0.1.169),
+ * bnd0–bnd3 (MPX bound registers, v0.1.183),
  * za0–za3 / za0h / za0v / zt0 and the bare za
  * (SME tiles, slices and lookup table, v0.1.164),
  * the RISC-V float and
@@ -2631,7 +2658,16 @@ private val ASSEMBLY_AL_ONLY_MNEMONICS = setOf(
  * (probe-zazt-suffix.py). The check lives
  * there, not here, because this function
  * only sees the word — the suffix lives in
- * the text past the dot.
+ * the text past the dot. bnd0–bnd3 are the
+ * MPX bound registers (v0.1.183,
+ * probe-mpx183.py): every MPX line uses
+ * them, so leaving them plain made the
+ * whole MPX block look broken. bnd4 does
+ * not exist, and neither do bnd00 / bnd01
+ * (the shared leading-zero guard). The
+ * bare bnd never reaches here — it has no
+ * digit tail, and it is a mnemonic, dyed
+ * through the table.
  */
 private fun isAssemblyRegister(word: String): Boolean {
     val w = word.lowercase()
@@ -2712,6 +2748,18 @@ private fun isAssemblyRegister(word: String): Boolean {
         // the shared guard above, not here.
         val num = tail.toIntOrNull() ?: return false
         return num in 0..7
+    }
+    if (prefix == "bnd") {
+        // MPX bound registers bnd0–bnd3 (v0.1.183,
+        // probe-mpx183.py): every MPX line uses
+        // them, bnd4 does not exist, and the bare
+        // bnd never reaches here (no digit tail)
+        // — it is a mnemonic, dyed through the
+        // table. A leading zero (bnd00 / bnd01)
+        // is rejected by the shared guard above,
+        // not here.
+        val num = tail.toIntOrNull() ?: return false
+        return num in 0..3
     }
     val max = when (prefix) {
         "x" -> 31
@@ -2900,13 +2948,13 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2758 plain
+ * .s file says otherwise. The mnemonic tables (2766 plain
  * words + 590 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
  * probe-riscv177.py, probe-a32vfp178.py, probe-a32armv8fp179.py,
- * probe-a32neon180.py, probe-a32neon181.py, probe-a32vfp182.py, probe-a32cond.py,
+ * probe-a32neon180.py, probe-a32neon181.py, probe-a32vfp182.py, probe-mpx183.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,

@@ -13832,8 +13832,9 @@ class SyntaxLanguageTest {
         // The probe had 62 candidates; the other 8
         // (the whole MPX group: bndmk / bndmov /
         // bndcl / bndcu / bndcn / bndldx / bndstx /
-        // bnd) do not assemble in this clang (LLVM
-        // 10 dropped MPX) and are not in this list.
+        // bnd) are in the table since v0.1.183
+        // (GAS track, probe-mpx183.py) and are
+        // asserted in mpxAllDye, not here.
         val sgxWords = listOf(
             "encls", "enclu", "enclv",
         )
@@ -13924,10 +13925,10 @@ class SyntaxLanguageTest {
         // the real mnemonics are encls / enclu /
         // enclv. The MPX words (bndmk / bndmov /
         // bndcl / bndcu / bndcn / bndldx / bndstx /
-        // bnd) are real mnemonics in GNU as but this
-        // clang cannot assemble them, so this round
-        // they are not in the table either and do
-        // not dye. A word followed by a colon at the
+        // bnd) are real mnemonics in GNU as and
+        // have been in the table since v0.1.183
+        // (GAS track, probe-mpx183.py) — they dye
+        // now, see mpxAllDye. A word followed by a colon at the
         // start of a line is a label, not an
         // instruction, and the span covers the word
         // without the colon. The plain spellings
@@ -13941,10 +13942,7 @@ class SyntaxLanguageTest {
             "serializee\ncldemotee (%rax)\nwbnoinvdd\npconfigg\n" +
             "monitorxx\nmwaitxx\nsgx\nmpx\ntsx\namx\n" +
             "ecreate (%rax)\neenter (%rax)\neexit\negetkey (%rax), (%rbx)\n" +
-            "eadd (%rax), (%rbx)\neinit (%rax), (%rbx), (%rcx)\neremove (%rax)\n" +
-            "bndmk (%rax), %bnd0\nbndmov %bnd0, %bnd1\nbndcl %rax, %bnd0\n" +
-            "bndcu %rax, %bnd0\nbndcn %rax, %bnd0\nbndldx (%rax), %bnd0\n" +
-            "bndstx %bnd0, (%rax)\nbnd jmp *(%rax)"
+            "eadd (%rax), (%rbx)\neinit (%rax), (%rbx), (%rcx)\neremove (%rax)"
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
             "ecreatex", "enclss", "enclux", "bndmkk", "xbeginn",
@@ -13955,8 +13953,6 @@ class SyntaxLanguageTest {
             "sgx", "mpx", "tsx", "amx",
             "ecreate", "eenter", "eexit", "egetkey", "eadd",
             "einit", "eremove",
-            "bndmk", "bndmov", "bndcl", "bndcu", "bndcn",
-            "bndldx", "bndstx", "bnd",
         )) {
             assertTrue(
                 droppedSpans.none {
@@ -20038,6 +20034,226 @@ class SyntaxLanguageTest {
             "VPOP.64", "VPOP.F32", "VPOP.F64", "VPUSH", "VPUSH.32", "VPUSH.64", "VPUSH.F32", "VPUSH.F64",
             "VSTM", "VSTM.32", "VSTM.64", "VSTM.F32", "VSTM.F64", "VSTMDB", "VSTMIA", "VSTR",
             "VSTR.32", "VSTR.64", "VSTR.F32", "VSTR.F64",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun mpxAllDye() {
+        // Every MPX word the GAS probe verified
+        // this round (probe-mpx183.py,
+        // verified-table-mpx183.txt): 8 words,
+        // all bare (bnd / bndcl / bndcn / bndcu /
+        // bndldx / bndmk / bndmov / bndstx).
+        // Each word on its own line, in its real
+        // operand form; bndmov takes the register
+        // form here and the memory form in the
+        // sample below. The count below catches
+        // any drift between the probe and this
+        // test. The four bound registers
+        // (bnd0–bnd3) dye too, asserted
+        // separately — bnd4 does not exist.
+        val words = listOf(
+        "bnd", "bndcl", "bndcn", "bndcu", "bndldx", "bndmk", "bndmov", "bndstx",
+        )
+        assertEquals(8, words.size)
+        val text = listOf(
+            "bnd jmp *(%rax)",
+            "bndcl %rax, %bnd0",
+            "bndcn %rax, %bnd0",
+            "bndcu %rax, %bnd0",
+            "bndldx (%rax), %bnd0",
+            "bndmk (%rax), %bnd0",
+            "bndmov %bnd0, %bnd1",
+            "bndstx %bnd0, (%rax)",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val regs = listOf("bnd0", "bnd1", "bnd2", "bnd3")
+        assertEquals(4, regs.size)
+        val regText = "bndmov %bnd0, %bnd1\nbndmov %bnd2, %bnd3"
+        val regSpans = highlightAssembly(regText)
+        for (word in regs) {
+            assertTrue(
+                regSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        regText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun mpxNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-mpx183.py boundary): bndmkk /
+        // bndmovv / bndcll / bndcux / bndcnx /
+        // bndldxx / bndstxx / bndx / bndmkx /
+        // mpx — 10 words, each on its own line
+        // in its real operand form. The assertion
+        // is per word (no span covers the word
+        // itself), not zero Keyword for the whole
+        // text: the %bnd0 / %rax in those lines
+        // are real registers and dye on their own
+        // (161 sysxNotDyed 同款). bnd4 / bnd8 /
+        // bnd00 / bnd01 are not registers either
+        // (GAS rejects them; bnd00 / bnd01 are
+        // stopped by the shared leading-zero
+        // guard from v0.1.170), asserted
+        // separately. The plain spellings already
+        // in the table (rdrand / adcx) still dye.
+        val nearText = listOf(
+            "bndmkk (%rax), %bnd0",
+            "bndmovv %bnd0, %bnd1",
+            "bndcll %rax, %bnd0",
+            "bndcux %rax, %bnd0",
+            "bndcnx %rax, %bnd0",
+            "bndldxx (%rax), %bnd0",
+            "bndstxx %bnd0, (%rax)",
+            "bndx jmp *(%rax)",
+            "bndmkx (%rax), %bnd0",
+            "mpx",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "bndmkk", "bndmovv", "bndcll", "bndcux", "bndcnx", "bndldxx", "bndstxx", "bndx",
+            "bndmkx", "mpx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val badRegText = listOf(
+            "bndmk (%rax), %bnd4",
+            "bndmov %bnd8, %bnd0",
+            "bndmk (%rax), %bnd00",
+            "bndmov %bnd01, %bnd0",
+        ).joinToString("\n")
+        val badRegSpans = highlightAssembly(badRegText)
+        for (word in listOf("bnd4", "bnd8", "bnd00", "bnd01")) {
+            assertTrue(
+                badRegSpans.none {
+                    badRegText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "rdrand %rax\nadcx %rax, %rbx"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("rdrand", "adcx")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun mpxSample() {
+        // One small MPX routine, end to end,
+        // in the shape of test-highlight-mpx183.s:
+        // the 8 new words in their real operand
+        // forms (plus the bndmov memory form and
+        // a bndmov %bnd2, %bnd3 line, so bnd2 /
+        // bnd3 are covered too), the 2 control
+        // words already in the table, plus a
+        // label, registers, a string and a
+        // comment — and the directives stay plain.
+        // bnd0 / bnd1 / bnd2 / bnd3 / rax / rbx
+        // are the only registers in this text,
+        // so only they are asserted.
+        val text = """
+            .text
+            .globl mpx_demo
+        mpx_demo:
+            bnd jmp *(%rax)
+            bndcl %rax, %bnd0
+            bndcn %rax, %bnd0
+            bndcu %rax, %bnd0
+            bndldx (%rax), %bnd0
+            bndmk (%rax), %bnd0
+            bndmov %bnd0, %bnd1
+            bndstx %bnd0, (%rax)
+            bndmov %bnd0, (%rax)
+            bndmov %bnd2, %bnd3
+            rdrand %rax
+            adcx %rax, %rbx
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "mpx_demo", "bnd", "bndcl", "bndcn", "bndcu", "bndldx", "bndmk", "bndmov",
+            "bndstx", "rdrand", "adcx", "bnd0", "bnd1", "bnd2", "bnd3", "rax",
+            "rbx", "ret",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun mpxCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-mpx183.py
+        // boundary, 6/6 uppercase assemble):
+        // BNDMK / BNDMOV / BNDCL / BNDCU /
+        // BNDCN / BNDLDX / BNDSTX / BND dye just
+        // like their lowercase spellings.
+        val text = listOf(
+            "BND JMP *(%RAX)",
+            "BNDCL %RAX, %BND0",
+            "BNDCN %RAX, %BND0",
+            "BNDCU %RAX, %BND0",
+            "BNDLDX (%RAX), %BND0",
+            "BNDMK (%RAX), %BND0",
+            "BNDMOV %BND0, %BND1",
+            "BNDSTX %BND0, (%RAX)",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "BND", "BNDCL", "BNDCN", "BNDCU", "BNDLDX", "BNDMK", "BNDMOV", "BNDSTX",
         )) {
             assertTrue(
                 spans.any {
