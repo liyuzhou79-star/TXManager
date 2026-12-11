@@ -18348,4 +18348,368 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun a32VfpAllDye() {
+        // Every new A32 VFP word the probe
+        // verified this round (probe-a32vfp178.py,
+        // verified-table-a32vfp.txt): 58 words,
+        // 2 plain (vmov / vsqrt) and 56 dotted
+        // (arithmetic 18, fused multiply-add 8,
+        // two-operand 6, compare 4, convert 18,
+        // move 2). Each word on its own line, in
+        // its real operand form; the count below
+        // catches any drift between the probe
+        // and this test.
+        val words = listOf(
+        "vabs.f32", "vabs.f64", "vadd.f32", "vadd.f64", "vcmp.f32", "vcmp.f64", "vcmpe.f32", "vcmpe.f64",
+        "vcvt.f32.f64", "vcvt.f32.s32", "vcvt.f32.u32", "vcvt.f64.f32", "vcvt.f64.s32", "vcvt.f64.u32", "vcvt.s32.f32", "vcvt.s32.f64",
+        "vcvt.u32.f32", "vcvt.u32.f64", "vcvtb.f16.f32", "vcvtb.f32.f16", "vcvtr.s32.f32", "vcvtr.s32.f64", "vcvtr.u32.f32", "vcvtr.u32.f64",
+        "vcvtt.f16.f32", "vcvtt.f32.f16", "vdiv.f32", "vdiv.f64", "vfma.f32", "vfma.f64", "vfms.f32", "vfms.f64",
+        "vfnma.f32", "vfnma.f64", "vfnms.f32", "vfnms.f64", "vmla.f32", "vmla.f64", "vmls.f32", "vmls.f64",
+        "vmov", "vmov.f32", "vmov.f64", "vmul.f32", "vmul.f64", "vneg.f32", "vneg.f64", "vnmla.f32",
+        "vnmla.f64", "vnmls.f32", "vnmls.f64", "vnmul.f32", "vnmul.f64", "vsqrt", "vsqrt.f32", "vsqrt.f64",
+        "vsub.f32", "vsub.f64",
+        )
+        assertEquals(58, words.size)
+        val text = listOf(
+            "vabs.f32 s0, s1",
+            "vabs.f64 d0, d1",
+            "vadd.f32 s0, s1, s2",
+            "vadd.f64 d0, d1, d2",
+            "vcmp.f32 s0, s1",
+            "vcmp.f64 d0, d1",
+            "vcmpe.f32 s0, s1",
+            "vcmpe.f64 d0, d1",
+            "vcvt.f32.f64 s0, d1",
+            "vcvt.f32.s32 s0, s1",
+            "vcvt.f32.u32 s0, s1",
+            "vcvt.f64.f32 d0, s1",
+            "vcvt.f64.s32 d0, s1",
+            "vcvt.f64.u32 d0, s1",
+            "vcvt.s32.f32 s0, s1",
+            "vcvt.s32.f64 s0, d1",
+            "vcvt.u32.f32 s0, s1",
+            "vcvt.u32.f64 s0, d1",
+            "vcvtb.f16.f32 s0, s1",
+            "vcvtb.f32.f16 s0, s1",
+            "vcvtr.s32.f32 s0, s1",
+            "vcvtr.s32.f64 s0, d1",
+            "vcvtr.u32.f32 s0, s1",
+            "vcvtr.u32.f64 s0, d1",
+            "vcvtt.f16.f32 s0, s1",
+            "vcvtt.f32.f16 s0, s1",
+            "vdiv.f32 s0, s1, s2",
+            "vdiv.f64 d0, d1, d2",
+            "vfma.f32 s0, s1, s2",
+            "vfma.f64 d0, d1, d2",
+            "vfms.f32 s0, s1, s2",
+            "vfms.f64 d0, d1, d2",
+            "vfnma.f32 s0, s1, s2",
+            "vfnma.f64 d0, d1, d2",
+            "vfnms.f32 s0, s1, s2",
+            "vfnms.f64 d0, d1, d2",
+            "vmla.f32 s0, s1, s2",
+            "vmla.f64 d0, d1, d2",
+            "vmls.f32 s0, s1, s2",
+            "vmls.f64 d0, d1, d2",
+            "vmov s0, r0",
+            "vmov.f32 s0, s1",
+            "vmov.f64 d0, d1",
+            "vmul.f32 s0, s1, s2",
+            "vmul.f64 d0, d1, d2",
+            "vneg.f32 s0, s1",
+            "vneg.f64 d0, d1",
+            "vnmla.f32 s0, s1, s2",
+            "vnmla.f64 d0, d1, d2",
+            "vnmls.f32 s0, s1, s2",
+            "vnmls.f64 d0, d1, d2",
+            "vnmul.f32 s0, s1, s2",
+            "vnmul.f64 d0, d1, d2",
+            "vsqrt s0, s1",
+            "vsqrt.f32 s0, s1",
+            "vsqrt.f64 d0, d1",
+            "vsub.f32 s0, s1, s2",
+            "vsub.f64 d0, d1, d2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32VfpNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-a32vfp178.py boundary): the 2 plain
+        // words + x (vmovx / vsqrtx), the 56 dotted
+        // words with their stem's last letter changed
+        // to x (vadx.f32 / vcmx.f32 / vcvtx.f32.f64
+        // and 43 more — vmla / vmls, vfma / vfms,
+        // vfnma / vfnms and vnmla / vnmls collide
+        // on the same changed stem, and vcvt /
+        // vcvtr / vcvtb / vcvtt collide on two,
+        // so 56 words give 46 distinct
+        // near-misses),
+        // and the 5 dropped words (vadd.f16 /
+        // vcmp.f16 / vcvt.f16.f32 / vcvt.f32.f16 /
+        // vsel.f32). The dotted new words are not
+        // asserted with a +x form — vadd.f32x still
+        // dyes its in-table prefix vadd.f32 (the
+        // dotted scan takes the longest prefix in
+        // the table, same as fence.i2 in v0.1.150).
+        // The words already in the table (mov / add /
+        // sub / ldr / str / cmp / b / bl / push /
+        // pop / nop / bx) still dye.
+        val nearText = listOf(
+        "vmovx", "vsqrtx", "vabx.f32", "vabx.f64", "vadx.f32", "vadx.f64", "vcmpx.f32", "vcmpx.f64",
+        "vcmx.f32", "vcmx.f64", "vcvtx.f16.f32", "vcvtx.f32.f16", "vcvtx.s32.f32", "vcvtx.s32.f64", "vcvtx.u32.f32", "vcvtx.u32.f64",
+        "vcvx.f32.f64", "vcvx.f32.s32", "vcvx.f32.u32", "vcvx.f64.f32", "vcvx.f64.s32", "vcvx.f64.u32", "vcvx.s32.f32", "vcvx.s32.f64",
+        "vcvx.u32.f32", "vcvx.u32.f64", "vdix.f32", "vdix.f64", "vfmx.f32", "vfmx.f64", "vfnmx.f32", "vfnmx.f64",
+        "vmlx.f32", "vmlx.f64", "vmox.f32", "vmox.f64", "vmux.f32", "vmux.f64", "vnex.f32", "vnex.f64",
+        "vnmlx.f32", "vnmlx.f64", "vnmux.f32", "vnmux.f64", "vsqrx.f32", "vsqrx.f64", "vsux.f32", "vsux.f64",
+        "vadd.f16", "vcmp.f16", "vcvt.f16.f32", "vcvt.f32.f16", "vsel.f32",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        assertTrue(
+            nearSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val plainText = "mov r0, r1\nadd r0, r1, r2\nsub r0, r1, r2\nldr r0, [r1]\nstr r0, [r1]\ncmp r0, r1\nb L_verify\nbl L_verify\npush {r0}\npop {r0}\nnop\nbx lr"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("mov", "add", "sub", "ldr", "str", "cmp", "b", "bl", "push", "pop", "nop", "bx")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32VfpSample() {
+        // One small A32 VFP routine, end to end,
+        // in the shape of test-highlight-a32vfp.s:
+        // the 58 new words in their real operand
+        // forms, the 12 control words already in
+        // the table, plus labels, registers, a
+        // string and a comment — and the directives
+        // stay plain.
+        // s0 / s1 / s2 / d0 / d1 / d2 / r0 / r1 /
+        // r2 / lr are the only registers in this
+        // text, so only they are asserted.
+        val text = """
+            .text
+            .globl a32vfp_demo
+        a32vfp_demo:
+            vabs.f32 s0, s1
+            vabs.f64 d0, d1
+            vadd.f32 s0, s1, s2
+            vadd.f64 d0, d1, d2
+            vcmp.f32 s0, s1
+            vcmp.f64 d0, d1
+            vcmpe.f32 s0, s1
+            vcmpe.f64 d0, d1
+            vcvt.f32.f64 s0, d1
+            vcvt.f32.s32 s0, s1
+            vcvt.f32.u32 s0, s1
+            vcvt.f64.f32 d0, s1
+            vcvt.f64.s32 d0, s1
+            vcvt.f64.u32 d0, s1
+            vcvt.s32.f32 s0, s1
+            vcvt.s32.f64 s0, d1
+            vcvt.u32.f32 s0, s1
+            vcvt.u32.f64 s0, d1
+            vcvtb.f16.f32 s0, s1
+            vcvtb.f32.f16 s0, s1
+            vcvtr.s32.f32 s0, s1
+            vcvtr.s32.f64 s0, d1
+            vcvtr.u32.f32 s0, s1
+            vcvtr.u32.f64 s0, d1
+            vcvtt.f16.f32 s0, s1
+            vcvtt.f32.f16 s0, s1
+            vdiv.f32 s0, s1, s2
+            vdiv.f64 d0, d1, d2
+            vfma.f32 s0, s1, s2
+            vfma.f64 d0, d1, d2
+            vfms.f32 s0, s1, s2
+            vfms.f64 d0, d1, d2
+            vfnma.f32 s0, s1, s2
+            vfnma.f64 d0, d1, d2
+            vfnms.f32 s0, s1, s2
+            vfnms.f64 d0, d1, d2
+            vmla.f32 s0, s1, s2
+            vmla.f64 d0, d1, d2
+            vmls.f32 s0, s1, s2
+            vmls.f64 d0, d1, d2
+            vmov s0, r0
+            vmov.f32 s0, s1
+            vmov.f64 d0, d1
+            vmul.f32 s0, s1, s2
+            vmul.f64 d0, d1, d2
+            vneg.f32 s0, s1
+            vneg.f64 d0, d1
+            vnmla.f32 s0, s1, s2
+            vnmla.f64 d0, d1, d2
+            vnmls.f32 s0, s1, s2
+            vnmls.f64 d0, d1, d2
+            vnmul.f32 s0, s1, s2
+            vnmul.f64 d0, d1, d2
+            vsqrt s0, s1
+            vsqrt.f32 s0, s1
+            vsqrt.f64 d0, d1
+            vsub.f32 s0, s1, s2
+            vsub.f64 d0, d1, d2
+            mov r0, r1
+            add r0, r1, r2
+            sub r0, r1, r2
+            ldr r0, [r1]
+            str r0, [r1]
+            cmp r0, r1
+            b L_verify
+            bl L_verify
+            push {r0}
+            pop {r0}
+            nop
+            bx lr
+        L_verify:
+            bx lr
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "a32vfp_demo", "L_verify", "vabs.f32", "vabs.f64", "vadd.f32", "vadd.f64", "vcmp.f32", "vcmp.f64",
+            "vcmpe.f32", "vcmpe.f64", "vcvt.f32.f64", "vcvt.f32.s32", "vcvt.f32.u32", "vcvt.f64.f32", "vcvt.f64.s32", "vcvt.f64.u32",
+            "vcvt.s32.f32", "vcvt.s32.f64", "vcvt.u32.f32", "vcvt.u32.f64", "vcvtb.f16.f32", "vcvtb.f32.f16", "vcvtr.s32.f32", "vcvtr.s32.f64",
+            "vcvtr.u32.f32", "vcvtr.u32.f64", "vcvtt.f16.f32", "vcvtt.f32.f16", "vdiv.f32", "vdiv.f64", "vfma.f32", "vfma.f64",
+            "vfms.f32", "vfms.f64", "vfnma.f32", "vfnma.f64", "vfnms.f32", "vfnms.f64", "vmla.f32", "vmla.f64",
+            "vmls.f32", "vmls.f64", "vmov", "vmov.f32", "vmov.f64", "vmul.f32", "vmul.f64", "vneg.f32",
+            "vneg.f64", "vnmla.f32", "vnmla.f64", "vnmls.f32", "vnmls.f64", "vnmul.f32", "vnmul.f64", "vsqrt",
+            "vsqrt.f32", "vsqrt.f64", "vsub.f32", "vsub.f64", "mov", "add", "sub", "ldr",
+            "str", "cmp", "b", "bl", "push", "pop", "nop", "bx",
+            "s0", "s1", "s2", "d0", "d1", "d2", "r0", "r1",
+            "r2", "lr",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun a32VfpCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-a32vfp178.py
+        // boundary, 58/58 uppercase assemble):
+        // VADD.F32 / VCMP.F32 / VCVT.F32.F64 /
+        // VMOV / VSQRT dye just like their
+        // lowercase spellings.
+        val text = listOf(
+            "VABS.F32 S0, S1",
+            "VABS.F64 D0, D1",
+            "VADD.F32 S0, S1, S2",
+            "VADD.F64 D0, D1, D2",
+            "VCMP.F32 S0, S1",
+            "VCMP.F64 D0, D1",
+            "VCMPE.F32 S0, S1",
+            "VCMPE.F64 D0, D1",
+            "VCVT.F32.F64 S0, D1",
+            "VCVT.F32.S32 S0, S1",
+            "VCVT.F32.U32 S0, S1",
+            "VCVT.F64.F32 D0, S1",
+            "VCVT.F64.S32 D0, S1",
+            "VCVT.F64.U32 D0, S1",
+            "VCVT.S32.F32 S0, S1",
+            "VCVT.S32.F64 S0, D1",
+            "VCVT.U32.F32 S0, S1",
+            "VCVT.U32.F64 S0, D1",
+            "VCVTB.F16.F32 S0, S1",
+            "VCVTB.F32.F16 S0, S1",
+            "VCVTR.S32.F32 S0, S1",
+            "VCVTR.S32.F64 S0, D1",
+            "VCVTR.U32.F32 S0, S1",
+            "VCVTR.U32.F64 S0, D1",
+            "VCVTT.F16.F32 S0, S1",
+            "VCVTT.F32.F16 S0, S1",
+            "VDIV.F32 S0, S1, S2",
+            "VDIV.F64 D0, D1, D2",
+            "VFMA.F32 S0, S1, S2",
+            "VFMA.F64 D0, D1, D2",
+            "VFMS.F32 S0, S1, S2",
+            "VFMS.F64 D0, D1, D2",
+            "VFNMA.F32 S0, S1, S2",
+            "VFNMA.F64 D0, D1, D2",
+            "VFNMS.F32 S0, S1, S2",
+            "VFNMS.F64 D0, D1, D2",
+            "VMLA.F32 S0, S1, S2",
+            "VMLA.F64 D0, D1, D2",
+            "VMLS.F32 S0, S1, S2",
+            "VMLS.F64 D0, D1, D2",
+            "VMOV S0, R0",
+            "VMOV.F32 S0, S1",
+            "VMOV.F64 D0, D1",
+            "VMUL.F32 S0, S1, S2",
+            "VMUL.F64 D0, D1, D2",
+            "VNEG.F32 S0, S1",
+            "VNEG.F64 D0, D1",
+            "VNMLA.F32 S0, S1, S2",
+            "VNMLA.F64 D0, D1, D2",
+            "VNMLS.F32 S0, S1, S2",
+            "VNMLS.F64 D0, D1, D2",
+            "VNMUL.F32 S0, S1, S2",
+            "VNMUL.F64 D0, D1, D2",
+            "VSQRT S0, S1",
+            "VSQRT.F32 S0, S1",
+            "VSQRT.F64 D0, D1",
+            "VSUB.F32 S0, S1, S2",
+            "VSUB.F64 D0, D1, D2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "VABS.F32", "VABS.F64", "VADD.F32", "VADD.F64", "VCMP.F32", "VCMP.F64", "VCMPE.F32", "VCMPE.F64",
+            "VCVT.F32.F64", "VCVT.F32.S32", "VCVT.F32.U32", "VCVT.F64.F32", "VCVT.F64.S32", "VCVT.F64.U32", "VCVT.S32.F32", "VCVT.S32.F64",
+            "VCVT.U32.F32", "VCVT.U32.F64", "VCVTB.F16.F32", "VCVTB.F32.F16", "VCVTR.S32.F32", "VCVTR.S32.F64", "VCVTR.U32.F32", "VCVTR.U32.F64",
+            "VCVTT.F16.F32", "VCVTT.F32.F16", "VDIV.F32", "VDIV.F64", "VFMA.F32", "VFMA.F64", "VFMS.F32", "VFMS.F64",
+            "VFNMA.F32", "VFNMA.F64", "VFNMS.F32", "VFNMS.F64", "VMLA.F32", "VMLA.F64", "VMLS.F32", "VMLS.F64",
+            "VMOV", "VMOV.F32", "VMOV.F64", "VMUL.F32", "VMUL.F64", "VNEG.F32", "VNEG.F64", "VNMLA.F32",
+            "VNMLA.F64", "VNMLS.F32", "VNMLS.F64", "VNMUL.F32", "VNMUL.F64", "VSQRT", "VSQRT.F32", "VSQRT.F64",
+            "VSUB.F32", "VSUB.F64",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }

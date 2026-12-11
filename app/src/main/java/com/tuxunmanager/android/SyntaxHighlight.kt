@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2738 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2740 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1476,9 +1476,13 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * RISC-V Zicond words from v0.1.177
  * (probe-riscv177.py,
  * verified-table-zicond.txt) — czero.eqz /
- * czero.nez, plus
- * 358 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3096 words all together,
+ * czero.nez, 58 more
+ * A32 VFP words from v0.1.178
+ * (probe-a32vfp178.py,
+ * verified-table-a32vfp.txt) — vadd.f32 /
+ * vcmp.f32 / vcvt.f32.f64 and 55 more, plus
+ * 414 dotted words (358 RISC-V + 56 A32 VFP) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3154 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py),
@@ -1487,7 +1491,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-riscv174.py) and the v0.1.175 words
  * (probe-riscv175.py) and the v0.1.176 words
  * (probe-riscv176.py) and the v0.1.177 words
- * (probe-riscv177.py), and clang 23.0.1 (NDK r31
+ * (probe-riscv177.py) and the v0.1.178 words
+ * (probe-a32vfp178.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1910,9 +1915,11 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "sha512sig1h", "sha512sig1l", "sha512sum0", "sha512sum0r", "sha512sum1", "sha512sum1r",
     // RISC-V Zks (4)
     "sm3p0", "sm3p1", "sm4ed", "sm4ks",
+    // A32 VFP (2)
+    "vmov", "vsqrt",
 )
 
-/** Dotted RISC-V instruction mnemonics: 358 words, every one
+/** Dotted instruction mnemonics: 414 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py).
@@ -1969,6 +1976,33 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * (Zihintpause, no operands) was already in
  * the plain table as the x86 pause, so
  * Zihintpause adds no word this round.
+ * The A32 VFP words from v0.1.178 (vadd.f32 /
+ * vcmp.f32 / vcvt.f32.f64 and 53 more dotted,
+ * probe-a32vfp178.py) need
+ * --target=armv7-linux-gnueabi -mcpu=cortex-a15
+ * -mfpu=vfpv4; without _vfpv4 the fused
+ * multiply-add words (vfma / vfms / vfnma /
+ * vfnms) do not assemble. The bare stems
+ * (vadd / vcmp / vcvt and friends) do not
+ * assemble at all — a VFP data-processing
+ * word needs its precision suffix — except
+ * bare vsqrt (it assembles as vsqrt.f32,
+ * same encoding eeb10ae0) and bare vmov
+ * (the core-to-VFP moves: vmov s0, r0 /
+ * vmov r0, s0 / vmov d0, r0, r1 / vmov r0,
+ * r1, d0), which are the only two plain
+ * words this round. The half-precision
+ * converts only take the vcvtb / vcvtt
+ * spellings (vcvt.f16.f32 does not
+ * assemble); scalar half-precision
+ * arithmetic (vadd.f16) needs full
+ * half-float, which armv7 does not have.
+ * The fixed-point convert needs the same
+ * register twice (vcvt.s32.f32 s0, s0, #8).
+ * The vrint / vsel / vminnm / vmaxnm words
+ * are ARMv8 (FPARMv8), not VFPv4 — they
+ * assemble under -mfpu=fp-armv8 only, and
+ * stay out until the next A32 round.
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -2038,6 +2072,30 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "orc.b", "sext.b", "sext.h", "zext.h",
     // RISC-V Zicond (2)
     "czero.eqz", "czero.nez",
+    // VFP 算术 .f32 (9)
+    "vadd.f32", "vdiv.f32", "vmla.f32", "vmls.f32", "vmul.f32", "vnmla.f32", "vnmls.f32", "vnmul.f32",
+    "vsub.f32",
+    // VFP 算术 .f64 (9)
+    "vadd.f64", "vdiv.f64", "vmla.f64", "vmls.f64", "vmul.f64", "vnmla.f64", "vnmls.f64", "vnmul.f64",
+    "vsub.f64",
+    // VFP 融合乘加 .f32 (4)
+    "vfma.f32", "vfms.f32", "vfnma.f32", "vfnms.f32",
+    // VFP 融合乘加 .f64 (4)
+    "vfma.f64", "vfms.f64", "vfnma.f64", "vfnms.f64",
+    // VFP 二元 .f32 (3)
+    "vabs.f32", "vneg.f32", "vsqrt.f32",
+    // VFP 二元 .f64 (3)
+    "vabs.f64", "vneg.f64", "vsqrt.f64",
+    // VFP 比较 .f32 (2)
+    "vcmp.f32", "vcmpe.f32",
+    // VFP 比较 .f64 (2)
+    "vcmp.f64", "vcmpe.f64",
+    // VFP 转换 (18)
+    "vcvt.f32.f64", "vcvt.f32.s32", "vcvt.f32.u32", "vcvt.f64.f32", "vcvt.f64.s32", "vcvt.f64.u32", "vcvt.s32.f32", "vcvt.s32.f64",
+    "vcvt.u32.f32", "vcvt.u32.f64", "vcvtb.f16.f32", "vcvtb.f32.f16", "vcvtr.s32.f32", "vcvtr.s32.f64", "vcvtr.u32.f32", "vcvtr.u32.f64",
+    "vcvtt.f16.f32", "vcvtt.f32.f16",
+    // VFP 移动 (2)
+    "vmov.f32", "vmov.f64",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -2635,12 +2693,12 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2738 plain
- * words + 358 dotted words) were verified word by word
+ * .s file says otherwise. The mnemonic tables (2740 plain
+ * words + 414 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
- * probe-riscv177.py, probe-a32cond.py,
+ * probe-riscv177.py, probe-a32vfp178.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
