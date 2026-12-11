@@ -18791,15 +18791,18 @@ class SyntaxLanguageTest {
         // comments claiming "+x still dyes its
         // in-table prefix" were never asserted
         // and are wrong — do not copy them.)
-        // fli.h dyes nothing: it waits for the Zfh
-        // version (probe-zfa186.py 1d step).
+        // fli.h dyes now: it landed in the Zfh
+        // version (v0.1.187, probe-zfh187.py 1e
+        // step), so it is no longer in the
+        // not-dyed list below — see
+        // riscvZfhAllDye.
         // The F words already in the table
         // (fmin.s / fmax.s / fadd.s / fcvt.s.d)
         // still dye — fminm / fmaxm are different
         // words from fmin / fmax (different NaN
         // rules), not repeats.
         val stemText = listOf(
-        "fminmx.s", "fmaxmx.d", "froundx.s", "flx.s", "fcvtmodx.w.d", "fli.h",
+        "fminmx.s", "fmaxmx.d", "froundx.s", "flx.s", "fcvtmodx.w.d",
         "fcvtmod.w.s", "fcvtmod.wu.d",
         ).joinToString("\n")
         val stemSpans = highlightAssembly(stemText)
@@ -18939,6 +18942,322 @@ class SyntaxLanguageTest {
         for (word in listOf(
             "FCVTMOD.W.D", "FLI.D", "FLI.S", "FMAXM.D", "FMAXM.S", "FMINM.D", "FMINM.S", "FROUND.D",
             "FROUND.S", "FROUNDNX.D", "FROUNDNX.S",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZfhAllDye() {
+        // Every new Zfh / Zfhmin word the probe
+        // verified this round (probe-zfh187.py,
+        // verified-table-zfh187.txt): 29 words,
+        // all dotted — Zfhmin 6 (fcvt.h.s /
+        // fcvt.s.h / fcvt.h.d / fcvt.d.h /
+        // fmv.h.x / fmv.x.h) and Zfh-only 23
+        // (arithmetic 14, compare / classify 4,
+        // integer-to-half converts 4, fli.h).
+        // fli.h is a Zfa word but needs Zfh
+        // too, so it lands here, not in 186.
+        // Each word on its own line, in its
+        // real operand form; the count below
+        // catches any drift between the probe
+        // and this test.
+        val zfhmin = listOf(
+        "fcvt.d.h", "fcvt.h.d", "fcvt.h.s", "fcvt.s.h", "fmv.h.x", "fmv.x.h",
+        )
+        val zfhOnly = listOf(
+        "fadd.h", "fclass.h", "fcvt.h.w", "fcvt.h.wu", "fcvt.w.h", "fcvt.wu.h", "fdiv.h", "feq.h",
+        "fle.h", "fli.h", "flt.h", "fmadd.h", "fmax.h", "fmin.h", "fmsub.h", "fmul.h",
+        "fnmadd.h", "fnmsub.h", "fsgnj.h", "fsgnjn.h", "fsgnjx.h", "fsqrt.h", "fsub.h",
+        )
+        assertEquals(6, zfhmin.size)
+        assertEquals(23, zfhOnly.size)
+        val words = zfhmin + zfhOnly
+        assertEquals(29, words.size)
+        val text = listOf(
+            "fadd.h fa0, fa1, fa2",
+            "fclass.h a0, fa1",
+            "fcvt.d.h fa0, fa1",
+            "fcvt.h.d fa0, fa1",
+            "fcvt.h.s fa0, fa1",
+            "fcvt.h.w fa0, a1",
+            "fcvt.h.wu fa0, a1",
+            "fcvt.s.h fa0, fa1",
+            "fcvt.w.h a0, fa1",
+            "fcvt.wu.h a0, fa1",
+            "fdiv.h fa0, fa1, fa2",
+            "feq.h a0, fa1, fa2",
+            "fle.h a0, fa1, fa2",
+            "fli.h fa0, 1.0",
+            "flt.h a0, fa1, fa2",
+            "fmadd.h fa0, fa1, fa2, fa3",
+            "fmax.h fa0, fa1, fa2",
+            "fmin.h fa0, fa1, fa2",
+            "fmsub.h fa0, fa1, fa2, fa3",
+            "fmul.h fa0, fa1, fa2",
+            "fmv.h.x fa0, a1",
+            "fmv.x.h a0, fa1",
+            "fnmadd.h fa0, fa1, fa2, fa3",
+            "fnmsub.h fa0, fa1, fa2, fa3",
+            "fsgnj.h fa0, fa1, fa2",
+            "fsgnjn.h fa0, fa1, fa2",
+            "fsgnjx.h fa0, fa1, fa2",
+            "fsqrt.h fa0, fa1",
+            "fsub.h fa0, fa1, fa2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZfhNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-zfh187.py boundary): stem-changed
+        // forms dye nothing at all — they are
+        // asserted bare, with no operands, so the
+        // zero-Keyword check is not polluted by
+        // the fa0 / a0 registers. The +x forms
+        // whose stem is not a plain mnemonic dye
+        // nothing at all either — the dotted scan
+        // checks the whole dot-suffix segment
+        // ("fli.hx" as one lookup, not "fli.h"
+        // plus "x"), so a +x form misses the
+        // dotted table entirely and falls through
+        // to the plain stem lookup, and "fli" /
+        // "fsgnj" / "fclass" / "fmv" are not plain
+        // mnemonics. (The v0.1.186 scratch-probe
+        // rule: whole word not in the table and
+        // stem not a plain mnemonic means the
+        // whole string dyes nothing; "fence"
+        // in "fence.i2" is the opposite case —
+        // its stem IS a plain mnemonic and dyes.)
+        // The +x forms whose stem IS a plain
+        // mnemonic dye the stem only: "fadd" /
+        // "fmin" / "fcvt" are A64 plain words, so
+        // "fadd.hx" dyes "fadd", "fmin.hx" dyes
+        // "fmin", "fcvt.h.sx" dyes "fcvt" — the
+        // fence.i2 case, asserted separately below.
+        // (Do not use "fcvtx.h.s" as a stem-changed
+        // form: "fcvtx" is itself an A64 plain word
+        // and dyes — "fcvty.h.s" is the clean one.)
+        // The F / Zfa words already in the table
+        // (fmin.s / fmax.s / fadd.s / fcvt.s.d /
+        // fli.s / fminm.s) still dye — fmin.h /
+        // fmax.h are different words from
+        // fmin.s / fmax.s (half vs single
+        // precision), not repeats.
+        val stemText = listOf(
+        "faddx.h", "fminx.h", "fsgnjy.h", "fcvty.h.s", "fmx.h", "fsqrtx.h", "fclassx.h", "flix.h",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        assertTrue(
+            stemSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val prefixText = listOf(
+        "fli.hx fa0, 1.0",
+        "fsgnj.hx fa0, fa1, fa2",
+        "fclass.hx a0, fa1",
+        "fmv.x.hx a0, fa1",
+        ).joinToString("\n")
+        val prefixSpans = highlightAssembly(prefixText)
+        for ((whole, prefix) in listOf(
+            "fli.hx" to "fli.h",
+            "fsgnj.hx" to "fsgnj.h",
+            "fclass.hx" to "fclass.h",
+            "fmv.x.hx" to "fmv.x.h",
+        )) {
+            assertTrue(
+                prefixSpans.none {
+                    prefixText.substring(it.start, it.end) == whole
+                }
+            )
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == prefix
+                }
+            )
+        }
+        val stemDyeText = listOf(
+        "fadd.hx fa0, fa1, fa2",
+        "fmin.hx fa0, fa1, fa2",
+        "fcvt.h.sx fa0, fa1",
+        ).joinToString("\n")
+        val stemDyeSpans = highlightAssembly(stemDyeText)
+        for (stem in listOf("fadd", "fmin", "fcvt")) {
+            assertTrue(
+                stemDyeSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemDyeText.substring(it.start, it.end) == stem
+                }
+            )
+        }
+        val plainText = "fmin.s fa0, fa1, fa2\nfmax.s fa0, fa1, fa2\nfadd.s fa0, fa1, fa2\nfcvt.s.d fa0, fa1\nfli.s fa0, 1.0\nfminm.s fa0, fa1, fa2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("fmin.s", "fmax.s", "fadd.s", "fcvt.s.d", "fli.s", "fminm.s")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZfhSample() {
+        // One small Zfh routine, end to end,
+        // in the shape of test-highlight-zfh.s:
+        // the 29 new words in their real operand
+        // forms, fmin.s / fmax.s / fadd.s /
+        // fcvt.s.d / fli.s / fminm.s / add / sub
+        // already in the table, plus a label,
+        // registers, a string and a comment —
+        // and the directives stay plain.
+        // a0 / a1 / a2 / fa0 / fa1 / fa2 / fa3
+        // are the only registers in this text,
+        // so only they are asserted.
+        val text = """
+            .text
+            .globl zfh_demo
+        zfh_demo:
+            fadd.h fa0, fa1, fa2
+            fclass.h a0, fa1
+            fcvt.d.h fa0, fa1
+            fcvt.h.d fa0, fa1
+            fcvt.h.s fa0, fa1
+            fcvt.h.w fa0, a1
+            fcvt.h.wu fa0, a1
+            fcvt.s.h fa0, fa1
+            fcvt.w.h a0, fa1
+            fcvt.wu.h a0, fa1
+            fdiv.h fa0, fa1, fa2
+            feq.h a0, fa1, fa2
+            fle.h a0, fa1, fa2
+            fli.h fa0, 1.0
+            flt.h a0, fa1, fa2
+            fmadd.h fa0, fa1, fa2, fa3
+            fmax.h fa0, fa1, fa2
+            fmin.h fa0, fa1, fa2
+            fmsub.h fa0, fa1, fa2, fa3
+            fmul.h fa0, fa1, fa2
+            fmv.h.x fa0, a1
+            fmv.x.h a0, fa1
+            fnmadd.h fa0, fa1, fa2, fa3
+            fnmsub.h fa0, fa1, fa2, fa3
+            fsgnj.h fa0, fa1, fa2
+            fsgnjn.h fa0, fa1, fa2
+            fsgnjx.h fa0, fa1, fa2
+            fsqrt.h fa0, fa1
+            fsub.h fa0, fa1, fa2
+            fadd.s fa0, fa1, fa2
+            fmin.s fa0, fa1, fa2
+            fmax.s fa0, fa1, fa2
+            fcvt.s.d fa0, fa1
+            fli.s fa0, 1.0
+            fminm.s fa0, fa1, fa2
+            add a0, a1, a2
+            sub a0, a1, a2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "zfh_demo", "fadd.h", "fclass.h", "fcvt.d.h", "fcvt.h.d", "fcvt.h.s", "fcvt.h.w",
+            "fcvt.h.wu", "fcvt.s.h", "fcvt.w.h", "fcvt.wu.h", "fdiv.h", "feq.h", "fle.h", "fli.h",
+            "flt.h", "fmadd.h", "fmax.h", "fmin.h", "fmsub.h", "fmul.h", "fmv.h.x", "fmv.x.h",
+            "fnmadd.h", "fnmsub.h", "fsgnj.h", "fsgnjn.h", "fsgnjx.h", "fsqrt.h", "fsub.h",
+            "fadd.s", "fmin.s", "fmax.s", "fcvt.s.d", "fli.s", "fminm.s", "add", "sub", "ret",
+            "a0", "a1", "a2", "fa0", "fa1", "fa2", "fa3",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvZfhCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-zfh187.py
+        // boundary, 29/29 uppercase assemble):
+        // FADD.H / FSQRT.H / FCVT.H.S / FLI.H
+        // dye just like their lowercase
+        // spellings.
+        val text = listOf(
+            "FADD.H FA0, FA1, FA2",
+            "FCLASS.H A0, FA1",
+            "FCVT.D.H FA0, FA1",
+            "FCVT.H.D FA0, FA1",
+            "FCVT.H.S FA0, FA1",
+            "FCVT.H.W FA0, A1",
+            "FCVT.H.WU FA0, A1",
+            "FCVT.S.H FA0, FA1",
+            "FCVT.W.H A0, FA1",
+            "FCVT.WU.H A0, FA1",
+            "FDIV.H FA0, FA1, FA2",
+            "FEQ.H A0, FA1, FA2",
+            "FLE.H A0, FA1, FA2",
+            "FLI.H FA0, 1.0",
+            "FLT.H A0, FA1, FA2",
+            "FMADD.H FA0, FA1, FA2, FA3",
+            "FMAX.H FA0, FA1, FA2",
+            "FMIN.H FA0, FA1, FA2",
+            "FMSUB.H FA0, FA1, FA2, FA3",
+            "FMUL.H FA0, FA1, FA2",
+            "FMV.H.X FA0, A1",
+            "FMV.X.H A0, FA1",
+            "FNMADD.H FA0, FA1, FA2, FA3",
+            "FNMSUB.H FA0, FA1, FA2, FA3",
+            "FSGNJ.H FA0, FA1, FA2",
+            "FSGNJN.H FA0, FA1, FA2",
+            "FSGNJX.H FA0, FA1, FA2",
+            "FSQRT.H FA0, FA1",
+            "FSUB.H FA0, FA1, FA2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "FADD.H", "FCLASS.H", "FCVT.D.H", "FCVT.H.D", "FCVT.H.S", "FCVT.H.W", "FCVT.H.WU",
+            "FCVT.S.H", "FCVT.W.H", "FCVT.WU.H", "FDIV.H", "FEQ.H", "FLE.H", "FLI.H", "FLT.H",
+            "FMADD.H", "FMAX.H", "FMIN.H", "FMSUB.H", "FMUL.H", "FMV.H.X", "FMV.X.H", "FNMADD.H",
+            "FNMSUB.H", "FSGNJ.H", "FSGNJN.H", "FSGNJX.H", "FSQRT.H", "FSUB.H",
         )) {
             assertTrue(
                 spans.any {
