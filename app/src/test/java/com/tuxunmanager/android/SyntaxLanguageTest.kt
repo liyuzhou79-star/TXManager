@@ -12698,6 +12698,149 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun stragglers185NotDyed() {
+        // The 4 stragglers, re-probed in v0.1.185
+        // (probe-stragglers185.py, verified-table-
+        // stragglers185.txt): every operand form the probe
+        // tried, in every target it tried, still fails to
+        // assemble — vcvt.f16.f32 / vcvt.f32.f16 in s and
+        // d forms, vsel.f32 in s and d forms, vdup.64 in
+        // scalar, two-register and three lane forms — so
+        // none of the four dyes at all. Their stems are
+        // not in the plain table either (bare vcvt /
+        // vsel / vdup never made it in), so there is no
+        // stem-only span the way vmrs.32 dyes its vmrs
+        // stem (v0.1.182). Asserted per word, not per
+        // line — the s / d / r / q registers on these
+        // lines still dye. The near-miss forms
+        // (vcvx.f16.f32 / vcvx.f32.f16 / vsex.f32 /
+        // vdux.64 — stem last letter changed to x, the
+        // same rule as v0.1.178) also dye nothing, and
+        // neither do the four words in upper case.
+        // Controls that still dye: vadd.f16 / vcmp.f16
+        // (revived in v0.1.179), vcvtb.f16.f32 (the b
+        // spelling, in the table since v0.1.178),
+        // vselge.f32 (condition code on the stem) and
+        // vdup.8 in scalar and lane forms.
+        val text = "vcvt.f16.f32 s0, s1\nvcvt.f16.f32 d0, d1\n" +
+            "vcvt.f32.f16 s0, s1\nvcvt.f32.f16 d0, d1\n" +
+            "vsel.f32 s0, s1, s2\nvsel.f32 d0, d1, d2\n" +
+            "vdup.64 d0, r0\nvdup.64 d0, r0, r1\n" +
+            "vdup.64 d0, d1[0]\nvdup.64 q0, d1[0]\nvdup.64 q0, d0[0]"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "vcvt.f16.f32", "vcvt.f32.f16", "vsel.f32", "vdup.64",
+        )) {
+            assertTrue(
+                spans.none { text.substring(it.start, it.end) == word }
+            )
+        }
+        for (word in listOf("s0", "s1", "s2", "d0", "d1", "d2", "r0", "r1", "q0")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val nearText = "vcvx.f16.f32 s0, s1\nvcvx.f32.f16 s0, s1\n" +
+            "vsex.f32 s0, s1, s2\nvdux.64 d0, r0"
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "vcvx.f16.f32", "vcvx.f32.f16", "vsex.f32", "vdux.64",
+        )) {
+            assertTrue(
+                nearSpans.none { nearText.substring(it.start, it.end) == word }
+            )
+        }
+        val upperText = "VCVT.F16.F32 S0, S1\nVCVT.F32.F16 S0, S1\n" +
+            "VSEL.F32 S0, S1, S2\nVDUP.64 D0, R0"
+        val upperSpans = highlightAssembly(upperText)
+        for (word in listOf(
+            "VCVT.F16.F32", "VCVT.F32.F16", "VSEL.F32", "VDUP.64",
+        )) {
+            assertTrue(
+                upperSpans.none { upperText.substring(it.start, it.end) == word }
+            )
+        }
+        val plainText = "vadd.f16 s0, s1, s2\nvcmp.f16 s0, s1\n" +
+            "vcvtb.f16.f32 s0, s1\nvselge.f32 s0, s1, s2\n" +
+            "vdup.8 d0, r0\nvdup.8 d0, d1[0]"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf(
+            "vadd.f16", "vcmp.f16", "vcvtb.f16.f32", "vselge.f32", "vdup.8",
+        )) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun stragglers185Sample() {
+        // One small mixed sample: the 4 stragglers stay
+        // plain in their real operand forms, the revived
+        // and neighbouring words still dye, one v0.1.184
+        // condition-code line (csel ... al) stays plain
+        // on its al, plus a label, a string, a comment
+        // and a directive — none of them dyes the wrong
+        // thing. The register list in this sample is the
+        // words that actually appear in it, not copied
+        // from an older sample (v0.1.160).
+        // s0 / s1 / s2 / d0 / d1 / q0 / x0 / x1 / x2 /
+        // r0 / lr are the only registers in this text,
+        // so only they are asserted.
+        val text = "stragglers_demo:\n" +
+            "    vadd.f16 s0, s1, s2\n" +
+            "    vcmp.f16 s0, s1\n" +
+            "    vcvtb.f16.f32 s0, s1\n" +
+            "    vselge.f32 s0, s1, s2\n" +
+            "    vdup.8 d0, d1[0]\n" +
+            "    vcvt.f16.f32 s0, s1\n" +
+            "    vcvt.f32.f16 s0, s1\n" +
+            "    vsel.f32 s0, s1, s2\n" +
+            "    vdup.64 d0, d1[0]\n" +
+            "    vdup.64 q0, d1[0]\n" +
+            "    csel x0, x1, x2, al\n" +
+            "    mov r0, r1\n" +
+            "    bx lr\n" +
+            "    .asciz \"hi\" // done\n"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String, kind: PythonSpanKind = PythonSpanKind.Keyword): Boolean =
+            spans.any {
+                it.kind == kind && text.substring(it.start, it.end) == word
+            }
+        fun dyedAt(start: Int, end: Int): Boolean =
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    it.start == start && it.end == end
+            }
+        for (word in listOf(
+            "stragglers_demo", "vadd.f16", "vcmp.f16", "vcvtb.f16.f32",
+            "vselge.f32", "vdup.8", "csel", "mov", "bx",
+            "s0", "s1", "s2", "d0", "d1", "q0", "x0", "x1", "x2", "r0", "lr",
+        )) {
+            assertTrue(dyed(word))
+        }
+        assertTrue(dyed("\"hi\"", PythonSpanKind.String))
+        assertTrue(dyed("// done", PythonSpanKind.Comment))
+        assertTrue(!dyed(".asciz"))
+        for (word in listOf(
+            "vcvt.f16.f32", "vcvt.f32.f16", "vsel.f32", "vdup.64",
+        )) {
+            assertTrue(
+                spans.none { text.substring(it.start, it.end) == word }
+            )
+        }
+        // The condition-code al on the csel line stays plain.
+        val cselAl = text.indexOf("al", text.indexOf("csel"))
+        assertTrue(!dyedAt(cselAl, cselAl + 2))
+    }
+
+    @Test
     fun x86CondAllDye() {
         // Every alias spelling the probe verified
         // (probe-x86cond.py, verified-table-x86cond.txt):
