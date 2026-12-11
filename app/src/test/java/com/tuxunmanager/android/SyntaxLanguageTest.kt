@@ -21896,6 +21896,311 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvZicacheAllDye() {
+        // Every word the Zicbom / Zicboz / Zicbop /
+        // Zihintntl probe checked this round
+        // (probe-zicache198.py,
+        // verified-table-zicache198.txt): the 3
+        // cbo words (cbo.clean / cbo.flush /
+        // cbo.inval, zero-offset address form),
+        // cbo.zero (same form), the 3 prefetch
+        // words (prefetch.i / prefetch.r /
+        // prefetch.w, same form) and the 4 ntl
+        // words (ntl.p1 / ntl.pall / ntl.s1 /
+        // ntl.all, no operands) — all new in the
+        // dotted table this round. Each word on
+        // its own line, in its real operand form;
+        // the count below catches any drift
+        // between the probe and this test. The V /
+        // F / base / C words already in the table
+        // (vadd.vv / vadd.vx / fadd.s / add /
+        // sub / c.addi) still dye, and the bare
+        // word prefetch still dyes too — it was
+        // already in the plain table (an x86
+        // word), not a Zicbop word.
+        val words = listOf(
+        "cbo.clean", "cbo.flush", "cbo.inval", "cbo.zero", "ntl.all", "ntl.p1", "ntl.pall", "ntl.s1",
+        "prefetch.i", "prefetch.r", "prefetch.w",
+        )
+        assertEquals(11, words.size)
+        val text = listOf(
+            "cbo.clean 0(a0)",
+            "cbo.flush 0(a0)",
+            "cbo.inval 0(a0)",
+            "cbo.zero 0(a0)",
+            "ntl.all",
+            "ntl.p1",
+            "ntl.pall",
+            "ntl.s1",
+            "prefetch.i 0(a0)",
+            "prefetch.r 0(a0)",
+            "prefetch.w 0(a0)",
+            "vadd.vv v1, v2, v3",
+            "vadd.vx v1, v2, a0",
+            "fadd.s fa0, fa1, fa2",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "c.addi a0, 1",
+            "prefetch 0(a0)",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s", "add", "sub", "c.addi", "prefetch")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZicacheNotDyed() {
+        // The near-miss forms the Zicbom / Zicboz /
+        // Zicbop / Zihintntl probe checked and found
+        // nowhere (probe-zicache198.py): the
+        // stem-changed forms (cbo.cleanx /
+        // cbo.flushx / cbo.invalx / cbo.zerox /
+        // ntl.p2 / ntl.s2 / ntl.p0 / ntl.s0) dye
+        // nothing at all — the whole word is not in
+        // the table and the stem is not a plain
+        // mnemonic (the v0.1.186 scratch-probe
+        // rule) — asserted bare, with no operands,
+        // so the zero-Keyword check is not polluted
+        // by the a0 register. The +x forms dye
+        // neither the whole string nor the in-table
+        // prefix: the dotted scan takes the whole
+        // dot-suffix segment at once ("cleanx" in
+        // cbo.cleanx, "ix" in prefetch.ix), so
+        // cbo.clean / prefetch.i never become a
+        // candidate — unlike add.uwx, where the
+        // plain word add still dyes on its own.
+        // prefetch.ix is the one exception to the
+        // "nothing dyes" shape: its stem prefetch
+        // IS a plain mnemonic (an x86 word), so
+        // the prefetch segment itself still dyes,
+        // exactly like add in add.uwx — asserted
+        // below so the behaviour is nailed, not
+        // left to drift. The V / F words already
+        // in the table (vadd.vv / vadd.vx / fadd.s)
+        // still dye.
+        val stemText = listOf(
+        "cbo.cleanx", "cbo.flushx", "cbo.invalx", "cbo.zerox",
+        "ntl.p2", "ntl.s2", "ntl.p0", "ntl.s0",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        assertTrue(
+            stemSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val prefixText = listOf(
+        "cbo.cleanx 0(a0)",
+        "cbo.zerox 0(a0)",
+        "prefetch.ix 0(a0)",
+        "prefetch.rx 0(a0)",
+        "prefetch.wx 0(a0)",
+        "ntl.p1x",
+        ).joinToString("\n")
+        val prefixSpans = highlightAssembly(prefixText)
+        for ((whole, prefix) in listOf(
+            "cbo.cleanx" to "cbo.clean",
+            "cbo.zerox" to "cbo.zero",
+            "prefetch.ix" to "prefetch.i",
+            "prefetch.rx" to "prefetch.r",
+            "prefetch.wx" to "prefetch.w",
+            "ntl.p1x" to "ntl.p1",
+        )) {
+            assertTrue(
+                prefixSpans.none {
+                    prefixText.substring(it.start, it.end) == whole
+                }
+            )
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == prefix
+                }
+            )
+        }
+        assertTrue(
+            prefixSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    prefixText.substring(it.start, it.end) == "prefetch"
+            }
+        )
+        val plainText = "vadd.vv v1, v2, v3\nvadd.vx v1, v2, a0\nfadd.s fa0, fa1, fa2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZicacheSample() {
+        // Four small routines, end to end, in the
+        // shape of test-highlight-zicbom.s,
+        // test-highlight-zicboz.s,
+        // test-highlight-zicbop.s and
+        // test-highlight-zihintntl.s: the 11 new
+        // words in their real operand forms, add /
+        // sub / fadd.s / c.addi already in the
+        // table, plus labels, registers, a string
+        // and a comment — and the directives stay
+        // plain. a0 / a1 / a2 / fa0 / fa1 / fa2 are
+        // the only registers in every text, so
+        // only they are asserted.
+        val zicbomText = """
+            .text
+            .globl zicbom_demo
+        zicbom_demo:
+            cbo.clean 0(a0)
+            cbo.flush 0(a0)
+            cbo.inval 0(a0)
+            add a0, a1, a2
+            sub a0, a1, a2
+            fadd.s fa0, fa1, fa2
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val zicbozText = """
+            .text
+            .globl zicboz_demo
+        zicboz_demo:
+            cbo.zero 0(a0)
+            add a0, a1, a2
+            sub a0, a1, a2
+            fadd.s fa0, fa1, fa2
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val zicbopText = """
+            .text
+            .globl zicbop_demo
+        zicbop_demo:
+            prefetch.i 0(a0)
+            prefetch.r 0(a0)
+            prefetch.w 0(a0)
+            add a0, a1, a2
+            sub a0, a1, a2
+            fadd.s fa0, fa1, fa2
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val zihintntlText = """
+            .text
+            .globl zihintntl_demo
+        zihintntl_demo:
+            ntl.all
+            ntl.p1
+            ntl.pall
+            ntl.s1
+            add a0, a1, a2
+            sub a0, a1, a2
+            fadd.s fa0, fa1, fa2
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        for ((text, words, label) in listOf(
+            Triple(zicbomText, listOf(
+                "cbo.clean", "cbo.flush", "cbo.inval", "add", "sub", "fadd.s", "c.addi",
+            ), "zicbom_demo"),
+            Triple(zicbozText, listOf(
+                "cbo.zero", "add", "sub", "fadd.s", "c.addi",
+            ), "zicboz_demo"),
+            Triple(zicbopText, listOf(
+                "prefetch.i", "prefetch.r", "prefetch.w", "add", "sub", "fadd.s", "c.addi",
+            ), "zicbop_demo"),
+            Triple(zihintntlText, listOf(
+                "ntl.all", "ntl.p1", "ntl.pall", "ntl.s1", "add", "sub", "fadd.s", "c.addi",
+            ), "zihintntl_demo"),
+        )) {
+            val spans = highlightAssembly(text)
+            for (word in words + listOf("a0", "a1", "a2", "fa0", "fa1", "fa2", "ret", label)) {
+                assertTrue(
+                    spans.any {
+                        it.kind == PythonSpanKind.Keyword &&
+                            text.substring(it.start, it.end) == word
+                    }
+                )
+            }
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.String &&
+                        text.substring(it.start, it.end) == "\"hi\""
+                }
+            )
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Comment &&
+                        text.substring(it.start, it.end) == "// done"
+                }
+            )
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        (text.substring(it.start, it.end) == "text" ||
+                            text.substring(it.start, it.end) == "globl" ||
+                            text.substring(it.start, it.end) == "asciz")
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZicacheCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-zicache198.py
+        // boundary, 11/11 uppercase assemble):
+        // all 11 new words in uppercase dye
+        // just like their lowercase spellings.
+        val text = listOf(
+            "CBO.CLEAN 0(A0)",
+            "CBO.FLUSH 0(A0)",
+            "CBO.INVAL 0(A0)",
+            "CBO.ZERO 0(A0)",
+            "NTL.ALL",
+            "NTL.P1",
+            "NTL.PALL",
+            "NTL.S1",
+            "PREFETCH.I 0(A0)",
+            "PREFETCH.R 0(A0)",
+            "PREFETCH.W 0(A0)",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "CBO.CLEAN", "CBO.FLUSH", "CBO.INVAL", "CBO.ZERO", "NTL.ALL", "NTL.P1", "NTL.PALL", "NTL.S1",
+        "PREFETCH.I", "PREFETCH.R", "PREFETCH.W",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
