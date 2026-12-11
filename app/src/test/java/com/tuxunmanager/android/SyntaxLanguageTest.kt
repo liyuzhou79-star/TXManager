@@ -17931,4 +17931,257 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun riscvZkAllDye() {
+        // Every new Zk* word the probe
+        // verified this round (probe-riscv176.py,
+        // verified-table-zk.txt): 29 words —
+        // Zkn aes32* / aes64* (11), Zknh
+        // sha256* / sha512* (14) and Zks
+        // sm3* / sm4* (4). aes32* and the
+        // sha512 h/l/r forms are RV32-only,
+        // aes64* and the sha512 two-operand
+        // forms are RV64-only, but the
+        // highlighter does not split RV32 from
+        // RV64 — a word in the table dyes.
+        // Zkr adds no mnemonic (the entropy
+        // source is just the seed CSR).
+        // Each word on its own line, in its real
+        // operand form; the count below catches
+        // any drift between the probe and this test.
+        val words = listOf(
+        "aes32dsi", "aes32dsmi", "aes32esi", "aes32esmi", "aes64ds", "aes64dsm", "aes64es", "aes64esm",
+        "aes64im", "aes64ks1i", "aes64ks2", "sha256sig0", "sha256sig1", "sha256sum0", "sha256sum1", "sha512sig0",
+        "sha512sig0h", "sha512sig0l", "sha512sig1", "sha512sig1h", "sha512sig1l", "sha512sum0", "sha512sum0r", "sha512sum1",
+        "sha512sum1r", "sm3p0", "sm3p1", "sm4ed", "sm4ks",
+        )
+        assertEquals(29, words.size)
+        val text = listOf(
+            "aes32dsi a0, a1, a2, 0",
+            "aes32dsmi a0, a1, a2, 0",
+            "aes32esi a0, a1, a2, 0",
+            "aes32esmi a0, a1, a2, 0",
+            "aes64ds a0, a1, a2",
+            "aes64dsm a0, a1, a2",
+            "aes64es a0, a1, a2",
+            "aes64esm a0, a1, a2",
+            "aes64im a0, a1",
+            "aes64ks1i a0, a1, 1",
+            "aes64ks2 a0, a1, a2",
+            "sha256sig0 a0, a1",
+            "sha256sig1 a0, a1",
+            "sha256sum0 a0, a1",
+            "sha256sum1 a0, a1",
+            "sha512sig0 a0, a1",
+            "sha512sig0h a0, a1, a2",
+            "sha512sig0l a0, a1, a2",
+            "sha512sig1 a0, a1",
+            "sha512sig1h a0, a1, a2",
+            "sha512sig1l a0, a1, a2",
+            "sha512sum0 a0, a1",
+            "sha512sum0r a0, a1, a2",
+            "sha512sum1 a0, a1",
+            "sha512sum1r a0, a1, a2",
+            "sm3p0 a0, a1",
+            "sm3p1 a0, a1",
+            "sm4ed a0, a1, a2, 0",
+            "sm4ks a0, a1, a2, 0",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZkNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-riscv176.py boundary): each new
+        // word + x (aes32*x / sha512*h/l/r + x
+        // were checked against the rv32 target,
+        // the rest against rv64). The words
+        // already in the table (clmul / bset /
+        // max) still dye.
+        val nearText = listOf(
+        "aes32dsix", "aes32dsmix", "aes32esix", "aes32esmix", "aes64dsmx", "aes64dsx", "aes64esmx", "aes64esx",
+        "aes64imx", "aes64ks1ix", "aes64ks2x", "sha256sig0x", "sha256sig1x", "sha256sum0x", "sha256sum1x", "sha512sig0hx",
+        "sha512sig0lx", "sha512sig0x", "sha512sig1hx", "sha512sig1lx", "sha512sig1x", "sha512sum0rx", "sha512sum0x", "sha512sum1rx",
+        "sha512sum1x", "sm3p0x", "sm3p1x", "sm4edx", "sm4ksx",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (word in listOf(
+            "aes32dsix", "aes32dsmix", "aes32esix", "aes32esmix", "aes64dsmx", "aes64dsx", "aes64esmx", "aes64esx",
+            "aes64imx", "aes64ks1ix", "aes64ks2x", "sha256sig0x", "sha256sig1x", "sha256sum0x", "sha256sum1x", "sha512sig0hx",
+            "sha512sig0lx", "sha512sig0x", "sha512sig1hx", "sha512sig1lx", "sha512sig1x", "sha512sum0rx", "sha512sum0x", "sha512sum1rx",
+            "sha512sum1x", "sm3p0x", "sm3p1x", "sm4edx", "sm4ksx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "clmul a0, a1, a2\nbset a0, a1, a2\nmax a0, a1, a2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("clmul", "bset", "max")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZkSample() {
+        // One small Zk* routine, end to end,
+        // in the shape of test-highlight-zk.s:
+        // the 29 new words in their real operand
+        // forms, clmul / bset / max already
+        // in the table, plus a label, registers,
+        // a string and a comment — and the
+        // directives stay plain.
+        // a0 / a1 / a2 are the only registers in
+        // this text, so only they are asserted.
+        val text = """
+            .text
+            .globl zk_demo
+        zk_demo:
+            aes32dsi a0, a1, a2, 0
+            aes32dsmi a0, a1, a2, 0
+            aes32esi a0, a1, a2, 0
+            aes32esmi a0, a1, a2, 0
+            aes64ds a0, a1, a2
+            aes64dsm a0, a1, a2
+            aes64es a0, a1, a2
+            aes64esm a0, a1, a2
+            aes64im a0, a1
+            aes64ks1i a0, a1, 1
+            aes64ks2 a0, a1, a2
+            sha256sig0 a0, a1
+            sha256sig1 a0, a1
+            sha256sum0 a0, a1
+            sha256sum1 a0, a1
+            sha512sig0 a0, a1
+            sha512sig0h a0, a1, a2
+            sha512sig0l a0, a1, a2
+            sha512sig1 a0, a1
+            sha512sig1h a0, a1, a2
+            sha512sig1l a0, a1, a2
+            sha512sum0 a0, a1
+            sha512sum0r a0, a1, a2
+            sha512sum1 a0, a1
+            sha512sum1r a0, a1, a2
+            sm3p0 a0, a1
+            sm3p1 a0, a1
+            sm4ed a0, a1, a2, 0
+            sm4ks a0, a1, a2, 0
+            clmul a0, a1, a2
+            bset a0, a1, a2
+            max a0, a1, a2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "zk_demo", "aes32dsi", "aes32dsmi", "aes32esi", "aes32esmi", "aes64ds", "aes64dsm", "aes64es",
+            "aes64esm", "aes64im", "aes64ks1i", "aes64ks2", "sha256sig0", "sha256sig1", "sha256sum0", "sha256sum1",
+            "sha512sig0", "sha512sig0h", "sha512sig0l", "sha512sig1", "sha512sig1h", "sha512sig1l", "sha512sum0", "sha512sum0r",
+            "sha512sum1", "sha512sum1r", "sm3p0", "sm3p1", "sm4ed", "sm4ks", "clmul", "bset",
+            "max", "ret", "a0", "a1", "a2",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvZkCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-riscv176.py
+        // boundary, 29/29 uppercase assemble):
+        // AES64ES / SHA256SUM0 / SM4ED and the
+        // other 26 new words dye just like their
+        // lowercase spellings. aes32* / sha512
+        // h/l/r in uppercase were checked
+        // against the rv32 target, the rest
+        // against rv64.
+        val text = listOf(
+            "AES32DSI A0, A1, A2, 0",
+            "AES32DSMI A0, A1, A2, 0",
+            "AES32ESI A0, A1, A2, 0",
+            "AES32ESMI A0, A1, A2, 0",
+            "AES64DS A0, A1, A2",
+            "AES64DSM A0, A1, A2",
+            "AES64ES A0, A1, A2",
+            "AES64ESM A0, A1, A2",
+            "AES64IM A0, A1",
+            "AES64KS1I A0, A1, 1",
+            "AES64KS2 A0, A1, A2",
+            "SHA256SIG0 A0, A1",
+            "SHA256SIG1 A0, A1",
+            "SHA256SUM0 A0, A1",
+            "SHA256SUM1 A0, A1",
+            "SHA512SIG0 A0, A1",
+            "SHA512SIG0H A0, A1, A2",
+            "SHA512SIG0L A0, A1, A2",
+            "SHA512SIG1 A0, A1",
+            "SHA512SIG1H A0, A1, A2",
+            "SHA512SIG1L A0, A1, A2",
+            "SHA512SUM0 A0, A1",
+            "SHA512SUM0R A0, A1, A2",
+            "SHA512SUM1 A0, A1",
+            "SHA512SUM1R A0, A1, A2",
+            "SM3P0 A0, A1",
+            "SM3P1 A0, A1",
+            "SM4ED A0, A1, A2, 0",
+            "SM4KS A0, A1, A2, 0",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "AES32DSI", "AES32DSMI", "AES32ESI", "AES32ESMI", "AES64DS", "AES64DSM", "AES64ES", "AES64ESM",
+            "AES64IM", "AES64KS1I", "AES64KS2", "SHA256SIG0", "SHA256SIG1", "SHA256SUM0", "SHA256SUM1", "SHA512SIG0",
+            "SHA512SIG0H", "SHA512SIG0L", "SHA512SIG1", "SHA512SIG1H", "SHA512SIG1L", "SHA512SUM0", "SHA512SUM0R", "SHA512SUM1",
+            "SHA512SUM1R", "SM3P0", "SM3P1", "SM4ED", "SM4KS",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }

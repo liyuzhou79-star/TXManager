@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2709 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2738 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1468,16 +1468,21 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * RISC-V Zbk* words from v0.1.175
  * (probe-riscv175.py,
  * verified-table-zbk.txt) — pack /
- * brev8 / xperm8 and 5 more, plus
+ * brev8 / xperm8 and 5 more, 29 more
+ * RISC-V Zk* words from v0.1.176
+ * (probe-riscv176.py,
+ * verified-table-zk.txt) — aes64es /
+ * sha256sum0 / sm4ed and 26 more, plus
  * 356 dotted RISC-V words in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3065 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3094 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py),
  * and clang 21.0.0 (NDK r30) for the v0.1.168 words
  * (probe-newclang.py) and the v0.1.174 words
  * (probe-riscv174.py) and the v0.1.175 words
- * (probe-riscv175.py), and clang 23.0.1 (NDK r31
+ * (probe-riscv175.py) and the v0.1.176 words
+ * (probe-riscv176.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1892,6 +1897,14 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "brev8", "pack", "packh", "packw", "unzip", "zip",
     // RISC-V Zbkx (2)
     "xperm4", "xperm8",
+    // RISC-V Zkn (11)
+    "aes32dsi", "aes32dsmi", "aes32esi", "aes32esmi", "aes64ds", "aes64dsm", "aes64es", "aes64esm",
+    "aes64im", "aes64ks1i", "aes64ks2",
+    // RISC-V Zknh (14)
+    "sha256sig0", "sha256sig1", "sha256sum0", "sha256sum1", "sha512sig0", "sha512sig0h", "sha512sig0l", "sha512sig1",
+    "sha512sig1h", "sha512sig1l", "sha512sum0", "sha512sum0r", "sha512sum1", "sha512sum1r",
+    // RISC-V Zks (4)
+    "sm3p0", "sm3p1", "sm4ed", "sm4ks",
 )
 
 /** Dotted RISC-V instruction mnemonics: 356 words, every one
@@ -1932,6 +1945,17 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * -march=rv64gc_zbkb_zbkc_zbkx, and zip / unzip
  * are RV32-only (they do not assemble under rv64,
  * clang says "instruction requires RV32I").
+ * The Zk* words from v0.1.176 (aes64es /
+ * sha256sum0 / sm4ed and 26 more, probe-riscv176.py)
+ * are all plain, no dotted words; they need
+ * -march=rv64gc_zkn_zknh_zks_zkr (rv32:
+ * rv32gc_zkn_zknh_zks_zkr); aes32* and the
+ * sha512 h/l/r forms are RV32-only, aes64* and
+ * the sha512 two-operand forms are RV64-only,
+ * aes32* / sm4* take a bs immediate 0..3 (4
+ * fails), aes64ks1i takes rnum 0..10 (11 fails),
+ * and Zkr adds no mnemonic at all (the entropy
+ * source is just the seed CSR).
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -2596,11 +2620,12 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2709 plain
+ * .s file says otherwise. The mnemonic tables (2738 plain
  * words + 356 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
- * probe-riscv174.py, probe-riscv175.py, probe-a32cond.py,
+ * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
+ * probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
