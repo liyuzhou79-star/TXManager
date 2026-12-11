@@ -18966,4 +18966,395 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun a32NeonAllDye() {
+        // Every new A32 NEON word the probe
+        // verified this round (probe-a32neon180.py,
+        // verified-table-a32neon180.txt): 64 words,
+        // 61 dotted (vadd 4, vsub 4, vmul 3,
+        // vld1 4, vst1 4, vmov 4, vshl 12, vshr
+        // 8, vand 3, vorr 3, veor 3, vzip 3,
+        // vuzp 3, vtrn 3) plus 3 bare (vand /
+        // veor / vorr — the bare logical stems
+        // are the .8 forms). Each word on its
+        // own line, in its real operand form;
+        // the count below catches any drift
+        // between the probe and this test.
+        val words = listOf(
+        "vadd.i16", "vadd.i32", "vadd.i64", "vadd.i8", "vand", "vand.16", "vand.32", "vand.8",
+        "veor", "veor.16", "veor.32", "veor.8", "vld1.16", "vld1.32", "vld1.64", "vld1.8",
+        "vmov.i16", "vmov.i32", "vmov.i64", "vmov.i8", "vmul.i16", "vmul.i32", "vmul.i8", "vorr",
+        "vorr.16", "vorr.32", "vorr.8", "vshl.i16", "vshl.i32", "vshl.i64", "vshl.i8", "vshl.s16",
+        "vshl.s32", "vshl.s64", "vshl.s8", "vshl.u16", "vshl.u32", "vshl.u64", "vshl.u8", "vshr.s16",
+        "vshr.s32", "vshr.s64", "vshr.s8", "vshr.u16", "vshr.u32", "vshr.u64", "vshr.u8", "vst1.16",
+        "vst1.32", "vst1.64", "vst1.8", "vsub.i16", "vsub.i32", "vsub.i64", "vsub.i8", "vtrn.16",
+        "vtrn.32", "vtrn.8", "vuzp.16", "vuzp.32", "vuzp.8", "vzip.16", "vzip.32", "vzip.8",
+        )
+        assertEquals(64, words.size)
+        val text = listOf(
+            "vadd.i16 d0, d1, d2",
+            "vadd.i32 d0, d1, d2",
+            "vadd.i64 d0, d1, d2",
+            "vadd.i8 d0, d1, d2",
+            "vand d0, d1, d2",
+            "vand.16 d0, d1, d2",
+            "vand.32 d0, d1, d2",
+            "vand.8 d0, d1, d2",
+            "veor d0, d1, d2",
+            "veor.16 d0, d1, d2",
+            "veor.32 d0, d1, d2",
+            "veor.8 d0, d1, d2",
+            "vld1.16 {d0}, [r0]",
+            "vld1.32 {d0}, [r0]",
+            "vld1.64 {d0}, [r0]",
+            "vld1.8 {d0}, [r0]",
+            "vmov.i16 d0, #1",
+            "vmov.i32 d0, #1",
+            "vmov.i64 d0, #0x0101010101010101",
+            "vmov.i8 d0, #1",
+            "vmul.i16 d0, d1, d2",
+            "vmul.i32 d0, d1, d2",
+            "vmul.i8 d0, d1, d2",
+            "vorr d0, d1, d2",
+            "vorr.16 d0, d1, d2",
+            "vorr.32 d0, d1, d2",
+            "vorr.8 d0, d1, d2",
+            "vshl.i16 d0, d1, #3",
+            "vshl.i32 d0, d1, #3",
+            "vshl.i64 d0, d1, #3",
+            "vshl.i8 d0, d1, #3",
+            "vshl.s16 d0, d1, d2",
+            "vshl.s32 d0, d1, d2",
+            "vshl.s64 d0, d1, d2",
+            "vshl.s8 d0, d1, d2",
+            "vshl.u16 d0, d1, d2",
+            "vshl.u32 d0, d1, d2",
+            "vshl.u64 d0, d1, d2",
+            "vshl.u8 d0, d1, d2",
+            "vshr.s16 d0, d1, #3",
+            "vshr.s32 d0, d1, #3",
+            "vshr.s64 d0, d1, #3",
+            "vshr.s8 d0, d1, #3",
+            "vshr.u16 d0, d1, #3",
+            "vshr.u32 d0, d1, #3",
+            "vshr.u64 d0, d1, #3",
+            "vshr.u8 d0, d1, #3",
+            "vst1.16 {d0}, [r0]",
+            "vst1.32 {d0}, [r0]",
+            "vst1.64 {d0}, [r0]",
+            "vst1.8 {d0}, [r0]",
+            "vsub.i16 d0, d1, d2",
+            "vsub.i32 d0, d1, d2",
+            "vsub.i64 d0, d1, d2",
+            "vsub.i8 d0, d1, d2",
+            "vtrn.16 d0, d1",
+            "vtrn.32 d0, d1",
+            "vtrn.8 d0, d1",
+            "vuzp.16 d0, d1",
+            "vuzp.32 d0, d1",
+            "vuzp.8 d0, d1",
+            "vzip.16 d0, d1",
+            "vzip.32 d0, d1",
+            "vzip.8 d0, d1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32NeonNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-a32neon180.py boundary): the 64
+        // words with their stem's last letter
+        // changed (vadx.i8 / vldx.8 / vmox.i64 /
+        // vandx and 52 more — vshl and vshr
+        // collide on vshx, so 64 words give 56
+        // distinct near-misses), the 66 second-half
+        // words for v0.1.181 (vdup / vtbl / vtbx /
+        // vqadd / vhadd / vrshl / vcge / vcgt /
+        // vceq / vbsl / vbit / vbif, dotted and
+        // bare), and the dropped vdup.64.
+        // The dotted new words are not asserted with
+        // a +x form — vadd.i8x still dyes its
+        // in-table prefix vadd.i8 (the dotted
+        // scan takes the longest prefix in the
+        // table, same as fence.i2 in v0.1.150).
+        // The words already in the table (mov / add /
+        // sub / ldr / str / cmp / b / bl / push /
+        // pop / nop / bx) still dye.
+        val nearText = listOf(
+        "vadx.i16", "vadx.i32", "vadx.i64", "vadx.i8", "vandx", "vanx.16", "vanx.32", "vanx.8",
+        "vbif", "vbif.16", "vbif.32", "vbif.8", "vbit", "vbit.16", "vbit.32", "vbit.8",
+        "vbsl", "vbsl.16", "vbsl.32", "vbsl.8", "vceq.f32", "vceq.s16", "vceq.s32", "vceq.s8",
+        "vceq.u16", "vceq.u32", "vceq.u8", "vcge.f32", "vcge.s16", "vcge.s32", "vcge.s8", "vcge.u16",
+        "vcge.u32", "vcge.u8", "vcgt.f32", "vcgt.s16", "vcgt.s32", "vcgt.s8", "vcgt.u16", "vcgt.u32",
+        "vcgt.u8", "vdup.16", "vdup.32", "vdup.64", "vdup.8", "veorx", "veox.16", "veox.32",
+        "veox.8", "vhadd.s16", "vhadd.s32", "vhadd.s8", "vhadd.u16", "vhadd.u32", "vhadd.u8", "vldx.16",
+        "vldx.32", "vldx.64", "vldx.8", "vmox.i16", "vmox.i32", "vmox.i64", "vmox.i8", "vmux.i16",
+        "vmux.i32", "vmux.i8", "vorrx", "vorx.16", "vorx.32", "vorx.8", "vqadd.s16", "vqadd.s32",
+        "vqadd.s64", "vqadd.s8", "vqadd.u16", "vqadd.u32", "vqadd.u64", "vqadd.u8", "vrev16.8", "vrev32.16",
+        "vrev32.8", "vrev64.16", "vrev64.32", "vrev64.8", "vrshl.s16", "vrshl.s32", "vrshl.s64", "vrshl.s8",
+        "vrshl.u16", "vrshl.u32", "vrshl.u64", "vrshl.u8", "vshx.i16", "vshx.i32", "vshx.i64", "vshx.i8",
+        "vshx.s16", "vshx.s32", "vshx.s64", "vshx.s8", "vshx.u16", "vshx.u32", "vshx.u64", "vshx.u8",
+        "vstx.16", "vstx.32", "vstx.64", "vstx.8", "vsux.i16", "vsux.i32", "vsux.i64", "vsux.i8",
+        "vtbl.8", "vtbx.8", "vtrx.16", "vtrx.32", "vtrx.8", "vuzx.16", "vuzx.32", "vuzx.8",
+        "vzix.16", "vzix.32", "vzix.8",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        assertTrue(
+            nearSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val plainText = "mov r0, r1\nadd r0, r1, r2\nsub r0, r1, r2\nldr r0, [r1]\nstr r0, [r1]\ncmp r0, r1\nb L_verify\nbl L_verify\npush {r0}\npop {r0}\nnop\nbx lr"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("mov", "add", "sub", "ldr", "str", "cmp", "b", "bl", "push", "pop", "nop", "bx")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32NeonSample() {
+        // One small A32 NEON routine, end to end,
+        // in the shape of test-highlight-a32neon.s:
+        // the 64 new words in their real operand
+        // forms, the 12 control words already in
+        // the table, plus labels, registers, a
+        // string and a comment — and the directives
+        // stay plain.
+        // d0 / d1 / d2 / r0 / r1 / r2 / lr are the
+        // only registers in this text, so only
+        // they are asserted.
+        val text = """
+            .text
+            .globl a32neon_demo
+        a32neon_demo:
+            vadd.i16 d0, d1, d2
+            vadd.i32 d0, d1, d2
+            vadd.i64 d0, d1, d2
+            vadd.i8 d0, d1, d2
+            vand d0, d1, d2
+            vand.16 d0, d1, d2
+            vand.32 d0, d1, d2
+            vand.8 d0, d1, d2
+            veor d0, d1, d2
+            veor.16 d0, d1, d2
+            veor.32 d0, d1, d2
+            veor.8 d0, d1, d2
+            vld1.16 {d0}, [r0]
+            vld1.32 {d0}, [r0]
+            vld1.64 {d0}, [r0]
+            vld1.8 {d0}, [r0]
+            vmov.i16 d0, #1
+            vmov.i32 d0, #1
+            vmov.i64 d0, #0x0101010101010101
+            vmov.i8 d0, #1
+            vmul.i16 d0, d1, d2
+            vmul.i32 d0, d1, d2
+            vmul.i8 d0, d1, d2
+            vorr d0, d1, d2
+            vorr.16 d0, d1, d2
+            vorr.32 d0, d1, d2
+            vorr.8 d0, d1, d2
+            vshl.i16 d0, d1, #3
+            vshl.i32 d0, d1, #3
+            vshl.i64 d0, d1, #3
+            vshl.i8 d0, d1, #3
+            vshl.s16 d0, d1, d2
+            vshl.s32 d0, d1, d2
+            vshl.s64 d0, d1, d2
+            vshl.s8 d0, d1, d2
+            vshl.u16 d0, d1, d2
+            vshl.u32 d0, d1, d2
+            vshl.u64 d0, d1, d2
+            vshl.u8 d0, d1, d2
+            vshr.s16 d0, d1, #3
+            vshr.s32 d0, d1, #3
+            vshr.s64 d0, d1, #3
+            vshr.s8 d0, d1, #3
+            vshr.u16 d0, d1, #3
+            vshr.u32 d0, d1, #3
+            vshr.u64 d0, d1, #3
+            vshr.u8 d0, d1, #3
+            vst1.16 {d0}, [r0]
+            vst1.32 {d0}, [r0]
+            vst1.64 {d0}, [r0]
+            vst1.8 {d0}, [r0]
+            vsub.i16 d0, d1, d2
+            vsub.i32 d0, d1, d2
+            vsub.i64 d0, d1, d2
+            vsub.i8 d0, d1, d2
+            vtrn.16 d0, d1
+            vtrn.32 d0, d1
+            vtrn.8 d0, d1
+            vuzp.16 d0, d1
+            vuzp.32 d0, d1
+            vuzp.8 d0, d1
+            vzip.16 d0, d1
+            vzip.32 d0, d1
+            vzip.8 d0, d1
+            mov r0, r1
+            add r0, r1, r2
+            sub r0, r1, r2
+            ldr r0, [r1]
+            str r0, [r1]
+            cmp r0, r1
+            b L_verify
+            bl L_verify
+            push {r0}
+            pop {r0}
+            nop
+            bx lr
+        L_verify:
+            bx lr
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "a32neon_demo", "L_verify", "vadd.i16", "vadd.i32", "vadd.i64", "vadd.i8", "vand", "vand.16",
+            "vand.32", "vand.8", "veor", "veor.16", "veor.32", "veor.8", "vld1.16", "vld1.32",
+            "vld1.64", "vld1.8", "vmov.i16", "vmov.i32", "vmov.i64", "vmov.i8", "vmul.i16", "vmul.i32",
+            "vmul.i8", "vorr", "vorr.16", "vorr.32", "vorr.8", "vshl.i16", "vshl.i32", "vshl.i64",
+            "vshl.i8", "vshl.s16", "vshl.s32", "vshl.s64", "vshl.s8", "vshl.u16", "vshl.u32", "vshl.u64",
+            "vshl.u8", "vshr.s16", "vshr.s32", "vshr.s64", "vshr.s8", "vshr.u16", "vshr.u32", "vshr.u64",
+            "vshr.u8", "vst1.16", "vst1.32", "vst1.64", "vst1.8", "vsub.i16", "vsub.i32", "vsub.i64",
+            "vsub.i8", "vtrn.16", "vtrn.32", "vtrn.8", "vuzp.16", "vuzp.32", "vuzp.8", "vzip.16",
+            "vzip.32", "vzip.8", "mov", "add", "sub", "ldr", "str", "cmp",
+            "b", "bl", "push", "pop", "nop", "bx", "d0", "d1",
+            "d2", "r0", "r1", "r2", "lr",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun a32NeonCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-a32neon180.py
+        // boundary, 68/68 uppercase assemble):
+        // VADD.I8 / VLD1.8 / VMOV.I64 / VAND /
+        // VORR / VEOR / VZIP.8 dye just like
+        // their lowercase spellings.
+        val text = listOf(
+            "VADD.I16 D0, D1, D2",
+            "VADD.I32 D0, D1, D2",
+            "VADD.I64 D0, D1, D2",
+            "VADD.I8 D0, D1, D2",
+            "VAND D0, D1, D2",
+            "VAND.16 D0, D1, D2",
+            "VAND.32 D0, D1, D2",
+            "VAND.8 D0, D1, D2",
+            "VEOR D0, D1, D2",
+            "VEOR.16 D0, D1, D2",
+            "VEOR.32 D0, D1, D2",
+            "VEOR.8 D0, D1, D2",
+            "VLD1.16 {D0}, [R0]",
+            "VLD1.32 {D0}, [R0]",
+            "VLD1.64 {D0}, [R0]",
+            "VLD1.8 {D0}, [R0]",
+            "VMOV.I16 D0, #1",
+            "VMOV.I32 D0, #1",
+            "VMOV.I64 D0, #0X0101010101010101",
+            "VMOV.I8 D0, #1",
+            "VMUL.I16 D0, D1, D2",
+            "VMUL.I32 D0, D1, D2",
+            "VMUL.I8 D0, D1, D2",
+            "VORR D0, D1, D2",
+            "VORR.16 D0, D1, D2",
+            "VORR.32 D0, D1, D2",
+            "VORR.8 D0, D1, D2",
+            "VSHL.I16 D0, D1, #3",
+            "VSHL.I32 D0, D1, #3",
+            "VSHL.I64 D0, D1, #3",
+            "VSHL.I8 D0, D1, #3",
+            "VSHL.S16 D0, D1, D2",
+            "VSHL.S32 D0, D1, D2",
+            "VSHL.S64 D0, D1, D2",
+            "VSHL.S8 D0, D1, D2",
+            "VSHL.U16 D0, D1, D2",
+            "VSHL.U32 D0, D1, D2",
+            "VSHL.U64 D0, D1, D2",
+            "VSHL.U8 D0, D1, D2",
+            "VSHR.S16 D0, D1, #3",
+            "VSHR.S32 D0, D1, #3",
+            "VSHR.S64 D0, D1, #3",
+            "VSHR.S8 D0, D1, #3",
+            "VSHR.U16 D0, D1, #3",
+            "VSHR.U32 D0, D1, #3",
+            "VSHR.U64 D0, D1, #3",
+            "VSHR.U8 D0, D1, #3",
+            "VST1.16 {D0}, [R0]",
+            "VST1.32 {D0}, [R0]",
+            "VST1.64 {D0}, [R0]",
+            "VST1.8 {D0}, [R0]",
+            "VSUB.I16 D0, D1, D2",
+            "VSUB.I32 D0, D1, D2",
+            "VSUB.I64 D0, D1, D2",
+            "VSUB.I8 D0, D1, D2",
+            "VTRN.16 D0, D1",
+            "VTRN.32 D0, D1",
+            "VTRN.8 D0, D1",
+            "VUZP.16 D0, D1",
+            "VUZP.32 D0, D1",
+            "VUZP.8 D0, D1",
+            "VZIP.16 D0, D1",
+            "VZIP.32 D0, D1",
+            "VZIP.8 D0, D1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "VADD.I16", "VADD.I32", "VADD.I64", "VADD.I8", "VAND", "VAND.16", "VAND.32", "VAND.8",
+            "VEOR", "VEOR.16", "VEOR.32", "VEOR.8", "VLD1.16", "VLD1.32", "VLD1.64", "VLD1.8",
+            "VMOV.I16", "VMOV.I32", "VMOV.I64", "VMOV.I8", "VMUL.I16", "VMUL.I32", "VMUL.I8", "VORR",
+            "VORR.16", "VORR.32", "VORR.8", "VSHL.I16", "VSHL.I32", "VSHL.I64", "VSHL.I8", "VSHL.S16",
+            "VSHL.S32", "VSHL.S64", "VSHL.S8", "VSHL.U16", "VSHL.U32", "VSHL.U64", "VSHL.U8", "VSHR.S16",
+            "VSHR.S32", "VSHR.S64", "VSHR.S8", "VSHR.U16", "VSHR.U32", "VSHR.U64", "VSHR.U8", "VST1.16",
+            "VST1.32", "VST1.64", "VST1.8", "VSUB.I16", "VSUB.I32", "VSUB.I64", "VSUB.I8", "VTRN.16",
+            "VTRN.32", "VTRN.8", "VUZP.16", "VUZP.32", "VUZP.8", "VZIP.16", "VZIP.32", "VZIP.8",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }
