@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2746 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2758 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1492,9 +1492,13 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * A32 NEON words from v0.1.181
  * (probe-a32neon181.py,
  * verified-table-a32neon181.txt) — vrev16.8 /
- * vdup.8 / vqadd.s8 and 60 more, plus
- * 566 dotted words (358 RISC-V + 84 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3312 words all together,
+ * vdup.8 / vqadd.s8 and 60 more, 36 more
+ * A32 VFP transfer / system words from v0.1.182
+ * (probe-a32vfp182.py,
+ * verified-table-a32vfp182.txt) — vldr.32 /
+ * vldm.32 / vpush.32 and 21 more, plus
+ * 590 dotted words (358 RISC-V + 108 A32 VFP + 124 A32 NEON) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3348 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py),
@@ -1507,7 +1511,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-a32vfp178.py) and the v0.1.179 words
  * (probe-a32armv8fp179.py) and the v0.1.180 words
  * (probe-a32neon180.py) and the v0.1.181 words
- * (probe-a32neon181.py), and clang 23.0.1 (NDK r31
+ * (probe-a32neon181.py) and the v0.1.182 words
+ * (probe-a32vfp182.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1936,9 +1941,12 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vand", "veor", "vorr",
     // A32 NEON (3)
     "vbif", "vbit", "vbsl",
+    // A32 VFP (12)
+    "vldm", "vldmdb", "vldmia", "vldr", "vmrs", "vmsr", "vpop", "vpush",
+    "vstm", "vstmdb", "vstmia", "vstr",
 )
 
-/** Dotted instruction mnemonics: 566 words, every one
+/** Dotted instruction mnemonics: 590 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py).
@@ -2097,6 +2105,30 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * so they live in the plain table.
  * vdup.64 still has no form that
  * assembles, and stays out.
+ * The VFP transfer / system words from v0.1.182
+ * (probe-a32vfp182.py) close that queue:
+ * vldr.32 / vldr.64 (s0 / d0, [r0] — .32
+ * is the same encoding as .f32, .64 the
+ * same as .f64, and the bare vldr is the
+ * .32 form), vstr.32 / vstr.64 the same
+ * way, vldm.32 (r0, {s0-s15}) / vldm.64
+ * (r0, {d0-d7}) / vstm.32 / vstm.64, the
+ * addressing-mode forms vldmia / vstmia
+ * (same encoding as the bare vldm /
+ * vstm — ia is the default mode) and
+ * vldmdb / vstmdb (writeback is
+ * mandatory: r0!, {...} assembles, r0
+ * without ! does not), vpush.32 /
+ * vpop.32 ({s0-s15}) / vpush.64 /
+ * vpop.64 ({d0-d7}), all under the same
+ * vfpv4 target; under neon they assemble
+ * too. The bare stems (vldr / vstr /
+ * vldm / vstm / vpush / vpop) assemble
+ * too, so they live in the plain table.
+ * vmrs / vmsr (r0, fpscr / fpscr, r0)
+ * take no datatype suffix: vmrs.32 and
+ * friends have no form that assembles,
+ * and stay out.
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -2259,6 +2291,18 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "vbit.16", "vbit.32", "vbit.8",
     // NEON vbif (3)
     "vbif.16", "vbif.32", "vbif.8",
+    // VFP vldr (4)
+    "vldr.32", "vldr.64", "vldr.f32", "vldr.f64",
+    // VFP vstr (4)
+    "vstr.32", "vstr.64", "vstr.f32", "vstr.f64",
+    // VFP vldm (4)
+    "vldm.32", "vldm.64", "vldm.f32", "vldm.f64",
+    // VFP vstm (4)
+    "vstm.32", "vstm.64", "vstm.f32", "vstm.f64",
+    // VFP vpush (4)
+    "vpush.32", "vpush.64", "vpush.f32", "vpush.f64",
+    // VFP vpop (4)
+    "vpop.32", "vpop.64", "vpop.f32", "vpop.f64",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -2856,13 +2900,13 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2746 plain
- * words + 566 dotted words) were verified word by word
+ * .s file says otherwise. The mnemonic tables (2758 plain
+ * words + 590 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
  * probe-riscv177.py, probe-a32vfp178.py, probe-a32armv8fp179.py,
- * probe-a32neon180.py, probe-a32neon181.py, probe-a32cond.py,
+ * probe-a32neon180.py, probe-a32neon181.py, probe-a32vfp182.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
