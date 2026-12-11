@@ -18455,9 +18455,10 @@ class SyntaxLanguageTest {
         // vcvtr / vcvtb / vcvtt collide on two,
         // so 56 words give 46 distinct
         // near-misses),
-        // and the 5 dropped words (vadd.f16 /
-        // vcmp.f16 / vcvt.f16.f32 / vcvt.f32.f16 /
-        // vsel.f32). The dotted new words are not
+        // and the 3 still-dropped words (vcvt.f16.f32 /
+        // vcvt.f32.f16 / vsel.f32 — vadd.f16 / vcmp.f16
+        // revived in v0.1.179, probe-a32armv8fp179.py,
+        // so they are out of this list now). The dotted new words are not
         // asserted with a +x form — vadd.f32x still
         // dyes its in-table prefix vadd.f32 (the
         // dotted scan takes the longest prefix in
@@ -18472,7 +18473,7 @@ class SyntaxLanguageTest {
         "vcvx.u32.f32", "vcvx.u32.f64", "vdix.f32", "vdix.f64", "vfmx.f32", "vfmx.f64", "vfnmx.f32", "vfnmx.f64",
         "vmlx.f32", "vmlx.f64", "vmox.f32", "vmox.f64", "vmux.f32", "vmux.f64", "vnex.f32", "vnex.f64",
         "vnmlx.f32", "vnmlx.f64", "vnmux.f32", "vnmux.f64", "vsqrx.f32", "vsqrx.f64", "vsux.f32", "vsux.f64",
-        "vadd.f16", "vcmp.f16", "vcvt.f16.f32", "vcvt.f32.f16", "vsel.f32",
+        "vcvt.f16.f32", "vcvt.f32.f16", "vsel.f32",
         ).joinToString("\n")
         val nearSpans = highlightAssembly(nearText)
         assertTrue(
@@ -18702,6 +18703,259 @@ class SyntaxLanguageTest {
             "VMOV", "VMOV.F32", "VMOV.F64", "VMUL.F32", "VMUL.F64", "VNEG.F32", "VNEG.F64", "VNMLA.F32",
             "VNMLA.F64", "VNMLS.F32", "VNMLS.F64", "VNMUL.F32", "VNMUL.F64", "VSQRT", "VSQRT.F32", "VSQRT.F64",
             "VSUB.F32", "VSUB.F64",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32Armv8FpAllDye() {
+        // Every new A32 ARMv8 FP word the probe
+        // verified this round (probe-a32armv8fp179.py,
+        // verified-table-a32armv8fp179.txt): 28 words,
+        // all dotted (rounding 14, conditional
+        // select 8, min/max 4, revived half-precision
+        // 2). Each word on its own line, in its real
+        // operand form; the count below catches any
+        // drift between the probe and this test.
+        val words = listOf(
+        "vadd.f16", "vcmp.f16", "vmaxnm.f32", "vmaxnm.f64", "vminnm.f32", "vminnm.f64", "vrinta.f32", "vrinta.f64",
+        "vrintm.f32", "vrintm.f64", "vrintn.f32", "vrintn.f64", "vrintp.f32", "vrintp.f64", "vrintr.f32", "vrintr.f64",
+        "vrintx.f32", "vrintx.f64", "vrintz.f32", "vrintz.f64", "vseleq.f32", "vseleq.f64", "vselge.f32", "vselge.f64",
+        "vselgt.f32", "vselgt.f64", "vselvs.f32", "vselvs.f64",
+        )
+        assertEquals(28, words.size)
+        val text = listOf(
+            "vadd.f16 s0, s1, s2",
+            "vcmp.f16 s0, s1",
+            "vmaxnm.f32 s0, s1, s2",
+            "vmaxnm.f64 d0, d1, d2",
+            "vminnm.f32 s0, s1, s2",
+            "vminnm.f64 d0, d1, d2",
+            "vrinta.f32 s0, s1",
+            "vrinta.f64 d0, d1",
+            "vrintm.f32 s0, s1",
+            "vrintm.f64 d0, d1",
+            "vrintn.f32 s0, s1",
+            "vrintn.f64 d0, d1",
+            "vrintp.f32 s0, s1",
+            "vrintp.f64 d0, d1",
+            "vrintr.f32 s0, s1",
+            "vrintr.f64 d0, d1",
+            "vrintx.f32 s0, s1",
+            "vrintx.f64 d0, d1",
+            "vrintz.f32 s0, s1",
+            "vrintz.f64 d0, d1",
+            "vseleq.f32 s0, s1, s2",
+            "vseleq.f64 d0, d1, d2",
+            "vselge.f32 s0, s1, s2",
+            "vselge.f64 d0, d1, d2",
+            "vselgt.f32 s0, s1, s2",
+            "vselgt.f64 d0, d1, d2",
+            "vselvs.f32 s0, s1, s2",
+            "vselvs.f64 d0, d1, d2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32Armv8FpNotDyed() {
+        // Near-miss spellings that do not assemble
+        // (probe-a32armv8fp179.py boundary): the 28
+        // dotted words with their stem's last letter
+        // changed (vrinty.f32 / vselgx.f32 /
+        // vminnx.f32 / vadx.f16 and 10 more — the
+        // vrint family of 14 collides on vrinty.f32
+        // / vrinty.f64, and vselge / vselgt collide
+        // on vselgx, so 28 words give 14 distinct
+        // near-misses), and the 3 still-dropped words
+        // (vcvt.f16.f32 / vcvt.f32.f16 / vsel.f32).
+        // The dotted new words are not asserted with
+        // a +x form — vrintz.f32x still dyes its
+        // in-table prefix vrintz.f32 (the dotted
+        // scan takes the longest prefix in the
+        // table, same as fence.i2 in v0.1.150).
+        // The words already in the table (mov / add /
+        // sub / ldr / str / cmp / b / bl / push /
+        // pop / nop / bx) still dye.
+        val nearText = listOf(
+        "vadx.f16", "vcmx.f16", "vmaxnx.f32", "vmaxnx.f64", "vminnx.f32", "vminnx.f64", "vrinty.f32", "vrinty.f64",
+        "vselex.f32", "vselex.f64", "vselgx.f32", "vselgx.f64", "vselvx.f32", "vselvx.f64", "vcvt.f16.f32", "vcvt.f32.f16",
+        "vsel.f32",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        assertTrue(
+            nearSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val plainText = "mov r0, r1\nadd r0, r1, r2\nsub r0, r1, r2\nldr r0, [r1]\nstr r0, [r1]\ncmp r0, r1\nb L_verify\nbl L_verify\npush {r0}\npop {r0}\nnop\nbx lr"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("mov", "add", "sub", "ldr", "str", "cmp", "b", "bl", "push", "pop", "nop", "bx")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32Armv8FpSample() {
+        // One small A32 ARMv8 FP routine, end to end,
+        // in the shape of test-highlight-a32armv8fp.s:
+        // the 28 new words in their real operand
+        // forms, the 12 control words already in
+        // the table, plus labels, registers, a
+        // string and a comment — and the directives
+        // stay plain.
+        // s0 / s1 / s2 / d0 / d1 / d2 / r0 / r1 /
+        // r2 / lr are the only registers in this
+        // text, so only they are asserted.
+        val text = """
+            .text
+            .globl a32armv8fp_demo
+        a32armv8fp_demo:
+            vadd.f16 s0, s1, s2
+            vcmp.f16 s0, s1
+            vmaxnm.f32 s0, s1, s2
+            vmaxnm.f64 d0, d1, d2
+            vminnm.f32 s0, s1, s2
+            vminnm.f64 d0, d1, d2
+            vrinta.f32 s0, s1
+            vrinta.f64 d0, d1
+            vrintm.f32 s0, s1
+            vrintm.f64 d0, d1
+            vrintn.f32 s0, s1
+            vrintn.f64 d0, d1
+            vrintp.f32 s0, s1
+            vrintp.f64 d0, d1
+            vrintr.f32 s0, s1
+            vrintr.f64 d0, d1
+            vrintx.f32 s0, s1
+            vrintx.f64 d0, d1
+            vrintz.f32 s0, s1
+            vrintz.f64 d0, d1
+            vseleq.f32 s0, s1, s2
+            vseleq.f64 d0, d1, d2
+            vselge.f32 s0, s1, s2
+            vselge.f64 d0, d1, d2
+            vselgt.f32 s0, s1, s2
+            vselgt.f64 d0, d1, d2
+            vselvs.f32 s0, s1, s2
+            vselvs.f64 d0, d1, d2
+            mov r0, r1
+            add r0, r1, r2
+            sub r0, r1, r2
+            ldr r0, [r1]
+            str r0, [r1]
+            cmp r0, r1
+            b L_verify
+            bl L_verify
+            push {r0}
+            pop {r0}
+            nop
+            bx lr
+        L_verify:
+            bx lr
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "a32armv8fp_demo", "L_verify", "vadd.f16", "vcmp.f16", "vmaxnm.f32", "vmaxnm.f64", "vminnm.f32", "vminnm.f64",
+            "vrinta.f32", "vrinta.f64", "vrintm.f32", "vrintm.f64", "vrintn.f32", "vrintn.f64", "vrintp.f32", "vrintp.f64",
+            "vrintr.f32", "vrintr.f64", "vrintx.f32", "vrintx.f64", "vrintz.f32", "vrintz.f64", "vseleq.f32", "vseleq.f64",
+            "vselge.f32", "vselge.f64", "vselgt.f32", "vselgt.f64", "vselvs.f32", "vselvs.f64", "mov", "add",
+            "sub", "ldr", "str", "cmp", "b", "bl", "push", "pop",
+            "nop", "bx", "s0", "s1", "s2", "d0", "d1", "d2",
+            "r0", "r1", "r2", "lr",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun a32Armv8FpCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-a32armv8fp179.py
+        // boundary, 28/28 uppercase assemble):
+        // VRINTZ.F32 / VSELGE.F32 / VMINNM.F32 /
+        // VADD.F16 dye just like their
+        // lowercase spellings.
+        val text = listOf(
+            "VADD.F16 S0, S1, S2",
+            "VCMP.F16 S0, S1",
+            "VMAXNM.F32 S0, S1, S2",
+            "VMAXNM.F64 D0, D1, D2",
+            "VMINNM.F32 S0, S1, S2",
+            "VMINNM.F64 D0, D1, D2",
+            "VRINTA.F32 S0, S1",
+            "VRINTA.F64 D0, D1",
+            "VRINTM.F32 S0, S1",
+            "VRINTM.F64 D0, D1",
+            "VRINTN.F32 S0, S1",
+            "VRINTN.F64 D0, D1",
+            "VRINTP.F32 S0, S1",
+            "VRINTP.F64 D0, D1",
+            "VRINTR.F32 S0, S1",
+            "VRINTR.F64 D0, D1",
+            "VRINTX.F32 S0, S1",
+            "VRINTX.F64 D0, D1",
+            "VRINTZ.F32 S0, S1",
+            "VRINTZ.F64 D0, D1",
+            "VSELEQ.F32 S0, S1, S2",
+            "VSELEQ.F64 D0, D1, D2",
+            "VSELGE.F32 S0, S1, S2",
+            "VSELGE.F64 D0, D1, D2",
+            "VSELGT.F32 S0, S1, S2",
+            "VSELGT.F64 D0, D1, D2",
+            "VSELVS.F32 S0, S1, S2",
+            "VSELVS.F64 D0, D1, D2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "VADD.F16", "VCMP.F16", "VMAXNM.F32", "VMAXNM.F64", "VMINNM.F32", "VMINNM.F64", "VRINTA.F32", "VRINTA.F64",
+            "VRINTM.F32", "VRINTM.F64", "VRINTN.F32", "VRINTN.F64", "VRINTP.F32", "VRINTP.F64", "VRINTR.F32", "VRINTR.F64",
+            "VRINTX.F32", "VRINTX.F64", "VRINTZ.F32", "VRINTZ.F64", "VSELEQ.F32", "VSELEQ.F64", "VSELGE.F32", "VSELGE.F64",
+            "VSELGT.F32", "VSELGT.F64", "VSELVS.F32", "VSELVS.F64",
         )) {
             assertTrue(
                 spans.any {

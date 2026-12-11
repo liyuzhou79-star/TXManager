@@ -1480,9 +1480,13 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * A32 VFP words from v0.1.178
  * (probe-a32vfp178.py,
  * verified-table-a32vfp.txt) — vadd.f32 /
- * vcmp.f32 / vcvt.f32.f64 and 55 more, plus
- * 414 dotted words (358 RISC-V + 56 A32 VFP) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3154 words all together,
+ * vcmp.f32 / vcvt.f32.f64 and 55 more, 28 more
+ * A32 ARMv8 FP words from v0.1.179
+ * (probe-a32armv8fp179.py,
+ * verified-table-a32armv8fp179.txt) — vrintz.f32 /
+ * vselge.f32 / vminnm.f32 and 25 more, plus
+ * 442 dotted words (358 RISC-V + 84 A32 VFP) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3182 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py),
@@ -1492,7 +1496,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-riscv175.py) and the v0.1.176 words
  * (probe-riscv176.py) and the v0.1.177 words
  * (probe-riscv177.py) and the v0.1.178 words
- * (probe-a32vfp178.py), and clang 23.0.1 (NDK r31
+ * (probe-a32vfp178.py) and the v0.1.179 words
+ * (probe-a32armv8fp179.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1919,7 +1924,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vmov", "vsqrt",
 )
 
-/** Dotted instruction mnemonics: 414 words, every one
+/** Dotted instruction mnemonics: 442 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py).
@@ -2003,6 +2008,36 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * are ARMv8 (FPARMv8), not VFPv4 — they
  * assemble under -mfpu=fp-armv8 only, and
  * stay out until the next A32 round.
+ * The A32 ARMv8 FP words from v0.1.179
+ * (vrintz.f32 / vselge.f32 / vminnm.f32
+ * and 25 more dotted, probe-a32armv8fp179.py)
+ * are that next A32 round: vrint* (vrinta /
+ * vrintn / vrintp / vrintm / vrintx /
+ * vrintz / vrintr, 2 operands), vsel*
+ * (vselge / vseleq / vselgt / vselvs, 3
+ * operands — the condition code is part
+ * of the stem, bare vsel.f32 is not a
+ * word) and vminnm / vmaxnm (3 operands)
+ * need --target=armv7-linux-gnueabi
+ * -mcpu=cortex-a15 -mfpu=fp-armv8; under
+ * plain vfpv4 none of them assemble.
+ * vminnm / vmaxnm are not predicable
+ * (vminnmeq.f32 is rejected, unlike
+ * vaddeq.f32), and vrintz takes no #0
+ * immediate in LLVM's A32 assembler (too
+ * many operands). The bare stems (vrint /
+ * vsel / vminnm / vmaxnm) do not assemble
+ * — same precision-suffix rule as VFP.
+ * The two revived half-precision words
+ * (vadd.f16 / vcmp.f16) need
+ * -march=armv8-a+fp16 (or armv8.2-a+fp16);
+ * no -mfpu form turns them on.
+ * vcvt.f16.f32 / vcvt.f32.f16 still do
+ * not assemble under any flag — only
+ * vcvtb / vcvtt spellings exist. That
+ * closes A32 scalar floating-point: VFP
+ * (v0.1.178) plus ARMv8 FP plus
+ * half-precision, all verified.
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -2096,6 +2131,20 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "vcvtt.f16.f32", "vcvtt.f32.f16",
     // VFP 移动 (2)
     "vmov.f32", "vmov.f64",
+    // ARMv8 舍入 .f32 (7)
+    "vrinta.f32", "vrintm.f32", "vrintn.f32", "vrintp.f32", "vrintr.f32", "vrintx.f32", "vrintz.f32",
+    // ARMv8 舍入 .f64 (7)
+    "vrinta.f64", "vrintm.f64", "vrintn.f64", "vrintp.f64", "vrintr.f64", "vrintx.f64", "vrintz.f64",
+    // ARMv8 条件选择 .f32 (4)
+    "vseleq.f32", "vselge.f32", "vselgt.f32", "vselvs.f32",
+    // ARMv8 条件选择 .f64 (4)
+    "vseleq.f64", "vselge.f64", "vselgt.f64", "vselvs.f64",
+    // ARMv8 最小最大 .f32 (2)
+    "vmaxnm.f32", "vminnm.f32",
+    // ARMv8 最小最大 .f64 (2)
+    "vmaxnm.f64", "vminnm.f64",
+    // VFP 半精度复活 (2)
+    "vadd.f16", "vcmp.f16",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -2694,11 +2743,12 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
  * .s file says otherwise. The mnemonic tables (2740 plain
- * words + 414 dotted words) were verified word by word
+ * words + 442 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
- * probe-riscv177.py, probe-a32vfp178.py, probe-a32cond.py,
+ * probe-riscv177.py, probe-a32vfp178.py, probe-a32armv8fp179.py,
+ * probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
