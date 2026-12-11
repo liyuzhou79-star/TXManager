@@ -21484,6 +21484,418 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvZimopZcmopAllDye() {
+        // Every word the Zimop / Zcmop probe
+        // checked this round (probe-zimop197.py,
+        // verified-table-zimop197.txt): the 40
+        // mop words (mop.r.0-mop.r.31 two
+        // operands, mop.rr.0-mop.rr.7 three
+        // operands) and the 8 odd c.mop words
+        // (no operands) — all new in the dotted
+        // table this round. Each word on its own
+        // line, in its real operand form; the
+        // count below catches any drift between
+        // the probe and this test. The V / F /
+        // base / C words already in the table
+        // (vadd.vv / vadd.vx / fadd.s / add /
+        // sub / c.addi) still dye.
+        val words = listOf(
+        "c.mop.1", "c.mop.11", "c.mop.13", "c.mop.15", "c.mop.3", "c.mop.5", "c.mop.7", "c.mop.9",
+        "mop.r.0", "mop.r.1", "mop.r.10", "mop.r.11", "mop.r.12", "mop.r.13", "mop.r.14", "mop.r.15",
+        "mop.r.16", "mop.r.17", "mop.r.18", "mop.r.19", "mop.r.2", "mop.r.20", "mop.r.21", "mop.r.22",
+        "mop.r.23", "mop.r.24", "mop.r.25", "mop.r.26", "mop.r.27", "mop.r.28", "mop.r.29", "mop.r.3",
+        "mop.r.30", "mop.r.31", "mop.r.4", "mop.r.5", "mop.r.6", "mop.r.7", "mop.r.8", "mop.r.9",
+        "mop.rr.0", "mop.rr.1", "mop.rr.2", "mop.rr.3", "mop.rr.4", "mop.rr.5", "mop.rr.6", "mop.rr.7",
+        )
+        assertEquals(48, words.size)
+        val text = listOf(
+            "c.mop.1",
+            "c.mop.11",
+            "c.mop.13",
+            "c.mop.15",
+            "c.mop.3",
+            "c.mop.5",
+            "c.mop.7",
+            "c.mop.9",
+            "mop.r.0 a0, a1",
+            "mop.r.1 a0, a1",
+            "mop.r.10 a0, a1",
+            "mop.r.11 a0, a1",
+            "mop.r.12 a0, a1",
+            "mop.r.13 a0, a1",
+            "mop.r.14 a0, a1",
+            "mop.r.15 a0, a1",
+            "mop.r.16 a0, a1",
+            "mop.r.17 a0, a1",
+            "mop.r.18 a0, a1",
+            "mop.r.19 a0, a1",
+            "mop.r.2 a0, a1",
+            "mop.r.20 a0, a1",
+            "mop.r.21 a0, a1",
+            "mop.r.22 a0, a1",
+            "mop.r.23 a0, a1",
+            "mop.r.24 a0, a1",
+            "mop.r.25 a0, a1",
+            "mop.r.26 a0, a1",
+            "mop.r.27 a0, a1",
+            "mop.r.28 a0, a1",
+            "mop.r.29 a0, a1",
+            "mop.r.3 a0, a1",
+            "mop.r.30 a0, a1",
+            "mop.r.31 a0, a1",
+            "mop.r.4 a0, a1",
+            "mop.r.5 a0, a1",
+            "mop.r.6 a0, a1",
+            "mop.r.7 a0, a1",
+            "mop.r.8 a0, a1",
+            "mop.r.9 a0, a1",
+            "mop.rr.0 a0, a1, a2",
+            "mop.rr.1 a0, a1, a2",
+            "mop.rr.2 a0, a1, a2",
+            "mop.rr.3 a0, a1, a2",
+            "mop.rr.4 a0, a1, a2",
+            "mop.rr.5 a0, a1, a2",
+            "mop.rr.6 a0, a1, a2",
+            "mop.rr.7 a0, a1, a2",
+            "vadd.vv v1, v2, v3",
+            "vadd.vx v1, v2, a0",
+            "fadd.s fa0, fa1, fa2",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "c.addi a0, 1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s", "add", "sub", "c.addi")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZimopZcmopNotDyed() {
+        // The 8 dropped names the Zimop / Zcmop
+        // probe checked and found nowhere
+        // (probe-zimop197.py: the even c.mop
+        // numbers c.mop.0 / c.mop.2 / c.mop.4 /
+        // c.mop.6 / c.mop.8 / c.mop.10 /
+        // c.mop.12 / c.mop.14 are unrecognized
+        // under all twelve gates) — asserted
+        // bare, with no operands, so the
+        // zero-Keyword check is not polluted by
+        // the a0 / a1 registers. The stem-changed
+        // near-miss forms (mop.q.0 / mop.rz.0 /
+        // mop.rrq.0 / c.moq.1) dye nothing at
+        // all either — the whole word is not in
+        // the table and the stem is not a plain
+        // mnemonic (the v0.1.186 scratch-probe
+        // rule). The +x forms dye neither the
+        // whole string nor the in-table prefix:
+        // the dotted scan takes the whole
+        // dot-suffix segment at once ("0x" in
+        // mop.r.0x), so mop.r.0 never becomes a
+        // candidate, and "mop" is not a plain
+        // mnemonic — unlike add.uwx, where the
+        // plain word add still dyes on its own.
+        // The V / F words already in the table
+        // (vadd.vv / vadd.vx / fadd.s) still dye.
+        val stemText = listOf(
+        "c.mop.0", "c.mop.2", "c.mop.4", "c.mop.6",
+        "c.mop.8", "c.mop.10", "c.mop.12", "c.mop.14",
+        "mop.q.0", "mop.rz.0", "mop.rrq.0", "c.moq.1",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        assertTrue(
+            stemSpans.none { it.kind == PythonSpanKind.Keyword }
+        )
+        val prefixText = listOf(
+        "mop.r.0x a0, a1",
+        "mop.rr.0x a0, a1, a2",
+        "c.mop.1x",
+        "c.mop.0",
+        "c.mop.2",
+        "c.mop.14",
+        "mop.q.0 a0, a1",
+        "mop.rz.0 a0, a1",
+        "mop.rrq.0 a0, a1, a2",
+        "c.moq.1",
+        ).joinToString("\n")
+        val prefixSpans = highlightAssembly(prefixText)
+        for ((whole, prefix) in listOf(
+            "mop.r.0x" to "mop.r.0",
+            "mop.rr.0x" to "mop.rr.0",
+            "c.mop.1x" to "c.mop.1",
+        )) {
+            assertTrue(
+                prefixSpans.none {
+                    prefixText.substring(it.start, it.end) == whole
+                }
+            )
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == prefix
+                }
+            )
+        }
+        for (whole in listOf(
+            "c.mop.0", "c.mop.2", "c.mop.14",
+            "mop.q.0", "mop.rz.0", "mop.rrq.0", "c.moq.1",
+        )) {
+            assertTrue(
+                prefixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        prefixText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "vadd.vv v1, v2, v3\nvadd.vx v1, v2, a0\nfadd.s fa0, fa1, fa2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvZimopZcmopSample() {
+        // Two small routines, end to end, in the
+        // shape of test-highlight-zimop.s and
+        // test-highlight-zcmop.s: the 48 new words
+        // in their real operand forms, vadd.vv /
+        // vadd.vx / fadd.s / add / sub / c.addi
+        // already in the table, plus labels,
+        // registers, a string and a comment — and
+        // the directives stay plain. v1 / v2 /
+        // v3 / a0 / a1 / a2 / fa0 / fa1 / fa2 are
+        // the only registers in the zimop text,
+        // a0 / a1 / a2 / fa0 / fa1 / fa2 the only
+        // ones in the zcmop text, so only they
+        // are asserted.
+        val zimopText = """
+            .text
+            .globl zimop_demo
+        zimop_demo:
+            mop.r.0 a0, a1
+            mop.r.1 a0, a1
+            mop.r.10 a0, a1
+            mop.r.11 a0, a1
+            mop.r.12 a0, a1
+            mop.r.13 a0, a1
+            mop.r.14 a0, a1
+            mop.r.15 a0, a1
+            mop.r.16 a0, a1
+            mop.r.17 a0, a1
+            mop.r.18 a0, a1
+            mop.r.19 a0, a1
+            mop.r.2 a0, a1
+            mop.r.20 a0, a1
+            mop.r.21 a0, a1
+            mop.r.22 a0, a1
+            mop.r.23 a0, a1
+            mop.r.24 a0, a1
+            mop.r.25 a0, a1
+            mop.r.26 a0, a1
+            mop.r.27 a0, a1
+            mop.r.28 a0, a1
+            mop.r.29 a0, a1
+            mop.r.3 a0, a1
+            mop.r.30 a0, a1
+            mop.r.31 a0, a1
+            mop.r.4 a0, a1
+            mop.r.5 a0, a1
+            mop.r.6 a0, a1
+            mop.r.7 a0, a1
+            mop.r.8 a0, a1
+            mop.r.9 a0, a1
+            mop.rr.0 a0, a1, a2
+            mop.rr.1 a0, a1, a2
+            mop.rr.2 a0, a1, a2
+            mop.rr.3 a0, a1, a2
+            mop.rr.4 a0, a1, a2
+            mop.rr.5 a0, a1, a2
+            mop.rr.6 a0, a1, a2
+            mop.rr.7 a0, a1, a2
+            vadd.vv v1, v2, v3
+            vadd.vx v1, v2, a0
+            fadd.s fa0, fa1, fa2
+            add a0, a1, a2
+            sub a0, a1, a2
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val zcmopText = """
+            .text
+            .globl zcmop_demo
+        zcmop_demo:
+            c.mop.1
+            c.mop.11
+            c.mop.13
+            c.mop.15
+            c.mop.3
+            c.mop.5
+            c.mop.7
+            c.mop.9
+            add a0, a1, a2
+            sub a0, a1, a2
+            fadd.s fa0, fa1, fa2
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        for ((text, words, regs) in listOf(
+            Triple(zimopText, listOf(
+                "mop.r.0", "mop.r.1", "mop.r.10", "mop.r.11", "mop.r.12", "mop.r.13", "mop.r.14", "mop.r.15",
+                "mop.r.16", "mop.r.17", "mop.r.18", "mop.r.19", "mop.r.2", "mop.r.20", "mop.r.21", "mop.r.22",
+                "mop.r.23", "mop.r.24", "mop.r.25", "mop.r.26", "mop.r.27", "mop.r.28", "mop.r.29", "mop.r.3",
+                "mop.r.30", "mop.r.31", "mop.r.4", "mop.r.5", "mop.r.6", "mop.r.7", "mop.r.8", "mop.r.9",
+                "mop.rr.0", "mop.rr.1", "mop.rr.2", "mop.rr.3", "mop.rr.4", "mop.rr.5", "mop.rr.6", "mop.rr.7",
+                "vadd.vv", "vadd.vx", "fadd.s", "add", "sub",
+            ), listOf("v1", "v2", "v3", "a0", "a1", "a2", "fa0", "fa1", "fa2")),
+            Triple(zcmopText, listOf(
+                "c.mop.1", "c.mop.11", "c.mop.13", "c.mop.15", "c.mop.3", "c.mop.5", "c.mop.7", "c.mop.9",
+                "add", "sub", "fadd.s", "c.addi",
+            ), listOf("a0", "a1", "a2", "fa0", "fa1", "fa2")),
+        )) {
+            val spans = highlightAssembly(text)
+            for (word in words + regs + listOf("ret")) {
+                assertTrue(
+                    spans.any {
+                        it.kind == PythonSpanKind.Keyword &&
+                            text.substring(it.start, it.end) == word
+                    }
+                )
+            }
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.String &&
+                        text.substring(it.start, it.end) == "\"hi\""
+                }
+            )
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Comment &&
+                        text.substring(it.start, it.end) == "// done"
+                }
+            )
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        (text.substring(it.start, it.end) == "text" ||
+                            text.substring(it.start, it.end) == "globl" ||
+                            text.substring(it.start, it.end) == "asciz")
+                }
+            )
+        }
+        val zimopSpans = highlightAssembly(zimopText)
+        assertTrue(
+            zimopSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    zimopText.substring(it.start, it.end) == "zimop_demo"
+            }
+        )
+        val zcmopSpans = highlightAssembly(zcmopText)
+        assertTrue(
+            zcmopSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    zcmopText.substring(it.start, it.end) == "zcmop_demo"
+            }
+        )
+    }
+
+    @Test
+    fun riscvZimopZcmopCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-zimop197.py
+        // boundary, 48/48 uppercase assemble):
+        // all 48 new words in uppercase dye
+        // just like their lowercase spellings.
+        val text = listOf(
+            "C.MOP.1",
+            "C.MOP.11",
+            "C.MOP.13",
+            "C.MOP.15",
+            "C.MOP.3",
+            "C.MOP.5",
+            "C.MOP.7",
+            "C.MOP.9",
+            "MOP.R.0 A0, A1",
+            "MOP.R.1 A0, A1",
+            "MOP.R.10 A0, A1",
+            "MOP.R.11 A0, A1",
+            "MOP.R.12 A0, A1",
+            "MOP.R.13 A0, A1",
+            "MOP.R.14 A0, A1",
+            "MOP.R.15 A0, A1",
+            "MOP.R.16 A0, A1",
+            "MOP.R.17 A0, A1",
+            "MOP.R.18 A0, A1",
+            "MOP.R.19 A0, A1",
+            "MOP.R.2 A0, A1",
+            "MOP.R.20 A0, A1",
+            "MOP.R.21 A0, A1",
+            "MOP.R.22 A0, A1",
+            "MOP.R.23 A0, A1",
+            "MOP.R.24 A0, A1",
+            "MOP.R.25 A0, A1",
+            "MOP.R.26 A0, A1",
+            "MOP.R.27 A0, A1",
+            "MOP.R.28 A0, A1",
+            "MOP.R.29 A0, A1",
+            "MOP.R.3 A0, A1",
+            "MOP.R.30 A0, A1",
+            "MOP.R.31 A0, A1",
+            "MOP.R.4 A0, A1",
+            "MOP.R.5 A0, A1",
+            "MOP.R.6 A0, A1",
+            "MOP.R.7 A0, A1",
+            "MOP.R.8 A0, A1",
+            "MOP.R.9 A0, A1",
+            "MOP.RR.0 A0, A1, A2",
+            "MOP.RR.1 A0, A1, A2",
+            "MOP.RR.2 A0, A1, A2",
+            "MOP.RR.3 A0, A1, A2",
+            "MOP.RR.4 A0, A1, A2",
+            "MOP.RR.5 A0, A1, A2",
+            "MOP.RR.6 A0, A1, A2",
+            "MOP.RR.7 A0, A1, A2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "C.MOP.1", "C.MOP.11", "C.MOP.13", "C.MOP.15", "C.MOP.3", "C.MOP.5", "C.MOP.7", "C.MOP.9",
+        "MOP.R.0", "MOP.R.1", "MOP.R.10", "MOP.R.11", "MOP.R.12", "MOP.R.13", "MOP.R.14", "MOP.R.15",
+        "MOP.R.16", "MOP.R.17", "MOP.R.18", "MOP.R.19", "MOP.R.2", "MOP.R.20", "MOP.R.21", "MOP.R.22",
+        "MOP.R.23", "MOP.R.24", "MOP.R.25", "MOP.R.26", "MOP.R.27", "MOP.R.28", "MOP.R.29", "MOP.R.3",
+        "MOP.R.30", "MOP.R.31", "MOP.R.4", "MOP.R.5", "MOP.R.6", "MOP.R.7", "MOP.R.8", "MOP.R.9",
+        "MOP.RR.0", "MOP.RR.1", "MOP.RR.2", "MOP.RR.3", "MOP.RR.4", "MOP.RR.5", "MOP.RR.6", "MOP.RR.7",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
