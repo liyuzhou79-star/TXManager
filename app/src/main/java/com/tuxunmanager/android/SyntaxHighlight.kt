@@ -1504,8 +1504,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 663 dotted words (431 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3429 words all together,
+ * 666 dotted words (434 RISC-V + 108 A32 VFP + 124 A32 NEON) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3432 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1959,12 +1959,13 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vstm", "vstmdb", "vstmia", "vstr",
 )
 
-/** Dotted instruction mnemonics: 663 words, every one
+/** Dotted instruction mnemonics: 666 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py,
  * probe-zfh187.py, probe-zvbb188.py, probe-zvbc189.py,
- * probe-zvkg190.py, probe-zvkn191.py, probe-zvks192.py).
+ * probe-zvkg190.py, probe-zvkn191.py, probe-zvks192.py,
+ * probe-zvknhb193.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
@@ -2100,8 +2101,9 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * vror) and the three Zvknhb SHA words
  * (vsha2ms / vsha2ch / vsha2cl) assemble
  * too — the Zvbb seven are already in
- * the table, the SHA three wait for a
- * Zvknhb version, and vandn.vv / vandn.vx
+ * the table, the SHA three entered the
+ * table in v0.1.193 (probe-zvknhb193.py),
+ * and vandn.vv / vandn.vx
  * wait for the Zvkb version.
  * The Zvks words from v0.1.192
  * (probe-zvks192.py) are all dotted, no
@@ -2134,6 +2136,31 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * words above are already in the table
  * and vandn.vv / vandn.vx still wait for
  * the Zvkb version.
+ * The Zvknhb words from v0.1.193
+ * (probe-zvknhb193.py) are all dotted, no
+ * plain words; they need
+ * -march=rv64gcv_zvknhb (rv32:
+ * rv32gcv_zvknhb). All three take three
+ * operands (vsha2ms.vv v1, v2, v3) — a
+ * .vv form with two is rejected with too
+ * few operands, and there is no .vs /
+ * .vx form at all. Zvknhb is a sub-extension
+ * of Zvkn, so the three words assemble
+ * under _zvkn too; LLVM's predicate for
+ * them is 'Zvknha' or 'Zvknhb', so they
+ * assemble under _zvknha as well (the
+ * manual difference is only the SEW:
+ * Zvknha runs SHA-256 at SEW=32, Zvknhb
+ * adds SHA-512 at SEW=64, and the
+ * assembler does not check SEW). The
+ * scalar SHA words (sha256sig0 / sha256sum0)
+ * are Zknh words, not Zvknha — they take
+ * two operands and only assemble under
+ * _zknh. The vsha2c.vv name from the
+ * riscv-crypto manual does not exist as
+ * an instruction anywhere (unrecognized
+ * instruction mnemonic under _zvknhb /
+ * _zvkn / _zvknha / _zvks / _zknh).
  * The 13 Zvbb words and the 2 Zvkg
  * words (vghsh / vgmul) do not assemble
  * under _zvbc at all, and the 4 Zvbc
@@ -2358,6 +2385,8 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "vsm4k.vi", "vsm4r.vs",
     // RISC-V Zvksh (SM3，2)
     "vsm3c.vi", "vsm3me.vv",
+    // RISC-V Zvknhb (向量 SHA-256，3)
+    "vsha2ch.vv", "vsha2cl.vv", "vsha2ms.vv",
     // VFP 算术 .f32 (9)
     "vadd.f32", "vdiv.f32", "vmla.f32", "vmls.f32", "vmul.f32", "vnmla.f32", "vnmls.f32", "vnmul.f32",
     "vsub.f32",
@@ -3200,13 +3229,13 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
  * .s file says otherwise. The mnemonic tables (2766 plain
- * words + 663 dotted words) were verified word by word
+ * words + 666 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
  * probe-riscv177.py, probe-a32vfp178.py, probe-a32armv8fp179.py,
  * probe-a32neon180.py, probe-a32neon181.py, probe-a32vfp182.py, probe-mpx183.py, probe-alcs184.py,
- * probe-zfa186.py, probe-zfh187.py, probe-zvbb188.py, probe-zvbc189.py, probe-zvkg190.py, probe-zvkn191.py, probe-zvks192.py, probe-a32cond.py,
+ * probe-zfa186.py, probe-zfh187.py, probe-zvbb188.py, probe-zvbc189.py, probe-zvkg190.py, probe-zvkn191.py, probe-zvks192.py, probe-zvknhb193.py, probe-a32cond.py,
  * probe-a64condsel.py, probe-a64condcmp.py, probe-x86cond.py,
  * probe-x87.py, probe-x87rest.py, probe-simd.py,
  * probe-neon.py, probe-bmi.py, probe-fma.py,
