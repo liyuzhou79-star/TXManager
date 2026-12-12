@@ -24988,10 +24988,9 @@ class SyntaxLanguageTest {
         // any drift between the probe and
         // this test. The zmm registers dye
         // (zmm0-zmm31 already did); the
-        // mask register k1 does not dye
-        // yet — that is pinned here as the
-        // current state, a later version
-        // owns k0-k7.
+        // mask register k1 dyes since
+        // v0.1.217 (probe-mask217.py),
+        // pinned here.
         val words = listOf(
         "valignd", "valignq", "vblendmpd", "vblendmps",
         "vpblendmb", "vpblendmd", "vpblendmq", "vpblendmw",
@@ -25054,7 +25053,7 @@ class SyntaxLanguageTest {
             )
         }
         assertTrue(
-            spans.none {
+            spans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     text.substring(it.start, it.end) == "k1"
             }
@@ -25147,7 +25146,7 @@ class SyntaxLanguageTest {
         // labels, registers, a string and
         // a comment — and the directives
         // stay plain. The mask register k1
-        // stays plain too (current state).
+        // dyes since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -25209,7 +25208,7 @@ class SyntaxLanguageTest {
             )
         }
         assertTrue(
-            spans.none {
+            spans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     text.substring(it.start, it.end) == "k1"
             }
@@ -25311,10 +25310,9 @@ class SyntaxLanguageTest {
         // any drift between the probe and
         // this test. The zmm registers dye
         // (zmm0-zmm31 already did); the
-        // mask register k1 does not dye
-        // yet — that is pinned here as the
-        // current state, a later version
-        // owns k0-k7.
+        // mask register k1 dyes since
+        // v0.1.217 (probe-mask217.py),
+        // pinned here.
         val words = listOf(
         "vcompresspd", "vcompressps", "vexpandpd", "vexpandps",
         "vpcompressd", "vpcompressq", "vpexpandd", "vpexpandq",
@@ -25385,7 +25383,7 @@ class SyntaxLanguageTest {
             )
         }
         assertTrue(
-            spans.none {
+            spans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     text.substring(it.start, it.end) == "k1"
             }
@@ -25487,7 +25485,7 @@ class SyntaxLanguageTest {
         // labels, registers, a string and
         // a comment — and the directives
         // stay plain. The mask register k1
-        // stays plain too (current state).
+        // dyes since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -25556,7 +25554,7 @@ class SyntaxLanguageTest {
             )
         }
         assertTrue(
-            spans.none {
+            spans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     text.substring(it.start, it.end) == "k1"
             }
@@ -25661,8 +25659,8 @@ class SyntaxLanguageTest {
         // dispatched vreducem spellings
         // are rejected; vreduceps and
         // friends are the real words.
-        // Mask registers k1-k3 do not
-        // dye yet, pinned here.
+        // Mask registers k1-k3 dye since
+        // v0.1.217, pinned here.
         val words = listOf(
         "kaddb", "kaddd", "kaddq", "kaddw",
         "kandb", "kandd", "kandnb", "kandnd",
@@ -25802,7 +25800,7 @@ class SyntaxLanguageTest {
         }
         for (word in listOf("k1", "k2", "k3")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -25965,7 +25963,8 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512210.s:
         // the 89 new words, ret, labels,
         // a string and a comment;
-        // directives and k1 stay plain.
+        // directives stay plain; k1 dyes
+        // since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -26101,7 +26100,7 @@ class SyntaxLanguageTest {
             )
         }
         assertTrue(
-            spans.none {
+            spans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     text.substring(it.start, it.end) == "k1"
             }
@@ -26270,8 +26269,8 @@ class SyntaxLanguageTest {
         // bare vpshld spellings are
         // rejected; the real words
         // carry a w / d / q suffix.
-        // Mask register k1 does not
-        // dye yet, pinned here.
+        // Mask register k1 dyes since
+        // v0.1.217, pinned here.
         val words = listOf(
         "vpcompressb", "vpcompressw", "vpdpbssd", "vpdpbssds",
         "vpdpwsud", "vpdpwsuds", "vpexpandb", "vpexpandw",
@@ -26335,7 +26334,15 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("k1", "vpshld", "vpdpwsudss")) {
+        for (word in listOf("k1")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vpshld", "vpdpwsudss")) {
             assertTrue(
                 spans.none {
                     it.kind == PythonSpanKind.Keyword &&
@@ -26422,7 +26429,8 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512211.s:
         // the 26 new words, ret, labels,
         // a string and a comment;
-        // directives and k1 stay plain.
+        // directives stay plain; k1 dyes
+        // since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -26479,7 +26487,7 @@ class SyntaxLanguageTest {
             )
         }
         assertTrue(
-            spans.none {
+            spans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     text.substring(it.start, it.end) == "k1"
             }
@@ -26569,7 +26577,7 @@ class SyntaxLanguageTest {
         // lines are AT&T shaped (clang's
         // Intel syntax rejects every PF
         // form). Mask registers k1 / k2
-        // do not dye yet, pinned here.
+        // dye since v0.1.217, pinned here.
         val words = listOf(
         "v4fmaddps", "v4fmaddss", "v4fnmaddps", "v4fnmaddss",
         "vcvtne2ps2bf16", "vcvtneps2bf16", "vdpbf16ps", "vexp2pd",
@@ -26642,9 +26650,9 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("k1", "k2")) {
+        for (word in listOf("k2")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -26736,7 +26744,8 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512212.s:
         // the 37 new words, ret, labels,
         // a string and a comment;
-        // directives and k2 stay plain.
+        // directives stay plain; k2 dyes
+        // since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -26807,7 +26816,7 @@ class SyntaxLanguageTest {
             )
         }
         assertTrue(
-            spans.none {
+            spans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     text.substring(it.start, it.end) == "k2"
             }
@@ -26908,8 +26917,8 @@ class SyntaxLanguageTest {
         // compare-to-mask, the test
         // group, vp2intersect, vpmullq.
         // vtestps / vtestpd were already
-        // in. Mask registers k1 / k2 do
-        // not dye yet, pinned here.
+        // in. Mask registers k1 / k2 dye
+        // since v0.1.217, pinned here.
         val words = listOf(
         "vcmppd", "vcmpps", "vcmpsd", "vcmpss",
         "vp2intersectd", "vp2intersectq", "vpcmpb", "vpcmpd",
@@ -26967,7 +26976,7 @@ class SyntaxLanguageTest {
         }
         for (word in listOf("k1", "k2")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -27044,8 +27053,8 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512213.s:
         // the 23 new words, ret, labels,
         // a string and a comment;
-        // directives and k1 / k2 stay
-        // plain.
+        // directives stay plain; k1 / k2
+        // dye since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -27099,7 +27108,7 @@ class SyntaxLanguageTest {
         }
         for (word in listOf("k1", "k2")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -27184,8 +27193,8 @@ class SyntaxLanguageTest {
         // the unsigned / quad
         // conversions. vpsravd was
         // already in. Mask registers
-        // k1 / k2 do
-        // not dye yet, pinned here.
+        // k1 / k2 dye since v0.1.217,
+        // pinned here.
         val words = listOf(
         "vcvtpd2qq", "vcvtpd2udq", "vcvtpd2uqq", "vcvtps2qq",
         "vcvtps2udq", "vcvtps2uqq", "vcvtqq2pd", "vcvtqq2ps",
@@ -27249,9 +27258,9 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("k1", "k2")) {
+        for (word in listOf("k1")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -27334,8 +27343,8 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512214.s:
         // the 29 new words, ret, labels,
         // a string and a comment;
-        // directives and k1 / k2 stay
-        // plain.
+        // directives stay plain; k1 / k2
+        // dye since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -27396,9 +27405,9 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("k1", "k2")) {
+        for (word in listOf("k1")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -27489,8 +27498,8 @@ class SyntaxLanguageTest {
         // verified-table-avx512215.txt):
         // SHA512, SM3, SM4 and the FP16
         // conversions. Mask registers
-        // k1 / k2 do
-        // not dye yet, pinned here.
+        // k1 / k2 dye since v0.1.217,
+        // pinned here.
         val words = listOf(
         "vcvtdq2ph", "vcvtpd2ph", "vcvtph2dq", "vcvtph2pd",
         "vcvtph2psx", "vcvtph2qq", "vcvtph2udq", "vcvtph2uqq",
@@ -27550,9 +27559,9 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("k1", "k2")) {
+        for (word in listOf("k1")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -27630,8 +27639,8 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512215.s:
         // the 26 new words, ret, labels,
         // a string and a comment;
-        // directives and k1 / k2 stay
-        // plain.
+        // directives stay plain; k1 / k2
+        // dye since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -27688,9 +27697,9 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("k1", "k2")) {
+        for (word in listOf("k1")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -27779,8 +27788,8 @@ class SyntaxLanguageTest {
         // classify / scale. The
         // dispatched vcmph / vrangeph
         // do not dye. Mask registers
-        // k1 / k2 do
-        // not dye yet, pinned here.
+        // k1 / k2 dye since v0.1.217,
+        // pinned here.
         val words = listOf(
         "vaddph", "vaddsh", "vcmpph", "vcomish",
         "vdivph", "vdivsh", "vfmadd132ph", "vfmadd132sh",
@@ -27883,7 +27892,15 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("k1", "k2", "vcmph", "vrangeph", "vrangesh")) {
+        for (word in listOf("k1")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vcmph", "vrangeph", "vrangesh")) {
             assertTrue(
                 spans.none {
                     it.kind == PythonSpanKind.Keyword &&
@@ -28003,8 +28020,8 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512216.s:
         // the 58 new words, ret, labels,
         // a string and a comment;
-        // directives and k1 / k2 stay
-        // plain.
+        // directives stay plain; k1 / k2
+        // dye since v0.1.217.
         val text = """
             .intel_syntax noprefix
             .text
@@ -28101,9 +28118,9 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("k1", "k2")) {
+        for (word in listOf("k1")) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -30140,6 +30157,184 @@ class SyntaxLanguageTest {
                 }
             )
         }
+    }
+
+    @Test
+    fun x86MaskRegisterDye() {
+        // k0-k7 mask registers dye since
+        // v0.1.217 (probe-mask217.py):
+        // kmovw k0-k7 all assemble,
+        // decorator forms {k1} and
+        // {k1}{z} assemble, capital K1 /
+        // K7 assemble. k0 dyes too even
+        // though the assembler rejects
+        // {k0} as a write mask.
+        val words = listOf(
+            "k0", "k1", "k2", "k3",
+            "k4", "k5", "k6", "k7",
+        )
+        assertEquals(8, words.size)
+        val text = listOf(
+            "kmovw k0, eax",
+            "kmovw k1, eax",
+            "kmovw k2, eax",
+            "kmovw k3, eax",
+            "kmovw k4, eax",
+            "kmovw k5, eax",
+            "kmovw k6, eax",
+            "kmovw k7, eax",
+            "kaddb k1, k2, k3",
+            "vpcmpd k1, zmm0, zmm1, 0",
+            "vaddps zmm0{k1}, zmm1, zmm2",
+            "vaddps zmm0{k1}{z}, zmm1, zmm2",
+            "KMOVW K7, EAX",
+            "VADDPS ZMM0{K1}, ZMM1, ZMM2",
+            "vpermb zmm31, zmm30, zmm29",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words + listOf("K7", "K1", "zmm31", "eax", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86MaskRegisterNotDyed() {
+        // k8 and up, leading zeros, the
+        // bare k and embedded forms do
+        // not assemble (probe-mask217.py)
+        // and stay plain, asserted per
+        // word — never a whole-line
+        // zero-Keyword check, the zmm /
+        // eax registers on the lines are
+        // Keyword themselves.
+        val text = listOf(
+            "kmovw k8, eax",
+            "kmovw k9, eax",
+            "kmovw k10, eax",
+            "kmovw k15, eax",
+            "kmovw k00, eax",
+            "kmovw k01, eax",
+            "kmovw k07, eax",
+            "kmovw k, eax",
+            "kmovw xk1, eax",
+            "kmovw k1x, eax",
+            "kmovw kk1, eax",
+            "vaddps zmm0{k8}, zmm1, zmm2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "k8", "k9", "k10", "k15", "k00", "k01", "k07",
+            "k", "xk1", "k1x", "kk1",
+        )) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "zmm0"
+            }
+        )
+    }
+
+    @Test
+    fun x86MaskRegisterSample() {
+        // A mixed sample in the shape of
+        // test-highlight-mask217.s: mask
+        // registers, decorators, labels,
+        // a string and a comment;
+        // directives and k8 stay plain.
+        val text = """
+            .intel_syntax noprefix
+            .text
+            .globl mask_demo
+            mask_demo:
+                kmovw k0, eax
+                kmovw k7, eax
+                kaddb k1, k2, k3
+                vpcmpd k1, zmm0, zmm1, 0
+                vaddps zmm0{k1}{z}, zmm1, zmm2
+                kmovw k8, eax
+                ret
+                .asciz "hi"
+                // done
+        """.trimIndent()
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "mask_demo", "kmovw", "kaddb", "vpcmpd", "vaddps",
+            "k0", "k1", "k2", "k3", "k7", "zmm0", "eax", "ret",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "k8"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+    }
+
+    @Test
+    fun x86MaskRegisterOtherLanguages() {
+        // The register rule lives in the
+        // assembly scanner only: k1 as a
+        // plain variable name in Python /
+        // Kotlin / C never dyes.
+        val py = "k1 = k2 + 1"
+        assertTrue(
+            highlightPython(py).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    py.substring(it.start, it.end) == "k1"
+            }
+        )
+        val kt = "val k1 = k2"
+        assertTrue(
+            highlightKotlin(kt).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    kt.substring(it.start, it.end) == "k1"
+            }
+        )
+        val c = "int k1 = k2;"
+        assertTrue(
+            highlightC(c).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    c.substring(it.start, it.end) == "k1"
+            }
+        )
+        val asm = "kmovw k1, eax"
+        assertTrue(
+            highlightAssembly(asm).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    asm.substring(it.start, it.end) == "k1"
+            }
+        )
     }
 
 }

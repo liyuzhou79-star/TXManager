@@ -3085,11 +3085,11 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * with no -march, with -march=x86-64
  * and with -mno-avx512bw alike, so
  * there is no gate split to record.
- * The mask registers k0-k7 do not dye
- * yet (the k prefix is not in
- * isAssemblyRegister; zmm0-zmm31
- * already dye) — that is a later
- * version, this one only adds
+ * The mask registers k0-k7 dye
+ * since v0.1.217 (the k prefix in
+ * isAssemblyRegister, probe-mask217.py;
+ * zmm0-zmm31 already dyed); this
+ * slice itself only added
  * mnemonics. Encodings (llvm-objdump
  * -d): vpermb 62f275488dc2, vpermw
  * 62f2f5488dc2, vpermi2b
@@ -3123,8 +3123,8 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * still does not gate AVX-512 on
  * -march (spot-checked again in
  * 209). The mask registers k0-k7
- * still do not dye — a later
- * version owns them. Encodings
+ * dye since v0.1.217
+ * (probe-mask217.py). Encodings
  * (llvm-objdump -d): vpmovdb
  * 62f27e4831c8, vpmovwb
  * 62f27e4830c8, vpmovsdb
@@ -3157,10 +3157,9 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * shapes). clang still does not
  * gate AVX-512 on -march
  * (spot-checked again in 210). The
- * mask registers k0-k7 still do
- * not dye — a later version owns
- * them, so k1 in a mask-op line
- * stays plain for now. Encodings
+ * mask registers k0-k7 dye since
+ * v0.1.217 (probe-mask217.py), so
+ * k1 in a mask-op line dyes too. Encodings
  * (llvm-objdump -d): vpconflictd
  * 62f27d48c4c1, vpopcntd
  * 62f27d4855c1, vrangeps
@@ -3201,11 +3200,10 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * is rejected). clang still does
  * not gate AVX-512 on -march
  * (spot-checked again in 211).
- * The mask registers k0-k7 still
- * do not dye — a later version
- * owns them, so k1 in a
- * vpcompressb line stays plain
- * for now. Encodings
+ * The mask registers k0-k7 dye
+ * since v0.1.217 (probe-mask217.py),
+ * so k1 in a vpcompressb line
+ * dyes too. Encodings
  * (llvm-objdump -d): vpmadd52luq
  * 62f2f548b4c2, vpcompressb
  * 62f27d4963c8, vpexpandb
@@ -3250,10 +3248,9 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * is rejected). clang still does
  * not gate AVX-512 on -march
  * (spot-checked again in 212).
- * The mask registers k0-k7 still
- * do not dye — a later version
- * owns them, so k2 in a PF line
- * stays plain for now. Encodings
+ * The mask registers k0-k7 dye
+ * since v0.1.217 (probe-mask217.py),
+ * so k2 in a PF line dyes too. Encodings
  * (llvm-objdump -d): vpdpbsud
  * 62f2764850c2, vcvtneps2bf16
  * 62f27e4872c1, vdpbf16ps
@@ -3293,10 +3290,9 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * does not gate AVX-512 on
  * -march (spot-checked again in
  * 213). The mask registers k0-k7
- * still do not dye — a later
- * version owns them, so k1 in a
- * compare line stays plain for
- * now. Encodings (llvm-objdump
+ * dye since v0.1.217
+ * (probe-mask217.py), so k1 in a
+ * compare line dyes too. Encodings (llvm-objdump
  * -d): vpcmpd 62f37d481fc900,
  * vcmpps 62f17c48c2c900, vcmpss
  * 62f17e08c2c900, vtestps
@@ -3330,9 +3326,9 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * clang still does not gate
  * AVX-512 on -march (spot-checked
  * again in 214). The mask registers
- * k0-k7 still do not dye — a later
- * version owns them, so k1 in a
- * masked line stays plain for now.
+ * k0-k7 dye since v0.1.217
+ * (probe-mask217.py), so k1 in a
+ * masked line dyes too.
  * Encodings (llvm-objdump -d):
  * vprold 62f17d4872c908, vprolvd
  * 62f2754815c2, vprorvq
@@ -3369,9 +3365,9 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * clang still does not gate
  * AVX-512 on -march (spot-checked
  * again in 215). The mask registers
- * k0-k7 still do not dye — a later
- * version owns them, so k1 in a
- * masked line stays plain for now.
+ * k0-k7 dye since v0.1.217
+ * (probe-mask217.py), so k1 in a
+ * masked line dyes too.
  * Encodings (llvm-objdump -d):
  * vsha512msg1 c4e27fccc1,
  * vsha512rnds2 c4e277cbc2,
@@ -3413,9 +3409,9 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * clang still does not gate
  * AVX-512 on -march (spot-checked
  * again in 216). The mask registers
- * k0-k7 still do not dye — a later
- * version owns them, so k1 in a
- * masked line stays plain for now.
+ * k0-k7 dye since v0.1.217
+ * (probe-mask217.py), so k1 in a
+ * masked line dyes too.
  * Encodings (llvm-objdump -d):
  * vaddph 62f5744858c2, vcmpph
  * 62f37448c2ca00, vcomish
@@ -3643,6 +3639,7 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
  * p0–p15 (SVE vectors and predicates, v0.1.162),
  * tmm0–tmm7 (AMX tile registers, v0.1.169),
  * bnd0–bnd3 (MPX bound registers, v0.1.183),
+ * k0–k7 (AVX-512 mask registers, v0.1.217),
  * za0–za3 / za0h / za0v / zt0 and the bare za
  * (SME tiles, slices and lookup table, v0.1.164),
  * the RISC-V float and
@@ -3714,7 +3711,28 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
  * (the shared leading-zero guard). The
  * bare bnd never reaches here — it has no
  * digit tail, and it is a mnemonic, dyed
- * through the table.
+ * through the table. k0–k7 are the
+ * AVX-512 mask registers (v0.1.217,
+ * probe-mask217.py): every masked line
+ * uses them, so leaving them plain made
+ * the whole AVX-512 block look broken
+ * (they stayed plain through the nine
+ * mnemonic slices, v0.1.208 to
+ * v0.1.216). k8 and up do not assemble
+ * in any position, and neither do
+ * k00 / k01 (the shared leading-zero
+ * guard) or the bare k. Capital K1
+ * assembles and dyes, like every other
+ * register. k0 is a real register
+ * (kmovw k0, eax assembles) but the
+ * assembler rejects it as a write-mask
+ * decorator (zmm0{k0} — k0 there means
+ * no masking), so that one spelling
+ * dyes a register the assembler
+ * refuses in that position: the
+ * scanner does not see operand
+ * positions, the same known flaw as a
+ * mnemonic in a wrong-operand shape.
  */
 private fun isAssemblyRegister(word: String): Boolean {
     val w = word.lowercase()
@@ -3821,6 +3839,13 @@ private fun isAssemblyRegister(word: String): Boolean {
         "ft" -> 11
         "fa" -> 7
         "fs" -> 11
+        // AVX-512 mask registers k0-k7
+        // (v0.1.217, probe-mask217.py):
+        // k8 and up do not assemble, and
+        // a leading zero (k00 / k01) is
+        // rejected by the shared guard
+        // above, not here.
+        "k" -> 7
         else -> return false
     }
     val num = tail.toIntOrNull() ?: return false
@@ -4079,7 +4104,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
