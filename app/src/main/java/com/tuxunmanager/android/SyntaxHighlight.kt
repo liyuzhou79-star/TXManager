@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3268 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3298 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1505,7 +1505,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * MPX is a retired extension — dye only,
  * do not recommend), plus
  * 867 dotted words (635 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 4135 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 4165 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -2121,6 +2121,17 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vucomxss",
     // RISC-V Zfhmin load/store (v0.1.219, 2)
     "flh", "fsh",
+    // A64 CMPBR-remainder 16 (v0.1.220)
+    "cbbeq", "cbbge", "cbbgt", "cbbhi",
+    "cbbhs", "cbbne", "cbeq", "cbgt",
+    "cbheq", "cbhge", "cbhgt", "cbhhi",
+    "cbhhs", "cbhi", "cbhne", "cbne",
+    // A64 LSE128 12 (v0.1.220)
+    "ldclrp", "ldclrpa", "ldclrpal", "ldclrpl",
+    "ldsetp", "ldsetpa", "ldsetpal", "ldsetpl",
+    "swpp", "swppa", "swppal", "swppl",
+    // A64 NEON-alias 2 (v0.1.220)
+    "cmlo", "cmls",
 )
 
 /** Dotted instruction mnemonics: 867 words, every one
@@ -3600,6 +3611,51 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * sb.rl 3aa5802f, vqdot.vv
  * b2432157, cm.push b842,
  * cm.jt a002.
+ * The A64 recent-extension
+ * remainder words (CMPBR alias
+ * remainder / LSE128 / NEON alias
+ * cmlo / cmls, 30 plain words)
+ * went in in v0.1.220
+ * (probe-a64recent220.py,
+ * verified-table-a64recent220.txt):
+ * 230 candidates, 187 were
+ * already in (GCS gcspushm and 9
+ * more, MTE irg / stg and 11
+ * more, CSSC abs / cnt / ctz /
+ * smax / smin / umax / umin, HBC
+ * chkfeat / bc, LS64 ld64b /
+ * st64b / st64bv / st64bv0, dgh,
+ * BF16 bfcvt / bfdot / bfmmla /
+ * bfmlalb / bfmlalt, I8MM smmla
+ * and 6 more, famin / famax /
+ * fclamp / bfclamp, the CMPBR
+ * le / lo / ls / lt words, the
+ * MOPS cpy / set families 120),
+ * 2 are system-register names,
+ * not mnemonics (rndr / rndrrs,
+ * read with mrs, out by the
+ * standing CSR-name rule), 11
+ * spellings do not exist or are
+ * still refused in clang 21
+ * (gcssb is a misspelling of
+ * gcsb; faminp / famaxp and the
+ * ldsmaxp family do not exist;
+ * autibza / pacibza wait for a
+ * newer NDK), the other 30 were
+ * missing. famin / famax need
+ * the faminmax gate, not fp8;
+ * bc.eq and friends dye whole
+ * through the condition-suffix
+ * rule; cmlo / cmls assemble
+ * on plain armv8-a. Encodings
+ * (llvm-objdump -d): cbgt
+ * f4010000, cbhi f4410000, cbeq
+ * f4c10000, cbne f4e10000, cbbgt
+ * 74018000, cbhgt 7401c000,
+ * cmlo 2e213440, cmls 2e213c40,
+ * swpp 19218040, swppal
+ * 19e18040, ldclrp 19211040,
+ * ldsetpal 19e13040.
  * The FMA / CET words from v0.1.160
  * (probe-fma.py, verified-table-fma.txt):
  * FMA3 takes 3 operands (vfmadd132ps
@@ -4269,7 +4325,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (3268 plain
+ * .s file says otherwise. The mnemonic tables (3298 plain
  * words + 867 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
@@ -4287,7 +4343,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {

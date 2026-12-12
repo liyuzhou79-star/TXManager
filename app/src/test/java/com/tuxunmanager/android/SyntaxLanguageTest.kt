@@ -15396,9 +15396,12 @@ class SyntaxLanguageTest {
         // The 4 words even clang 23.0.1 cannot
         // assemble (probe-r31.py,
         // probes/manifest.txt): autibza /
-        // pacibza, cmlo / cmls — none of them
-        // is in the table, so they dye nothing
-        // at all.
+        // pacibza — neither is in the table,
+        // so they dye nothing at all.
+        // (v0.1.220 flips cmlo / cmls: the
+        // NEON alias forms assemble, so
+        // they went into the table and dye
+        // now — probe-a64recent220.py.)
         // (v0.1.165 said 115; v0.1.166 flips it:
         // the 4 lower-half FP8 long converts
         // f1cvtl / f2cvtl / bf1cvtl / bf2cvtl
@@ -15429,13 +15432,13 @@ class SyntaxLanguageTest {
         // from v0.1.166) still dye.
         val droppedText = listOf(
 
-        "autibza", "cmlo", "cmls", "pacibza",
+        "autibza", "pacibza",
 
         ).joinToString("\n")
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
 
-                "autibza", "cmlo", "cmls", "pacibza",
+                "autibza", "pacibza",
 
         )) {
             assertTrue(
@@ -15840,11 +15843,11 @@ class SyntaxLanguageTest {
         // f2cvtlt, and cmplo / cmpls — the real
         // spellings behind cmlo / cmls) still dye.
         val droppedText = listOf(
-        "autibza", "cmlo", "cmls", "pacibza",
+        "autibza", "pacibza",
         ).joinToString("\n")
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
-                "autibza", "cmlo", "cmls", "pacibza",
+                "autibza", "pacibza",
         )) {
             assertTrue(
                 droppedSpans.none {
@@ -16070,11 +16073,11 @@ class SyntaxLanguageTest {
         // cmpls — the real spellings behind cmlo
         // / cmls) still dye.
         val droppedText = listOf(
-        "autibza", "cmlo", "cmls", "pacibza",
+        "autibza", "pacibza",
         ).joinToString("\n")
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
-            "autibza", "cmlo", "cmls", "pacibza",
+            "autibza", "pacibza",
         )) {
             assertTrue(
                 droppedSpans.none {
@@ -16149,8 +16152,10 @@ class SyntaxLanguageTest {
         // z0 / z1 / z2 / z3 / z16 / z20 / p0 / p1 /
         // za0 are the only registers in this
         // text, so only they are asserted. cmlo
-        // is a dropped word (probe-newclang.py)
-        // and stays plain; gcsb went into the
+        // was a dropped word (probe-newclang.py)
+        // until v0.1.220 put the NEON alias
+        // in the table, so it dyes now; gcsb
+        // went into the
         // table in v0.1.172 (probe-r31.py) and
         // dyes now.
         val text = "newclang_demo:\n" +
@@ -16191,7 +16196,7 @@ class SyntaxLanguageTest {
         )) {
             assertTrue(dyed(word))
         }
-        assertTrue(!dyed("cmlo"))
+        assertTrue(dyed("cmlo"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
         assertTrue(!dyed(".asciz"))
@@ -16273,11 +16278,11 @@ class SyntaxLanguageTest {
         // addha, and cmplo / cmpls — the real
         // spellings behind cmlo / cmls) still dye.
         val droppedText = listOf(
-        "autibza", "cmlo", "cmls", "pacibza",
+        "autibza", "pacibza",
         ).joinToString("\n")
         val droppedSpans = highlightAssembly(droppedText)
         for (word in listOf(
-            "autibza", "cmlo", "cmls", "pacibza",
+            "autibza", "pacibza",
         )) {
             assertTrue(
                 droppedSpans.none {
@@ -16328,9 +16333,11 @@ class SyntaxLanguageTest {
         // none of them dyes the wrong thing.
         // x0 / x1 / x2 / p0 / z0 / z1 are the
         // only registers in this text, so only
-        // they are asserted. autibza / pacibza /
-        // cmlo / cmls are dropped words
-        // (probe-r31.py) and stay plain.
+        // they are asserted. autibza / pacibza
+        // are dropped words (probe-r31.py)
+        // and stay plain; cmlo / cmls went
+        // into the table in v0.1.220 (NEON
+        // alias forms) and dye now.
         val text = "r31_demo:\n" +
             "    gcsb dsync\n" +
             "    gic cden, x0\n" +
@@ -16364,8 +16371,8 @@ class SyntaxLanguageTest {
         }
         assertTrue(!dyed("autibza"))
         assertTrue(!dyed("pacibza"))
-        assertTrue(!dyed("cmlo"))
-        assertTrue(!dyed("cmls"))
+        assertTrue(dyed("cmlo"))
+        assertTrue(dyed("cmls"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
         assertTrue(!dyed(".asciz"))
@@ -16379,14 +16386,15 @@ class SyntaxLanguageTest {
         // boundary): GCSB / GIC / GICR / GSB /
         // LDAP / LDAPP / PSB / SHUH / STCPH /
         // STLP / STSHH dye just like their
-        // lowercase spellings, while AUTIBZA /
-        // PACIBZA / CMLO / CMLS stay plain.
+        // lowercase spellings, CMLO / CMLS
+        // dye too since v0.1.220, while
+        // AUTIBZA / PACIBZA stay plain.
         val text = "GCSB DSYNC\nGIC CDEN, X0\nGICR X0, CDIA\nGSB SYS\nLDAP X0, X1, [X2]\nLDAPP X0, X1, [X2]\nPSB CSYNC\nSHUH\nSTCPH\nSTLP X0, X1, [X2]\nSTSHH KEEP\nAUTIBZA X0, X1\nPACIBZA X0, X1\nCMLO P0.B, P0/Z, Z0.B, Z1.D\nCMLS P0.B, P0/Z, Z0.B, Z1.D"
         val spans = highlightAssembly(text)
         for (word in listOf(
             "GCSB", "GIC", "GICR", "GSB", "LDAP",
             "LDAPP", "PSB", "SHUH", "STCPH", "STLP",
-            "STSHH",
+            "STSHH", "CMLO", "CMLS",
         )) {
             assertTrue(
                 spans.any {
@@ -16395,7 +16403,7 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("AUTIBZA", "PACIBZA", "CMLO", "CMLS")) {
+        for (word in listOf("AUTIBZA", "PACIBZA")) {
             assertTrue(
                 spans.none {
                     text.substring(it.start, it.end) == word
@@ -31631,6 +31639,278 @@ class SyntaxLanguageTest {
         "sh.rl", "sw.aqrl", "sw.rl", "vqdot.vv",
         "vqdot.vx", "vqdotsu.vv", "vqdotsu.vx", "vqdotu.vv",
         "vqdotu.vx", "wrs.nto", "wrs.sto",
+        )
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64RecentDye() {
+        // The 30 A64 recent-extension
+        // remainder words the 220 probe
+        // found missing
+        // (probe-a64recent220.py,
+        // verified-table-a64recent220.txt):
+        // CMPBR alias remainder, LSE128,
+        // NEON alias cmlo / cmls.
+        // 187 candidates were already
+        // in; rndr / rndrrs are system
+        // register names and autibza /
+        // pacibza still do not assemble
+        // in clang 21, so they stay
+        // plain. bc.eq dyes only the
+        // bc stem.
+        val words = listOf(
+        "cbbeq", "cbbge", "cbbgt", "cbbhi",
+        "cbbhs", "cbbne", "cbeq", "cbgt",
+        "cbheq", "cbhge", "cbhgt", "cbhhi",
+        "cbhhs", "cbhi", "cbhne", "cbne",
+        "cmlo", "cmls", "ldclrp", "ldclrpa",
+        "ldclrpal", "ldclrpl", "ldsetp", "ldsetpa",
+        "ldsetpal", "ldsetpl", "swpp", "swppa",
+        "swppal", "swppl",
+        )
+        assertEquals(30, words.size)
+        val text = listOf(
+            "cbbeq w0, w1, .",
+            "cbbge w0, w1, .",
+            "cbbgt w0, w1, .",
+            "cbbhi w0, w1, .",
+            "cbbhs w0, w1, .",
+            "cbbne w0, w1, .",
+            "cbeq x0, x1, .",
+            "cbgt x0, x1, .",
+            "cbheq w0, w1, .",
+            "cbhge w0, w1, .",
+            "cbhgt w0, w1, .",
+            "cbhhi w0, w1, .",
+            "cbhhs w0, w1, .",
+            "cbhi x0, x1, .",
+            "cbhne w0, w1, .",
+            "cbne x0, x1, .",
+            "cmlo v0.8b, v1.8b, v2.8b",
+            "cmls v0.8b, v1.8b, v2.8b",
+            "ldclrp x0, x1, [x2]",
+            "ldclrpa x0, x1, [x2]",
+            "ldclrpal x0, x1, [x2]",
+            "ldclrpl x0, x1, [x2]",
+            "ldsetp x0, x1, [x2]",
+            "ldsetpa x0, x1, [x2]",
+            "ldsetpal x0, x1, [x2]",
+            "ldsetpl x0, x1, [x2]",
+            "swpp x0, x1, [x2]",
+            "swppa x0, x1, [x2]",
+            "swppal x0, x1, [x2]",
+            "swppl x0, x1, [x2]",
+            "gcspushm x0",
+            "stg x0, [x1]",
+            "chkfeat x16",
+            "ld64b x0, [x1]",
+            "cpyfp [x0]!, [x1]!, x2!",
+            "mrs x0, rndr",
+            "autibza x0",
+            "gcssb dsync",
+            "bc.eq .",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("x0", "w0", "gcspushm", "stg", "chkfeat", "ld64b", "cpyfp", "bc.eq", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("rndr", "autibza", "gcssb")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64RecentNotDyed() {
+        // Near-miss word + x forms of
+        // all 30 new words: asserted
+        // per word, never a whole-line
+        // zero-Keyword check (registers
+        // are Keyword too).
+        val nearText = listOf(
+            "cbbeqx w0, w1, .",
+            "cbbgex w0, w1, .",
+            "cbbgtx w0, w1, .",
+            "cbbhix w0, w1, .",
+            "cbbhsx w0, w1, .",
+            "cbbnex w0, w1, .",
+            "cbeqx x0, x1, .",
+            "cbgtx x0, x1, .",
+            "cbheqx w0, w1, .",
+            "cbhgex w0, w1, .",
+            "cbhgtx w0, w1, .",
+            "cbhhix w0, w1, .",
+            "cbhhsx w0, w1, .",
+            "cbhix x0, x1, .",
+            "cbhnex w0, w1, .",
+            "cbnex x0, x1, .",
+            "cmlox v0.8b, v1.8b, v2.8b",
+            "cmlsx v0.8b, v1.8b, v2.8b",
+            "ldclrpx x0, x1, [x2]",
+            "ldclrpax x0, x1, [x2]",
+            "ldclrpalx x0, x1, [x2]",
+            "ldclrplx x0, x1, [x2]",
+            "ldsetpx x0, x1, [x2]",
+            "ldsetpax x0, x1, [x2]",
+            "ldsetpalx x0, x1, [x2]",
+            "ldsetplx x0, x1, [x2]",
+            "swppx x0, x1, [x2]",
+            "swppax x0, x1, [x2]",
+            "swppalx x0, x1, [x2]",
+            "swpplx x0, x1, [x2]",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        val nearWords = listOf(
+        "cbbeqx", "cbbgex", "cbbgtx", "cbbhix",
+        "cbbhsx", "cbbnex", "cbeqx", "cbgtx",
+        "cbheqx", "cbhgex", "cbhgtx", "cbhhix",
+        "cbhhsx", "cbhix", "cbhnex", "cbnex",
+        "cmlox", "cmlsx", "ldclrpx", "ldclrpax",
+        "ldclrpalx", "ldclrplx", "ldsetpx", "ldsetpax",
+        "ldsetpalx", "ldsetplx", "swppx", "swppax",
+        "swppalx", "swpplx",
+        )
+        assertEquals(30, nearWords.size)
+        for (word in nearWords) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64RecentCaseInsensitive() {
+        val text = listOf(
+            "CBBEQ w0, w1, .",
+            "CBBGE w0, w1, .",
+            "CBBGT w0, w1, .",
+            "CBBHI w0, w1, .",
+            "CBBHS w0, w1, .",
+            "CBBNE w0, w1, .",
+            "CBEQ x0, x1, .",
+            "CBGT x0, x1, .",
+            "CBHEQ w0, w1, .",
+            "CBHGE w0, w1, .",
+            "CBHGT w0, w1, .",
+            "CBHHI w0, w1, .",
+            "CBHHS w0, w1, .",
+            "CBHI x0, x1, .",
+            "CBHNE w0, w1, .",
+            "CBNE x0, x1, .",
+            "CMLO v0.8b, v1.8b, v2.8b",
+            "CMLS v0.8b, v1.8b, v2.8b",
+            "LDCLRP x0, x1, [x2]",
+            "LDCLRPA x0, x1, [x2]",
+            "LDCLRPAL x0, x1, [x2]",
+            "LDCLRPL x0, x1, [x2]",
+            "LDSETP x0, x1, [x2]",
+            "LDSETPA x0, x1, [x2]",
+            "LDSETPAL x0, x1, [x2]",
+            "LDSETPL x0, x1, [x2]",
+            "SWPP x0, x1, [x2]",
+            "SWPPA x0, x1, [x2]",
+            "SWPPAL x0, x1, [x2]",
+            "SWPPL x0, x1, [x2]",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        val words = listOf(
+        "CBBEQ", "CBBGE", "CBBGT", "CBBHI",
+        "CBBHS", "CBBNE", "CBEQ", "CBGT",
+        "CBHEQ", "CBHGE", "CBHGT", "CBHHI",
+        "CBHHS", "CBHI", "CBHNE", "CBNE",
+        "CMLO", "CMLS", "LDCLRP", "LDCLRPA",
+        "LDCLRPAL", "LDCLRPL", "LDSETP", "LDSETPA",
+        "LDSETPAL", "LDSETPL", "SWPP", "SWPPA",
+        "SWPPAL", "SWPPL",
+        )
+        assertEquals(30, words.size)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a64RecentSample() {
+        // The sample file shape
+        // (test-highlight-a64recent220.s):
+        // every new word dyes in place.
+        val text = """
+            cbbeq w0, w1, .
+            cbbge w0, w1, .
+            cbbgt w0, w1, .
+            cbbhi w0, w1, .
+            cbbhs w0, w1, .
+            cbbne w0, w1, .
+            cbeq x0, x1, .
+            cbgt x0, x1, .
+            cbheq w0, w1, .
+            cbhge w0, w1, .
+            cbhgt w0, w1, .
+            cbhhi w0, w1, .
+            cbhhs w0, w1, .
+            cbhi x0, x1, .
+            cbhne w0, w1, .
+            cbne x0, x1, .
+            cmlo v0.8b, v1.8b, v2.8b
+            cmls v0.8b, v1.8b, v2.8b
+            ldclrp x0, x1, [x2]
+            ldclrpa x0, x1, [x2]
+            ldclrpal x0, x1, [x2]
+            ldclrpl x0, x1, [x2]
+            ldsetp x0, x1, [x2]
+            ldsetpa x0, x1, [x2]
+            ldsetpal x0, x1, [x2]
+            ldsetpl x0, x1, [x2]
+            swpp x0, x1, [x2]
+            swppa x0, x1, [x2]
+            swppal x0, x1, [x2]
+            swppl x0, x1, [x2]
+            ret
+            """.trimIndent()
+        val spans = highlightAssembly(text)
+        val words = listOf(
+        "cbbeq", "cbbge", "cbbgt", "cbbhi",
+        "cbbhs", "cbbne", "cbeq", "cbgt",
+        "cbheq", "cbhge", "cbhgt", "cbhhi",
+        "cbhhs", "cbhi", "cbhne", "cbne",
+        "cmlo", "cmls", "ldclrp", "ldclrpa",
+        "ldclrpal", "ldclrpl", "ldsetp", "ldsetpa",
+        "ldsetpal", "ldsetpl", "swpp", "swppa",
+        "swppal", "swppl",
         )
         for (word in words) {
             assertTrue(
