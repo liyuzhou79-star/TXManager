@@ -23177,6 +23177,263 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvBf16AllDye() {
+        // The 6 BF16 words the 201 probe verified
+        // (probe-bf16201.py, verified-table-bf16201.txt):
+        // scalar Zfbfmin converts (fcvt.bf16.s /
+        // fcvt.s.bf16), vector Zvfbfmin converts
+        // (vfncvtbf16.f.f.w / vfwcvtbf16.f.f.v) and
+        // widening multiply-add Zvfbfwma
+        // (vfwmaccbf16.vv / vfwmaccbf16.vf) — all 6
+        // enter the dotted table this round. Each
+        // word on its own line, in its real operand
+        // form; the count below catches any drift
+        // between the probe and this test. The V /
+        // F / base / C words already in the table
+        // (vadd.vv / vadd.vx / fadd.s / add / sub /
+        // c.addi) still dye.
+        val words = listOf(
+        "fcvt.bf16.s", "fcvt.s.bf16", "vfncvtbf16.f.f.w", "vfwcvtbf16.f.f.v", "vfwmaccbf16.vf", "vfwmaccbf16.vv",
+        )
+        assertEquals(6, words.size)
+        val text = listOf(
+            "fcvt.bf16.s fa0, fa1",
+            "fcvt.s.bf16 fa0, fa1",
+            "vfncvtbf16.f.f.w v1, v2",
+            "vfwcvtbf16.f.f.v v1, v2",
+            "vfwmaccbf16.vf v1, fa0, v2",
+            "vfwmaccbf16.vv v1, v2, v3",
+            "vadd.vv v1, v2, v3",
+            "vadd.vx v1, v2, a0",
+            "fadd.s fa0, fa1, fa2",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "c.addi a0, 1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s", "add", "sub", "c.addi")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvBf16NotDyed() {
+        // The near-miss forms of the 6 BF16 words
+        // (probe-bf16201.py, near-miss-bf16201.txt):
+        // word + x, last letter of the dot suffix
+        // swapped for x, last letter of the stem
+        // swapped for q — all 18 assemble under no
+        // gate. The stem swap uses q, not x:
+        // swapping x onto vfsgnjn spells the real
+        // word vfsgnjx (the 200 probe caught that).
+        // Each form is asserted on its own: no
+        // Keyword span whose text is the form
+        // itself — never a whole-line zero-Keyword
+        // check, the registers on the lines are
+        // Keyword themselves. The classification
+        // was checked against the real source
+        // before writing this test (see
+        // gen-bf16201-tests.py): the 4 vector
+        // words are black in all three groups;
+        // the 2 fcvt words dye only their stem
+        // `fcvt` in the +x and suffix groups
+        // (fcvt is a plain A32 word already in
+        // the table, and the dotted scan falls
+        // back to the stem when no dot prefix
+        // matches) — so those two groups also
+        // assert the `fcvt` stem still dyes,
+        // proving the lines are scanned and not
+        // silently dead. The stem-swapped fcvt
+        // forms (fcvq.bf16.s / fcvq.s.bf16) are
+        // black outright.
+        val plusxText = listOf(
+        "fcvt.bf16.sx fa0, fa1",
+        "fcvt.s.bf16x fa0, fa1",
+        "vfncvtbf16.f.f.wx v1, v2",
+        "vfwcvtbf16.f.f.vx v1, v2",
+        "vfwmaccbf16.vfx v1, fa0, v2",
+        "vfwmaccbf16.vvx v1, v2, v3",
+        ).joinToString("\n")
+        val plusxSpans = highlightAssembly(plusxText)
+        for (whole in listOf(
+        "fcvt.bf16.sx", "fcvt.s.bf16x", "vfncvtbf16.f.f.wx", "vfwcvtbf16.f.f.vx", "vfwmaccbf16.vfx", "vfwmaccbf16.vvx",
+        )) {
+            assertTrue(
+                plusxSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plusxText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        assertTrue(
+            plusxSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    plusxText.substring(it.start, it.end) == "fcvt"
+            }
+        )
+        val suffixText = listOf(
+        "fcvt.bf16.x fa0, fa1",
+        "fcvt.s.bf1x fa0, fa1",
+        "vfncvtbf16.f.f.x v1, v2",
+        "vfwcvtbf16.f.f.x v1, v2",
+        "vfwmaccbf16.vx v1, fa0, v2",
+        "vfwmaccbf16.vx v1, v2, v3",
+        ).joinToString("\n")
+        val suffixSpans = highlightAssembly(suffixText)
+        for (whole in listOf(
+        "fcvt.bf16.x", "fcvt.s.bf1x", "vfncvtbf16.f.f.x", "vfwcvtbf16.f.f.x", "vfwmaccbf16.vx",
+        )) {
+            assertTrue(
+                suffixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        suffixText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        assertTrue(
+            suffixSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    suffixText.substring(it.start, it.end) == "fcvt"
+            }
+        )
+        val stemText = listOf(
+        "fcvq.bf16.s fa0, fa1",
+        "fcvq.s.bf16 fa0, fa1",
+        "vfncvtbf1q.f.f.w v1, v2",
+        "vfwcvtbf1q.f.f.v v1, v2",
+        "vfwmaccbf1q.vf v1, fa0, v2",
+        "vfwmaccbf1q.vv v1, v2, v3",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        for (whole in listOf(
+        "fcvq.bf16.s", "fcvq.s.bf16", "vfncvtbf1q.f.f.w", "vfwcvtbf1q.f.f.v", "vfwmaccbf1q.vf", "vfwmaccbf1q.vv",
+        )) {
+            assertTrue(
+                stemSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "vadd.vv v1, v2, v3\nvadd.vx v1, v2, a0\nfadd.s fa0, fa1, fa2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vadd.vv", "vadd.vx", "fadd.s")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvBf16Sample() {
+        // One small routine, end to end, in the
+        // shape of test-highlight-bf16201.s: the
+        // 6 BF16 words in their real operand
+        // forms, add / sub / fadd.s / c.addi
+        // already in the table, plus a label,
+        // registers, a string and a comment — and
+        // the directives stay plain. The text
+        // uses v1 / v2 / v3 plus a0 / a1 / a2 /
+        // fa0 / fa1 / fa2 — so only those
+        // registers are asserted.
+        val text = """
+            .text
+            .globl bf16_demo
+        bf16_demo:
+            fcvt.bf16.s fa0, fa1
+            fcvt.s.bf16 fa0, fa1
+            vfncvtbf16.f.f.w v1, v2
+            vfwcvtbf16.f.f.v v1, v2
+            vfwmaccbf16.vf v1, fa0, v2
+            vfwmaccbf16.vv v1, v2, v3
+            add a0, a1, a2
+            sub a0, a1, a2
+            fadd.s fa0, fa1, fa2
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "fcvt.bf16.s", "fcvt.s.bf16", "vfncvtbf16.f.f.w", "vfwcvtbf16.f.f.v", "vfwmaccbf16.vf", "vfwmaccbf16.vv", "add", "sub",
+        "fadd.s", "c.addi",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("a0", "a1", "a2", "fa0", "fa1", "fa2", "v1", "v2", "v3", "ret", "bf16_demo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvBf16CaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-bf16201.py
+        // boundary, 6/6 uppercase assemble):
+        // all 6 BF16 words in uppercase dye
+        // just like their lowercase spellings.
+        val text = listOf(
+            "FCVT.BF16.S FA0, FA1",
+            "FCVT.S.BF16 FA0, FA1",
+            "VFNCVTBF16.F.F.W V1, V2",
+            "VFWCVTBF16.F.F.V V1, V2",
+            "VFWMACCBF16.VF V1, FA0, V2",
+            "VFWMACCBF16.VV V1, V2, V3",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "FCVT.BF16.S", "FCVT.S.BF16", "VFNCVTBF16.F.F.W", "VFWCVTBF16.F.F.V", "VFWMACCBF16.VF", "VFWMACCBF16.VV",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
