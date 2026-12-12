@@ -17267,21 +17267,28 @@ class SyntaxLanguageTest {
     }
 
     @Test
-    fun riscvMnemonicsNotDyed() {
-        // The six probe dropouts stay plain: the five
-        // RV32C-only compressed words (RV64C does not
-        // have c.flw / c.fsw / c.jal) and pause, a
-        // Zihintpause word that is not in G. (pause is
-        // NOT in this list — the x86 pause in the
-        // v0.1.148 table already dyes it.)
-        val plainWords = listOf(
+    fun riscvRv32CompressedDye() {
+        // The five RV32-only compressed words
+        // (c.flw / c.flwsp / c.fsw / c.fswsp /
+        // c.jal) dye since v0.1.207: the 207
+        // probe (probe-c207.py) assembled
+        // them on rv32gc — on rv64 clang
+        // rejects them, their encoding slots
+        // belong to c.ld / c.ldsp / c.sd /
+        // c.sdsp / c.addiw there — and the
+        // highlighter does not check width,
+        // so they dye in rv64 files too.
+        // (pause is NOT in this list — the
+        // x86 pause in the v0.1.148 table
+        // already dyes it.)
+        val dyeWords = listOf(
             "c.flw", "c.flwsp", "c.fsw", "c.fswsp", "c.jal"
         )
-        val text = plainWords.joinToString("\n")
+        val text = dyeWords.joinToString("\n")
         val spans = highlightAssembly(text)
-        for (word in plainWords) {
+        for (word in dyeWords) {
             assertTrue(
-                spans.none {
+                spans.any {
                     it.kind == PythonSpanKind.Keyword &&
                         text.substring(it.start, it.end) == word
                 }
@@ -24657,6 +24664,304 @@ class SyntaxLanguageTest {
         val spans = highlightAssembly(text)
         for (word in listOf(
         "LLA", "NEGW", "VMV1R.V", "VMV2R.V", "VMV4R.V", "VMV8R.V",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvCompressedAllDye() {
+        // The 18 compressed words the 207
+        // probe found missing
+        // (probe-c207.py,
+        // verified-table-c207.txt): the
+        // RV32-only c.flw / c.flwsp / c.fsw /
+        // c.fswsp / c.jal, c.unimp, and the
+        // 12 Zcb words. The other 37
+        // candidates (c.add / c.addi / c.mv
+        // and friends) were already in the
+        // table, and the 128-bit c.lq family
+        // assembles under no gate. Each new
+        // word on its own line, in its real
+        // operand form; the count below
+        // catches any drift between the probe
+        // and this test. The words already in
+        // the table (c.addi / c.mv / c.ld /
+        // add / sub / ret) still dye.
+        val words = listOf(
+        "c.flw", "c.flwsp", "c.fsw", "c.fswsp", "c.jal", "c.lbu",
+        "c.lh", "c.lhu", "c.mul", "c.not", "c.sb", "c.sext.b",
+        "c.sext.h", "c.sh", "c.unimp", "c.zext.b", "c.zext.h", "c.zext.w",
+        )
+        assertEquals(18, words.size)
+        val text = listOf(
+            "c.flw fa0, 0(a1)",
+            "c.flwsp fa0, 0(sp)",
+            "c.fsw fa0, 0(a1)",
+            "c.fswsp fa0, 0(sp)",
+            "c.jal 1f",
+            "c.lbu a0, 0(a1)",
+            "c.lh a0, 0(a1)",
+            "c.lhu a0, 0(a1)",
+            "c.mul a0, a1",
+            "c.not a0",
+            "c.sb a0, 0(a1)",
+            "c.sext.b a0",
+            "c.sext.h a0",
+            "c.sh a0, 0(a1)",
+            "c.unimp",
+            "c.zext.b a0",
+            "c.zext.h a0",
+            "c.zext.w a0",
+            "c.addi a0, 1",
+            "c.mv a0, a1",
+            "c.ld a0, 0(a1)",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("c.addi", "c.mv", "c.ld", "add", "sub", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvCompressedNotDyed() {
+        // The near-miss forms of the 18
+        // compressed words (probe-c207.py,
+        // near-miss-c207.txt): word + x and
+        // last letter swapped for q — all 36
+        // assemble under no gate. Each form
+        // is asserted on its own: no Keyword
+        // span whose text is the form itself
+        // — never a whole-line zero-Keyword
+        // check, the registers on the lines
+        // are Keyword themselves. The dotted
+        // near-miss forms are not in the
+        // dotted table, no dot-prefix of
+        // theirs is either, and the stem c
+        // is not in the plain table, so every
+        // near-miss form is black outright.
+        // The dropped 128-bit forms c.lq /
+        // c.sq / c.lqsp / c.sqsp stay plain
+        // too.
+        val plusxText = listOf(
+        "c.flwx fa0, 0(a1)",
+        "c.flwspx fa0, 0(sp)",
+        "c.fswx fa0, 0(a1)",
+        "c.fswspx fa0, 0(sp)",
+        "c.jalx 1f",
+        "c.lbux a0, 0(a1)",
+        "c.lhx a0, 0(a1)",
+        "c.lhux a0, 0(a1)",
+        "c.mulx a0, a1",
+        "c.notx a0",
+        "c.sbx a0, 0(a1)",
+        "c.sext.bx a0",
+        "c.sext.hx a0",
+        "c.shx a0, 0(a1)",
+        "c.unimpx",
+        "c.zext.bx a0",
+        "c.zext.hx a0",
+        "c.zext.wx a0",
+        ).joinToString("\n")
+        val plusxSpans = highlightAssembly(plusxText)
+        for (whole in listOf(
+        "c.flwspx", "c.flwx", "c.fswspx", "c.fswx", "c.jalx", "c.lbux",
+        "c.lhux", "c.lhx", "c.mulx", "c.notx", "c.sbx", "c.sext.bx",
+        "c.sext.hx", "c.shx", "c.unimpx", "c.zext.bx", "c.zext.hx", "c.zext.wx",
+        )) {
+            assertTrue(
+                plusxSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plusxText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val stemText = listOf(
+        "c.flq fa0, 0(a1)",
+        "c.flwsq fa0, 0(sp)",
+        "c.fsq fa0, 0(a1)",
+        "c.fswsq fa0, 0(sp)",
+        "c.jaq 1f",
+        "c.lbq a0, 0(a1)",
+        "c.lq a0, 0(a1)",
+        "c.lhq a0, 0(a1)",
+        "c.muq a0, a1",
+        "c.noq a0",
+        "c.sq a0, 0(a1)",
+        "c.sext.q a0",
+        "c.sext.q a0",
+        "c.sq a0, 0(a1)",
+        "c.unimq",
+        "c.zext.q a0",
+        "c.zext.q a0",
+        "c.zext.q a0",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        for (whole in listOf(
+        "c.flq", "c.flwsq", "c.fsq", "c.fswsq", "c.jaq", "c.lbq",
+        "c.lhq", "c.lq", "c.muq", "c.noq", "c.sext.q", "c.sq",
+        "c.unimq", "c.zext.q",
+        )) {
+            assertTrue(
+                stemSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val droppedText = "c.lq a0, 0(a1)\nc.sq a0, 0(a1)\nc.lqsp a0, 0(sp)\nc.sqsp a0, 0(sp)"
+        val droppedSpans = highlightAssembly(droppedText)
+        for (whole in listOf("c.lq", "c.sq", "c.lqsp", "c.sqsp")) {
+            assertTrue(
+                droppedSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        droppedText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "c.addi a0, 1\nadd a0, a1, a2\nsub a0, a1, a2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("c.addi", "add", "sub")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvCompressedSample() {
+        // One small routine, end to end, in the
+        // shape of test-highlight-zcb207.s:
+        // the 12 Zcb words and c.unimp in
+        // their real operand forms, c.addi /
+        // c.mv / c.ld / add / sub / ret
+        // already in the tables, plus labels,
+        // registers, a string and a comment
+        // — and the directives stay plain.
+        // The text uses only a0 / a1 / a2 —
+        // so only those registers are
+        // asserted.
+        val text = """
+            .text
+            .globl compressed_demo
+        compressed_demo:
+            c.lbu a0, 0(a1)
+            c.lh a0, 0(a1)
+            c.lhu a0, 0(a1)
+            c.mul a0, a1
+            c.not a0
+            c.sb a0, 0(a1)
+            c.sext.b a0
+            c.sext.h a0
+            c.sh a0, 0(a1)
+            c.unimp
+            c.zext.b a0
+            c.zext.h a0
+            c.zext.w a0
+            c.addi a0, 1
+            c.mv a0, a1
+            c.ld a0, 0(a1)
+            add a0, a1, a2
+            sub a0, a1, a2
+            ret
+        foo:
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "c.lbu", "c.lh", "c.lhu", "c.mul", "c.not", "c.sb",
+        "c.sext.b", "c.sext.h", "c.sh", "c.unimp", "c.zext.b", "c.zext.h",
+        "c.zext.w", "c.addi", "c.mv", "c.ld", "add", "sub",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("a0", "a1", "a2", "ret", "compressed_demo", "foo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvCompressedCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-c207.py
+        // boundary, 55/55 uppercase
+        // assemble): all 18 new compressed
+        // words in uppercase dye just like
+        // their lowercase spellings.
+        val text = listOf(
+            "C.FLW FA0, 0(A1)",
+            "C.FLWSP FA0, 0(SP)",
+            "C.FSW FA0, 0(A1)",
+            "C.FSWSP FA0, 0(SP)",
+            "C.JAL 1F",
+            "C.LBU A0, 0(A1)",
+            "C.LH A0, 0(A1)",
+            "C.LHU A0, 0(A1)",
+            "C.MUL A0, A1",
+            "C.NOT A0",
+            "C.SB A0, 0(A1)",
+            "C.SEXT.B A0",
+            "C.SEXT.H A0",
+            "C.SH A0, 0(A1)",
+            "C.UNIMP",
+            "C.ZEXT.B A0",
+            "C.ZEXT.H A0",
+            "C.ZEXT.W A0",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "C.FLW", "C.FLWSP", "C.FSW", "C.FSWSP", "C.JAL", "C.LBU",
+        "C.LH", "C.LHU", "C.MUL", "C.NOT", "C.SB", "C.SEXT.B",
+        "C.SEXT.H", "C.SH", "C.UNIMP", "C.ZEXT.B", "C.ZEXT.H", "C.ZEXT.W",
         )) {
             assertTrue(
                 spans.any {

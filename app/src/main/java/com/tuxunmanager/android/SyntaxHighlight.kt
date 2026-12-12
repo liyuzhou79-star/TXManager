@@ -1504,8 +1504,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 796 dotted words (564 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3571 words all together,
+ * 814 dotted words (582 RISC-V + 108 A32 VFP + 124 A32 NEON) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3589 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1529,7 +1529,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-h203.py) and the v0.1.204 words
  * (probe-cfi204.py) and the v0.1.205 words
  * (probe-csr205.py) and the v0.1.206 words
- * (probe-pseudo206.py), and clang 23.0.1 (NDK r31
+ * (probe-pseudo206.py) and the v0.1.207 words
+ * (probe-c207.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1559,10 +1560,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * The Intel-syntax d-suffixed
  * string ops (insd / lodsd / outsd / scasd / stosd —
  * AT&T uses the l forms, which are in here), and
- * iretd (Intel name for iret, which is in here);
- * the RV32C-only compressed words (c.flw / c.flwsp /
- * c.fsw / c.fswsp / c.jal — RV64C does not have them)
- * and pause (a Zihintpause extension word, not in G;
+ * iretd (Intel name for iret, which is in here) and
+ * pause (a Zihintpause extension word, not in G;
  * the x86 pause in here already dyes it).
  * The dotted RISC-V mnemonics (fence.i, c.addi,
  * vadd.vv, lr.w, fadd.s and friends) live in
@@ -1974,7 +1973,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "lla", "negw",
 )
 
-/** Dotted instruction mnemonics: 796 words, every one
+/** Dotted instruction mnemonics: 814 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py,
@@ -1983,7 +1982,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * probe-zvknhb193.py, probe-zvkb194.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
- * probe-csr205.py, probe-pseudo206.py).
+ * probe-csr205.py, probe-pseudo206.py, probe-c207.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
@@ -2445,6 +2444,47 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * highlighter does not check width — a
  * word in the table dyes wherever it
  * appears.
+ * The 18 compressed words from v0.1.207
+ * (probe-c207.py) are all dotted, no
+ * plain words. The probe covered 59
+ * candidates (43 C base forms, 12 Zcb
+ * forms, 4 128-bit forms): 37 were
+ * already in the table (c.add / c.addi /
+ * c.addi16sp / c.addi4spn / c.addiw /
+ * c.addw / c.and / c.andi / c.beqz /
+ * c.bnez / c.ebreak / c.fld / c.fldsp /
+ * c.fsd / c.fsdsp / c.j / c.jalr / c.jr /
+ * c.ld / c.ldsp / c.li / c.lui / c.lw /
+ * c.lwsp / c.mv / c.nop / c.or / c.sd /
+ * c.sdsp / c.slli / c.srai / c.srli /
+ * c.sub / c.subw / c.sw / c.swsp /
+ * c.xor) and only these 18 were missing.
+ * Five are RV32-only (c.flw / c.flwsp /
+ * c.fsw / c.fswsp / c.jal — on rv64
+ * clang rejects them, their encoding
+ * slots belong to c.ld / c.ldsp / c.sd /
+ * c.sdsp / c.addiw there; c.flw and c.ld
+ * share 6188), c.unimp assembles on
+ * both widths (0000), and the 12 Zcb
+ * words (c.lbu / c.lhu / c.lh / c.sb /
+ * c.sh / c.zext.b / c.sext.b / c.zext.h /
+ * c.sext.h / c.zext.w / c.not / c.mul)
+ * need _zcb — c.sext.b / c.zext.h /
+ * c.sext.h need _zbb on top, c.zext.w
+ * needs _zba on top and is RV64-only.
+ * The 128-bit forms c.lq / c.sq / c.lqsp /
+ * c.sqsp assemble under no gate and stay
+ * out. Encodings (llvm-objdump -d, twice
+ * identical): c.flw 6188, c.flwsp 6502,
+ * c.fsw e188, c.fswsp e02a, c.jal 2001,
+ * c.lbu 8188, c.lh 85c8, c.lhu 8588,
+ * c.mul 9d4d, c.not 9d75, c.sb 8988,
+ * c.sext.b 9d65, c.sext.h 9d6d, c.sh
+ * 8d88, c.unimp 0000, c.zext.b 9d61,
+ * c.zext.h 9d69, c.zext.w 9d71 (the a0 /
+ * fa0 forms). The highlighter does not
+ * check width — a word in the table dyes
+ * wherever it appears.
  * The 14 Zvbb words and the 2 Zvkg
  * words (vghsh / vgmul) do not assemble
  * under _zvbc at all, and the 4 Zvbc
@@ -2812,6 +2852,12 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "ssamoswap.d", "ssamoswap.w",
     // RISC-V whole-register vector move（v0.1.206 探针，4）
     "vmv1r.v", "vmv2r.v", "vmv4r.v", "vmv8r.v",
+    // RISC-V compressed C/Zcb（v0.1.207 探针，18）
+    "c.flw", "c.flwsp", "c.fsw", "c.fswsp",
+    "c.jal", "c.lbu", "c.lh", "c.lhu",
+    "c.mul", "c.not", "c.sb", "c.sext.b",
+    "c.sext.h", "c.sh", "c.unimp", "c.zext.b",
+    "c.zext.h", "c.zext.w",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -3549,7 +3595,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
  * .s file says otherwise. The mnemonic tables (2775 plain
- * words + 796 dotted words) were verified word by word
+ * words + 814 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
@@ -3565,7 +3611,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-newclang.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
- * probe-csr205.py, probe-pseudo206.py) and clang 23.0.1
+ * probe-csr205.py, probe-pseudo206.py, probe-c207.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
