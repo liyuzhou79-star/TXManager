@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2775 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2803 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1505,7 +1505,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * MPX is a retired extension — dye only,
  * do not recommend), plus
  * 814 dotted words (582 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3589 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3617 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1530,7 +1530,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-cfi204.py) and the v0.1.205 words
  * (probe-csr205.py) and the v0.1.206 words
  * (probe-pseudo206.py) and the v0.1.207 words
- * (probe-c207.py), and clang 23.0.1 (NDK r31
+ * (probe-c207.py) and the v0.1.208 words
+ * (probe-avx512208.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1971,6 +1972,14 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "rdcycleh", "rdinstreth", "rdtimeh",
     // RISC-V pseudo plain（v0.1.206 探针，2）
     "lla", "negw",
+    // x86 AVX-512 permute/mask-move/align/blend/ternlog（v0.1.208 探针，28）
+    "valignd", "valignq", "vblendmpd", "vblendmps",
+    "vpblendmb", "vpblendmd", "vpblendmq", "vpblendmw",
+    "vpermb", "vpermi2b", "vpermi2d", "vpermi2q",
+    "vpermi2w", "vpermt2b", "vpermt2d", "vpermt2q",
+    "vpermt2w", "vpermw", "vpmovb2m", "vpmovd2m",
+    "vpmovm2b", "vpmovm2d", "vpmovm2q", "vpmovm2w",
+    "vpmovq2m", "vpmovw2m", "vpternlogd", "vpternlogq",
 )
 
 /** Dotted instruction mnemonics: 814 words, every one
@@ -2960,7 +2969,37 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * xmm1). x86 SHA needs -msha (the default
  * haswell target does not enable it).
  * VAES / VPCLMULQDQ are AVX-512 words and
- * are not in the table; the AT&T size-suffix
+ * are not in the table yet; the first
+ * AVX-512 slice (permute / mask-move /
+ * align / blend / ternlog, 28 words)
+ * went in in v0.1.208
+ * (probe-avx512208.py,
+ * verified-table-avx512208.txt): 32
+ * candidates, vpermd / vpermq /
+ * vpermps / vpermpd were already in
+ * (AVX2 words, the zmm forms take the
+ * same mnemonic), the other 28 were
+ * missing. clang does not gate AVX-512
+ * on -march at all — vpermb assembles
+ * with no -march, with -march=x86-64
+ * and with -mno-avx512bw alike, so
+ * there is no gate split to record.
+ * The mask registers k0-k7 do not dye
+ * yet (the k prefix is not in
+ * isAssemblyRegister; zmm0-zmm31
+ * already dye) — that is a later
+ * version, this one only adds
+ * mnemonics. Encodings (llvm-objdump
+ * -d): vpermb 62f275488dc2, vpermw
+ * 62f2f5488dc2, vpermi2b
+ * 62f2754875c2, vpermt2b
+ * 62f275487dc2, vpmovb2m
+ * 62f27e4829c9, vpmovm2b
+ * 62f27e4828c1, valignd
+ * 62f3754803c203, vblendmps
+ * 62f2754965c2, vpblendmb
+ * 62f2754966c2, vpternlogd
+ * 62f3754825c203; the AT&T size-suffix
  * spellings (andnl / andnq / bzhiq / tzcntq /
  * pdepq / mulxq / rorxq) are the same
  * instruction, not separate mnemonics.
@@ -3594,7 +3633,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2775 plain
+ * .s file says otherwise. The mnemonic tables (2803 plain
  * words + 814 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
@@ -3611,7 +3650,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-newclang.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
- * probe-csr205.py, probe-pseudo206.py, probe-c207.py) and clang 23.0.1
+ * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
+ * probe-avx512208.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
