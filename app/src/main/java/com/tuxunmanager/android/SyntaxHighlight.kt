@@ -4185,75 +4185,199 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
 )
 
 /**
- * Assembly system-register names: 210 words in this set
- * (v0.1.224, probe-sysreg224.py, clang 21.0.0, NDK r30) —
- * the whole-class dye the v0.1.223 register audit left for
- * its own version. A32 23 (apsr / cpsr / spsr and their
- * field spellings, fpscr / fpsid / fpexc / mvfr0 / mvfr1)
- * + A32 M-profile 13 (primask / basepri / faultmask /
- * control and friends) + A64 100 (nzcv / fpcr / fpsr /
- * spsel / daif / currentel / rndr / sp_el0 / elr_el1 /
- * midr_el1 / id_aa64pfr0_el1 and the other common ones)
- * + RISC-V CSR 71 (mstatus / sstatus / mtvec / satp /
- * mhartid / cycle and friends) + rv32 high-half counters
- * 3 (cycleh / timeh / instreth). Every name assembled as
- * a real operand (mrs / msr, vmrs / vmsr, csrr / csrw)
- * in the probe; 233 candidates, 210 in. Left out because
- * the assembler rejects them: mvfr2, the A64 banked
- * elr_fiq / elr_irq / elr_abt / elr_und (spsr_fiq and
- * friends assemble, the elr bank does not), the RISC-V
- * ustatus family and sedeleg / sideleg. The x86 names
- * eflags / rflags / xcr0 / gdtr / idtr stay plain
- * (ldtr dyes already, as a mnemonic):
- * no AT&T percent spelling assembles, and the names never
- * appear in pushfq / popfq / xgetbv / sgdt either — they
- * are not operand registers (the Intel spellings that
- * look like they assemble are the memory-symbol fallback,
- * like tr6). This is the common set, not the full set:
- * A64 has hundreds of system registers and RISC-V has
- * the numbered CSR families (pmpcfg / pmpaddr /
- * hpmcounter), so an unlisted real name still stays
- * plain. Case-insensitive at the use site, like every
- * register: APSR / NZCV / MSTATUS dye (clang accepts the
- * capitals in all three arches, probe-checked). The
- * scanner word includes underscores, so sp_el0 and
- * id_aa64pfr0_el1 are one word each. A label that
- * collides (mstatus: at line start) dyes as a label, and
- * a same-named symbol in operand position mis-dyes as a
- * register, like x0 — the shared scanner cannot tell a
- * symbol from a register, and it cannot tell the arch
- * apart either, so nzcv dyes in a RISC-V file too.
+ * Assembly system-register names: 647 words in this set
+ * (v0.1.224 first batch 210, v0.1.225 second batch 437,
+ * probe-sysreg224.py / probe-sysreg225.py, clang 21.0.0,
+ * NDK r30) — the whole-class dye the v0.1.223 register
+ * audit left for its own version, filled in by group.
+ * A32 67 (apsr / cpsr / spsr and their field spellings,
+ * fpscr / fpsid / fpexc / mvfr0 / mvfr1 / fpinst, and the
+ * banked sp_irq / lr_svc / elr_hyp family) + A32
+ * M-profile 15 (primask / basepri / faultmask / control /
+ * iapsr / eapsr and friends) + A64 491 (nzcv / fpcr /
+ * fpsr / spsel / daif / currentel / rndr / sp_el0 /
+ * elr_el1 / midr_el1 / id_aa64pfr0_el1 from the first
+ * batch, then the EL2/EL3, ID, debug, PMU, timer, GIC,
+ * pointer-auth-key and MTE/SME/SVE groups: vttbr_el2 /
+ * vtcr_el2 / id_aa64dfr1_el1 / dbgbcr0_el1 /
+ * pmevtyper0_el0 / cntp_tval_el0 / icc_iar1_el1 /
+ * apiakeylo_el1 / gcr_el1 and friends) + RISC-V CSR 71
+ * (mstatus / sstatus / mtvec / satp / mhartid / cycle and
+ * friends) + rv32 high-half counters 3 (cycleh / timeh /
+ * instreth). The RISC-V numbered CSR families are not in
+ * this table: pmpcfg0-pmpcfg15 / pmpaddr0-pmpaddr63 /
+ * hpmcounter3-hpmcounter31 / mhpmcounter3-mhpmcounter31
+ * / mhpmevent3-mhpmevent31 and the rv32 high halves
+ * hpmcounter3h-hpmcounter31h / mhpmcounter3h-
+ * mhpmcounter31h dye through the prefix rule in
+ * [isAssemblyRegister] (v0.1.225), like c0-c15. Every
+ * name here assembled as a real operand (mrs / msr, vmrs
+ * / vmsr, csrr / csrw) in the probes; 233 + 477
+ * candidates, 210 + 437 in. Left out because the
+ * assembler rejects them: mvfr2, the A64 banked
+ * elr_fiq / elr_irq / elr_abt / elr_und, sp_el3,
+ * lorr_el1, smr_el1, the apsr field spellings past
+ * nzcv / g / nzcvq / nzcvqg, the GIC virtualization
+ * icv family and ich_elsr_el2 (clang 21 does not know
+ * those names at all), the RISC-V ustatus family and
+ * sedeleg / sideleg. The x86 names eflags / rflags /
+ * xcr0 / gdtr / idtr stay plain (ldtr dyes already, as a
+ * mnemonic): no AT&T percent spelling assembles, and the
+ * names never appear in pushfq / popfq / xgetbv / sgdt
+ * either — they are not operand registers (the Intel
+ * spellings that look like they assemble are the
+ * memory-symbol fallback, like tr6). Filled in by group,
+ * still not the full set: A64 has more system registers
+ * outside the groups covered so far, so an unlisted real
+ * name still stays plain. Case-insensitive at the use
+ * site, like every register: APSR / NZCV / MSTATUS /
+ * VTTBR_EL2 dye (clang accepts the capitals in all three
+ * arches, probe-checked). The scanner word includes
+ * underscores, so sp_el0 and id_aa64pfr0_el1 are one word
+ * each. A label that collides (mstatus: at line start)
+ * dyes as a label, and a same-named symbol in operand
+ * position mis-dyes as a register, like x0 — the shared
+ * scanner cannot tell a symbol from a register, and it
+ * cannot tell the arch apart either, so nzcv dyes in a
+ * RISC-V file too.
  */
 private val ASSEMBLY_SYSTEM_REGISTERS = setOf(
-    // A32 系统名 (23)
+    // A32 系统名 (67)
     "apsr", "apsr_g", "apsr_nzcv", "apsr_nzcvq", "apsr_nzcvqg", "cpsr",
-    "cpsr_c", "cpsr_cx", "cpsr_cxsf", "cpsr_f", "cpsr_s", "cpsr_x",
-    "fpexc", "fpscr", "fpsid", "mvfr0", "mvfr1", "spsr", "spsr_c",
-    "spsr_cxsf", "spsr_f", "spsr_s", "spsr_x",
-    // A32 M-profile 特殊寄存器 (13)
-    "basepri", "basepri_max", "control", "epsr", "faultmask", "iepsr",
-    "ipsr", "msp", "msplim", "primask", "psp", "psplim", "xpsr",
-    // A64 系统寄存器 (100)
-    "afsr0_el1", "afsr1_el1", "ccsidr_el1", "clidr_el1", "cntfrq_el0",
-    "cntkctl_el1", "cntp_ctl_el0", "cntpct_el0", "cntv_ctl_el0",
-    "cntvct_el0", "contextidr_el1", "cpacr_el1", "cptr_el2", "csselr_el1",
-    "ctr_el0", "currentel", "daif", "daifclr", "daifset", "dczid_el0",
-    "dit", "elr_el1", "elr_el2", "elr_el3", "esr_el1", "esr_el2",
-    "esr_el3", "far_el1", "far_el2", "far_el3", "fpcr", "fpmr", "fpsr",
-    "hcr_el2", "id_aa64afr0_el1", "id_aa64dfr0_el1", "id_aa64isar0_el1",
-    "id_aa64isar1_el1", "id_aa64isar2_el1", "id_aa64mmfr0_el1",
-    "id_aa64mmfr1_el1", "id_aa64mmfr2_el1", "id_aa64pfr0_el1",
-    "id_aa64pfr1_el1", "id_aa64pfr2_el1", "id_aa64zfr0_el1", "isr_el1",
-    "mair_el1", "mair_el2", "mair_el3", "mdscr_el1", "midr_el1",
-    "mpidr_el1", "nzcv", "oslar_el1", "pan", "par_el1", "pmccntr_el0",
-    "pmcntenset_el0", "pmcr_el0", "pmuserenr_el0", "revidr_el1", "rndr",
-    "rndrrs", "scr_el3", "sctlr_el1", "sctlr_el2", "sctlr_el3",
-    "smcr_el1", "smcr_el2", "sp_el0", "sp_el1", "sp_el2", "spsel",
-    "spsr_abt", "spsr_el1", "spsr_el2", "spsr_el3", "spsr_fiq",
-    "spsr_irq", "spsr_und", "ssbs", "svcr", "tcr_el1", "tcr_el2",
-    "tcr_el3", "tpidr_el0", "tpidr_el1", "tpidrro_el0", "ttbr0_el1",
-    "ttbr0_el2", "ttbr0_el3", "ttbr1_el1", "uao", "vbar_el1", "vbar_el2",
-    "vbar_el3", "zcr_el1", "zcr_el2", "zcr_el3",
+    "cpsr_c", "cpsr_cf", "cpsr_cs", "cpsr_csf", "cpsr_cx", "cpsr_cxf",
+    "cpsr_cxs", "cpsr_cxsf", "cpsr_f", "cpsr_s", "cpsr_sf", "cpsr_x",
+    "cpsr_xf", "cpsr_xs", "cpsr_xsf", "elr_hyp", "fpexc", "fpinst",
+    "fpinst2", "fpscr", "fpsid", "lr_abt", "lr_fiq", "lr_irq", "lr_mon",
+    "lr_svc", "lr_und", "lr_usr", "mvfr0", "mvfr1", "r10_fiq", "r11_fiq",
+    "r12_fiq", "r8_fiq", "r9_fiq", "sp_abt", "sp_fiq", "sp_hyp", "sp_irq",
+    "sp_mon", "sp_svc", "sp_und", "sp_usr", "spsr", "spsr_c", "spsr_cf",
+    "spsr_cs", "spsr_csf", "spsr_cxf", "spsr_cxs", "spsr_cxsf", "spsr_f",
+    "spsr_hyp", "spsr_mon", "spsr_s", "spsr_sf", "spsr_svc", "spsr_x",
+    "spsr_xf", "spsr_xs", "spsr_xsf",
+    // A32 M-profile 特殊寄存器 (15)
+    "basepri", "basepri_max", "control", "eapsr", "epsr", "faultmask",
+    "iapsr", "iepsr", "ipsr", "msp", "msplim", "primask", "psp", "psplim",
+    "xpsr",
+    // A64 系统寄存器 (491)
+    "actlr_el1", "actlr_el2", "actlr_el3", "afsr0_el1", "afsr0_el2",
+    "afsr1_el1", "afsr1_el2", "aidr_el1", "amair_el1", "amair_el2",
+    "amair_el3", "amcfgr_el0", "amcgcr_el0", "amcntenclr0_el0",
+    "amcntenclr1_el0", "amcntenset0_el0", "amcntenset1_el0", "amcr_el0",
+    "amevcntr00_el0", "amevcntr01_el0", "amevcntr02_el0",
+    "amevcntr03_el0", "amevcntr10_el0", "amevcntr11_el0",
+    "amevcntr12_el0", "amevcntr13_el0", "amevtyper00_el0",
+    "amevtyper01_el0", "amevtyper02_el0", "amevtyper03_el0",
+    "amevtyper10_el0", "amevtyper11_el0", "amevtyper12_el0",
+    "amevtyper13_el0", "amuserenr_el0", "apdakeyhi_el1", "apdakeylo_el1",
+    "apdbkeyhi_el1", "apdbkeylo_el1", "apgakeyhi_el1", "apgakeylo_el1",
+    "apiakeyhi_el1", "apiakeylo_el1", "apibkeyhi_el1", "apibkeylo_el1",
+    "ccsidr2_el1", "ccsidr_el1", "clidr_el1", "cntfrq_el0", "cnthctl_el2",
+    "cnthp_ctl_el2", "cnthp_cval_el2", "cnthp_tval_el2", "cnthv_ctl_el2",
+    "cnthv_cval_el2", "cnthv_tval_el2", "cntkctl_el1", "cntp_ctl_el0",
+    "cntp_cval_el0", "cntp_tval_el0", "cntpct_el0", "cntpctss_el0",
+    "cntpoff_el2", "cntps_ctl_el1", "cntps_cval_el1", "cntps_tval_el1",
+    "cntv_ctl_el0", "cntv_cval_el0", "cntv_tval_el0", "cntvct_el0",
+    "cntvctss_el0", "cntvoff_el2", "contextidr_el1", "contextidr_el2",
+    "cpacr_el1", "cptr_el2", "cptr_el3", "csselr_el1", "ctr_el0",
+    "currentel", "daif", "daifclr", "daifset", "dbgauthstatus_el1",
+    "dbgbcr0_el1", "dbgbcr10_el1", "dbgbcr11_el1", "dbgbcr12_el1",
+    "dbgbcr13_el1", "dbgbcr14_el1", "dbgbcr15_el1", "dbgbcr1_el1",
+    "dbgbcr2_el1", "dbgbcr3_el1", "dbgbcr4_el1", "dbgbcr5_el1",
+    "dbgbcr6_el1", "dbgbcr7_el1", "dbgbcr8_el1", "dbgbcr9_el1",
+    "dbgbvr0_el1", "dbgbvr10_el1", "dbgbvr11_el1", "dbgbvr12_el1",
+    "dbgbvr13_el1", "dbgbvr14_el1", "dbgbvr15_el1", "dbgbvr1_el1",
+    "dbgbvr2_el1", "dbgbvr3_el1", "dbgbvr4_el1", "dbgbvr5_el1",
+    "dbgbvr6_el1", "dbgbvr7_el1", "dbgbvr8_el1", "dbgbvr9_el1",
+    "dbgclaimclr_el1", "dbgclaimset_el1", "dbgdtr_el0", "dbgdtrrx_el0",
+    "dbgdtrtx_el0", "dbgwcr0_el1", "dbgwcr10_el1", "dbgwcr11_el1",
+    "dbgwcr12_el1", "dbgwcr13_el1", "dbgwcr14_el1", "dbgwcr15_el1",
+    "dbgwcr1_el1", "dbgwcr2_el1", "dbgwcr3_el1", "dbgwcr4_el1",
+    "dbgwcr5_el1", "dbgwcr6_el1", "dbgwcr7_el1", "dbgwcr8_el1",
+    "dbgwcr9_el1", "dbgwvr0_el1", "dbgwvr10_el1", "dbgwvr11_el1",
+    "dbgwvr12_el1", "dbgwvr13_el1", "dbgwvr14_el1", "dbgwvr15_el1",
+    "dbgwvr1_el1", "dbgwvr2_el1", "dbgwvr3_el1", "dbgwvr4_el1",
+    "dbgwvr5_el1", "dbgwvr6_el1", "dbgwvr7_el1", "dbgwvr8_el1",
+    "dbgwvr9_el1", "dczid_el0", "disr_el1", "dit", "elr_el1", "elr_el2",
+    "elr_el3", "erridr_el1", "errselr_el1", "erxaddr_el1", "erxctlr_el1",
+    "erxfr_el1", "erxmisc0_el1", "erxmisc1_el1", "erxstatus_el1",
+    "esr_el1", "esr_el2", "esr_el3", "far_el1", "far_el2", "far_el3",
+    "fpcr", "fpmr", "fpsr", "gcr_el1", "gmid_el1", "hacr_el2", "hcr_el2",
+    "hcrx_el2", "hdfgrtr_el2", "hdfgwtr_el2", "hfgitr_el2", "hfgrtr_el2",
+    "hfgwtr_el2", "hpfar_el2", "hstr_el2", "icc_asgi1r_el1",
+    "icc_bpr0_el1", "icc_bpr1_el1", "icc_ctlr_el1", "icc_ctlr_el3",
+    "icc_dir_el1", "icc_eoir0_el1", "icc_eoir1_el1", "icc_hppir0_el1",
+    "icc_hppir1_el1", "icc_iar0_el1", "icc_iar1_el1", "icc_igrpen0_el1",
+    "icc_igrpen1_el1", "icc_pmr_el1", "icc_rpr_el1", "icc_sgi0r_el1",
+    "icc_sgi1r_el1", "icc_sre_el1", "icc_sre_el2", "icc_sre_el3",
+    "ich_ap0r0_el2", "ich_ap0r1_el2", "ich_ap0r2_el2", "ich_ap0r3_el2",
+    "ich_ap1r0_el2", "ich_ap1r1_el2", "ich_ap1r2_el2", "ich_ap1r3_el2",
+    "ich_eisr_el2", "ich_hcr_el2", "ich_lr0_el2", "ich_lr10_el2",
+    "ich_lr11_el2", "ich_lr12_el2", "ich_lr13_el2", "ich_lr14_el2",
+    "ich_lr15_el2", "ich_lr1_el2", "ich_lr2_el2", "ich_lr3_el2",
+    "ich_lr4_el2", "ich_lr5_el2", "ich_lr6_el2", "ich_lr7_el2",
+    "ich_lr8_el2", "ich_lr9_el2", "ich_misr_el2", "ich_vmcr_el2",
+    "ich_vtr_el2", "id_aa64afr0_el1", "id_aa64afr1_el1",
+    "id_aa64dfr0_el1", "id_aa64dfr1_el1", "id_aa64dfr2_el1",
+    "id_aa64fpfr0_el1", "id_aa64isar0_el1", "id_aa64isar1_el1",
+    "id_aa64isar2_el1", "id_aa64isar3_el1", "id_aa64mmfr0_el1",
+    "id_aa64mmfr1_el1", "id_aa64mmfr2_el1", "id_aa64mmfr3_el1",
+    "id_aa64mmfr4_el1", "id_aa64pfr0_el1", "id_aa64pfr1_el1",
+    "id_aa64pfr2_el1", "id_aa64smfr0_el1", "id_aa64zfr0_el1",
+    "id_afr0_el1", "id_dfr0_el1", "id_dfr1_el1", "id_isar0_el1",
+    "id_isar1_el1", "id_isar2_el1", "id_isar3_el1", "id_isar4_el1",
+    "id_isar5_el1", "id_isar6_el1", "id_mmfr0_el1", "id_mmfr1_el1",
+    "id_mmfr2_el1", "id_mmfr3_el1", "id_mmfr4_el1", "id_mmfr5_el1",
+    "id_pfr0_el1", "id_pfr1_el1", "id_pfr2_el1", "isr_el1", "lorc_el1",
+    "lorea_el1", "lorn_el1", "mair_el1", "mair_el2", "mair_el3",
+    "mdccint_el1", "mdccsr_el0", "mdcr_el2", "mdcr_el3", "mdscr_el1",
+    "midr_el1", "mpam0_el1", "mpam1_el1", "mpam2_el2", "mpam3_el3",
+    "mpamhcr_el2", "mpamidr_el1", "mpamvpm0_el2", "mpamvpm1_el2",
+    "mpamvpm2_el2", "mpamvpm3_el2", "mpamvpm4_el2", "mpamvpm5_el2",
+    "mpamvpm6_el2", "mpamvpm7_el2", "mpamvpmv_el2", "mpidr_el1", "nzcv",
+    "osdlr_el1", "osdtrrx_el1", "osdtrtx_el1", "oseccr_el1", "oslar_el1",
+    "pan", "par_el1", "pir_el1", "pir_el2", "pir_el3", "pire0_el1",
+    "pire0_el2", "pmblimitr_el1", "pmbptr_el1", "pmbsr_el1",
+    "pmccfiltr_el0", "pmccntr_el0", "pmceid0_el0", "pmceid1_el0",
+    "pmcntenclr_el0", "pmcntenset_el0", "pmcr_el0", "pmevcntr0_el0",
+    "pmevcntr10_el0", "pmevcntr11_el0", "pmevcntr12_el0",
+    "pmevcntr13_el0", "pmevcntr14_el0", "pmevcntr15_el0",
+    "pmevcntr16_el0", "pmevcntr17_el0", "pmevcntr18_el0",
+    "pmevcntr19_el0", "pmevcntr1_el0", "pmevcntr20_el0", "pmevcntr21_el0",
+    "pmevcntr22_el0", "pmevcntr23_el0", "pmevcntr24_el0",
+    "pmevcntr25_el0", "pmevcntr26_el0", "pmevcntr27_el0",
+    "pmevcntr28_el0", "pmevcntr29_el0", "pmevcntr2_el0", "pmevcntr30_el0",
+    "pmevcntr3_el0", "pmevcntr4_el0", "pmevcntr5_el0", "pmevcntr6_el0",
+    "pmevcntr7_el0", "pmevcntr8_el0", "pmevcntr9_el0", "pmevtyper0_el0",
+    "pmevtyper10_el0", "pmevtyper11_el0", "pmevtyper12_el0",
+    "pmevtyper13_el0", "pmevtyper14_el0", "pmevtyper15_el0",
+    "pmevtyper16_el0", "pmevtyper17_el0", "pmevtyper18_el0",
+    "pmevtyper19_el0", "pmevtyper1_el0", "pmevtyper20_el0",
+    "pmevtyper21_el0", "pmevtyper22_el0", "pmevtyper23_el0",
+    "pmevtyper24_el0", "pmevtyper25_el0", "pmevtyper26_el0",
+    "pmevtyper27_el0", "pmevtyper28_el0", "pmevtyper29_el0",
+    "pmevtyper2_el0", "pmevtyper30_el0", "pmevtyper3_el0",
+    "pmevtyper4_el0", "pmevtyper5_el0", "pmevtyper6_el0",
+    "pmevtyper7_el0", "pmevtyper8_el0", "pmevtyper9_el0", "pmicfiltr_el0",
+    "pmicntr_el0", "pmintenclr_el1", "pmintenset_el1", "pmmir_el1",
+    "pmovsclr_el0", "pmovsset_el0", "pmscr_el1", "pmscr_el2",
+    "pmselr_el0", "pmsevfr_el1", "pmsidr_el1", "pmslatfr_el1",
+    "pmswinc_el0", "pmuserenr_el0", "pmxevcntr_el0", "pmxevtyper_el0",
+    "por_el0", "por_el1", "por_el2", "por_el3", "revidr_el1", "rgsr_el1",
+    "rndr", "rndrrs", "s2pir_el2", "s2por_el1", "scr_el3", "sctlr2_el1",
+    "sctlr2_el2", "sctlr2_el3", "sctlr_el1", "sctlr_el2", "sctlr_el3",
+    "scxtnum_el0", "scxtnum_el1", "scxtnum_el2", "scxtnum_el3",
+    "sder32_el3", "smcr_el1", "smcr_el2", "smcr_el3", "smidr_el1",
+    "smpri_el1", "sp_el0", "sp_el1", "sp_el2", "spmcntenclr_el0",
+    "spmcntenset_el0", "spmcr_el0", "spsel", "spsr_abt", "spsr_el1",
+    "spsr_el2", "spsr_el3", "spsr_fiq", "spsr_irq", "spsr_und", "ssbs",
+    "svcr", "tcr2_el1", "tcr2_el2", "tcr_el1", "tcr_el2", "tcr_el3",
+    "tfsr_el1", "tfsr_el2", "tfsr_el3", "tfsre0_el1", "tpidr2_el0",
+    "tpidr_el0", "tpidr_el1", "tpidrro_el0", "trbbaser_el1", "trbidr_el1",
+    "trblimitr_el1", "trbmar_el1", "trbptr_el1", "trbsr_el1",
+    "trbtrg_el1", "trfcr_el1", "trfcr_el2", "ttbr0_el1", "ttbr0_el2",
+    "ttbr0_el3", "ttbr1_el1", "ttbr1_el2", "uao", "vbar_el1", "vbar_el2",
+    "vbar_el3", "vdisr_el2", "vmpidr_el2", "vpidr_el2", "vsesr_el2",
+    "vtcr_el2", "vttbr_el2", "zcr_el1", "zcr_el2", "zcr_el3",
     // RISC-V CSR (71)
     "cycle", "fcsr", "fflags", "frm", "hcounteren", "hedeleg", "henvcfg",
     "hgatp", "hgeie", "hgeip", "hideleg", "hie", "hip", "hstatus",
@@ -4281,8 +4405,14 @@ private val ASSEMBLY_SYSTEM_REGISTERS = setOf(
  * k0–k7 (AVX-512 mask registers, v0.1.217),
  * c0–c15 (A32 coprocessor registers, v0.1.223),
  * mm0–mm7 / cr0–cr15 / dr0–dr15 (x86 MMX, control and
- * debug registers, v0.1.223), the 210 system-register
- * names in [ASSEMBLY_SYSTEM_REGISTERS] (v0.1.224),
+ * debug registers, v0.1.223), the 647 system-register
+ * names in [ASSEMBLY_SYSTEM_REGISTERS] (v0.1.224, second
+ * batch v0.1.225), the RISC-V numbered CSR families
+ * pmpcfg0-pmpcfg15 / pmpaddr0-pmpaddr63 /
+ * hpmcounter3-hpmcounter31 / mhpmcounter3-mhpmcounter31 /
+ * mhpmevent3-mhpmevent31 and the rv32 high halves
+ * hpmcounter3h-hpmcounter31h / mhpmcounter3h-
+ * mhpmcounter31h (v0.1.225),
  * za0–za3 / za0h / za0v / zt0 and the bare za
  * (SME tiles, slices and lookup table, v0.1.164),
  * the RISC-V float and
@@ -4395,10 +4525,19 @@ private val ASSEMBLY_SYSTEM_REGISTERS = setOf(
  * probe-sysreg224.py: A32 apsr / fpscr and the M-profile
  * primask family, A64 nzcv / fpcr / sp_el0 /
  * id_aa64pfr0_el1 and the other common ones, RISC-V
- * mstatus / satp / mhartid and the other CSR names);
- * the table KDoc records what was left out and why
- * (mvfr2, the elr bank, the ustatus family, and the
- * x86 names that are not operand registers). The
+ * mstatus / satp / mhartid and the other CSR names), and
+ * v0.1.225 filled in the remaining groups (437 more
+ * names, probe-sysreg225.py: the A64 EL2/EL3, ID, debug,
+ * PMU, timer, GIC, pointer-auth-key and MTE/SME/SVE
+ * groups and the A32 banked registers) plus the RISC-V
+ * numbered CSR families through the prefix branches
+ * below (pmpcfg / pmpaddr / hpmcounter and friends,
+ * ranges nailed down by the probe: past-the-top and
+ * below-the-bottom numbers and leading zeros do not
+ * assemble); the table KDoc records what was left out
+ * and why (mvfr2, the elr bank, sp_el3, the icv family,
+ * the ustatus family, and the x86 names that are not
+ * operand registers). The
  * x86 tr family and xcr0 stay plain too: the AT&T
  * percent spellings never assemble, and the Intel
  * spellings only look like they do because an unknown
@@ -4511,6 +4650,47 @@ private fun isAssemblyRegister(word: String): Boolean {
         // not here.
         val num = tail.toIntOrNull() ?: return false
         return num in 0..3
+    }
+    if (prefix == "pmpcfg" || prefix == "pmpaddr" ||
+        prefix == "mhpmevent"
+    ) {
+        // RISC-V numbered CSR families (v0.1.225,
+        // probe-sysreg225.py): pmpcfg0-pmpcfg15 (the odd
+        // numbers are RV32-only names — RV64 has only the
+        // even ones — but the shared scanner cannot tell
+        // rv32 from rv64, so the whole range dyes, like
+        // cycleh), pmpaddr0-pmpaddr63 and
+        // mhpmevent3-mhpmevent31. Past the top (pmpcfg16 /
+        // pmpaddr64 / mhpmevent32) and below the bottom
+        // (mhpmevent0-mhpmevent2) do not assemble, and a
+        // leading zero (pmpaddr00 / pmpcfg01) is rejected
+        // by the shared guard above, not here.
+        val num = tail.toIntOrNull() ?: return false
+        return when (prefix) {
+            "pmpcfg" -> num in 0..15
+            "pmpaddr" -> num in 0..63
+            else -> num in 3..31
+        }
+    }
+    if (prefix == "hpmcounter" || prefix == "mhpmcounter") {
+        // RISC-V numbered counter CSRs (v0.1.225,
+        // probe-sysreg225.py): hpmcounter3-hpmcounter31 /
+        // mhpmcounter3-mhpmcounter31 and the rv32 high
+        // halves hpmcounter3h-hpmcounter31h /
+        // mhpmcounter3h-mhpmcounter31h (number first, h
+        // last — hpmcounterh3 does not assemble). Numbers
+        // 0-2 are cycle / time / instret by name, already
+        // in the table; hpmcounter0-hpmcounter2 and the
+        // past-the-top hpmcounter32 / hpmcounter32h do not
+        // assemble, and a leading zero (hpmcounter03 /
+        // hpmcounter03h) is rejected by the shared guard
+        // above, not here.
+        var digits = tail
+        if (digits.endsWith("h")) {
+            digits = digits.dropLast(1)
+        }
+        val num = digits.toIntOrNull() ?: return false
+        return num in 3..31
     }
     val max = when (prefix) {
         "x" -> 31
@@ -4801,7 +4981,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
  * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py, probe-a32rest222.py,
- * probe-reg223.py, probe-sysreg224.py) and clang 23.0.1
+ * probe-reg223.py, probe-sysreg224.py,
+ * probe-sysreg225.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {

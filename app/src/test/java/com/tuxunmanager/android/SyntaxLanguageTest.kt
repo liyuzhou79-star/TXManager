@@ -35626,4 +35626,346 @@ class SyntaxLanguageTest {
         }
     }
 
+
+    @Test
+    fun sysReg225Dye() {
+        // v0.1.225: system-register names second batch
+        // (437 more names, probe-sysreg225.py; the table
+        // holds 647 with the v0.1.224 batch). Every new
+        // name dyes as a bare word; the count is pinned
+        // here and in the table KDoc.
+        val names = listOf(
+            "afsr0_el2", "afsr1_el2", "cnthctl_el2", "cnthp_ctl_el2",
+            "cnthp_cval_el2", "cnthp_tval_el2", "cnthv_ctl_el2",
+            "cnthv_cval_el2", "cnthv_tval_el2", "cntpoff_el2",
+            "cntvoff_el2", "contextidr_el2", "cptr_el3", "hacr_el2",
+            "hcrx_el2", "hdfgrtr_el2", "hdfgwtr_el2", "hfgitr_el2",
+            "hfgrtr_el2", "hfgwtr_el2", "hpfar_el2", "hstr_el2",
+            "mdcr_el2", "mdcr_el3", "mpam0_el1", "mpam1_el1", "mpam2_el2",
+            "mpam3_el3", "mpamhcr_el2", "mpamidr_el1", "mpamvpm0_el2",
+            "mpamvpm1_el2", "mpamvpm2_el2", "mpamvpm3_el2",
+            "mpamvpm4_el2", "mpamvpm5_el2", "mpamvpm6_el2",
+            "mpamvpm7_el2", "mpamvpmv_el2", "pir_el1", "pir_el2",
+            "pir_el3", "pire0_el1", "pire0_el2", "por_el0", "por_el1",
+            "por_el2", "por_el3", "s2pir_el2", "s2por_el1", "sctlr2_el1",
+            "sctlr2_el2", "sctlr2_el3", "scxtnum_el0", "scxtnum_el1",
+            "scxtnum_el2", "scxtnum_el3", "sder32_el3", "tcr2_el1",
+            "tcr2_el2", "tpidr2_el0", "ttbr1_el2", "vdisr_el2",
+            "vmpidr_el2", "vpidr_el2", "vsesr_el2", "vtcr_el2",
+            "vttbr_el2", "actlr_el1", "actlr_el2", "actlr_el3",
+            "aidr_el1", "amair_el1", "amair_el2", "amair_el3",
+            "ccsidr2_el1", "disr_el1", "erridr_el1", "errselr_el1",
+            "erxaddr_el1", "erxctlr_el1", "erxfr_el1", "erxmisc0_el1",
+            "erxmisc1_el1", "erxstatus_el1", "gmid_el1", "lorc_el1",
+            "lorea_el1", "lorn_el1", "trfcr_el1", "trfcr_el2",
+            "id_aa64afr1_el1", "id_aa64dfr1_el1", "id_aa64dfr2_el1",
+            "id_aa64fpfr0_el1", "id_aa64isar3_el1", "id_aa64mmfr3_el1",
+            "id_aa64mmfr4_el1", "id_aa64smfr0_el1", "id_afr0_el1",
+            "id_dfr0_el1", "id_dfr1_el1", "id_isar0_el1", "id_isar1_el1",
+            "id_isar2_el1", "id_isar3_el1", "id_isar4_el1",
+            "id_isar5_el1", "id_isar6_el1", "id_mmfr0_el1",
+            "id_mmfr1_el1", "id_mmfr2_el1", "id_mmfr3_el1",
+            "id_mmfr4_el1", "id_mmfr5_el1", "id_pfr0_el1", "id_pfr1_el1",
+            "id_pfr2_el1", "dbgauthstatus_el1", "dbgbcr0_el1",
+            "dbgbcr10_el1", "dbgbcr11_el1", "dbgbcr12_el1",
+            "dbgbcr13_el1", "dbgbcr14_el1", "dbgbcr15_el1", "dbgbcr1_el1",
+            "dbgbcr2_el1", "dbgbcr3_el1", "dbgbcr4_el1", "dbgbcr5_el1",
+            "dbgbcr6_el1", "dbgbcr7_el1", "dbgbcr8_el1", "dbgbcr9_el1",
+            "dbgbvr0_el1", "dbgbvr10_el1", "dbgbvr11_el1", "dbgbvr12_el1",
+            "dbgbvr13_el1", "dbgbvr14_el1", "dbgbvr15_el1", "dbgbvr1_el1",
+            "dbgbvr2_el1", "dbgbvr3_el1", "dbgbvr4_el1", "dbgbvr5_el1",
+            "dbgbvr6_el1", "dbgbvr7_el1", "dbgbvr8_el1", "dbgbvr9_el1",
+            "dbgclaimclr_el1", "dbgclaimset_el1", "dbgdtr_el0",
+            "dbgdtrrx_el0", "dbgdtrtx_el0", "dbgwcr0_el1", "dbgwcr10_el1",
+            "dbgwcr11_el1", "dbgwcr12_el1", "dbgwcr13_el1",
+            "dbgwcr14_el1", "dbgwcr15_el1", "dbgwcr1_el1", "dbgwcr2_el1",
+            "dbgwcr3_el1", "dbgwcr4_el1", "dbgwcr5_el1", "dbgwcr6_el1",
+            "dbgwcr7_el1", "dbgwcr8_el1", "dbgwcr9_el1", "dbgwvr0_el1",
+            "dbgwvr10_el1", "dbgwvr11_el1", "dbgwvr12_el1",
+            "dbgwvr13_el1", "dbgwvr14_el1", "dbgwvr15_el1", "dbgwvr1_el1",
+            "dbgwvr2_el1", "dbgwvr3_el1", "dbgwvr4_el1", "dbgwvr5_el1",
+            "dbgwvr6_el1", "dbgwvr7_el1", "dbgwvr8_el1", "dbgwvr9_el1",
+            "mdccint_el1", "mdccsr_el0", "osdlr_el1", "osdtrrx_el1",
+            "osdtrtx_el1", "oseccr_el1", "amcfgr_el0", "amcgcr_el0",
+            "amcntenclr0_el0", "amcntenclr1_el0", "amcntenset0_el0",
+            "amcntenset1_el0", "amcr_el0", "amevcntr00_el0",
+            "amevcntr01_el0", "amevcntr02_el0", "amevcntr03_el0",
+            "amevcntr10_el0", "amevcntr11_el0", "amevcntr12_el0",
+            "amevcntr13_el0", "amevtyper00_el0", "amevtyper01_el0",
+            "amevtyper02_el0", "amevtyper03_el0", "amevtyper10_el0",
+            "amevtyper11_el0", "amevtyper12_el0", "amevtyper13_el0",
+            "amuserenr_el0", "pmblimitr_el1", "pmbptr_el1", "pmbsr_el1",
+            "pmccfiltr_el0", "pmceid0_el0", "pmceid1_el0",
+            "pmcntenclr_el0", "pmevcntr0_el0", "pmevcntr10_el0",
+            "pmevcntr11_el0", "pmevcntr12_el0", "pmevcntr13_el0",
+            "pmevcntr14_el0", "pmevcntr15_el0", "pmevcntr16_el0",
+            "pmevcntr17_el0", "pmevcntr18_el0", "pmevcntr19_el0",
+            "pmevcntr1_el0", "pmevcntr20_el0", "pmevcntr21_el0",
+            "pmevcntr22_el0", "pmevcntr23_el0", "pmevcntr24_el0",
+            "pmevcntr25_el0", "pmevcntr26_el0", "pmevcntr27_el0",
+            "pmevcntr28_el0", "pmevcntr29_el0", "pmevcntr2_el0",
+            "pmevcntr30_el0", "pmevcntr3_el0", "pmevcntr4_el0",
+            "pmevcntr5_el0", "pmevcntr6_el0", "pmevcntr7_el0",
+            "pmevcntr8_el0", "pmevcntr9_el0", "pmevtyper0_el0",
+            "pmevtyper10_el0", "pmevtyper11_el0", "pmevtyper12_el0",
+            "pmevtyper13_el0", "pmevtyper14_el0", "pmevtyper15_el0",
+            "pmevtyper16_el0", "pmevtyper17_el0", "pmevtyper18_el0",
+            "pmevtyper19_el0", "pmevtyper1_el0", "pmevtyper20_el0",
+            "pmevtyper21_el0", "pmevtyper22_el0", "pmevtyper23_el0",
+            "pmevtyper24_el0", "pmevtyper25_el0", "pmevtyper26_el0",
+            "pmevtyper27_el0", "pmevtyper28_el0", "pmevtyper29_el0",
+            "pmevtyper2_el0", "pmevtyper30_el0", "pmevtyper3_el0",
+            "pmevtyper4_el0", "pmevtyper5_el0", "pmevtyper6_el0",
+            "pmevtyper7_el0", "pmevtyper8_el0", "pmevtyper9_el0",
+            "pmicfiltr_el0", "pmicntr_el0", "pmintenclr_el1",
+            "pmintenset_el1", "pmmir_el1", "pmovsclr_el0", "pmovsset_el0",
+            "pmscr_el1", "pmscr_el2", "pmselr_el0", "pmsevfr_el1",
+            "pmsidr_el1", "pmslatfr_el1", "pmswinc_el0", "pmxevcntr_el0",
+            "pmxevtyper_el0", "spmcntenclr_el0", "spmcntenset_el0",
+            "spmcr_el0", "trbbaser_el1", "trbidr_el1", "trblimitr_el1",
+            "trbmar_el1", "trbptr_el1", "trbsr_el1", "trbtrg_el1",
+            "cntp_cval_el0", "cntp_tval_el0", "cntpctss_el0",
+            "cntps_ctl_el1", "cntps_cval_el1", "cntps_tval_el1",
+            "cntv_cval_el0", "cntv_tval_el0", "cntvctss_el0",
+            "icc_asgi1r_el1", "icc_bpr0_el1", "icc_bpr1_el1",
+            "icc_ctlr_el1", "icc_ctlr_el3", "icc_dir_el1",
+            "icc_eoir0_el1", "icc_eoir1_el1", "icc_hppir0_el1",
+            "icc_hppir1_el1", "icc_iar0_el1", "icc_iar1_el1",
+            "icc_igrpen0_el1", "icc_igrpen1_el1", "icc_pmr_el1",
+            "icc_rpr_el1", "icc_sgi0r_el1", "icc_sgi1r_el1",
+            "icc_sre_el1", "icc_sre_el2", "icc_sre_el3", "ich_ap0r0_el2",
+            "ich_ap0r1_el2", "ich_ap0r2_el2", "ich_ap0r3_el2",
+            "ich_ap1r0_el2", "ich_ap1r1_el2", "ich_ap1r2_el2",
+            "ich_ap1r3_el2", "ich_eisr_el2", "ich_hcr_el2", "ich_lr0_el2",
+            "ich_lr10_el2", "ich_lr11_el2", "ich_lr12_el2",
+            "ich_lr13_el2", "ich_lr14_el2", "ich_lr15_el2", "ich_lr1_el2",
+            "ich_lr2_el2", "ich_lr3_el2", "ich_lr4_el2", "ich_lr5_el2",
+            "ich_lr6_el2", "ich_lr7_el2", "ich_lr8_el2", "ich_lr9_el2",
+            "ich_misr_el2", "ich_vmcr_el2", "ich_vtr_el2",
+            "apdakeyhi_el1", "apdakeylo_el1", "apdbkeyhi_el1",
+            "apdbkeylo_el1", "apgakeyhi_el1", "apgakeylo_el1",
+            "apiakeyhi_el1", "apiakeylo_el1", "apibkeyhi_el1",
+            "apibkeylo_el1", "gcr_el1", "rgsr_el1", "smcr_el3",
+            "smidr_el1", "smpri_el1", "tfsr_el1", "tfsr_el2", "tfsr_el3",
+            "tfsre0_el1", "cpsr_cf", "cpsr_cs", "cpsr_csf", "cpsr_cxf",
+            "cpsr_cxs", "cpsr_sf", "cpsr_xf", "cpsr_xs", "cpsr_xsf",
+            "fpinst", "fpinst2", "spsr_cf", "spsr_cs", "spsr_csf",
+            "spsr_cxf", "spsr_cxs", "spsr_sf", "spsr_xf", "spsr_xs",
+            "spsr_xsf", "eapsr", "iapsr", "elr_hyp", "lr_abt", "lr_fiq",
+            "lr_irq", "lr_mon", "lr_svc", "lr_und", "lr_usr", "r10_fiq",
+            "r11_fiq", "r12_fiq", "r8_fiq", "r9_fiq", "sp_abt", "sp_fiq",
+            "sp_hyp", "sp_irq", "sp_mon", "sp_svc", "sp_und", "sp_usr",
+            "spsr_hyp", "spsr_mon", "spsr_svc",
+        )
+        assertEquals(437, names.size)
+        assertEquals(437, names.toSet().size)
+        val text = names.joinToString("\n")
+        val spans = highlightAssembly(text)
+        var count = 0
+        for (name in names) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == name
+                }
+            )
+            count++
+        }
+        assertEquals(437, count)
+        // Operand shapes dye too, one per group.
+        val ops = "mrs x0, vttbr_el2\n" +
+            "mrs x0, id_aa64dfr1_el1\n" +
+            "mrs x0, dbgbcr0_el1\n" +
+            "mrs x0, pmevtyper0_el0\n" +
+            "mrs x0, cntp_tval_el0\n" +
+            "mrs x0, icc_iar1_el1\n" +
+            "mrs x0, apiakeylo_el1\n" +
+            "mrs x0, gcr_el1\n" +
+            "mrs r0, sp_irq\n" +
+            "mrs r0, iapsr"
+        val ospans = highlightAssembly(ops)
+        for (word in listOf(
+            "vttbr_el2", "id_aa64dfr1_el1", "dbgbcr0_el1",
+            "pmevtyper0_el0", "cntp_tval_el0", "icc_iar1_el1",
+            "apiakeylo_el1", "gcr_el1", "sp_irq", "iapsr",
+        )) {
+            assertTrue(
+                ospans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        ops.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sysReg225NumberedCsr() {
+        // v0.1.225: the RISC-V numbered CSR families dye
+        // through the prefix rule in isAssemblyRegister
+        // (probe-sysreg225.py, every number assembled):
+        // pmpcfg0-15 (odd numbers are RV32-only names, the
+        // shared scanner dyes the whole range), pmpaddr
+        // 0-63, hpmcounter / mhpmcounter / mhpmevent 3-31
+        // and the rv32 high halves hpmcounter3h-31h /
+        // mhpmcounter3h-31h.
+        val dyed = mutableListOf<String>()
+        for (i in 0..15) dyed.add("pmpcfg" + i)
+        for (i in 0..63) dyed.add("pmpaddr" + i)
+        for (i in 3..31) {
+            dyed.add("hpmcounter" + i)
+            dyed.add("mhpmcounter" + i)
+            dyed.add("mhpmevent" + i)
+            dyed.add("hpmcounter" + i + "h")
+            dyed.add("mhpmcounter" + i + "h")
+        }
+        assertEquals(225, dyed.size)
+        val text = dyed.joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (name in dyed) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == name
+                }
+            )
+        }
+        // Past the top, below the bottom, leading zeros,
+        // bare prefixes and letter tails stay plain.
+        // Per word: the target itself is never one Keyword
+        // span; other words on the line may dye.
+        for ((line, word) in listOf(
+            "csrr a0, pmpcfg16" to "pmpcfg16",
+            "csrr a0, pmpaddr64" to "pmpaddr64",
+            "csrr a0, hpmcounter32" to "hpmcounter32",
+            "csrr a0, mhpmcounter32" to "mhpmcounter32",
+            "csrr a0, mhpmevent32" to "mhpmevent32",
+            "csrr a0, hpmcounter32h" to "hpmcounter32h",
+            "csrr a0, mhpmcounter32h" to "mhpmcounter32h",
+            "csrr a0, hpmcounter0" to "hpmcounter0",
+            "csrr a0, hpmcounter2" to "hpmcounter2",
+            "csrr a0, mhpmcounter2" to "mhpmcounter2",
+            "csrr a0, mhpmevent2" to "mhpmevent2",
+            "csrr a0, hpmcounter2h" to "hpmcounter2h",
+            "csrr a0, pmpaddr00" to "pmpaddr00",
+            "csrr a0, pmpcfg01" to "pmpcfg01",
+            "csrr a0, hpmcounter03" to "hpmcounter03",
+            "csrr a0, hpmcounter03h" to "hpmcounter03h",
+            "csrr a0, pmpcfg" to "pmpcfg",
+            "csrr a0, pmpaddr" to "pmpaddr",
+            "csrr a0, hpmcounter" to "hpmcounter",
+            "csrr a0, pmpaddr0x" to "pmpaddr0x",
+            "csrr a0, hpmcounter3x" to "hpmcounter3x",
+            "csrr a0, xpmpaddr0" to "xpmpaddr0",
+        )) {
+            val lspans = highlightAssembly(line)
+            assertTrue(
+                lspans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sysReg225NotDyed() {
+        // x86 system names stay plain (v0.1.224 verdict,
+        // not revisited), the probe-rejected names stay
+        // plain (sp_el3 / lorr_el1 / smr_el1 / the icv
+        // family / ich_elsr_el2 / apsr field spellings),
+        // and near-miss spellings stay plain. Per word:
+        // the target itself is never one Keyword span;
+        // other words on the line may dye.
+        for ((line, word) in listOf(
+            "mov %eflags, %rax" to "eflags",
+            "mov %xcr0, %rax" to "xcr0",
+            "mov %gdtr, %rax" to "gdtr",
+            "mrs x0, sp_el3" to "sp_el3",
+            "mrs x0, lorr_el1" to "lorr_el1",
+            "mrs x0, smr_el1" to "smr_el1",
+            "mrs x0, icv_iar1_el1" to "icv_iar1_el1",
+            "mrs x0, ich_elsr_el2" to "ich_elsr_el2",
+            "mrs r0, apsr_c" to "apsr_c",
+            "vmrs r0, mvfr2" to "mvfr2",
+            "mrs x0, vttbr_el2x" to "vttbr_el2x",
+            "mrs x0, xvttbr_el2" to "xvttbr_el2",
+            "mrs x0, icc_iar1_el1x" to "icc_iar1_el1x",
+            "mrs x0, gcr_el1x" to "gcr_el1x",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sysReg225Sample() {
+        // One small sample per arch, in the shape of the
+        // test-highlight-sysreg225-*.s files, plus a label
+        // that collides with a numbered CSR and a Python
+        // control.
+        val text = "mrs x0, vttbr_el2\n" +
+            "mrs x0, icc_iar1_el1\n" +
+            "mrs x0, apiakeylo_el1\n" +
+            "csrw pmpcfg0, a0\n" +
+            "csrr a0, pmpaddr63\n" +
+            "csrr a0, hpmcounter3\n" +
+            "mrs r0, sp_irq\n" +
+            "pmpaddr0:\n" +
+            "    ret"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String): Boolean = spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == word
+        }
+        for (word in listOf(
+            "mrs", "x0", "vttbr_el2", "icc_iar1_el1",
+            "apiakeylo_el1", "csrw", "pmpcfg0", "a0", "csrr",
+            "pmpaddr63", "hpmcounter3", "r0", "sp_irq", "ret",
+        )) {
+            assertTrue(dyed(word))
+        }
+        val py = "pmpaddr0 = vttbr_el2 + 1"
+        assertTrue(
+            highlightPython(py).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    py.substring(it.start, it.end) == "pmpaddr0"
+            }
+        )
+    }
+
+    @Test
+    fun sysReg225CaseInsensitive() {
+        // Capitals assemble in all three arches (clang
+        // accepts PMPCFG0 / HPMCOUNTER3 too,
+        // probe-checked), and the shared scanner
+        // lowercases before lookup and the prefix rule.
+        val text = "MRS X0, VTTBR_EL2\n" +
+            "MRS X0, ICC_IAR1_EL1\n" +
+            "MRS X0, APIAKEYLO_EL1\n" +
+            "MRS X0, GCR_EL1\n" +
+            "MRS R0, SP_IRQ\n" +
+            "CSRR A0, PMPCFG0\n" +
+            "CSRR A0, PMPADDR63\n" +
+            "CSRR A0, HPMCOUNTER3\n" +
+            "CSRR A0, HPMCOUNTER3H"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "VTTBR_EL2", "ICC_IAR1_EL1", "APIAKEYLO_EL1",
+            "GCR_EL1", "SP_IRQ", "PMPCFG0", "PMPADDR63",
+            "HPMCOUNTER3", "HPMCOUNTER3H",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }
