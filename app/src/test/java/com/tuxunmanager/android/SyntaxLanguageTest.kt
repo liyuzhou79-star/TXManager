@@ -32653,4 +32653,2620 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun a32RestDye() {
+        // The 498 A32 remainder words
+        // the 222 probe found missing
+        // (probe-a32rest222.py,
+        // verified-table-a32rest222.txt):
+        // Thumb-2 remainder, DSP,
+        // M-profile remainder, atomics
+        // remainder, coprocessor,
+        // crypto, Helium/MVE dotted
+        // forms, CDE, scalar FP16
+        // remainder. 194 candidates
+        // were already in; 61 assemble
+        // under no gate (the 4
+        // stragglers from v0.1.185
+        // re-probed in MVE q form, the
+        // PAC A32 shapes, vpt / vpst)
+        // and stay plain.
+        val words = listOf(
+        "aesd.8", "aese.8", "aesimc.8", "aesmc.8",
+        "b.w", "bl.w", "blxns", "bxj",
+        "bxns", "cdp", "cdp2", "clrm",
+        "cps", "cx1", "cx1a", "cx1d",
+        "cx1da", "cx2", "cx2a", "cx3",
+        "cx3a", "dbg", "ite", "itee",
+        "iteee", "iteet", "itet", "itete",
+        "itett", "itt", "itte", "ittee",
+        "ittet", "ittt", "ittte", "itttt",
+        "lda", "ldab", "ldaex", "ldaexb",
+        "ldaexd", "ldaexh", "ldah", "ldc",
+        "ldc2", "ldc2l", "ldcl", "ldrbt",
+        "ldrht", "ldrsbt", "ldrsht", "ldrt",
+        "mcr", "mcr2", "mcrr", "mcrr2",
+        "mrc", "mrc2", "mrrc", "mrrc2",
+        "pldw", "qadd16", "qadd8", "qasx",
+        "qdadd", "qdsub", "qsax", "qsub16",
+        "qsub8", "rfeda", "rfedb", "rfeia",
+        "rfeib", "sadd16", "sadd8", "sasx",
+        "sg", "sha1c.32", "sha1h.32", "sha1m.32",
+        "sha1p.32", "sha1su0.32", "sha1su1.32", "sha256h.32",
+        "sha256h2.32", "sha256su0.32", "sha256su1.32", "shadd16",
+        "shadd8", "shasx", "shsax", "shsub16",
+        "shsub8", "smi", "smladx", "smlalbb",
+        "smlalbt", "smlald", "smlaldx", "smlaltb",
+        "smlaltt", "smlawb", "smlawt", "smlsdx",
+        "smlsld", "smlsldx", "smmlar", "smmlsr",
+        "smmul", "smmulr", "smuadx", "smulwb",
+        "smulwt", "smusdx", "srsda", "srsdb",
+        "srsia", "srsib", "ssat16", "ssax",
+        "ssub16", "ssub8", "stc2", "stc2l",
+        "stcl", "stl", "stlb", "stlex",
+        "stlexb", "stlexd", "stlexh", "stlh",
+        "strbt", "strht", "strt", "sxtab16",
+        "tbb", "tbh", "uadd16", "uadd8",
+        "uasx", "uhadd16", "uhadd8", "uhasx",
+        "uhsax", "uhsub16", "uhsub8", "umaal",
+        "uqadd16", "uqadd8", "uqasx", "uqsax",
+        "uqsub16", "uqsub8", "usat16", "usax",
+        "usub16", "usub8", "uxtab16", "vaba.s16",
+        "vaba.s32", "vaba.s8", "vaba.u16", "vaba.u32",
+        "vaba.u8", "vabal.s16", "vabal.s32", "vabal.s8",
+        "vabal.u16", "vabal.u32", "vabal.u8", "vabd.s16",
+        "vabd.s32", "vabd.s8", "vabd.u16", "vabd.u32",
+        "vabd.u8", "vabdl.s16", "vabdl.s32", "vabdl.s8",
+        "vabdl.u16", "vabdl.u32", "vabdl.u8", "vabs.f16",
+        "vabs.s16", "vabs.s32", "vabs.s8", "vadd.s16",
+        "vadd.s32", "vadd.s8", "vadd.u16", "vadd.u32",
+        "vadd.u8", "vaddl.s16", "vaddl.s32", "vaddl.s8",
+        "vaddl.u16", "vaddl.u32", "vaddl.u8", "vaddw.s16",
+        "vaddw.s32", "vaddw.s8", "vaddw.u16", "vaddw.u32",
+        "vaddw.u8", "vbic", "vbic.16", "vbic.32",
+        "vbic.8", "vcadd.f16", "vcadd.f32", "vcadd.s16",
+        "vcadd.s32", "vcls.s16", "vcls.s32", "vcls.s8",
+        "vclz.s16", "vclz.s32", "vclz.s8", "vcmla.f16",
+        "vcmla.f32", "vcmul.f16", "vcmul.f32", "vcnt.8",
+        "vctp.16", "vctp.32", "vctp.64", "vctp.8",
+        "vcx1", "vcx1a", "vcx2", "vcx2a",
+        "vcx3", "vcx3a", "vdiv.f16", "vext.8",
+        "vfma.f16", "vfms.f16", "vfnma.f16", "vfnms.f16",
+        "vhsub.s16", "vhsub.s32", "vhsub.s8", "vhsub.u16",
+        "vhsub.u32", "vhsub.u8", "vldrb.8", "vldrb.u8",
+        "vldrh.16", "vldrh.u16", "vldrw.32", "vldrw.u32",
+        "vlldm", "vlstm", "vmax.f16", "vmax.f32",
+        "vmax.s16", "vmax.s32", "vmax.s8", "vmax.u16",
+        "vmax.u32", "vmax.u8", "vmaxnm.f16", "vmin.f16",
+        "vmin.f32", "vmin.s16", "vmin.s32", "vmin.s8",
+        "vmin.u16", "vmin.u32", "vmin.u8", "vminnm.f16",
+        "vmla.f16", "vmla.s16", "vmla.s32", "vmla.s8",
+        "vmla.u16", "vmla.u32", "vmla.u8", "vmladav.s16",
+        "vmladav.s32", "vmladava.s16", "vmladava.s32", "vmladavx.s16",
+        "vmladavx.s32", "vmlal.s16", "vmlal.s32", "vmlal.s8",
+        "vmlal.u16", "vmlal.u32", "vmlal.u8", "vmlaldav.s16",
+        "vmlaldav.s32", "vmlaldava.s16", "vmlaldava.s32", "vmlaldavx.s16",
+        "vmlaldavx.s32", "vmls.f16", "vmls.s16", "vmls.s32",
+        "vmls.s8", "vmls.u16", "vmls.u32", "vmls.u8",
+        "vmlsdav.s16", "vmlsdav.s32", "vmlsdava.s16", "vmlsdava.s32",
+        "vmlsdavx.s16", "vmlsdavx.s32", "vmlsl.s16", "vmlsl.s32",
+        "vmlsl.s8", "vmlsl.u16", "vmlsl.u32", "vmlsl.u8",
+        "vmlsldav.s16", "vmlsldav.s32", "vmlsldava.s16", "vmlsldava.s32",
+        "vmlsldavx.s16", "vmlsldavx.s32", "vmul.f16", "vmul.s16",
+        "vmul.s32", "vmul.s8", "vmul.u16", "vmul.u32",
+        "vmul.u8", "vmull.p64", "vmull.p8", "vmull.s16",
+        "vmull.s32", "vmull.s8", "vmull.u16", "vmull.u32",
+        "vmull.u8", "vmvn", "vmvn.16", "vmvn.32",
+        "vmvn.8", "vneg.f16", "vneg.s16", "vneg.s32",
+        "vneg.s8", "vnmla.f16", "vnmls.f16", "vnmul.f16",
+        "vorn", "vpadal.s16", "vpadal.s32", "vpadal.s8",
+        "vpadal.u16", "vpadal.u32", "vpadal.u8", "vpadd.f32",
+        "vpadd.s16", "vpadd.s32", "vpadd.s8", "vpadd.u16",
+        "vpadd.u32", "vpadd.u8", "vpmax.f32", "vpmax.s16",
+        "vpmax.s32", "vpmax.s8", "vpmax.u16", "vpmax.u32",
+        "vpmax.u8", "vpmin.f32", "vpmin.s16", "vpmin.s32",
+        "vpmin.s8", "vpmin.u16", "vpmin.u32", "vpmin.u8",
+        "vpsel", "vqdmlal.s16", "vqdmlal.s32", "vqdmlsl.s16",
+        "vqdmlsl.s32", "vqdmulh.s32", "vqdmull.s16", "vqdmull.s32",
+        "vqrdmulh.s32", "vqrshl.s16", "vqrshl.s32", "vqrshl.s8",
+        "vqrshl.u16", "vqrshl.u32", "vqrshl.u8", "vqrshrn.s16",
+        "vqrshrn.s32", "vqrshrn.s64", "vqrshrn.u16", "vqrshrn.u32",
+        "vqrshrn.u64", "vqshl.s16", "vqshl.s32", "vqshl.s8",
+        "vqshl.u16", "vqshl.u32", "vqshl.u8", "vqshrn.s16",
+        "vqshrn.s32", "vqshrn.s64", "vqshrn.u16", "vqshrn.u32",
+        "vqshrn.u64", "vqsub.s16", "vqsub.s32", "vqsub.s8",
+        "vqsub.u16", "vqsub.u32", "vqsub.u8", "vrhadd.s16",
+        "vrhadd.s32", "vrhadd.s8", "vrhadd.u16", "vrhadd.u32",
+        "vrhadd.u8", "vrinta.f16", "vrintm.f16", "vrintn.f16",
+        "vrintp.f16", "vrintx.f16", "vrintz.f16", "vrmlaldavh.s32",
+        "vrmlaldavha.s32", "vrmlaldavhx.s32", "vrmlsldavh.s32", "vrmlsldavha.s32",
+        "vrmlsldavhx.s32", "vrshr.s16", "vrshr.s32", "vrshr.s8",
+        "vrshr.u16", "vrshr.u32", "vrshr.u8", "vrshrn.i16",
+        "vrshrn.i32", "vrshrn.i64", "vrshrn.s16", "vrshrn.s32",
+        "vrshrn.s64", "vrshrn.u16", "vrshrn.u32", "vrshrn.u64",
+        "vrsra.s16", "vrsra.s32", "vrsra.s8", "vrsra.u16",
+        "vrsra.u32", "vrsra.u8", "vshrn.i16", "vshrn.i32",
+        "vshrn.i64", "vshrn.s16", "vshrn.s32", "vshrn.s64",
+        "vshrn.u16", "vshrn.u32", "vshrn.u64", "vsli.32",
+        "vsqrt.f16", "vsra.s16", "vsra.s32", "vsra.s8",
+        "vsra.u16", "vsra.u32", "vsra.u8", "vsri.32",
+        "vstrb.8", "vstrb.u8", "vstrh.16", "vstrh.u16",
+        "vstrw.32", "vstrw.u32", "vsub.f16", "vsub.s16",
+        "vsub.s32", "vsub.s8", "vsub.u16", "vsub.u32",
+        "vsub.u8", "vsubl.s16", "vsubl.s32", "vsubl.s8",
+        "vsubl.u16", "vsubl.u32", "vsubl.u8", "vsubw.s16",
+        "vsubw.s32", "vsubw.s8", "vsubw.u16", "vsubw.u32",
+        "vsubw.u8", "vswp.8",
+        )
+        assertEquals(498, words.size)
+        val text = listOf(
+            "aesd.8 q0, q1",
+            "aese.8 q0, q1",
+            "aesimc.8 q0, q1",
+            "aesmc.8 q0, q1",
+            "b.w .",
+            "bl.w .",
+            "blxns r0",
+            "bxj r0",
+            "bxns lr",
+            "cdp p15, #0, c0, c1, c2, #0",
+            "cdp2 p15, #0, c0, c1, c2, #0",
+            "clrm {r0, r1, apsr}",
+            "cps #0x13",
+            "cx1 p0, r0, #1",
+            "cx1a p0, r0, #1",
+            "cx1d p0, r0, r1, #1",
+            "cx1da p0, r0, r1, #1",
+            "cx2 p0, r0, r1, #1",
+            "cx2a p0, r0, r1, #1",
+            "cx3 p0, r0, r1, r2, #1",
+            "cx3a p0, r0, r1, r2, #1",
+            "dbg #0",
+            "ite eq",
+            "itee eq",
+            "iteee eq",
+            "iteet eq",
+            "itet eq",
+            "itete eq",
+            "itett eq",
+            "itt eq",
+            "itte eq",
+            "ittee eq",
+            "ittet eq",
+            "ittt eq",
+            "ittte eq",
+            "itttt eq",
+            "lda r0, [r1]",
+            "ldab r0, [r1]",
+            "ldaex r0, [r1]",
+            "ldaexb r0, [r1]",
+            "ldaexd r2, r3, [r4]",
+            "ldaexh r0, [r1]",
+            "ldah r0, [r1]",
+            "ldc p15, c0, [r0]",
+            "ldc2 p15, c0, [r0]",
+            "ldc2l p15, c0, [r0]",
+            "ldcl p15, c0, [r0]",
+            "ldrbt r0, [r1]",
+            "ldrht r0, [r1]",
+            "ldrsbt r0, [r1]",
+            "ldrsht r0, [r1]",
+            "ldrt r0, [r1]",
+            "mcr p15, #0, r0, c1, c2, #0",
+            "mcr2 p15, #0, r0, c1, c2, #0",
+            "mcrr p15, #0, r0, r1, c2",
+            "mcrr2 p15, #0, r0, r1, c2",
+            "mrc p15, #0, r0, c1, c2, #0",
+            "mrc2 p15, #0, r0, c1, c2, #0",
+            "mrrc p15, #0, r0, r1, c2",
+            "mrrc2 p15, #0, r0, r1, c2",
+            "pldw [r0]",
+            "qadd16 r0, r1, r2",
+            "qadd8 r0, r1, r2",
+            "qasx r0, r1, r2",
+            "qdadd r0, r1, r2",
+            "qdsub r0, r1, r2",
+            "qsax r0, r1, r2",
+            "qsub16 r0, r1, r2",
+            "qsub8 r0, r1, r2",
+            "rfeda sp!",
+            "rfedb sp!",
+            "rfeia sp!",
+            "rfeib sp!",
+            "sadd16 r0, r1, r2",
+            "sadd8 r0, r1, r2",
+            "sasx r0, r1, r2",
+            "sg",
+            "sha1c.32 q0, q1, q2",
+            "sha1h.32 q0, q1",
+            "sha1m.32 q0, q1, q2",
+            "sha1p.32 q0, q1, q2",
+            "sha1su0.32 q0, q1, q2",
+            "sha1su1.32 q0, q1",
+            "sha256h.32 q0, q1, q2",
+            "sha256h2.32 q0, q1, q2",
+            "sha256su0.32 q0, q1",
+            "sha256su1.32 q0, q1, q2",
+            "shadd16 r0, r1, r2",
+            "shadd8 r0, r1, r2",
+            "shasx r0, r1, r2",
+            "shsax r0, r1, r2",
+            "shsub16 r0, r1, r2",
+            "shsub8 r0, r1, r2",
+            "smi #0",
+            "smladx r0, r1, r2, r3",
+            "smlalbb r0, r1, r2, r3",
+            "smlalbt r0, r1, r2, r3",
+            "smlald r0, r1, r2, r3",
+            "smlaldx r0, r1, r2, r3",
+            "smlaltb r0, r1, r2, r3",
+            "smlaltt r0, r1, r2, r3",
+            "smlawb r0, r1, r2, r3",
+            "smlawt r0, r1, r2, r3",
+            "smlsdx r0, r1, r2, r3",
+            "smlsld r0, r1, r2, r3",
+            "smlsldx r0, r1, r2, r3",
+            "smmlar r0, r1, r2, r3",
+            "smmlsr r0, r1, r2, r3",
+            "smmul r0, r1, r2",
+            "smmulr r0, r1, r2",
+            "smuadx r0, r1, r2",
+            "smulwb r0, r1, r2",
+            "smulwt r0, r1, r2",
+            "smusdx r0, r1, r2",
+            "srsda sp!, #0x13",
+            "srsdb sp!, #0x13",
+            "srsia sp!, #0x13",
+            "srsib sp!, #0x13",
+            "ssat16 r0, #8, r1",
+            "ssax r0, r1, r2",
+            "ssub16 r0, r1, r2",
+            "ssub8 r0, r1, r2",
+            "stc2 p15, c0, [r0]",
+            "stc2l p15, c0, [r0]",
+            "stcl p15, c0, [r0]",
+            "stl r0, [r1]",
+            "stlb r0, [r1]",
+            "stlex r0, r1, [r2]",
+            "stlexb r0, r1, [r2]",
+            "stlexd r0, r2, r3, [r4]",
+            "stlexh r0, r1, [r2]",
+            "stlh r0, [r1]",
+            "strbt r0, [r1]",
+            "strht r0, [r1]",
+            "strt r0, [r1]",
+            "sxtab16 r0, r1, r2",
+            "tbb [pc, r0]",
+            "tbh [pc, r0, lsl #1]",
+            "uadd16 r0, r1, r2",
+            "uadd8 r0, r1, r2",
+            "uasx r0, r1, r2",
+            "uhadd16 r0, r1, r2",
+            "uhadd8 r0, r1, r2",
+            "uhasx r0, r1, r2",
+            "uhsax r0, r1, r2",
+            "uhsub16 r0, r1, r2",
+            "uhsub8 r0, r1, r2",
+            "umaal r0, r1, r2, r3",
+            "uqadd16 r0, r1, r2",
+            "uqadd8 r0, r1, r2",
+            "uqasx r0, r1, r2",
+            "uqsax r0, r1, r2",
+            "uqsub16 r0, r1, r2",
+            "uqsub8 r0, r1, r2",
+            "usat16 r0, #8, r1",
+            "usax r0, r1, r2",
+            "usub16 r0, r1, r2",
+            "usub8 r0, r1, r2",
+            "uxtab16 r0, r1, r2",
+            "vaba.s16 q0, q1, q2",
+            "vaba.s32 q0, q1, q2",
+            "vaba.s8 q0, q1, q2",
+            "vaba.u16 q0, q1, q2",
+            "vaba.u32 q0, q1, q2",
+            "vaba.u8 q0, q1, q2",
+            "vabal.s16 q0, d1, d2",
+            "vabal.s32 q0, d1, d2",
+            "vabal.s8 q0, d1, d2",
+            "vabal.u16 q0, d1, d2",
+            "vabal.u32 q0, d1, d2",
+            "vabal.u8 q0, d1, d2",
+            "vabd.s16 q0, q1, q2",
+            "vabd.s32 q0, q1, q2",
+            "vabd.s8 q0, q1, q2",
+            "vabd.u16 q0, q1, q2",
+            "vabd.u32 q0, q1, q2",
+            "vabd.u8 q0, q1, q2",
+            "vabdl.s16 q0, d1, d2",
+            "vabdl.s32 q0, d1, d2",
+            "vabdl.s8 q0, d1, d2",
+            "vabdl.u16 q0, d1, d2",
+            "vabdl.u32 q0, d1, d2",
+            "vabdl.u8 q0, d1, d2",
+            "vabs.f16 s0, s1",
+            "vabs.s16 q0, q1",
+            "vabs.s32 q0, q1",
+            "vabs.s8 q0, q1",
+            "vadd.s16 q0, q1, q2",
+            "vadd.s32 q0, q1, q2",
+            "vadd.s8 q0, q1, q2",
+            "vadd.u16 q0, q1, q2",
+            "vadd.u32 q0, q1, q2",
+            "vadd.u8 q0, q1, q2",
+            "vaddl.s16 q0, d1, d2",
+            "vaddl.s32 q0, d1, d2",
+            "vaddl.s8 q0, d1, d2",
+            "vaddl.u16 q0, d1, d2",
+            "vaddl.u32 q0, d1, d2",
+            "vaddl.u8 q0, d1, d2",
+            "vaddw.s16 q0, q1, d2",
+            "vaddw.s32 q0, q1, d2",
+            "vaddw.s8 q0, q1, d2",
+            "vaddw.u16 q0, q1, d2",
+            "vaddw.u32 q0, q1, d2",
+            "vaddw.u8 q0, q1, d2",
+            "vbic q0, q1, q2",
+            "vbic.16 q0, q1, q2",
+            "vbic.32 q0, q1, q2",
+            "vbic.8 q0, q1, q2",
+            "vcadd.f16 q0, q1, q2, #90",
+            "vcadd.f32 q0, q1, q2, #90",
+            "vcadd.s16 q0, q1, q2, #90",
+            "vcadd.s32 q0, q1, q2, #90",
+            "vcls.s16 q0, q1",
+            "vcls.s32 q0, q1",
+            "vcls.s8 q0, q1",
+            "vclz.s16 q0, q1",
+            "vclz.s32 q0, q1",
+            "vclz.s8 q0, q1",
+            "vcmla.f16 q0, q1, q2, #90",
+            "vcmla.f32 q0, q1, q2, #90",
+            "vcmul.f16 q0, q1, q2, #90",
+            "vcmul.f32 q0, q1, q2, #90",
+            "vcnt.8 q0, q1",
+            "vctp.16 r0",
+            "vctp.32 r0",
+            "vctp.64 r0",
+            "vctp.8 r0",
+            "vcx1 p0, q0, #1",
+            "vcx1a p0, q0, #1",
+            "vcx2 p0, q0, q1, #1",
+            "vcx2a p0, q0, q1, #1",
+            "vcx3 p0, q0, q1, q2, #1",
+            "vcx3a p0, q0, q1, q2, #1",
+            "vdiv.f16 s0, s1, s2",
+            "vext.8 q0, q1, q2, #4",
+            "vfma.f16 q0, q1, q2",
+            "vfms.f16 s0, s1, s2",
+            "vfnma.f16 s0, s1, s2",
+            "vfnms.f16 s0, s1, s2",
+            "vhsub.s16 q0, q1, q2",
+            "vhsub.s32 q0, q1, q2",
+            "vhsub.s8 q0, q1, q2",
+            "vhsub.u16 q0, q1, q2",
+            "vhsub.u32 q0, q1, q2",
+            "vhsub.u8 q0, q1, q2",
+            "vldrb.8 q0, [r0]",
+            "vldrb.u8 q0, [r0]",
+            "vldrh.16 q0, [r0]",
+            "vldrh.u16 q0, [r0]",
+            "vldrw.32 q0, [r0]",
+            "vldrw.u32 q0, [r0]",
+            "vlldm r0, {d0-d15}",
+            "vlstm r0, {d0-d15}",
+            "vmax.f16 q0, q1, q2",
+            "vmax.f32 q0, q1, q2",
+            "vmax.s16 q0, q1, q2",
+            "vmax.s32 q0, q1, q2",
+            "vmax.s8 q0, q1, q2",
+            "vmax.u16 q0, q1, q2",
+            "vmax.u32 q0, q1, q2",
+            "vmax.u8 q0, q1, q2",
+            "vmaxnm.f16 q0, q1, q2",
+            "vmin.f16 q0, q1, q2",
+            "vmin.f32 q0, q1, q2",
+            "vmin.s16 q0, q1, q2",
+            "vmin.s32 q0, q1, q2",
+            "vmin.s8 q0, q1, q2",
+            "vmin.u16 q0, q1, q2",
+            "vmin.u32 q0, q1, q2",
+            "vmin.u8 q0, q1, q2",
+            "vminnm.f16 q0, q1, q2",
+            "vmla.f16 s0, s1, s2",
+            "vmla.s16 q0, q1, q2",
+            "vmla.s32 q0, q1, q2",
+            "vmla.s8 q0, q1, q2",
+            "vmla.u16 q0, q1, q2",
+            "vmla.u32 q0, q1, q2",
+            "vmla.u8 q0, q1, q2",
+            "vmladav.s16 r0, q1, q2",
+            "vmladav.s32 r0, q1, q2",
+            "vmladava.s16 r0, q1, q2",
+            "vmladava.s32 r0, q1, q2",
+            "vmladavx.s16 r0, q1, q2",
+            "vmladavx.s32 r0, q1, q2",
+            "vmlal.s16 q0, d1, d2",
+            "vmlal.s32 q0, d1, d2",
+            "vmlal.s8 q0, d1, d2",
+            "vmlal.u16 q0, d1, d2",
+            "vmlal.u32 q0, d1, d2",
+            "vmlal.u8 q0, d1, d2",
+            "vmlaldav.s16 r0, r1, q2, q3",
+            "vmlaldav.s32 r0, r1, q2, q3",
+            "vmlaldava.s16 r0, r1, q2, q3",
+            "vmlaldava.s32 r0, r1, q2, q3",
+            "vmlaldavx.s16 r0, r1, q2, q3",
+            "vmlaldavx.s32 r0, r1, q2, q3",
+            "vmls.f16 s0, s1, s2",
+            "vmls.s16 q0, q1, q2",
+            "vmls.s32 q0, q1, q2",
+            "vmls.s8 q0, q1, q2",
+            "vmls.u16 q0, q1, q2",
+            "vmls.u32 q0, q1, q2",
+            "vmls.u8 q0, q1, q2",
+            "vmlsdav.s16 r0, q1, q2",
+            "vmlsdav.s32 r0, q1, q2",
+            "vmlsdava.s16 r0, q1, q2",
+            "vmlsdava.s32 r0, q1, q2",
+            "vmlsdavx.s16 r0, q1, q2",
+            "vmlsdavx.s32 r0, q1, q2",
+            "vmlsl.s16 q0, d1, d2",
+            "vmlsl.s32 q0, d1, d2",
+            "vmlsl.s8 q0, d1, d2",
+            "vmlsl.u16 q0, d1, d2",
+            "vmlsl.u32 q0, d1, d2",
+            "vmlsl.u8 q0, d1, d2",
+            "vmlsldav.s16 r0, r1, q2, q3",
+            "vmlsldav.s32 r0, r1, q2, q3",
+            "vmlsldava.s16 r0, r1, q2, q3",
+            "vmlsldava.s32 r0, r1, q2, q3",
+            "vmlsldavx.s16 r0, r1, q2, q3",
+            "vmlsldavx.s32 r0, r1, q2, q3",
+            "vmul.f16 q0, q1, q2",
+            "vmul.s16 q0, q1, q2",
+            "vmul.s32 q0, q1, q2",
+            "vmul.s8 q0, q1, q2",
+            "vmul.u16 q0, q1, q2",
+            "vmul.u32 q0, q1, q2",
+            "vmul.u8 q0, q1, q2",
+            "vmull.p64 q0, d0, d1",
+            "vmull.p8 q0, d0, d1",
+            "vmull.s16 q0, d1, d2",
+            "vmull.s32 q0, d1, d2",
+            "vmull.s8 q0, d1, d2",
+            "vmull.u16 q0, d1, d2",
+            "vmull.u32 q0, d1, d2",
+            "vmull.u8 q0, d1, d2",
+            "vmvn q0, q1",
+            "vmvn.16 q0, q1",
+            "vmvn.32 q0, q1",
+            "vmvn.8 q0, q1",
+            "vneg.f16 s0, s1",
+            "vneg.s16 q0, q1",
+            "vneg.s32 q0, q1",
+            "vneg.s8 q0, q1",
+            "vnmla.f16 s0, s1, s2",
+            "vnmls.f16 s0, s1, s2",
+            "vnmul.f16 s0, s1, s2",
+            "vorn q0, q1, q2",
+            "vpadal.s16 q0, q1",
+            "vpadal.s32 q0, q1",
+            "vpadal.s8 q0, q1",
+            "vpadal.u16 q0, q1",
+            "vpadal.u32 q0, q1",
+            "vpadal.u8 q0, q1",
+            "vpadd.f32 d0, d1, d2",
+            "vpadd.s16 d0, d1, d2",
+            "vpadd.s32 d0, d1, d2",
+            "vpadd.s8 d0, d1, d2",
+            "vpadd.u16 d0, d1, d2",
+            "vpadd.u32 d0, d1, d2",
+            "vpadd.u8 d0, d1, d2",
+            "vpmax.f32 d0, d1, d2",
+            "vpmax.s16 d0, d1, d2",
+            "vpmax.s32 d0, d1, d2",
+            "vpmax.s8 d0, d1, d2",
+            "vpmax.u16 d0, d1, d2",
+            "vpmax.u32 d0, d1, d2",
+            "vpmax.u8 d0, d1, d2",
+            "vpmin.f32 d0, d1, d2",
+            "vpmin.s16 d0, d1, d2",
+            "vpmin.s32 d0, d1, d2",
+            "vpmin.s8 d0, d1, d2",
+            "vpmin.u16 d0, d1, d2",
+            "vpmin.u32 d0, d1, d2",
+            "vpmin.u8 d0, d1, d2",
+            "vpsel q0, q1, q2",
+            "vqdmlal.s16 q0, d1, d2",
+            "vqdmlal.s32 q0, d1, d2",
+            "vqdmlsl.s16 q0, d1, d2",
+            "vqdmlsl.s32 q0, d1, d2",
+            "vqdmulh.s32 q0, q1, q2",
+            "vqdmull.s16 q0, d1, d2",
+            "vqdmull.s32 q0, d1, d2",
+            "vqrdmulh.s32 q0, q1, q2",
+            "vqrshl.s16 q0, q1, q2",
+            "vqrshl.s32 q0, q1, q2",
+            "vqrshl.s8 q0, q1, q2",
+            "vqrshl.u16 q0, q1, q2",
+            "vqrshl.u32 q0, q1, q2",
+            "vqrshl.u8 q0, q1, q2",
+            "vqrshrn.s16 d0, q1, #4",
+            "vqrshrn.s32 d0, q1, #4",
+            "vqrshrn.s64 d0, q1, #4",
+            "vqrshrn.u16 d0, q1, #4",
+            "vqrshrn.u32 d0, q1, #4",
+            "vqrshrn.u64 d0, q1, #4",
+            "vqshl.s16 q0, q1, q2",
+            "vqshl.s32 q0, q1, q2",
+            "vqshl.s8 q0, q1, q2",
+            "vqshl.u16 q0, q1, q2",
+            "vqshl.u32 q0, q1, q2",
+            "vqshl.u8 q0, q1, q2",
+            "vqshrn.s16 d0, q1, #4",
+            "vqshrn.s32 d0, q1, #4",
+            "vqshrn.s64 d0, q1, #4",
+            "vqshrn.u16 d0, q1, #4",
+            "vqshrn.u32 d0, q1, #4",
+            "vqshrn.u64 d0, q1, #4",
+            "vqsub.s16 q0, q1, q2",
+            "vqsub.s32 q0, q1, q2",
+            "vqsub.s8 q0, q1, q2",
+            "vqsub.u16 q0, q1, q2",
+            "vqsub.u32 q0, q1, q2",
+            "vqsub.u8 q0, q1, q2",
+            "vrhadd.s16 q0, q1, q2",
+            "vrhadd.s32 q0, q1, q2",
+            "vrhadd.s8 q0, q1, q2",
+            "vrhadd.u16 q0, q1, q2",
+            "vrhadd.u32 q0, q1, q2",
+            "vrhadd.u8 q0, q1, q2",
+            "vrinta.f16 q0, q1",
+            "vrintm.f16 q0, q1",
+            "vrintn.f16 q0, q1",
+            "vrintp.f16 q0, q1",
+            "vrintx.f16 q0, q1",
+            "vrintz.f16 q0, q1",
+            "vrmlaldavh.s32 r0, r1, q2, q3",
+            "vrmlaldavha.s32 r0, r1, q2, q3",
+            "vrmlaldavhx.s32 r0, r1, q2, q3",
+            "vrmlsldavh.s32 r0, r1, q2, q3",
+            "vrmlsldavha.s32 r0, r1, q2, q3",
+            "vrmlsldavhx.s32 r0, r1, q2, q3",
+            "vrshr.s16 q0, q1, #4",
+            "vrshr.s32 q0, q1, #4",
+            "vrshr.s8 q0, q1, #4",
+            "vrshr.u16 q0, q1, #4",
+            "vrshr.u32 q0, q1, #4",
+            "vrshr.u8 q0, q1, #4",
+            "vrshrn.i16 d0, q1, #4",
+            "vrshrn.i32 d0, q1, #4",
+            "vrshrn.i64 d0, q1, #4",
+            "vrshrn.s16 d0, q1, #4",
+            "vrshrn.s32 d0, q1, #4",
+            "vrshrn.s64 d0, q1, #4",
+            "vrshrn.u16 d0, q1, #4",
+            "vrshrn.u32 d0, q1, #4",
+            "vrshrn.u64 d0, q1, #4",
+            "vrsra.s16 q0, q1, #4",
+            "vrsra.s32 q0, q1, #4",
+            "vrsra.s8 q0, q1, #4",
+            "vrsra.u16 q0, q1, #4",
+            "vrsra.u32 q0, q1, #4",
+            "vrsra.u8 q0, q1, #4",
+            "vshrn.i16 d0, q1, #4",
+            "vshrn.i32 d0, q1, #4",
+            "vshrn.i64 d0, q1, #4",
+            "vshrn.s16 d0, q1, #4",
+            "vshrn.s32 d0, q1, #4",
+            "vshrn.s64 d0, q1, #4",
+            "vshrn.u16 d0, q1, #4",
+            "vshrn.u32 d0, q1, #4",
+            "vshrn.u64 d0, q1, #4",
+            "vsli.32 q0, q1, #4",
+            "vsqrt.f16 s0, s1",
+            "vsra.s16 q0, q1, #4",
+            "vsra.s32 q0, q1, #4",
+            "vsra.s8 q0, q1, #4",
+            "vsra.u16 q0, q1, #4",
+            "vsra.u32 q0, q1, #4",
+            "vsra.u8 q0, q1, #4",
+            "vsri.32 q0, q1, #4",
+            "vstrb.8 q0, [r0]",
+            "vstrb.u8 q0, [r0]",
+            "vstrh.16 q0, [r0]",
+            "vstrh.u16 q0, [r0]",
+            "vstrw.32 q0, [r0]",
+            "vstrw.u32 q0, [r0]",
+            "vsub.f16 s0, s1, s2",
+            "vsub.s16 q0, q1, q2",
+            "vsub.s32 q0, q1, q2",
+            "vsub.s8 q0, q1, q2",
+            "vsub.u16 q0, q1, q2",
+            "vsub.u32 q0, q1, q2",
+            "vsub.u8 q0, q1, q2",
+            "vsubl.s16 q0, d1, d2",
+            "vsubl.s32 q0, d1, d2",
+            "vsubl.s8 q0, d1, d2",
+            "vsubl.u16 q0, d1, d2",
+            "vsubl.u32 q0, d1, d2",
+            "vsubl.u8 q0, d1, d2",
+            "vsubw.s16 q0, q1, d2",
+            "vsubw.s32 q0, q1, d2",
+            "vsubw.s8 q0, q1, d2",
+            "vsubw.u16 q0, q1, d2",
+            "vsubw.u32 q0, q1, d2",
+            "vsubw.u8 q0, q1, d2",
+            "vswp.8 q0, q1",
+            "cbz r0, 1f",
+            "movw r0, #0x1234",
+            "qadd r0, r1, r2",
+            "crc32b r0, r1, r2",
+            "vadd.f32 q0, q1, q2",
+            "vcvt.f16.f32 q0, q1",
+            "vsel.f32 q0, q1, q2",
+            "vdup.64 q0, r0, r1",
+            "pac ip, sp, lr",
+            "vpt eq",
+            "bx lr",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("r0", "q0", "cbz", "movw", "qadd", "crc32b", "vadd.f32", "bx")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vcvt.f16.f32", "vsel.f32", "vdup.64", "pac", "vpt")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32RestNotDyed() {
+        // Near-miss forms of all 498
+        // new words: asserted per word,
+        // never a whole-line
+        // zero-Keyword check (registers
+        // are Keyword too).
+        val nearText = listOf(
+            "aesx.8 q0, q1",
+            "aesx.8 q0, q1",
+            "aesimx.8 q0, q1",
+            "aesmx.8 q0, q1",
+            "x.w .",
+            "bx.w .",
+            "blxnsx r0",
+            "bxjx r0",
+            "bxnsx lr",
+            "cdpx p15, #0, c0, c1, c2, #0",
+            "cdp2x p15, #0, c0, c1, c2, #0",
+            "clrmx {r0, r1, apsr}",
+            "cpsx #0x13",
+            "cx1x p0, r0, #1",
+            "cx1ax p0, r0, #1",
+            "cx1dx p0, r0, r1, #1",
+            "cx1dax p0, r0, r1, #1",
+            "cx2x p0, r0, r1, #1",
+            "cx2ax p0, r0, r1, #1",
+            "cx3x p0, r0, r1, r2, #1",
+            "cx3ax p0, r0, r1, r2, #1",
+            "dbgx #0",
+            "itex eq",
+            "iteex eq",
+            "iteeex eq",
+            "iteetx eq",
+            "itetx eq",
+            "itetex eq",
+            "itettx eq",
+            "ittx eq",
+            "ittex eq",
+            "itteex eq",
+            "ittetx eq",
+            "itttx eq",
+            "itttex eq",
+            "ittttx eq",
+            "ldax r0, [r1]",
+            "ldabx r0, [r1]",
+            "ldaexx r0, [r1]",
+            "ldaexbx r0, [r1]",
+            "ldaexdx r2, r3, [r4]",
+            "ldaexhx r0, [r1]",
+            "ldahx r0, [r1]",
+            "ldcx p15, c0, [r0]",
+            "ldc2x p15, c0, [r0]",
+            "ldc2lx p15, c0, [r0]",
+            "ldclx p15, c0, [r0]",
+            "ldrbtx r0, [r1]",
+            "ldrhtx r0, [r1]",
+            "ldrsbtx r0, [r1]",
+            "ldrshtx r0, [r1]",
+            "ldrtx r0, [r1]",
+            "mcrx p15, #0, r0, c1, c2, #0",
+            "mcr2x p15, #0, r0, c1, c2, #0",
+            "mcrrx p15, #0, r0, r1, c2",
+            "mcrr2x p15, #0, r0, r1, c2",
+            "mrcx p15, #0, r0, c1, c2, #0",
+            "mrc2x p15, #0, r0, c1, c2, #0",
+            "mrrcx p15, #0, r0, r1, c2",
+            "mrrc2x p15, #0, r0, r1, c2",
+            "pldwx [r0]",
+            "qadd16x r0, r1, r2",
+            "qadd8x r0, r1, r2",
+            "qasxx r0, r1, r2",
+            "qdaddx r0, r1, r2",
+            "qdsubx r0, r1, r2",
+            "qsaxx r0, r1, r2",
+            "qsub16x r0, r1, r2",
+            "qsub8x r0, r1, r2",
+            "rfedax sp!",
+            "rfedbx sp!",
+            "rfeiax sp!",
+            "rfeibx sp!",
+            "sadd16x r0, r1, r2",
+            "sadd8x r0, r1, r2",
+            "sasxx r0, r1, r2",
+            "sgx",
+            "sha1x.32 q0, q1, q2",
+            "sha1x.32 q0, q1",
+            "sha1x.32 q0, q1, q2",
+            "sha1x.32 q0, q1, q2",
+            "sha1sux.32 q0, q1, q2",
+            "sha1sux.32 q0, q1",
+            "sha256x.32 q0, q1, q2",
+            "sha256hx.32 q0, q1, q2",
+            "sha256sux.32 q0, q1",
+            "sha256sux.32 q0, q1, q2",
+            "shadd16x r0, r1, r2",
+            "shadd8x r0, r1, r2",
+            "shasxx r0, r1, r2",
+            "shsaxx r0, r1, r2",
+            "shsub16x r0, r1, r2",
+            "shsub8x r0, r1, r2",
+            "smix #0",
+            "smladxx r0, r1, r2, r3",
+            "smlalbbx r0, r1, r2, r3",
+            "smlalbtx r0, r1, r2, r3",
+            "smlaldy r0, r1, r2, r3",
+            "smlaldxx r0, r1, r2, r3",
+            "smlaltbx r0, r1, r2, r3",
+            "smlalttx r0, r1, r2, r3",
+            "smlawbx r0, r1, r2, r3",
+            "smlawtx r0, r1, r2, r3",
+            "smlsdxx r0, r1, r2, r3",
+            "smlsldy r0, r1, r2, r3",
+            "smlsldxx r0, r1, r2, r3",
+            "smmlarx r0, r1, r2, r3",
+            "smmlsrx r0, r1, r2, r3",
+            "smmulx r0, r1, r2",
+            "smmulrx r0, r1, r2",
+            "smuadxx r0, r1, r2",
+            "smulwbx r0, r1, r2",
+            "smulwtx r0, r1, r2",
+            "smusdxx r0, r1, r2",
+            "srsdax sp!, #0x13",
+            "srsdbx sp!, #0x13",
+            "srsiax sp!, #0x13",
+            "srsibx sp!, #0x13",
+            "ssat16x r0, #8, r1",
+            "ssaxx r0, r1, r2",
+            "ssub16x r0, r1, r2",
+            "ssub8x r0, r1, r2",
+            "stc2x p15, c0, [r0]",
+            "stc2lx p15, c0, [r0]",
+            "stclx p15, c0, [r0]",
+            "stlx r0, [r1]",
+            "stlbx r0, [r1]",
+            "stlexx r0, r1, [r2]",
+            "stlexbx r0, r1, [r2]",
+            "stlexdx r0, r2, r3, [r4]",
+            "stlexhx r0, r1, [r2]",
+            "stlhx r0, [r1]",
+            "strbtx r0, [r1]",
+            "strhtx r0, [r1]",
+            "strtx r0, [r1]",
+            "sxtab16x r0, r1, r2",
+            "tbbx [pc, r0]",
+            "tbhx [pc, r0, lsl #1]",
+            "uadd16x r0, r1, r2",
+            "uadd8x r0, r1, r2",
+            "uasxx r0, r1, r2",
+            "uhadd16x r0, r1, r2",
+            "uhadd8x r0, r1, r2",
+            "uhasxx r0, r1, r2",
+            "uhsaxx r0, r1, r2",
+            "uhsub16x r0, r1, r2",
+            "uhsub8x r0, r1, r2",
+            "umaalx r0, r1, r2, r3",
+            "uqadd16x r0, r1, r2",
+            "uqadd8x r0, r1, r2",
+            "uqasxx r0, r1, r2",
+            "uqsaxx r0, r1, r2",
+            "uqsub16x r0, r1, r2",
+            "uqsub8x r0, r1, r2",
+            "usat16x r0, #8, r1",
+            "usaxx r0, r1, r2",
+            "usub16x r0, r1, r2",
+            "usub8x r0, r1, r2",
+            "uxtab16x r0, r1, r2",
+            "vabx.s16 q0, q1, q2",
+            "vabx.s32 q0, q1, q2",
+            "vabx.s8 q0, q1, q2",
+            "vabx.u16 q0, q1, q2",
+            "vabx.u32 q0, q1, q2",
+            "vabx.u8 q0, q1, q2",
+            "vabax.s16 q0, d1, d2",
+            "vabax.s32 q0, d1, d2",
+            "vabax.s8 q0, d1, d2",
+            "vabax.u16 q0, d1, d2",
+            "vabax.u32 q0, d1, d2",
+            "vabax.u8 q0, d1, d2",
+            "vabx.s16 q0, q1, q2",
+            "vabx.s32 q0, q1, q2",
+            "vabx.s8 q0, q1, q2",
+            "vabx.u16 q0, q1, q2",
+            "vabx.u32 q0, q1, q2",
+            "vabx.u8 q0, q1, q2",
+            "vabdx.s16 q0, d1, d2",
+            "vabdx.s32 q0, d1, d2",
+            "vabdx.s8 q0, d1, d2",
+            "vabdx.u16 q0, d1, d2",
+            "vabdx.u32 q0, d1, d2",
+            "vabdx.u8 q0, d1, d2",
+            "vabx.f16 s0, s1",
+            "vabx.s16 q0, q1",
+            "vabx.s32 q0, q1",
+            "vabx.s8 q0, q1",
+            "vadx.s16 q0, q1, q2",
+            "vadx.s32 q0, q1, q2",
+            "vadx.s8 q0, q1, q2",
+            "vadx.u16 q0, q1, q2",
+            "vadx.u32 q0, q1, q2",
+            "vadx.u8 q0, q1, q2",
+            "vaddx.s16 q0, d1, d2",
+            "vaddx.s32 q0, d1, d2",
+            "vaddx.s8 q0, d1, d2",
+            "vaddx.u16 q0, d1, d2",
+            "vaddx.u32 q0, d1, d2",
+            "vaddx.u8 q0, d1, d2",
+            "vaddx.s16 q0, q1, d2",
+            "vaddx.s32 q0, q1, d2",
+            "vaddx.s8 q0, q1, d2",
+            "vaddx.u16 q0, q1, d2",
+            "vaddx.u32 q0, q1, d2",
+            "vaddx.u8 q0, q1, d2",
+            "vbicx q0, q1, q2",
+            "vbix.16 q0, q1, q2",
+            "vbix.32 q0, q1, q2",
+            "vbix.8 q0, q1, q2",
+            "vcadx.f16 q0, q1, q2, #90",
+            "vcadx.f32 q0, q1, q2, #90",
+            "vcadx.s16 q0, q1, q2, #90",
+            "vcadx.s32 q0, q1, q2, #90",
+            "vclx.s16 q0, q1",
+            "vclx.s32 q0, q1",
+            "vclx.s8 q0, q1",
+            "vclx.s16 q0, q1",
+            "vclx.s32 q0, q1",
+            "vclx.s8 q0, q1",
+            "vcmlx.f16 q0, q1, q2, #90",
+            "vcmlx.f32 q0, q1, q2, #90",
+            "vcmux.f16 q0, q1, q2, #90",
+            "vcmux.f32 q0, q1, q2, #90",
+            "vcnx.8 q0, q1",
+            "vctx.16 r0",
+            "vctx.32 r0",
+            "vctx.64 r0",
+            "vctx.8 r0",
+            "vcx1x p0, q0, #1",
+            "vcx1ax p0, q0, #1",
+            "vcx2x p0, q0, q1, #1",
+            "vcx2ax p0, q0, q1, #1",
+            "vcx3x p0, q0, q1, q2, #1",
+            "vcx3ax p0, q0, q1, q2, #1",
+            "vdix.f16 s0, s1, s2",
+            "vexx.8 q0, q1, q2, #4",
+            "vfmx.f16 q0, q1, q2",
+            "vfmx.f16 s0, s1, s2",
+            "vfnmx.f16 s0, s1, s2",
+            "vfnmx.f16 s0, s1, s2",
+            "vhsux.s16 q0, q1, q2",
+            "vhsux.s32 q0, q1, q2",
+            "vhsux.s8 q0, q1, q2",
+            "vhsux.u16 q0, q1, q2",
+            "vhsux.u32 q0, q1, q2",
+            "vhsux.u8 q0, q1, q2",
+            "vldrx.8 q0, [r0]",
+            "vldrx.u8 q0, [r0]",
+            "vldrx.16 q0, [r0]",
+            "vldrx.u16 q0, [r0]",
+            "vldrx.32 q0, [r0]",
+            "vldrx.u32 q0, [r0]",
+            "vlldmx r0, {d0-d15}",
+            "vlstmx r0, {d0-d15}",
+            "vmay.f16 q0, q1, q2",
+            "vmay.f32 q0, q1, q2",
+            "vmay.s16 q0, q1, q2",
+            "vmay.s32 q0, q1, q2",
+            "vmay.s8 q0, q1, q2",
+            "vmay.u16 q0, q1, q2",
+            "vmay.u32 q0, q1, q2",
+            "vmay.u8 q0, q1, q2",
+            "vmaxnx.f16 q0, q1, q2",
+            "vmix.f16 q0, q1, q2",
+            "vmix.f32 q0, q1, q2",
+            "vmix.s16 q0, q1, q2",
+            "vmix.s32 q0, q1, q2",
+            "vmix.s8 q0, q1, q2",
+            "vmix.u16 q0, q1, q2",
+            "vmix.u32 q0, q1, q2",
+            "vmix.u8 q0, q1, q2",
+            "vminnx.f16 q0, q1, q2",
+            "vmlx.f16 s0, s1, s2",
+            "vmlx.s16 q0, q1, q2",
+            "vmlx.s32 q0, q1, q2",
+            "vmlx.s8 q0, q1, q2",
+            "vmlx.u16 q0, q1, q2",
+            "vmlx.u32 q0, q1, q2",
+            "vmlx.u8 q0, q1, q2",
+            "vmladax.s16 r0, q1, q2",
+            "vmladax.s32 r0, q1, q2",
+            "vmladavy.s16 r0, q1, q2",
+            "vmladavy.s32 r0, q1, q2",
+            "vmladavy.s16 r0, q1, q2",
+            "vmladavy.s32 r0, q1, q2",
+            "vmlax.s16 q0, d1, d2",
+            "vmlax.s32 q0, d1, d2",
+            "vmlax.s8 q0, d1, d2",
+            "vmlax.u16 q0, d1, d2",
+            "vmlax.u32 q0, d1, d2",
+            "vmlax.u8 q0, d1, d2",
+            "vmlaldax.s16 r0, r1, q2, q3",
+            "vmlaldax.s32 r0, r1, q2, q3",
+            "vmlaldavy.s16 r0, r1, q2, q3",
+            "vmlaldavy.s32 r0, r1, q2, q3",
+            "vmlaldavy.s16 r0, r1, q2, q3",
+            "vmlaldavy.s32 r0, r1, q2, q3",
+            "vmlx.f16 s0, s1, s2",
+            "vmlx.s16 q0, q1, q2",
+            "vmlx.s32 q0, q1, q2",
+            "vmlx.s8 q0, q1, q2",
+            "vmlx.u16 q0, q1, q2",
+            "vmlx.u32 q0, q1, q2",
+            "vmlx.u8 q0, q1, q2",
+            "vmlsdax.s16 r0, q1, q2",
+            "vmlsdax.s32 r0, q1, q2",
+            "vmlsdavy.s16 r0, q1, q2",
+            "vmlsdavy.s32 r0, q1, q2",
+            "vmlsdavy.s16 r0, q1, q2",
+            "vmlsdavy.s32 r0, q1, q2",
+            "vmlsx.s16 q0, d1, d2",
+            "vmlsx.s32 q0, d1, d2",
+            "vmlsx.s8 q0, d1, d2",
+            "vmlsx.u16 q0, d1, d2",
+            "vmlsx.u32 q0, d1, d2",
+            "vmlsx.u8 q0, d1, d2",
+            "vmlsldax.s16 r0, r1, q2, q3",
+            "vmlsldax.s32 r0, r1, q2, q3",
+            "vmlsldavy.s16 r0, r1, q2, q3",
+            "vmlsldavy.s32 r0, r1, q2, q3",
+            "vmlsldavy.s16 r0, r1, q2, q3",
+            "vmlsldavy.s32 r0, r1, q2, q3",
+            "vmux.f16 q0, q1, q2",
+            "vmux.s16 q0, q1, q2",
+            "vmux.s32 q0, q1, q2",
+            "vmux.s8 q0, q1, q2",
+            "vmux.u16 q0, q1, q2",
+            "vmux.u32 q0, q1, q2",
+            "vmux.u8 q0, q1, q2",
+            "vmulx.p64 q0, d0, d1",
+            "vmulx.p8 q0, d0, d1",
+            "vmulx.s16 q0, d1, d2",
+            "vmulx.s32 q0, d1, d2",
+            "vmulx.s8 q0, d1, d2",
+            "vmulx.u16 q0, d1, d2",
+            "vmulx.u32 q0, d1, d2",
+            "vmulx.u8 q0, d1, d2",
+            "vmvnx q0, q1",
+            "vmvx.16 q0, q1",
+            "vmvx.32 q0, q1",
+            "vmvx.8 q0, q1",
+            "vnex.f16 s0, s1",
+            "vnex.s16 q0, q1",
+            "vnex.s32 q0, q1",
+            "vnex.s8 q0, q1",
+            "vnmlx.f16 s0, s1, s2",
+            "vnmlx.f16 s0, s1, s2",
+            "vnmux.f16 s0, s1, s2",
+            "vornx q0, q1, q2",
+            "vpadax.s16 q0, q1",
+            "vpadax.s32 q0, q1",
+            "vpadax.s8 q0, q1",
+            "vpadax.u16 q0, q1",
+            "vpadax.u32 q0, q1",
+            "vpadax.u8 q0, q1",
+            "vpadx.f32 d0, d1, d2",
+            "vpadx.s16 d0, d1, d2",
+            "vpadx.s32 d0, d1, d2",
+            "vpadx.s8 d0, d1, d2",
+            "vpadx.u16 d0, d1, d2",
+            "vpadx.u32 d0, d1, d2",
+            "vpadx.u8 d0, d1, d2",
+            "vpmay.f32 d0, d1, d2",
+            "vpmay.s16 d0, d1, d2",
+            "vpmay.s32 d0, d1, d2",
+            "vpmay.s8 d0, d1, d2",
+            "vpmay.u16 d0, d1, d2",
+            "vpmay.u32 d0, d1, d2",
+            "vpmay.u8 d0, d1, d2",
+            "vpmix.f32 d0, d1, d2",
+            "vpmix.s16 d0, d1, d2",
+            "vpmix.s32 d0, d1, d2",
+            "vpmix.s8 d0, d1, d2",
+            "vpmix.u16 d0, d1, d2",
+            "vpmix.u32 d0, d1, d2",
+            "vpmix.u8 d0, d1, d2",
+            "vpselx q0, q1, q2",
+            "vqdmlax.s16 q0, d1, d2",
+            "vqdmlax.s32 q0, d1, d2",
+            "vqdmlsx.s16 q0, d1, d2",
+            "vqdmlsx.s32 q0, d1, d2",
+            "vqdmulx.s32 q0, q1, q2",
+            "vqdmulx.s16 q0, d1, d2",
+            "vqdmulx.s32 q0, d1, d2",
+            "vqrdmulx.s32 q0, q1, q2",
+            "vqrshx.s16 q0, q1, q2",
+            "vqrshx.s32 q0, q1, q2",
+            "vqrshx.s8 q0, q1, q2",
+            "vqrshx.u16 q0, q1, q2",
+            "vqrshx.u32 q0, q1, q2",
+            "vqrshx.u8 q0, q1, q2",
+            "vqrshrx.s16 d0, q1, #4",
+            "vqrshrx.s32 d0, q1, #4",
+            "vqrshrx.s64 d0, q1, #4",
+            "vqrshrx.u16 d0, q1, #4",
+            "vqrshrx.u32 d0, q1, #4",
+            "vqrshrx.u64 d0, q1, #4",
+            "vqshx.s16 q0, q1, q2",
+            "vqshx.s32 q0, q1, q2",
+            "vqshx.s8 q0, q1, q2",
+            "vqshx.u16 q0, q1, q2",
+            "vqshx.u32 q0, q1, q2",
+            "vqshx.u8 q0, q1, q2",
+            "vqshrx.s16 d0, q1, #4",
+            "vqshrx.s32 d0, q1, #4",
+            "vqshrx.s64 d0, q1, #4",
+            "vqshrx.u16 d0, q1, #4",
+            "vqshrx.u32 d0, q1, #4",
+            "vqshrx.u64 d0, q1, #4",
+            "vqsux.s16 q0, q1, q2",
+            "vqsux.s32 q0, q1, q2",
+            "vqsux.s8 q0, q1, q2",
+            "vqsux.u16 q0, q1, q2",
+            "vqsux.u32 q0, q1, q2",
+            "vqsux.u8 q0, q1, q2",
+            "vrhadx.s16 q0, q1, q2",
+            "vrhadx.s32 q0, q1, q2",
+            "vrhadx.s8 q0, q1, q2",
+            "vrhadx.u16 q0, q1, q2",
+            "vrhadx.u32 q0, q1, q2",
+            "vrhadx.u8 q0, q1, q2",
+            "vrinty.f16 q0, q1",
+            "vrinty.f16 q0, q1",
+            "vrinty.f16 q0, q1",
+            "vrinty.f16 q0, q1",
+            "vrinty.f16 q0, q1",
+            "vrinty.f16 q0, q1",
+            "vrmlaldavx.s32 r0, r1, q2, q3",
+            "vrmlaldavhy.s32 r0, r1, q2, q3",
+            "vrmlaldavhy.s32 r0, r1, q2, q3",
+            "vrmlsldavx.s32 r0, r1, q2, q3",
+            "vrmlsldavhy.s32 r0, r1, q2, q3",
+            "vrmlsldavhy.s32 r0, r1, q2, q3",
+            "vrshx.s16 q0, q1, #4",
+            "vrshx.s32 q0, q1, #4",
+            "vrshx.s8 q0, q1, #4",
+            "vrshx.u16 q0, q1, #4",
+            "vrshx.u32 q0, q1, #4",
+            "vrshx.u8 q0, q1, #4",
+            "vrshrx.i16 d0, q1, #4",
+            "vrshrx.i32 d0, q1, #4",
+            "vrshrx.i64 d0, q1, #4",
+            "vrshrx.s16 d0, q1, #4",
+            "vrshrx.s32 d0, q1, #4",
+            "vrshrx.s64 d0, q1, #4",
+            "vrshrx.u16 d0, q1, #4",
+            "vrshrx.u32 d0, q1, #4",
+            "vrshrx.u64 d0, q1, #4",
+            "vrsrx.s16 q0, q1, #4",
+            "vrsrx.s32 q0, q1, #4",
+            "vrsrx.s8 q0, q1, #4",
+            "vrsrx.u16 q0, q1, #4",
+            "vrsrx.u32 q0, q1, #4",
+            "vrsrx.u8 q0, q1, #4",
+            "vshrx.i16 d0, q1, #4",
+            "vshrx.i32 d0, q1, #4",
+            "vshrx.i64 d0, q1, #4",
+            "vshrx.s16 d0, q1, #4",
+            "vshrx.s32 d0, q1, #4",
+            "vshrx.s64 d0, q1, #4",
+            "vshrx.u16 d0, q1, #4",
+            "vshrx.u32 d0, q1, #4",
+            "vshrx.u64 d0, q1, #4",
+            "vslx.32 q0, q1, #4",
+            "vsqrx.f16 s0, s1",
+            "vsrx.s16 q0, q1, #4",
+            "vsrx.s32 q0, q1, #4",
+            "vsrx.s8 q0, q1, #4",
+            "vsrx.u16 q0, q1, #4",
+            "vsrx.u32 q0, q1, #4",
+            "vsrx.u8 q0, q1, #4",
+            "vsrx.32 q0, q1, #4",
+            "vstrx.8 q0, [r0]",
+            "vstrx.u8 q0, [r0]",
+            "vstrx.16 q0, [r0]",
+            "vstrx.u16 q0, [r0]",
+            "vstrx.32 q0, [r0]",
+            "vstrx.u32 q0, [r0]",
+            "vsux.f16 s0, s1, s2",
+            "vsux.s16 q0, q1, q2",
+            "vsux.s32 q0, q1, q2",
+            "vsux.s8 q0, q1, q2",
+            "vsux.u16 q0, q1, q2",
+            "vsux.u32 q0, q1, q2",
+            "vsux.u8 q0, q1, q2",
+            "vsubx.s16 q0, d1, d2",
+            "vsubx.s32 q0, d1, d2",
+            "vsubx.s8 q0, d1, d2",
+            "vsubx.u16 q0, d1, d2",
+            "vsubx.u32 q0, d1, d2",
+            "vsubx.u8 q0, d1, d2",
+            "vsubx.s16 q0, q1, d2",
+            "vsubx.s32 q0, q1, d2",
+            "vsubx.s8 q0, q1, d2",
+            "vsubx.u16 q0, q1, d2",
+            "vsubx.u32 q0, q1, d2",
+            "vsubx.u8 q0, q1, d2",
+            "vswx.8 q0, q1",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        val nearWords = listOf(
+        "aesx.8", "aesx.8", "aesimx.8", "aesmx.8",
+        "x.w", "bx.w", "blxnsx", "bxjx",
+        "bxnsx", "cdpx", "cdp2x", "clrmx",
+        "cpsx", "cx1x", "cx1ax", "cx1dx",
+        "cx1dax", "cx2x", "cx2ax", "cx3x",
+        "cx3ax", "dbgx", "itex", "iteex",
+        "iteeex", "iteetx", "itetx", "itetex",
+        "itettx", "ittx", "ittex", "itteex",
+        "ittetx", "itttx", "itttex", "ittttx",
+        "ldax", "ldabx", "ldaexx", "ldaexbx",
+        "ldaexdx", "ldaexhx", "ldahx", "ldcx",
+        "ldc2x", "ldc2lx", "ldclx", "ldrbtx",
+        "ldrhtx", "ldrsbtx", "ldrshtx", "ldrtx",
+        "mcrx", "mcr2x", "mcrrx", "mcrr2x",
+        "mrcx", "mrc2x", "mrrcx", "mrrc2x",
+        "pldwx", "qadd16x", "qadd8x", "qasxx",
+        "qdaddx", "qdsubx", "qsaxx", "qsub16x",
+        "qsub8x", "rfedax", "rfedbx", "rfeiax",
+        "rfeibx", "sadd16x", "sadd8x", "sasxx",
+        "sgx", "sha1x.32", "sha1x.32", "sha1x.32",
+        "sha1x.32", "sha1sux.32", "sha1sux.32", "sha256x.32",
+        "sha256hx.32", "sha256sux.32", "sha256sux.32", "shadd16x",
+        "shadd8x", "shasxx", "shsaxx", "shsub16x",
+        "shsub8x", "smix", "smladxx", "smlalbbx",
+        "smlalbtx", "smlaldy", "smlaldxx", "smlaltbx",
+        "smlalttx", "smlawbx", "smlawtx", "smlsdxx",
+        "smlsldy", "smlsldxx", "smmlarx", "smmlsrx",
+        "smmulx", "smmulrx", "smuadxx", "smulwbx",
+        "smulwtx", "smusdxx", "srsdax", "srsdbx",
+        "srsiax", "srsibx", "ssat16x", "ssaxx",
+        "ssub16x", "ssub8x", "stc2x", "stc2lx",
+        "stclx", "stlx", "stlbx", "stlexx",
+        "stlexbx", "stlexdx", "stlexhx", "stlhx",
+        "strbtx", "strhtx", "strtx", "sxtab16x",
+        "tbbx", "tbhx", "uadd16x", "uadd8x",
+        "uasxx", "uhadd16x", "uhadd8x", "uhasxx",
+        "uhsaxx", "uhsub16x", "uhsub8x", "umaalx",
+        "uqadd16x", "uqadd8x", "uqasxx", "uqsaxx",
+        "uqsub16x", "uqsub8x", "usat16x", "usaxx",
+        "usub16x", "usub8x", "uxtab16x", "vabx.s16",
+        "vabx.s32", "vabx.s8", "vabx.u16", "vabx.u32",
+        "vabx.u8", "vabax.s16", "vabax.s32", "vabax.s8",
+        "vabax.u16", "vabax.u32", "vabax.u8", "vabx.s16",
+        "vabx.s32", "vabx.s8", "vabx.u16", "vabx.u32",
+        "vabx.u8", "vabdx.s16", "vabdx.s32", "vabdx.s8",
+        "vabdx.u16", "vabdx.u32", "vabdx.u8", "vabx.f16",
+        "vabx.s16", "vabx.s32", "vabx.s8", "vadx.s16",
+        "vadx.s32", "vadx.s8", "vadx.u16", "vadx.u32",
+        "vadx.u8", "vaddx.s16", "vaddx.s32", "vaddx.s8",
+        "vaddx.u16", "vaddx.u32", "vaddx.u8", "vaddx.s16",
+        "vaddx.s32", "vaddx.s8", "vaddx.u16", "vaddx.u32",
+        "vaddx.u8", "vbicx", "vbix.16", "vbix.32",
+        "vbix.8", "vcadx.f16", "vcadx.f32", "vcadx.s16",
+        "vcadx.s32", "vclx.s16", "vclx.s32", "vclx.s8",
+        "vclx.s16", "vclx.s32", "vclx.s8", "vcmlx.f16",
+        "vcmlx.f32", "vcmux.f16", "vcmux.f32", "vcnx.8",
+        "vctx.16", "vctx.32", "vctx.64", "vctx.8",
+        "vcx1x", "vcx1ax", "vcx2x", "vcx2ax",
+        "vcx3x", "vcx3ax", "vdix.f16", "vexx.8",
+        "vfmx.f16", "vfmx.f16", "vfnmx.f16", "vfnmx.f16",
+        "vhsux.s16", "vhsux.s32", "vhsux.s8", "vhsux.u16",
+        "vhsux.u32", "vhsux.u8", "vldrx.8", "vldrx.u8",
+        "vldrx.16", "vldrx.u16", "vldrx.32", "vldrx.u32",
+        "vlldmx", "vlstmx", "vmay.f16", "vmay.f32",
+        "vmay.s16", "vmay.s32", "vmay.s8", "vmay.u16",
+        "vmay.u32", "vmay.u8", "vmaxnx.f16", "vmix.f16",
+        "vmix.f32", "vmix.s16", "vmix.s32", "vmix.s8",
+        "vmix.u16", "vmix.u32", "vmix.u8", "vminnx.f16",
+        "vmlx.f16", "vmlx.s16", "vmlx.s32", "vmlx.s8",
+        "vmlx.u16", "vmlx.u32", "vmlx.u8", "vmladax.s16",
+        "vmladax.s32", "vmladavy.s16", "vmladavy.s32", "vmladavy.s16",
+        "vmladavy.s32", "vmlax.s16", "vmlax.s32", "vmlax.s8",
+        "vmlax.u16", "vmlax.u32", "vmlax.u8", "vmlaldax.s16",
+        "vmlaldax.s32", "vmlaldavy.s16", "vmlaldavy.s32", "vmlaldavy.s16",
+        "vmlaldavy.s32", "vmlx.f16", "vmlx.s16", "vmlx.s32",
+        "vmlx.s8", "vmlx.u16", "vmlx.u32", "vmlx.u8",
+        "vmlsdax.s16", "vmlsdax.s32", "vmlsdavy.s16", "vmlsdavy.s32",
+        "vmlsdavy.s16", "vmlsdavy.s32", "vmlsx.s16", "vmlsx.s32",
+        "vmlsx.s8", "vmlsx.u16", "vmlsx.u32", "vmlsx.u8",
+        "vmlsldax.s16", "vmlsldax.s32", "vmlsldavy.s16", "vmlsldavy.s32",
+        "vmlsldavy.s16", "vmlsldavy.s32", "vmux.f16", "vmux.s16",
+        "vmux.s32", "vmux.s8", "vmux.u16", "vmux.u32",
+        "vmux.u8", "vmulx.p64", "vmulx.p8", "vmulx.s16",
+        "vmulx.s32", "vmulx.s8", "vmulx.u16", "vmulx.u32",
+        "vmulx.u8", "vmvnx", "vmvx.16", "vmvx.32",
+        "vmvx.8", "vnex.f16", "vnex.s16", "vnex.s32",
+        "vnex.s8", "vnmlx.f16", "vnmlx.f16", "vnmux.f16",
+        "vornx", "vpadax.s16", "vpadax.s32", "vpadax.s8",
+        "vpadax.u16", "vpadax.u32", "vpadax.u8", "vpadx.f32",
+        "vpadx.s16", "vpadx.s32", "vpadx.s8", "vpadx.u16",
+        "vpadx.u32", "vpadx.u8", "vpmay.f32", "vpmay.s16",
+        "vpmay.s32", "vpmay.s8", "vpmay.u16", "vpmay.u32",
+        "vpmay.u8", "vpmix.f32", "vpmix.s16", "vpmix.s32",
+        "vpmix.s8", "vpmix.u16", "vpmix.u32", "vpmix.u8",
+        "vpselx", "vqdmlax.s16", "vqdmlax.s32", "vqdmlsx.s16",
+        "vqdmlsx.s32", "vqdmulx.s32", "vqdmulx.s16", "vqdmulx.s32",
+        "vqrdmulx.s32", "vqrshx.s16", "vqrshx.s32", "vqrshx.s8",
+        "vqrshx.u16", "vqrshx.u32", "vqrshx.u8", "vqrshrx.s16",
+        "vqrshrx.s32", "vqrshrx.s64", "vqrshrx.u16", "vqrshrx.u32",
+        "vqrshrx.u64", "vqshx.s16", "vqshx.s32", "vqshx.s8",
+        "vqshx.u16", "vqshx.u32", "vqshx.u8", "vqshrx.s16",
+        "vqshrx.s32", "vqshrx.s64", "vqshrx.u16", "vqshrx.u32",
+        "vqshrx.u64", "vqsux.s16", "vqsux.s32", "vqsux.s8",
+        "vqsux.u16", "vqsux.u32", "vqsux.u8", "vrhadx.s16",
+        "vrhadx.s32", "vrhadx.s8", "vrhadx.u16", "vrhadx.u32",
+        "vrhadx.u8", "vrinty.f16", "vrinty.f16", "vrinty.f16",
+        "vrinty.f16", "vrinty.f16", "vrinty.f16", "vrmlaldavx.s32",
+        "vrmlaldavhy.s32", "vrmlaldavhy.s32", "vrmlsldavx.s32", "vrmlsldavhy.s32",
+        "vrmlsldavhy.s32", "vrshx.s16", "vrshx.s32", "vrshx.s8",
+        "vrshx.u16", "vrshx.u32", "vrshx.u8", "vrshrx.i16",
+        "vrshrx.i32", "vrshrx.i64", "vrshrx.s16", "vrshrx.s32",
+        "vrshrx.s64", "vrshrx.u16", "vrshrx.u32", "vrshrx.u64",
+        "vrsrx.s16", "vrsrx.s32", "vrsrx.s8", "vrsrx.u16",
+        "vrsrx.u32", "vrsrx.u8", "vshrx.i16", "vshrx.i32",
+        "vshrx.i64", "vshrx.s16", "vshrx.s32", "vshrx.s64",
+        "vshrx.u16", "vshrx.u32", "vshrx.u64", "vslx.32",
+        "vsqrx.f16", "vsrx.s16", "vsrx.s32", "vsrx.s8",
+        "vsrx.u16", "vsrx.u32", "vsrx.u8", "vsrx.32",
+        "vstrx.8", "vstrx.u8", "vstrx.16", "vstrx.u16",
+        "vstrx.32", "vstrx.u32", "vsux.f16", "vsux.s16",
+        "vsux.s32", "vsux.s8", "vsux.u16", "vsux.u32",
+        "vsux.u8", "vsubx.s16", "vsubx.s32", "vsubx.s8",
+        "vsubx.u16", "vsubx.u32", "vsubx.u8", "vsubx.s16",
+        "vsubx.s32", "vsubx.s8", "vsubx.u16", "vsubx.u32",
+        "vsubx.u8", "vswx.8",
+        )
+        assertEquals(498, nearWords.size)
+        for (word in nearWords) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32RestCaseInsensitive() {
+        val text = listOf(
+            "AESD.8 q0, q1",
+            "AESE.8 q0, q1",
+            "AESIMC.8 q0, q1",
+            "AESMC.8 q0, q1",
+            "B.W .",
+            "BL.W .",
+            "BLXNS r0",
+            "BXJ r0",
+            "BXNS lr",
+            "CDP p15, #0, c0, c1, c2, #0",
+            "CDP2 p15, #0, c0, c1, c2, #0",
+            "CLRM {r0, r1, apsr}",
+            "CPS #0x13",
+            "CX1 p0, r0, #1",
+            "CX1A p0, r0, #1",
+            "CX1D p0, r0, r1, #1",
+            "CX1DA p0, r0, r1, #1",
+            "CX2 p0, r0, r1, #1",
+            "CX2A p0, r0, r1, #1",
+            "CX3 p0, r0, r1, r2, #1",
+            "CX3A p0, r0, r1, r2, #1",
+            "DBG #0",
+            "ITE eq",
+            "ITEE eq",
+            "ITEEE eq",
+            "ITEET eq",
+            "ITET eq",
+            "ITETE eq",
+            "ITETT eq",
+            "ITT eq",
+            "ITTE eq",
+            "ITTEE eq",
+            "ITTET eq",
+            "ITTT eq",
+            "ITTTE eq",
+            "ITTTT eq",
+            "LDA r0, [r1]",
+            "LDAB r0, [r1]",
+            "LDAEX r0, [r1]",
+            "LDAEXB r0, [r1]",
+            "LDAEXD r2, r3, [r4]",
+            "LDAEXH r0, [r1]",
+            "LDAH r0, [r1]",
+            "LDC p15, c0, [r0]",
+            "LDC2 p15, c0, [r0]",
+            "LDC2L p15, c0, [r0]",
+            "LDCL p15, c0, [r0]",
+            "LDRBT r0, [r1]",
+            "LDRHT r0, [r1]",
+            "LDRSBT r0, [r1]",
+            "LDRSHT r0, [r1]",
+            "LDRT r0, [r1]",
+            "MCR p15, #0, r0, c1, c2, #0",
+            "MCR2 p15, #0, r0, c1, c2, #0",
+            "MCRR p15, #0, r0, r1, c2",
+            "MCRR2 p15, #0, r0, r1, c2",
+            "MRC p15, #0, r0, c1, c2, #0",
+            "MRC2 p15, #0, r0, c1, c2, #0",
+            "MRRC p15, #0, r0, r1, c2",
+            "MRRC2 p15, #0, r0, r1, c2",
+            "PLDW [r0]",
+            "QADD16 r0, r1, r2",
+            "QADD8 r0, r1, r2",
+            "QASX r0, r1, r2",
+            "QDADD r0, r1, r2",
+            "QDSUB r0, r1, r2",
+            "QSAX r0, r1, r2",
+            "QSUB16 r0, r1, r2",
+            "QSUB8 r0, r1, r2",
+            "RFEDA sp!",
+            "RFEDB sp!",
+            "RFEIA sp!",
+            "RFEIB sp!",
+            "SADD16 r0, r1, r2",
+            "SADD8 r0, r1, r2",
+            "SASX r0, r1, r2",
+            "SG",
+            "SHA1C.32 q0, q1, q2",
+            "SHA1H.32 q0, q1",
+            "SHA1M.32 q0, q1, q2",
+            "SHA1P.32 q0, q1, q2",
+            "SHA1SU0.32 q0, q1, q2",
+            "SHA1SU1.32 q0, q1",
+            "SHA256H.32 q0, q1, q2",
+            "SHA256H2.32 q0, q1, q2",
+            "SHA256SU0.32 q0, q1",
+            "SHA256SU1.32 q0, q1, q2",
+            "SHADD16 r0, r1, r2",
+            "SHADD8 r0, r1, r2",
+            "SHASX r0, r1, r2",
+            "SHSAX r0, r1, r2",
+            "SHSUB16 r0, r1, r2",
+            "SHSUB8 r0, r1, r2",
+            "SMI #0",
+            "SMLADX r0, r1, r2, r3",
+            "SMLALBB r0, r1, r2, r3",
+            "SMLALBT r0, r1, r2, r3",
+            "SMLALD r0, r1, r2, r3",
+            "SMLALDX r0, r1, r2, r3",
+            "SMLALTB r0, r1, r2, r3",
+            "SMLALTT r0, r1, r2, r3",
+            "SMLAWB r0, r1, r2, r3",
+            "SMLAWT r0, r1, r2, r3",
+            "SMLSDX r0, r1, r2, r3",
+            "SMLSLD r0, r1, r2, r3",
+            "SMLSLDX r0, r1, r2, r3",
+            "SMMLAR r0, r1, r2, r3",
+            "SMMLSR r0, r1, r2, r3",
+            "SMMUL r0, r1, r2",
+            "SMMULR r0, r1, r2",
+            "SMUADX r0, r1, r2",
+            "SMULWB r0, r1, r2",
+            "SMULWT r0, r1, r2",
+            "SMUSDX r0, r1, r2",
+            "SRSDA sp!, #0x13",
+            "SRSDB sp!, #0x13",
+            "SRSIA sp!, #0x13",
+            "SRSIB sp!, #0x13",
+            "SSAT16 r0, #8, r1",
+            "SSAX r0, r1, r2",
+            "SSUB16 r0, r1, r2",
+            "SSUB8 r0, r1, r2",
+            "STC2 p15, c0, [r0]",
+            "STC2L p15, c0, [r0]",
+            "STCL p15, c0, [r0]",
+            "STL r0, [r1]",
+            "STLB r0, [r1]",
+            "STLEX r0, r1, [r2]",
+            "STLEXB r0, r1, [r2]",
+            "STLEXD r0, r2, r3, [r4]",
+            "STLEXH r0, r1, [r2]",
+            "STLH r0, [r1]",
+            "STRBT r0, [r1]",
+            "STRHT r0, [r1]",
+            "STRT r0, [r1]",
+            "SXTAB16 r0, r1, r2",
+            "TBB [pc, r0]",
+            "TBH [pc, r0, lsl #1]",
+            "UADD16 r0, r1, r2",
+            "UADD8 r0, r1, r2",
+            "UASX r0, r1, r2",
+            "UHADD16 r0, r1, r2",
+            "UHADD8 r0, r1, r2",
+            "UHASX r0, r1, r2",
+            "UHSAX r0, r1, r2",
+            "UHSUB16 r0, r1, r2",
+            "UHSUB8 r0, r1, r2",
+            "UMAAL r0, r1, r2, r3",
+            "UQADD16 r0, r1, r2",
+            "UQADD8 r0, r1, r2",
+            "UQASX r0, r1, r2",
+            "UQSAX r0, r1, r2",
+            "UQSUB16 r0, r1, r2",
+            "UQSUB8 r0, r1, r2",
+            "USAT16 r0, #8, r1",
+            "USAX r0, r1, r2",
+            "USUB16 r0, r1, r2",
+            "USUB8 r0, r1, r2",
+            "UXTAB16 r0, r1, r2",
+            "VABA.S16 q0, q1, q2",
+            "VABA.S32 q0, q1, q2",
+            "VABA.S8 q0, q1, q2",
+            "VABA.U16 q0, q1, q2",
+            "VABA.U32 q0, q1, q2",
+            "VABA.U8 q0, q1, q2",
+            "VABAL.S16 q0, d1, d2",
+            "VABAL.S32 q0, d1, d2",
+            "VABAL.S8 q0, d1, d2",
+            "VABAL.U16 q0, d1, d2",
+            "VABAL.U32 q0, d1, d2",
+            "VABAL.U8 q0, d1, d2",
+            "VABD.S16 q0, q1, q2",
+            "VABD.S32 q0, q1, q2",
+            "VABD.S8 q0, q1, q2",
+            "VABD.U16 q0, q1, q2",
+            "VABD.U32 q0, q1, q2",
+            "VABD.U8 q0, q1, q2",
+            "VABDL.S16 q0, d1, d2",
+            "VABDL.S32 q0, d1, d2",
+            "VABDL.S8 q0, d1, d2",
+            "VABDL.U16 q0, d1, d2",
+            "VABDL.U32 q0, d1, d2",
+            "VABDL.U8 q0, d1, d2",
+            "VABS.F16 s0, s1",
+            "VABS.S16 q0, q1",
+            "VABS.S32 q0, q1",
+            "VABS.S8 q0, q1",
+            "VADD.S16 q0, q1, q2",
+            "VADD.S32 q0, q1, q2",
+            "VADD.S8 q0, q1, q2",
+            "VADD.U16 q0, q1, q2",
+            "VADD.U32 q0, q1, q2",
+            "VADD.U8 q0, q1, q2",
+            "VADDL.S16 q0, d1, d2",
+            "VADDL.S32 q0, d1, d2",
+            "VADDL.S8 q0, d1, d2",
+            "VADDL.U16 q0, d1, d2",
+            "VADDL.U32 q0, d1, d2",
+            "VADDL.U8 q0, d1, d2",
+            "VADDW.S16 q0, q1, d2",
+            "VADDW.S32 q0, q1, d2",
+            "VADDW.S8 q0, q1, d2",
+            "VADDW.U16 q0, q1, d2",
+            "VADDW.U32 q0, q1, d2",
+            "VADDW.U8 q0, q1, d2",
+            "VBIC q0, q1, q2",
+            "VBIC.16 q0, q1, q2",
+            "VBIC.32 q0, q1, q2",
+            "VBIC.8 q0, q1, q2",
+            "VCADD.F16 q0, q1, q2, #90",
+            "VCADD.F32 q0, q1, q2, #90",
+            "VCADD.S16 q0, q1, q2, #90",
+            "VCADD.S32 q0, q1, q2, #90",
+            "VCLS.S16 q0, q1",
+            "VCLS.S32 q0, q1",
+            "VCLS.S8 q0, q1",
+            "VCLZ.S16 q0, q1",
+            "VCLZ.S32 q0, q1",
+            "VCLZ.S8 q0, q1",
+            "VCMLA.F16 q0, q1, q2, #90",
+            "VCMLA.F32 q0, q1, q2, #90",
+            "VCMUL.F16 q0, q1, q2, #90",
+            "VCMUL.F32 q0, q1, q2, #90",
+            "VCNT.8 q0, q1",
+            "VCTP.16 r0",
+            "VCTP.32 r0",
+            "VCTP.64 r0",
+            "VCTP.8 r0",
+            "VCX1 p0, q0, #1",
+            "VCX1A p0, q0, #1",
+            "VCX2 p0, q0, q1, #1",
+            "VCX2A p0, q0, q1, #1",
+            "VCX3 p0, q0, q1, q2, #1",
+            "VCX3A p0, q0, q1, q2, #1",
+            "VDIV.F16 s0, s1, s2",
+            "VEXT.8 q0, q1, q2, #4",
+            "VFMA.F16 q0, q1, q2",
+            "VFMS.F16 s0, s1, s2",
+            "VFNMA.F16 s0, s1, s2",
+            "VFNMS.F16 s0, s1, s2",
+            "VHSUB.S16 q0, q1, q2",
+            "VHSUB.S32 q0, q1, q2",
+            "VHSUB.S8 q0, q1, q2",
+            "VHSUB.U16 q0, q1, q2",
+            "VHSUB.U32 q0, q1, q2",
+            "VHSUB.U8 q0, q1, q2",
+            "VLDRB.8 q0, [r0]",
+            "VLDRB.U8 q0, [r0]",
+            "VLDRH.16 q0, [r0]",
+            "VLDRH.U16 q0, [r0]",
+            "VLDRW.32 q0, [r0]",
+            "VLDRW.U32 q0, [r0]",
+            "VLLDM r0, {d0-d15}",
+            "VLSTM r0, {d0-d15}",
+            "VMAX.F16 q0, q1, q2",
+            "VMAX.F32 q0, q1, q2",
+            "VMAX.S16 q0, q1, q2",
+            "VMAX.S32 q0, q1, q2",
+            "VMAX.S8 q0, q1, q2",
+            "VMAX.U16 q0, q1, q2",
+            "VMAX.U32 q0, q1, q2",
+            "VMAX.U8 q0, q1, q2",
+            "VMAXNM.F16 q0, q1, q2",
+            "VMIN.F16 q0, q1, q2",
+            "VMIN.F32 q0, q1, q2",
+            "VMIN.S16 q0, q1, q2",
+            "VMIN.S32 q0, q1, q2",
+            "VMIN.S8 q0, q1, q2",
+            "VMIN.U16 q0, q1, q2",
+            "VMIN.U32 q0, q1, q2",
+            "VMIN.U8 q0, q1, q2",
+            "VMINNM.F16 q0, q1, q2",
+            "VMLA.F16 s0, s1, s2",
+            "VMLA.S16 q0, q1, q2",
+            "VMLA.S32 q0, q1, q2",
+            "VMLA.S8 q0, q1, q2",
+            "VMLA.U16 q0, q1, q2",
+            "VMLA.U32 q0, q1, q2",
+            "VMLA.U8 q0, q1, q2",
+            "VMLADAV.S16 r0, q1, q2",
+            "VMLADAV.S32 r0, q1, q2",
+            "VMLADAVA.S16 r0, q1, q2",
+            "VMLADAVA.S32 r0, q1, q2",
+            "VMLADAVX.S16 r0, q1, q2",
+            "VMLADAVX.S32 r0, q1, q2",
+            "VMLAL.S16 q0, d1, d2",
+            "VMLAL.S32 q0, d1, d2",
+            "VMLAL.S8 q0, d1, d2",
+            "VMLAL.U16 q0, d1, d2",
+            "VMLAL.U32 q0, d1, d2",
+            "VMLAL.U8 q0, d1, d2",
+            "VMLALDAV.S16 r0, r1, q2, q3",
+            "VMLALDAV.S32 r0, r1, q2, q3",
+            "VMLALDAVA.S16 r0, r1, q2, q3",
+            "VMLALDAVA.S32 r0, r1, q2, q3",
+            "VMLALDAVX.S16 r0, r1, q2, q3",
+            "VMLALDAVX.S32 r0, r1, q2, q3",
+            "VMLS.F16 s0, s1, s2",
+            "VMLS.S16 q0, q1, q2",
+            "VMLS.S32 q0, q1, q2",
+            "VMLS.S8 q0, q1, q2",
+            "VMLS.U16 q0, q1, q2",
+            "VMLS.U32 q0, q1, q2",
+            "VMLS.U8 q0, q1, q2",
+            "VMLSDAV.S16 r0, q1, q2",
+            "VMLSDAV.S32 r0, q1, q2",
+            "VMLSDAVA.S16 r0, q1, q2",
+            "VMLSDAVA.S32 r0, q1, q2",
+            "VMLSDAVX.S16 r0, q1, q2",
+            "VMLSDAVX.S32 r0, q1, q2",
+            "VMLSL.S16 q0, d1, d2",
+            "VMLSL.S32 q0, d1, d2",
+            "VMLSL.S8 q0, d1, d2",
+            "VMLSL.U16 q0, d1, d2",
+            "VMLSL.U32 q0, d1, d2",
+            "VMLSL.U8 q0, d1, d2",
+            "VMLSLDAV.S16 r0, r1, q2, q3",
+            "VMLSLDAV.S32 r0, r1, q2, q3",
+            "VMLSLDAVA.S16 r0, r1, q2, q3",
+            "VMLSLDAVA.S32 r0, r1, q2, q3",
+            "VMLSLDAVX.S16 r0, r1, q2, q3",
+            "VMLSLDAVX.S32 r0, r1, q2, q3",
+            "VMUL.F16 q0, q1, q2",
+            "VMUL.S16 q0, q1, q2",
+            "VMUL.S32 q0, q1, q2",
+            "VMUL.S8 q0, q1, q2",
+            "VMUL.U16 q0, q1, q2",
+            "VMUL.U32 q0, q1, q2",
+            "VMUL.U8 q0, q1, q2",
+            "VMULL.P64 q0, d0, d1",
+            "VMULL.P8 q0, d0, d1",
+            "VMULL.S16 q0, d1, d2",
+            "VMULL.S32 q0, d1, d2",
+            "VMULL.S8 q0, d1, d2",
+            "VMULL.U16 q0, d1, d2",
+            "VMULL.U32 q0, d1, d2",
+            "VMULL.U8 q0, d1, d2",
+            "VMVN q0, q1",
+            "VMVN.16 q0, q1",
+            "VMVN.32 q0, q1",
+            "VMVN.8 q0, q1",
+            "VNEG.F16 s0, s1",
+            "VNEG.S16 q0, q1",
+            "VNEG.S32 q0, q1",
+            "VNEG.S8 q0, q1",
+            "VNMLA.F16 s0, s1, s2",
+            "VNMLS.F16 s0, s1, s2",
+            "VNMUL.F16 s0, s1, s2",
+            "VORN q0, q1, q2",
+            "VPADAL.S16 q0, q1",
+            "VPADAL.S32 q0, q1",
+            "VPADAL.S8 q0, q1",
+            "VPADAL.U16 q0, q1",
+            "VPADAL.U32 q0, q1",
+            "VPADAL.U8 q0, q1",
+            "VPADD.F32 d0, d1, d2",
+            "VPADD.S16 d0, d1, d2",
+            "VPADD.S32 d0, d1, d2",
+            "VPADD.S8 d0, d1, d2",
+            "VPADD.U16 d0, d1, d2",
+            "VPADD.U32 d0, d1, d2",
+            "VPADD.U8 d0, d1, d2",
+            "VPMAX.F32 d0, d1, d2",
+            "VPMAX.S16 d0, d1, d2",
+            "VPMAX.S32 d0, d1, d2",
+            "VPMAX.S8 d0, d1, d2",
+            "VPMAX.U16 d0, d1, d2",
+            "VPMAX.U32 d0, d1, d2",
+            "VPMAX.U8 d0, d1, d2",
+            "VPMIN.F32 d0, d1, d2",
+            "VPMIN.S16 d0, d1, d2",
+            "VPMIN.S32 d0, d1, d2",
+            "VPMIN.S8 d0, d1, d2",
+            "VPMIN.U16 d0, d1, d2",
+            "VPMIN.U32 d0, d1, d2",
+            "VPMIN.U8 d0, d1, d2",
+            "VPSEL q0, q1, q2",
+            "VQDMLAL.S16 q0, d1, d2",
+            "VQDMLAL.S32 q0, d1, d2",
+            "VQDMLSL.S16 q0, d1, d2",
+            "VQDMLSL.S32 q0, d1, d2",
+            "VQDMULH.S32 q0, q1, q2",
+            "VQDMULL.S16 q0, d1, d2",
+            "VQDMULL.S32 q0, d1, d2",
+            "VQRDMULH.S32 q0, q1, q2",
+            "VQRSHL.S16 q0, q1, q2",
+            "VQRSHL.S32 q0, q1, q2",
+            "VQRSHL.S8 q0, q1, q2",
+            "VQRSHL.U16 q0, q1, q2",
+            "VQRSHL.U32 q0, q1, q2",
+            "VQRSHL.U8 q0, q1, q2",
+            "VQRSHRN.S16 d0, q1, #4",
+            "VQRSHRN.S32 d0, q1, #4",
+            "VQRSHRN.S64 d0, q1, #4",
+            "VQRSHRN.U16 d0, q1, #4",
+            "VQRSHRN.U32 d0, q1, #4",
+            "VQRSHRN.U64 d0, q1, #4",
+            "VQSHL.S16 q0, q1, q2",
+            "VQSHL.S32 q0, q1, q2",
+            "VQSHL.S8 q0, q1, q2",
+            "VQSHL.U16 q0, q1, q2",
+            "VQSHL.U32 q0, q1, q2",
+            "VQSHL.U8 q0, q1, q2",
+            "VQSHRN.S16 d0, q1, #4",
+            "VQSHRN.S32 d0, q1, #4",
+            "VQSHRN.S64 d0, q1, #4",
+            "VQSHRN.U16 d0, q1, #4",
+            "VQSHRN.U32 d0, q1, #4",
+            "VQSHRN.U64 d0, q1, #4",
+            "VQSUB.S16 q0, q1, q2",
+            "VQSUB.S32 q0, q1, q2",
+            "VQSUB.S8 q0, q1, q2",
+            "VQSUB.U16 q0, q1, q2",
+            "VQSUB.U32 q0, q1, q2",
+            "VQSUB.U8 q0, q1, q2",
+            "VRHADD.S16 q0, q1, q2",
+            "VRHADD.S32 q0, q1, q2",
+            "VRHADD.S8 q0, q1, q2",
+            "VRHADD.U16 q0, q1, q2",
+            "VRHADD.U32 q0, q1, q2",
+            "VRHADD.U8 q0, q1, q2",
+            "VRINTA.F16 q0, q1",
+            "VRINTM.F16 q0, q1",
+            "VRINTN.F16 q0, q1",
+            "VRINTP.F16 q0, q1",
+            "VRINTX.F16 q0, q1",
+            "VRINTZ.F16 q0, q1",
+            "VRMLALDAVH.S32 r0, r1, q2, q3",
+            "VRMLALDAVHA.S32 r0, r1, q2, q3",
+            "VRMLALDAVHX.S32 r0, r1, q2, q3",
+            "VRMLSLDAVH.S32 r0, r1, q2, q3",
+            "VRMLSLDAVHA.S32 r0, r1, q2, q3",
+            "VRMLSLDAVHX.S32 r0, r1, q2, q3",
+            "VRSHR.S16 q0, q1, #4",
+            "VRSHR.S32 q0, q1, #4",
+            "VRSHR.S8 q0, q1, #4",
+            "VRSHR.U16 q0, q1, #4",
+            "VRSHR.U32 q0, q1, #4",
+            "VRSHR.U8 q0, q1, #4",
+            "VRSHRN.I16 d0, q1, #4",
+            "VRSHRN.I32 d0, q1, #4",
+            "VRSHRN.I64 d0, q1, #4",
+            "VRSHRN.S16 d0, q1, #4",
+            "VRSHRN.S32 d0, q1, #4",
+            "VRSHRN.S64 d0, q1, #4",
+            "VRSHRN.U16 d0, q1, #4",
+            "VRSHRN.U32 d0, q1, #4",
+            "VRSHRN.U64 d0, q1, #4",
+            "VRSRA.S16 q0, q1, #4",
+            "VRSRA.S32 q0, q1, #4",
+            "VRSRA.S8 q0, q1, #4",
+            "VRSRA.U16 q0, q1, #4",
+            "VRSRA.U32 q0, q1, #4",
+            "VRSRA.U8 q0, q1, #4",
+            "VSHRN.I16 d0, q1, #4",
+            "VSHRN.I32 d0, q1, #4",
+            "VSHRN.I64 d0, q1, #4",
+            "VSHRN.S16 d0, q1, #4",
+            "VSHRN.S32 d0, q1, #4",
+            "VSHRN.S64 d0, q1, #4",
+            "VSHRN.U16 d0, q1, #4",
+            "VSHRN.U32 d0, q1, #4",
+            "VSHRN.U64 d0, q1, #4",
+            "VSLI.32 q0, q1, #4",
+            "VSQRT.F16 s0, s1",
+            "VSRA.S16 q0, q1, #4",
+            "VSRA.S32 q0, q1, #4",
+            "VSRA.S8 q0, q1, #4",
+            "VSRA.U16 q0, q1, #4",
+            "VSRA.U32 q0, q1, #4",
+            "VSRA.U8 q0, q1, #4",
+            "VSRI.32 q0, q1, #4",
+            "VSTRB.8 q0, [r0]",
+            "VSTRB.U8 q0, [r0]",
+            "VSTRH.16 q0, [r0]",
+            "VSTRH.U16 q0, [r0]",
+            "VSTRW.32 q0, [r0]",
+            "VSTRW.U32 q0, [r0]",
+            "VSUB.F16 s0, s1, s2",
+            "VSUB.S16 q0, q1, q2",
+            "VSUB.S32 q0, q1, q2",
+            "VSUB.S8 q0, q1, q2",
+            "VSUB.U16 q0, q1, q2",
+            "VSUB.U32 q0, q1, q2",
+            "VSUB.U8 q0, q1, q2",
+            "VSUBL.S16 q0, d1, d2",
+            "VSUBL.S32 q0, d1, d2",
+            "VSUBL.S8 q0, d1, d2",
+            "VSUBL.U16 q0, d1, d2",
+            "VSUBL.U32 q0, d1, d2",
+            "VSUBL.U8 q0, d1, d2",
+            "VSUBW.S16 q0, q1, d2",
+            "VSUBW.S32 q0, q1, d2",
+            "VSUBW.S8 q0, q1, d2",
+            "VSUBW.U16 q0, q1, d2",
+            "VSUBW.U32 q0, q1, d2",
+            "VSUBW.U8 q0, q1, d2",
+            "VSWP.8 q0, q1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        val words = listOf(
+        "AESD.8", "AESE.8", "AESIMC.8", "AESMC.8",
+        "B.W", "BL.W", "BLXNS", "BXJ",
+        "BXNS", "CDP", "CDP2", "CLRM",
+        "CPS", "CX1", "CX1A", "CX1D",
+        "CX1DA", "CX2", "CX2A", "CX3",
+        "CX3A", "DBG", "ITE", "ITEE",
+        "ITEEE", "ITEET", "ITET", "ITETE",
+        "ITETT", "ITT", "ITTE", "ITTEE",
+        "ITTET", "ITTT", "ITTTE", "ITTTT",
+        "LDA", "LDAB", "LDAEX", "LDAEXB",
+        "LDAEXD", "LDAEXH", "LDAH", "LDC",
+        "LDC2", "LDC2L", "LDCL", "LDRBT",
+        "LDRHT", "LDRSBT", "LDRSHT", "LDRT",
+        "MCR", "MCR2", "MCRR", "MCRR2",
+        "MRC", "MRC2", "MRRC", "MRRC2",
+        "PLDW", "QADD16", "QADD8", "QASX",
+        "QDADD", "QDSUB", "QSAX", "QSUB16",
+        "QSUB8", "RFEDA", "RFEDB", "RFEIA",
+        "RFEIB", "SADD16", "SADD8", "SASX",
+        "SG", "SHA1C.32", "SHA1H.32", "SHA1M.32",
+        "SHA1P.32", "SHA1SU0.32", "SHA1SU1.32", "SHA256H.32",
+        "SHA256H2.32", "SHA256SU0.32", "SHA256SU1.32", "SHADD16",
+        "SHADD8", "SHASX", "SHSAX", "SHSUB16",
+        "SHSUB8", "SMI", "SMLADX", "SMLALBB",
+        "SMLALBT", "SMLALD", "SMLALDX", "SMLALTB",
+        "SMLALTT", "SMLAWB", "SMLAWT", "SMLSDX",
+        "SMLSLD", "SMLSLDX", "SMMLAR", "SMMLSR",
+        "SMMUL", "SMMULR", "SMUADX", "SMULWB",
+        "SMULWT", "SMUSDX", "SRSDA", "SRSDB",
+        "SRSIA", "SRSIB", "SSAT16", "SSAX",
+        "SSUB16", "SSUB8", "STC2", "STC2L",
+        "STCL", "STL", "STLB", "STLEX",
+        "STLEXB", "STLEXD", "STLEXH", "STLH",
+        "STRBT", "STRHT", "STRT", "SXTAB16",
+        "TBB", "TBH", "UADD16", "UADD8",
+        "UASX", "UHADD16", "UHADD8", "UHASX",
+        "UHSAX", "UHSUB16", "UHSUB8", "UMAAL",
+        "UQADD16", "UQADD8", "UQASX", "UQSAX",
+        "UQSUB16", "UQSUB8", "USAT16", "USAX",
+        "USUB16", "USUB8", "UXTAB16", "VABA.S16",
+        "VABA.S32", "VABA.S8", "VABA.U16", "VABA.U32",
+        "VABA.U8", "VABAL.S16", "VABAL.S32", "VABAL.S8",
+        "VABAL.U16", "VABAL.U32", "VABAL.U8", "VABD.S16",
+        "VABD.S32", "VABD.S8", "VABD.U16", "VABD.U32",
+        "VABD.U8", "VABDL.S16", "VABDL.S32", "VABDL.S8",
+        "VABDL.U16", "VABDL.U32", "VABDL.U8", "VABS.F16",
+        "VABS.S16", "VABS.S32", "VABS.S8", "VADD.S16",
+        "VADD.S32", "VADD.S8", "VADD.U16", "VADD.U32",
+        "VADD.U8", "VADDL.S16", "VADDL.S32", "VADDL.S8",
+        "VADDL.U16", "VADDL.U32", "VADDL.U8", "VADDW.S16",
+        "VADDW.S32", "VADDW.S8", "VADDW.U16", "VADDW.U32",
+        "VADDW.U8", "VBIC", "VBIC.16", "VBIC.32",
+        "VBIC.8", "VCADD.F16", "VCADD.F32", "VCADD.S16",
+        "VCADD.S32", "VCLS.S16", "VCLS.S32", "VCLS.S8",
+        "VCLZ.S16", "VCLZ.S32", "VCLZ.S8", "VCMLA.F16",
+        "VCMLA.F32", "VCMUL.F16", "VCMUL.F32", "VCNT.8",
+        "VCTP.16", "VCTP.32", "VCTP.64", "VCTP.8",
+        "VCX1", "VCX1A", "VCX2", "VCX2A",
+        "VCX3", "VCX3A", "VDIV.F16", "VEXT.8",
+        "VFMA.F16", "VFMS.F16", "VFNMA.F16", "VFNMS.F16",
+        "VHSUB.S16", "VHSUB.S32", "VHSUB.S8", "VHSUB.U16",
+        "VHSUB.U32", "VHSUB.U8", "VLDRB.8", "VLDRB.U8",
+        "VLDRH.16", "VLDRH.U16", "VLDRW.32", "VLDRW.U32",
+        "VLLDM", "VLSTM", "VMAX.F16", "VMAX.F32",
+        "VMAX.S16", "VMAX.S32", "VMAX.S8", "VMAX.U16",
+        "VMAX.U32", "VMAX.U8", "VMAXNM.F16", "VMIN.F16",
+        "VMIN.F32", "VMIN.S16", "VMIN.S32", "VMIN.S8",
+        "VMIN.U16", "VMIN.U32", "VMIN.U8", "VMINNM.F16",
+        "VMLA.F16", "VMLA.S16", "VMLA.S32", "VMLA.S8",
+        "VMLA.U16", "VMLA.U32", "VMLA.U8", "VMLADAV.S16",
+        "VMLADAV.S32", "VMLADAVA.S16", "VMLADAVA.S32", "VMLADAVX.S16",
+        "VMLADAVX.S32", "VMLAL.S16", "VMLAL.S32", "VMLAL.S8",
+        "VMLAL.U16", "VMLAL.U32", "VMLAL.U8", "VMLALDAV.S16",
+        "VMLALDAV.S32", "VMLALDAVA.S16", "VMLALDAVA.S32", "VMLALDAVX.S16",
+        "VMLALDAVX.S32", "VMLS.F16", "VMLS.S16", "VMLS.S32",
+        "VMLS.S8", "VMLS.U16", "VMLS.U32", "VMLS.U8",
+        "VMLSDAV.S16", "VMLSDAV.S32", "VMLSDAVA.S16", "VMLSDAVA.S32",
+        "VMLSDAVX.S16", "VMLSDAVX.S32", "VMLSL.S16", "VMLSL.S32",
+        "VMLSL.S8", "VMLSL.U16", "VMLSL.U32", "VMLSL.U8",
+        "VMLSLDAV.S16", "VMLSLDAV.S32", "VMLSLDAVA.S16", "VMLSLDAVA.S32",
+        "VMLSLDAVX.S16", "VMLSLDAVX.S32", "VMUL.F16", "VMUL.S16",
+        "VMUL.S32", "VMUL.S8", "VMUL.U16", "VMUL.U32",
+        "VMUL.U8", "VMULL.P64", "VMULL.P8", "VMULL.S16",
+        "VMULL.S32", "VMULL.S8", "VMULL.U16", "VMULL.U32",
+        "VMULL.U8", "VMVN", "VMVN.16", "VMVN.32",
+        "VMVN.8", "VNEG.F16", "VNEG.S16", "VNEG.S32",
+        "VNEG.S8", "VNMLA.F16", "VNMLS.F16", "VNMUL.F16",
+        "VORN", "VPADAL.S16", "VPADAL.S32", "VPADAL.S8",
+        "VPADAL.U16", "VPADAL.U32", "VPADAL.U8", "VPADD.F32",
+        "VPADD.S16", "VPADD.S32", "VPADD.S8", "VPADD.U16",
+        "VPADD.U32", "VPADD.U8", "VPMAX.F32", "VPMAX.S16",
+        "VPMAX.S32", "VPMAX.S8", "VPMAX.U16", "VPMAX.U32",
+        "VPMAX.U8", "VPMIN.F32", "VPMIN.S16", "VPMIN.S32",
+        "VPMIN.S8", "VPMIN.U16", "VPMIN.U32", "VPMIN.U8",
+        "VPSEL", "VQDMLAL.S16", "VQDMLAL.S32", "VQDMLSL.S16",
+        "VQDMLSL.S32", "VQDMULH.S32", "VQDMULL.S16", "VQDMULL.S32",
+        "VQRDMULH.S32", "VQRSHL.S16", "VQRSHL.S32", "VQRSHL.S8",
+        "VQRSHL.U16", "VQRSHL.U32", "VQRSHL.U8", "VQRSHRN.S16",
+        "VQRSHRN.S32", "VQRSHRN.S64", "VQRSHRN.U16", "VQRSHRN.U32",
+        "VQRSHRN.U64", "VQSHL.S16", "VQSHL.S32", "VQSHL.S8",
+        "VQSHL.U16", "VQSHL.U32", "VQSHL.U8", "VQSHRN.S16",
+        "VQSHRN.S32", "VQSHRN.S64", "VQSHRN.U16", "VQSHRN.U32",
+        "VQSHRN.U64", "VQSUB.S16", "VQSUB.S32", "VQSUB.S8",
+        "VQSUB.U16", "VQSUB.U32", "VQSUB.U8", "VRHADD.S16",
+        "VRHADD.S32", "VRHADD.S8", "VRHADD.U16", "VRHADD.U32",
+        "VRHADD.U8", "VRINTA.F16", "VRINTM.F16", "VRINTN.F16",
+        "VRINTP.F16", "VRINTX.F16", "VRINTZ.F16", "VRMLALDAVH.S32",
+        "VRMLALDAVHA.S32", "VRMLALDAVHX.S32", "VRMLSLDAVH.S32", "VRMLSLDAVHA.S32",
+        "VRMLSLDAVHX.S32", "VRSHR.S16", "VRSHR.S32", "VRSHR.S8",
+        "VRSHR.U16", "VRSHR.U32", "VRSHR.U8", "VRSHRN.I16",
+        "VRSHRN.I32", "VRSHRN.I64", "VRSHRN.S16", "VRSHRN.S32",
+        "VRSHRN.S64", "VRSHRN.U16", "VRSHRN.U32", "VRSHRN.U64",
+        "VRSRA.S16", "VRSRA.S32", "VRSRA.S8", "VRSRA.U16",
+        "VRSRA.U32", "VRSRA.U8", "VSHRN.I16", "VSHRN.I32",
+        "VSHRN.I64", "VSHRN.S16", "VSHRN.S32", "VSHRN.S64",
+        "VSHRN.U16", "VSHRN.U32", "VSHRN.U64", "VSLI.32",
+        "VSQRT.F16", "VSRA.S16", "VSRA.S32", "VSRA.S8",
+        "VSRA.U16", "VSRA.U32", "VSRA.U8", "VSRI.32",
+        "VSTRB.8", "VSTRB.U8", "VSTRH.16", "VSTRH.U16",
+        "VSTRW.32", "VSTRW.U32", "VSUB.F16", "VSUB.S16",
+        "VSUB.S32", "VSUB.S8", "VSUB.U16", "VSUB.U32",
+        "VSUB.U8", "VSUBL.S16", "VSUBL.S32", "VSUBL.S8",
+        "VSUBL.U16", "VSUBL.U32", "VSUBL.U8", "VSUBW.S16",
+        "VSUBW.S32", "VSUBW.S8", "VSUBW.U16", "VSUBW.U32",
+        "VSUBW.U8", "VSWP.8",
+        )
+        assertEquals(498, words.size)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun a32RestSample() {
+        // The sample file shapes
+        // (test-highlight-a32rest222-
+        // v7t.s / -v8a.s / -m81.s):
+        // every new word dyes in place.
+        val text = """
+            aesd.8 q0, q1
+            aese.8 q0, q1
+            aesimc.8 q0, q1
+            aesmc.8 q0, q1
+            b.w .
+            bl.w .
+            blxns r0
+            bxj r0
+            bxns lr
+            cdp p15, #0, c0, c1, c2, #0
+            cdp2 p15, #0, c0, c1, c2, #0
+            clrm {r0, r1, apsr}
+            cps #0x13
+            cx1 p0, r0, #1
+            cx1a p0, r0, #1
+            cx1d p0, r0, r1, #1
+            cx1da p0, r0, r1, #1
+            cx2 p0, r0, r1, #1
+            cx2a p0, r0, r1, #1
+            cx3 p0, r0, r1, r2, #1
+            cx3a p0, r0, r1, r2, #1
+            dbg #0
+            ite eq
+            itee eq
+            iteee eq
+            iteet eq
+            itet eq
+            itete eq
+            itett eq
+            itt eq
+            itte eq
+            ittee eq
+            ittet eq
+            ittt eq
+            ittte eq
+            itttt eq
+            lda r0, [r1]
+            ldab r0, [r1]
+            ldaex r0, [r1]
+            ldaexb r0, [r1]
+            ldaexd r2, r3, [r4]
+            ldaexh r0, [r1]
+            ldah r0, [r1]
+            ldc p15, c0, [r0]
+            ldc2 p15, c0, [r0]
+            ldc2l p15, c0, [r0]
+            ldcl p15, c0, [r0]
+            ldrbt r0, [r1]
+            ldrht r0, [r1]
+            ldrsbt r0, [r1]
+            ldrsht r0, [r1]
+            ldrt r0, [r1]
+            mcr p15, #0, r0, c1, c2, #0
+            mcr2 p15, #0, r0, c1, c2, #0
+            mcrr p15, #0, r0, r1, c2
+            mcrr2 p15, #0, r0, r1, c2
+            mrc p15, #0, r0, c1, c2, #0
+            mrc2 p15, #0, r0, c1, c2, #0
+            mrrc p15, #0, r0, r1, c2
+            mrrc2 p15, #0, r0, r1, c2
+            pldw [r0]
+            qadd16 r0, r1, r2
+            qadd8 r0, r1, r2
+            qasx r0, r1, r2
+            qdadd r0, r1, r2
+            qdsub r0, r1, r2
+            qsax r0, r1, r2
+            qsub16 r0, r1, r2
+            qsub8 r0, r1, r2
+            rfeda sp!
+            rfedb sp!
+            rfeia sp!
+            rfeib sp!
+            sadd16 r0, r1, r2
+            sadd8 r0, r1, r2
+            sasx r0, r1, r2
+            sg
+            sha1c.32 q0, q1, q2
+            sha1h.32 q0, q1
+            sha1m.32 q0, q1, q2
+            sha1p.32 q0, q1, q2
+            sha1su0.32 q0, q1, q2
+            sha1su1.32 q0, q1
+            sha256h.32 q0, q1, q2
+            sha256h2.32 q0, q1, q2
+            sha256su0.32 q0, q1
+            sha256su1.32 q0, q1, q2
+            shadd16 r0, r1, r2
+            shadd8 r0, r1, r2
+            shasx r0, r1, r2
+            shsax r0, r1, r2
+            shsub16 r0, r1, r2
+            shsub8 r0, r1, r2
+            smi #0
+            smladx r0, r1, r2, r3
+            smlalbb r0, r1, r2, r3
+            smlalbt r0, r1, r2, r3
+            smlald r0, r1, r2, r3
+            smlaldx r0, r1, r2, r3
+            smlaltb r0, r1, r2, r3
+            smlaltt r0, r1, r2, r3
+            smlawb r0, r1, r2, r3
+            smlawt r0, r1, r2, r3
+            smlsdx r0, r1, r2, r3
+            smlsld r0, r1, r2, r3
+            smlsldx r0, r1, r2, r3
+            smmlar r0, r1, r2, r3
+            smmlsr r0, r1, r2, r3
+            smmul r0, r1, r2
+            smmulr r0, r1, r2
+            smuadx r0, r1, r2
+            smulwb r0, r1, r2
+            smulwt r0, r1, r2
+            smusdx r0, r1, r2
+            srsda sp!, #0x13
+            srsdb sp!, #0x13
+            srsia sp!, #0x13
+            srsib sp!, #0x13
+            ssat16 r0, #8, r1
+            ssax r0, r1, r2
+            ssub16 r0, r1, r2
+            ssub8 r0, r1, r2
+            stc2 p15, c0, [r0]
+            stc2l p15, c0, [r0]
+            stcl p15, c0, [r0]
+            stl r0, [r1]
+            stlb r0, [r1]
+            stlex r0, r1, [r2]
+            stlexb r0, r1, [r2]
+            stlexd r0, r2, r3, [r4]
+            stlexh r0, r1, [r2]
+            stlh r0, [r1]
+            strbt r0, [r1]
+            strht r0, [r1]
+            strt r0, [r1]
+            sxtab16 r0, r1, r2
+            tbb [pc, r0]
+            tbh [pc, r0, lsl #1]
+            uadd16 r0, r1, r2
+            uadd8 r0, r1, r2
+            uasx r0, r1, r2
+            uhadd16 r0, r1, r2
+            uhadd8 r0, r1, r2
+            uhasx r0, r1, r2
+            uhsax r0, r1, r2
+            uhsub16 r0, r1, r2
+            uhsub8 r0, r1, r2
+            umaal r0, r1, r2, r3
+            uqadd16 r0, r1, r2
+            uqadd8 r0, r1, r2
+            uqasx r0, r1, r2
+            uqsax r0, r1, r2
+            uqsub16 r0, r1, r2
+            uqsub8 r0, r1, r2
+            usat16 r0, #8, r1
+            usax r0, r1, r2
+            usub16 r0, r1, r2
+            usub8 r0, r1, r2
+            uxtab16 r0, r1, r2
+            vaba.s16 q0, q1, q2
+            vaba.s32 q0, q1, q2
+            vaba.s8 q0, q1, q2
+            vaba.u16 q0, q1, q2
+            vaba.u32 q0, q1, q2
+            vaba.u8 q0, q1, q2
+            vabal.s16 q0, d1, d2
+            vabal.s32 q0, d1, d2
+            vabal.s8 q0, d1, d2
+            vabal.u16 q0, d1, d2
+            vabal.u32 q0, d1, d2
+            vabal.u8 q0, d1, d2
+            vabd.s16 q0, q1, q2
+            vabd.s32 q0, q1, q2
+            vabd.s8 q0, q1, q2
+            vabd.u16 q0, q1, q2
+            vabd.u32 q0, q1, q2
+            vabd.u8 q0, q1, q2
+            vabdl.s16 q0, d1, d2
+            vabdl.s32 q0, d1, d2
+            vabdl.s8 q0, d1, d2
+            vabdl.u16 q0, d1, d2
+            vabdl.u32 q0, d1, d2
+            vabdl.u8 q0, d1, d2
+            vabs.f16 s0, s1
+            vabs.s16 q0, q1
+            vabs.s32 q0, q1
+            vabs.s8 q0, q1
+            vadd.s16 q0, q1, q2
+            vadd.s32 q0, q1, q2
+            vadd.s8 q0, q1, q2
+            vadd.u16 q0, q1, q2
+            vadd.u32 q0, q1, q2
+            vadd.u8 q0, q1, q2
+            vaddl.s16 q0, d1, d2
+            vaddl.s32 q0, d1, d2
+            vaddl.s8 q0, d1, d2
+            vaddl.u16 q0, d1, d2
+            vaddl.u32 q0, d1, d2
+            vaddl.u8 q0, d1, d2
+            vaddw.s16 q0, q1, d2
+            vaddw.s32 q0, q1, d2
+            vaddw.s8 q0, q1, d2
+            vaddw.u16 q0, q1, d2
+            vaddw.u32 q0, q1, d2
+            vaddw.u8 q0, q1, d2
+            vbic q0, q1, q2
+            vbic.16 q0, q1, q2
+            vbic.32 q0, q1, q2
+            vbic.8 q0, q1, q2
+            vcadd.f16 q0, q1, q2, #90
+            vcadd.f32 q0, q1, q2, #90
+            vcadd.s16 q0, q1, q2, #90
+            vcadd.s32 q0, q1, q2, #90
+            vcls.s16 q0, q1
+            vcls.s32 q0, q1
+            vcls.s8 q0, q1
+            vclz.s16 q0, q1
+            vclz.s32 q0, q1
+            vclz.s8 q0, q1
+            vcmla.f16 q0, q1, q2, #90
+            vcmla.f32 q0, q1, q2, #90
+            vcmul.f16 q0, q1, q2, #90
+            vcmul.f32 q0, q1, q2, #90
+            vcnt.8 q0, q1
+            vctp.16 r0
+            vctp.32 r0
+            vctp.64 r0
+            vctp.8 r0
+            vcx1 p0, q0, #1
+            vcx1a p0, q0, #1
+            vcx2 p0, q0, q1, #1
+            vcx2a p0, q0, q1, #1
+            vcx3 p0, q0, q1, q2, #1
+            vcx3a p0, q0, q1, q2, #1
+            vdiv.f16 s0, s1, s2
+            vext.8 q0, q1, q2, #4
+            vfma.f16 q0, q1, q2
+            vfms.f16 s0, s1, s2
+            vfnma.f16 s0, s1, s2
+            vfnms.f16 s0, s1, s2
+            vhsub.s16 q0, q1, q2
+            vhsub.s32 q0, q1, q2
+            vhsub.s8 q0, q1, q2
+            vhsub.u16 q0, q1, q2
+            vhsub.u32 q0, q1, q2
+            vhsub.u8 q0, q1, q2
+            vldrb.8 q0, [r0]
+            vldrb.u8 q0, [r0]
+            vldrh.16 q0, [r0]
+            vldrh.u16 q0, [r0]
+            vldrw.32 q0, [r0]
+            vldrw.u32 q0, [r0]
+            vlldm r0, {d0-d15}
+            vlstm r0, {d0-d15}
+            vmax.f16 q0, q1, q2
+            vmax.f32 q0, q1, q2
+            vmax.s16 q0, q1, q2
+            vmax.s32 q0, q1, q2
+            vmax.s8 q0, q1, q2
+            vmax.u16 q0, q1, q2
+            vmax.u32 q0, q1, q2
+            vmax.u8 q0, q1, q2
+            vmaxnm.f16 q0, q1, q2
+            vmin.f16 q0, q1, q2
+            vmin.f32 q0, q1, q2
+            vmin.s16 q0, q1, q2
+            vmin.s32 q0, q1, q2
+            vmin.s8 q0, q1, q2
+            vmin.u16 q0, q1, q2
+            vmin.u32 q0, q1, q2
+            vmin.u8 q0, q1, q2
+            vminnm.f16 q0, q1, q2
+            vmla.f16 s0, s1, s2
+            vmla.s16 q0, q1, q2
+            vmla.s32 q0, q1, q2
+            vmla.s8 q0, q1, q2
+            vmla.u16 q0, q1, q2
+            vmla.u32 q0, q1, q2
+            vmla.u8 q0, q1, q2
+            vmladav.s16 r0, q1, q2
+            vmladav.s32 r0, q1, q2
+            vmladava.s16 r0, q1, q2
+            vmladava.s32 r0, q1, q2
+            vmladavx.s16 r0, q1, q2
+            vmladavx.s32 r0, q1, q2
+            vmlal.s16 q0, d1, d2
+            vmlal.s32 q0, d1, d2
+            vmlal.s8 q0, d1, d2
+            vmlal.u16 q0, d1, d2
+            vmlal.u32 q0, d1, d2
+            vmlal.u8 q0, d1, d2
+            vmlaldav.s16 r0, r1, q2, q3
+            vmlaldav.s32 r0, r1, q2, q3
+            vmlaldava.s16 r0, r1, q2, q3
+            vmlaldava.s32 r0, r1, q2, q3
+            vmlaldavx.s16 r0, r1, q2, q3
+            vmlaldavx.s32 r0, r1, q2, q3
+            vmls.f16 s0, s1, s2
+            vmls.s16 q0, q1, q2
+            vmls.s32 q0, q1, q2
+            vmls.s8 q0, q1, q2
+            vmls.u16 q0, q1, q2
+            vmls.u32 q0, q1, q2
+            vmls.u8 q0, q1, q2
+            vmlsdav.s16 r0, q1, q2
+            vmlsdav.s32 r0, q1, q2
+            vmlsdava.s16 r0, q1, q2
+            vmlsdava.s32 r0, q1, q2
+            vmlsdavx.s16 r0, q1, q2
+            vmlsdavx.s32 r0, q1, q2
+            vmlsl.s16 q0, d1, d2
+            vmlsl.s32 q0, d1, d2
+            vmlsl.s8 q0, d1, d2
+            vmlsl.u16 q0, d1, d2
+            vmlsl.u32 q0, d1, d2
+            vmlsl.u8 q0, d1, d2
+            vmlsldav.s16 r0, r1, q2, q3
+            vmlsldav.s32 r0, r1, q2, q3
+            vmlsldava.s16 r0, r1, q2, q3
+            vmlsldava.s32 r0, r1, q2, q3
+            vmlsldavx.s16 r0, r1, q2, q3
+            vmlsldavx.s32 r0, r1, q2, q3
+            vmul.f16 q0, q1, q2
+            vmul.s16 q0, q1, q2
+            vmul.s32 q0, q1, q2
+            vmul.s8 q0, q1, q2
+            vmul.u16 q0, q1, q2
+            vmul.u32 q0, q1, q2
+            vmul.u8 q0, q1, q2
+            vmull.p64 q0, d0, d1
+            vmull.p8 q0, d0, d1
+            vmull.s16 q0, d1, d2
+            vmull.s32 q0, d1, d2
+            vmull.s8 q0, d1, d2
+            vmull.u16 q0, d1, d2
+            vmull.u32 q0, d1, d2
+            vmull.u8 q0, d1, d2
+            vmvn q0, q1
+            vmvn.16 q0, q1
+            vmvn.32 q0, q1
+            vmvn.8 q0, q1
+            vneg.f16 s0, s1
+            vneg.s16 q0, q1
+            vneg.s32 q0, q1
+            vneg.s8 q0, q1
+            vnmla.f16 s0, s1, s2
+            vnmls.f16 s0, s1, s2
+            vnmul.f16 s0, s1, s2
+            vorn q0, q1, q2
+            vpadal.s16 q0, q1
+            vpadal.s32 q0, q1
+            vpadal.s8 q0, q1
+            vpadal.u16 q0, q1
+            vpadal.u32 q0, q1
+            vpadal.u8 q0, q1
+            vpadd.f32 d0, d1, d2
+            vpadd.s16 d0, d1, d2
+            vpadd.s32 d0, d1, d2
+            vpadd.s8 d0, d1, d2
+            vpadd.u16 d0, d1, d2
+            vpadd.u32 d0, d1, d2
+            vpadd.u8 d0, d1, d2
+            vpmax.f32 d0, d1, d2
+            vpmax.s16 d0, d1, d2
+            vpmax.s32 d0, d1, d2
+            vpmax.s8 d0, d1, d2
+            vpmax.u16 d0, d1, d2
+            vpmax.u32 d0, d1, d2
+            vpmax.u8 d0, d1, d2
+            vpmin.f32 d0, d1, d2
+            vpmin.s16 d0, d1, d2
+            vpmin.s32 d0, d1, d2
+            vpmin.s8 d0, d1, d2
+            vpmin.u16 d0, d1, d2
+            vpmin.u32 d0, d1, d2
+            vpmin.u8 d0, d1, d2
+            vpsel q0, q1, q2
+            vqdmlal.s16 q0, d1, d2
+            vqdmlal.s32 q0, d1, d2
+            vqdmlsl.s16 q0, d1, d2
+            vqdmlsl.s32 q0, d1, d2
+            vqdmulh.s32 q0, q1, q2
+            vqdmull.s16 q0, d1, d2
+            vqdmull.s32 q0, d1, d2
+            vqrdmulh.s32 q0, q1, q2
+            vqrshl.s16 q0, q1, q2
+            vqrshl.s32 q0, q1, q2
+            vqrshl.s8 q0, q1, q2
+            vqrshl.u16 q0, q1, q2
+            vqrshl.u32 q0, q1, q2
+            vqrshl.u8 q0, q1, q2
+            vqrshrn.s16 d0, q1, #4
+            vqrshrn.s32 d0, q1, #4
+            vqrshrn.s64 d0, q1, #4
+            vqrshrn.u16 d0, q1, #4
+            vqrshrn.u32 d0, q1, #4
+            vqrshrn.u64 d0, q1, #4
+            vqshl.s16 q0, q1, q2
+            vqshl.s32 q0, q1, q2
+            vqshl.s8 q0, q1, q2
+            vqshl.u16 q0, q1, q2
+            vqshl.u32 q0, q1, q2
+            vqshl.u8 q0, q1, q2
+            vqshrn.s16 d0, q1, #4
+            vqshrn.s32 d0, q1, #4
+            vqshrn.s64 d0, q1, #4
+            vqshrn.u16 d0, q1, #4
+            vqshrn.u32 d0, q1, #4
+            vqshrn.u64 d0, q1, #4
+            vqsub.s16 q0, q1, q2
+            vqsub.s32 q0, q1, q2
+            vqsub.s8 q0, q1, q2
+            vqsub.u16 q0, q1, q2
+            vqsub.u32 q0, q1, q2
+            vqsub.u8 q0, q1, q2
+            vrhadd.s16 q0, q1, q2
+            vrhadd.s32 q0, q1, q2
+            vrhadd.s8 q0, q1, q2
+            vrhadd.u16 q0, q1, q2
+            vrhadd.u32 q0, q1, q2
+            vrhadd.u8 q0, q1, q2
+            vrinta.f16 q0, q1
+            vrintm.f16 q0, q1
+            vrintn.f16 q0, q1
+            vrintp.f16 q0, q1
+            vrintx.f16 q0, q1
+            vrintz.f16 q0, q1
+            vrmlaldavh.s32 r0, r1, q2, q3
+            vrmlaldavha.s32 r0, r1, q2, q3
+            vrmlaldavhx.s32 r0, r1, q2, q3
+            vrmlsldavh.s32 r0, r1, q2, q3
+            vrmlsldavha.s32 r0, r1, q2, q3
+            vrmlsldavhx.s32 r0, r1, q2, q3
+            vrshr.s16 q0, q1, #4
+            vrshr.s32 q0, q1, #4
+            vrshr.s8 q0, q1, #4
+            vrshr.u16 q0, q1, #4
+            vrshr.u32 q0, q1, #4
+            vrshr.u8 q0, q1, #4
+            vrshrn.i16 d0, q1, #4
+            vrshrn.i32 d0, q1, #4
+            vrshrn.i64 d0, q1, #4
+            vrshrn.s16 d0, q1, #4
+            vrshrn.s32 d0, q1, #4
+            vrshrn.s64 d0, q1, #4
+            vrshrn.u16 d0, q1, #4
+            vrshrn.u32 d0, q1, #4
+            vrshrn.u64 d0, q1, #4
+            vrsra.s16 q0, q1, #4
+            vrsra.s32 q0, q1, #4
+            vrsra.s8 q0, q1, #4
+            vrsra.u16 q0, q1, #4
+            vrsra.u32 q0, q1, #4
+            vrsra.u8 q0, q1, #4
+            vshrn.i16 d0, q1, #4
+            vshrn.i32 d0, q1, #4
+            vshrn.i64 d0, q1, #4
+            vshrn.s16 d0, q1, #4
+            vshrn.s32 d0, q1, #4
+            vshrn.s64 d0, q1, #4
+            vshrn.u16 d0, q1, #4
+            vshrn.u32 d0, q1, #4
+            vshrn.u64 d0, q1, #4
+            vsli.32 q0, q1, #4
+            vsqrt.f16 s0, s1
+            vsra.s16 q0, q1, #4
+            vsra.s32 q0, q1, #4
+            vsra.s8 q0, q1, #4
+            vsra.u16 q0, q1, #4
+            vsra.u32 q0, q1, #4
+            vsra.u8 q0, q1, #4
+            vsri.32 q0, q1, #4
+            vstrb.8 q0, [r0]
+            vstrb.u8 q0, [r0]
+            vstrh.16 q0, [r0]
+            vstrh.u16 q0, [r0]
+            vstrw.32 q0, [r0]
+            vstrw.u32 q0, [r0]
+            vsub.f16 s0, s1, s2
+            vsub.s16 q0, q1, q2
+            vsub.s32 q0, q1, q2
+            vsub.s8 q0, q1, q2
+            vsub.u16 q0, q1, q2
+            vsub.u32 q0, q1, q2
+            vsub.u8 q0, q1, q2
+            vsubl.s16 q0, d1, d2
+            vsubl.s32 q0, d1, d2
+            vsubl.s8 q0, d1, d2
+            vsubl.u16 q0, d1, d2
+            vsubl.u32 q0, d1, d2
+            vsubl.u8 q0, d1, d2
+            vsubw.s16 q0, q1, d2
+            vsubw.s32 q0, q1, d2
+            vsubw.s8 q0, q1, d2
+            vsubw.u16 q0, q1, d2
+            vsubw.u32 q0, q1, d2
+            vsubw.u8 q0, q1, d2
+            vswp.8 q0, q1
+            bx lr
+            """.trimIndent()
+        val spans = highlightAssembly(text)
+        val words = listOf(
+        "aesd.8", "aese.8", "aesimc.8", "aesmc.8",
+        "b.w", "bl.w", "blxns", "bxj",
+        "bxns", "cdp", "cdp2", "clrm",
+        "cps", "cx1", "cx1a", "cx1d",
+        "cx1da", "cx2", "cx2a", "cx3",
+        "cx3a", "dbg", "ite", "itee",
+        "iteee", "iteet", "itet", "itete",
+        "itett", "itt", "itte", "ittee",
+        "ittet", "ittt", "ittte", "itttt",
+        "lda", "ldab", "ldaex", "ldaexb",
+        "ldaexd", "ldaexh", "ldah", "ldc",
+        "ldc2", "ldc2l", "ldcl", "ldrbt",
+        "ldrht", "ldrsbt", "ldrsht", "ldrt",
+        "mcr", "mcr2", "mcrr", "mcrr2",
+        "mrc", "mrc2", "mrrc", "mrrc2",
+        "pldw", "qadd16", "qadd8", "qasx",
+        "qdadd", "qdsub", "qsax", "qsub16",
+        "qsub8", "rfeda", "rfedb", "rfeia",
+        "rfeib", "sadd16", "sadd8", "sasx",
+        "sg", "sha1c.32", "sha1h.32", "sha1m.32",
+        "sha1p.32", "sha1su0.32", "sha1su1.32", "sha256h.32",
+        "sha256h2.32", "sha256su0.32", "sha256su1.32", "shadd16",
+        "shadd8", "shasx", "shsax", "shsub16",
+        "shsub8", "smi", "smladx", "smlalbb",
+        "smlalbt", "smlald", "smlaldx", "smlaltb",
+        "smlaltt", "smlawb", "smlawt", "smlsdx",
+        "smlsld", "smlsldx", "smmlar", "smmlsr",
+        "smmul", "smmulr", "smuadx", "smulwb",
+        "smulwt", "smusdx", "srsda", "srsdb",
+        "srsia", "srsib", "ssat16", "ssax",
+        "ssub16", "ssub8", "stc2", "stc2l",
+        "stcl", "stl", "stlb", "stlex",
+        "stlexb", "stlexd", "stlexh", "stlh",
+        "strbt", "strht", "strt", "sxtab16",
+        "tbb", "tbh", "uadd16", "uadd8",
+        "uasx", "uhadd16", "uhadd8", "uhasx",
+        "uhsax", "uhsub16", "uhsub8", "umaal",
+        "uqadd16", "uqadd8", "uqasx", "uqsax",
+        "uqsub16", "uqsub8", "usat16", "usax",
+        "usub16", "usub8", "uxtab16", "vaba.s16",
+        "vaba.s32", "vaba.s8", "vaba.u16", "vaba.u32",
+        "vaba.u8", "vabal.s16", "vabal.s32", "vabal.s8",
+        "vabal.u16", "vabal.u32", "vabal.u8", "vabd.s16",
+        "vabd.s32", "vabd.s8", "vabd.u16", "vabd.u32",
+        "vabd.u8", "vabdl.s16", "vabdl.s32", "vabdl.s8",
+        "vabdl.u16", "vabdl.u32", "vabdl.u8", "vabs.f16",
+        "vabs.s16", "vabs.s32", "vabs.s8", "vadd.s16",
+        "vadd.s32", "vadd.s8", "vadd.u16", "vadd.u32",
+        "vadd.u8", "vaddl.s16", "vaddl.s32", "vaddl.s8",
+        "vaddl.u16", "vaddl.u32", "vaddl.u8", "vaddw.s16",
+        "vaddw.s32", "vaddw.s8", "vaddw.u16", "vaddw.u32",
+        "vaddw.u8", "vbic", "vbic.16", "vbic.32",
+        "vbic.8", "vcadd.f16", "vcadd.f32", "vcadd.s16",
+        "vcadd.s32", "vcls.s16", "vcls.s32", "vcls.s8",
+        "vclz.s16", "vclz.s32", "vclz.s8", "vcmla.f16",
+        "vcmla.f32", "vcmul.f16", "vcmul.f32", "vcnt.8",
+        "vctp.16", "vctp.32", "vctp.64", "vctp.8",
+        "vcx1", "vcx1a", "vcx2", "vcx2a",
+        "vcx3", "vcx3a", "vdiv.f16", "vext.8",
+        "vfma.f16", "vfms.f16", "vfnma.f16", "vfnms.f16",
+        "vhsub.s16", "vhsub.s32", "vhsub.s8", "vhsub.u16",
+        "vhsub.u32", "vhsub.u8", "vldrb.8", "vldrb.u8",
+        "vldrh.16", "vldrh.u16", "vldrw.32", "vldrw.u32",
+        "vlldm", "vlstm", "vmax.f16", "vmax.f32",
+        "vmax.s16", "vmax.s32", "vmax.s8", "vmax.u16",
+        "vmax.u32", "vmax.u8", "vmaxnm.f16", "vmin.f16",
+        "vmin.f32", "vmin.s16", "vmin.s32", "vmin.s8",
+        "vmin.u16", "vmin.u32", "vmin.u8", "vminnm.f16",
+        "vmla.f16", "vmla.s16", "vmla.s32", "vmla.s8",
+        "vmla.u16", "vmla.u32", "vmla.u8", "vmladav.s16",
+        "vmladav.s32", "vmladava.s16", "vmladava.s32", "vmladavx.s16",
+        "vmladavx.s32", "vmlal.s16", "vmlal.s32", "vmlal.s8",
+        "vmlal.u16", "vmlal.u32", "vmlal.u8", "vmlaldav.s16",
+        "vmlaldav.s32", "vmlaldava.s16", "vmlaldava.s32", "vmlaldavx.s16",
+        "vmlaldavx.s32", "vmls.f16", "vmls.s16", "vmls.s32",
+        "vmls.s8", "vmls.u16", "vmls.u32", "vmls.u8",
+        "vmlsdav.s16", "vmlsdav.s32", "vmlsdava.s16", "vmlsdava.s32",
+        "vmlsdavx.s16", "vmlsdavx.s32", "vmlsl.s16", "vmlsl.s32",
+        "vmlsl.s8", "vmlsl.u16", "vmlsl.u32", "vmlsl.u8",
+        "vmlsldav.s16", "vmlsldav.s32", "vmlsldava.s16", "vmlsldava.s32",
+        "vmlsldavx.s16", "vmlsldavx.s32", "vmul.f16", "vmul.s16",
+        "vmul.s32", "vmul.s8", "vmul.u16", "vmul.u32",
+        "vmul.u8", "vmull.p64", "vmull.p8", "vmull.s16",
+        "vmull.s32", "vmull.s8", "vmull.u16", "vmull.u32",
+        "vmull.u8", "vmvn", "vmvn.16", "vmvn.32",
+        "vmvn.8", "vneg.f16", "vneg.s16", "vneg.s32",
+        "vneg.s8", "vnmla.f16", "vnmls.f16", "vnmul.f16",
+        "vorn", "vpadal.s16", "vpadal.s32", "vpadal.s8",
+        "vpadal.u16", "vpadal.u32", "vpadal.u8", "vpadd.f32",
+        "vpadd.s16", "vpadd.s32", "vpadd.s8", "vpadd.u16",
+        "vpadd.u32", "vpadd.u8", "vpmax.f32", "vpmax.s16",
+        "vpmax.s32", "vpmax.s8", "vpmax.u16", "vpmax.u32",
+        "vpmax.u8", "vpmin.f32", "vpmin.s16", "vpmin.s32",
+        "vpmin.s8", "vpmin.u16", "vpmin.u32", "vpmin.u8",
+        "vpsel", "vqdmlal.s16", "vqdmlal.s32", "vqdmlsl.s16",
+        "vqdmlsl.s32", "vqdmulh.s32", "vqdmull.s16", "vqdmull.s32",
+        "vqrdmulh.s32", "vqrshl.s16", "vqrshl.s32", "vqrshl.s8",
+        "vqrshl.u16", "vqrshl.u32", "vqrshl.u8", "vqrshrn.s16",
+        "vqrshrn.s32", "vqrshrn.s64", "vqrshrn.u16", "vqrshrn.u32",
+        "vqrshrn.u64", "vqshl.s16", "vqshl.s32", "vqshl.s8",
+        "vqshl.u16", "vqshl.u32", "vqshl.u8", "vqshrn.s16",
+        "vqshrn.s32", "vqshrn.s64", "vqshrn.u16", "vqshrn.u32",
+        "vqshrn.u64", "vqsub.s16", "vqsub.s32", "vqsub.s8",
+        "vqsub.u16", "vqsub.u32", "vqsub.u8", "vrhadd.s16",
+        "vrhadd.s32", "vrhadd.s8", "vrhadd.u16", "vrhadd.u32",
+        "vrhadd.u8", "vrinta.f16", "vrintm.f16", "vrintn.f16",
+        "vrintp.f16", "vrintx.f16", "vrintz.f16", "vrmlaldavh.s32",
+        "vrmlaldavha.s32", "vrmlaldavhx.s32", "vrmlsldavh.s32", "vrmlsldavha.s32",
+        "vrmlsldavhx.s32", "vrshr.s16", "vrshr.s32", "vrshr.s8",
+        "vrshr.u16", "vrshr.u32", "vrshr.u8", "vrshrn.i16",
+        "vrshrn.i32", "vrshrn.i64", "vrshrn.s16", "vrshrn.s32",
+        "vrshrn.s64", "vrshrn.u16", "vrshrn.u32", "vrshrn.u64",
+        "vrsra.s16", "vrsra.s32", "vrsra.s8", "vrsra.u16",
+        "vrsra.u32", "vrsra.u8", "vshrn.i16", "vshrn.i32",
+        "vshrn.i64", "vshrn.s16", "vshrn.s32", "vshrn.s64",
+        "vshrn.u16", "vshrn.u32", "vshrn.u64", "vsli.32",
+        "vsqrt.f16", "vsra.s16", "vsra.s32", "vsra.s8",
+        "vsra.u16", "vsra.u32", "vsra.u8", "vsri.32",
+        "vstrb.8", "vstrb.u8", "vstrh.16", "vstrh.u16",
+        "vstrw.32", "vstrw.u32", "vsub.f16", "vsub.s16",
+        "vsub.s32", "vsub.s8", "vsub.u16", "vsub.u32",
+        "vsub.u8", "vsubl.s16", "vsubl.s32", "vsubl.s8",
+        "vsubl.u16", "vsubl.u32", "vsubl.u8", "vsubw.s16",
+        "vsubw.s32", "vsubw.s8", "vsubw.u16", "vsubw.u32",
+        "vsubw.u8", "vswp.8",
+        )
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }

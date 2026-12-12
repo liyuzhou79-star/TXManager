@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3419 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3574 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1504,8 +1504,9 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 867 dotted words (635 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 4286 words all together,
+ * 1210 dotted words (635 RISC-V + 108 A32 VFP + 124 A32 NEON
+ * + 343 A32 remainder) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 4784 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -2164,9 +2165,49 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vpdpwuud", "vpdpwuuds", "vrcpbf16", "vreducebf16",
     "vrndscalebf16", "vrsqrtbf16", "vscalefbf16", "vsqrtbf16",
     "vsubbf16",
+    // A32 remainder (v0.1.222, 155)
+    "blxns", "bxj", "bxns", "cdp",
+    "cdp2", "clrm", "cps", "cx1",
+    "cx1a", "cx1d", "cx1da", "cx2",
+    "cx2a", "cx3", "cx3a", "dbg",
+    "ite", "itee", "iteee", "iteet",
+    "itet", "itete", "itett", "itt",
+    "itte", "ittee", "ittet", "ittt",
+    "ittte", "itttt", "lda", "ldab",
+    "ldaex", "ldaexb", "ldaexd", "ldaexh",
+    "ldah", "ldc", "ldc2", "ldc2l",
+    "ldcl", "ldrbt", "ldrht", "ldrsbt",
+    "ldrsht", "ldrt", "mcr", "mcr2",
+    "mcrr", "mcrr2", "mrc", "mrc2",
+    "mrrc", "mrrc2", "pldw", "qadd16",
+    "qadd8", "qasx", "qdadd", "qdsub",
+    "qsax", "qsub16", "qsub8", "rfeda",
+    "rfedb", "rfeia", "rfeib", "sadd16",
+    "sadd8", "sasx", "sg", "shadd16",
+    "shadd8", "shasx", "shsax", "shsub16",
+    "shsub8", "smi", "smladx", "smlalbb",
+    "smlalbt", "smlald", "smlaldx", "smlaltb",
+    "smlaltt", "smlawb", "smlawt", "smlsdx",
+    "smlsld", "smlsldx", "smmlar", "smmlsr",
+    "smmul", "smmulr", "smuadx", "smulwb",
+    "smulwt", "smusdx", "srsda", "srsdb",
+    "srsia", "srsib", "ssat16", "ssax",
+    "ssub16", "ssub8", "stc2", "stc2l",
+    "stcl", "stl", "stlb", "stlex",
+    "stlexb", "stlexd", "stlexh", "stlh",
+    "strbt", "strht", "strt", "sxtab16",
+    "tbb", "tbh", "uadd16", "uadd8",
+    "uasx", "uhadd16", "uhadd8", "uhasx",
+    "uhsax", "uhsub16", "uhsub8", "umaal",
+    "uqadd16", "uqadd8", "uqasx", "uqsax",
+    "uqsub16", "uqsub8", "usat16", "usax",
+    "usub16", "usub8", "uxtab16", "vbic",
+    "vcx1", "vcx1a", "vcx2", "vcx2a",
+    "vcx3", "vcx3a", "vlldm", "vlstm",
+    "vmvn", "vorn", "vpsel",
 )
 
-/** Dotted instruction mnemonics: 867 words, every one
+/** Dotted instruction mnemonics: 1210 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py,
@@ -2810,6 +2851,34 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * take no datatype suffix: vmrs.32 and
  * friends have no form that assembles,
  * and stay out.
+ * The A32 remainder dotted words
+ * from v0.1.222
+ * (probe-a32rest222.py) are 343
+ * more: b.w / bl.w, the crypto
+ * forms aesd.8 / sha1h.32 /
+ * sha256h.32 / vmull.p64, the
+ * MVE forms vctp.8 / vldrb.8 /
+ * vldrb.u8 / vstrw.32 (both
+ * spellings assemble, both are
+ * in), the NEON/MVE .s/.u suffix
+ * sweep vadd.s8 / vmla.s32 /
+ * vmax.u16 / vshl.s8 / vshr.s8 /
+ * vshrn.i32 / vqshrn.s32 and
+ * friends, the long forms
+ * vaddl.s8 / vmull.s8 / vmlal.s8,
+ * vcmla.f32 / vcadd.s16 and the
+ * complex forms, vmladav.s16 /
+ * vmlaldav.s16 and the DSP
+ * accumulate forms, vrinta.f16
+ * and the FP16 q forms, vmax.f32
+ * / vmin.f32, vfma.f16 and the
+ * scalar FP16 remainder
+ * vsub.f16 / vabs.f16. The 4
+ * stragglers vcvt.f16.f32 /
+ * vcvt.f32.f16 / vsel.f32 /
+ * vdup.64 were re-probed in MVE
+ * q form and still assemble
+ * under no gate.
  */
 private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     // RV64I 带点 (5)
@@ -3074,6 +3143,93 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "cm.popretz", "cm.push",
     // RISC-V Zcmt 2 (v0.1.219)
     "cm.jalt", "cm.jt",
+    // A32 remainder dotted (v0.1.222, 343)
+    "aesd.8", "aese.8", "aesimc.8", "aesmc.8",
+    "b.w", "bl.w", "sha1c.32", "sha1h.32",
+    "sha1m.32", "sha1p.32", "sha1su0.32", "sha1su1.32",
+    "sha256h.32", "sha256h2.32", "sha256su0.32", "sha256su1.32",
+    "vaba.s16", "vaba.s32", "vaba.s8", "vaba.u16",
+    "vaba.u32", "vaba.u8", "vabal.s16", "vabal.s32",
+    "vabal.s8", "vabal.u16", "vabal.u32", "vabal.u8",
+    "vabd.s16", "vabd.s32", "vabd.s8", "vabd.u16",
+    "vabd.u32", "vabd.u8", "vabdl.s16", "vabdl.s32",
+    "vabdl.s8", "vabdl.u16", "vabdl.u32", "vabdl.u8",
+    "vabs.f16", "vabs.s16", "vabs.s32", "vabs.s8",
+    "vadd.s16", "vadd.s32", "vadd.s8", "vadd.u16",
+    "vadd.u32", "vadd.u8", "vaddl.s16", "vaddl.s32",
+    "vaddl.s8", "vaddl.u16", "vaddl.u32", "vaddl.u8",
+    "vaddw.s16", "vaddw.s32", "vaddw.s8", "vaddw.u16",
+    "vaddw.u32", "vaddw.u8", "vbic.16", "vbic.32",
+    "vbic.8", "vcadd.f16", "vcadd.f32", "vcadd.s16",
+    "vcadd.s32", "vcls.s16", "vcls.s32", "vcls.s8",
+    "vclz.s16", "vclz.s32", "vclz.s8", "vcmla.f16",
+    "vcmla.f32", "vcmul.f16", "vcmul.f32", "vcnt.8",
+    "vctp.16", "vctp.32", "vctp.64", "vctp.8",
+    "vdiv.f16", "vext.8", "vfma.f16", "vfms.f16",
+    "vfnma.f16", "vfnms.f16", "vhsub.s16", "vhsub.s32",
+    "vhsub.s8", "vhsub.u16", "vhsub.u32", "vhsub.u8",
+    "vldrb.8", "vldrb.u8", "vldrh.16", "vldrh.u16",
+    "vldrw.32", "vldrw.u32", "vmax.f16", "vmax.f32",
+    "vmax.s16", "vmax.s32", "vmax.s8", "vmax.u16",
+    "vmax.u32", "vmax.u8", "vmaxnm.f16", "vmin.f16",
+    "vmin.f32", "vmin.s16", "vmin.s32", "vmin.s8",
+    "vmin.u16", "vmin.u32", "vmin.u8", "vminnm.f16",
+    "vmla.f16", "vmla.s16", "vmla.s32", "vmla.s8",
+    "vmla.u16", "vmla.u32", "vmla.u8", "vmladav.s16",
+    "vmladav.s32", "vmladava.s16", "vmladava.s32", "vmladavx.s16",
+    "vmladavx.s32", "vmlal.s16", "vmlal.s32", "vmlal.s8",
+    "vmlal.u16", "vmlal.u32", "vmlal.u8", "vmlaldav.s16",
+    "vmlaldav.s32", "vmlaldava.s16", "vmlaldava.s32", "vmlaldavx.s16",
+    "vmlaldavx.s32", "vmls.f16", "vmls.s16", "vmls.s32",
+    "vmls.s8", "vmls.u16", "vmls.u32", "vmls.u8",
+    "vmlsdav.s16", "vmlsdav.s32", "vmlsdava.s16", "vmlsdava.s32",
+    "vmlsdavx.s16", "vmlsdavx.s32", "vmlsl.s16", "vmlsl.s32",
+    "vmlsl.s8", "vmlsl.u16", "vmlsl.u32", "vmlsl.u8",
+    "vmlsldav.s16", "vmlsldav.s32", "vmlsldava.s16", "vmlsldava.s32",
+    "vmlsldavx.s16", "vmlsldavx.s32", "vmul.f16", "vmul.s16",
+    "vmul.s32", "vmul.s8", "vmul.u16", "vmul.u32",
+    "vmul.u8", "vmull.p64", "vmull.p8", "vmull.s16",
+    "vmull.s32", "vmull.s8", "vmull.u16", "vmull.u32",
+    "vmull.u8", "vmvn.16", "vmvn.32", "vmvn.8",
+    "vneg.f16", "vneg.s16", "vneg.s32", "vneg.s8",
+    "vnmla.f16", "vnmls.f16", "vnmul.f16", "vpadal.s16",
+    "vpadal.s32", "vpadal.s8", "vpadal.u16", "vpadal.u32",
+    "vpadal.u8", "vpadd.f32", "vpadd.s16", "vpadd.s32",
+    "vpadd.s8", "vpadd.u16", "vpadd.u32", "vpadd.u8",
+    "vpmax.f32", "vpmax.s16", "vpmax.s32", "vpmax.s8",
+    "vpmax.u16", "vpmax.u32", "vpmax.u8", "vpmin.f32",
+    "vpmin.s16", "vpmin.s32", "vpmin.s8", "vpmin.u16",
+    "vpmin.u32", "vpmin.u8", "vqdmlal.s16", "vqdmlal.s32",
+    "vqdmlsl.s16", "vqdmlsl.s32", "vqdmulh.s32", "vqdmull.s16",
+    "vqdmull.s32", "vqrdmulh.s32", "vqrshl.s16", "vqrshl.s32",
+    "vqrshl.s8", "vqrshl.u16", "vqrshl.u32", "vqrshl.u8",
+    "vqrshrn.s16", "vqrshrn.s32", "vqrshrn.s64", "vqrshrn.u16",
+    "vqrshrn.u32", "vqrshrn.u64", "vqshl.s16", "vqshl.s32",
+    "vqshl.s8", "vqshl.u16", "vqshl.u32", "vqshl.u8",
+    "vqshrn.s16", "vqshrn.s32", "vqshrn.s64", "vqshrn.u16",
+    "vqshrn.u32", "vqshrn.u64", "vqsub.s16", "vqsub.s32",
+    "vqsub.s8", "vqsub.u16", "vqsub.u32", "vqsub.u8",
+    "vrhadd.s16", "vrhadd.s32", "vrhadd.s8", "vrhadd.u16",
+    "vrhadd.u32", "vrhadd.u8", "vrinta.f16", "vrintm.f16",
+    "vrintn.f16", "vrintp.f16", "vrintx.f16", "vrintz.f16",
+    "vrmlaldavh.s32", "vrmlaldavha.s32", "vrmlaldavhx.s32", "vrmlsldavh.s32",
+    "vrmlsldavha.s32", "vrmlsldavhx.s32", "vrshr.s16", "vrshr.s32",
+    "vrshr.s8", "vrshr.u16", "vrshr.u32", "vrshr.u8",
+    "vrshrn.i16", "vrshrn.i32", "vrshrn.i64", "vrshrn.s16",
+    "vrshrn.s32", "vrshrn.s64", "vrshrn.u16", "vrshrn.u32",
+    "vrshrn.u64", "vrsra.s16", "vrsra.s32", "vrsra.s8",
+    "vrsra.u16", "vrsra.u32", "vrsra.u8", "vshrn.i16",
+    "vshrn.i32", "vshrn.i64", "vshrn.s16", "vshrn.s32",
+    "vshrn.s64", "vshrn.u16", "vshrn.u32", "vshrn.u64",
+    "vsli.32", "vsqrt.f16", "vsra.s16", "vsra.s32",
+    "vsra.s8", "vsra.u16", "vsra.u32", "vsra.u8",
+    "vsri.32", "vstrb.8", "vstrb.u8", "vstrh.16",
+    "vstrh.u16", "vstrw.32", "vstrw.u32", "vsub.f16",
+    "vsub.s16", "vsub.s32", "vsub.s8", "vsub.u16",
+    "vsub.u32", "vsub.u8", "vsubl.s16", "vsubl.s32",
+    "vsubl.s8", "vsubl.u16", "vsubl.u32", "vsubl.u8",
+    "vsubw.s16", "vsubw.s32", "vsubw.s8", "vsubw.u16",
+    "vsubw.u32", "vsubw.u8", "vswp.8",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -3753,6 +3909,77 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * 480f388b03, vmovrsb
  * 62f57f486f00, vbcstnebf162ps
  * c4e27eb100.
+ * The A32 remainder words
+ * (Thumb-2 remainder, DSP,
+ * M-profile remainder, A32
+ * atomics remainder, coprocessor,
+ * CRC32, A32 crypto, Helium/MVE
+ * dotted forms with the NEON
+ * .s/.u suffix sweep, CDE, PAC
+ * A32 shapes, scalar FP16
+ * remainder, 155 plain + 343
+ * dotted words) went in in
+ * v0.1.222 (probe-a32rest222.py,
+ * verified-table-a32rest222.txt):
+ * 753 candidates across seven
+ * gates (armv7-a thumb/arm,
+ * armv8-a+crc+crypto+fp16
+ * thumb/arm, armv7e-m+fp,
+ * armv8-m.main+dsp+fp,
+ * armv8.1-m.main+dsp+mve.fp
+ * +pacbti+cdecp0; the thumb
+ * gates need a .thumb directive
+ * in the source, the -mthumb
+ * flag alone does not turn
+ * Thumb-2 on under the armv7
+ * triple), 194 were already in
+ * (cbz / movw / bfi and the
+ * Thumb-2 core, smlabb and the
+ * DSP core, mrs / msr / wfi /
+ * sev / yield, ldrex / strex /
+ * swp, stc, all 6 CRC32 words,
+ * vadd.f32 / vadd.f16 and the
+ * MVE core, bti), 61 assemble
+ * under no gate and stay out
+ * (the 4 stragglers from
+ * v0.1.185 re-probed in MVE q
+ * form — vcvt.f16.f32 /
+ * vcvt.f32.f16 / vsel.f32 /
+ * vdup.64 still fail everywhere,
+ * the bare crypto stems aese /
+ * sha1h and friends, which need
+ * the .8/.32 suffix in A32, the
+ * PAC A32 shapes pacia and
+ * friends plus pac / aut /
+ * pacbti, cx2d / cx3d which do
+ * not exist, sb, vscclrm,
+ * vcmla.s16 / vcmul.s16 integer
+ * complex forms, vldrd.64 /
+ * vstrd.64, vpt / vpst,
+ * vqrshrn.i / vqshrn.i, the
+ * vrintr q forms, the
+ * vrmlaldavh .s16 forms,
+ * vshlc.32), the other 498 were
+ * missing (tbb / tbh and the it
+ * family, qadd8 and the parallel
+ * add/sub family, sg / clrm /
+ * vlldm, lda / stlex and the
+ * acquire/release family, cdp /
+ * mcr / mrc / ldc and the
+ * coprocessor family, aesd.8 /
+ * sha1h.32 and the crypto
+ * dotted forms, vctp.8 /
+ * vldrb.u8 / vadd.s8 and the
+ * MVE/NEON dotted sweep,
+ * cx1 and the CDE family,
+ * vsub.f16 and the scalar FP16
+ * remainder). Encodings
+ * (llvm-objdump -d): tbb
+ * e8dff000, itt bf04, qadd8
+ * fa81f012, cdp ee010f02, sg
+ * e97fe97f, aesd.8 f3b00342,
+ * vadd.s8 ef020844, vctp.8
+ * f000e801, vcmla.f32 fcb20844.
  * The FMA / CET words from v0.1.160
  * (probe-fma.py, verified-table-fma.txt):
  * FMA3 takes 3 operands (vfmadd132ps
@@ -4422,8 +4649,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (3419 plain
- * words + 867 dotted words) were verified word by word
+ * .s file says otherwise. The mnemonic tables (3574 plain
+ * words + 1210 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
@@ -4440,7 +4667,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py, probe-a32rest222.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
