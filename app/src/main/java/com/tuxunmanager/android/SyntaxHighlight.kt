@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2770 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2773 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1505,7 +1505,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * MPX is a retired extension — dye only,
  * do not recommend), plus
  * 792 dotted words (560 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3562 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3565 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1527,7 +1527,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-bf16201.py) and the v0.1.202 words
  * (probe-svinval202.py) and the v0.1.203 words
  * (probe-h203.py) and the v0.1.204 words
- * (probe-cfi204.py), and clang 23.0.1 (NDK r31
+ * (probe-cfi204.py) and the v0.1.205 words
+ * (probe-csr205.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1966,6 +1967,8 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vstm", "vstmdb", "vstmia", "vstr",
     // RISC-V Zicfilp/Zicfiss CFI（v0.1.204 探针，4）
     "lpad", "sspopchk", "sspush", "ssrdp",
+    // RISC-V CSR counter high-half（v0.1.205 探针，3）
+    "rdcycleh", "rdinstreth", "rdtimeh",
 )
 
 /** Dotted instruction mnemonics: 792 words, every one
@@ -1976,7 +1979,8 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * probe-zvkg190.py, probe-zvkn191.py, probe-zvks192.py,
  * probe-zvknhb193.py, probe-zvkb194.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
- * probe-svinval202.py, probe-h203.py, probe-cfi204.py).
+ * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
+ * probe-csr205.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
@@ -2373,6 +2377,30 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * a0 / a0, a1, (a2) forms). The highlighter
  * does not check gates — a word in the table
  * dyes wherever it appears.
+ * The 3 CSR counter words from v0.1.205
+ * (probe-csr205.py) are all plain:
+ * rdcycleh / rdinstreth / rdtimeh, the
+ * RV32 high-half counter reads. The probe
+ * covered 13 candidates: 10 were already
+ * in the plain table (rdcycle / rdtime /
+ * rdinstret and the CSR pseudo-instructions
+ * csrr / csrw / csrs / csrc / csrwi /
+ * csrsi / csrci) and only the 3 high-half
+ * forms were missing; the 6 controls
+ * csrrw / csrrs / csrrc / csrrwi / csrrsi /
+ * csrrci were already in the table too.
+ * Each high-half word takes exactly one
+ * general register (rdcycleh a0; a bare
+ * form and a two-operand form reject) and
+ * assembles only on rv32 — on rv64 clang
+ * rejects it with requires RV32I Base
+ * Instruction Set, the normal RV32-only
+ * drop, not a bug. Encodings (readelf -x
+ * .text, twice identical): rdcycleh
+ * c8002573, rdinstreth c8202573, rdtimeh
+ * c8102573 (the a0 forms). The highlighter
+ * does not check width — a word in the
+ * table dyes wherever it appears.
  * The 14 Zvbb words and the 2 Zvkg
  * words (vghsh / vgmul) do not assemble
  * under _zvbc at all, and the 4 Zvbc
@@ -3474,7 +3502,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2770 plain
+ * .s file says otherwise. The mnemonic tables (2773 plain
  * words + 792 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
@@ -3490,7 +3518,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-leftovers.py) and clang 21.0.0 (NDK r30,
  * probe-newclang.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
- * probe-svinval202.py, probe-h203.py, probe-cfi204.py) and clang 23.0.1
+ * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
+ * probe-csr205.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {

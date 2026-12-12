@@ -24234,6 +24234,214 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvCsrAllDye() {
+        // The 3 CSR counter words the 205
+        // probe found missing (probe-csr205.py,
+        // verified-table-csr205.txt): the
+        // RV32 high-half counter reads
+        // rdcycleh / rdinstreth / rdtimeh,
+        // one general register each, rv32
+        // only (rv64 rejects them). The other
+        // 10 candidates (rdcycle / rdtime /
+        // rdinstret / csrr / csrw / csrs /
+        // csrc / csrwi / csrsi / csrci) and
+        // the 6 controls (csrrw and friends)
+        // were already in the table. Each new
+        // word on its own line, in its real
+        // operand form; the count below
+        // catches any drift between the probe
+        // and this test. The words already in
+        // the table (rdcycle / csrr / csrw /
+        // add / sub / sfence.vma / c.addi)
+        // still dye.
+        val words = listOf(
+        "rdcycleh", "rdinstreth", "rdtimeh",
+        )
+        assertEquals(3, words.size)
+        val text = listOf(
+            "rdcycleh a0",
+            "rdinstreth a0",
+            "rdtimeh a0",
+            "rdcycle a0",
+            "csrr a0, mstatus",
+            "csrw mstatus, a0",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "sfence.vma a0, a1",
+            "c.addi a0, 1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("rdcycle", "csrr", "csrw", "add", "sub", "sfence.vma", "c.addi")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvCsrNotDyed() {
+        // The near-miss forms of the 3 CSR
+        // counter words (probe-csr205.py,
+        // near-miss-csr205.txt): word + x and
+        // last letter swapped for q — all 6
+        // assemble under no gate. Each form
+        // is asserted on its own: no Keyword
+        // span whose text is the form itself
+        // — never a whole-line zero-Keyword
+        // check, the registers on the lines
+        // are Keyword themselves. The plain
+        // scanner only matches whole words,
+        // with no stem fallback, so every
+        // near-miss form is black outright
+        // (the rdcycle inside rdcycleq does
+        // not dye either).
+        val plusxText = listOf(
+        "rdcyclehx a0",
+        "rdinstrethx a0",
+        "rdtimehx a0",
+        ).joinToString("\n")
+        val plusxSpans = highlightAssembly(plusxText)
+        for (whole in listOf(
+        "rdcyclehx", "rdinstrethx", "rdtimehx",
+        )) {
+            assertTrue(
+                plusxSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plusxText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val stemText = listOf(
+        "rdcycleq a0",
+        "rdinstretq a0",
+        "rdtimeq a0",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        for (whole in listOf(
+        "rdcycleq", "rdinstretq", "rdtimeq",
+        )) {
+            assertTrue(
+                stemSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "sfence.vma a0, a1\nadd a0, a1, a2\nsub a0, a1, a2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("sfence.vma", "add", "sub")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvCsrSample() {
+        // One small routine, end to end, in the
+        // shape of test-highlight-csr205.s: the
+        // 3 new counter words in their real
+        // operand forms, rdcycle / csrr / csrw /
+        // add / sub / sfence.vma / c.addi
+        // already in the table, plus a label,
+        // registers, a string and a comment —
+        // and the directives stay plain. The
+        // text uses only a0 / a1 / a2 — so
+        // only those registers are asserted.
+        val text = """
+            .text
+            .globl csr_demo
+        csr_demo:
+            rdcycleh a0
+            rdinstreth a0
+            rdtimeh a0
+            rdcycle a0
+            csrr a0, mstatus
+            csrw mstatus, a0
+            add a0, a1, a2
+            sub a0, a1, a2
+            sfence.vma a0, a1
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "rdcycleh", "rdinstreth", "rdtimeh", "rdcycle", "csrr", "csrw", "add", "sub",
+        "sfence.vma", "c.addi",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("a0", "a1", "a2", "ret", "csr_demo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvCsrCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-csr205.py
+        // boundary, 13/13 uppercase assemble):
+        // all 3 new counter words in uppercase
+        // dye just like their lowercase
+        // spellings.
+        val text = listOf(
+            "RDCYCLEH A0",
+            "RDINSTRETH A0",
+            "RDTIMEH A0",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "RDCYCLEH", "RDINSTRETH", "RDTIMEH",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
