@@ -37905,4 +37905,207 @@ class SyntaxLanguageTest {
         assertTrue(asm.contains("mov"))
         assertTrue(asm.contains("nop"))
     }
+
+    @Test
+    fun anno235RustAttributeCharAndComment() {
+        // v0.1.235: a bracket inside a char literal or a
+        // comment in a Rust attribute must not end the
+        // attribute early or swallow the code after it.
+        fun keywords(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.RUST)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("#[doc = '[']", "fn", "let"),
+            keywords(
+                "#[doc = '['] fn f() { let s = \"x\"; }"
+            )
+        )
+        assertEquals(
+            listOf("#[doc = ']']", "fn"),
+            keywords("#[doc = ']'] fn f() {}")
+        )
+        assertEquals(
+            listOf("#[doc = b']']", "fn"),
+            keywords("#[doc = b']'] fn f() {}")
+        )
+        assertEquals(
+            listOf("#[derive(Debug /* ] */)]", "struct"),
+            keywords("#[derive(Debug /* ] */)] struct A;")
+        )
+        assertEquals(
+            listOf(
+                "#[derive(Debug, // ]\nClone)]", "struct"
+            ),
+            keywords(
+                "#[derive(Debug, // ]\nClone)] struct A;"
+            )
+        )
+        // A normal attribute still dyes whole.
+        assertEquals(
+            listOf("#[derive(Debug, Clone)]", "struct"),
+            keywords("#[derive(Debug, Clone)]\nstruct A;")
+        )
+        assertEquals(
+            listOf("#![allow(dead_code)]", "fn"),
+            keywords("#![allow(dead_code)]\nfn main() {}")
+        )
+    }
+
+    @Test
+    fun anno235AssemblyTypeAtWord() {
+        // v0.1.235: a GAS type word after a comma is not
+        // an A32 comment, with or without a space; a real
+        // @ comment still dyes.
+        fun comments(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.ASSEMBLY)
+                .filter { it.kind == PythonSpanKind.Comment }
+                .map { text.substring(it.start, it.end) }
+        fun keywords(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.ASSEMBLY)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        val spaced = ".type foo, @function\nfoo: ret"
+        for (word in listOf("@function", "function")) {
+            assertTrue(word, word !in comments(spaced))
+        }
+        assertTrue(keywords(spaced).contains(".type"))
+        assertTrue(keywords(spaced).contains("ret"))
+        val section = ".section .note,\"\", @progbits\nfoo: ret"
+        assertTrue("@progbits" !in comments(section))
+        assertTrue(keywords(section).contains(".section"))
+        // The glued form was already plain and stays so.
+        val glued = ".type foo,@function\nfoo: ret"
+        assertTrue("@function" !in comments(glued))
+        // Real @ comments still dye.
+        assertEquals(
+            listOf("@ comment"),
+            comments("mov r0, r1 @ comment\nmov r2, #3")
+        )
+        assertEquals(
+            listOf("@ full line"),
+            comments("@ full line\nmov r0, #1")
+        )
+    }
+
+    @Test
+    fun anno235AnnotationsAcrossLanguages() {
+        // v0.1.235 audit sweep: annotation names dye or
+        // stay plain exactly as before, the keyword after
+        // them still dyes, and @ collisions (matmul,
+        // private fields, subscripts) are not misjudged.
+        // NotDyed is per word, never a whole-line zero.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("@Composable", "fun"),
+            keywords(
+                "@Composable fun App() {}",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("@Override", "public", "void"),
+            keywords(
+                "@Override public void f() {}",
+                SyntaxLanguage.JAVA
+            )
+        )
+        val py = keywords(
+            "@decorator\ndef f(): pass\nx = a @ b",
+            SyntaxLanguage.PYTHON
+        )
+        assertEquals(listOf("def", "pass"), py)
+        for (word in listOf("decorator", "a", "b")) {
+            assertTrue(word, word !in py)
+        }
+        assertEquals(
+            listOf("class"),
+            keywords(
+                "@Component({})\nclass A { #x = 1; }",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("@Injectable", "export", "class"),
+            keywords(
+                "@Injectable()\nexport class S {}",
+                SyntaxLanguage.TYPESCRIPT
+            )
+        )
+        assertEquals(
+            listOf("public", "class"),
+            keywords(
+                "[Serializable]\npublic class A { }",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertEquals(
+            listOf("var"),
+            keywords("var x = a[0];", SyntaxLanguage.CSHARP)
+        )
+        val php = keywords(
+            "<?php #[Route('/x')] function f() {}",
+            SyntaxLanguage.PHP
+        )
+        assertTrue(php.contains("function"))
+        assertTrue("Route" !in php)
+        assertEquals(
+            listOf("int", "return"),
+            keywords(
+                "[[nodiscard]] int f() { return 1; }",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+        assertEquals(
+            listOf("@State", "private", "var"),
+            keywords(
+                "@State private var count = 0",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertTrue(
+            keywords(
+                "@tailrec def loop() = 1",
+                SyntaxLanguage.SCALA
+            ).contains("@tailrec")
+        )
+        assertEquals(
+            listOf("@override", "void"),
+            keywords("@override\nvoid f() {}", SyntaxLanguage.DART)
+        )
+        assertTrue(
+            keywords(
+                "@interface Foo\n@end",
+                SyntaxLanguage.OBJECTIVE_C
+            ).containsAll(listOf("@interface", "@end"))
+        )
+        assertTrue(
+            keywords(
+                "@moduledoc \"docs\"\ndefmodule M do end",
+                SyntaxLanguage.ELIXIR
+            ).contains("@moduledoc")
+        )
+        assertTrue(
+            keywords(
+                "@media (max-width: 600px) { a { color: red; } }",
+                SyntaxLanguage.CSS
+            ).contains("@media")
+        )
+        assertEquals(
+            listOf("SELECT", "FROM"),
+            keywords(
+                "SELECT @var, @@ROWCOUNT FROM t",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("echo \${arr[@]}", SyntaxLanguage.SHELL)
+        )
+    }
 }

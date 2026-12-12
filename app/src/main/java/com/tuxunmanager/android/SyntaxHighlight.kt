@@ -5801,11 +5801,24 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                 text[i - 1] == ':') -> {
                 // An A32 @ comment. An @ glued to a symbol
                 // (foo@PAGE) or a number never reaches here.
-                var j = i
-                while (j < n && text[j] != '\n') j++
-                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
-                i = j
-                atLabelPos = false
+                // An @ after a comma is a GAS type word
+                // (.type foo, @function), not a comment
+                // (v0.1.235, same comma guard as # above).
+                var p = i - 1
+                while (p >= 0 && (text[p] == ' ' ||
+                        text[p] == '\t')
+                ) p--
+                if (p >= 0 && text[p] == ',') {
+                    i++
+                } else {
+                    var j = i
+                    while (j < n && text[j] != '\n') j++
+                    out.add(
+                        PythonSpan(i, j, PythonSpanKind.Comment)
+                    )
+                    i = j
+                    atLabelPos = false
+                }
             }
             c == '%' -> {
                 // A NASM preprocessor word (%define,
@@ -9312,11 +9325,12 @@ private fun scanRustBlockComment(
  * Scan one Rust attribute starting at the '#' at [hashAt]:
  * a bracketed attribute or an inner bracketed attribute,
  * dyed Keyword whole, brackets and all. Brackets nest, so
- * the scan keeps a depth count, and a double-quoted string
- * inside is skipped whole so a bracket inside it does not
- * end the attribute early. Returns the offset just past the
- * attribute, or [hashAt] + 1 when the '#' does not start an
- * attribute.
+ * the scan keeps a depth count, and a double-quoted string,
+ * a char literal or a comment inside is skipped whole so a
+ * bracket inside one does not end the attribute early or
+ * swallow the code after it (v0.1.235). Returns the offset
+ * just past the attribute, or [hashAt] + 1 when the '#'
+ * does not start an attribute.
  */
 private fun scanRustAttribute(
     text: String,
@@ -9341,6 +9355,53 @@ private fun scanRustAttribute(
                     j++
                     break
                 }
+                j++
+            }
+            continue
+        }
+        if (text[j] == '/' && j + 1 < n &&
+            text[j + 1] == '/'
+        ) {
+            while (j < n && text[j] != '\n') j++
+            continue
+        }
+        if (text[j] == '/' && j + 1 < n &&
+            text[j + 1] == '*'
+        ) {
+            var commentDepth = 1
+            j += 2
+            while (j < n && commentDepth > 0) {
+                if (text[j] == '/' && j + 1 < n &&
+                    text[j + 1] == '*'
+                ) {
+                    commentDepth++
+                    j += 2
+                } else if (text[j] == '*' && j + 1 < n &&
+                    text[j + 1] == '/'
+                ) {
+                    commentDepth--
+                    j += 2
+                } else {
+                    j++
+                }
+            }
+            continue
+        }
+        if (text[j] == '\'') {
+            // A char literal is skipped whole, so a
+            // bracket char inside it does not move the
+            // depth; a lifetime quote skips one char.
+            if (j + 1 < n && text[j + 1] == '\\') {
+                var k = j + 3
+                if (k > n) k = n
+                while (k < n && text[k] != '\n' &&
+                    text[k] != '\''
+                ) k++
+                if (k < n && text[k] == '\'') k++
+                j = k
+            } else if (j + 2 < n && text[j + 2] == '\'') {
+                j += 3
+            } else {
                 j++
             }
             continue
