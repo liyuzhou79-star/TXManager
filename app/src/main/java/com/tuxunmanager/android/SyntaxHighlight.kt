@@ -1257,7 +1257,7 @@ private fun scanCPlusPlusRawString(
     }
     if (j >= n) return start
     val delim = text.substring(quoteAt + 1, j)
-    val closer = ")" + delim + "\""
+    val closer = ')' + delim + '"'
     val at = text.indexOf(closer, j + 1)
     val end = if (at < 0) n else at + closer.length
     out.add(PythonSpan(start, end, PythonSpanKind.String))
