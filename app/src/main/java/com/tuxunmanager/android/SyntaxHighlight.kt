@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2803 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2837 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1505,7 +1505,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * MPX is a retired extension — dye only,
  * do not recommend), plus
  * 814 dotted words (582 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3617 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3651 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1531,7 +1531,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-csr205.py) and the v0.1.206 words
  * (probe-pseudo206.py) and the v0.1.207 words
  * (probe-c207.py) and the v0.1.208 words
- * (probe-avx512208.py), and clang 23.0.1 (NDK r31
+ * (probe-avx512208.py) and the v0.1.209 words
+ * (probe-avx512209.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1980,6 +1981,16 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vpermt2w", "vpermw", "vpmovb2m", "vpmovd2m",
     "vpmovm2b", "vpmovm2d", "vpmovm2q", "vpmovm2w",
     "vpmovq2m", "vpmovw2m", "vpternlogd", "vpternlogq",
+    // x86 AVX-512 downconvert/expand/compress/scatter（v0.1.209 探针，34）
+    "vcompresspd", "vcompressps", "vexpandpd", "vexpandps",
+    "vpcompressd", "vpcompressq", "vpexpandd", "vpexpandq",
+    "vpmovdb", "vpmovdw", "vpmovqb", "vpmovqd",
+    "vpmovqw", "vpmovsdb", "vpmovsdw", "vpmovsqb",
+    "vpmovsqd", "vpmovsqw", "vpmovswb", "vpmovusdb",
+    "vpmovusdw", "vpmovusqb", "vpmovusqd", "vpmovusqw",
+    "vpmovuswb", "vpmovwb", "vpscatterdd", "vpscatterdq",
+    "vpscatterqd", "vpscatterqq", "vscatterdpd", "vscatterdps",
+    "vscatterqpd", "vscatterqps",
 )
 
 /** Dotted instruction mnemonics: 814 words, every one
@@ -2999,7 +3010,42 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * 62f3754803c203, vblendmps
  * 62f2754965c2, vpblendmb
  * 62f2754966c2, vpternlogd
- * 62f3754825c203; the AT&T size-suffix
+ * 62f3754825c203. The second AVX-512
+ * slice (downconvert / expand /
+ * compress / gather / scatter, 34
+ * words) went in in v0.1.209
+ * (probe-avx512209.py,
+ * verified-table-avx512209.txt): 42
+ * candidates, the 8 gather words
+ * (vpgatherdd / vgatherdps and 6
+ * more) were already in (AVX2 words,
+ * the zmm forms take the same
+ * mnemonic), the other 34 were
+ * missing — 18 downconvert
+ * (vpmovdb xmm0, zmm1 / vpmovwb
+ * ymm0, zmm1 shapes), 8 expand /
+ * compress (vexpandps zmm0{k1},
+ * zmm1, mask optional, compress
+ * also takes a memory destination)
+ * and 8 scatter (vpscatterdd
+ * [rax+zmm2*4]{k1}, zmm1, mask
+ * required, like gather). clang
+ * still does not gate AVX-512 on
+ * -march (spot-checked again in
+ * 209). The mask registers k0-k7
+ * still do not dye — a later
+ * version owns them. Encodings
+ * (llvm-objdump -d): vpmovdb
+ * 62f27e4831c8, vpmovwb
+ * 62f27e4830c8, vpmovsdb
+ * 62f27e4821c8, vpmovusdb
+ * 62f27e4811c8, vexpandps
+ * 62f27d4988c1, vpexpandd
+ * 62f27d4989c1, vcompressps
+ * 62f27d498ac8, vpcompressd
+ * 62f27d498bc8, vpscatterdd
+ * 62f27d49a00c90, vscatterdps
+ * 62f27d49a20c90; the AT&T size-suffix
  * spellings (andnl / andnq / bzhiq / tzcntq /
  * pdepq / mulxq / rorxq) are the same
  * instruction, not separate mnemonics.
@@ -3633,7 +3679,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2803 plain
+ * .s file says otherwise. The mnemonic tables (2837 plain
  * words + 814 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
@@ -3651,7 +3697,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
