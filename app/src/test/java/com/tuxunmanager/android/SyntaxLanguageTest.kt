@@ -23980,6 +23980,260 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvCfiAllDye() {
+        // The 6 CFI words the 204 probe
+        // verified (probe-cfi204.py,
+        // verified-table-cfi204.txt): lpad
+        // assembles only under the experimental
+        // Zicfilp gate (the switch plus
+        // _zicfilp1p0; the bare _zicfilp gate is
+        // rejected) in immediate form, and
+        // sspush / sspopchk / ssrdp /
+        // ssamoswap.w / ssamoswap.d only under
+        // the experimental Zicfiss gate. Four
+        // plain words and two dotted words enter
+        // the tables this round. Each word on
+        // its own line, in its real operand
+        // form; the count below catches any
+        // drift between the probe and this
+        // test. The base words already in the
+        // table (add / sub / sfence.vma /
+        // c.addi) still dye.
+        val words = listOf(
+        "lpad", "ssamoswap.d", "ssamoswap.w", "sspopchk", "sspush", "ssrdp",
+        )
+        assertEquals(6, words.size)
+        val text = listOf(
+            "lpad 0",
+            "ssamoswap.d a0, a1, (a2)",
+            "ssamoswap.w a0, a1, (a2)",
+            "sspopchk ra",
+            "sspush ra",
+            "ssrdp a0",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "sfence.vma a0, a1",
+            "c.addi a0, 1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("add", "sub", "sfence.vma", "c.addi")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvCfiNotDyed() {
+        // The near-miss forms of the 6 CFI
+        // words (probe-cfi204.py,
+        // near-miss-cfi204.txt): word + x and
+        // last letter of the stem swapped for
+        // q for all six, plus last letter of
+        // the dot suffix swapped for x for the
+        // two dotted words — all 14 assemble
+        // under no gate. Each form is asserted
+        // on its own: no Keyword span whose
+        // text is the form itself — never a
+        // whole-line zero-Keyword check, the
+        // registers on the lines are Keyword
+        // themselves. The classification was
+        // checked against the real source
+        // before writing this test (see
+        // gen-cfi204-tests.py): the stem
+        // ssamoswap is not a plain word in the
+        // table, so every near-miss form is
+        // black outright, with no stem
+        // fallback. The .aq suffix form is the
+        // AMO-family rule: ssamoswap.w.aq
+        // assembles but is not listed
+        // separately (amoswap.w.aq is the same),
+        // so only the ssamoswap.w span dyes and
+        // the whole string never does.
+        val plusxText = listOf(
+        "lpadx 0",
+        "ssamoswap.dx a0, a1, (a2)",
+        "ssamoswap.wx a0, a1, (a2)",
+        "sspopchkx ra",
+        "sspushx ra",
+        "ssrdpx a0",
+        ).joinToString("\n")
+        val plusxSpans = highlightAssembly(plusxText)
+        for (whole in listOf(
+        "lpadx", "ssamoswap.dx", "ssamoswap.wx", "sspopchkx", "sspushx", "ssrdpx",
+        )) {
+            assertTrue(
+                plusxSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plusxText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val suffixText = listOf(
+        "ssamoswap.x a0, a1, (a2)",
+        "ssamoswap.x a0, a1, (a2)",
+        ).joinToString("\n")
+        val suffixSpans = highlightAssembly(suffixText)
+        for (whole in listOf(
+        "ssamoswap.x",
+        )) {
+            assertTrue(
+                suffixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        suffixText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val stemText = listOf(
+        "lpaq 0",
+        "ssamoswaq.d a0, a1, (a2)",
+        "ssamoswaq.w a0, a1, (a2)",
+        "sspopchq ra",
+        "sspusq ra",
+        "ssrdq a0",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        for (whole in listOf(
+        "lpaq", "ssamoswaq.d", "ssamoswaq.w", "sspopchq", "sspusq", "ssrdq",
+        )) {
+            assertTrue(
+                stemSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val aqText = "ssamoswap.w.aq a0, a1, (a2)"
+        val aqSpans = highlightAssembly(aqText)
+        assertTrue(
+            aqSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    aqText.substring(it.start, it.end) == "ssamoswap.w"
+            }
+        )
+        assertTrue(
+            aqSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    aqText.substring(it.start, it.end) == "ssamoswap.w.aq"
+            }
+        )
+        val plainText = "sfence.vma a0, a1\nadd a0, a1, a2\nsub a0, a1, a2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("sfence.vma", "add", "sub")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvCfiSample() {
+        // One small routine, end to end, in the
+        // shape of test-highlight-cfi204.s: the
+        // 6 CFI words in their real operand
+        // forms, add / sub / sfence.vma /
+        // c.addi already in the table, plus a
+        // label, registers, a string and a
+        // comment — and the directives stay
+        // plain. The text uses only ra / a0 /
+        // a1 / a2 — so only those registers are
+        // asserted.
+        val text = """
+            .text
+            .globl cfi_demo
+        cfi_demo:
+            lpad 0
+            ssamoswap.d a0, a1, (a2)
+            ssamoswap.w a0, a1, (a2)
+            sspopchk ra
+            sspush ra
+            ssrdp a0
+            add a0, a1, a2
+            sub a0, a1, a2
+            sfence.vma a0, a1
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "lpad", "ssamoswap.d", "ssamoswap.w", "sspopchk", "sspush", "ssrdp", "add", "sub",
+        "sfence.vma", "c.addi",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("ra", "a0", "a1", "a2", "ret", "cfi_demo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvCfiCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-cfi204.py
+        // boundary, 6/6 uppercase assemble):
+        // all 6 CFI words in uppercase dye
+        // just like their lowercase spellings.
+        val text = listOf(
+            "LPAD 0",
+            "SSAMOSWAP.D A0, A1, (A2)",
+            "SSAMOSWAP.W A0, A1, (A2)",
+            "SSPOPCHK RA",
+            "SSPUSH RA",
+            "SSRDP A0",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "LPAD", "SSAMOSWAP.D", "SSAMOSWAP.W", "SSPOPCHK", "SSPUSH", "SSRDP",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,

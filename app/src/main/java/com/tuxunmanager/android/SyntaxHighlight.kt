@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2766 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2770 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1504,8 +1504,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 790 dotted words (558 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3556 words all together,
+ * 792 dotted words (560 RISC-V + 108 A32 VFP + 124 A32 NEON) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3562 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1526,7 +1526,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-zvfh200.py) and the v0.1.201 words
  * (probe-bf16201.py) and the v0.1.202 words
  * (probe-svinval202.py) and the v0.1.203 words
- * (probe-h203.py), and clang 23.0.1 (NDK r31
+ * (probe-h203.py) and the v0.1.204 words
+ * (probe-cfi204.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1963,9 +1964,11 @@ private val ASSEMBLY_MNEMONICS = setOf(
     // A32 VFP (12)
     "vldm", "vldmdb", "vldmia", "vldr", "vmrs", "vmsr", "vpop", "vpush",
     "vstm", "vstmdb", "vstmia", "vstr",
+    // RISC-V Zicfilp/Zicfiss CFI（v0.1.204 探针，4）
+    "lpad", "sspopchk", "sspush", "ssrdp",
 )
 
-/** Dotted instruction mnemonics: 790 words, every one
+/** Dotted instruction mnemonics: 792 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py,
@@ -1973,7 +1976,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * probe-zvkg190.py, probe-zvkn191.py, probe-zvks192.py,
  * probe-zvknhb193.py, probe-zvkb194.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
- * probe-svinval202.py, probe-h203.py).
+ * probe-svinval202.py, probe-h203.py, probe-cfi204.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
@@ -2331,6 +2334,45 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * hsv.d 6ea5c073, hsv.h 66a5c073, hsv.w
  * 6aa5c073. The highlighter does not check
  * gates — a word in the table dyes wherever it appears.
+ * The 6 CFI words from v0.1.204
+ * (probe-cfi204.py) split across the tables:
+ * 4 plain (lpad / sspopchk / sspush / ssrdp)
+ * and 2 dotted (ssamoswap.d / ssamoswap.w).
+ * The bare _zicfilp / _zicfiss gates are
+ * experimental extensions in both clang 21.0.0
+ * and 23.0.1: without the experimental switch
+ * they are rejected, and with the switch but
+ * no version number they are rejected too —
+ * the real gates are the switch plus
+ * _zicfilp1p0 / _zicfiss1p0. lpad assembles
+ * only under the Zicfilp gate, exactly one
+ * immediate 0..1048575 (lpad 0; a register
+ * form and a bare form do not exist). The
+ * other five assemble only under the Zicfiss
+ * gate: sspush / sspopchk take only ra or t0
+ * (x1 / x5 are the same form; a0 is rejected
+ * with register must be ra or t0), ssrdp
+ * takes one general register (ssrdp a0), and
+ * ssamoswap.w / ssamoswap.d take three
+ * operands a0, a1, (a2) (a zero offset may be
+ * written, a nonzero offset is rejected; the
+ * bare ssamoswap is not a mnemonic at all).
+ * The .aq / .rl / .aqrl suffix forms of
+ * ssamoswap assemble too but are not listed
+ * separately — the same rule as the older AMO
+ * family (amoswap.w.aq assembles, only
+ * amoswap.w is in the table), so the scanner
+ * dyes the ssamoswap.w span and leaves the
+ * .aq tail plain. ssamoswap.d is the 64-bit
+ * form and rejects on rv32 (requires RV64I);
+ * the other five assemble on rv32 too.
+ * Encodings (readelf -x .text, twice identical):
+ * lpad 0 is 00000017, ssamoswap.d 48b6352f,
+ * ssamoswap.w 48b6252f, sspopchk cdc0c073,
+ * sspush ce104073, ssrdp cdc04573 (the ra /
+ * a0 / a0, a1, (a2) forms). The highlighter
+ * does not check gates — a word in the table
+ * dyes wherever it appears.
  * The 14 Zvbb words and the 2 Zvkg
  * words (vghsh / vgmul) do not assemble
  * under _zvbc at all, and the 4 Zvbc
@@ -2694,6 +2736,8 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "hfence.gvma", "hfence.vvma", "hinval.gvma", "hinval.vvma", "hlv.b", "hlv.bu",
     "hlv.d", "hlv.h", "hlv.hu", "hlv.w", "hlv.wu", "hlvx.hu",
     "hlvx.wu", "hsv.b", "hsv.d", "hsv.h", "hsv.w",
+    // RISC-V Zicfiss CFI（v0.1.204 探针，2）
+    "ssamoswap.d", "ssamoswap.w",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -3430,8 +3474,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2766 plain
- * words + 790 dotted words) were verified word by word
+ * .s file says otherwise. The mnemonic tables (2770 plain
+ * words + 792 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
@@ -3446,7 +3490,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-leftovers.py) and clang 21.0.0 (NDK r30,
  * probe-newclang.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
- * probe-svinval202.py, probe-h203.py) and clang 23.0.1
+ * probe-svinval202.py, probe-h203.py, probe-cfi204.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
