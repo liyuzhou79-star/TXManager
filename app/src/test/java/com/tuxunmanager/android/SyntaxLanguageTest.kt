@@ -38108,4 +38108,274 @@ class SyntaxLanguageTest {
             keywords("echo \${arr[@]}", SyntaxLanguage.SHELL)
         )
     }
+
+    @Test
+    fun macro236DirectiveSpliceAndComment() {
+        // v0.1.236: a spliced directive word, a block
+        // comment in the gaps and include_next dye whole,
+        // header name included; the plain form stays one
+        // span and an unknown directive dyes nothing.
+        fun spans(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        for (lang in listOf(
+            SyntaxLanguage.C, SyntaxLanguage.CPLUSPLUS
+        )) {
+            assertEquals(
+                listOf("#inc\\\nlude", "int"),
+                spans(
+                    "#inc\\\nlude <stdio.h>\nint x;", lang,
+                    PythonSpanKind.Keyword
+                )
+            )
+            assertEquals(
+                listOf("<stdio.h>"),
+                spans(
+                    "#inc\\\nlude <stdio.h>\nint x;", lang,
+                    PythonSpanKind.String
+                )
+            )
+            assertEquals(
+                listOf("<std\\\nio.h>"),
+                spans(
+                    "#include <std\\\nio.h>\nint x;", lang,
+                    PythonSpanKind.String
+                )
+            )
+            assertEquals(
+                listOf("#include_next", "int"),
+                spans(
+                    "#include_next <stdio.h>\nint x;", lang,
+                    PythonSpanKind.Keyword
+                )
+            )
+            assertEquals(
+                listOf("<stdio.h>"),
+                spans(
+                    "#include_next <stdio.h>\nint x;", lang,
+                    PythonSpanKind.String
+                )
+            )
+            assertEquals(
+                listOf("#import", "int"),
+                spans(
+                    "#import <foo.h>\nint x;", lang,
+                    PythonSpanKind.Keyword
+                )
+            )
+            assertEquals(
+                listOf("#assert", "#ident", "int"),
+                spans(
+                    "#assert machine(i386)\n" +
+                        "#ident \"v1\"\nint x;", lang,
+                    PythonSpanKind.Keyword
+                )
+            )
+            assertEquals(
+                listOf("<stdio.h>"),
+                spans(
+                    "#include /* hdr */ <stdio.h>\nint x;",
+                    lang, PythonSpanKind.String
+                )
+            )
+            assertEquals(
+                listOf("/* hdr */"),
+                spans(
+                    "#include /* hdr */ <stdio.h>\nint x;",
+                    lang, PythonSpanKind.Comment
+                )
+            )
+            assertEquals(
+                listOf("#", "include", "int"),
+                spans(
+                    "# /*c*/ include <stdio.h>\nint x;",
+                    lang, PythonSpanKind.Keyword
+                )
+            )
+            // The plain form is still one span, and an
+            // unknown directive word dyes nothing here.
+            assertEquals(
+                listOf("#include", "int"),
+                spans(
+                    "#include <stdio.h>\nint x;", lang,
+                    PythonSpanKind.Keyword
+                )
+            )
+            val unknown = spans(
+                "#frobnicate x\nint y;", lang,
+                PythonSpanKind.Keyword
+            )
+            assertEquals(listOf("int"), unknown)
+            for (word in listOf("frobnicate", "#frobnicate")) {
+                assertTrue(word, word !in unknown)
+            }
+        }
+        assertEquals(
+            listOf("#include_next", "nop"),
+            spans(
+                "#include_next <stdio.h>\nnop",
+                SyntaxLanguage.ASSEMBLY,
+                PythonSpanKind.Keyword
+            )
+        )
+    }
+
+    @Test
+    fun macro236ScalaQuotedMacro() {
+        // v0.1.236: a Scala 3 quoted macro and a prime
+        // identifier must not swallow the line; character
+        // and symbol literals dye as before.
+        fun spans(
+            text: String,
+            kind: PythonSpanKind
+        ): List<String> =
+            spansForLanguage(text, SyntaxLanguage.SCALA)
+                .filter { it.kind == kind }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "val"),
+            spans(
+                "def q = '{ val x = 1; println(x) }",
+                PythonSpanKind.Keyword
+            )
+        )
+        assertEquals(
+            listOf("\"hi\""),
+            spans(
+                "def q = '{ println(\"hi\") }",
+                PythonSpanKind.String
+            )
+        )
+        assertEquals(
+            listOf("def", "Int"),
+            spans("def q = '[Int]", PythonSpanKind.Keyword)
+        )
+        assertEquals(
+            listOf("def", "Int", "val"),
+            spans(
+                "def f(x: Int) = x'\nval y = 1",
+                PythonSpanKind.Keyword
+            )
+        )
+        assertEquals(
+            emptyList<String>(),
+            spans(
+                "def f(x: Int) = x'\nval y = 1",
+                PythonSpanKind.String
+            )
+        )
+        // Character and symbol literals stay green.
+        assertEquals(
+            listOf("'a'", "'{'", "'['"),
+            spans(
+                "val a = 'a'\nval b = '{'\nval c = '['",
+                PythonSpanKind.String
+            )
+        )
+        assertEquals(
+            listOf("'sym"),
+            spans("val s = 'sym\nval x = 1", PythonSpanKind.String)
+        )
+    }
+
+    @Test
+    fun macro236PreprocessorAcrossLanguages() {
+        // v0.1.236 audit sweep: preprocessor and macro
+        // forms dye or stay plain exactly as before, and
+        // the keyword after them still dyes. NotDyed is
+        // per word, never a whole-line zero.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("#define", "#ifdef", "int", "#endif"),
+            keywords(
+                "#define MAX 1\n#ifdef DEBUG\nint x;\n#endif",
+                SyntaxLanguage.C
+            )
+        )
+        assertEquals(
+            listOf("#if", "let", "#elseif", "let", "#endif"),
+            keywords(
+                "#if DEBUG\nlet x = 1\n#elseif RELEASE\n" +
+                    "let y = 2\n#endif",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("if", "#available", "let"),
+            keywords(
+                "if #available(iOS 15, *) { let x = 1 }",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("macro_rules!", "fn", "let", "vec!"),
+            keywords(
+                "macro_rules! m { () => { 1 } }\n" +
+                    "fn main() { let v = vec![1, 2]; }",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf("let", "cfg!"),
+            keywords(
+                "let b = cfg!(target_os = \"linux\");",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf("defmacro", "do", "quote", "do", "end"),
+            keywords(
+                "defmacro m(x) do\n" +
+                    "  quote do: unquote(x) + 1\nend",
+                SyntaxLanguage.ELIXIR
+            ).filter { it != "unquote" }
+        )
+        assertTrue(
+            keywords(
+                ".macro m a\n nop\n.endm",
+                SyntaxLanguage.ASSEMBLY
+            ).containsAll(listOf(".macro", "nop", ".endm"))
+        )
+        assertTrue(
+            keywords(
+                "%macro m 1\n nop\n%endmacro",
+                SyntaxLanguage.ASSEMBLY
+            ).containsAll(listOf("%macro", "nop", "%endmacro"))
+        )
+        assertEquals(
+            listOf("echo", "foo"),
+            keywords(
+                "foo() {\n  echo hi\n}\nfoo",
+                SyntaxLanguage.SHELL
+            )
+        )
+        // C# and Haskell directive words stay plain
+        // (the v0.1.232 ruling), code after them dyes.
+        val cs = keywords(
+            "#region Helpers\npublic void F() { return; }\n" +
+                "#endregion",
+            SyntaxLanguage.CSHARP
+        )
+        assertEquals(listOf("public", "void", "return"), cs)
+        for (word in listOf("region", "endregion", "Helpers")) {
+            assertTrue(word, word !in cs)
+        }
+        val hs = keywords(
+            "#ifdef DEBUG\nx = 1\n#else\nx = 2\n#endif",
+            SyntaxLanguage.HASKELL
+        )
+        assertEquals(listOf("else"), hs)
+        for (word in listOf("ifdef", "endif", "DEBUG")) {
+            assertTrue(word, word !in hs)
+        }
+    }
 }

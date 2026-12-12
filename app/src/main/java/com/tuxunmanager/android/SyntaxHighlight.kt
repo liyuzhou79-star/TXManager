@@ -1212,11 +1212,16 @@ private val CPLUSPLUS_KEYWORDS = setOf(
     "import", "module"
 )
 
-/** Preprocessor directive words after '#'. */
+/** Preprocessor directive words after '#': the standard set
+ * plus the GNU include_next / import / assert / unassert /
+ * ident forms (v0.1.236, each checked against gcc -E; the
+ * old sccs form is rejected by gcc and stays out).
+ */
 private val CPLUSPLUS_DIRECTIVES = setOf(
     "include", "define", "ifdef", "ifndef", "endif", "pragma",
     "if", "else", "elif", "undef", "error", "warning", "line",
-    "elifdef", "elifndef", "embed"
+    "elifdef", "elifndef", "embed", "include_next", "import",
+    "assert", "unassert", "ident"
 )
 
 /**
@@ -1255,34 +1260,109 @@ private fun scanCPlusPlusString(
  * Scan one preprocessor directive starting at the '#' at
  * [hashAt], which must be the first non-blank character on
  * its line. The '#' plus the directive word becomes one
- * Keyword span; after #include, the <…> or "…" header name
- * becomes one String span. Returns the offset just past the
- * part this function dyed (the directive word, or the header
- * name for #include); the rest of the line is left for the
- * main loop, so a string in a #define value is still dyed
- * as a string and a macro name stays plain.
+ * Keyword span; after a header word, the angle-bracket or
+ * quoted header name becomes one String span. Returns the
+ * offset just past the part this function dyed (the
+ * directive word, or the header name); the rest of the line
+ * is left for the main loop, so a string in a #define value
+ * is still dyed as a string and a macro name stays plain.
+ * Line splices (a backslash tight against the line break,
+ * LF or CRLF) are skipped everywhere — between the '#' and
+ * the word, inside the word, before the header name and
+ * inside it — because translation phase two joins the lines
+ * before directives are read (v0.1.236). A block comment in
+ * the same gaps is skipped too and dyed Comment, splitting
+ * the Keyword span around it; when the word is not a known
+ * directive nothing is dyed here and the main loop rescans
+ * the comment as usual. The word is read whole (letters,
+ * digits, underscore), so include_next dyes whole instead
+ * of stopping at the underscore.
  */
 private fun scanCPlusPlusDirective(
     text: String,
     hashAt: Int,
     out: MutableList<PythonSpan>,
     directives: Set<String> = CPLUSPLUS_DIRECTIVES,
-    headerWords: Set<String> = setOf("include")
+    headerWords: Set<String> = setOf(
+        "include", "include_next", "import"
+    )
 ): Int {
     val n = text.length
-    var j = hashAt + 1
-    while (j < n && (text[j] == ' ' || text[j] == '\t')) j++
+    // Offset just past a splice starting at [at], or -1.
+    fun spliceEnd(at: Int): Int {
+        if (at >= n || text[at] != '\\') return -1
+        if (at + 1 < n && text[at + 1] == '\n') return at + 2
+        if (at + 2 < n && text[at + 1] == '\r' &&
+            text[at + 2] == '\n'
+        ) return at + 3
+        return -1
+    }
+    // Skip blanks, splices and block comments from [from];
+    // comment spans collect into [pending] when it is given,
+    // otherwise they dye straight into [out].
+    fun skipGap(
+        from: Int,
+        pending: MutableList<PythonSpan>?
+    ): Int {
+        var k = from
+        while (k < n) {
+            val c = text[k]
+            if (c == ' ' || c == '\t') {
+                k++
+                continue
+            }
+            val spliced = spliceEnd(k)
+            if (spliced > 0) {
+                k = spliced
+                continue
+            }
+            if (c == '/' && k + 1 < n && text[k + 1] == '*') {
+                val sink = pending ?: out
+                k = scanJavaBlockComment(text, k, sink)
+                continue
+            }
+            break
+        }
+        return k
+    }
+    val pending = ArrayList<PythonSpan>()
+    var j = skipGap(hashAt + 1, pending)
     val wordStart = j
-    while (j < n && text[j].isLetter()) j++
-    val word = text.substring(wordStart, j)
-    if (word !in directives) return hashAt + 1
-    out.add(PythonSpan(hashAt, j, PythonSpanKind.Keyword))
-    if (word !in headerWords) return j
-    var k = j
-    while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+    val word = StringBuilder()
+    while (j < n) {
+        val c = text[j]
+        if (c.isLetterOrDigit() || c == '_') {
+            word.append(c)
+            j++
+            continue
+        }
+        val spliced = spliceEnd(j)
+        if (spliced > 0 && word.isNotEmpty()) {
+            j = spliced
+            continue
+        }
+        break
+    }
+    val name = word.toString()
+    if (name !in directives) return hashAt + 1
+    if (pending.isEmpty()) {
+        out.add(PythonSpan(hashAt, j, PythonSpanKind.Keyword))
+    } else {
+        out.add(
+            PythonSpan(hashAt, hashAt + 1, PythonSpanKind.Keyword)
+        )
+        out.addAll(pending)
+        out.add(PythonSpan(wordStart, j, PythonSpanKind.Keyword))
+    }
+    if (name !in headerWords) return j
+    val k = skipGap(j, null)
     if (k < n && text[k] == '<') {
         var m = k + 1
-        while (m < n && text[m] != '\n' && text[m] != '>') m++
+        while (m < n && text[m] != '>') {
+            if (text[m] == '\n') break
+            val spliced = spliceEnd(m)
+            m = if (spliced > 0) spliced else m + 1
+        }
         if (m < n && text[m] == '>') m++
         out.add(PythonSpan(k, m, PythonSpanKind.String))
         return m
@@ -1599,9 +1679,12 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
 )
 
 /** The preprocessor words that take a header name in ObjC:
- * #include and #import both dye the <...> / "..." name green.
+ * #include, #include_next and #import all dye the
+ * angle-bracket / quoted name green (v0.1.236).
  */
-private val OBJECTIVE_C_HEADER_WORDS = setOf("include", "import")
+private val OBJECTIVE_C_HEADER_WORDS = setOf(
+    "include", "include_next", "import"
+)
 
 /** C++-only keywords, dyed only in .mm (ObjC++) files: in a .m
  * file these are plain identifiers (int class = 1 compiles), in
@@ -12656,6 +12739,24 @@ private fun scanScalaChar(
 ): Int {
     val n = text.length
     var j = quoteAt + 1
+    // A Scala 3 quoted macro opens with a quote glued to a
+    // brace or a bracket, and a prime identifier ends in a
+    // quote glued to the name (v0.1.236): neither is a
+    // character literal, and eating to the next quote would
+    // swallow the rest of the line (or, for a prime at the
+    // line end, the whole next line). The brace / bracket
+    // character literals keep dyeing because a closing
+    // quote follows them at once.
+    if (j < n && (text[j] == '{' || text[j] == '[') &&
+        (j + 1 >= n || text[j + 1] != '\'')
+    ) return quoteAt + 1
+    if (quoteAt > 0 &&
+        (isScalaIdentifierChar(text[quoteAt - 1]) ||
+            text[quoteAt - 1] == '\'')
+    ) return quoteAt + 1
+    if (j < n && (text[j] == '\n' || text[j] == '\r')) {
+        return quoteAt + 1
+    }
     if (j < n && text[j] == '\\') {
         if (j + 1 < n && text[j + 1] == 'u') j += 6 else j += 2
         if (j > n) j = n
