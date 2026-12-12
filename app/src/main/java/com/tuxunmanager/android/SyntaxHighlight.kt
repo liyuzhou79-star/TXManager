@@ -4193,12 +4193,18 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
  * tmm0–tmm7 (AMX tile registers, v0.1.169),
  * bnd0–bnd3 (MPX bound registers, v0.1.183),
  * k0–k7 (AVX-512 mask registers, v0.1.217),
+ * c0–c15 (A32 coprocessor registers, v0.1.223),
+ * mm0–mm7 / cr0–cr15 / dr0–dr15 (x86 MMX, control and
+ * debug registers, v0.1.223),
  * za0–za3 / za0h / za0v / zt0 and the bare za
  * (SME tiles, slices and lookup table, v0.1.164),
  * the RISC-V float and
  * ABI registers f0–f31 / a0–a7 / t0–t6 / ft0–ft11 / fa0–fa7 /
- * fs0–fs11, the named registers sp / lr / pc / fp / ip / sl /
- * xzr / wzr / rip / gp / tp / ra / zero, the x86 general
+ * fs0–fs11, the named registers sp / wsp / lr / pc / fp / ip /
+ * sl / xzr / wzr / rip / gp / tp / ra / zero / st (the x87
+ * stack top, v0.1.223 — the indexed spelling dyes its st
+ * word and leaves the bracketed digit plain, like every
+ * number), the x86 general
  * registers and the segment registers. Every range was checked
  * against clang 18.1.3 (probe-asm.py, probe-riscv.py): x31
  * dyes since v0.1.149 — in AArch64 it is an SP alias the
@@ -4290,12 +4296,36 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
  * refuses in that position: the
  * scanner does not see operand
  * positions, the same known flaw as a
- * mnemonic in a wrong-operand shape.
+ * mnemonic in a wrong-operand shape. The v0.1.223
+ * register audit (probe-reg223.py, clang 21.0.0, NDK
+ * r30) checked every arch list end to end: the four
+ * numbered families above and the named wsp / st were
+ * the only real gaps. System-register names stay plain
+ * on purpose — apsr / cpsr / fpscr on A32, nzcv / fpcr /
+ * fpsr / spsel / rndr on A64, mstatus / mtvec and the
+ * other RISC-V CSR names all assemble, but they are an
+ * open set of hundreds per arch, and dyeing a hand-picked
+ * subset would be arbitrary; the numbered families are
+ * closed sets whose ranges a probe can nail down. The
+ * x86 tr family and xcr0 stay plain too: the AT&T
+ * percent spellings never assemble, and the Intel
+ * spellings only look like they do because an unknown
+ * name falls back to a memory symbol (the Intel cr16
+ * spelling assembles the same way). eip / eflags /
+ * rflags / gdtr / idtr / ldtr are not operand registers
+ * at all, and the NASM st0-st7 spellings assemble in
+ * neither GAS syntax, so the whole st0 word stays plain.
+ * cr / dr reserved numbers dye with the rest of 0-15:
+ * clang accepts the encoding, so the range follows the
+ * assembler. c16 / mm8 / cr16 / dr16 do not assemble,
+ * and a leading zero (c00 / mm07 / cr00) is rejected by
+ * the shared guard above, like every other prefix.
  */
 private fun isAssemblyRegister(word: String): Boolean {
     val w = word.lowercase()
     when (w) {
-        "sp", "lr", "pc", "fp", "ip", "sl", "xzr", "wzr", "rip",
+        "sp", "wsp", "lr", "pc", "fp", "ip", "sl", "xzr", "wzr",
+        "rip", "st",
         "gp", "tp", "ra", "zero", "za",
         "cs", "ds", "es", "fs", "gs", "ss",
         "eax", "ebx", "ecx", "edx", "esi", "edi", "esp", "ebp",
@@ -4409,6 +4439,16 @@ private fun isAssemblyRegister(word: String): Boolean {
         // rejected by the shared guard
         // above, not here.
         "k" -> 7
+        // Register audit (v0.1.223, probe-reg223.py):
+        // A32 coprocessor c0-c15, x86 MMX mm0-mm7,
+        // control cr0-cr15 and debug dr0-dr15. The
+        // number past the top (c16 / mm8 / cr16 /
+        // dr16) does not assemble, and a leading
+        // zero (c00 / mm07 / cr00) is rejected by
+        // the shared guard above, not here.
+        "c" -> 15
+        "mm" -> 7
+        "cr", "dr" -> 15
         else -> return false
     }
     val num = tail.toIntOrNull() ?: return false
@@ -4667,7 +4707,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py, probe-a32rest222.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py, probe-a32rest222.py,
+ * probe-reg223.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {

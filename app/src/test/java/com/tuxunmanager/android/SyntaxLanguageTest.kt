@@ -13113,8 +13113,8 @@ class SyntaxLanguageTest {
         // test-highlight-x87.s: load / compare / arithmetic /
         // conditional move, a label, registers, a string, a
         // comment and a directive — none of them dyes the
-        // wrong thing. The st in %st(1) is not a register in
-        // the shared table, so it stays black on purpose.
+        // wrong thing. The st in %st(1) dyes as a register
+        // since v0.1.223 (the register audit).
         val text = "x87_demo:\n" +
             "    fld %st(1)\n" +
             "    faddp %st(1), %st\n" +
@@ -13141,7 +13141,7 @@ class SyntaxLanguageTest {
         assertTrue(dyed("// done", PythonSpanKind.Comment))
         assertTrue(!dyed(".asciz"))
         assertTrue(!dyed("hi"))
-        assertTrue(!dyed("st"))
+        assertTrue(dyed("st"))
     }
 
     @Test
@@ -13287,8 +13287,8 @@ class SyntaxLanguageTest {
         // transcendental, suffixed memory forms, a label,
         // registers, a string, a comment and a directive —
         // none of them dyes the wrong thing. The st in
-        // %st(1) is not a register in the shared table, so
-        // it stays black on purpose.
+        // %st(1) dyes as a register since v0.1.223 (the
+        // register audit).
         val text = "x87rest_demo:\n" +
             "    finit\n" +
             "    fldcw (%rax)\n" +
@@ -13320,7 +13320,7 @@ class SyntaxLanguageTest {
         assertTrue(dyed("// done", PythonSpanKind.Comment))
         assertTrue(!dyed(".asciz"))
         assertTrue(!dyed("hi"))
-        assertTrue(!dyed("st"))
+        assertTrue(dyed("st"))
     }
 
     @Test
@@ -35260,6 +35260,172 @@ class SyntaxLanguageTest {
         "vsubw.u8", "vswp.8",
         )
         for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+
+    @Test
+    fun regAudit223Dye() {
+        // v0.1.223 register audit (probe-reg223.py, clang
+        // 21.0.0): 58 spellings dye that stayed plain before
+        // — A32 coprocessor c0-c15, x86 MMX mm0-mm7, control
+        // cr0-cr15, debug dr0-dr15, the x87 stack top st and
+        // A64 wsp. Every number in every family, in a real
+        // operand shape.
+        val lines = ArrayList<String>()
+        for (n in 0..15) lines.add("cdp p15, #0, c" + n + ", c1, c2, #0")
+        for (n in 0..7) lines.add("movq %mm" + n + ", %mm0")
+        for (n in 0..15) lines.add("mov %cr" + n + ", %rax")
+        for (n in 0..15) lines.add("mov %dr" + n + ", %rax")
+        lines.add("fld %st")
+        lines.add("fld %st(7)")
+        lines.add("mov wsp, w0")
+        val text = lines.joinToString("\n")
+        val spans = highlightAssembly(text)
+        fun dyed(word: String): Boolean = spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == word
+        }
+        var count = 0
+        for (n in 0..15) { assertTrue(dyed("c" + n)); count++ }
+        for (n in 0..7) { assertTrue(dyed("mm" + n)); count++ }
+        for (n in 0..15) { assertTrue(dyed("cr" + n)); count++ }
+        for (n in 0..15) { assertTrue(dyed("dr" + n)); count++ }
+        assertTrue(dyed("st")); count++
+        assertTrue(dyed("wsp")); count++
+        assertEquals(58, count)
+        // Already-dyed controls still dye.
+        val control = "mov x0, sp\nkmovw k1, eax\nmov r31, rax\n" +
+            "mv a0, s11\npush cs\nmov al, 1"
+        val cspans = highlightAssembly(control)
+        for (word in listOf("x0", "sp", "k1", "r31", "s11", "cs", "al")) {
+            assertTrue(
+                cspans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        control.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun regAudit223NotDyed() {
+        // Past-the-top numbers, leading zeros, system-register
+        // names (open set, plain on purpose), tr / xcr0 (the
+        // AT&T spellings never assemble), eip and friends (not
+        // operand registers) and the NASM st0 spelling stay
+        // plain. Per word: the target itself is never one
+        // Keyword span; other words on the line may dye.
+        for ((line, word) in listOf(
+            "cdp p15, #0, c16, c1, c2, #0" to "c16",
+            "cdp p15, #0, c00, c1, c2, #0" to "c00",
+            "cdp p15, #0, c01, c1, c2, #0" to "c01",
+            "movq %mm8, %rax" to "mm8",
+            "movq %mm07, %rax" to "mm07",
+            "mov %cr16, %rax" to "cr16",
+            "mov %cr00, %rax" to "cr00",
+            "mov %dr16, %rax" to "dr16",
+            "mov %dr01, %rax" to "dr01",
+            "fld %st0" to "st0",
+            "mov %tr6, %rax" to "tr6",
+            "mov %xcr0, %rax" to "xcr0",
+            "mov %eip, %eax" to "eip",
+            "mov %rflags, %rax" to "rflags",
+            "mrs r0, apsr" to "apsr",
+            "mrs r0, cpsr" to "cpsr",
+            "vmrs r0, fpscr" to "fpscr",
+            "vmrs r0, mvfr0" to "mvfr0",
+            "mrs x0, nzcv" to "nzcv",
+            "mrs x0, fpcr" to "fpcr",
+            "mrs x0, fpsr" to "fpsr",
+            "mrs x0, spsel" to "spsel",
+            "mrs x0, rndr" to "rndr",
+            "csrr a0, mstatus" to "mstatus",
+            "csrr a0, mtvec" to "mtvec",
+            "mov w31, w0" to "w31",
+            "mov xc0, x0" to "xc0",
+            "mov c0x, x0" to "c0x",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // The bare al / cs condition-code rule (v0.1.184)
+        // still holds on a conditional-select line.
+        val cond = "csel x0, x1, x2, al"
+        assertTrue(
+            highlightAssembly(cond).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    cond.substring(it.start, it.end) == "al"
+            }
+        )
+    }
+
+    @Test
+    fun regAudit223Sample() {
+        // One small sample per arch, in the shape of the
+        // test-highlight-reg223-*.s files, plus a label that
+        // collides with a register name and a Python control.
+        val text = "cdp p15, #0, c0, c1, c2, #0\n" +
+            "mrs r0, apsr\n" +
+            "mov wsp, w0\n" +
+            "mrs x0, nzcv\n" +
+            "movq %mm0, %mm1\n" +
+            "mov %cr0, %rax\n" +
+            "mov %dr7, %rax\n" +
+            "fld %st(1)\n" +
+            "faddp %st(1), %st\n" +
+            "csrr a0, mstatus\n" +
+            "c0:\n" +
+            "    ret"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String): Boolean = spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == word
+        }
+        for (word in listOf(
+            "cdp", "p15", "c0", "c1", "c2", "mrs", "r0", "wsp",
+            "w0", "x0", "movq", "mm0", "mm1", "cr0", "rax",
+            "dr7", "fld", "st", "faddp", "csrr", "a0", "ret",
+        )) {
+            assertTrue(dyed(word))
+        }
+        for (word in listOf("apsr", "nzcv", "mstatus")) {
+            assertTrue(!dyed(word))
+        }
+        val py = "c0 = mm0 + cr0"
+        assertTrue(
+            highlightPython(py).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    py.substring(it.start, it.end) == "c0"
+            }
+        )
+    }
+
+    @Test
+    fun regAudit223CaseInsensitive() {
+        // GAS and ARM assemblers accept capitals, and the
+        // shared scanner lowercases before lookup.
+        val text = "CDP P15, #0, C0, C15, C2, #0\n" +
+            "MOV WSP, W0\n" +
+            "MOVQ %MM7, %RAX\n" +
+            "MOV %CR15, %RAX\n" +
+            "MOV %DR0, %RAX\n" +
+            "FLD %ST(1)"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "C0", "C15", "WSP", "MM7", "CR15", "DR0", "ST",
+        )) {
             assertTrue(
                 spans.any {
                     it.kind == PythonSpanKind.Keyword &&

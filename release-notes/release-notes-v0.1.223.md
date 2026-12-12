@@ -1,0 +1,313 @@
+# TX管理器 v0.1.223
+
+这版把寄存器染色逐架构审计了一遍：A32、A64、x86、RISC-V 的寄存器清单逐类列全，拿真汇编器逐条核查（194 条全对预期），早已染的照旧，真漏网的 58 个拼法补上了。打开 .s 文件，`cdp p15, #0, c0, c1, c2, #0` 里的 c0／c1／c2、`mov wsp, w0` 里的 wsp、`movq %mm0, %mm1` 里的 mm0／mm1、`mov %cr0, %rax`／`mov %dr7, %rax` 里的 cr0／dr7、`fld %st(1)` 里的 st，这次都是蓝绿的了，别的什么都没变。
+
+## 改了什么
+
+- **58 个寄存器拼法新染**（探针全绿，hidden/ci-0.1.223/probe-run4.log，194 条全对预期）：A32 协处理器寄存器 c0–c15（16 个，cdp／mrc 的操作数，上一版刚把 cdp 助记符补进表、操作数还黑着，这版补齐）；x86 的 MMX 寄存器 mm0–mm7（8 个）、控制寄存器 cr0–cr15（16 个）、调试寄存器 dr0–dr15（16 个）、x87 栈顶 st（`fld %st(1)` 里的 st 也染，括号里的数字照旧黑字）；A64 的 wsp（sp 的 32 位形）。
+- **逐架构审计结论**：A32 的 s0–s31／d0–d31／q0–q15／p0–p15／r0–r15／sp／lr／pc 早已染；A64 的 x0–x31／w0–w30／sp／xzr／wzr／b／h／s／d／q 标量形／v／z／p／za／zt 早已染；x86 的通用寄存器一家／r16–r31／段寄存器 cs 一家／xmm／ymm／zmm／k0–k7／bnd0–bnd3／tmm0–tmm7／rip 早已染；RISC-V 的 x0–x31／f0–f31／v0–v31／a0–a7／t0–t6／s0–s11／ft／fa／fs 一家早已染、无漏网。这版复核了范围、颜色照旧。
+- **维持黑字，如实记下**：系统寄存器名整类——A32 的 apsr／cpsr／spsr／fpscr／fpexc／fpsid／mvfr0、A64 的 nzcv／fpcr／fpsr／spsel／daif／currentel／rndr、RISC-V 的 mstatus／sstatus／mtvec 一类 CSR 名。它们编得过，但每架构几百个、是开放集合，只染手边几个是任意子集，要染以后整类一版。x86 的 tr 家族／xcr0 维持黑字（AT&T 的 %tr6／%xcr0 拼法汇编器全拒，Intel 拼法看着编得过其实是符号回落成内存操作数——Intel 的 cr16 也一样编得过、那不是寄存器）；eip／eflags／rflags／gdtr 一类不是操作数寄存器；st0–st7 的 NASM 拼法两种 GAS 语法都拒；w31 维持黑字（wsp 别名、既定口径）。超上限 c16／mm8／cr16／dr16 和前导零 c00／mm07／cr00 编不过、黑字不染。
+- **边界逐个钉死**：cr／dr 的保留号汇编器也收（编码存在），照汇编器口径染满 0–15；大写 C0／MM7／CR15／ST／WSP 照染；标签 c0:／st: 在行首按标签染；别的语言里同名变量不染（寄存器规则只在汇编着色里）；裸 al／cs 在条件指令行里不染的旧规则（184）不动。编码抽查钉死（cdp c0＝ee010f02、cdp c15＝ee01ff02、mov wsp, w0＝1100001f、movq %mm0, %mm1＝0f6fc8、mov %cr0, %rax＝0f20c0、mov %cr15, %rax＝440f20f8、mov %dr15, %rax＝440f21f8、fld %st＝d9c0、fld %st(7)＝d9c7）。样例四份（test-highlight-reg223-a32.s／-a64.s／-x86.s／-rv.s）各自 0 警告编过。助记符词表没动：不带点 3574、带点 1210、合计 4784 不变。
+- **⋮ 菜单「语法」还是三十四行，不加行、不加 strings**。
+- **其余一律没动**：.py 还是 Python 着色，.kt 还是 Kotlin 着色，.m／.mm 还是 Objective-C 着色，223 的寄存器审计样例、222 的 A32 余组样例、221 的 AMX／AVX10.2 样例、220 的 A64 近年扩展样例、219 的 RISC-V 近年扩展样例、218 的 x86 近年扩展样例、217 的掩码寄存器样例、216 的 AVX-512 第九片样例、215 的 AVX-512 第八片样例、214 的 AVX-512 第七片样例、213 的 AVX-512 第六片样例、212 的 AVX-512 第五片样例、211 的 AVX-512 第四片样例、210 的 AVX-512 第三片样例、209 的 AVX-512 第二片样例、208 的 AVX-512 样例、207 的压缩指令样例、206 的伪指令样例、205 的 CSR 样例、204 的 CFI 样例、203 的 hypervisor 样例、202 的 Svinval 样例、201 的 BF16 样例、200 的底 V 漏网词样例、198 的 Zicbom／Zicboz／Zicbop／Zihintntl 样例、197 的 Zimop／Zcmop 样例、196 的 Zvknha 样例、195 的 Zvkt 样例、194 的 Zvkb 样例、193 的 Zvknhb 样例、192 的 Zvks 样例、191 的 Zvkn 样例、190 的 Zvkg 样例、189 的 Zvbc 样例、188 的 Zvbb 样例、187 的 Zfh 样例、186 的 Zfa 样例、185 的掉队词样例、184 的 al／cs 条件码样例、183 的 MPX 样例、182 的 A32 VFP 传送／系统指令样例、181 的 A32 NEON 样例、180 的 A32 NEON 样例、179 的 A32 ARMv8 FP 样例和 fp16 样例、178 的 A32 VFP 样例、177 的 Zicond 样例、176 的 Zk* 样例、175 的 Zbk* 样例、174 的 Zbc／Zbs 样例、173 的 Zba／Zbb 样例、172 的 r31 样例、171 的 za／zt 点后缀样例、170 的前导零样例、169 的 tmm 样例、168 的新工具链样例、167 的 165 掉队词样例、166 的 SME2 多向量样例、165 的 A64 通用组样例、164 的 za／zt 样例、163 的 SME／SME2 样例、162 的 SVE／SVE2 样例、161 的系统级／扩展样例、160 的 FMA／CET 样例、159 的 BMI 样例、158 的 NEON 样例、157 的 SIMD 样例、156 的 x87 余词样例、155 的 x87 样例、154 的 x86 条件指令样例、153 的 A64 条件比较样例、152 的 A64 条件选择样例、151 的 A32 样例、148 的 A64 样例、x86 样例、149／150 的 RISC-V 样例颜色照旧，中英 strings 一条不加（各 34 条）。
+
+## 老实话
+
+- **颜色还是暂定的**：Python 是照他发的 MT 截图配的色，x86 汇编在 MT 里助记符／寄存器／标号／字符串／注释到底是什么颜色，我手头没有截图——这版颜色先沿用 Python 那套（关键字蓝绿、字符串绿、注释灰）。觉得不对味就发一张 MT 打开 .s 的截图来，下版按截图调色。
+- **下次的方向**：剩下 4 个 A64 掉队词（autibza／pacibza／cmlo／cmls）等 NDK r31 正式版或更新的 clang 出了再重探，这版不动——2026-12-12 又查了一次官方渠道 repository2-1.xml，31.0.16996043 仍是 beta 预览、稳定版仍是 r30 30.0.16248370；AVX-512 第一片（208）＋第二片（209）＋第三片（210）＋第四片（211）＋第五片（212）＋第六片（213）＋第七片（214）＋第八片（215）＋第九片（216）已进，其余家族和 VAES／VPCLMULQDQ 以后一片一片开；k0–k7 掩码寄存器染色已做完（217）；x86 近年扩展余组已做完（218）；RISC-V 近年扩展余组已做完（219，Zvabd／FP8 组等更新的汇编器）；A64 近年扩展余组已做完（220，autibza／pacibza 等更新的汇编器）；x86 AMX 新组＋AVX10.2 余组已做完（221，ACE 5 词等更新的汇编器）；A32 余组已做完（222，185 四词复探仍拒、vpt／vpst 形没定罪）；寄存器审计这版做完了（223，58 个拼法新染，系统寄存器名整类维持黑字、要染以后整类一版），VAES／VPCLMULQDQ／GFNI 还没排。
+- **四个已知小毛病（148 同款）**：`#` 在 RISC-V 里是行注释（ARM 里 # 是立即数 `mov x0, #1`），但高亮器是全架构共用的扫描器，`#` 染了就会把 ARM 的 `#1` 也当注释，所以 `#` 保持黑字，RISC-V 的 `#` 注释行不染（行里的词如果撞上助记符表还是会染）；RISC-V 寄存器区分大小写（ADD 能编过，A0 编不过），但高亮器查表前先小写，所以 RISC-V 文件里写 A0 也会染；`;` 在 clang 里是语句分隔符、不是注释——高亮器仍按 ARM 汇编／NASM／MASM 的规矩把 `;` 当注释染灰；条件码 al／cs 在条件指令行里 184 那版起不染了（csel／ccmp／it 这些行），但 RISC-V 文件里一个名叫 `cs` 的标号／符号（如 `j cs`）还是会染——扫描器分不出架构，RISC-V 样例里又一个裸 cs／al 都没有（探针已验），没法按行首助记符再分。**另记的**：v0.8b 里的 v0 会染（v0 是寄存器表里的词），.8b 这种排布后缀不染；`%st(1)` 里的 st 不是寄存器表里的词，所以 `fld %st(1)` 里只有 fld 染、st 是黑字——和 154 那版 `%eax` 里 eax 会染不一样，不是 bug；光秃 `bc` 还是会染（bc 只有带条件码 `bc.eq` 才是真指令，裸 bc 编不过，但 bc 以词干进表、所以裸 bc 也染）。**184 新记的**：`.word al` 这种指令行上的符号、行首裸 `al`／`cs`（前面没有助记符）、`=al` 这种字面量池符号也照旧染——都是同一个“共享扫描器分不出架构／分不出符号和寄存器”的根子，留给以后（真要修得做架构检测，是另一版的事）。**186 新记的**：`fli.h fa0, 1.0` 黑字不染（Zfa 的词、但要 Zfh 才开，留待 Zfh 版）；`fli.s fa0, 3.14159`／`fli.s fa0, 0.0` 里的 `fli.s` 照染（着色器不认立即数是不是 32 个定值之一）；`fcvtmod.w.d a0, fa0`（两操作数形）里的 `fcvtmod.w.d` 照染（着色器不认操作数个数）；`fli.sx`／`fminm.sx`／`fcvtmod.w.dx` 整串黑字不染（带点扫描查的是整段后缀，`fli.sx` 整个不在表里、掉回不带点查 `fli` 也不在表里；只有词干本身就是不带点词的才染词干，如 `fence.i2` 染 `fence`）；`fround.s fa0, fa1, rne` 三元形照染（助记符一样，着色器不认第三操作数是不是舍入模式）。**187 新记的**：`fli.h` 这版蓝绿了（186 那句“黑字不染”作废）；Zfhmin 6 个和 Zfh-only 23 个颜色一样（着色器不分扩展）；`fli.hx` 整串黑字不染（186 实测规则：整词不在表里＋词干不在不带点表里＝整串不染）；`fadd.hx`／`fmin.hx`／`fcvt.h.sx` 只染词干 `fadd`／`fmin`／`fcvt`（词干本身就是 A64 的不带点词，fence.i2 同款）；`fadd.h fa0, fa1`（两操作数形）里的 `fadd.h` 照染（着色器不认操作数个数）；`fcvt.h.s fa0, fa1, rne` 三元形照染（助记符一样，着色器不认第三操作数是不是舍入模式）；`fmin.h`／`fmax.h` 和 `fmin.s`／`fmax.s` 是不同词（.h 半精度、.s 单精度），别当成重复。**188 新记的**：`vclmul.vv`／`vclmul.vx`／`vclmulh.vv`／`vclmulh.vx`／`vghsh.vv`／`vgmul.vv` 这版还是黑字不染（不是 Zvbb 的词，门在 Zvbc／Zvkg，等各自的版；`vgmul.vv v1, v2, v3` 三元形也不染——二元形才是真写法）；`vror.vi v1, v2, 32` 里的 `vror.vi` 照染（着色器不认立即数是不是 0–31，汇编器也不卡——实测 32 编得过）；`vwsll.vi v1, v2, 32` 里的 `vwsll.vi` 照染（着色器不认立即数范围，汇编器卡 32 但着色器不卡）；`vclz.vx`／`vrol.vvx`／`vwsll.vix`／`vbrev8.vx`／`vrev8.vx` 整串黑字不染（186 实测规则：整词不在表里＋词干不在不带点表里＝整串不染）；`vrol.vv` 和 `vrol.vx` 是两个词、`vwsll.vv`／`vwsll.vx`／`vwsll.vi` 是三个词，别当成重复进表。**189 新记的**：`vclmul.vv`／`vclmul.vx`／`vclmulh.vv`／`vclmulh.vx` 这版蓝绿了（188 那句“黑字不染”作废）；`vghsh.vv`／`vgmul.vv` 这版还是黑字不染（不是 Zvbc 的词，门在 Zvkg，等下一版；`vgmul.vv v1, v2, v3` 三元形也不染——二元形才是真写法）；`vclmul.vi`／`vclmulh.vi` 不染（.vi 形根本不存在，汇编器不认）；`vclmul.vvx`／`vclmulh.vvx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vclmul／vclmulh 不在不带点表里＝整串不染）；`vclmul`／`vclmulh` 裸形不染（后缀是必需的，这版没进表）；`vclmul.vv` 和 `vclmul.vx` 是两个词、`vclmulh.vv`／`vclmulh.vx` 同款，别当成重复进表。**190 新记的**：`vghsh.vv`／`vgmul.vv` 这版蓝绿了（188／189 那句“黑字不染”作废）；`vghsh.vx`／`vgmul.vx`／`vghsh.vi`／`vgmul.vi` 不染（.vx／.vi 形根本不存在，汇编器不认）；`vghsh.vvx`／`vgmul.vvx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vghsh／vgmul 不在不带点表里＝整串不染）；`vghsh`／`vgmul` 裸形不染（后缀是必需的，这版没进表）；`vgmul.vv v1, v2, v3` 里的 `vgmul.vv` 照染、`vghsh.vv v1, v2` 里的 `vghsh.vv` 照染（着色器不认操作数个数，汇编器才卡）；vghsh 是三元形、vgmul 是二元形，别当成写错了。**191 新记的**：`vaesdf.vv`／`vaesdf.vs`／`vaesdm.vv`／`vaesdm.vs`／`vaesef.vv`／`vaesef.vs`／`vaesem.vv`／`vaesem.vs`／`vaeskf1.vi`／`vaeskf2.vi` 这版蓝绿了；`vaesdf.vx`／`vaesdm.vx`／`vaesef.vx`／`vaesem.vx` 不染（.vx 形根本不存在，汇编器不认）；`vaesdf.vvx`／`vaeskf1.vix` 整串黑字不染（186 实测规则：整词不在表里＋词干 vaesdf／vaeskf1 不在不带点表里＝整串不染）；`vaesdf`／`vaesdm`／`vaesef`／`vaesem`／`vaeskf1`／`vaeskf2` 裸形不染（后缀是必需的，这版没进表）；`vaesdf.vv v1, v2, v3` 里的 `vaesdf.vv` 照染、`vaeskf1.vi v1, v2` 里的 `vaeskf1.vi` 照染（着色器不认操作数个数，汇编器才卡）；.vv 形和 .vs 形是二元形、.vi 形是三元形带立即数轮号，别当成写错了；`vsha2ms.vv`／`vsha2ch.vv`／`vsha2cl.vv` 这版还是黑字不染（在 _zvkn 下编得过，但那是 Zvks／Zvknhb 族，留给 Zvks 版）；`vandn.vv`／`vandn.vx` 这版还是黑字不染（在 _zvkn 下编得过，但那是 Zvkb 族，留给 Zvkb 版）。**192 新记的**：`vsm4r.vs`／`vsm4k.vi`／`vsm3me.vv`／`vsm3c.vi` 这版蓝绿了；`vsm4r.vv` 不染（.vv 形根本不存在，汇编器不认）；`vsm4r.vsx`／`vsm3me.vvx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vsm4r／vsm3me 不在不带点表里＝整串不染）；`vsm4r`／`vsm4k`／`vsm3me`／`vsm3c` 裸形不染（后缀是必需的，这版没进表）；`vsm4r.vs v1, v2, v3` 里的 `vsm4r.vs` 照染、`vsm3me.vv v1, v2` 里的 `vsm3me.vv` 照染、`vsm4k.vi v1, v2` 里的 `vsm4k.vi` 照染（着色器不认操作数个数，汇编器才卡）；vsm4r.vs 是二元形、vsm3me.vv 是三元形、.vi 形是三元形带立即数，别当成写错了；`vsha2ms.vv`／`vsha2ch.vv`／`vsha2cl.vv` 这版还是黑字不染（191 那句“留给 Zvks 版”作废——探针已证它们是 Zvknhb／Zvkn 族的，等以后一个 Zvknhb 版）；`vsha256sig0.vv`／`vsha512sum0r.vv` 这些名黑字不染（向量指令里根本没有这些名，汇编器不认）；`vandn.vv`／`vandn.vx` 这版还是黑字不染（在 _zvks 下编得过，但那是 Zvkb 族，留给 Zvkb 版）。**193 新记的**：`vsha2ms.vv`／`vsha2ch.vv`／`vsha2cl.vv` 这版蓝绿了（192 那句“等以后一个 Zvknhb 版”到站了——这版就是那个 Zvknhb 版）；`vsha2ms.vs`／`vsha2ch.vs`／`vsha2cl.vs`／`vsha2ms.vx` 不染（.vs／.vx 形根本不存在，汇编器不认）；`vsha2ms.vvx`／`vsha2ch.vvx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vsha2ms／vsha2ch 不在不带点表里＝整串不染）；`vsha2ms`／`vsha2ch`／`vsha2cl` 裸形不染（后缀是必需的，这版没进表）；`vsha2ms.vv v1, v2` 里的 `vsha2ms.vv` 照染（着色器不认操作数个数，汇编器才卡）；三条全是三元形，别当成写错了；`vsha2c.vv` 黑字不染（这个名汇编器根本不认，词本身不存在）；`vandn.vv`／`vandn.vx` 这版还是黑字不染（在 _zvkn 下编得过，但那是 Zvkb 族，留给 Zvkb 版）。**194 新记的**：`vandn.vv`／`vandn.vx` 这版蓝绿了（191／192／193 那句“留给 Zvkb 版”到站了——这版就是那个 Zvkb 版）；`vbrev.v` 这版蓝绿了（188 那版探针漏了它，表里一直没有，这版当 Zvbb 补漏收进来了）；`vandn.vs`／`vandn.vi` 不染（.vs／.vi 形根本不存在，汇编器不认；vandn.vi 这个名在八个门下全是 unrecognized，词本身不存在）；`vbrev.vs`／`vbrev.vx` 不染（形根本不存在，汇编器不认）；`vandn.vvx`／`vbrev.vx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vandn／vbrev 不在不带点表里＝整串不染）；`vandn`／`vbrev` 裸形不染（后缀是必需的，这版没进表）；`vandn.vv v1, v2` 里的 `vandn.vv` 照染、`vbrev.v v1, v2, v3` 里的 `vbrev.v` 照染（着色器不认操作数个数，汇编器才卡）；vandn 二人全是三元形、vbrev.v 是二元形，别当成写错了；`vclz.v`／`vctz.v`／`vcpop.v` 在 _zvkb 下编不过、着色器里照旧染（词在表里，着色器不分门）。**195 新记的**：`vsha2kt.vv`／`vkt.vv`／`vzkt.vv`／`vaeskt.vv`／`vsm4kt.vi` 黑字不染（编造名，词本身不存在，汇编器不认——Zvkt 没有新词）；`vandn.vvx`／`vsha2ms.vvx`／`vsm4r.vsx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vandn／vsha2ms／vsm4r 不在不带点表里＝整串不染）；`vclz.v`／`vctz.v`／`vcpop.v` 在 _zvkb 下编不过、着色器里照旧染（词在表里，着色器不分门）；着色器里没有“Zvkt 门”的概念——33 个族词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**196 新记的**：`vsha256ms.vv`／`vsha256ch.vv`／`vsha256cl.vv`／`vsha2c.vv`／`vsha2ms.vs`／`vsha2ms.vx`／`vsha2ms.vi` 黑字不染（词本身不存在，汇编器不认——Zvknha 没有自己独有的词）；`vsha2ms.vvx`／`vsha2ch.vvx`／`vsha2cl.vvx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vsha2ms／vsha2ch／vsha2cl 不在不带点表里＝整串不染）；着色器里没有“Zvknha 门”的概念——3 个真词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**197 新记的**：`mop.r.0`／`mop.rr.0`／`c.mop.1` 这版蓝绿了；`c.mop.0`／`c.mop.2`／`c.mop.4`／`c.mop.6`／`c.mop.8`／`c.mop.10`／`c.mop.12`／`c.mop.14` 黑字不染（偶数 c.mop 根本不存在，汇编器不认——c.mop 只有奇数；c.mop.0 的编码位就是早已在表里的 c.nop）；`mop.r.0x`／`mop.rr.0x`／`c.mop.1x` 整串黑字不染（带点扫描查的是整段后缀，`mop.r.0x` 整个不在表里、掉回不带点查 `mop` 也不在表里；只有词干本身就是不带点词的才染词干，如 `fence.i2` 染 `fence`）；`mop.q.0`／`mop.rz.0`／`mop.rrq.0`／`c.moq.1` 整串黑字不染（词干改了的形，186 实测规则）；`mop.r.0 a0` 里的 `mop.r.0` 照染、`mop.rr.0 a0, a1` 里的 `mop.rr.0` 照染、`c.mop.1 a0` 里的 `c.mop.1` 照染（着色器不认操作数个数，汇编器才卡）；mop.r 是二元形、mop.rr 是三元形、c.mop 无操作数形，别当成写错了；`c.nop` 照旧染（它就是 c.mop.0 那个编码位）；着色器里没有“Zimop 门／Zcmop 门”的概念——48 个词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**198 新记的**：`cbo.clean`／`prefetch.i`／`ntl.p1` 这版蓝绿了；`cbo.cleanx`／`cbo.zerox`／`ntl.p2`／`ntl.s2`／`ntl.p0`／`ntl.s0` 整串黑字不染（186 实测规则：整词不在表里＋词干 cbo／ntl 不在不带点表里＝整串不染）；`prefetch.x` 只染 `prefetch` 那段、`.x` 黑字（词干 prefetch 本身就是不带点表里的 x86 词，fence.i2 同款）；`prefetch.ix`／`prefetch.rx`／`prefetch.wx`／`ntl.p1x` 整词不染（带点扫描查的是整段后缀，`prefetch.ix` 整个不在表里、掉回不带点查 `prefetch` 才染词干）；`cbo.clean a0` 里的 `cbo.clean` 照染、`prefetch.i a0` 里的 `prefetch.i` 照染、`ntl.p1 a0` 里的 `ntl.p1` 照染（着色器不认操作数个数，汇编器才卡）；cbo／prefetch 是 0 偏移地址形、ntl 无操作数形，别当成写错了；`prefetch` 裸词照旧染（x86 先占了，不是 Zicbop 的词）；着色器里没有“缓存门”的概念——11 个词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**199 新记的**：`vfadd.vv`／`vfncvt.f.f.w`／`vfwcvt.f.f.v` 这版照旧蓝绿（早已在表里，这版一个字没动）；`vfsgnj.vv`／`vfclass.v`／`vfwadd.vv`／`vfwmacc.vv`／`vfmerge.vfm` 这版还是黑字不染（底 V 漏网，不是 Zvfh 的词，这版不进表，留给以后一版再定）；`vfround.v` 黑字不染（这个名汇编器根本不认，词本身不存在）；`vfaddx`／`vfadd.vvx`／`vfncvt.f.f.wx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vfadd／vfncvt／vfwcvt 不在不带点表里＝整串不染）；`vfadd.vx`／`vfrsub.vv`／`vfrdiv.vv`／`vfmnadd.vv` 不染（形根本不存在，汇编器不认；vfmnadd 是错拼，正确是 vfnmadd）；`vfmerge.vfm v1, v2, fa0, v0` 里的 `vfmerge.vfm` 照旧黑字（词不在表里；着色器不认操作数个数，汇编器才卡）；着色器里没有“半精度门”的概念——80 个词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**200 新记的**：`vfsgnj.vv`／`vfclass.v`／`vfwadd.vv`／`vfwmacc.vv`／`vfmerge.vfm` 这版蓝绿了（199 那句“还是黑字不染”作废——这版就是那个补齐版）；36 个漏网词全蓝绿，`vfround.v` 照旧黑字不染（这个名汇编器根本不认，词本身不存在）；`vfsgnjx.vf`／`vfsgnjx.vv` 这版蓝绿（它们就是 36 个里的真词，不是近似形）；`vfsgnjx.vvx`／`vfmax.vfx`／`vfclass.vx` 整串黑字不染（186 实测规则：整词不在表里＋词干 vfsgnjx／vfmax／vfclass 不在不带点表里＝整串不染）；`vfsgnq.vf`／`vfwaddq.vv` 整串黑字不染（词干末字换 q 的形，汇编器不认）；`vfmerge.vfm v1, v2, fa0, v0` 里的 `vfmerge.vfm` 这版蓝绿（着色器不认操作数个数，汇编器才卡）；着色器里没有“底 V 门”的概念——36 个词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**201 新记的**：`fcvt.bf16.s`／`fcvt.s.bf16`／`vfncvtbf16.f.f.w`／`vfwcvtbf16.f.f.v`／`vfwmaccbf16.vv`／`vfwmaccbf16.vf` 这版蓝绿了；`vfncvt.bf16.f.w`／`vfwcvt.f.bf16.v`／`vfncvt.f.bf16.w`／`vfwmacc.bf16.vv`／`vfwmsacbf16.vv` 黑字不染（汇编器不认的拼法，不是掉队词）；`fcvt.bf16.sx`／`fcvt.s.bf16x` 只染 `fcvt` 那段（fcvt 裸词是不带点表里的 A64 词，扫描器段级取前缀＋词干回落的本来样子）；`vfncvtbf16.f.f.wx`／`vfwcvtbf16.f.f.vx`／`vfwmaccbf16.vfx`／`vfncvtbf1q.f.f.w` 整串黑字不染（186 实测规则：整词不在表里＋词干不在不带点表里＝整串不染）；`fcvt.bf16.s fa0, fa1` 里的 `fcvt.bf16.s` 这版蓝绿（着色器不认操作数是不是浮点寄存器，汇编器才卡）；着色器里没有“BF16 门”的概念——6 个词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**202 新记的**：`sfence.inval.ir`／`sfence.w.inval`／`sinval.vma` 这版蓝绿了；`sfence.inval` 裸形黑字不染（这个拼法汇编器根本不认，不是掉队词）；`sfence.inval.irx`／`sfence.inval.ix`／`sfence.w.invalx`／`sfence.w.invax` 只染 `sfence` 那段（sfence 裸词是不带点表里的词，扫描器段级取前缀＋词干回落的本来样子）；`sfencq.inval.ir`／`sfencq.w.inval`／`sinval.vmax`／`sinval.vmx`／`sinvaq.vma` 整串黑字不染（186 实测规则：整词不在表里＋词干不在不带点表里＝整串不染）；`sinval.vma a0` 里的 `sinval.vma` 照染（着色器不认操作数个数，汇编器才卡）；`sfence.inval.ir a0` 里的 `sfence.inval.ir` 照染（同款，着色器不认操作数个数）；着色器里没有“Svinval 门”的概念——3 个词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**203 新记的**：`hfence.vvma`／`hinval.vvma`／`hlv.b`／`hsv.b` 这 17 个词这版蓝绿了；`hlv.bx`／`hfence.vvmax`／`hinval.vvmax`／`hsv.bx`／`hlv.x`／`hlq.b`／`hfencq.vvma` 整串黑字不染（186 实测规则：整词不在表里＋词干 hfence／hinval／hlv／hlvx／hsv 不在不带点表里＝整串不染，没有词干回落）；`hinval.vvma a0` 里的 `hinval.vvma` 照染、`hinval.vvma` 裸形也染（着色器不认操作数个数，汇编器才卡）；`hlv.b a0, 4(a1)` 里的 `hlv.b` 照染（着色器不认偏移是不是 0，汇编器才卡）；着色器里没有“H 门／Svinval 门”的概念——17 个词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**204 新记的**：`lpad`／`sspush`／`sspopchk`／`ssrdp`／`ssamoswap.w`／`ssamoswap.d` 这 6 个词这版蓝绿了；`lpadx`／`sspushx`／`sspopchkx`／`ssrdpx`／`ssamoswap.wx`／`ssamoswap.dx`／`ssamoswap.x`／`lpaq` 整串黑字不染（186 实测规则：整词不在表里＋词干 ssamoswap 不在不带点表里＝整串不染，没有词干回落）；`ssamoswap.w.aq` 只染 `ssamoswap.w` 那段、`.aq` 黑字（.aq／.rl 后缀形不单列进表，和 `amoswap.w.aq` 同款）；`lpad a0` 里的 `lpad` 照染、`lpad` 裸形也染、`sspush a0` 里的 `sspush` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“实验门”的概念——6 个词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**205 新记的**：`rdcycleh`／`rdinstreth`／`rdtimeh` 这 3 个词这版蓝绿了；`rdcyclehx`／`rdinstrethx`／`rdtimehx`／`rdcycleq`／`rdinstretq`／`rdtimeq` 整串黑字不染（plain 扫描器只认整词、没有词干回落，`rdcycleq` 里的 `rdcycle` 那段也不染）；`rdcycleh` 裸形也染、`rdcycleh a0, a1` 里的 `rdcycleh` 照染（着色器不认操作数，汇编器才卡）；着色器里没有 rv32／rv64 宽度的概念——3 个 h 形词在 rv64 文件里也染，汇编器在 rv64 下拒它们。**206 新记的**：`lla`／`negw`／`vmv1r.v`／`vmv2r.v`／`vmv4r.v`／`vmv8r.v` 这 6 个词这版蓝绿了；`llax`／`negwx`／`vmv1r.vx`／`llq`／`negq`／`vmv1r.q` 整串黑字不染（plain 扫描器只认整词、没有词干回落，带点近似形整串不在带点表、词干 `vmv1r` 也不在不带点表）；`vmv3r.v`／`vmv16r.v`／`vmv1r.x` 黑字不染（形根本不存在，汇编器不认）；`lla` 裸形也染、`negw a0` 里的 `negw` 照染、`vmv1r.v v8` 里的 `vmv1r.v` 照染（着色器不认操作数，汇编器才卡）；着色器里没有 rv32／rv64 宽度的概念——`negw` 在 rv32 文件里也染，汇编器在 rv32 下拒它。**207 新记的**：`c.flw`／`c.flwsp`／`c.fsw`／`c.fswsp`／`c.jal`／`c.unimp`／`c.lbu`／`c.lh`／`c.lhu`／`c.mul`／`c.not`／`c.sb`／`c.sext.b`／`c.sext.h`／`c.sh`／`c.zext.b`／`c.zext.h`／`c.zext.w` 这 18 个词这版蓝绿了；`c.lbux`／`c.luq`／`c.zext.bx`／`c.jalx`／`c.mulx`／`c.unimq` 整串黑字不染（带点近似形整串不在带点表、点分前缀也不在、词干 `c` 不在不带点表）；`c.lq`／`c.sq`／`c.lqsp`／`c.sqsp` 黑字不染（128 位形，汇编器不认）；`c.lbu` 裸形也染、`c.mul a0` 里的 `c.mul` 照染、`c.unimp a0` 里的 `c.unimp` 照染（着色器不认操作数，汇编器才卡）；着色器里没有 rv32／rv64 宽度的概念——`c.jal`／`c.flw` 一家在 rv64 文件里也染、`c.zext.w` 在 rv32 文件里也染，汇编器分别在对应宽度下拒它们；着色器里没有“Zcb 门”的概念——12 个 Zcb 词在哪个门下开、哪个门下不开，着色器一律只看词在不在表里。**208 新记的**：`vpermb`／`vpermw`／`vpermi2b`／`vpermt2b`／`vpmovb2m`／`vpmovm2b`／`valignd`／`vblendmps`／`vpblendmb`／`vpternlogd` 这 28 个词这版蓝绿了；`vpermbx`／`vpmovb2mx`／`vpternlogdx` 整串黑字不染（plain 扫描器只认整词、没有词干回落）；`k0`–`k7` 掩码寄存器黑字不染（{k1} 里也一样，留给以后单独一版），`zmm0`–`zmm31` 照旧蓝绿；`vpermb` 裸形也染、`vpmovb2m zmm0, k1` 里的 `vpmovb2m` 照染、`vpternlogd zmm0, zmm1, zmm2` 里的 `vpternlogd` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“AVX-512 门”的概念——28 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**209 新记的**：`vpmovdb`／`vpmovwb`／`vpmovsdb`／`vpmovusdb`／`vexpandps`／`vpexpandd`／`vcompressps`／`vpcompressd`／`vpscatterdd`／`vscatterdps` 这 34 个词这版蓝绿了；`vpmovdbx`／`vexpandpsx`／`vpscatterddx` 整串黑字不染（plain 扫描器只认整词、没有词干回落）；`k0`–`k7` 掩码寄存器黑字不染（{k1} 里也一样，留给以后单独一版），`zmm0`–`zmm31` 照旧蓝绿；`vpmovdb` 裸形也染、`vpmovdb zmm0, zmm1` 里的 `vpmovdb` 照染、`vpscatterdd [rax+zmm2*4], zmm1` 里的 `vpscatterdd` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“AVX-512 门”的概念——34 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**210 新记的**：`vpconflictd`／`vpopcntd`／`vrangeps`／`vscalefps`／`vgetexpps`／`vfixupimmps`／`vrndscaleps`／`vreduceps`／`vfpclassps`／`kmovw`／`kandw` 这 89 个词这版蓝绿了；`vpconflictdx`／`kmovwx`／`vreducemps` 整串黑字不染；`k0`–`k7` 掩码寄存器黑字不染，`zmm0`–`zmm31` 照旧蓝绿；`kmovw` 裸形也染、`kmovw k1, rax` 里的 `kmovw` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“AVX-512 门”的概念——89 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**211 新记的**：`vpmadd52luq`／`vpcompressb`／`vpexpandb`／`vpshldd`／`vpshldvd`／`vpmultishiftqb`／`vpshufbitqmb`／`vpopcntb`／`vpdpbssd`／`vpdpwsuds` 这 26 个词这版蓝绿了，`vpdpbusd` 一家 4 词照旧蓝绿（早已在表里）；`vpdpbusdx`／`vpopcntbx`／`vpshld`／`vpdpwsudss` 整串黑字不染；`vpdpbsud`／`vpdpbsuds` 这版还是黑字不染（探针验过、还没进表，留给以后一片）；`k0`–`k7` 掩码寄存器黑字不染，`zmm0`–`zmm31` 照旧蓝绿；`vpopcntb` 裸形也染、`vpshldd zmm0, zmm1, zmm2` 里的 `vpshldd` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“AVX-512 门”的概念——26 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**212 新记的**：`vpdpbsud`／`vdpbf16ps`／`vexp2ps`／`vrcp28ss`／`vgatherpf0dps`／`vscatterpf1qpd`／`v4fmaddps`／`vp4dpwssd` 这 37 个词这版蓝绿了；`vdpbf16psx`／`vexp2psx`／`vgatherpf0dpsx` 整串黑字不染；`k0`–`k7` 掩码寄存器黑字不染，`zmm0`–`zmm31` 照旧蓝绿；`vexp2ps ymm0, ymm1` 里的 `vexp2ps` 照染、`v4fmaddps zmm0, zmm4, zmm8` 里的 `v4fmaddps` 照染（着色器不认操作数，汇编器才卡）；PF 的 Intel 写法 clang 编不过但照染（词是真指令）；着色器里没有“AVX-512 门”的概念——37 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**213 新记的**：`vpcmpb`／`vpcmpd`／`vpcmpub`／`vcmpps`／`vcmpss`／`vptestmb`／`vptestnmb`／`vp2intersectd`／`vpmullq` 这 23 个词这版蓝绿了，`vtestps`／`vtestpd` 照旧蓝绿（早已在表里）；`vpcmpdx`／`vtestpsx`／`vpmullqx` 整串黑字不染；`k0`–`k7` 掩码寄存器黑字不染，`zmm0`–`zmm31` 照旧蓝绿；`vtestps zmm0, zmm1` 里的 `vtestps` 照染、`vp2intersectd k1, k2, zmm0, zmm1` 里的 `vp2intersectd` 照染、`vcmpss k1, xmm0, xmm1, xmm2, 0` 里的 `vcmpss` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“AVX-512 门”的概念——23 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**214 新记的**：`vprold`／`vprolvd`／`vprorvq`／`vpsravw`／`vpsraq`／`vcvtps2udq`／`vcvtqq2pd`／`vcvttpd2uqq` 这 29 个词这版蓝绿了，`vpsravd` 照旧蓝绿（早已在表里）；`vproldx`／`vcvtps2udqx` 整串黑字不染；`k0`–`k7` 掩码寄存器黑字不染，`zmm0`–`zmm31` 照旧蓝绿；`vprold zmm0, zmm1, zmm2` 里的 `vprold` 照染、`vcvtpd2udq zmm0, zmm1` 里的 `vcvtpd2udq` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“AVX-512 门”的概念——29 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**215 新记的**：`vsha512msg1`／`vsha512rnds2`／`vsm3msg1`／`vsm3rnds2`／`vsm4key4`／`vcvtph2dq`／`vcvtph2pd`／`vcvtph2psx` 这 26 个词这版蓝绿了；`vsha512msg1x`／`vcvtph2dqx` 整串黑字不染；`k0`–`k7` 掩码寄存器黑字不染，`zmm0`–`zmm31` 照旧蓝绿；`vsha512msg1 ymm0, ymm1` 里的 `vsha512msg1` 照染、`vsm4key4 zmm0{k1}{z}, zmm1, zmm2` 里的 `vsm4key4` 照染、`vcvtph2dq zmm0, zmm1` 里的 `vcvtph2dq` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“AVX-512 门”的概念——26 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**216 新记的**：`vaddph`／`vcmpph`／`vcomish`／`vaddsh`／`vmovsh`／`vfmadd132ph`／`vfmadd132sh`／`vfpclassph`／`vgetexpph`／`vscalefph`／`vrcpph` 这 58 个词这版蓝绿了；`vaddphx`／`vfmadd132phx` 整串黑字不染；`vcmph`／`vrangeph`／`vrangesh` 黑字不染（错拼法／词不存在）；`k0`–`k7` 掩码寄存器黑字不染，`zmm0`–`zmm31` 照旧蓝绿；`vaddph zmm0, zmm1` 里的 `vaddph` 照染、`vmovsh xmm0, xmm1` 里的 `vmovsh` 照染、`vfpclassph k1, zmm1` 里的 `vfpclassph` 照染（着色器不认操作数，汇编器才卡）；着色器里没有“AVX-512 门”的概念——58 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**217 新记的**：`k0`–`k7` 掩码寄存器这版蓝绿了（208–216 每版那句“黑字不染，留给以后单独一版”到站了——这版就是那一版）；`k8`／`k9`／`k10` 黑字不染（寄存器不存在，汇编器不认）；`k00`／`k01` 黑字不染（前导零，跟 x00 同一条规则）；`xk1`／`k1x` 整串黑字不染（词中嵌不是寄存器）；`zmm0{k0}` 里的 `k0` 照染（汇编器拒 k0 作掩码装饰器，着色器不认操作数位置）；ARM／RISC-V 文件里符号恰好叫 `k1` 作操作数会染成寄存器色（共享扫描器不分架构，x86 里汇编器本身拒 k1 作标签操作数）；Python／Kotlin／C 里变量名 `k1` 不染（寄存器规则只在汇编扫描器里）。**218 新记的**：`push2`／`ccmpe`／`cfcmove`／`cmpexadd`／`aadd`／`urdmsr`／`vpdpwusd`／`vminmaxps`／`vcomxss` 这 141 个词这版蓝绿了；`push2x`／`ccmpex`／`cmpexaddx` 整串黑字不染（plain 扫描器只认整词、没有词干回落）；`cmpccxadd`／`ccmpp`／`ctestp`／`cfcmov` 裸形黑字不染（词不存在或条件码不存在，汇编器不认）；`ccmpe rax, rbx` 里的 `ccmpe` 照染（汇编器要 {dfv=...} 装饰器，着色器不认操作数）；`ccmp` 裸词照旧染（ARM 条件比较词早在表里）；`r16`–`r31` 这版蓝绿了，`r32`／`r0d`／`r16h`／`r016` 黑字不染；ARM／RISC-V 文件里符号恰好叫 `r16` 作操作数会染成寄存器色（共享扫描器不分架构，ARM 只有 r0–r15）；着色器里没有“APX／AVX10 门”的概念——141 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里（汇编器其实也不卡 march）。**219 新记的**：`wrs.nto`／`amocas.w`／`amoswap.b`／`flh`／`fsh`／`lb.aq`／`vqdot.vv`／`cm.push`／`cm.jt` 这 55 个词这版蓝绿了；`wrs.ntox`／`amocas.wx`／`flhx`／`lb.aqx`／`cm.pushx` 整串黑字不染（近似形整串不在表、词干也不在不带点表）；`vabs.v`／`vabd.vv`／`vfncvt.f.f.q`／`vfext.vf2` 黑字不染（汇编器还不认这些扩展的门，等更新的再重探）；`amocas.w.aq` 只染 `amocas.w` 那段、`.aq` 黑字（后缀形不单列进表，AMO 家族老规矩）；`wrs.nto a0`／`cm.jt 32`／`lb.rl` 里的助记符照染（着色器不认操作数，汇编器才卡）；着色器里没有“Zawrs／Zacas 门”的概念——55 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里。**220 新记的**：`cbgt`／`cbhi`／`cbeq`／`cbne`／`cbbgt`／`cbhgt`／`swpp`／`ldclrp`／`ldsetp`／`cmlo`／`cmls` 这 30 个词这版蓝绿了；`cbgtx`／`swppx`／`cmlox` 整串黑字不染（近似形整串不在表、词干也不在不带点表）；`rndr`／`rndrrs` 黑字不染（系统寄存器名，不是助记符）；`autibza`／`pacibza`／`gcssb` 黑字不染（汇编器编不过或拼写不存在，等更新的再重探）；`bc.eq` 整段蓝绿（条件后缀扫描器整段染，不单列进表）；`cbgt x0, x1`（少标签）／`swpp x0, x1, x2, x3, [x4]`（五操作数形）里的助记符照染（着色器不认操作数，汇编器才卡）；着色器里没有“CMPBR／LSE128 门”的概念——30 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里。**221 新记的**：`ldtilecfg`／`tcmmimfp16ps`／`tilemovrow`／`tileloaddrs`／`vaddbf16`／`vcvtph2ibs`／`movrs`／`vbcstnebf162ps` 这 121 个词这版蓝绿了；`vaddbf16x`／`tilemovrowx` 整串黑字不染（近似形整串不在表、词干也不在不带点表）；`bsrinit`／`tilemovcol` 黑字不染（ACE 词，现在的汇编器不认，等更新的再重探）；`ttmmrlfp16ps`／`tilemovrs`／`tdptf32ps`／`vaddsbf16` 黑字不染（拼法不存在）；`movrsb` 黑字不染（AT&T 后缀形，真词是裸 movrs）；`tilemovrow ymm0, tmm1, eax`（ymm 形）／`vcmpbf16 zmm0, zmm1, zmm2, 0`（zmm 目的形）里的助记符照染（着色器不认操作数，汇编器才卡）；着色器里没有“AMX／AVX10.2 门”的概念——121 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里。**222 新记的**：`tbb [pc, r0]`／`itt eq`／`qadd8 r0, r1, r2`／`sg`／`lda r0, [r1]`／`cdp p15, #0, c0, c1, c2, #0`／`aesd.8 q0, q1`／`vadd.s8 q0, q1, q2`／`vctp.8 r0` 这 498 个词这版蓝绿了；`tbbx`／`qadd8x`／`vadx.s8` 整串黑字不染（近似形整串不在表）；`vcvt.f16.f32`／`vsel.f32`／`vdup.64` 黑字不染（复探还是全拒，半精度转换只认 vcvtb／vcvtt 写法）；`pac`／`aut`／`vpt`／`vpst` 黑字不染（现在的汇编器全门拒或形没定罪，等更新的再重探）；`b.w .` 整段蓝绿（带点表整段染）；`tbb r0`（错操作数形）里的 tbb 照染（着色器不认操作数，汇编器才卡）；着色器里没有“A32 门”的概念——498 个词在哪个 march 下开、哪个 march 下不开，着色器一律只看词在不在表里。**223 新记的**：`c0`–`c15`／`mm0`–`mm7`／`cr0`–`cr15`／`dr0`–`dr15`／`st`／`wsp` 这 58 个拼法这版蓝绿了（上面那句“`%st(1)` 里的 st 是黑字”作废）；`c16`／`mm8`／`cr16`／`dr16`／`c00`／`mm07` 黑字不染（超上限／前导零，汇编器不认）；`apsr`／`fpscr`／`nzcv`／`fpcr`／`mstatus` 黑字不染（系统寄存器名整类维持黑字，口径见上）；`tr6`／`xcr0`／`eip`／`st0` 黑字不染（AT&T 拼法编不过或不是操作数寄存器）；`st(8)` 里的 `st` 照染（着色器不看括号里的数字，汇编器才卡）；错架构形照染（RISC-V 文件里的 `c0`、A32 文件里的 `mm0`，共享扫描器不分架构）；操作数位置的同名符号会误染成寄存器色（和 `x0` 一样），行首 `c0:`／`st:` 按标签染。
+- **数字和类型名这版还是不染**：`mov x0, #0x10` 里的 x10、`mov x0, #42` 里的 42 都是黑字；标号引用（`b .L1` 里的 .L1）也不染，只有标号定义（`foo:`、`.L1:`）才染。
+- **单测**：1435 例全过（SyntaxLanguageTest 682 例，v0.1.222 的 1431＋4 新例）。
+
+## 真机验什么
+
+- 打开 223 的寄存器审计样例（hidden/ci-0.1.223/test-highlight-reg223-a32.s／-a64.s／-x86.s／-rv.s）：c0／c15／wsp／mm0／mm7／cr0／dr7／st 蓝绿，apsr／nzcv／mstatus 黑字。
+- 打开 222 的 A32 余组样例（hidden/ci-0.1.222/test-highlight-a32rest222-v7t.s）：498 个新词照旧全蓝绿，cdp 行的 c0／c1／c2 这次也蓝绿。
+- 打开一段手写的样例贴进 .s：
+  ```
+  reg_demo:
+      cdp p15, #0, c0, c1, c2, #0
+      mrs r0, apsr
+      mov wsp, w0
+      movq %mm0, %mm1
+      mov %cr0, %rax
+      fld %st(1)
+      bx lr
+  ```
+  cdp／p15／c0／c1／c2／mrs／r0／wsp／w0／movq／mm0／mm1／cr0／rax／fld／st／bx 蓝绿，apsr 整串黑字。
+- 打开 222 的 A32 余组样例（hidden/ci-0.1.222/test-highlight-a32rest222-v7t.s 363 词、-v8a.s 60 词、-m81.s 75 词）：498 个新词全蓝绿，r0／q0／s0 照旧。
+- 打开 221 的 AMX／AVX10.2 样例（hidden/ci-0.1.221/test-highlight-amxavx10221.s）：121 个新词照旧全蓝绿。
+- 打开一段手写的样例贴进 .s：
+  ```
+  a32_demo:
+      tbb [pc, r0]
+      itt eq
+      moveq r0, r1
+      qadd8 r0, r1, r2
+      sg
+      lda r0, [r1]
+      aesd.8 q0, q1
+      vadd.s8 q0, q1, q2
+      vcvt.f16.f32 q0, q1
+      vpt eq
+      tbbx [pc, r0]
+      bx lr
+  ```
+  tbb／itt／moveq／qadd8／sg／lda／aesd.8／vadd.s8／bx 蓝绿，vcvt.f16.f32／vpt／tbbx 整串黑字。
+- 打开 221 的 AMX／AVX10.2 样例（hidden/ci-0.1.221/test-highlight-amxavx10221.s）：121 个新词全蓝绿，tmm0／zmm0／ymm0 照旧。
+- 打开 220 的 A64 近年扩展样例（hidden/ci-0.1.220/test-highlight-a64recent220.s）：30 个新词照旧全蓝绿。
+- 打开一段手写的样例贴进 .s：
+  ```
+  recent_demo:
+      ldtilecfg [rax]
+      tcmmimfp16ps tmm0, tmm1, tmm2
+      tilemovrow zmm0, tmm1, eax
+      vaddbf16 zmm0, zmm1, zmm2
+      vcvtph2ibs zmm0, zmm1
+      movrs rax, [rbx]
+      bsrinit
+      ttmmrlfp16ps zmm0, tmm1, tmm2
+      vaddbf16x zmm0, zmm1, zmm2
+      ret
+  ```
+  ldtilecfg／tcmmimfp16ps／tilemovrow／vaddbf16／vcvtph2ibs／movrs 蓝绿，bsrinit／ttmmrlfp16ps／vaddbf16x 整串黑字。
+- 打开 220 的 A64 近年扩展样例（hidden/ci-0.1.220/test-highlight-a64recent220.s）：30 个新词全蓝绿，x0／w0 照旧。
+- 打开 219 的 RISC-V 近年扩展样例（hidden/ci-0.1.219/test-highlight-riscvrecent219.s）：55 个新词照旧全蓝绿。
+- 打开一段手写的样例贴进 .s：
+  ```
+  recent_demo:
+      cbgt x0, x1, recent_demo
+      cbbgt w0, w1, recent_demo
+      swpp x0, x1, [x2]
+      ldclrp x0, x1, [x2]
+      cmlo v0.8b, v1.8b, v2.8b
+      bc.eq recent_demo
+      mrs x0, rndr
+      autibza x0
+      cbgtx x0, x1, recent_demo
+      ret
+  ```
+  cbgt／cbbgt／swpp／ldclrp／cmlo 蓝绿，bc.eq 整段蓝绿，rndr／autibza／cbgtx 整串黑字。
+- 打开 219 的 RISC-V 近年扩展样例（hidden/ci-0.1.219/test-highlight-riscvrecent219.s）：55 个新词全蓝绿，a0／fa0 照旧。
+- 打开 218 的 x86 近年扩展样例（hidden/ci-0.1.218/test-highlight-x86recent218.s）：141 个新词照旧全蓝绿，r16／r31d 蓝绿。
+- 打开一段手写的样例贴进 .s：
+  ```
+  recent_demo:
+      wrs.nto
+      amocas.w a0, a1, (a2)
+      amocas.w.aq a0, a1, (a2)
+      amoswap.b a0, a1, (a2)
+      flh fa0, 0(a0)
+      lb.aq a0, (a1)
+      cm.push {ra}, -16
+      vabs.v v1, v2
+      wrs.ntox
+      ret
+  ```
+  wrs.nto／amocas.w／amoswap.b／flh／lb.aq／cm.push 蓝绿，amocas.w.aq 只染词干那段，vabs.v／wrs.ntox 整串黑字。
+- 打开 218 的 x86 近年扩展样例（hidden/ci-0.1.218/test-highlight-x86recent218.s）：141 个新词全蓝绿，r16／r31d 蓝绿，rax／rbx 照旧。
+- 打开 217 的掩码寄存器样例（hidden/ci-0.1.217/test-highlight-mask217.s）：k0–k7 照旧全蓝绿。
+- 打开一段手写的样例贴进 .s：
+  ```
+  recent_demo:
+      push2 rax, rbx
+      ccmpe{dfv=of} rax, rbx
+      cmpexadd [rax], rbx, rcx
+      aadd [rax], rbx
+      mov r16, rax
+      mov r32, rax
+      cmpccxadd [rax], rbx, rcx
+      ret
+  ```
+  push2／ccmpe／cmpexadd／aadd／r16 蓝绿，r32／cmpccxadd 整串黑字。
+- 打开 217 的掩码寄存器样例（hidden/ci-0.1.217/test-highlight-mask217.s）：k0–k7 全蓝绿，{k1}{z} 里 k1 蓝绿，KMOVW K7 大写蓝绿，zmm／eax 照旧。
+- 打开 216 的 AVX-512 第九片样例（hidden/ci-0.1.216/test-highlight-avx512216.s）：58 个词照旧蓝绿，k1 这次也蓝绿了。
+- 打开一段手写的样例贴进 .s：
+  ```
+  mask_demo:
+      kmovw k1, eax
+      kaddb k1, k2, k3
+      vaddps zmm0{k1}{z}, zmm1, zmm2
+      kmovw k8, eax
+      kmovw k00, eax
+      ret
+  ```
+  k1／k2／k3 蓝绿，k8／k00 整串黑字。
+- 打开 216 的 AVX-512 第九片样例（hidden/ci-0.1.216/test-highlight-avx512216.s）：58 个新词全蓝绿，zmm／xmm／ymm 蓝绿，k1 黑字。
+- 打开一段手写的样例贴进 .s：
+  ```
+  avx512_demo:
+      vaddph zmm0, zmm1, zmm2
+      vcmpph k1, zmm1, zmm2, 0
+      vfmadd132ph zmm0, zmm1, zmm2
+      vfpclassph k1, zmm1, 0
+      vscalefsh xmm0, xmm1, xmm2
+      vaddphx zmm0, zmm1, zmm2
+      vcmph k1, zmm1, zmm2, 0
+      ret
+  ```
+  新词蓝绿，vaddphx／vcmph 整串黑字，k1 黑字。
+- 打开 215 的 AVX-512 第八片样例（hidden/ci-0.1.215/test-highlight-avx512215.s）：26 个新词全蓝绿，zmm／xmm／ymm 蓝绿。
+- 打开一段手写的样例贴进 .s：
+  ```
+  avx512_demo:
+      vsha512msg1 ymm0, xmm1
+      vsm3rnds2 xmm0, xmm1, xmm2, 0
+      vsm4key4 zmm0, zmm1, zmm2
+      vcvtph2dq zmm0, ymm1
+      vcvtph2psx zmm0, ymm1
+      vsha512msg1x ymm0, xmm1
+      vcvtph2dqx zmm0, ymm1
+      ret
+  ```
+  新词蓝绿，vsha512msg1x／vcvtph2dqx 整串黑字。
+- 打开 214 的 AVX-512 第七片样例（hidden/ci-0.1.214/test-highlight-avx512214.s）：29 个新词全蓝绿，zmm／xmm／ymm 蓝绿。
+- 打开一段手写的样例贴进 .s：
+  ```
+  avx512_demo:
+      vprold zmm0, zmm1, 8
+      vpsravw zmm0, zmm1, zmm2
+      vpsraq zmm0, zmm1, 8
+      vcvtps2udq zmm0, zmm1
+      vcvtqq2pd zmm0, zmm1
+      vproldx zmm0, zmm1, 8
+      vcvtps2udqx zmm0, zmm1
+      ret
+  ```
+  新词蓝绿，vproldx／vcvtps2udqx 整串黑字。
+- 打开 213 的 AVX-512 第六片样例（hidden/ci-0.1.213/test-highlight-avx512213.s）：23 个新词全蓝绿，zmm／xmm／ymm 蓝绿，k1／k2 黑字（现状）。
+- 打开一段手写的样例贴进 .s：
+  ```
+  avx512_demo:
+      vpcmpd k1, zmm0, zmm1, 0
+      vcmpps k1, zmm0, zmm1, 0
+      vptestmb k1, zmm0, zmm1
+      vp2intersectd k2, zmm0, zmm1
+      vpmullq zmm0, zmm1, zmm2
+      vpcmpdx k1, zmm0, zmm1, 0
+      vpmullqx zmm0, zmm1, zmm2
+      ret
+  ```
+  新词蓝绿，vpcmpdx／vpmullqx 整串黑字，k1／k2 黑字。
+- 打开 212 的 AVX-512 第五片样例（hidden/ci-0.1.212/test-highlight-avx512212.s）：37 个新词全蓝绿，zmm／xmm／rax 蓝绿，k1／k2 黑字（现状）。
+- 打开一段手写的样例贴进 .s：
+  ```
+  avx512_demo:
+      vdpbf16ps zmm0, zmm1, zmm2
+      vexp2ps zmm0, zmm1
+      vgatherpf0dps (%rax,%zmm1,4){%k2}
+      v4fmaddps zmm0, zmm4, [rax]
+      vpdpbsud zmm0, zmm1, zmm2
+      vdpbf16psx zmm0, zmm1, zmm2
+      vexp2psx zmm0, zmm1
+      ret
+  ```
+  新词蓝绿，vdpbf16psx／vexp2psx 整串黑字，k2 黑字。
+- 打开 211 的 AVX-512 第四片样例（hidden/ci-0.1.211/test-highlight-avx512211.s）：26 个新词＋VNNI 4 词全蓝绿，zmm／xmm／rax 蓝绿，k1 黑字（现状）。
+- 打开一段手写的样例贴进 .s：
+  ```
+  avx512_demo:
+      vpmadd52luq zmm0, zmm1, zmm2
+      vpcompressb zmm0{k1}, zmm1
+      vpshldd zmm0, zmm1, zmm2, 1
+      vpopcntb zmm0, zmm1
+      vpdpbusd zmm0, zmm1, zmm2
+      vpshld zmm0, zmm1, zmm2, 1
+      vpopcntbx zmm0, zmm1
+      ret
+  ```
+  新词和 vpdpbusd 蓝绿，vpshld／vpopcntbx 整串黑字，k1 黑字。
+- 打开 210 的 AVX-512 第三片样例（hidden/ci-0.1.210/test-highlight-avx512210.s）：89 个新词全蓝绿，zmm／xmm／eax／rax 蓝绿，k1／k2／k3 黑字（现状）。
+- 打开一段手写的样例贴进 .s：
+  ```
+  avx512_demo:
+      vpconflictd zmm0, zmm1
+      vrangeps zmm0, zmm1, zmm2, 0
+      vreduceps zmm0, zmm1, 0
+      kmovw k1, eax
+      kandw k1, k2, k3
+      vpconflictdx zmm0, zmm1
+      vreducemps zmm0, zmm1, 0
+      ret
+  ```
+  新词蓝绿，vpconflictdx／vreducemps 整串黑字，k1 黑字。
+- 打开 209 的 AVX-512 第二片样例（本仓库 hidden/ci-0.1.209/test-highlight-avx512209.s）：34 个新词全蓝绿，8 个 gather 照旧蓝绿，zmm 寄存器蓝绿，k1 黑字（现状）。
+- 打开一段手写的 AVX-512 样例（比如下面这几行，贴进一个 .s 文件）：
+  ```
+  avx512_demo:
+      vpmovdb xmm0, zmm1
+      vpmovwb ymm0, zmm1
+      vexpandps zmm0{k1}, zmm1
+      vpcompressd zmm0{k1}, zmm1
+      vpgatherdd zmm0{k1}, [rax+zmm1*4]
+      vpscatterdd [rax+zmm2*4]{k1}, zmm1
+      vpmovdbx xmm0, zmm1
+      ret
+      .asciz "hi" // done
+  ```
+  34 个新词里的抽查行这版蓝绿，vpgatherdd 照旧蓝绿，vpmovdbx 整串黑字不染，k1 黑字，avx512_demo 标号蓝绿，注释灰。
+- 打开 208 的 AVX-512 样例（本仓库 hidden/ci-0.1.208/test-highlight-avx512208.s）：28 个新词全蓝绿，vpermd／vpermps 照旧蓝绿，zmm 寄存器蓝绿，k1 黑字（现状）。
+- 打开一段手写的 AVX-512 样例（比如下面这几行，贴进一个 .s 文件）：
+  ```
+  avx512_demo:
+      vpermb zmm0, zmm1, zmm2
+      vpmovb2m k1, zmm1
+      vpmovm2b zmm0, k1
+      valignd zmm0, zmm1, zmm2, 3
+      vblendmps zmm0{k1}, zmm1, zmm2
+      vpternlogd zmm0, zmm1, zmm2, 3
+      vpermd zmm0, zmm1, zmm2
+      vpermbx zmm0, zmm1, zmm2
+      ret
+      .asciz "hi" // done
+  ```
+  28 个新词里的抽查行这版蓝绿，vpermd 照旧蓝绿，vpermbx 整串黑字不染，k1 黑字，avx512_demo 标号蓝绿，注释灰。
+- 打开 207 的压缩指令样例（本仓库 hidden/ci-0.1.207/test-highlight-zcb207.s）：13 个新词全蓝绿，c.addi／c.mv／c.ld 照旧蓝绿。
+- 打开 207 的 rv32 样例（本仓库 hidden/ci-0.1.207/test-highlight-zcb207-rv32.s）：rv32 专属 5 词全蓝绿，c.addi／c.lw 照旧蓝绿。
+- 打开一段手写的压缩指令样例（比如下面这几行，贴进一个 .s 文件）：
+  ```
+  compressed_demo:
+      c.lbu a0, 0(a1)
+      c.mul a0, a1
+      c.zext.b a0
+      c.unimp
+      c.jal 1f
+      c.flw fa0, 0(a1)
+      c.addi a0, 1
+      c.lbux a0, 0(a1)
+      c.lq a0, 0(a1)
+      add a0, a1, a2
+  1:
+      ret
+      .asciz "hi" // done
+  ```
+  18 个新词里的抽查行这版蓝绿，c.addi 照旧蓝绿，c.lbux／c.lq 整串黑字不染，add 照旧蓝绿，compressed_demo 标号蓝绿，注释灰。
+- 打开 206 的伪指令样例（本仓库 hidden/ci-0.1.206/test-highlight-pseudo206.s）：6 个新词照旧蓝绿。
+- 打开 205 的 CSR 样例（本仓库 hidden/ci-0.1.205/test-highlight-csr205.s）：3 个新词照旧蓝绿。
+- 打开 204 的 CFI 样例（本仓库 hidden/ci-0.1.204/test-highlight-cfi204.s）：6 个词照旧蓝绿。
+- 打开 203 的 hypervisor 样例（本仓库 hidden/ci-0.1.203/test-highlight-h203.s）：17 个词照旧蓝绿。
+- 打开 202 的 Svinval 样例（本仓库 hidden/ci-0.1.202/test-highlight-svinval202.s）：3 个词照旧蓝绿。
+- 打开 201 的 BF16 样例（本仓库 hidden/ci-0.1.201/test-highlight-bf16201.s）：6 个词照旧蓝绿。
+- 打开 200 的底 V 漏网词样例（本仓库 hidden/ci-0.1.200/test-highlight-zvfh200.s）：36 个词照旧蓝绿。
+- 打开 200 的 rv32 样例（本仓库 hidden/ci-0.1.200/test-highlight-zvfh200-rv32.s）：6 个抽查词照旧蓝绿。
+- 打开 Zvfhmin 样例（本仓库 hidden/ci-0.1.199/test-highlight-zvfhmin.s）：11 个转换词照旧蓝绿。
+- 打开 Zvfh 样例（本仓库 hidden/ci-0.1.199/test-highlight-zvfh.s）：69 个算术词这版全蓝绿了（199 那句“36 个照旧黑字”作废）。
+- 打开 198 的 Zicbom 样例（本仓库 hidden/ci-0.1.198/test-highlight-zicbom.s）：3 个 cbo 词蓝绿。
+- 打开 198 的 Zicboz 样例（本仓库 hidden/ci-0.1.198/test-highlight-zicboz.s）：cbo.zero 蓝绿。
+- 打开 198 的 Zicbop 样例（本仓库 hidden/ci-0.1.198/test-highlight-zicbop.s）：3 个 prefetch 词蓝绿。
+- 打开 198 的 Zihintntl 样例（本仓库 hidden/ci-0.1.198/test-highlight-zihintntl.s）：4 个 ntl 词蓝绿。
+- 再打开 197 的 Zimop 样例（本仓库 hidden/ci-0.1.197/test-highlight-zimop.s）：40 个 mop 词照旧蓝绿。
+- 打开 197 的 Zcmop 样例（本仓库 hidden/ci-0.1.197/test-highlight-zcmop.s）：8 个 c.mop 词照旧蓝绿。
+- 打开 196 的 Zvknha 样例（本仓库 hidden/ci-0.1.196/test-highlight-zvknha.s）：3 个真词照旧蓝绿。
+- 打开 195 的 Zvkt 样例（本仓库 hidden/ci-0.1.195/test-highlight-zvkt.s）：33 个族词照旧蓝绿。
+- 打开 194 的 Zvkb 样例（本仓库 hidden/ci-0.1.194/test-highlight-zvkb.s）：3 个 Zvkb 词照旧蓝绿。
+- 打开 193 的 Zvknhb 样例（本仓库 hidden/ci-0.1.193/test-highlight-zvknhb.s）：3 个 Zvknhb 词照旧蓝绿。
+- 打开 192 的 Zvks 样例（本仓库 hidden/ci-0.1.192/test-highlight-zvks.s）：4 个 Zvks 词照旧蓝绿。
+- 打开 191 的 Zvkn 样例（本仓库 hidden/ci-0.1.191/test-highlight-zvkn.s）：10 个 Zvkn 词照旧蓝绿。
+- 打开 190 的 Zvkg 样例（本仓库 hidden/ci-0.1.190/test-highlight-zvkg.s）：2 个 Zvkg 词照旧蓝绿。
+- 打开 189 的 Zvbc 样例（本仓库 hidden/ci-0.1.189/test-highlight-zvbc.s）：4 个 Zvbc 词照旧蓝绿。
+- 打开 188 的 Zvbb 样例（本仓库 hidden/ci-0.1.188/test-highlight-zvbb.s）：13 个 Zvbb 词照旧蓝绿。
+- 打开 187 的 Zfh 样例（本仓库 hidden/ci-0.1.187/test-highlight-zfh.s）：29 个 Zfh／Zfhmin 词照旧蓝绿。
+- 打开 186 的 Zfa 样例（本仓库 hidden/ci-0.1.186/test-highlight-zfa.s）：11 个 Zfa 词照旧蓝绿。
+- 打开 177 的 Zicond 样例（本仓库 hidden/ci-0.1.177/test-highlight-zicond.s）：czero.eqz／czero.nez 照旧蓝绿。
+- 打开 149／150 的 RISC-V 样例（本仓库 hidden/ci-0.1.150/test-highlight-riscv.s）：颜色照旧。
