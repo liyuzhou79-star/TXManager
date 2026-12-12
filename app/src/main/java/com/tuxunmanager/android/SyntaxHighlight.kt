@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2773 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 2775 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1504,8 +1504,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 792 dotted words (560 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3565 words all together,
+ * 796 dotted words (564 RISC-V + 108 A32 VFP + 124 A32 NEON) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3571 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1528,7 +1528,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-svinval202.py) and the v0.1.203 words
  * (probe-h203.py) and the v0.1.204 words
  * (probe-cfi204.py) and the v0.1.205 words
- * (probe-csr205.py), and clang 23.0.1 (NDK r31
+ * (probe-csr205.py) and the v0.1.206 words
+ * (probe-pseudo206.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1969,9 +1970,11 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "lpad", "sspopchk", "sspush", "ssrdp",
     // RISC-V CSR counter high-half（v0.1.205 探针，3）
     "rdcycleh", "rdinstreth", "rdtimeh",
+    // RISC-V pseudo plain（v0.1.206 探针，2）
+    "lla", "negw",
 )
 
-/** Dotted instruction mnemonics: 792 words, every one
+/** Dotted instruction mnemonics: 796 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py,
@@ -1980,7 +1983,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * probe-zvknhb193.py, probe-zvkb194.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
- * probe-csr205.py).
+ * probe-csr205.py, probe-pseudo206.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
@@ -2401,6 +2404,47 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * c8102573 (the a0 forms). The highlighter
  * does not check width — a word in the
  * table dyes wherever it appears.
+ * The 6 pseudo-instruction words from
+ * v0.1.206 (probe-pseudo206.py) split
+ * across the tables: 2 plain (lla /
+ * negw) and 4 dotted (vmv1r.v / vmv2r.v
+ * / vmv4r.v / vmv8r.v, the whole-register
+ * vector moves). The probe covered 37
+ * candidates (9 vector moves, 28 scalar
+ * pseudo-instructions): 31 were already
+ * in the tables (vmv.v.v / vmv.v.x /
+ * vmv.v.i / vmv.s.x / vmv.x.s dotted and
+ * mv / not / neg / sext.w / seqz / snez
+ * / sltz / sgtz / beqz / bnez / blez /
+ * bgez / bltz / bgtz / bgt / ble / bgtu
+ * / bleu / j / jr / ret / call / tail /
+ * nop / li / la) and only these 6 were
+ * missing. The round first rechecked
+ * the NDK: r31 stable is still not out
+ * (latest LTS r30, latest pre-release
+ * r31 beta 1), so the 4 A64 leftovers
+ * (autibza / pacibza / cmlo / cmls) stay
+ * out. Each vmvNr.v takes exactly two
+ * vector registers (vmv1r.v v8, v16; a
+ * bare form, a one-operand form and the
+ * nonexistent vmv3r.v / vmv16r.v /
+ * vmv1r.x reject) and assembles on rv32
+ * too. negw takes two general registers
+ * (negw a0, a1) and is the 64-bit form:
+ * on rv32 clang rejects it with requires
+ * RV64I Base Instruction Set, like the
+ * already-tabled sext.w. lla takes a
+ * register and a symbol (lla a0, foo)
+ * and assembles on rv32 too. Encodings
+ * (llvm-objdump -d, twice identical):
+ * vmv1r.v 9f003457, vmv2r.v 9f00b457,
+ * vmv4r.v 9f01b457, vmv8r.v 9f03b457,
+ * negw 40b0053b (the v8, v16 / a0, a1
+ * forms), lla 00000517 (the auipc first
+ * word of the two-word expansion). The
+ * highlighter does not check width — a
+ * word in the table dyes wherever it
+ * appears.
  * The 14 Zvbb words and the 2 Zvkg
  * words (vghsh / vgmul) do not assemble
  * under _zvbc at all, and the 4 Zvbc
@@ -2766,6 +2810,8 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "hlvx.wu", "hsv.b", "hsv.d", "hsv.h", "hsv.w",
     // RISC-V Zicfiss CFI（v0.1.204 探针，2）
     "ssamoswap.d", "ssamoswap.w",
+    // RISC-V whole-register vector move（v0.1.206 探针，4）
+    "vmv1r.v", "vmv2r.v", "vmv4r.v", "vmv8r.v",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -3502,8 +3548,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (2773 plain
- * words + 792 dotted words) were verified word by word
+ * .s file says otherwise. The mnemonic tables (2775 plain
+ * words + 796 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
@@ -3519,7 +3565,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-newclang.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
- * probe-csr205.py) and clang 23.0.1
+ * probe-csr205.py, probe-pseudo206.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {

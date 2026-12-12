@@ -24442,6 +24442,232 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvPseudoAllDye() {
+        // The 6 pseudo-instruction words the
+        // 206 probe found missing
+        // (probe-pseudo206.py,
+        // verified-table-pseudo206.txt):
+        // lla / negw plain and vmv1r.v /
+        // vmv2r.v / vmv4r.v / vmv8r.v
+        // dotted, the whole-register vector
+        // moves. The other 31 candidates
+        // (vmv.v.v and friends, mv / not /
+        // neg / sext.w / seqz and the rest)
+        // were already in the tables. Each
+        // new word on its own line, in its
+        // real operand form; the count below
+        // catches any drift between the probe
+        // and this test. The words already in
+        // the tables (vmv.v.v / mv / sext.w /
+        // add / sub / sfence.vma / c.addi)
+        // still dye.
+        val words = listOf(
+        "lla", "negw", "vmv1r.v", "vmv2r.v", "vmv4r.v", "vmv8r.v",
+        )
+        assertEquals(6, words.size)
+        val text = listOf(
+            "lla a0, foo",
+            "negw a0, a1",
+            "vmv1r.v v8, v16",
+            "vmv2r.v v8, v16",
+            "vmv4r.v v8, v16",
+            "vmv8r.v v8, v16",
+            "vmv.v.v v8, v16",
+            "mv a0, a1",
+            "sext.w a0, a1",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "sfence.vma a0, a1",
+            "c.addi a0, 1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vmv.v.v", "mv", "sext.w", "add", "sub", "sfence.vma", "c.addi")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvPseudoNotDyed() {
+        // The near-miss forms of the 6 pseudo
+        // words (probe-pseudo206.py,
+        // near-miss-pseudo206.txt): word + x
+        // and last letter swapped for q — all
+        // 12 assemble under no gate. Each
+        // form is asserted on its own: no
+        // Keyword span whose text is the form
+        // itself — never a whole-line
+        // zero-Keyword check, the registers
+        // on the lines are Keyword
+        // themselves. The plain scanner only
+        // matches whole words, with no stem
+        // fallback, and the dotted near-miss
+        // stems (vmv1r and friends) are not
+        // in the plain table either, so every
+        // near-miss form is black outright.
+        val plusxText = listOf(
+        "llax a0, foo",
+        "negwx a0, a1",
+        "vmv1r.vx v8, v16",
+        "vmv2r.vx v8, v16",
+        "vmv4r.vx v8, v16",
+        "vmv8r.vx v8, v16",
+        ).joinToString("\n")
+        val plusxSpans = highlightAssembly(plusxText)
+        for (whole in listOf(
+        "llax", "negwx", "vmv1r.vx", "vmv2r.vx", "vmv4r.vx", "vmv8r.vx",
+        )) {
+            assertTrue(
+                plusxSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plusxText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val stemText = listOf(
+        "llq a0, foo",
+        "negq a0, a1",
+        "vmv1r.q v8, v16",
+        "vmv2r.q v8, v16",
+        "vmv4r.q v8, v16",
+        "vmv8r.q v8, v16",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        for (whole in listOf(
+        "llq", "negq", "vmv1r.q", "vmv2r.q", "vmv4r.q", "vmv8r.q",
+        )) {
+            assertTrue(
+                stemSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "sfence.vma a0, a1\nadd a0, a1, a2\nsub a0, a1, a2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("sfence.vma", "add", "sub")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvPseudoSample() {
+        // One small routine, end to end, in the
+        // shape of test-highlight-pseudo206.s:
+        // the 6 new pseudo words in their real
+        // operand forms, vmv.v.v / mv /
+        // sext.w / add / sub / sfence.vma /
+        // c.addi already in the tables, plus
+        // labels, registers, a string and a
+        // comment — and the directives stay
+        // plain. The text uses only a0 / a1 /
+        // a2 / v8 / v16 — so only those
+        // registers are asserted.
+        val text = """
+            .text
+            .globl pseudo_demo
+        pseudo_demo:
+            lla a0, foo
+            negw a0, a1
+            vmv1r.v v8, v16
+            vmv2r.v v8, v16
+            vmv4r.v v8, v16
+            vmv8r.v v8, v16
+            vmv.v.v v8, v16
+            mv a0, a1
+            sext.w a0, a1
+            add a0, a1, a2
+            sub a0, a1, a2
+            sfence.vma a0, a1
+            c.addi a0, 1
+            ret
+        foo:
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "lla", "negw", "vmv1r.v", "vmv2r.v", "vmv4r.v", "vmv8r.v", "vmv.v.v", "mv",
+        "sext.w", "add", "sub", "sfence.vma", "c.addi",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("a0", "a1", "a2", "v8", "v16", "ret", "pseudo_demo", "foo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvPseudoCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-pseudo206.py
+        // boundary, 37/37 uppercase
+        // assemble): all 6 new pseudo words
+        // in uppercase dye just like their
+        // lowercase spellings.
+        val text = listOf(
+            "LLA A0, FOO",
+            "NEGW A0, A1",
+            "VMV1R.V V8, V16",
+            "VMV2R.V V8, V16",
+            "VMV4R.V V8, V16",
+            "VMV8R.V V8, V16",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "LLA", "NEGW", "VMV1R.V", "VMV2R.V", "VMV4R.V", "VMV8R.V",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
