@@ -37270,4 +37270,309 @@ class SyntaxLanguageTest {
         val rubyDiv = "d = 10 / 2; puts d"
         assertTrue(dyed(rubyDiv, SyntaxLanguage.RUBY, "puts"))
     }
+
+    @Test
+    fun cmt232SplicedLineComments() {
+        // v0.1.232: a C-family line comment ending in a
+        // backslash splices the next line into the comment;
+        // Java has no line splicing and does not follow.
+        fun comments(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Comment }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        val cpp = "// note \\\nint swallowed = 1;\nint kept = 2;"
+        assertEquals(
+            listOf("// note \\\nint swallowed = 1;"),
+            comments(cpp, SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("int"),
+            keywords(cpp, SyntaxLanguage.CPLUSPLUS)
+        )
+        val c = "// note \\\nint a = 1; \\\nint b = 2;\nint kept = 3;"
+        assertEquals(
+            listOf("int"),
+            keywords(c, SyntaxLanguage.C)
+        )
+        val objc = "// note \\\r\nint swallowed = 1;\r\nint kept = 2;"
+        assertEquals(
+            listOf("int"),
+            keywords(objc, SyntaxLanguage.OBJECTIVE_C)
+        )
+        // A backslash with a space after it does not splice.
+        val spaced = "// note \\ \nint kept = 1;"
+        assertEquals(
+            listOf("int"),
+            keywords(spaced, SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("// note \\ "),
+            comments(spaced, SyntaxLanguage.CPLUSPLUS)
+        )
+        val java = "// note \\\nint kept = 1;"
+        assertEquals(
+            listOf("int"),
+            keywords(java, SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("// note \\"),
+            comments(java, SyntaxLanguage.JAVA)
+        )
+    }
+
+    @Test
+    fun cmt232HtmlAbruptCommentClose() {
+        // v0.1.232: the HTML abrupt comment closings and the
+        // bang closer end the comment; XML does not follow.
+        fun comments(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Comment }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        val abrupt = "<!--><p>kept</p>"
+        assertEquals(
+            listOf("<!-->"),
+            comments(abrupt, SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords(abrupt, SyntaxLanguage.HTML)
+        )
+        val abruptDash = "<!---><p>kept</p>"
+        assertEquals(
+            listOf("<!--->"),
+            comments(abruptDash, SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords(abruptDash, SyntaxLanguage.HTML)
+        )
+        val bang = "<!-- note --!><p>kept</p>"
+        assertEquals(
+            listOf("<!-- note --!>"),
+            comments(bang, SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords(bang, SyntaxLanguage.HTML)
+        )
+        val xml = "<!--><a/>"
+        assertEquals(
+            listOf("<!--><a/>"),
+            comments(xml, SyntaxLanguage.XML)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords(xml, SyntaxLanguage.XML)
+        )
+    }
+
+    @Test
+    fun cmt232PhpCloseTagAndAttribute() {
+        // v0.1.232: a PHP line comment ends at the close tag,
+        // and a hash tight against a bracket is an attribute,
+        // not a comment.
+        fun comments(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.PHP)
+                .filter { it.kind == PythonSpanKind.Comment }
+                .map { text.substring(it.start, it.end) }
+        fun keywords(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.PHP)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        val slash = "<?php // note ?> html <?php \$kept = 2;"
+        assertEquals(listOf("// note "), comments(slash))
+        assertEquals(
+            listOf("<?php", "?>", "<?php", "\$kept"),
+            keywords(slash)
+        )
+        val hash = "<?php # note ?> html <?php \$kept = 2;"
+        assertEquals(listOf("# note "), comments(hash))
+        assertEquals(
+            listOf("<?php", "?>", "<?php", "\$kept"),
+            keywords(hash)
+        )
+        val attr = "<?php #[Route('/x')] function kept() {}"
+        assertEquals(emptyList<String>(), comments(attr))
+        assertEquals(listOf("<?php", "function"), keywords(attr))
+        // A hash with a space before the bracket stays a comment.
+        val spaced = "<?php # [note] \$gone = 9;\n\$kept = 2;"
+        assertEquals(
+            listOf("# [note] \$gone = 9;"),
+            comments(spaced)
+        )
+        assertEquals(listOf("<?php", "\$kept"), keywords(spaced))
+        // The close tag inside a block comment changes nothing.
+        val block = "<?php /* note ?> still */ \$kept = 2;"
+        assertEquals(
+            listOf("/* note ?> still */"),
+            comments(block)
+        )
+        assertEquals(listOf("<?php", "\$kept"), keywords(block))
+    }
+
+    @Test
+    fun cmt232RubyEndMarker() {
+        // v0.1.232: the Ruby data section after the end
+        // marker dyes comment whole; a marker with trailing
+        // text or an indent is not a marker.
+        fun comments(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.RUBY)
+                .filter { it.kind == PythonSpanKind.Comment }
+                .map { text.substring(it.start, it.end) }
+        fun keywords(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.RUBY)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        val plain = "puts x\n__END__\nputs data"
+        assertEquals(
+            listOf("__END__\nputs data"),
+            comments(plain)
+        )
+        assertEquals(listOf("puts"), keywords(plain))
+        val trailing = "puts x\n__END__  \nputs data"
+        assertEquals(
+            listOf("__END__  \nputs data"),
+            comments(trailing)
+        )
+        assertEquals(listOf("puts"), keywords(trailing))
+        val withText = "puts x\n__END__ data\nputs kept"
+        assertEquals(emptyList<String>(), comments(withText))
+        assertEquals(
+            listOf("puts", "puts"),
+            keywords(withText)
+        )
+        val indented = "puts x\n  __END__\nputs kept"
+        assertEquals(emptyList<String>(), comments(indented))
+        assertEquals(
+            listOf("puts", "puts"),
+            keywords(indented)
+        )
+    }
+
+    @Test
+    fun cmt232ShebangFirstLine() {
+        // v0.1.232: a shebang first line dyes comment whole
+        // in the thirteen script languages, so a keyword-
+        // looking path word never dyes; a Rust inner
+        // attribute and a later hash-bang line do not count.
+        fun comments(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Comment }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        val cases = listOf(
+            Triple(
+                "#!/usr/bin/val\nval kept = 2",
+                SyntaxLanguage.KOTLIN, "val"
+            ),
+            Triple(
+                "#!/usr/bin/class\nclass Kept {}",
+                SyntaxLanguage.JAVA, "class"
+            ),
+            Triple(
+                "#!/usr/bin/let\nlet kept = 2;",
+                SyntaxLanguage.JAVASCRIPT, "let"
+            ),
+            Triple(
+                "#!/usr/bin/let\nlet kept = 2;",
+                SyntaxLanguage.TYPESCRIPT, "let"
+            ),
+            Triple(
+                "#!/usr/bin/env php\n<?php \$kept = 2;",
+                SyntaxLanguage.PHP, "<?php"
+            ),
+            Triple(
+                "#!/usr/bin/let\nlet kept = 2",
+                SyntaxLanguage.SWIFT, "let"
+            ),
+            Triple(
+                "#!/usr/bin/local\nlocal kept = 2",
+                SyntaxLanguage.LUA, "local"
+            ),
+            Triple(
+                "#!/usr/bin/int\nint kept = 2;",
+                SyntaxLanguage.CSHARP, "int"
+            ),
+            Triple(
+                "#!/usr/bin/var\nvar kept = 2;",
+                SyntaxLanguage.DART, "var"
+            ),
+            Triple(
+                "#!/usr/bin/env groovy\ndef kept = 2",
+                SyntaxLanguage.GROOVY, "def"
+            ),
+            Triple(
+                "#!/usr/bin/val\nval kept = 2",
+                SyntaxLanguage.SCALA, "val"
+            ),
+            Triple(
+                "#!/usr/bin/env runhaskell\ndata Kept = Yes",
+                SyntaxLanguage.HASKELL, "data"
+            ),
+            Triple(
+                "#!/usr/bin/env rust-script\nfn main() {}",
+                SyntaxLanguage.RUST, "fn"
+            )
+        )
+        for ((text, lang, word) in cases) {
+            val firstLine = text.substringBefore("\n")
+            assertEquals(listOf(firstLine), comments(text, lang))
+            assertEquals(word, keywords(text, lang).first())
+            assertEquals(
+                1,
+                keywords(text, lang).count { it == word }
+            )
+        }
+        // Groovy no longer reads the path as a slashy string.
+        val groovy = "#!/usr/bin/env groovy\ndef kept = 2"
+        assertEquals(
+            emptyList<String>(),
+            spansForLanguage(groovy, SyntaxLanguage.GROOVY)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { groovy.substring(it.start, it.end) }
+        )
+        // A Rust inner attribute is not a shebang.
+        val attr = "#![allow(dead_code)]\nfn main() {}"
+        assertEquals(
+            emptyList<String>(),
+            comments(attr, SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("#![allow(dead_code)]", "fn"),
+            keywords(attr, SyntaxLanguage.RUST)
+        )
+        // Only the first line counts.
+        val later = "val a = 1\n#!/usr/bin/val\nval kept = 2"
+        assertEquals(
+            emptyList<String>(),
+            comments(later, SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "val"),
+            keywords(later, SyntaxLanguage.KOTLIN)
+        )
+    }
 }

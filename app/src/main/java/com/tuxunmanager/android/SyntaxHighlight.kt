@@ -173,6 +173,38 @@ private fun languageForShebang(firstLine: String): SyntaxLanguage {
 }
 
 /**
+ * The end of the shebang line [text] starts with, or 0 when
+ * there is none to dye (v0.1.232): only the first line, only
+ * when it opens with the hash-bang pair, and only for the
+ * languages whose scripts take a shebang — Kotlin, Java,
+ * JavaScript, TypeScript, PHP, Swift, Lua, C#, Dart, Groovy,
+ * Scala, Haskell and Rust. A bracket right after the bang
+ * is not a shebang (that is a Rust inner attribute), and
+ * the languages where a hash already opens a comment need
+ * no help here. The returned offset excludes the line break.
+ * (ProbeCmt232 audit.)
+ */
+private fun shebangLineEnd(text: String, language: SyntaxLanguage): Int {
+    val takesShebang = when (language) {
+        SyntaxLanguage.KOTLIN, SyntaxLanguage.JAVA,
+        SyntaxLanguage.JAVASCRIPT, SyntaxLanguage.TYPESCRIPT,
+        SyntaxLanguage.PHP, SyntaxLanguage.SWIFT,
+        SyntaxLanguage.LUA, SyntaxLanguage.CSHARP,
+        SyntaxLanguage.DART, SyntaxLanguage.GROOVY,
+        SyntaxLanguage.SCALA, SyntaxLanguage.HASKELL,
+        SyntaxLanguage.RUST -> true
+        else -> false
+    }
+    if (!takesShebang || !text.startsWith("#!")) return 0
+    if (text.length > 2 && text[2] == '[') return 0
+    var j = 0
+    while (j < text.length && text[j] != '\n') j++
+    if (j > 0 && text[j - 1] == '\r') j--
+    return j
+}
+
+
+/**
  * The highlight spans for [text] in [language]: Python source gets
  * the [highlightPython] spans, Kotlin source gets the
  * [highlightKotlin] spans, Java source gets the [highlightJava]
@@ -213,13 +245,35 @@ private fun languageForShebang(firstLine: String): SyntaxLanguage {
  * teal, string green, comment gray, removed red. [objectiveCpp]
  * only matters for OBJECTIVE_C: a .mm file is ObjC++, so its C++
  * keywords dye too; for every other language it is ignored.
+ * A shebang first line dyes Comment whole in the thirteen
+ * languages whose scripts take one (v0.1.232), so a keyword-
+ * looking word in the interpreter path never dyes; the rest
+ * of the file scans as usual.
  */
 fun spansForLanguage(
     text: String,
     language: SyntaxLanguage,
     objectiveCpp: Boolean = false
-): List<PythonSpan> =
-    when (language) {
+): List<PythonSpan> {
+    val shebangEnd = shebangLineEnd(text, language)
+    if (shebangEnd > 0) {
+        val rest = spansForLanguage(
+            text.substring(shebangEnd), language, objectiveCpp
+        )
+        val out = ArrayList<PythonSpan>(rest.size + 1)
+        out.add(PythonSpan(0, shebangEnd, PythonSpanKind.Comment))
+        for (span in rest) {
+            out.add(
+                PythonSpan(
+                    span.start + shebangEnd,
+                    span.end + shebangEnd,
+                    span.kind
+                )
+            )
+        }
+        return out
+    }
+    return when (language) {
         SyntaxLanguage.PYTHON -> highlightPython(text)
         SyntaxLanguage.KOTLIN -> highlightKotlin(text)
         SyntaxLanguage.JAVA -> highlightJava(text)
@@ -254,6 +308,7 @@ fun spansForLanguage(
         SyntaxLanguage.ASSEMBLY -> highlightAssembly(text)
         else -> emptyList()
     }
+}
 
 /** Python 3 keywords, the full set. */
 private val PYTHON_KEYWORDS = setOf(
@@ -1275,6 +1330,39 @@ private fun scanCPlusPlusRawString(
 }
 
 /**
+ * Scan one C-family line comment starting at the first slash
+ * at [slashAt] (v0.1.232): to the end of the line, except
+ * that a backslash tight against the line break splices the
+ * next line into the comment — translation phase two joins
+ * the lines before comments are read, so the spliced line
+ * is comment too, and it may splice again. Both LF and CRLF
+ * line breaks splice; a backslash with spaces after it does
+ * not. Returns the offset just past the comment.
+ */
+private fun scanSplicedLineComment(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = slashAt
+    while (true) {
+        while (j < n && text[j] != '\n') j++
+        var before = j - 1
+        if (before >= slashAt && text[before] == '\r') before--
+        if (j < n && j + 1 < n && before >= slashAt &&
+            text[before] == '\\'
+        ) {
+            j++
+            continue
+        }
+        break
+    }
+    out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+    return j
+}
+
+/**
  * Highlight C/C++ source in one linear pass: strings and char
  * literals first, then comments, then preprocessor directives,
  * then identifiers. A '//' inside a string is not a comment;
@@ -1287,7 +1375,8 @@ private fun scanCPlusPlusRawString(
  * of MT opening a .c / .cpp file says otherwise. Raw strings R"…(…)…" dye whole
  * (v0.1.231), delimiter and all, so a quote inside one
  * never ends it early; a digit separator in 1'000'000 is
- * not a char literal.
+ * not a char literal. A line comment whose line ends in a
+ * backslash splices the next line in (v0.1.232).
  */
 fun highlightCPlusPlus(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -1297,10 +1386,7 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
         val c = text[i]
         when {
             c == '/' && i + 1 < n && text[i + 1] == '/' -> {
-                var j = i
-                while (j < n && text[j] != '\n') j++
-                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
-                i = j
+                i = scanSplicedLineComment(text, i, out)
             }
             c == '/' && i + 1 < n && text[i + 1] == '*' -> {
                 i = scanJavaBlockComment(text, i, out)
@@ -1401,10 +1487,7 @@ fun highlightC(text: String): List<PythonSpan> {
         val c = text[i]
         when {
             c == '/' && i + 1 < n && text[i + 1] == '/' -> {
-                var j = i
-                while (j < n && text[j] != '\n') j++
-                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
-                i = j
+                i = scanSplicedLineComment(text, i, out)
             }
             c == '/' && i + 1 < n && text[i + 1] == '*' -> {
                 i = scanJavaBlockComment(text, i, out)
@@ -1625,10 +1708,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
         val c = text[i]
         when {
             c == '/' && i + 1 < n && text[i + 1] == '/' -> {
-                var j = i
-                while (j < n && text[j] != '\n') j++
-                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
-                i = j
+                i = scanSplicedLineComment(text, i, out)
             }
             c == '/' && i + 1 < n && text[i + 1] == '*' -> {
                 i = scanJavaBlockComment(text, i, out)
@@ -6013,20 +6093,43 @@ private fun isXmlNameChar(c: Char): Boolean =
 /**
  * Scan one XML comment starting at the '<' at [ltAt]: from <!-- to
  * the first -->, or to the end of the file when it never closes.
- * Returns the offset just past the comment.
+ * With [html] set, the HTML-only closings count too (v0.1.232):
+ * the abrupt forms right after the opener and the bang form
+ * of the closer, all of which end the comment in a browser
+ * but are not legal XML. Returns the offset just past the
+ * comment.
  */
 private fun scanXmlComment(
     text: String,
     ltAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    html: Boolean = false
 ): Int {
     val n = text.length
+    if (html && ltAt + 4 < n && text[ltAt + 4] == '>') {
+        out.add(PythonSpan(ltAt, ltAt + 5, PythonSpanKind.Comment))
+        return ltAt + 5
+    }
+    if (html && ltAt + 5 < n && text[ltAt + 4] == '-' &&
+        text[ltAt + 5] == '>'
+    ) {
+        out.add(PythonSpan(ltAt, ltAt + 6, PythonSpanKind.Comment))
+        return ltAt + 6
+    }
     var j = ltAt + 4
     while (j < n) {
         if (text[j] == '-' && j + 2 < n &&
             text[j + 1] == '-' && text[j + 2] == '>'
         ) {
             j += 3
+            out.add(PythonSpan(ltAt, j, PythonSpanKind.Comment))
+            return j
+        }
+        if (html && text[j] == '-' && j + 3 < n &&
+            text[j + 1] == '-' && text[j + 2] == '!' &&
+            text[j + 3] == '>'
+        ) {
+            j += 4
             out.add(PythonSpan(ltAt, j, PythonSpanKind.Comment))
             return j
         }
@@ -6288,7 +6391,9 @@ private fun scanHtmlRawText(text: String, from: Int, name: String): Int {
  * CDATA and processing instructions are not split out the way
  * XML does — HTML has no CDATA in body text and no real
  * processing instructions, so <!... and <?... both run to the
- * first '>' as one Keyword span. Numbers stay the default
+ * first '>' as one Keyword span; the abrupt comment
+ * closings a browser accepts end a comment here too, unlike
+ * XML (v0.1.232). Numbers stay the default
  * color — the colors are provisional, copied from the Python
  * set, until a screenshot of MT opening a .html file says
  * otherwise.
@@ -6304,7 +6409,7 @@ fun highlightHtml(text: String): List<PythonSpan> {
         when {
             c == '<' && i + 3 < n && text[i + 1] == '!' &&
                 text[i + 2] == '-' && text[i + 3] == '-' -> {
-                i = scanXmlComment(text, i, out)
+                i = scanXmlComment(text, i, out, html = true)
             }
             c == '<' && i + 1 < n && text[i + 1] == '!' -> {
                 i = scanXmlMarkup(text, i, out)
@@ -9709,7 +9814,10 @@ private fun scanPhpHeredoc(
  * identifier ('echoing', 'format') is never dyed; '$echo' is a
  * variable, not a keyword. Numbers stay plain — the colors are
  * provisional, copied from the Python set, until a screenshot
- * of MT opening a .php file says otherwise.
+ * of MT opening a .php file says otherwise. A line comment
+ * ends at the close tag as well as at the line break, and a
+ * hash tight against a bracket is an attribute, not a
+ * comment (v0.1.232).
  */
 fun highlightPhp(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -9731,14 +9839,24 @@ fun highlightPhp(text: String): List<PythonSpan> {
         val c = text[i]
         when {
             c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                // A line comment ends at the close tag too:
+                // what follows it is HTML again (v0.1.232).
                 var j = i
-                while (j < n && text[j] != '\n') j++
+                while (j < n && text[j] != '\n' &&
+                    !(text[j] == '?' && j + 1 < n && text[j + 1] == '>')
+                ) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Comment))
                 i = j
             }
-            c == '#' -> {
+            c == '#' && !(i + 1 < n && text[i + 1] == '[') -> {
+                // A hash tight against a bracket opens an
+                // attribute, not a comment (v0.1.232); the
+                // close tag ends a hash comment like a slash
+                // one.
                 var j = i
-                while (j < n && text[j] != '\n') j++
+                while (j < n && text[j] != '\n' &&
+                    !(text[j] == '?' && j + 1 < n && text[j + 1] == '>')
+                ) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Comment))
                 i = j
             }
@@ -10579,6 +10697,24 @@ private fun scanRubyBeginEndComment(
 }
 
 /**
+ * Whether the line starting at [start] is Ruby's data-section
+ * marker (v0.1.232): the marker word alone on its line, with
+ * only blanks after it. Everything from the marker to the
+ * end of the file is data, not code.
+ */
+private fun isRubyEndMarker(text: String, start: Int): Boolean {
+    if (!text.startsWith("__END__", start)) return false
+    var k = start + 7
+    while (k < text.length && text[k] != '\n') {
+        if (text[k] != ' ' && text[k] != '\t' && text[k] != '\r') {
+            return false
+        }
+        k++
+    }
+    return true
+}
+
+/**
  * Whether the ':' at [at] starts a Ruby symbol: the next char
  * is a letter, an underscore or a quote — a digit cannot start
  * a symbol (':2' is a syntax error, and 'cond ? 1 :2' is a
@@ -10611,7 +10747,8 @@ private fun isRubySymbolColon(text: String, at: Int): Boolean {
  * colors are provisional, copied from the Python set, until a
  * screenshot of MT opening a .rb file says otherwise. Numbers
  * stay plain, and a regex stays plain too — it cannot be told
- * apart from division.
+ * apart from division. The data section after the end marker
+ * dyes Comment whole to the end of the file (v0.1.232).
  */
 /**
  * Skip one Ruby regex literal starting at the '/' at
@@ -10675,6 +10812,11 @@ fun highlightRuby(text: String): List<PythonSpan> {
                 text.startsWith("=begin", i) &&
                 (i + 6 >= n || !isRubyIdentifierChar(text[i + 6])) -> {
                 i = scanRubyBeginEndComment(text, i, out)
+            }
+            c == '_' && (i == 0 || text[i - 1] == '\n') &&
+                isRubyEndMarker(text, i) -> {
+                out.add(PythonSpan(i, n, PythonSpanKind.Comment))
+                i = n
             }
             c == '"' -> {
                 i = scanRubyDoubleString(text, i, out)
