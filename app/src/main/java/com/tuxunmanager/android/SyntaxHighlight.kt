@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3125 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3266 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1505,7 +1505,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * MPX is a retired extension — dye only,
  * do not recommend), plus
  * 814 dotted words (582 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3939 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 4080 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -2081,6 +2081,44 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vrndscalesh", "vrsqrtph", "vrsqrtsh", "vscalefph",
     "vscalefsh", "vsqrtph", "vsqrtsh", "vsubph",
     "vsubsh", "vucomish",
+    // x86 APX / CMPCCXADD / RAO-INT / USER_MSR / VNNI /
+    // AVX10 recent extensions (v0.1.218, 141)
+    "aadd", "aand", "aor", "axor",
+    "ccmpa", "ccmpae", "ccmpb", "ccmpbe",
+    "ccmpc", "ccmpe", "ccmpg", "ccmpge",
+    "ccmpl", "ccmple", "ccmpna", "ccmpnae",
+    "ccmpnb", "ccmpnbe", "ccmpnc", "ccmpne",
+    "ccmpng", "ccmpnge", "ccmpnl", "ccmpnle",
+    "ccmpno", "ccmpns", "ccmpnz", "ccmpo",
+    "ccmps", "ccmpz", "cfcmova", "cfcmovae",
+    "cfcmovb", "cfcmovbe", "cfcmovc", "cfcmove",
+    "cfcmovg", "cfcmovge", "cfcmovl", "cfcmovle",
+    "cfcmovna", "cfcmovnae", "cfcmovnb", "cfcmovnbe",
+    "cfcmovnc", "cfcmovne", "cfcmovng", "cfcmovnge",
+    "cfcmovnl", "cfcmovnle", "cfcmovno", "cfcmovnp",
+    "cfcmovns", "cfcmovnz", "cfcmovo", "cfcmovp",
+    "cfcmovpe", "cfcmovpo", "cfcmovs", "cfcmovz",
+    "cmpaexadd", "cmpaxadd", "cmpbexadd", "cmpbxadd",
+    "cmpcxadd", "cmpexadd", "cmpgexadd", "cmpgxadd",
+    "cmplexadd", "cmplxadd", "cmpnaexadd", "cmpnaxadd",
+    "cmpnbexadd", "cmpnbxadd", "cmpncxadd", "cmpnexadd",
+    "cmpngexadd", "cmpngxadd", "cmpnlexadd", "cmpnlxadd",
+    "cmpnoxadd", "cmpnpxadd", "cmpnsxadd", "cmpnzxadd",
+    "cmpoxadd", "cmppexadd", "cmppoxadd", "cmppxadd",
+    "cmpsxadd", "cmpzxadd", "ctesta", "ctestae",
+    "ctestb", "ctestbe", "ctestc", "cteste",
+    "ctestg", "ctestge", "ctestl", "ctestle",
+    "ctestna", "ctestnae", "ctestnb", "ctestnbe",
+    "ctestnc", "ctestne", "ctestng", "ctestnge",
+    "ctestnl", "ctestnle", "ctestno", "ctestns",
+    "ctestnz", "ctesto", "ctests", "ctestz",
+    "jmpabs", "movabs", "pop2", "pop2p",
+    "popp", "push2", "push2p", "pushp",
+    "urdmsr", "uwrmsr", "vcomxsd", "vcomxsh",
+    "vcomxss", "vminmaxpd", "vminmaxph", "vminmaxps",
+    "vminmaxsd", "vminmaxsh", "vminmaxss", "vmpsadbw",
+    "vpdpwusd", "vpdpwusds", "vucomxsd", "vucomxsh",
+    "vucomxss",
 )
 
 /** Dotted instruction mnemonics: 814 words, every one
@@ -3427,6 +3465,68 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * spellings (andnl / andnq / bzhiq / tzcntq /
  * pdepq / mulxq / rorxq) are the same
  * instruction, not separate mnemonics.
+ * The x86 recent-extension words
+ * (APX / CMPCCXADD / RAO-INT /
+ * USER_MSR / AVX-VNNI-INT16+INT8
+ * VEX forms / AVX10 additions /
+ * SHA512-SM3-SM4 non-EVEX forms,
+ * 141 words) went in in v0.1.218
+ * (probe-x86recent218.py,
+ * verified-table-x86recent218.txt):
+ * 160 candidates, 19 were already
+ * in (the VNNI vpdpwsud / vpdpbssd
+ * families, vpopcntb / vpopcntw /
+ * vpshufbitqmb, and the SHA512 /
+ * SM3 / SM4 vsha512msg1 / vsm3msg1 /
+ * vsm4key4 families — the VEX and
+ * EVEX shapes take the same
+ * mnemonic), the other 141 were
+ * missing — APX push2 / pop2 /
+ * push2p / pop2p / pushp / popp /
+ * jmpabs plus the stray movabs,
+ * the conditional families ccmp+cc
+ * and ctest+cc (26 each: the dfv
+ * decorator is required, ccmpe
+ * {dfv=of} shape, and the parity
+ * conditions p / np / pe / po are
+ * rejected), cfcmov+cc and
+ * cmp+cc+xadd (30 each; cmpccxadd
+ * itself is not a word), RAO-INT
+ * aadd / aand / aor / axor,
+ * USER_MSR urdmsr / uwrmsr, the
+ * VNNI-INT16 pair vpdpwusd /
+ * vpdpwusds, the AVX10 vminmax
+ * and vcomx / vucomx families,
+ * and the stray vmpsadbw. NDK r31
+ * final was still not out when
+ * this was probed (31.0.16996043
+ * preview, beta channel; stable
+ * is r30 30.0.16248370), so the
+ * four A64 words autibza /
+ * pacibza / cmlo / cmls keep
+ * waiting. clang does not gate
+ * this batch on -march either
+ * (push2 / ccmpe / aadd / urdmsr
+ * assemble with no -march and
+ * with -march=x86-64 alike). The
+ * APX extended registers r16-r31
+ * dye since v0.1.218 too (the r
+ * branch in isAssemblyRegister).
+ * Encodings (llvm-objdump -d):
+ * push2 62f47c18fff3, pop2
+ * 62f47c188fc3, pushp d50850,
+ * jmpabs d500a13412000000000000,
+ * movabs 48b834120000000000,
+ * ccmpe 62f4c40439d8, cteste
+ * 62f4c40485d8, cfcmove
+ * 62f4fc0c44d8, cmpexadd
+ * c4e2f1e418, aadd 480f38fc18,
+ * urdmsr f20f38f8c1, uwrmsr
+ * f30f38f8c8, vpdpwusd
+ * c4e275d2c2, vminmaxps
+ * 62f3754852c200, vcomxss
+ * 62f17e082fc1, vmpsadbw
+ * c4e37542c200.
  * The FMA / CET words from v0.1.160
  * (probe-fma.py, verified-table-fma.txt):
  * FMA3 takes 3 operands (vfmadd132ps
@@ -3633,7 +3733,7 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
 
 /**
  * Whether [word] names an assembly register (case-insensitive):
- * x0–x31 / w0–w30, r0–r15 (r8–r15 also take a d / w / b size
+ * x0–x31 / w0–w30, r0–r31 (r8–r31 also take a d / w / b size
  * suffix), v0–v31 / q0–q31 / d0–d31 / s0–s31 / h0–h31 / b0–b31,
  * xmm0–xmm31 / ymm0–ymm31 / zmm0–zmm31, z0–z31 /
  * p0–p15 (SVE vectors and predicates, v0.1.162),
@@ -3651,9 +3751,14 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
  * dyes since v0.1.149 — in AArch64 it is an SP alias the
  * assembler accepts but real code never writes, in RISC-V
  * it is a real register (t6), and the shared scanner cannot
- * tell the arch apart; w31 / r16 stay plain (w31 is the
- * same SP-alias story with no RISC-V use, r16 is a clang
- * register-number wrap quirk that GNU as rejects);
+ * tell the arch apart; w31 stays plain (the same SP-alias
+ * story with no RISC-V use); r16-r31 dye since v0.1.218
+ * (APX extended registers, probe-x86recent218.py — in
+ * AArch64 r16 was only a clang register-number wrap
+ * quirk, but on x86 APX it is a real register, and the
+ * shared scanner cannot tell the arch apart; r32 does
+ * not assemble in AT&T form, r0d-r7d never take the
+ * size suffix);
  * v32 / q32 / d32 / s32 / h32 / b32 / xmm32 / ymm32 /
  * zmm32 / eip do not assemble at all, and neither do the
  * RISC-V out-of-range names x32 / f32 / a8 / t7 / s12 /
@@ -3779,8 +3884,13 @@ private fun isAssemblyRegister(word: String): Boolean {
             digits = digits.dropLast(1)
         }
         val num = digits.toIntOrNull() ?: return false
-        if (num !in 0..15) return false
-        if (suffixed && num !in 8..15) return false
+        // APX extended registers r16-r31 (v0.1.218,
+        // probe-x86recent218.py): r32 does not assemble
+        // (AT&T form; the Intel spelling is a memory
+        // symbol), and the d / w / b suffix still starts
+        // at r8 (r0d-r7d do not assemble).
+        if (num !in 0..31) return false
+        if (suffixed && num !in 8..31) return false
         return true
     }
     if (prefix == "za") {
@@ -4086,7 +4196,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (3125 plain
+ * .s file says otherwise. The mnemonic tables (3266 plain
  * words + 814 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
@@ -4104,7 +4214,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {

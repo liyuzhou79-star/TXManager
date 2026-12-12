@@ -11701,12 +11701,13 @@ class SyntaxLanguageTest {
         // A sample across every register class, plus the range
         // boundaries (probe-asm.py register + range probes):
         // x30 and x31 dye since v0.1.149 (RISC-V t6; the shared
-        // scanner cannot tell the arch apart), w30 / w31, r15 /
-        // r16, v31 / v32, q31 / q32, xmm15 and xmm31 dye / xmm32
-        // does not, zmm31 / zmm32, r8d dyes / r16d does not.
+        // scanner cannot tell the arch apart), w30 dyes / w31
+        // does not, r15 / r16 / r31 dye since v0.1.218 (APX),
+        // v31 / v32, q31 / q32, xmm15 and xmm31 dye / xmm32
+        // does not, zmm31 / zmm32, r8d / r16d dye.
         val dyeWords = listOf(
             "x0", "x30", "x31", "w0", "w30", "r0", "r15", "r8",
-            "r8d", "r8w", "r8b", "r15d",
+            "r8d", "r8w", "r8b", "r15d", "r16", "r16d", "r31",
             "v0", "v31", "q0", "q31", "d0", "d31",
             "s0", "s31", "h0", "h31", "b0", "b31",
             "xmm0", "xmm15", "xmm31", "ymm0", "ymm31",
@@ -11731,12 +11732,13 @@ class SyntaxLanguageTest {
         }
         // Out-of-range names stay plain: w31 is an SP alias
         // the assembler accepts but real code never writes,
-        // r16 is a clang wrap quirk, and the 32s never
-        // assemble at all. (x31 used to be in this list —
-        // v0.1.149 dyes it, because RISC-V t6 is a real
-        // register and the scanner cannot tell the arch apart.)
+        // and the 32s never assemble at all. (x31 used to be
+        // in this list — v0.1.149 dyes it, because RISC-V t6
+        // is a real register; r16 / r16d used to be here too
+        // — v0.1.218 dyes them, APX extended registers, and
+        // the scanner cannot tell the arch apart.)
         val plainWords = listOf(
-            "w31", "r16", "r16d",
+            "w31", "r32", "r32d",
             "v32", "q32", "d32", "s32", "h32", "b32",
             "xmm32", "ymm32", "zmm32"
         )
@@ -12368,8 +12370,11 @@ class SyntaxLanguageTest {
 
     @Test
     fun a64CondCmpNotDyed() {
-        // ccmpe does not exist — only fccmpe has the raising
-        // variant — so it dyes nothing at all. A word followed
+        // ccmpe is not an A64 word — only fccmpe has the
+        // raising variant — but since v0.1.218 it dyes as
+        // the x86 APX conditional compare (ccmpe{dfv=of}
+        // shape; the scanner cannot tell the arch apart).
+        // A word followed
         // by a colon at the start of a line is a label, not an
         // instruction, and the span covers the word without
         // the colon. The plain compare words cmp / cmn /
@@ -12377,8 +12382,9 @@ class SyntaxLanguageTest {
         val ccmpeText = "ccmpe x0, x1, #0, eq"
         val ccmpeSpans = highlightAssembly(ccmpeText)
         assertTrue(
-            ccmpeSpans.none {
-                ccmpeText.substring(it.start, it.end) == "ccmpe"
+            ccmpeSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    ccmpeText.substring(it.start, it.end) == "ccmpe"
             }
         )
         val labelText = "ccmp:\n    ret"
@@ -28237,6 +28243,912 @@ class SyntaxLanguageTest {
                 }
             )
         }
+    }
+
+    @Test
+    fun x86RecentDye() {
+        // The 141 x86 recent-extension
+        // words the 218 probe found
+        // missing (probe-x86recent218.py,
+        // verified-table-x86recent218.txt):
+        // APX, CMPCCXADD, RAO-INT,
+        // USER_MSR, VNNI-INT16 and AVX10.
+        // cmpccxadd itself and the parity
+        // ccmpp / ctestp do not dye.
+        val words = listOf(
+        "aadd", "aand", "aor", "axor",
+        "ccmpa", "ccmpae", "ccmpb", "ccmpbe",
+        "ccmpc", "ccmpe", "ccmpg", "ccmpge",
+        "ccmpl", "ccmple", "ccmpna", "ccmpnae",
+        "ccmpnb", "ccmpnbe", "ccmpnc", "ccmpne",
+        "ccmpng", "ccmpnge", "ccmpnl", "ccmpnle",
+        "ccmpno", "ccmpns", "ccmpnz", "ccmpo",
+        "ccmps", "ccmpz", "cfcmova", "cfcmovae",
+        "cfcmovb", "cfcmovbe", "cfcmovc", "cfcmove",
+        "cfcmovg", "cfcmovge", "cfcmovl", "cfcmovle",
+        "cfcmovna", "cfcmovnae", "cfcmovnb", "cfcmovnbe",
+        "cfcmovnc", "cfcmovne", "cfcmovng", "cfcmovnge",
+        "cfcmovnl", "cfcmovnle", "cfcmovno", "cfcmovnp",
+        "cfcmovns", "cfcmovnz", "cfcmovo", "cfcmovp",
+        "cfcmovpe", "cfcmovpo", "cfcmovs", "cfcmovz",
+        "cmpaexadd", "cmpaxadd", "cmpbexadd", "cmpbxadd",
+        "cmpcxadd", "cmpexadd", "cmpgexadd", "cmpgxadd",
+        "cmplexadd", "cmplxadd", "cmpnaexadd", "cmpnaxadd",
+        "cmpnbexadd", "cmpnbxadd", "cmpncxadd", "cmpnexadd",
+        "cmpngexadd", "cmpngxadd", "cmpnlexadd", "cmpnlxadd",
+        "cmpnoxadd", "cmpnpxadd", "cmpnsxadd", "cmpnzxadd",
+        "cmpoxadd", "cmppexadd", "cmppoxadd", "cmppxadd",
+        "cmpsxadd", "cmpzxadd", "ctesta", "ctestae",
+        "ctestb", "ctestbe", "ctestc", "cteste",
+        "ctestg", "ctestge", "ctestl", "ctestle",
+        "ctestna", "ctestnae", "ctestnb", "ctestnbe",
+        "ctestnc", "ctestne", "ctestng", "ctestnge",
+        "ctestnl", "ctestnle", "ctestno", "ctestns",
+        "ctestnz", "ctesto", "ctests", "ctestz",
+        "jmpabs", "movabs", "pop2", "pop2p",
+        "popp", "push2", "push2p", "pushp",
+        "urdmsr", "uwrmsr", "vcomxsd", "vcomxsh",
+        "vcomxss", "vminmaxpd", "vminmaxph", "vminmaxps",
+        "vminmaxsd", "vminmaxsh", "vminmaxss", "vmpsadbw",
+        "vpdpwusd", "vpdpwusds", "vucomxsd", "vucomxsh",
+        "vucomxss",
+        )
+        assertEquals(141, words.size)
+        val text = listOf(
+            "aadd [rax], rbx",
+            "aand [rax], rbx",
+            "aor [rax], rbx",
+            "axor [rax], rbx",
+            "ccmpa{dfv=of} rax, rbx",
+            "ccmpae{dfv=of} rax, rbx",
+            "ccmpb{dfv=of} rax, rbx",
+            "ccmpbe{dfv=of} rax, rbx",
+            "ccmpc{dfv=of} rax, rbx",
+            "ccmpe{dfv=of} rax, rbx",
+            "ccmpg{dfv=of} rax, rbx",
+            "ccmpge{dfv=of} rax, rbx",
+            "ccmpl{dfv=of} rax, rbx",
+            "ccmple{dfv=of} rax, rbx",
+            "ccmpna{dfv=of} rax, rbx",
+            "ccmpnae{dfv=of} rax, rbx",
+            "ccmpnb{dfv=of} rax, rbx",
+            "ccmpnbe{dfv=of} rax, rbx",
+            "ccmpnc{dfv=of} rax, rbx",
+            "ccmpne{dfv=of} rax, rbx",
+            "ccmpng{dfv=of} rax, rbx",
+            "ccmpnge{dfv=of} rax, rbx",
+            "ccmpnl{dfv=of} rax, rbx",
+            "ccmpnle{dfv=of} rax, rbx",
+            "ccmpno{dfv=of} rax, rbx",
+            "ccmpns{dfv=of} rax, rbx",
+            "ccmpnz{dfv=of} rax, rbx",
+            "ccmpo{dfv=of} rax, rbx",
+            "ccmps{dfv=of} rax, rbx",
+            "ccmpz{dfv=of} rax, rbx",
+            "cfcmova rax, rbx",
+            "cfcmovae rax, rbx",
+            "cfcmovb rax, rbx",
+            "cfcmovbe rax, rbx",
+            "cfcmovc rax, rbx",
+            "cfcmove rax, rbx",
+            "cfcmovg rax, rbx",
+            "cfcmovge rax, rbx",
+            "cfcmovl rax, rbx",
+            "cfcmovle rax, rbx",
+            "cfcmovna rax, rbx",
+            "cfcmovnae rax, rbx",
+            "cfcmovnb rax, rbx",
+            "cfcmovnbe rax, rbx",
+            "cfcmovnc rax, rbx",
+            "cfcmovne rax, rbx",
+            "cfcmovng rax, rbx",
+            "cfcmovnge rax, rbx",
+            "cfcmovnl rax, rbx",
+            "cfcmovnle rax, rbx",
+            "cfcmovno rax, rbx",
+            "cfcmovnp rax, rbx",
+            "cfcmovns rax, rbx",
+            "cfcmovnz rax, rbx",
+            "cfcmovo rax, rbx",
+            "cfcmovp rax, rbx",
+            "cfcmovpe rax, rbx",
+            "cfcmovpo rax, rbx",
+            "cfcmovs rax, rbx",
+            "cfcmovz rax, rbx",
+            "cmpaexadd [rax], rbx, rcx",
+            "cmpaxadd [rax], rbx, rcx",
+            "cmpbexadd [rax], rbx, rcx",
+            "cmpbxadd [rax], rbx, rcx",
+            "cmpcxadd [rax], rbx, rcx",
+            "cmpexadd [rax], rbx, rcx",
+            "cmpgexadd [rax], rbx, rcx",
+            "cmpgxadd [rax], rbx, rcx",
+            "cmplexadd [rax], rbx, rcx",
+            "cmplxadd [rax], rbx, rcx",
+            "cmpnaexadd [rax], rbx, rcx",
+            "cmpnaxadd [rax], rbx, rcx",
+            "cmpnbexadd [rax], rbx, rcx",
+            "cmpnbxadd [rax], rbx, rcx",
+            "cmpncxadd [rax], rbx, rcx",
+            "cmpnexadd [rax], rbx, rcx",
+            "cmpngexadd [rax], rbx, rcx",
+            "cmpngxadd [rax], rbx, rcx",
+            "cmpnlexadd [rax], rbx, rcx",
+            "cmpnlxadd [rax], rbx, rcx",
+            "cmpnoxadd [rax], rbx, rcx",
+            "cmpnpxadd [rax], rbx, rcx",
+            "cmpnsxadd [rax], rbx, rcx",
+            "cmpnzxadd [rax], rbx, rcx",
+            "cmpoxadd [rax], rbx, rcx",
+            "cmppexadd [rax], rbx, rcx",
+            "cmppoxadd [rax], rbx, rcx",
+            "cmppxadd [rax], rbx, rcx",
+            "cmpsxadd [rax], rbx, rcx",
+            "cmpzxadd [rax], rbx, rcx",
+            "ctesta{dfv=of} rax, rbx",
+            "ctestae{dfv=of} rax, rbx",
+            "ctestb{dfv=of} rax, rbx",
+            "ctestbe{dfv=of} rax, rbx",
+            "ctestc{dfv=of} rax, rbx",
+            "cteste{dfv=of} rax, rbx",
+            "ctestg{dfv=of} rax, rbx",
+            "ctestge{dfv=of} rax, rbx",
+            "ctestl{dfv=of} rax, rbx",
+            "ctestle{dfv=of} rax, rbx",
+            "ctestna{dfv=of} rax, rbx",
+            "ctestnae{dfv=of} rax, rbx",
+            "ctestnb{dfv=of} rax, rbx",
+            "ctestnbe{dfv=of} rax, rbx",
+            "ctestnc{dfv=of} rax, rbx",
+            "ctestne{dfv=of} rax, rbx",
+            "ctestng{dfv=of} rax, rbx",
+            "ctestnge{dfv=of} rax, rbx",
+            "ctestnl{dfv=of} rax, rbx",
+            "ctestnle{dfv=of} rax, rbx",
+            "ctestno{dfv=of} rax, rbx",
+            "ctestns{dfv=of} rax, rbx",
+            "ctestnz{dfv=of} rax, rbx",
+            "ctesto{dfv=of} rax, rbx",
+            "ctests{dfv=of} rax, rbx",
+            "ctestz{dfv=of} rax, rbx",
+            "jmpabs 0x1234",
+            "movabs rax, 0x1234",
+            "pop2 rax, rbx",
+            "pop2p rax, rbx",
+            "popp rax",
+            "push2 rax, rbx",
+            "push2p rax, rbx",
+            "pushp rax",
+            "urdmsr rax, rcx",
+            "uwrmsr rcx, rax",
+            "vcomxsd xmm0, xmm1",
+            "vcomxsh xmm0, xmm1",
+            "vcomxss xmm0, xmm1",
+            "vminmaxpd zmm0, zmm1, zmm2, 0",
+            "vminmaxph zmm0, zmm1, zmm2, 0",
+            "vminmaxps zmm0, zmm1, zmm2, 0",
+            "vminmaxsd xmm0, xmm1, xmm2, 0",
+            "vminmaxsh xmm0, xmm1, xmm2, 0",
+            "vminmaxss xmm0, xmm1, xmm2, 0",
+            "vmpsadbw ymm0, ymm1, ymm2, 0",
+            "vpdpwusd ymm0, ymm1, ymm2",
+            "vpdpwusds ymm0, ymm1, ymm2",
+            "vucomxsd xmm0, xmm1",
+            "vucomxsh xmm0, xmm1",
+            "vucomxss xmm0, xmm1",
+            "vpdpwsud ymm0, ymm1, ymm2",
+            "vpopcntb ymm0, ymm1",
+            "vsha512msg1 ymm0, xmm1",
+            "vpcmpd k1, zmm0, zmm1, 0",
+            "cmpccxadd [rax], rbx, rcx",
+            "ccmpp{dfv=of} rax, rbx",
+            "ctestp{dfv=of} rax, rbx",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("rax", "rbx", "zmm0", "k1", "vpdpwsud", "vpopcntb", "vsha512msg1", "vpcmpd", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("cmpccxadd", "ccmpp", "ctestp")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86RecentNotDyed() {
+        // Near-miss word + x forms of
+        // all 141 new words: asserted
+        // per word, never a whole-line
+        // zero-Keyword check (registers
+        // are Keyword too).
+        val nearText = listOf(
+            "aaddx [rax], rbx",
+            "aandx [rax], rbx",
+            "aorx [rax], rbx",
+            "axorx [rax], rbx",
+            "ccmpax{dfv=of} rax, rbx",
+            "ccmpaex{dfv=of} rax, rbx",
+            "ccmpbx{dfv=of} rax, rbx",
+            "ccmpbex{dfv=of} rax, rbx",
+            "ccmpcx{dfv=of} rax, rbx",
+            "ccmpex{dfv=of} rax, rbx",
+            "ccmpgx{dfv=of} rax, rbx",
+            "ccmpgex{dfv=of} rax, rbx",
+            "ccmplx{dfv=of} rax, rbx",
+            "ccmplex{dfv=of} rax, rbx",
+            "ccmpnax{dfv=of} rax, rbx",
+            "ccmpnaex{dfv=of} rax, rbx",
+            "ccmpnbx{dfv=of} rax, rbx",
+            "ccmpnbex{dfv=of} rax, rbx",
+            "ccmpncx{dfv=of} rax, rbx",
+            "ccmpnex{dfv=of} rax, rbx",
+            "ccmpngx{dfv=of} rax, rbx",
+            "ccmpngex{dfv=of} rax, rbx",
+            "ccmpnlx{dfv=of} rax, rbx",
+            "ccmpnlex{dfv=of} rax, rbx",
+            "ccmpnox{dfv=of} rax, rbx",
+            "ccmpnsx{dfv=of} rax, rbx",
+            "ccmpnzx{dfv=of} rax, rbx",
+            "ccmpox{dfv=of} rax, rbx",
+            "ccmpsx{dfv=of} rax, rbx",
+            "ccmpzx{dfv=of} rax, rbx",
+            "cfcmovax rax, rbx",
+            "cfcmovaex rax, rbx",
+            "cfcmovbx rax, rbx",
+            "cfcmovbex rax, rbx",
+            "cfcmovcx rax, rbx",
+            "cfcmovex rax, rbx",
+            "cfcmovgx rax, rbx",
+            "cfcmovgex rax, rbx",
+            "cfcmovlx rax, rbx",
+            "cfcmovlex rax, rbx",
+            "cfcmovnax rax, rbx",
+            "cfcmovnaex rax, rbx",
+            "cfcmovnbx rax, rbx",
+            "cfcmovnbex rax, rbx",
+            "cfcmovncx rax, rbx",
+            "cfcmovnex rax, rbx",
+            "cfcmovngx rax, rbx",
+            "cfcmovngex rax, rbx",
+            "cfcmovnlx rax, rbx",
+            "cfcmovnlex rax, rbx",
+            "cfcmovnox rax, rbx",
+            "cfcmovnpx rax, rbx",
+            "cfcmovnsx rax, rbx",
+            "cfcmovnzx rax, rbx",
+            "cfcmovox rax, rbx",
+            "cfcmovpx rax, rbx",
+            "cfcmovpex rax, rbx",
+            "cfcmovpox rax, rbx",
+            "cfcmovsx rax, rbx",
+            "cfcmovzx rax, rbx",
+            "cmpaexaddx [rax], rbx, rcx",
+            "cmpaxaddx [rax], rbx, rcx",
+            "cmpbexaddx [rax], rbx, rcx",
+            "cmpbxaddx [rax], rbx, rcx",
+            "cmpcxaddx [rax], rbx, rcx",
+            "cmpexaddx [rax], rbx, rcx",
+            "cmpgexaddx [rax], rbx, rcx",
+            "cmpgxaddx [rax], rbx, rcx",
+            "cmplexaddx [rax], rbx, rcx",
+            "cmplxaddx [rax], rbx, rcx",
+            "cmpnaexaddx [rax], rbx, rcx",
+            "cmpnaxaddx [rax], rbx, rcx",
+            "cmpnbexaddx [rax], rbx, rcx",
+            "cmpnbxaddx [rax], rbx, rcx",
+            "cmpncxaddx [rax], rbx, rcx",
+            "cmpnexaddx [rax], rbx, rcx",
+            "cmpngexaddx [rax], rbx, rcx",
+            "cmpngxaddx [rax], rbx, rcx",
+            "cmpnlexaddx [rax], rbx, rcx",
+            "cmpnlxaddx [rax], rbx, rcx",
+            "cmpnoxaddx [rax], rbx, rcx",
+            "cmpnpxaddx [rax], rbx, rcx",
+            "cmpnsxaddx [rax], rbx, rcx",
+            "cmpnzxaddx [rax], rbx, rcx",
+            "cmpoxaddx [rax], rbx, rcx",
+            "cmppexaddx [rax], rbx, rcx",
+            "cmppoxaddx [rax], rbx, rcx",
+            "cmppxaddx [rax], rbx, rcx",
+            "cmpsxaddx [rax], rbx, rcx",
+            "cmpzxaddx [rax], rbx, rcx",
+            "ctestax{dfv=of} rax, rbx",
+            "ctestaex{dfv=of} rax, rbx",
+            "ctestbx{dfv=of} rax, rbx",
+            "ctestbex{dfv=of} rax, rbx",
+            "ctestcx{dfv=of} rax, rbx",
+            "ctestex{dfv=of} rax, rbx",
+            "ctestgx{dfv=of} rax, rbx",
+            "ctestgex{dfv=of} rax, rbx",
+            "ctestlx{dfv=of} rax, rbx",
+            "ctestlex{dfv=of} rax, rbx",
+            "ctestnax{dfv=of} rax, rbx",
+            "ctestnaex{dfv=of} rax, rbx",
+            "ctestnbx{dfv=of} rax, rbx",
+            "ctestnbex{dfv=of} rax, rbx",
+            "ctestncx{dfv=of} rax, rbx",
+            "ctestnex{dfv=of} rax, rbx",
+            "ctestngx{dfv=of} rax, rbx",
+            "ctestngex{dfv=of} rax, rbx",
+            "ctestnlx{dfv=of} rax, rbx",
+            "ctestnlex{dfv=of} rax, rbx",
+            "ctestnox{dfv=of} rax, rbx",
+            "ctestnsx{dfv=of} rax, rbx",
+            "ctestnzx{dfv=of} rax, rbx",
+            "ctestox{dfv=of} rax, rbx",
+            "ctestsx{dfv=of} rax, rbx",
+            "ctestzx{dfv=of} rax, rbx",
+            "jmpabsx 0x1234",
+            "movabsx rax, 0x1234",
+            "pop2x rax, rbx",
+            "pop2px rax, rbx",
+            "poppx rax",
+            "push2x rax, rbx",
+            "push2px rax, rbx",
+            "pushpx rax",
+            "urdmsrx rax, rcx",
+            "uwrmsrx rcx, rax",
+            "vcomxsdx xmm0, xmm1",
+            "vcomxshx xmm0, xmm1",
+            "vcomxssx xmm0, xmm1",
+            "vminmaxpdx zmm0, zmm1, zmm2, 0",
+            "vminmaxphx zmm0, zmm1, zmm2, 0",
+            "vminmaxpsx zmm0, zmm1, zmm2, 0",
+            "vminmaxsdx xmm0, xmm1, xmm2, 0",
+            "vminmaxshx xmm0, xmm1, xmm2, 0",
+            "vminmaxssx xmm0, xmm1, xmm2, 0",
+            "vmpsadbwx ymm0, ymm1, ymm2, 0",
+            "vpdpwusdx ymm0, ymm1, ymm2",
+            "vpdpwusdsx ymm0, ymm1, ymm2",
+            "vucomxsdx xmm0, xmm1",
+            "vucomxshx xmm0, xmm1",
+            "vucomxssx xmm0, xmm1",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (whole in listOf(
+        "aaddx", "aandx", "aorx", "axorx",
+        "ccmpax", "ccmpaex", "ccmpbx", "ccmpbex",
+        "ccmpcx", "ccmpex", "ccmpgx", "ccmpgex",
+        "ccmplx", "ccmplex", "ccmpnax", "ccmpnaex",
+        "ccmpnbx", "ccmpnbex", "ccmpncx", "ccmpnex",
+        "ccmpngx", "ccmpngex", "ccmpnlx", "ccmpnlex",
+        "ccmpnox", "ccmpnsx", "ccmpnzx", "ccmpox",
+        "ccmpsx", "ccmpzx", "cfcmovax", "cfcmovaex",
+        "cfcmovbx", "cfcmovbex", "cfcmovcx", "cfcmovex",
+        "cfcmovgx", "cfcmovgex", "cfcmovlx", "cfcmovlex",
+        "cfcmovnax", "cfcmovnaex", "cfcmovnbx", "cfcmovnbex",
+        "cfcmovncx", "cfcmovnex", "cfcmovngx", "cfcmovngex",
+        "cfcmovnlx", "cfcmovnlex", "cfcmovnox", "cfcmovnpx",
+        "cfcmovnsx", "cfcmovnzx", "cfcmovox", "cfcmovpx",
+        "cfcmovpex", "cfcmovpox", "cfcmovsx", "cfcmovzx",
+        "cmpaexaddx", "cmpaxaddx", "cmpbexaddx", "cmpbxaddx",
+        "cmpcxaddx", "cmpexaddx", "cmpgexaddx", "cmpgxaddx",
+        "cmplexaddx", "cmplxaddx", "cmpnaexaddx", "cmpnaxaddx",
+        "cmpnbexaddx", "cmpnbxaddx", "cmpncxaddx", "cmpnexaddx",
+        "cmpngexaddx", "cmpngxaddx", "cmpnlexaddx", "cmpnlxaddx",
+        "cmpnoxaddx", "cmpnpxaddx", "cmpnsxaddx", "cmpnzxaddx",
+        "cmpoxaddx", "cmppexaddx", "cmppoxaddx", "cmppxaddx",
+        "cmpsxaddx", "cmpzxaddx", "ctestax", "ctestaex",
+        "ctestbx", "ctestbex", "ctestcx", "ctestex",
+        "ctestgx", "ctestgex", "ctestlx", "ctestlex",
+        "ctestnax", "ctestnaex", "ctestnbx", "ctestnbex",
+        "ctestncx", "ctestnex", "ctestngx", "ctestngex",
+        "ctestnlx", "ctestnlex", "ctestnox", "ctestnsx",
+        "ctestnzx", "ctestox", "ctestsx", "ctestzx",
+        "jmpabsx", "movabsx", "pop2x", "pop2px",
+        "poppx", "push2x", "push2px", "pushpx",
+        "urdmsrx", "uwrmsrx", "vcomxsdx", "vcomxshx",
+        "vcomxssx", "vminmaxpdx", "vminmaxphx", "vminmaxpsx",
+        "vminmaxsdx", "vminmaxshx", "vminmaxssx", "vmpsadbwx",
+        "vpdpwusdx", "vpdpwusdsx", "vucomxsdx", "vucomxshx",
+        "vucomxssx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "push2 rax, rbx\nccmpe{dfv=of} rax, rbx\nret"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("push2", "ccmpe", "ret")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86RecentSample() {
+        // One small routine in the shape
+        // of test-highlight-x86recent218.s:
+        // the 141 new words, r16 / r31d,
+        // ret, labels, a string and a
+        // comment; directives stay plain.
+        val text = """
+            .intel_syntax noprefix
+            .text
+            .globl recent_demo
+        recent_demo:
+            aadd [rax], rbx
+            aand [rax], rbx
+            aor [rax], rbx
+            axor [rax], rbx
+            ccmpa{dfv=of} rax, rbx
+            ccmpae{dfv=of} rax, rbx
+            ccmpb{dfv=of} rax, rbx
+            ccmpbe{dfv=of} rax, rbx
+            ccmpc{dfv=of} rax, rbx
+            ccmpe{dfv=of} rax, rbx
+            ccmpg{dfv=of} rax, rbx
+            ccmpge{dfv=of} rax, rbx
+            ccmpl{dfv=of} rax, rbx
+            ccmple{dfv=of} rax, rbx
+            ccmpna{dfv=of} rax, rbx
+            ccmpnae{dfv=of} rax, rbx
+            ccmpnb{dfv=of} rax, rbx
+            ccmpnbe{dfv=of} rax, rbx
+            ccmpnc{dfv=of} rax, rbx
+            ccmpne{dfv=of} rax, rbx
+            ccmpng{dfv=of} rax, rbx
+            ccmpnge{dfv=of} rax, rbx
+            ccmpnl{dfv=of} rax, rbx
+            ccmpnle{dfv=of} rax, rbx
+            ccmpno{dfv=of} rax, rbx
+            ccmpns{dfv=of} rax, rbx
+            ccmpnz{dfv=of} rax, rbx
+            ccmpo{dfv=of} rax, rbx
+            ccmps{dfv=of} rax, rbx
+            ccmpz{dfv=of} rax, rbx
+            cfcmova rax, rbx
+            cfcmovae rax, rbx
+            cfcmovb rax, rbx
+            cfcmovbe rax, rbx
+            cfcmovc rax, rbx
+            cfcmove rax, rbx
+            cfcmovg rax, rbx
+            cfcmovge rax, rbx
+            cfcmovl rax, rbx
+            cfcmovle rax, rbx
+            cfcmovna rax, rbx
+            cfcmovnae rax, rbx
+            cfcmovnb rax, rbx
+            cfcmovnbe rax, rbx
+            cfcmovnc rax, rbx
+            cfcmovne rax, rbx
+            cfcmovng rax, rbx
+            cfcmovnge rax, rbx
+            cfcmovnl rax, rbx
+            cfcmovnle rax, rbx
+            cfcmovno rax, rbx
+            cfcmovnp rax, rbx
+            cfcmovns rax, rbx
+            cfcmovnz rax, rbx
+            cfcmovo rax, rbx
+            cfcmovp rax, rbx
+            cfcmovpe rax, rbx
+            cfcmovpo rax, rbx
+            cfcmovs rax, rbx
+            cfcmovz rax, rbx
+            cmpaexadd [rax], rbx, rcx
+            cmpaxadd [rax], rbx, rcx
+            cmpbexadd [rax], rbx, rcx
+            cmpbxadd [rax], rbx, rcx
+            cmpcxadd [rax], rbx, rcx
+            cmpexadd [rax], rbx, rcx
+            cmpgexadd [rax], rbx, rcx
+            cmpgxadd [rax], rbx, rcx
+            cmplexadd [rax], rbx, rcx
+            cmplxadd [rax], rbx, rcx
+            cmpnaexadd [rax], rbx, rcx
+            cmpnaxadd [rax], rbx, rcx
+            cmpnbexadd [rax], rbx, rcx
+            cmpnbxadd [rax], rbx, rcx
+            cmpncxadd [rax], rbx, rcx
+            cmpnexadd [rax], rbx, rcx
+            cmpngexadd [rax], rbx, rcx
+            cmpngxadd [rax], rbx, rcx
+            cmpnlexadd [rax], rbx, rcx
+            cmpnlxadd [rax], rbx, rcx
+            cmpnoxadd [rax], rbx, rcx
+            cmpnpxadd [rax], rbx, rcx
+            cmpnsxadd [rax], rbx, rcx
+            cmpnzxadd [rax], rbx, rcx
+            cmpoxadd [rax], rbx, rcx
+            cmppexadd [rax], rbx, rcx
+            cmppoxadd [rax], rbx, rcx
+            cmppxadd [rax], rbx, rcx
+            cmpsxadd [rax], rbx, rcx
+            cmpzxadd [rax], rbx, rcx
+            ctesta{dfv=of} rax, rbx
+            ctestae{dfv=of} rax, rbx
+            ctestb{dfv=of} rax, rbx
+            ctestbe{dfv=of} rax, rbx
+            ctestc{dfv=of} rax, rbx
+            cteste{dfv=of} rax, rbx
+            ctestg{dfv=of} rax, rbx
+            ctestge{dfv=of} rax, rbx
+            ctestl{dfv=of} rax, rbx
+            ctestle{dfv=of} rax, rbx
+            ctestna{dfv=of} rax, rbx
+            ctestnae{dfv=of} rax, rbx
+            ctestnb{dfv=of} rax, rbx
+            ctestnbe{dfv=of} rax, rbx
+            ctestnc{dfv=of} rax, rbx
+            ctestne{dfv=of} rax, rbx
+            ctestng{dfv=of} rax, rbx
+            ctestnge{dfv=of} rax, rbx
+            ctestnl{dfv=of} rax, rbx
+            ctestnle{dfv=of} rax, rbx
+            ctestno{dfv=of} rax, rbx
+            ctestns{dfv=of} rax, rbx
+            ctestnz{dfv=of} rax, rbx
+            ctesto{dfv=of} rax, rbx
+            ctests{dfv=of} rax, rbx
+            ctestz{dfv=of} rax, rbx
+            jmpabs 0x1234
+            movabs rax, 0x1234
+            pop2 rax, rbx
+            pop2p rax, rbx
+            popp rax
+            push2 rax, rbx
+            push2p rax, rbx
+            pushp rax
+            urdmsr rax, rcx
+            uwrmsr rcx, rax
+            vcomxsd xmm0, xmm1
+            vcomxsh xmm0, xmm1
+            vcomxss xmm0, xmm1
+            vminmaxpd zmm0, zmm1, zmm2, 0
+            vminmaxph zmm0, zmm1, zmm2, 0
+            vminmaxps zmm0, zmm1, zmm2, 0
+            vminmaxsd xmm0, xmm1, xmm2, 0
+            vminmaxsh xmm0, xmm1, xmm2, 0
+            vminmaxss xmm0, xmm1, xmm2, 0
+            vmpsadbw ymm0, ymm1, ymm2, 0
+            vpdpwusd ymm0, ymm1, ymm2
+            vpdpwusds ymm0, ymm1, ymm2
+            vucomxsd xmm0, xmm1
+            vucomxsh xmm0, xmm1
+            vucomxss xmm0, xmm1
+            mov r16, rax
+            mov r31d, eax
+            ret
+        foo:
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "aadd", "aand", "aor", "axor",
+        "ccmpa", "ccmpae", "ccmpb", "ccmpbe",
+        "ccmpc", "ccmpe", "ccmpg", "ccmpge",
+        "ccmpl", "ccmple", "ccmpna", "ccmpnae",
+        "ccmpnb", "ccmpnbe", "ccmpnc", "ccmpne",
+        "ccmpng", "ccmpnge", "ccmpnl", "ccmpnle",
+        "ccmpno", "ccmpns", "ccmpnz", "ccmpo",
+        "ccmps", "ccmpz", "cfcmova", "cfcmovae",
+        "cfcmovb", "cfcmovbe", "cfcmovc", "cfcmove",
+        "cfcmovg", "cfcmovge", "cfcmovl", "cfcmovle",
+        "cfcmovna", "cfcmovnae", "cfcmovnb", "cfcmovnbe",
+        "cfcmovnc", "cfcmovne", "cfcmovng", "cfcmovnge",
+        "cfcmovnl", "cfcmovnle", "cfcmovno", "cfcmovnp",
+        "cfcmovns", "cfcmovnz", "cfcmovo", "cfcmovp",
+        "cfcmovpe", "cfcmovpo", "cfcmovs", "cfcmovz",
+        "cmpaexadd", "cmpaxadd", "cmpbexadd", "cmpbxadd",
+        "cmpcxadd", "cmpexadd", "cmpgexadd", "cmpgxadd",
+        "cmplexadd", "cmplxadd", "cmpnaexadd", "cmpnaxadd",
+        "cmpnbexadd", "cmpnbxadd", "cmpncxadd", "cmpnexadd",
+        "cmpngexadd", "cmpngxadd", "cmpnlexadd", "cmpnlxadd",
+        "cmpnoxadd", "cmpnpxadd", "cmpnsxadd", "cmpnzxadd",
+        "cmpoxadd", "cmppexadd", "cmppoxadd", "cmppxadd",
+        "cmpsxadd", "cmpzxadd", "ctesta", "ctestae",
+        "ctestb", "ctestbe", "ctestc", "cteste",
+        "ctestg", "ctestge", "ctestl", "ctestle",
+        "ctestna", "ctestnae", "ctestnb", "ctestnbe",
+        "ctestnc", "ctestne", "ctestng", "ctestnge",
+        "ctestnl", "ctestnle", "ctestno", "ctestns",
+        "ctestnz", "ctesto", "ctests", "ctestz",
+        "jmpabs", "movabs", "pop2", "pop2p",
+        "popp", "push2", "push2p", "pushp",
+        "urdmsr", "uwrmsr", "vcomxsd", "vcomxsh",
+        "vcomxss", "vminmaxpd", "vminmaxph", "vminmaxps",
+        "vminmaxsd", "vminmaxsh", "vminmaxss", "vmpsadbw",
+        "vpdpwusd", "vpdpwusds", "vucomxsd", "vucomxsh",
+        "vucomxss",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("r16", "r31d", "rax", "ret", "recent_demo", "foo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun x86RecentCaseInsensitive() {
+        // All 141 new words uppercase
+        // dye like lowercase (the dfv
+        // decorator stays lowercase).
+        val text = listOf(
+            "AADD [rax], rbx",
+            "AAND [rax], rbx",
+            "AOR [rax], rbx",
+            "AXOR [rax], rbx",
+            "CCMPA{dfv=of} rax, rbx",
+            "CCMPAE{dfv=of} rax, rbx",
+            "CCMPB{dfv=of} rax, rbx",
+            "CCMPBE{dfv=of} rax, rbx",
+            "CCMPC{dfv=of} rax, rbx",
+            "CCMPE{dfv=of} rax, rbx",
+            "CCMPG{dfv=of} rax, rbx",
+            "CCMPGE{dfv=of} rax, rbx",
+            "CCMPL{dfv=of} rax, rbx",
+            "CCMPLE{dfv=of} rax, rbx",
+            "CCMPNA{dfv=of} rax, rbx",
+            "CCMPNAE{dfv=of} rax, rbx",
+            "CCMPNB{dfv=of} rax, rbx",
+            "CCMPNBE{dfv=of} rax, rbx",
+            "CCMPNC{dfv=of} rax, rbx",
+            "CCMPNE{dfv=of} rax, rbx",
+            "CCMPNG{dfv=of} rax, rbx",
+            "CCMPNGE{dfv=of} rax, rbx",
+            "CCMPNL{dfv=of} rax, rbx",
+            "CCMPNLE{dfv=of} rax, rbx",
+            "CCMPNO{dfv=of} rax, rbx",
+            "CCMPNS{dfv=of} rax, rbx",
+            "CCMPNZ{dfv=of} rax, rbx",
+            "CCMPO{dfv=of} rax, rbx",
+            "CCMPS{dfv=of} rax, rbx",
+            "CCMPZ{dfv=of} rax, rbx",
+            "CFCMOVA rax, rbx",
+            "CFCMOVAE rax, rbx",
+            "CFCMOVB rax, rbx",
+            "CFCMOVBE rax, rbx",
+            "CFCMOVC rax, rbx",
+            "CFCMOVE rax, rbx",
+            "CFCMOVG rax, rbx",
+            "CFCMOVGE rax, rbx",
+            "CFCMOVL rax, rbx",
+            "CFCMOVLE rax, rbx",
+            "CFCMOVNA rax, rbx",
+            "CFCMOVNAE rax, rbx",
+            "CFCMOVNB rax, rbx",
+            "CFCMOVNBE rax, rbx",
+            "CFCMOVNC rax, rbx",
+            "CFCMOVNE rax, rbx",
+            "CFCMOVNG rax, rbx",
+            "CFCMOVNGE rax, rbx",
+            "CFCMOVNL rax, rbx",
+            "CFCMOVNLE rax, rbx",
+            "CFCMOVNO rax, rbx",
+            "CFCMOVNP rax, rbx",
+            "CFCMOVNS rax, rbx",
+            "CFCMOVNZ rax, rbx",
+            "CFCMOVO rax, rbx",
+            "CFCMOVP rax, rbx",
+            "CFCMOVPE rax, rbx",
+            "CFCMOVPO rax, rbx",
+            "CFCMOVS rax, rbx",
+            "CFCMOVZ rax, rbx",
+            "CMPAEXADD [rax], rbx, rcx",
+            "CMPAXADD [rax], rbx, rcx",
+            "CMPBEXADD [rax], rbx, rcx",
+            "CMPBXADD [rax], rbx, rcx",
+            "CMPCXADD [rax], rbx, rcx",
+            "CMPEXADD [rax], rbx, rcx",
+            "CMPGEXADD [rax], rbx, rcx",
+            "CMPGXADD [rax], rbx, rcx",
+            "CMPLEXADD [rax], rbx, rcx",
+            "CMPLXADD [rax], rbx, rcx",
+            "CMPNAEXADD [rax], rbx, rcx",
+            "CMPNAXADD [rax], rbx, rcx",
+            "CMPNBEXADD [rax], rbx, rcx",
+            "CMPNBXADD [rax], rbx, rcx",
+            "CMPNCXADD [rax], rbx, rcx",
+            "CMPNEXADD [rax], rbx, rcx",
+            "CMPNGEXADD [rax], rbx, rcx",
+            "CMPNGXADD [rax], rbx, rcx",
+            "CMPNLEXADD [rax], rbx, rcx",
+            "CMPNLXADD [rax], rbx, rcx",
+            "CMPNOXADD [rax], rbx, rcx",
+            "CMPNPXADD [rax], rbx, rcx",
+            "CMPNSXADD [rax], rbx, rcx",
+            "CMPNZXADD [rax], rbx, rcx",
+            "CMPOXADD [rax], rbx, rcx",
+            "CMPPEXADD [rax], rbx, rcx",
+            "CMPPOXADD [rax], rbx, rcx",
+            "CMPPXADD [rax], rbx, rcx",
+            "CMPSXADD [rax], rbx, rcx",
+            "CMPZXADD [rax], rbx, rcx",
+            "CTESTA{dfv=of} rax, rbx",
+            "CTESTAE{dfv=of} rax, rbx",
+            "CTESTB{dfv=of} rax, rbx",
+            "CTESTBE{dfv=of} rax, rbx",
+            "CTESTC{dfv=of} rax, rbx",
+            "CTESTE{dfv=of} rax, rbx",
+            "CTESTG{dfv=of} rax, rbx",
+            "CTESTGE{dfv=of} rax, rbx",
+            "CTESTL{dfv=of} rax, rbx",
+            "CTESTLE{dfv=of} rax, rbx",
+            "CTESTNA{dfv=of} rax, rbx",
+            "CTESTNAE{dfv=of} rax, rbx",
+            "CTESTNB{dfv=of} rax, rbx",
+            "CTESTNBE{dfv=of} rax, rbx",
+            "CTESTNC{dfv=of} rax, rbx",
+            "CTESTNE{dfv=of} rax, rbx",
+            "CTESTNG{dfv=of} rax, rbx",
+            "CTESTNGE{dfv=of} rax, rbx",
+            "CTESTNL{dfv=of} rax, rbx",
+            "CTESTNLE{dfv=of} rax, rbx",
+            "CTESTNO{dfv=of} rax, rbx",
+            "CTESTNS{dfv=of} rax, rbx",
+            "CTESTNZ{dfv=of} rax, rbx",
+            "CTESTO{dfv=of} rax, rbx",
+            "CTESTS{dfv=of} rax, rbx",
+            "CTESTZ{dfv=of} rax, rbx",
+            "JMPABS 0x1234",
+            "MOVABS rax, 0x1234",
+            "POP2 rax, rbx",
+            "POP2P rax, rbx",
+            "POPP rax",
+            "PUSH2 rax, rbx",
+            "PUSH2P rax, rbx",
+            "PUSHP rax",
+            "URDMSR rax, rcx",
+            "UWRMSR rcx, rax",
+            "VCOMXSD xmm0, xmm1",
+            "VCOMXSH xmm0, xmm1",
+            "VCOMXSS xmm0, xmm1",
+            "VMINMAXPD zmm0, zmm1, zmm2, 0",
+            "VMINMAXPH zmm0, zmm1, zmm2, 0",
+            "VMINMAXPS zmm0, zmm1, zmm2, 0",
+            "VMINMAXSD xmm0, xmm1, xmm2, 0",
+            "VMINMAXSH xmm0, xmm1, xmm2, 0",
+            "VMINMAXSS xmm0, xmm1, xmm2, 0",
+            "VMPSADBW ymm0, ymm1, ymm2, 0",
+            "VPDPWUSD ymm0, ymm1, ymm2",
+            "VPDPWUSDS ymm0, ymm1, ymm2",
+            "VUCOMXSD xmm0, xmm1",
+            "VUCOMXSH xmm0, xmm1",
+            "VUCOMXSS xmm0, xmm1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "AADD", "AAND", "AOR", "AXOR",
+        "CCMPA", "CCMPAE", "CCMPB", "CCMPBE",
+        "CCMPC", "CCMPE", "CCMPG", "CCMPGE",
+        "CCMPL", "CCMPLE", "CCMPNA", "CCMPNAE",
+        "CCMPNB", "CCMPNBE", "CCMPNC", "CCMPNE",
+        "CCMPNG", "CCMPNGE", "CCMPNL", "CCMPNLE",
+        "CCMPNO", "CCMPNS", "CCMPNZ", "CCMPO",
+        "CCMPS", "CCMPZ", "CFCMOVA", "CFCMOVAE",
+        "CFCMOVB", "CFCMOVBE", "CFCMOVC", "CFCMOVE",
+        "CFCMOVG", "CFCMOVGE", "CFCMOVL", "CFCMOVLE",
+        "CFCMOVNA", "CFCMOVNAE", "CFCMOVNB", "CFCMOVNBE",
+        "CFCMOVNC", "CFCMOVNE", "CFCMOVNG", "CFCMOVNGE",
+        "CFCMOVNL", "CFCMOVNLE", "CFCMOVNO", "CFCMOVNP",
+        "CFCMOVNS", "CFCMOVNZ", "CFCMOVO", "CFCMOVP",
+        "CFCMOVPE", "CFCMOVPO", "CFCMOVS", "CFCMOVZ",
+        "CMPAEXADD", "CMPAXADD", "CMPBEXADD", "CMPBXADD",
+        "CMPCXADD", "CMPEXADD", "CMPGEXADD", "CMPGXADD",
+        "CMPLEXADD", "CMPLXADD", "CMPNAEXADD", "CMPNAXADD",
+        "CMPNBEXADD", "CMPNBXADD", "CMPNCXADD", "CMPNEXADD",
+        "CMPNGEXADD", "CMPNGXADD", "CMPNLEXADD", "CMPNLXADD",
+        "CMPNOXADD", "CMPNPXADD", "CMPNSXADD", "CMPNZXADD",
+        "CMPOXADD", "CMPPEXADD", "CMPPOXADD", "CMPPXADD",
+        "CMPSXADD", "CMPZXADD", "CTESTA", "CTESTAE",
+        "CTESTB", "CTESTBE", "CTESTC", "CTESTE",
+        "CTESTG", "CTESTGE", "CTESTL", "CTESTLE",
+        "CTESTNA", "CTESTNAE", "CTESTNB", "CTESTNBE",
+        "CTESTNC", "CTESTNE", "CTESTNG", "CTESTNGE",
+        "CTESTNL", "CTESTNLE", "CTESTNO", "CTESTNS",
+        "CTESTNZ", "CTESTO", "CTESTS", "CTESTZ",
+        "JMPABS", "MOVABS", "POP2", "POP2P",
+        "POPP", "PUSH2", "PUSH2P", "PUSHP",
+        "URDMSR", "UWRMSR", "VCOMXSD", "VCOMXSH",
+        "VCOMXSS", "VMINMAXPD", "VMINMAXPH", "VMINMAXPS",
+        "VMINMAXSD", "VMINMAXSH", "VMINMAXSS", "VMPSADBW",
+        "VPDPWUSD", "VPDPWUSDS", "VUCOMXSD", "VUCOMXSH",
+        "VUCOMXSS",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86ExtendedRegister() {
+        // APX extended registers r16-r31
+        // dye since v0.1.218
+        // (probe-x86recent218.py): every
+        // number assembles, the d / w / b
+        // suffix forms too. r32 / r32d /
+        // r0d / r7d / r16h / r016 / r00
+        // stay plain, asserted per word.
+        // The register rule lives in the
+        // assembly scanner only: r16 as a
+        // Python variable name never dyes.
+        val regs = (16..31).map { "r" + it }
+        assertEquals(16, regs.size)
+        val text = (regs + listOf(
+            "r16d", "r16w", "r16b", "r31d", "r31w", "r31b", "R16", "rax"
+        )).joinToString(" ")
+        val spans = highlightAssembly(text)
+        for (word in regs + listOf("r16d", "r16w", "r16b", "r31d", "r31w", "r31b", "R16", "rax")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val plainText = "r32 r32d r0d r7d r16h r016 r00 w31"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("r32", "r32d", "r0d", "r7d", "r16h", "r016", "r00", "w31")) {
+            assertTrue(
+                plainSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val py = "r16 = r31 + 1"
+        assertTrue(
+            highlightPython(py).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    py.substring(it.start, it.end) == "r16"
+            }
+        )
     }
 
     @Test
