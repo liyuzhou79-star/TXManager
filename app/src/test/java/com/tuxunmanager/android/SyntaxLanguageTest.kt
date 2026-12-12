@@ -32699,8 +32699,9 @@ class SyntaxLanguageTest {
         // under no gate (the 4
         // stragglers from v0.1.185
         // re-probed in MVE q form, the
-        // PAC A32 shapes, vpt / vpst)
-        // and stay plain.
+        // PAC A32 shapes, vpt; vpst
+        // revived in v0.1.227) and
+        // stay plain.
         val words = listOf(
         "aesd.8", "aese.8", "aesimc.8", "aesmc.8",
         "b.w", "bl.w", "blxns", "bxj",
@@ -35998,7 +35999,8 @@ class SyntaxLanguageTest {
     @Test
     fun directive226Dye() {
         // v0.1.226: assembly directives dye whole, dot
-        // included (178 names, probe-directive226.py).
+        // included (180 names, probe-directive226.py +
+        // the two v0.1.227 stragglers).
         // Every name dyes as a bare word; the count is
         // pinned here and in the table KDoc.
         val names = listOf(
@@ -36015,6 +36017,7 @@ class SyntaxLanguageTest {
             ".cfi_rel_offset", ".cfi_remember_state", ".cfi_restore",
             ".cfi_restore_state", ".cfi_return_column", ".cfi_same_value",
             ".cfi_sections", ".cfi_signal_frame", ".cfi_startproc",
+            ".cfi_window_save",
             ".cfi_undefined", ".code", ".code16", ".code16gcc", ".code32",
             ".code64", ".comm", ".common", ".cpu", ".cv_file",
             ".cv_func_id", ".cv_inline_site_id", ".cv_loc",
@@ -36032,7 +36035,7 @@ class SyntaxLanguageTest {
             ".p2alignw", ".pad", ".personality", ".personalityindex",
             ".pool", ".popsection", ".previous", ".print", ".protected",
             ".pushsection", ".quad", ".reloc", ".rept", ".req", ".rodata",
-            ".save", ".scl", ".section", ".seh_endproc",
+            ".save", ".scl", ".secrel32", ".section", ".seh_endproc",
             ".seh_endprologue", ".seh_handler", ".seh_handlerdata",
             ".seh_proc", ".seh_pushframe", ".seh_pushreg", ".seh_savereg",
             ".seh_savexmm", ".seh_setframe", ".seh_stackalloc", ".set",
@@ -36043,8 +36046,8 @@ class SyntaxLanguageTest {
             ".variant_pcs", ".vsave", ".warning", ".weak", ".weakref",
             ".word", ".xword", ".zero",
         )
-        assertEquals(178, names.size)
-        assertEquals(178, names.toSet().size)
+        assertEquals(180, names.size)
+        assertEquals(180, names.toSet().size)
         val text = names.joinToString("\n")
         val spans = highlightAssembly(text)
         var count = 0
@@ -36057,7 +36060,7 @@ class SyntaxLanguageTest {
             )
             count++
         }
-        assertEquals(178, count)
+        assertEquals(180, count)
         // Real shapes dye too, one per group.
         val ops = ".section .rodata.foo,\"a\"\n" +
             ".globl foo\n.type foo,@function\n" +
@@ -36093,7 +36096,6 @@ class SyntaxLanguageTest {
             "ret .cfi_val_encoded_addr" to
                 ".cfi_val_encoded_addr",
             "ret .stabs" to ".stabs",
-            "ret .secrel32" to ".secrel32",
             "ret .allow_index_reg" to ".allow_index_reg",
             "ret .seh_unwind" to ".seh_unwind",
             "ret .val" to ".val",
@@ -36253,6 +36255,72 @@ class SyntaxLanguageTest {
             highlightAssembly(reqText).any {
                 it.kind == PythonSpanKind.Keyword &&
                     reqText.substring(it.start, it.end) == ".req"
+            }
+        )
+    }
+
+    @Test
+    fun stragglers227Dye() {
+        // v0.1.227 straggler re-probe
+        // (probe-stragglers227.py): 147 dropped names
+        // re-tried under every gate, 4 revived.
+        for ((line, word) in listOf(
+            "vpst" to "vpst",
+            "VPST" to "VPST",
+            "vrintr.f16 s0, s1" to "vrintr.f16",
+            "VRINTR.F16 s0, s1" to "VRINTR.F16",
+            ".secrel32 foo" to ".secrel32",
+            ".cfi_window_save" to ".cfi_window_save",
+            ".CFI_WINDOW_SAVE" to ".CFI_WINDOW_SAVE",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // Still dropped: near-miss spellings and the
+        // names that assembled under no gate stay
+        // plain, word by word.
+        for ((line, word) in listOf(
+            "vpstx" to "vpstx",
+            "vpt eq" to "vpt",
+            "autibza" to "autibza",
+            "pacibza" to "pacibza",
+            "vabs.v v1, v2" to "vabs.v",
+            "vfext.vf2 v1, v2, v3" to "vfext.vf2",
+            "bsrinit" to "bsrinit",
+            "tilemovcol tmm0, tmm1" to "tilemovcol",
+            "mrs x0, icv_iar1_el1" to "icv_iar1_el1",
+            "mrs x0, sp_el3" to "sp_el3",
+            "csrr a0, sedeleg" to "sedeleg",
+            "csrr a0, ustatus" to "ustatus",
+            "vmrs r0, mvfr2" to "mvfr2",
+            "vcvt.f16.f32 q0, q1" to "vcvt.f16.f32",
+            "vsel.f32 q0, q1, q2" to "vsel.f32",
+            "vdup.64 q0, r0" to "vdup.64",
+            "pac ip, sp, lr" to "pac",
+            "ret .eq" to ".eq",
+            "ret .stabs" to ".stabs",
+            "ret .cv_def_range" to ".cv_def_range",
+            "c.lq a0, 0(a1)" to "c.lq",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // Python does not dye them either.
+        val py = "vpst = vrintr + 1"
+        assertTrue(
+            highlightPython(py).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    py.substring(it.start, it.end) == "vpst"
             }
         )
     }

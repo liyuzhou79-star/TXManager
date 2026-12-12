@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3574 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3575 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1504,9 +1504,9 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 1210 dotted words (635 RISC-V + 108 A32 VFP + 124 A32 NEON
- * + 343 A32 remainder) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 4784 words all together,
+ * 1211 dotted words (635 RISC-V + 108 A32 VFP + 124 A32 NEON
+ * + 343 A32 remainder + 1 v0.1.227 straggler) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 4786 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -2205,9 +2205,11 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vcx1", "vcx1a", "vcx2", "vcx2a",
     "vcx3", "vcx3a", "vlldm", "vlstm",
     "vmvn", "vorn", "vpsel",
+    // v0.1.227 straggler re-probe (probe-stragglers227.py)
+    "vpst",
 )
 
-/** Dotted instruction mnemonics: 1210 words, every one
+/** Dotted instruction mnemonics: 1211 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py,
@@ -3230,6 +3232,8 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "vsubl.s8", "vsubl.u16", "vsubl.u32", "vsubl.u8",
     "vsubw.s16", "vsubw.s32", "vsubw.s8", "vsubw.u16",
     "vsubw.u32", "vsubw.u8", "vswp.8",
+    // v0.1.227 straggler re-probe (probe-stragglers227.py)
+    "vrintr.f16",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -4914,8 +4918,10 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
 }
 
 /**
- * Assembly directives: 178 words in this set
- * (v0.1.226, probe-directive226.py, clang 21.0.0,
+ * Assembly directives: 180 words in this set
+ * (v0.1.226, probe-directive226.py, plus the two
+ * v0.1.227 stragglers .cfi_window_save and
+ * .secrel32, probe-stragglers227.py, clang 21.0.0,
  * NDK r30) — the whole-class dye for the dot words
  * that used to stay plain (.text / .globl / .section /
  * .cfi_startproc and friends, denser in compiler
@@ -4932,7 +4938,10 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * .cv_file and the CodeView family, .def / .endef /
  * .scl). Every name here assembled in a real use in
  * the probe, in its own arch gate; 211 candidates,
- * 178 in. Left out because the assembler rejects
+ * 178 in, plus 2 of the 33 rejected revived in
+ * v0.1.227 under gates the first probe never tried
+ * (.cfi_window_save on AArch64, .secrel32 on x86
+ * Windows). Left out because the assembler rejects
  * them: .eq (not a directive at all — the condition
  * code in b.eq is a different thing, and b.eq dyes
  * through the branch check, never through this
@@ -4940,11 +4949,9 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * friends, .list / .nolist / .title / .sbttl, .struct
  * / .ends / .field / .offset, .cfi_val_encoded_addr /
  * .cfi_inline_lsda, .stabn / .stabd (.stabs is
- * recognised but unsupported), .secrel32 /
- * .implicit_it, .allow_index_reg /
- * .disallow_index_reg, .seh_unwind, .val / .dim /
- * .tag / .ln. .cfi_window_save is SPARC-only and
- * this clang has no SPARC target to probe it with;
+ * recognised but unsupported), .implicit_it,
+ * .allow_index_reg / .disallow_index_reg,
+ * .seh_unwind, .val / .dim / .tag / .ln.
  * .cv_inline_linetable / .cv_def_range never
  * assembled in any form the probe tried. NASM and
  * MASM directives (section / global / %macro, no
@@ -5015,6 +5022,8 @@ private val ASSEMBLY_DIRECTIVES = setOf(
     ".seh_endprologue", ".seh_handler", ".seh_handlerdata", ".seh_proc",
     ".seh_pushframe", ".seh_pushreg", ".seh_savereg", ".seh_savexmm",
     ".seh_setframe", ".seh_stackalloc",
+    // v0.1.227 straggler re-probe (probe-stragglers227.py)
+    ".cfi_window_save", ".secrel32",
 )
 
 /**
@@ -5074,8 +5083,8 @@ private val ASSEMBLY_DIRECTIVES = setOf(
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (3574 plain
- * words + 1210 dotted words) were verified word by word
+ * .s file says otherwise. The mnemonic tables (3575 plain
+ * words + 1211 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
@@ -5094,7 +5103,8 @@ private val ASSEMBLY_DIRECTIVES = setOf(
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
  * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py, probe-a32rest222.py,
  * probe-reg223.py, probe-sysreg224.py,
- * probe-sysreg225.py, probe-directive226.py) and
+ * probe-sysreg225.py, probe-directive226.py,
+ * probe-stragglers227.py) and
  * clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
