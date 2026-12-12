@@ -23434,6 +23434,239 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvSvinvalAllDye() {
+        // The 3 Svinval words the 202 probe verified
+        // (probe-svinval202.py, verified-table-svinval202.txt):
+        // no-operand forms (sfence.inval.ir /
+        // sfence.w.inval) and the two-operand form
+        // (sinval.vma a0, a1) — all 3 enter the
+        // dotted table this round. Each word on
+        // its own line, in its real operand form;
+        // the count below catches any drift
+        // between the probe and this test. The
+        // base / C words already in the table
+        // (add / sub / sfence.vma / c.addi) still
+        // dye.
+        val words = listOf(
+        "sfence.inval.ir", "sfence.w.inval", "sinval.vma",
+        )
+        assertEquals(3, words.size)
+        val text = listOf(
+            "sfence.inval.ir",
+            "sfence.w.inval",
+            "sinval.vma a0, a1",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "sfence.vma a0, a1",
+            "c.addi a0, 1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("add", "sub", "sfence.vma", "c.addi")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvSvinvalNotDyed() {
+        // The near-miss forms of the 3 Svinval words
+        // (probe-svinval202.py, near-miss-svinval202.txt):
+        // word + x, last letter of the dot suffix
+        // swapped for x, last letter of the stem
+        // swapped for q — all 9 assemble under no
+        // gate. The stem swap uses q, not x:
+        // swapping x onto vfsgnjn spells the real
+        // word vfsgnjx (the 200 probe caught that).
+        // Each form is asserted on its own: no
+        // Keyword span whose text is the form
+        // itself — never a whole-line zero-Keyword
+        // check, the registers on the lines are
+        // Keyword themselves. The classification
+        // was checked against the real source
+        // before writing this test (see
+        // gen-svinval202-tests.py): the sinval
+        // word is black in all three groups; the
+        // 2 sfence words dye only their stem
+        // `sfence` in the +x and suffix groups
+        // (sfence is a plain word already in the
+        // table, and the dotted scan falls back
+        // to the stem when no dot prefix matches)
+        // — so those two groups also assert the
+        // `sfence` stem still dyes, proving the
+        // lines are scanned and not silently
+        // dead. The stem-swapped sfence forms
+        // (sfencq.inval.ir / sfencq.w.inval) are
+        // black outright.
+        val plusxText = listOf(
+        "sfence.inval.irx",
+        "sfence.w.invalx",
+        "sinval.vmax a0, a1",
+        ).joinToString("\n")
+        val plusxSpans = highlightAssembly(plusxText)
+        for (whole in listOf(
+        "sfence.inval.irx", "sfence.w.invalx", "sinval.vmax",
+        )) {
+            assertTrue(
+                plusxSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plusxText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        assertTrue(
+            plusxSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    plusxText.substring(it.start, it.end) == "sfence"
+            }
+        )
+        val suffixText = listOf(
+        "sfence.inval.ix",
+        "sfence.w.invax",
+        "sinval.vmx a0, a1",
+        ).joinToString("\n")
+        val suffixSpans = highlightAssembly(suffixText)
+        for (whole in listOf(
+        "sfence.inval.ix", "sfence.w.invax", "sinval.vmx",
+        )) {
+            assertTrue(
+                suffixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        suffixText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        assertTrue(
+            suffixSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    suffixText.substring(it.start, it.end) == "sfence"
+            }
+        )
+        val stemText = listOf(
+        "sfencq.inval.ir",
+        "sfencq.w.inval",
+        "sinvaq.vma a0, a1",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        for (whole in listOf(
+        "sfencq.inval.ir", "sfencq.w.inval", "sinvaq.vma",
+        )) {
+            assertTrue(
+                stemSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "sfence.vma a0, a1\nadd a0, a1, a2\nsub a0, a1, a2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("sfence.vma", "add", "sub")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvSvinvalSample() {
+        // One small routine, end to end, in the
+        // shape of test-highlight-svinval202.s: the
+        // 3 Svinval words in their real operand
+        // forms, add / sub / sfence.vma / c.addi
+        // already in the table, plus a label,
+        // registers, a string and a comment — and
+        // the directives stay plain. The text
+        // uses only a0 / a1 / a2 — so only those
+        // registers are asserted.
+        val text = """
+            .text
+            .globl svinval_demo
+        svinval_demo:
+            sfence.inval.ir
+            sfence.w.inval
+            sinval.vma a0, a1
+            add a0, a1, a2
+            sub a0, a1, a2
+            sfence.vma a0, a1
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "sfence.inval.ir", "sfence.w.inval", "sinval.vma", "add", "sub", "sfence.vma", "c.addi",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("a0", "a1", "a2", "ret", "svinval_demo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvSvinvalCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-svinval202.py
+        // boundary, 3/3 uppercase assemble):
+        // all 3 Svinval words in uppercase dye
+        // just like their lowercase spellings.
+        val text = listOf(
+            "SFENCE.INVAL.IR",
+            "SFENCE.W.INVAL",
+            "SINVAL.VMA A0, A1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "SFENCE.INVAL.IR", "SFENCE.W.INVAL", "SINVAL.VMA",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
