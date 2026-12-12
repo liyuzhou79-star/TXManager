@@ -112,11 +112,15 @@ class SyntaxHighlightTest {
 
     @Test
     fun rawStringBackslashDoesNotEscape() {
-        // r"a\" is a closed raw string: the backslash is literal,
-        // so the quote after it closes it.
+        // In a raw string the backslash stays in the value,
+        // but it still pairs with the quote for termination
+        // (v0.1.231, checked against CPython): the text below
+        // is one string, then an unclosed bytes string.
+        // The old reading (closed at the escaped quote) was
+        // wrong — that text does not even compile.
         assertSpans(
             "r\"a\\\" + \"b\"",
-            listOf(str(0, 5), str(8, 11))
+            listOf(str(0, 9), str(9, 11))
         )
     }
 

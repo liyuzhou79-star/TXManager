@@ -643,16 +643,21 @@ class SyntaxLanguageTest {
         val stringSpans = spansForLanguage(inString, SyntaxLanguage.JAVASCRIPT)
         assertTrue(stringSpans.size == 1)
         assertTrue(stringSpans[0].kind == PythonSpanKind.String)
-        // A regex is not dyed as a regex: the slash is only ever
-        // division here, so the const after it is still dyed.
-        // The class inside /class/ is dyed too, as ordinary code
-        // — a known small flaw, pending an MT .js screenshot.
+        // A regex is skipped whole but not dyed (v0.1.231):
+        // the const after it is still dyed, and the class
+        // inside it is not dyed as ordinary code any more.
+        // The regex color itself waits for an MT screenshot.
         val regex = "/class/ const y"
         val regexSpans = spansForLanguage(regex, SyntaxLanguage.JAVASCRIPT)
         assertTrue(
             regexSpans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     regex.substring(it.start, it.end) == "const"
+            }
+        )
+        assertTrue(
+            regexSpans.none {
+                regex.substring(it.start, it.end) == "class"
             }
         )
     }
@@ -895,16 +900,21 @@ class SyntaxLanguageTest {
         val stringSpans = spansForLanguage(inString, SyntaxLanguage.TYPESCRIPT)
         assertTrue(stringSpans.size == 1)
         assertTrue(stringSpans[0].kind == PythonSpanKind.String)
-        // A regex is not dyed as a regex: the slash is only ever
-        // division here, so the const after it is still dyed.
-        // The class inside /class/ is dyed too, as ordinary code
-        // — a known small flaw, pending an MT .ts screenshot.
+        // A regex is skipped whole but not dyed (v0.1.231):
+        // the const after it is still dyed, and the class
+        // inside it is not dyed as ordinary code any more.
+        // The regex color itself waits for an MT screenshot.
         val regex = "/class/ const y"
         val regexSpans = spansForLanguage(regex, SyntaxLanguage.TYPESCRIPT)
         assertTrue(
             regexSpans.any {
                 it.kind == PythonSpanKind.Keyword &&
                     regex.substring(it.start, it.end) == "const"
+            }
+        )
+        assertTrue(
+            regexSpans.none {
+                regex.substring(it.start, it.end) == "class"
             }
         )
     }
@@ -6513,16 +6523,15 @@ class SyntaxLanguageTest {
         assertTrue(words.contains("func"))
         assertTrue(words.contains("let"))
         assertTrue(!words.contains("macOS"))
-        // A '#' that does not start a directive is not dyed:
-        // the '#' of an extended-delimiter raw string stays plain
-        // and the string itself dyes as a plain string.
+        // An extended-delimiter raw string dyes whole,
+        // hashes and all (v0.1.231), like a Rust raw string.
         val raw = "let s = #\"hi\"#"
         val rawSpans = highlightSwift(raw)
         assertEquals(1, rawSpans.count { it.kind == PythonSpanKind.Keyword })
         assertEquals(1, rawSpans.count { it.kind == PythonSpanKind.String })
         assertTrue(rawSpans.any {
             it.kind == PythonSpanKind.String &&
-                raw.substring(it.start, it.end) == "\"hi\""
+                raw.substring(it.start, it.end) == "#\"hi\"#"
         })
     }
 
@@ -37006,5 +37015,259 @@ class SyntaxLanguageTest {
                 "script", SyntaxLanguage.PLAIN, "#!/bin/sh"
             )
         )
+    }
+
+    @Test
+    fun str231PythonRaw() {
+        // v0.1.231 string audit: in a raw string a backslash
+        // still pairs with the next char for termination, so
+        // an escaped quote does not end it and a doubled
+        // backslash lets the quote after it close it.
+        fun strings(text: String): List<String> =
+            highlightPython(text)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        fun dyed(text: String, word: String): Boolean =
+            highlightPython(text).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == word
+            }
+        val esc = "x = r\"\\\"\" ; print(1)"
+        assertEquals(listOf("r\"\\\"\""), strings(esc))
+        assertTrue(dyed(esc, "print"))
+        val dbl = "x = r\"a\\\\\" ; print(1)"
+        assertEquals(listOf("r\"a\\\\\""), strings(dbl))
+        assertTrue(dyed(dbl, "print"))
+        val sq = "x = r'\\'' ; print(1)"
+        assertEquals(listOf("r'\\''"), strings(sq))
+        assertTrue(dyed(sq, "print"))
+        val tq = "x = r\"\"\"a\\\"\"\"b\"\"\" ; print(1)"
+        assertEquals(
+            listOf("r\"\"\"a\\\"\"\"b\"\"\""),
+            strings(tq)
+        )
+        assertTrue(dyed(tq, "print"))
+    }
+
+    @Test
+    fun str231TemplatesAndRegex() {
+        // v0.1.231: a template hole holding a nested string
+        // stays one span in Kotlin and JavaScript, and a
+        // regex holding a quote no longer swallows the line.
+        fun strings(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.String }
+            .map { text.substring(it.start, it.end) }
+        fun dyed(
+            text: String,
+            lang: SyntaxLanguage,
+            word: String
+        ): Boolean = spansForLanguage(text, lang).any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == word
+        }
+        val kt = "val s = \"a \${foo(\"b\")} c\" ; val t = 1"
+        assertEquals(
+            listOf("\"a \${foo(\"b\")} c\""),
+            strings(kt, SyntaxLanguage.KOTLIN)
+        )
+        assertTrue(dyed(kt, SyntaxLanguage.KOTLIN, "val"))
+        val js = "let s = `a \${foo(`b`)} c`; let t = 1;"
+        assertEquals(
+            listOf("`a \${foo(`b`)} c`"),
+            strings(js, SyntaxLanguage.JAVASCRIPT)
+        )
+        assertTrue(dyed(js, SyntaxLanguage.JAVASCRIPT, "let"))
+        val re = "let r = /\"/; let t = 1;"
+        assertEquals(
+            emptyList<String>(),
+            strings(re, SyntaxLanguage.JAVASCRIPT)
+        )
+        assertTrue(dyed(re, SyntaxLanguage.JAVASCRIPT, "let"))
+        val reSq = "let r = /'/g; let s = \"x\"; let t = 1;"
+        assertEquals(
+            listOf("\"x\""),
+            strings(reSq, SyntaxLanguage.JAVASCRIPT)
+        )
+        val div = "let q = a / b / c; let s = \"x\"; let t = 1;"
+        assertEquals(
+            listOf("\"x\""),
+            strings(div, SyntaxLanguage.JAVASCRIPT)
+        )
+        assertTrue(dyed(div, SyntaxLanguage.JAVASCRIPT, "let"))
+        val tsRe = "let r = /\"/; let t = 1;"
+        assertTrue(dyed(tsRe, SyntaxLanguage.TYPESCRIPT, "let"))
+        assertEquals(
+            emptyList<String>(),
+            strings(tsRe, SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun str231CppRawAndDigits() {
+        // v0.1.231: C++ raw strings dye whole with their
+        // delimiter, and a digit separator is not a char.
+        fun strings(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.String }
+            .map { text.substring(it.start, it.end) }
+        fun dyed(
+            text: String,
+            lang: SyntaxLanguage,
+            word: String
+        ): Boolean = spansForLanguage(text, lang).any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == word
+        }
+        val raw = "auto s = R\"(a \"b\" int)\"; int t = 1;"
+        assertEquals(
+            listOf("R\"(a \"b\" int)\""),
+            strings(raw, SyntaxLanguage.CPLUSPLUS)
+        )
+        assertTrue(dyed(raw, SyntaxLanguage.CPLUSPLUS, "int"))
+        val delim = "auto s = R\"xx(a )\" b)xx\"; int t = 1;"
+        assertEquals(
+            listOf("R\"xx(a )\" b)xx\""),
+            strings(delim, SyntaxLanguage.CPLUSPLUS)
+        )
+        assertTrue(dyed(delim, SyntaxLanguage.CPLUSPLUS, "int"))
+        val prefix = "auto s = u8R\"(a \"b\")\"; int t = 1;"
+        assertEquals(
+            listOf("u8R\"(a \"b\")\""),
+            strings(prefix, SyntaxLanguage.CPLUSPLUS)
+        )
+        val multi = "auto s = R\"(a\nint x\n)\"; int t = 1;"
+        assertEquals(1, strings(multi, SyntaxLanguage.CPLUSPLUS).size)
+        assertTrue(dyed(multi, SyntaxLanguage.CPLUSPLUS, "int"))
+        val digits = "int x = 1'000'000; int t = 1;"
+        assertEquals(
+            emptyList<String>(),
+            strings(digits, SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            emptyList<String>(),
+            strings(digits, SyntaxLanguage.C)
+        )
+        assertTrue(dyed(digits, SyntaxLanguage.C, "int"))
+        val chr = "char c = 'a'; int t = 1;"
+        assertEquals(listOf("'a'"), strings(chr, SyntaxLanguage.C))
+    }
+
+    @Test
+    fun str231SqlSwiftScala() {
+        // v0.1.231: SQL dollar-quoted and E strings, Swift
+        // raw strings and Scala symbols no longer swallow
+        // the code after them.
+        fun strings(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.String }
+            .map { text.substring(it.start, it.end) }
+        fun dyed(
+            text: String,
+            lang: SyntaxLanguage,
+            word: String
+        ): Boolean = spansForLanguage(text, lang).any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == word
+        }
+        val dollar = "SELECT \$\$body ' x\$\$; SELECT 2"
+        assertEquals(
+            listOf("\$\$body ' x\$\$"),
+            strings(dollar, SyntaxLanguage.SQL)
+        )
+        assertTrue(dyed(dollar, SyntaxLanguage.SQL, "SELECT"))
+        val tagged = "SELECT \$body\$a ' b\$body\$; SELECT 2"
+        assertEquals(
+            listOf("\$body\$a ' b\$body\$"),
+            strings(tagged, SyntaxLanguage.SQL)
+        )
+        val param = "SELECT \$1, 'a' FROM t"
+        assertEquals(listOf("'a'"), strings(param, SyntaxLanguage.SQL))
+        assertTrue(dyed(param, SyntaxLanguage.SQL, "FROM"))
+        val estr = "SELECT E'a\\'b' FROM t; SELECT 2"
+        assertEquals(listOf("E'a\\'b'"), strings(estr, SyntaxLanguage.SQL))
+        assertTrue(dyed(estr, SyntaxLanguage.SQL, "FROM"))
+        val swift = "let s = #\"a \" b\"#; let t = 1"
+        assertEquals(
+            listOf("#\"a \" b\"#"),
+            strings(swift, SyntaxLanguage.SWIFT)
+        )
+        assertTrue(dyed(swift, SyntaxLanguage.SWIFT, "let"))
+        val swift2 = "let s = ##\"a \"# b\"##; let t = 1"
+        assertEquals(
+            listOf("##\"a \"# b\"##"),
+            strings(swift2, SyntaxLanguage.SWIFT)
+        )
+        val scala = "val s = 'sym; val t = 1"
+        assertEquals(listOf("'sym"), strings(scala, SyntaxLanguage.SCALA))
+        assertTrue(dyed(scala, SyntaxLanguage.SCALA, "val"))
+        val scalaChar = "val c = 'a'; val t = 1"
+        assertEquals(
+            listOf("'a'"),
+            strings(scalaChar, SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun str231CharsShellGroovyRuby() {
+        // v0.1.231: escaped-quote chars keep their closing
+        // quote in Rust and Go, shell ANSI-C quoting takes
+        // escapes, Groovy slashy strings dye whole, and a
+        // Ruby regex holding a quote swallows nothing.
+        fun strings(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.String }
+            .map { text.substring(it.start, it.end) }
+        fun dyed(
+            text: String,
+            lang: SyntaxLanguage,
+            word: String
+        ): Boolean = spansForLanguage(text, lang).any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == word
+        }
+        val rust = "let d = '\\''; let t = 1;"
+        assertEquals(listOf("'\\''"), strings(rust, SyntaxLanguage.RUST))
+        assertTrue(dyed(rust, SyntaxLanguage.RUST, "let"))
+        val go = "d := '\\''; t := 1"
+        assertEquals(listOf("'\\''"), strings(go, SyntaxLanguage.GO))
+        val shell = "echo \$'a\\'b' ; echo done"
+        assertEquals(
+            listOf("\$'a\\'b'"),
+            strings(shell, SyntaxLanguage.SHELL)
+        )
+        assertTrue(dyed(shell, SyntaxLanguage.SHELL, "echo"))
+        val slashy = "def p = /a\\/b/; def t = 1"
+        assertEquals(
+            listOf("/a\\/b/"),
+            strings(slashy, SyntaxLanguage.GROOVY)
+        )
+        assertTrue(dyed(slashy, SyntaxLanguage.GROOVY, "def"))
+        val dollarSlashy = "def s = \$/a/b/\$; def t = 1"
+        assertEquals(
+            listOf("\$/a/b/\$"),
+            strings(dollarSlashy, SyntaxLanguage.GROOVY)
+        )
+        val groovyDiv = "def q = a / b / c; def t = 1"
+        assertEquals(
+            emptyList<String>(),
+            strings(groovyDiv, SyntaxLanguage.GROOVY)
+        )
+        val rubyRe = "m = /\"/; puts m"
+        assertEquals(
+            emptyList<String>(),
+            strings(rubyRe, SyntaxLanguage.RUBY)
+        )
+        assertTrue(dyed(rubyRe, SyntaxLanguage.RUBY, "puts"))
+        val rubyDiv = "d = 10 / 2; puts d"
+        assertTrue(dyed(rubyDiv, SyntaxLanguage.RUBY, "puts"))
     }
 }

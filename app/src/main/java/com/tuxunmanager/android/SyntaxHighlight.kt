@@ -301,7 +301,6 @@ private fun scanString(
     text: String,
     quoteAt: Int,
     spanStart: Int,
-    raw: Boolean,
     out: MutableList<PythonSpan>
 ): Int {
     val n = text.length
@@ -311,7 +310,13 @@ private fun scanString(
     if (triple) {
         var j = quoteAt + 3
         while (j < n) {
-            if (!raw && text[j] == '\\') {
+            if (text[j] == '\\') {
+                // Raw or not, a backslash pairs with the next
+                // char for termination (v0.1.231): in a raw
+                // string both chars stay in the value, but an
+                // escaped quote still does not end it, and a
+                // doubled backslash still lets the quote after
+                // it close the string.
                 j += 2
                 continue
             }
@@ -329,7 +334,7 @@ private fun scanString(
     }
     var j = quoteAt + 1
     while (j < n && text[j] != '\n') {
-        if (!raw && text[j] == '\\') {
+        if (text[j] == '\\') {
             j += 2
             continue
         }
@@ -368,7 +373,7 @@ fun highlightPython(text: String): List<PythonSpan> {
                 i = j
             }
             c == '"' || c == '\'' -> {
-                i = scanString(text, i, i, false, out)
+                i = scanString(text, i, i, out)
             }
             c.isLetter() || c == '_' -> {
                 var j = i
@@ -377,10 +382,7 @@ fun highlightPython(text: String): List<PythonSpan> {
                 if (isStringPrefix(word) && j < n &&
                     (text[j] == '"' || text[j] == '\'')
                 ) {
-                    i = scanString(
-                        text, j, i,
-                        word.contains('r', ignoreCase = true), out
-                    )
+                    i = scanString(text, j, i, out)
                 } else if (word in PYTHON_KEYWORDS || word in PYTHON_BUILTINS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
@@ -418,7 +420,7 @@ private val KOTLIN_KEYWORDS = setOf(
 private fun scanKotlinString(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     val triple = quoteAt + 2 < n &&
@@ -430,12 +432,16 @@ private fun scanKotlinString(
                 text[j + 1] == '"' && text[j + 2] == '"'
             ) {
                 j += 3
-                out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+                out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
                 return j
+            }
+            if (text[j] == '$' && j + 1 < n && text[j + 1] == '{') {
+                j = skipKotlinHole(text, j + 1)
+                continue
             }
             j++
         }
-        out.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
+        out?.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
         return n
     }
     var j = quoteAt + 1
@@ -444,14 +450,55 @@ private fun scanKotlinString(
             j += 2
             continue
         }
+        if (text[j] == '$' && j + 1 < n && text[j + 1] == '{') {
+            j = skipKotlinHole(text, j + 1)
+            continue
+        }
         if (text[j] == '"') {
             j++
-            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
             return j
         }
         j++
     }
-    out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Skip one Kotlin template hole starting at the '{' at
+ * [braceAt] (v0.1.231): braces nest, and a string, char
+ * literal or comment inside is skipped whole, so a quote or
+ * a brace inside one never ends the outer string early —
+ * the whole template stays one span, like Dart and Scala.
+ * Returns the offset just past the closing brace, or the
+ * end of the line / file when it never closes.
+ */
+private fun skipKotlinHole(text: String, braceAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = braceAt + 1
+    while (j < n && depth > 0) {
+        val c = text[j]
+        when {
+            c == '"' -> j = scanKotlinString(text, j, null)
+            c == '\'' -> j = scanKotlinChar(text, j, null)
+            c == '/' && j + 1 < n && text[j + 1] == '/' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '/' && j + 1 < n && text[j + 1] == '*' ->
+                j = scanKotlinBlockComment(text, j, null)
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+            }
+            else -> j++
+        }
+    }
     return j
 }
 
@@ -463,7 +510,7 @@ private fun scanKotlinString(
 private fun scanKotlinChar(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     var j = quoteAt + 1
@@ -474,7 +521,7 @@ private fun scanKotlinChar(
         }
         if (text[j] == '\'') {
             j++
-            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
             return j
         }
         j++
@@ -491,7 +538,7 @@ private fun scanKotlinChar(
 private fun scanKotlinBlockComment(
     text: String,
     slashAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     var depth = 1
@@ -509,7 +556,7 @@ private fun scanKotlinBlockComment(
         }
         j++
     }
-    out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+    out?.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
     return j
 }
 
@@ -717,6 +764,12 @@ fun highlightJava(text: String): List<PythonSpan> {
             c == '"' -> {
                 i = scanJavaString(text, i, out)
             }
+            c == '\'' && i > 0 && text[i - 1].isDigit() &&
+                i + 1 < n && text[i + 1].isDigit() -> {
+                // A digit separator (1'000'000), not a char
+                // literal (v0.1.231).
+                i++
+            }
             c == '\'' -> {
                 i = scanJavaChar(text, i, out)
             }
@@ -771,7 +824,7 @@ private val JAVASCRIPT_KEYWORDS = setOf(
 private fun scanJavaScriptString(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     val quote = text[quoteAt]
@@ -783,15 +836,141 @@ private fun scanJavaScriptString(
             j += 2
             continue
         }
+        if (template && text[j] == '$' && j + 1 < n &&
+            text[j + 1] == '{'
+        ) {
+            j = skipJavaScriptHole(text, j + 1)
+            continue
+        }
         if (text[j] == quote) {
             j++
-            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
             return j
         }
         j++
     }
-    out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
     return j
+}
+
+/**
+ * Skip one template hole starting at the '{' at [braceAt]
+ * (v0.1.231): braces nest, and a string, template, comment
+ * or regex inside is skipped whole, so a backtick or a
+ * brace inside one never ends the outer template early —
+ * the whole template stays one span. Returns the offset
+ * just past the closing brace, or the end of the file.
+ */
+private fun skipJavaScriptHole(text: String, braceAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = braceAt + 1
+    while (j < n && depth > 0) {
+        val c = text[j]
+        when {
+            c == '"' || c == '\'' || c == '`' ->
+                j = scanJavaScriptString(text, j, null)
+            c == '/' && j + 1 < n && text[j + 1] == '/' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '/' && j + 1 < n && text[j + 1] == '*' ->
+                j = scanJavaScriptBlockComment(text, j, null)
+            c == '/' && slashStartsLiteral(text, j, JS_REGEX_WORDS) ->
+                j = skipSlashLiteral(text, j, true)
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+            }
+            else -> j++
+        }
+    }
+    return j
+}
+
+/** Words after which a '/' starts a regex, not a division. */
+private val JS_REGEX_WORDS = setOf(
+    "return", "typeof", "case", "in", "of", "new", "delete",
+    "void", "instanceof", "do", "else", "yield", "await",
+    "throw"
+)
+
+/**
+ * Whether the '/' at [slashAt] starts a slash literal
+ * (ProbeStr231 audit, a
+ * regex in JavaScript / Ruby, a slashy string in Groovy)
+ * rather than a division (v0.1.231): look back past blanks
+ * to the previous token — after an identifier, a number, a
+ * closing bracket or a quote it is division; after an
+ * operator, an opening bracket, the start of the file or
+ * one of [words] it is a literal. A closing brace counts
+ * as division, so a regex right after a block is read as
+ * division — a known small flaw, kept because the object
+ * literal reading is the common one.
+ */
+private fun slashStartsLiteral(
+    text: String,
+    slashAt: Int,
+    words: Set<String>
+): Boolean {
+    var j = slashAt - 1
+    while (j >= 0 && (text[j] == ' ' || text[j] == '\t' ||
+            text[j] == '\n' || text[j] == '\r')
+    ) j--
+    if (j < 0) return true
+    val c = text[j]
+    if (c.isLetterOrDigit() || c == '_' || c == '$') {
+        var k = j
+        while (k >= 0 && (text[k].isLetterOrDigit() ||
+                text[k] == '_' || text[k] == '$')
+        ) k--
+        return text.substring(k + 1, j + 1) in words
+    }
+    return c != ')' && c != ']' && c != '}' && c != '"' &&
+        c != '\'' && c != '`'
+}
+
+/**
+ * Skip one slash literal starting at the '/' at [slashAt]
+ * (v0.1.231): a backslash escapes the next char, a bracket
+ * class runs to its own closing bracket, and the literal
+ * must close on the same line — when it does not, this was
+ * a division after all and [slashAt] + 1 comes back. With
+ * [flags], identifier chars after the closer (regex flags)
+ * are part of the literal. No span is added here: the
+ * caller decides whether the literal dyes.
+ */
+private fun skipSlashLiteral(
+    text: String,
+    slashAt: Int,
+    flags: Boolean
+): Int {
+    val n = text.length
+    var j = slashAt + 1
+    var inClass = false
+    while (j < n && text[j] != '\n') {
+        val c = text[j]
+        if (c == '\\') {
+            j += 2
+            continue
+        }
+        if (c == '[') inClass = true
+        if (c == ']') inClass = false
+        if (c == '/' && !inClass) {
+            j++
+            if (flags) {
+                while (j < n && (text[j].isLetterOrDigit() ||
+                        text[j] == '_' || text[j] == '$')
+                ) j++
+            }
+            return j
+        }
+        j++
+    }
+    return slashAt + 1
 }
 
 /**
@@ -803,19 +982,19 @@ private fun scanJavaScriptString(
 private fun scanJavaScriptBlockComment(
     text: String,
     slashAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     var j = slashAt + 2
     while (j < n) {
         if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
             j += 2
-            out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+            out?.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
             return j
         }
         j++
     }
-    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    out?.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
     return n
 }
 
@@ -828,10 +1007,10 @@ private fun scanJavaScriptBlockComment(
  * string or a comment is never dyed. Numbers stay the default
  * color — the colors are provisional, copied from the Python
  * set, until a screenshot of MT opening a .js file says
- * otherwise. Regex literals are NOT dyed: a '/' is only ever
- * treated as division here, so a word inside /…/ that looks
- * like a keyword is dyed as ordinary code — a known small
- * flaw, to be revisited once MT's own regex coloring is seen.
+ * otherwise. Regex literals are skipped whole (v0.1.231)
+ * so a quote inside one never swallows the rest of the
+ * line, but they are NOT dyed — their color waits for an
+ * MT screenshot; a '/' after a value is still division.
  */
 fun highlightJavaScript(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -848,6 +1027,13 @@ fun highlightJavaScript(text: String): List<PythonSpan> {
             }
             c == '/' && i + 1 < n && text[i + 1] == '*' -> {
                 i = scanJavaScriptBlockComment(text, i, out)
+            }
+            c == '/' && slashStartsLiteral(text, i, JS_REGEX_WORDS) -> {
+                // A regex literal: skipped whole so a quote
+                // inside it never starts a string that swallows
+                // the rest of the line, but not dyed — its
+                // color waits for an MT screenshot (v0.1.231).
+                i = skipSlashLiteral(text, i, true)
             }
             c == '"' || c == '\'' || c == '`' -> {
                 i = scanJavaScriptString(text, i, out)
@@ -887,11 +1073,9 @@ private val TYPESCRIPT_KEYWORDS = JAVASCRIPT_KEYWORDS + setOf(
  * string or a comment is never dyed. Numbers stay the default
  * color — the colors are provisional, copied from the Python
  * set, until a screenshot of MT opening a .ts file says
- * otherwise. Regex literals are NOT dyed, same as JavaScript:
- * a '/' is only ever treated as division here, so a word
- * inside /…/ that looks like a keyword is dyed as ordinary
- * code — a known small flaw, to be revisited once MT's own
- * regex coloring is seen.
+ * otherwise. Regex literals are skipped whole, same as
+ * JavaScript (v0.1.231), but not dyed — their color waits
+ * for an MT screenshot.
  */
 fun highlightTypeScript(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -908,6 +1092,13 @@ fun highlightTypeScript(text: String): List<PythonSpan> {
             }
             c == '/' && i + 1 < n && text[i + 1] == '*' -> {
                 i = scanJavaScriptBlockComment(text, i, out)
+            }
+            c == '/' && slashStartsLiteral(text, i, JS_REGEX_WORDS) -> {
+                // A regex literal: skipped whole so a quote
+                // inside it never starts a string that swallows
+                // the rest of the line, but not dyed — its
+                // color waits for an MT screenshot (v0.1.231).
+                i = skipSlashLiteral(text, i, true)
             }
             c == '"' || c == '\'' || c == '`' -> {
                 i = scanJavaScriptString(text, i, out)
@@ -1038,6 +1229,42 @@ private fun scanCPlusPlusDirective(
 }
 
 /**
+ * Scan one C++ raw string whose prefix starts at [start]
+ * and whose opening quote sits at [quoteAt] (v0.1.231):
+ * R"delim( … )delim" with an optional u8 / u / U / L
+ * prefix before the R. The delimiter is up to sixteen
+ * chars with no space, paren or backslash in it; the body
+ * may span lines and hold quotes freely. Returns the
+ * offset just past the string, or [start] unchanged when
+ * this is not a raw string at all (no '(' after the
+ * delimiter), so the caller falls back to ordinary code.
+ * An unclosed raw string runs to the end of the file.
+ */
+private fun scanCPlusPlusRawString(
+    text: String,
+    start: Int,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n && text[j] != '(') {
+        val c = text[j]
+        if (c == ' ' || c == '\t' || c == '\n' || c == ')' ||
+            c == '\\' || j - quoteAt > 16
+        ) return start
+        j++
+    }
+    if (j >= n) return start
+    val delim = text.substring(quoteAt + 1, j)
+    val closer = ")" + delim + "\""
+    val at = text.indexOf(closer, j + 1)
+    val end = if (at < 0) n else at + closer.length
+    out.add(PythonSpan(start, end, PythonSpanKind.String))
+    return end
+}
+
+/**
  * Highlight C/C++ source in one linear pass: strings and char
  * literals first, then comments, then preprocessor directives,
  * then identifiers. A '//' inside a string is not a comment;
@@ -1047,11 +1274,10 @@ private fun scanCPlusPlusDirective(
  * never dyed. Numbers and type names (std::string, vector,
  * size_t) stay the default color — the colors are
  * provisional, copied from the Python set, until a screenshot
- * of MT opening a .c / .cpp file says otherwise. Raw strings
- * R"…(…)…" are NOT handled specially: they are read as an
- * ordinary string from the quote, so a quote inside one can
- * end it early — a known small flaw, to be revisited once
- * MT's own raw-string coloring is seen.
+ * of MT opening a .c / .cpp file says otherwise. Raw strings R"…(…)…" dye whole
+ * (v0.1.231), delimiter and all, so a quote inside one
+ * never ends it early; a digit separator in 1'000'000 is
+ * not a char literal.
  */
 fun highlightCPlusPlus(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -1071,6 +1297,12 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
             }
             c == '"' -> {
                 i = scanCPlusPlusString(text, i, out)
+            }
+            c == '\'' && i > 0 && text[i - 1].isDigit() &&
+                i + 1 < n && text[i + 1].isDigit() -> {
+                // A digit separator (1'000'000), not a char
+                // literal (v0.1.231).
+                i++
             }
             c == '\'' -> {
                 i = scanJavaChar(text, i, out)
@@ -1095,10 +1327,18 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
                 var j = i
                 while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
                 val word = text.substring(i, j)
-                if (word in CPLUSPLUS_KEYWORDS) {
-                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                if ((word == "R" || word == "u8R" || word == "uR" ||
+                        word == "UR" || word == "LR") &&
+                    j < n && text[j] == '"'
+                ) {
+                    val next = scanCPlusPlusRawString(text, i, j, out)
+                    i = if (next == i) j else next
+                } else {
+                    if (word in CPLUSPLUS_KEYWORDS) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    i = j
                 }
-                i = j
             }
             else -> i++
         }
@@ -1161,6 +1401,12 @@ fun highlightC(text: String): List<PythonSpan> {
             }
             c == '"' -> {
                 i = scanCPlusPlusString(text, i, out)
+            }
+            c == '\'' && i > 0 && text[i - 1].isDigit() &&
+                i + 1 < n && text[i + 1].isDigit() -> {
+                // A digit separator (1'000'000), not a char
+                // literal (v0.1.231).
+                i++
             }
             c == '\'' -> {
                 i = scanJavaChar(text, i, out)
@@ -1406,6 +1652,12 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
             c == '"' -> {
                 i = scanCPlusPlusString(text, i, out)
             }
+            c == '\'' && i > 0 && text[i - 1].isDigit() &&
+                i + 1 < n && text[i + 1].isDigit() -> {
+                // A digit separator (1'000'000), not a char
+                // literal (v0.1.231).
+                i++
+            }
             c == '\'' -> {
                 i = scanJavaChar(text, i, out)
             }
@@ -1432,7 +1684,14 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
                 var j = i
                 while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
                 val word = text.substring(i, j)
-                if (word in OBJECTIVE_C_KEYWORDS) {
+                if (cpp && (word == "R" || word == "u8R" ||
+                        word == "uR" || word == "UR" ||
+                        word == "LR") &&
+                    j < n && text[j] == '"'
+                ) {
+                    val next = scanCPlusPlusRawString(text, i, j, out)
+                    i = if (next == i) j else next
+                } else if (word in OBJECTIVE_C_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 } else if (cpp && word in OBJECTIVE_C_CPP_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -6972,6 +7231,26 @@ private fun scanShellVariable(
         c == '[' -> return scanShellBalanced(
             text, dollarAt + 1, dollarAt, '[', ']', out
         )
+        c == '\'' -> {
+            // ANSI-C quoting (v0.1.231): unlike a plain
+            // single-quoted string, backslash escapes here,
+            // so an escaped quote does not end it.
+            var j = dollarAt + 2
+            while (j < n) {
+                if (text[j] == '\\') {
+                    j += 2
+                    continue
+                }
+                if (text[j] == '\'') {
+                    j++
+                    break
+                }
+                j++
+            }
+            if (j > n) j = n
+            out.add(PythonSpan(dollarAt, j, PythonSpanKind.String))
+            return j
+        }
         c.isLetter() || c == '_' -> {
             var j = dollarAt + 1
             while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
@@ -8476,29 +8755,37 @@ private fun isSqlIdentifierChar(c: Char): Boolean =
  * Scan one SQL string starting at the quote at [quoteAt]:
  * single quotes, a doubled quote is an escaped quote inside
  * the string, and a string may span lines, so an unclosed one
- * runs to the end of the file. Returns the offset just past
- * the string.
+ * runs to the end of the file. With [escapes] (the E'…'
+ * form, v0.1.231) a backslash escapes the next char too,
+ * and the span starts at [spanStart] so the E dyes with
+ * the string. Returns the offset just past the string.
  */
 private fun scanSqlString(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    spanStart: Int = quoteAt,
+    escapes: Boolean = false
 ): Int {
     val n = text.length
     var j = quoteAt + 1
     while (j < n) {
+        if (escapes && text[j] == '\\') {
+            j += 2
+            continue
+        }
         if (text[j] == '\'') {
             if (j + 1 < n && text[j + 1] == '\'') {
                 j += 2
                 continue
             }
             j++
-            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
             return j
         }
         j++
     }
-    out.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
+    out.add(PythonSpan(spanStart, n, PythonSpanKind.String))
     return n
 }
 
@@ -8557,6 +8844,35 @@ private fun scanSqlQuotedIdentifier(text: String, openAt: Int): Int {
 }
 
 /**
+ * Scan one PostgreSQL dollar-quoted string starting at
+ * the '$' at [dollarAt] (v0.1.231): a tag between dollars
+ * opens it and the same tag closes it — $$…$$, $body$…$body$
+ * — and quotes inside are just text. The tag follows
+ * identifier rules without digits first, so a $1 parameter
+ * is not a string. Returns the offset just past the
+ * string, or [dollarAt] unchanged when no tag opens here.
+ * An unclosed dollar string runs to the end of the file.
+ */
+private fun scanSqlDollarString(
+    text: String,
+    dollarAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = dollarAt + 1
+    if (j < n && (text[j].isLetter() || text[j] == '_')) {
+        j++
+        while (j < n && isSqlIdentifierChar(text[j])) j++
+    }
+    if (j >= n || text[j] != '$') return dollarAt
+    val tag = text.substring(dollarAt, j + 1)
+    val at = text.indexOf(tag, j + 1)
+    val end = if (at < 0) n else at + tag.length
+    out.add(PythonSpan(dollarAt, end, PythonSpanKind.String))
+    return end
+}
+
+/**
  * Highlight SQL source in one linear pass: strings and comments
  * first, then quoted identifiers (skipped, no span), then words
  * looked up case-insensitively in the keyword / type / function
@@ -8587,6 +8903,10 @@ fun highlightSql(text: String): List<PythonSpan> {
             c == '\'' -> {
                 i = scanSqlString(text, i, out)
             }
+            c == '$' -> {
+                val next = scanSqlDollarString(text, i, out)
+                i = if (next == i) i + 1 else next
+            }
             c == '`' || c == '"' || c == '[' -> {
                 i = scanSqlQuotedIdentifier(text, i)
             }
@@ -8594,10 +8914,16 @@ fun highlightSql(text: String): List<PythonSpan> {
                 var j = i
                 while (j < n && isSqlIdentifierChar(text[j])) j++
                 val word = text.substring(i, j)
-                if (word.uppercase() in SQL_WORDS) {
-                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                if ((word == "E" || word == "e") &&
+                    j < n && text[j] == '\''
+                ) {
+                    i = scanSqlString(text, j, out, i, true)
+                } else {
+                    if (word.uppercase() in SQL_WORDS) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    i = j
                 }
-                i = j
             }
             else -> i++
         }
@@ -8838,7 +9164,11 @@ private fun scanRustCharOrLifetime(
 ): Int {
     val n = text.length
     if (quoteAt + 1 < n && text[quoteAt + 1] == '\\') {
-        var j = quoteAt + 2
+        // Skip the escaped char itself first (v0.1.231), or
+        // the quote of an escaped-quote char ends the scan
+        // one char early and the closing quote stays plain.
+        var j = quoteAt + 3
+        if (j > n) j = n
         while (j < n && text[j] != '\n' && text[j] != '\'') j++
         if (j < n && text[j] == '\'') j++
         out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
@@ -9078,7 +9408,10 @@ private fun scanGoRune(
     val n = text.length
     var j = quoteAt + 1
     if (j < n && text[j] == '\\') {
-        j++
+        // Skip the escaped char itself first (v0.1.231), or
+        // an escaped-quote rune ends one char early.
+        j += 2
+        if (j > n) j = n
         while (j < n && text[j] != '\n' && text[j] != '\'') j++
         if (j < n && text[j] == '\'') {
             j++
@@ -9676,6 +10009,67 @@ private fun scanSwiftBlockComment(
 }
 
 /**
+ * Scan one Swift raw string starting at the first '#' at
+ * [start] (v0.1.231): one or more hashes, then a quote —
+ * or three quotes for the multiline form — and the same
+ * number of hashes after the closing quote ends it, so a
+ * bare quote inside is just text. Interpolation in a raw
+ * string takes the hashes too, but it stays inside the
+ * one span either way. Returns the offset just past the
+ * string, or [start] unchanged when no quote follows the
+ * hashes. An unclosed raw string runs to the end of its
+ * line (single-line form) or the end of the file.
+ */
+private fun scanSwiftRawString(
+    text: String,
+    start: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var hashes = 0
+    var j = start
+    while (j < n && text[j] == '#') {
+        hashes++
+        j++
+    }
+    if (j >= n || text[j] != '"') return start
+    val multiline = text.startsWith("\"\"\"", j)
+    j += if (multiline) 3 else 1
+    while (j < n) {
+        val c = text[j]
+        if (!multiline && (c == '\n' || c == '\r')) {
+            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            return j
+        }
+        if (c == '"') {
+            var k = j
+            while (k < n && text[k] == '"') k++
+            val quotes = k - j
+            if (multiline && quotes < 3) {
+                j = k
+                continue
+            }
+            val quoteEnd = if (multiline) j + 3 else j + 1
+            var seen = 0
+            var m = quoteEnd
+            while (seen < hashes && m < n && text[m] == '#') {
+                seen++
+                m++
+            }
+            if (seen == hashes) {
+                out.add(PythonSpan(start, m, PythonSpanKind.String))
+                return m
+            }
+            j = k
+            continue
+        }
+        j++
+    }
+    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    return n
+}
+
+/**
  * Highlight Swift source in one linear pass: comments and
  * strings first, then '@' attributes and '#' directives, then
  * words looked up case-sensitively in the keyword table. A
@@ -9716,12 +10110,20 @@ fun highlightSwift(text: String): List<PythonSpan> {
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
-            c == '#' && i + 1 < n &&
-                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
-                var j = i + 1
-                while (j < n && isSwiftIdentifierChar(text[j])) j++
-                out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
-                i = j
+            c == '#' -> {
+                val next = scanSwiftRawString(text, i, out)
+                if (next != i) {
+                    i = next
+                } else if (i + 1 < n &&
+                    (text[i + 1].isLetter() || text[i + 1] == '_')
+                ) {
+                    var j = i + 1
+                    while (j < n && isSwiftIdentifierChar(text[j])) j++
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i++
+                }
             }
             isSwiftIdentifierChar(c) -> {
                 var j = i
@@ -10201,6 +10603,51 @@ private fun isRubySymbolColon(text: String, at: Int): Boolean {
  * stay plain, and a regex stays plain too — it cannot be told
  * apart from division.
  */
+/**
+ * Skip one Ruby regex literal starting at the '/' at
+ * [slashAt] (v0.1.231): skipped whole so a quote inside it
+ * never starts a string that swallows the rest of the
+ * line, but not dyed — its color waits for an MT
+ * screenshot, the same ruling as JavaScript. A backslash
+ * escapes the next char, a bracket class runs to its own
+ * closing bracket, an interpolation hole is skipped by
+ * [scanRubyInterpolation], and the modifiers after the
+ * closer are part of the literal. It must close on the
+ * same line; when it does not, this was a division and
+ * [slashAt] + 1 comes back.
+ */
+private fun skipRubyRegex(text: String, slashAt: Int): Int {
+    val n = text.length
+    var j = slashAt + 1
+    var inClass = false
+    while (j < n && text[j] != '\n') {
+        val c = text[j]
+        if (c == '\\') {
+            j += 2
+            continue
+        }
+        if (c == '#' && j + 1 < n && text[j + 1] == '{') {
+            j = scanRubyInterpolation(text, j + 1)
+            continue
+        }
+        if (c == '[') inClass = true
+        if (c == ']') inClass = false
+        if (c == '/' && !inClass) {
+            j++
+            while (j < n && text[j] in 'a'..'z') j++
+            return j
+        }
+        j++
+    }
+    return slashAt + 1
+}
+
+/** Words after which a '/' starts a Ruby regex. */
+private val RUBY_REGEX_WORDS = setOf(
+    "return", "when", "if", "unless", "while", "until",
+    "and", "or", "not", "then", "do"
+)
+
 fun highlightRuby(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
     var i = 0
@@ -10227,6 +10674,10 @@ fun highlightRuby(text: String): List<PythonSpan> {
             }
             c == '`' -> {
                 i = scanRubyBacktick(text, i, out)
+            }
+            c == '/' &&
+                slashStartsLiteral(text, i, RUBY_REGEX_WORDS) -> {
+                i = skipRubyRegex(text, i)
             }
             c == '%' -> {
                 val next = scanRubyPercentLiteral(text, i, out)
@@ -11596,6 +12047,84 @@ private fun scanGroovyStringAt(
  * is read as division, so a keyword inside a slashy regex
  * may dye — that is a known gap, not a crash.
  */
+/**
+ * Scan one Groovy slashy string starting at the '/' at
+ * [slashAt] (v0.1.231): a slashy string is a string, so it
+ * dyes whole; a backslash escapes the next char and a
+ * dollar-brace hole is skipped by [skipGroovyHole]. It may
+ * span lines. Returns the offset just past the string, or
+ * [slashAt] + 1 when it never closes — then this was a
+ * division after all and nothing is dyed.
+ */
+private fun scanGroovySlashyString(
+    text: String,
+    slashAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    var j = slashAt + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += 2
+            continue
+        }
+        if (c == '$' && j + 1 < n && text[j + 1] == '{') {
+            j = skipGroovyHole(text, j + 1)
+            continue
+        }
+        if (c == '/') {
+            j++
+            out.add(PythonSpan(slashAt, j, PythonSpanKind.String))
+            return j
+        }
+        j++
+    }
+    return slashAt + 1
+}
+
+/**
+ * Scan one Groovy dollar-slashy string starting at the '$'
+ * at [dollarAt] (v0.1.231): dollar-slash opens it and
+ * slash-dollar closes it, a doubled dollar is a literal
+ * dollar, and a dollar-brace hole is skipped by
+ * [skipGroovyHole]. Returns the offset just past the
+ * string, or [dollarAt] unchanged when no slash follows.
+ * An unclosed one runs to the end of the file.
+ */
+private fun scanGroovyDollarSlashyString(
+    text: String,
+    dollarAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    if (dollarAt + 1 >= n || text[dollarAt + 1] != '/') return dollarAt
+    var j = dollarAt + 2
+    while (j < n) {
+        if (text[j] == '/' && j + 1 < n && text[j + 1] == '$') {
+            j += 2
+            out.add(PythonSpan(dollarAt, j, PythonSpanKind.String))
+            return j
+        }
+        if (text[j] == '$' && j + 1 < n && text[j + 1] == '{') {
+            j = skipGroovyHole(text, j + 1)
+            continue
+        }
+        if (text[j] == '$' && j + 1 < n && text[j + 1] == '$') {
+            j += 2
+            continue
+        }
+        j++
+    }
+    out.add(PythonSpan(dollarAt, n, PythonSpanKind.String))
+    return n
+}
+
+/** Words after which a '/' starts a Groovy slashy string. */
+private val GROOVY_SLASHY_WORDS = setOf(
+    "return", "case", "assert", "throw"
+)
+
 fun highlightGroovy(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
     var i = 0
@@ -11615,6 +12144,13 @@ fun highlightGroovy(text: String): List<PythonSpan> {
             c == '"' || c == '\'' -> {
                 val next = scanGroovyStringAt(text, i, out)
                 i = if (next == i) i + 1 else next
+            }
+            c == '$' && i + 1 < n && text[i + 1] == '/' -> {
+                i = scanGroovyDollarSlashyString(text, i, out)
+            }
+            c == '/' &&
+                slashStartsLiteral(text, i, GROOVY_SLASHY_WORDS) -> {
+                i = scanGroovySlashyString(text, i, out)
             }
             c == '@' -> {
                 if (i + 1 < n && (text[i + 1].isLetter() || text[i + 1] == '_')) {
@@ -11809,6 +12345,20 @@ private fun scanScalaChar(
         j++
         out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
         return j
+    }
+    // Not a one-char literal: a Scala 2 symbol literal
+    // ('sym) is the quote plus one identifier and nothing
+    // more (v0.1.231) — eating to the next quote would
+    // swallow the rest of the line.
+    var k = quoteAt + 1
+    if (k < n && (text[k].isLetter() || text[k] == '_')) {
+        while (k < n && isScalaIdentifierChar(text[k])) k++
+        // A closing quote right after the run makes it a
+        // (multi-char) character literal run, dyed whole;
+        // without one it is a symbol and stops here.
+        if (k < n && text[k] == '\'') k++
+        out?.add(PythonSpan(quoteAt, k, PythonSpanKind.String))
+        return k
     }
     while (j < n && text[j] != '\'' && text[j] != '\n' && text[j] != '\r') j++
     if (j < n && text[j] == '\'') j++
