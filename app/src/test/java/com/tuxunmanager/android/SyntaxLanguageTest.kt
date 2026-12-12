@@ -26259,6 +26259,305 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun x86Avx512FourthDye() {
+        // The 26 AVX-512 words the 211
+        // probe found missing
+        // (probe-avx512211.py,
+        // verified-table-avx512211.txt):
+        // IFMA, VBMI2, VBITALG, INT8.
+        // The 4 VNNI words were
+        // already in. The dispatched
+        // bare vpshld spellings are
+        // rejected; the real words
+        // carry a w / d / q suffix.
+        // Mask register k1 does not
+        // dye yet, pinned here.
+        val words = listOf(
+        "vpcompressb", "vpcompressw", "vpdpbssd", "vpdpbssds",
+        "vpdpwsud", "vpdpwsuds", "vpexpandb", "vpexpandw",
+        "vpmadd52huq", "vpmadd52luq", "vpmultishiftqb", "vpopcntb",
+        "vpopcntw", "vpshldd", "vpshldq", "vpshldvd",
+        "vpshldvq", "vpshldvw", "vpshldw", "vpshrdd",
+        "vpshrdq", "vpshrdvd", "vpshrdvq", "vpshrdvw",
+        "vpshrdw", "vpshufbitqmb",
+        )
+        assertEquals(26, words.size)
+        val text = listOf(
+            "vpcompressb zmm0{k1}, zmm1",
+            "vpcompressw zmm0{k1}, zmm1",
+            "vpdpbssd zmm0, zmm1, zmm2",
+            "vpdpbssds zmm0, zmm1, zmm2",
+            "vpdpwsud zmm0, zmm1, zmm2",
+            "vpdpwsuds zmm0, zmm1, zmm2",
+            "vpexpandb zmm0{k1}, zmm1",
+            "vpexpandw zmm0{k1}, zmm1",
+            "vpmadd52huq zmm0, zmm1, zmm2",
+            "vpmadd52luq zmm0, zmm1, zmm2",
+            "vpmultishiftqb zmm0, zmm1, zmm2",
+            "vpopcntb zmm0, zmm1",
+            "vpopcntw zmm0, zmm1",
+            "vpshldd zmm0, zmm1, zmm2, 1",
+            "vpshldq zmm0, zmm1, zmm2, 1",
+            "vpshldvd zmm0, zmm1, zmm2",
+            "vpshldvq zmm0, zmm1, zmm2",
+            "vpshldvw zmm0, zmm1, zmm2",
+            "vpshldw zmm0, zmm1, zmm2, 1",
+            "vpshrdd zmm0, zmm1, zmm2, 1",
+            "vpshrdq zmm0, zmm1, zmm2, 1",
+            "vpshrdvd zmm0, zmm1, zmm2",
+            "vpshrdvq zmm0, zmm1, zmm2",
+            "vpshrdvw zmm0, zmm1, zmm2",
+            "vpshrdw zmm0, zmm1, zmm2, 1",
+            "vpshufbitqmb k1, zmm0, zmm1",
+            "vpdpbusd zmm0, zmm31, zmm2",
+            "vpdpbusds zmm0, zmm1, zmm2",
+            "vpdpwssd zmm0, zmm1, zmm2",
+            "vpdpwssds zmm0, zmm1, zmm2",
+            "vpshld zmm0, zmm1, zmm2, 1",
+            "vpdpwsudss zmm0, zmm1, zmm2",
+            "mov rax, rbx",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("zmm0", "zmm31", "rax", "vpdpbusd", "vpdpbusds", "vpdpwssd", "vpdpwssds", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("k1", "vpshld", "vpdpwsudss")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86Avx512FourthNotDyed() {
+        // Near-miss word + x forms of
+        // the 26 words plus the 5
+        // rejected bare spellings:
+        // asserted per word, never a
+        // whole-line zero-Keyword check
+        // (registers are Keyword too).
+        val nearText = listOf(
+            "vpcompressbx zmm0{k1}, zmm1",
+            "vpcompresswx zmm0{k1}, zmm1",
+            "vpdpbssdx zmm0, zmm1, zmm2",
+            "vpdpbssdsx zmm0, zmm1, zmm2",
+            "vpdpwsudx zmm0, zmm1, zmm2",
+            "vpdpwsudsx zmm0, zmm1, zmm2",
+            "vpexpandbx zmm0{k1}, zmm1",
+            "vpexpandwx zmm0{k1}, zmm1",
+            "vpmadd52huqx zmm0, zmm1, zmm2",
+            "vpmadd52luqx zmm0, zmm1, zmm2",
+            "vpmultishiftqbx zmm0, zmm1, zmm2",
+            "vpopcntbx zmm0, zmm1",
+            "vpopcntwx zmm0, zmm1",
+            "vpshlddx zmm0, zmm1, zmm2, 1",
+            "vpshldqx zmm0, zmm1, zmm2, 1",
+            "vpshldvdx zmm0, zmm1, zmm2",
+            "vpshldvqx zmm0, zmm1, zmm2",
+            "vpshldvwx zmm0, zmm1, zmm2",
+            "vpshldwx zmm0, zmm1, zmm2, 1",
+            "vpshrddx zmm0, zmm1, zmm2, 1",
+            "vpshrdqx zmm0, zmm1, zmm2, 1",
+            "vpshrdvdx zmm0, zmm1, zmm2",
+            "vpshrdvqx zmm0, zmm1, zmm2",
+            "vpshrdvwx zmm0, zmm1, zmm2",
+            "vpshrdwx zmm0, zmm1, zmm2, 1",
+            "vpshufbitqmbx k1, zmm0, zmm1",
+            "vpshld zmm0, zmm1, zmm2, 1",
+            "vpshldv zmm0, zmm1, zmm2",
+            "vpshrd zmm0, zmm1, zmm2, 1",
+            "vpshrdv zmm0, zmm1, zmm2",
+            "vpdpwsudss zmm0, zmm1, zmm2",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (whole in listOf(
+        "vpcompressbx", "vpcompresswx", "vpdpbssdx", "vpdpbssdsx",
+        "vpdpwsudx", "vpdpwsudsx", "vpexpandbx", "vpexpandwx",
+        "vpmadd52huqx", "vpmadd52luqx", "vpmultishiftqbx", "vpopcntbx",
+        "vpopcntwx", "vpshlddx", "vpshldqx", "vpshldvdx",
+        "vpshldvqx", "vpshldvwx", "vpshldwx", "vpshrddx",
+        "vpshrdqx", "vpshrdvdx", "vpshrdvqx", "vpshrdvwx",
+        "vpshrdwx", "vpshufbitqmbx", "vpshld", "vpshldv",
+        "vpshrd", "vpshrdv", "vpdpwsudss",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "vpopcntb zmm0, zmm1\nvpdpbusd zmm0, zmm1, zmm2\nret"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vpopcntb", "vpdpbusd", "ret")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86Avx512FourthSample() {
+        // One small routine in the shape
+        // of test-highlight-avx512211.s:
+        // the 26 new words, ret, labels,
+        // a string and a comment;
+        // directives and k1 stay plain.
+        val text = """
+            .intel_syntax noprefix
+            .text
+            .globl avx512_demo
+        avx512_demo:
+            vpcompressb zmm0{k1}, zmm1
+            vpcompressw zmm0{k1}, zmm1
+            vpdpbssd zmm0, zmm1, zmm2
+            vpdpbssds zmm0, zmm1, zmm2
+            vpdpwsud zmm0, zmm1, zmm2
+            vpdpwsuds zmm0, zmm1, zmm2
+            vpexpandb zmm0{k1}, zmm1
+            vpexpandw zmm0{k1}, zmm1
+            vpmadd52huq zmm0, zmm1, zmm2
+            vpmadd52luq zmm0, zmm1, zmm2
+            vpmultishiftqb zmm0, zmm1, zmm2
+            vpopcntb zmm0, zmm1
+            vpopcntw zmm0, zmm1
+            vpshldd zmm0, zmm1, zmm2, 1
+            vpshldq zmm0, zmm1, zmm2, 1
+            vpshldvd zmm0, zmm1, zmm2
+            vpshldvq zmm0, zmm1, zmm2
+            vpshldvw zmm0, zmm1, zmm2
+            vpshldw zmm0, zmm1, zmm2, 1
+            vpshrdd zmm0, zmm1, zmm2, 1
+            vpshrdq zmm0, zmm1, zmm2, 1
+            vpshrdvd zmm0, zmm1, zmm2
+            vpshrdvq zmm0, zmm1, zmm2
+            vpshrdvw zmm0, zmm1, zmm2
+            vpshrdw zmm0, zmm1, zmm2, 1
+            vpshufbitqmb k1, zmm0, zmm1
+            ret
+        foo:
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "vpcompressb", "vpcompressw", "vpdpbssd", "vpdpbssds",
+        "vpdpwsud", "vpdpwsuds", "vpexpandb", "vpexpandw",
+        "vpmadd52huq", "vpmadd52luq", "vpmultishiftqb", "vpopcntb",
+        "vpopcntw", "vpshldd", "vpshldq", "vpshldvd",
+        "vpshldvq", "vpshldvw", "vpshldw", "vpshrdd",
+        "vpshrdq", "vpshrdvd", "vpshrdvq", "vpshrdvw",
+        "vpshrdw", "vpshufbitqmb",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("zmm0", "zmm1", "ret", "avx512_demo", "foo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "k1"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun x86Avx512FourthCaseInsensitive() {
+        // All 26 new words uppercase
+        // dye like lowercase.
+        val text = listOf(
+            "VPCOMPRESSB ZMM0{K1}, ZMM1",
+            "VPCOMPRESSW ZMM0{K1}, ZMM1",
+            "VPDPBSSD ZMM0, ZMM1, ZMM2",
+            "VPDPBSSDS ZMM0, ZMM1, ZMM2",
+            "VPDPWSUD ZMM0, ZMM1, ZMM2",
+            "VPDPWSUDS ZMM0, ZMM1, ZMM2",
+            "VPEXPANDB ZMM0{K1}, ZMM1",
+            "VPEXPANDW ZMM0{K1}, ZMM1",
+            "VPMADD52HUQ ZMM0, ZMM1, ZMM2",
+            "VPMADD52LUQ ZMM0, ZMM1, ZMM2",
+            "VPMULTISHIFTQB ZMM0, ZMM1, ZMM2",
+            "VPOPCNTB ZMM0, ZMM1",
+            "VPOPCNTW ZMM0, ZMM1",
+            "VPSHLDD ZMM0, ZMM1, ZMM2, 1",
+            "VPSHLDQ ZMM0, ZMM1, ZMM2, 1",
+            "VPSHLDVD ZMM0, ZMM1, ZMM2",
+            "VPSHLDVQ ZMM0, ZMM1, ZMM2",
+            "VPSHLDVW ZMM0, ZMM1, ZMM2",
+            "VPSHLDW ZMM0, ZMM1, ZMM2, 1",
+            "VPSHRDD ZMM0, ZMM1, ZMM2, 1",
+            "VPSHRDQ ZMM0, ZMM1, ZMM2, 1",
+            "VPSHRDVD ZMM0, ZMM1, ZMM2",
+            "VPSHRDVQ ZMM0, ZMM1, ZMM2",
+            "VPSHRDVW ZMM0, ZMM1, ZMM2",
+            "VPSHRDW ZMM0, ZMM1, ZMM2, 1",
+            "VPSHUFBITQMB K1, ZMM0, ZMM1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "VPCOMPRESSB", "VPCOMPRESSW", "VPDPBSSD", "VPDPBSSDS",
+        "VPDPWSUD", "VPDPWSUDS", "VPEXPANDB", "VPEXPANDW",
+        "VPMADD52HUQ", "VPMADD52LUQ", "VPMULTISHIFTQB", "VPOPCNTB",
+        "VPOPCNTW", "VPSHLDD", "VPSHLDQ", "VPSHLDVD",
+        "VPSHLDVQ", "VPSHLDVW", "VPSHLDW", "VPSHRDD",
+        "VPSHRDQ", "VPSHRDVD", "VPSHRDVQ", "VPSHRDVW",
+        "VPSHRDW", "VPSHUFBITQMB",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
