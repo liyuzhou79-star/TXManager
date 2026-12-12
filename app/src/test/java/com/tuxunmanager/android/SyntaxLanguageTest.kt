@@ -11935,17 +11935,27 @@ class SyntaxLanguageTest {
     }
 
     @Test
-    fun assemblyDirectivesNotDyed() {
-        // A directive name (the word after a dot) never dyes
-        // as a mnemonic or a register.
-        assertTrue(highlightAssembly(".text").isEmpty())
-        assertTrue(highlightAssembly(".globl foo").isEmpty())
-        assertTrue(highlightAssembly(".int 42").isEmpty())
-        // The string in .ascii still dyes green — only the
-        // directive name itself stays plain.
-        val asciiSpans = highlightAssembly(".ascii \"hi\"")
+    fun assemblyDirectivesDyed() {
+        // v0.1.226: a directive dyes whole, dot included
+        // (this test used to pin the opposite).
+        for (word in listOf(".text", ".globl", ".int")) {
+            val text = word + " foo"
+            assertTrue(
+                highlightAssembly(text).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // The string in .ascii dyes green and the
+        // directive itself dyes teal.
+        val asciiText = ".ascii \"hi\""
+        val asciiSpans = highlightAssembly(asciiText)
         assertTrue(
-            asciiSpans.none { it.kind == PythonSpanKind.Keyword }
+            asciiSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    asciiText.substring(it.start, it.end) == ".ascii"
+            }
         )
         assertTrue(
             asciiSpans.any { it.kind == PythonSpanKind.String }
@@ -12118,7 +12128,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
     }
 
     @Test
@@ -12292,7 +12302,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("bl.eq"))
         assertTrue(!dyed("eq"))
         assertTrue(!dyed("ne"))
@@ -12447,7 +12457,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("bl.eq"))
         assertTrue(!dyed("eq"))
         assertTrue(!dyed("ne"))
@@ -12584,7 +12594,6 @@ class SyntaxLanguageTest {
             "// mov al, 1",
             "/* mov al, cs */",
             "; mov al, 1",
-            ".asciz \"mov al, cs\"",
         )) {
             assertTrue(
                 highlightAssembly(text).none {
@@ -12592,6 +12601,24 @@ class SyntaxLanguageTest {
                 }
             )
         }
+        // The .asciz directive dyes (v0.1.226) but the
+        // al / cs inside its string stay string-green.
+        val ascizText = ".asciz \"mov al, cs\""
+        val ascizSpans = highlightAssembly(ascizText)
+        assertTrue(
+            ascizSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    ascizText.substring(it.start, it.end) == ".asciz"
+            }
+        )
+        assertTrue(
+            ascizSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (ascizText.substring(it.start, it.end) == "al" ||
+                        ascizText.substring(it.start, it.end) == "cs" ||
+                        ascizText.substring(it.start, it.end) == "mov")
+            }
+        )
         // A string al stays a string; the mov al after it dyes.
         val mixedText = "\"al\" mov al, 1"
         val mixedSpans = highlightAssembly(mixedText)
@@ -12688,7 +12715,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         // The condition-code al / cs stay plain, by offset.
         val cselAl = text.indexOf("al", text.indexOf("csel"))
         assertTrue(!dyedAt(cselAl, cselAl + 2))
@@ -12833,7 +12860,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         for (word in listOf(
             "vcvt.f16.f32", "vcvt.f32.f16", "vsel.f32", "vdup.64",
         )) {
@@ -12963,7 +12990,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -13139,7 +13166,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
         assertTrue(dyed("st"))
     }
@@ -13318,7 +13345,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
         assertTrue(dyed("st"))
     }
@@ -13598,7 +13625,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -13834,7 +13861,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -13988,7 +14015,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -14177,7 +14204,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -14450,7 +14477,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -14859,7 +14886,7 @@ class SyntaxLanguageTest {
         assertTrue(!dyed("pldl1keep"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -15056,7 +15083,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -15236,7 +15263,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -15575,7 +15602,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -15754,7 +15781,7 @@ class SyntaxLanguageTest {
         assertTrue(!dyed("vgx4"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -15980,7 +16007,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -16199,7 +16226,7 @@ class SyntaxLanguageTest {
         assertTrue(dyed("cmlo"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -16375,7 +16402,7 @@ class SyntaxLanguageTest {
         assertTrue(dyed("cmls"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -16578,7 +16605,7 @@ class SyntaxLanguageTest {
         assertTrue(!dyed("tmm8"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -16749,7 +16776,7 @@ class SyntaxLanguageTest {
         }
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -17117,7 +17144,7 @@ class SyntaxLanguageTest {
         assertTrue(!dyed("vgx2"))
         assertTrue(dyed("\"hi\"", PythonSpanKind.String))
         assertTrue(dyed("// done", PythonSpanKind.Comment))
-        assertTrue(!dyed(".asciz"))
+        assertTrue(dyed(".asciz"))
         assertTrue(!dyed("hi"))
     }
 
@@ -17411,7 +17438,7 @@ class SyntaxLanguageTest {
         // One small RISC-V routine, end to end: labels,
         // mnemonics, registers, a string and a comment
         // all land where they should, and the directives
-        // and the immediate stay plain.
+        // dye whole, the immediate plain.
         val text = """
             .text
             .globl sum
@@ -17636,7 +17663,7 @@ class SyntaxLanguageTest {
         // loads and stores, a float multiply-add, a
         // widening convert and a float reduction, plus a
         // label, registers, a string and a comment — and
-        // the directives stay plain.
+        // the directives dye whole.
         val text = """
             .text
             .globl vgap_demo
@@ -17814,7 +17841,7 @@ class SyntaxLanguageTest {
         // the 26 new words in their real operand
         // forms, the 6 words already in the table,
         // plus a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // a0 / a1 / a2 are the only registers in
         // this text, so only they are asserted.
         val text = """
@@ -18053,7 +18080,7 @@ class SyntaxLanguageTest {
         // the 10 new words in their real operand
         // forms, bext already in the table,
         // plus a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // a0 / a1 / a2 are the only registers in
         // this text, so only they are asserted.
         val text = """
@@ -18237,7 +18264,7 @@ class SyntaxLanguageTest {
         // forms, clmul / clmulh / rev8 already
         // in the table, plus a label, registers,
         // a string and a comment — and the
-        // directives stay plain.
+        // directives dye whole.
         // a0 / a1 / a2 are the only registers in
         // this text, so only they are asserted.
         val text = """
@@ -18441,7 +18468,7 @@ class SyntaxLanguageTest {
         // forms, clmul / bset / max already
         // in the table, plus a label, registers,
         // a string and a comment — and the
-        // directives stay plain.
+        // directives dye whole.
         // a0 / a1 / a2 are the only registers in
         // this text, so only they are asserted.
         val text = """
@@ -18665,7 +18692,7 @@ class SyntaxLanguageTest {
         // forms, pause / clmul / bset / max
         // already in the table, plus a label,
         // registers, a string and a comment — and
-        // the directives stay plain.
+        // the directives dye whole.
         // a0 / a1 / a2 are the only registers in
         // this text, so only they are asserted.
         val text = """
@@ -18874,7 +18901,7 @@ class SyntaxLanguageTest {
         // fcvt.s.d / add / sub already in the
         // table, plus a label, registers, a
         // string and a comment — and the
-        // directives stay plain.
+        // directives dye whole.
         // a0 / a1 / a2 / fa0 / fa1 / fa2 are
         // the only registers in this text, so
         // only they are asserted.
@@ -19147,7 +19174,7 @@ class SyntaxLanguageTest {
         // fcvt.s.d / fli.s / fminm.s / add / sub
         // already in the table, plus a label,
         // registers, a string and a comment —
-        // and the directives stay plain.
+        // and the directives dye whole.
         // a0 / a1 / a2 / fa0 / fa1 / fa2 / fa3
         // are the only registers in this text,
         // so only they are asserted.
@@ -19425,7 +19452,7 @@ class SyntaxLanguageTest {
         // forms, vadd.vv / vadd.vx / fadd.s /
         // add / sub already in the table, plus
         // a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // v1 / v2 / v3 / a0 / a1 / a2 / fa0 /
         // fa1 / fa2 are the only registers in
         // this text, so only they are asserted.
@@ -19665,7 +19692,7 @@ class SyntaxLanguageTest {
         // forms, vadd.vv / vadd.vx / fadd.s /
         // add / sub already in the table, plus
         // a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // v1 / v2 / v3 / a0 / a1 / a2 / fa0 /
         // fa1 / fa2 are the only registers in
         // this text, so only they are asserted.
@@ -19890,7 +19917,7 @@ class SyntaxLanguageTest {
         // forms, vadd.vv / vadd.vx / fadd.s /
         // add / sub already in the table, plus
         // a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // v1 / v2 / v3 / a0 / a1 / a2 / fa0 /
         // fa1 / fa2 are the only registers in
         // this text, so only they are asserted.
@@ -20140,7 +20167,7 @@ class SyntaxLanguageTest {
         // forms, vadd.vv / vadd.vx / fadd.s /
         // add / sub already in the table, plus
         // a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // v1 / v2 / a0 / a1 / a2 / fa0 /
         // fa1 / fa2 are the only registers in
         // this text, so only they are asserted.
@@ -20409,7 +20436,7 @@ class SyntaxLanguageTest {
         // forms, vadd.vv / vadd.vx / fadd.s /
         // add / sub already in the table, plus
         // a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // v1 / v2 / v3 / a0 / a1 / a2 / fa0 /
         // fa1 / fa2 are the only registers in
         // this text, so only they are asserted.
@@ -20650,7 +20677,7 @@ class SyntaxLanguageTest {
         // forms, vadd.vv / vadd.vx / fadd.s /
         // add / sub already in the table, plus
         // a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // v1 / v2 / v3 / a0 / a1 / a2 / fa0 /
         // fa1 / fa2 are the only registers in
         // this text, so only they are asserted.
@@ -20891,7 +20918,7 @@ class SyntaxLanguageTest {
         // forms, vadd.vv / vadd.vx / fadd.s /
         // add / sub already in the table, plus
         // a label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // v1 / v2 / v3 / a0 / a1 / a2 / fa0 /
         // fa1 / fa2 are the only registers in
         // this text, so only they are asserted.
@@ -21148,7 +21175,7 @@ class SyntaxLanguageTest {
         // vadd.vx / fadd.s / add / sub already in
         // the table, plus a label, registers, a
         // string and a comment — and the
-        // directives stay plain. v1 / v2 / v3 /
+        // directives dye whole. v1 / v2 / v3 /
         // a0 / a1 / a2 / fa0 / fa1 / fa2 are the
         // only registers in this text, so only
         // they are asserted.
@@ -21424,7 +21451,7 @@ class SyntaxLanguageTest {
         // forms, vadd.vv / vadd.vx / fadd.s / add
         // / sub already in the table, plus a
         // label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // v1 / v2 / v3 / a0 / a1 / a2 / fa0 / fa1
         // / fa2 are the only registers in this
         // text, so only they are asserted.
@@ -21702,7 +21729,7 @@ class SyntaxLanguageTest {
         // vadd.vx / fadd.s / add / sub / c.addi
         // already in the table, plus labels,
         // registers, a string and a comment — and
-        // the directives stay plain. v1 / v2 /
+        // the directives dye whole. v1 / v2 /
         // v3 / a0 / a1 / a2 / fa0 / fa1 / fa2 are
         // the only registers in the zimop text,
         // a0 / a1 / a2 / fa0 / fa1 / fa2 the only
@@ -22078,8 +22105,8 @@ class SyntaxLanguageTest {
         // words in their real operand forms, add /
         // sub / fadd.s / c.addi already in the
         // table, plus labels, registers, a string
-        // and a comment — and the directives stay
-        // plain. a0 / a1 / a2 / fa0 / fa1 / fa2 are
+        // and a comment — and the directives dye
+        // whole. a0 / a1 / a2 / fa0 / fa1 / fa2 are
         // the only registers in every text, so
         // only they are asserted.
         val zicbomText = """
@@ -23045,7 +23072,7 @@ class SyntaxLanguageTest {
         // forms, add / sub / fadd.s / c.addi
         // already in the table, plus a label,
         // registers, a string and a comment — and
-        // the directives stay plain. The text
+        // the directives dye whole. The text
         // uses v0 (vfmerge.vfm) / v1 / v2 / v3
         // plus a0 / a1 / a2 / fa0 / fa1 / fa2 —
         // so only those registers are asserted.
@@ -23369,7 +23396,7 @@ class SyntaxLanguageTest {
         // forms, add / sub / fadd.s / c.addi
         // already in the table, plus a label,
         // registers, a string and a comment — and
-        // the directives stay plain. The text
+        // the directives dye whole. The text
         // uses v1 / v2 / v3 plus a0 / a1 / a2 /
         // fa0 / fa1 / fa2 — so only those
         // registers are asserted.
@@ -23610,7 +23637,7 @@ class SyntaxLanguageTest {
         // forms, add / sub / sfence.vma / c.addi
         // already in the table, plus a label,
         // registers, a string and a comment — and
-        // the directives stay plain. The text
+        // the directives dye whole. The text
         // uses only a0 / a1 / a2 — so only those
         // registers are asserted.
         val text = """
@@ -23889,8 +23916,8 @@ class SyntaxLanguageTest {
         // operand forms, add / sub / sfence.vma
         // / c.addi already in the table, plus a
         // label, registers, a string and a
-        // comment — and the directives stay
-        // plain. The text uses only a0 / a1 /
+        // comment — and the directives dye
+        // whole. The text uses only a0 / a1 /
         // a2 — so only those registers are
         // asserted.
         val text = """
@@ -24169,8 +24196,8 @@ class SyntaxLanguageTest {
         // forms, add / sub / sfence.vma /
         // c.addi already in the table, plus a
         // label, registers, a string and a
-        // comment — and the directives stay
-        // plain. The text uses only ra / a0 /
+        // comment — and the directives dye
+        // whole. The text uses only ra / a0 /
         // a1 / a2 — so only those registers are
         // asserted.
         val text = """
@@ -24380,7 +24407,7 @@ class SyntaxLanguageTest {
         // add / sub / sfence.vma / c.addi
         // already in the table, plus a label,
         // registers, a string and a comment —
-        // and the directives stay plain. The
+        // and the directives dye whole. The
         // text uses only a0 / a1 / a2 — so
         // only those registers are asserted.
         val text = """
@@ -24597,8 +24624,8 @@ class SyntaxLanguageTest {
         // sext.w / add / sub / sfence.vma /
         // c.addi already in the tables, plus
         // labels, registers, a string and a
-        // comment — and the directives stay
-        // plain. The text uses only a0 / a1 /
+        // comment — and the directives dye
+        // whole. The text uses only a0 / a1 /
         // a2 / v8 / v16 — so only those
         // registers are asserted.
         val text = """
@@ -24875,7 +24902,7 @@ class SyntaxLanguageTest {
         // c.mv / c.ld / add / sub / ret
         // already in the tables, plus labels,
         // registers, a string and a comment
-        // — and the directives stay plain.
+        // — and the directives dye whole.
         // The text uses only a0 / a1 / a2 —
         // so only those registers are
         // asserted.
@@ -25159,7 +25186,7 @@ class SyntaxLanguageTest {
         // ret already in the tables, plus
         // labels, registers, a string and
         // a comment — and the directives
-        // stay plain. The mask register k1
+        // dye whole. The mask register k1
         // dyes since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -25498,7 +25525,7 @@ class SyntaxLanguageTest {
         // ret already in the tables, plus
         // labels, registers, a string and
         // a comment — and the directives
-        // stay plain. The mask register k1
+        // dye whole. The mask register k1
         // dyes since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -25977,7 +26004,7 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512210.s:
         // the 89 new words, ret, labels,
         // a string and a comment;
-        // directives stay plain; k1 dyes
+        // directives dye whole; k1 dyes
         // since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -26443,7 +26470,7 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512211.s:
         // the 26 new words, ret, labels,
         // a string and a comment;
-        // directives stay plain; k1 dyes
+        // directives dye whole; k1 dyes
         // since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -26758,7 +26785,7 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512212.s:
         // the 37 new words, ret, labels,
         // a string and a comment;
-        // directives stay plain; k2 dyes
+        // directives dye whole; k2 dyes
         // since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -27067,7 +27094,7 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512213.s:
         // the 23 new words, ret, labels,
         // a string and a comment;
-        // directives stay plain; k1 / k2
+        // directives dye whole; k1 / k2
         // dye since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -27357,7 +27384,7 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512214.s:
         // the 29 new words, ret, labels,
         // a string and a comment;
-        // directives stay plain; k1 / k2
+        // directives dye whole; k1 / k2
         // dye since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -27653,7 +27680,7 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512215.s:
         // the 26 new words, ret, labels,
         // a string and a comment;
-        // directives stay plain; k1 / k2
+        // directives dye whole; k1 / k2
         // dye since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -28034,7 +28061,7 @@ class SyntaxLanguageTest {
         // of test-highlight-avx512216.s:
         // the 58 new words, ret, labels,
         // a string and a comment;
-        // directives stay plain; k1 / k2
+        // directives dye whole; k1 / k2
         // dye since v0.1.217.
         val text = """
             .intel_syntax noprefix
@@ -28694,7 +28721,7 @@ class SyntaxLanguageTest {
         // of test-highlight-x86recent218.s:
         // the 141 new words, r16 / r31d,
         // ret, labels, a string and a
-        // comment; directives stay plain.
+        // comment; directives dye whole.
         val text = """
             .intel_syntax noprefix
             .text
@@ -29310,7 +29337,7 @@ class SyntaxLanguageTest {
         // forms, the 12 control words already in
         // the table, plus labels, registers, a
         // string and a comment — and the directives
-        // stay plain.
+        // dye whole.
         // s0 / s1 / s2 / d0 / d1 / d2 / r0 / r1 /
         // r2 / lr are the only registers in this
         // text, so only they are asserted.
@@ -29631,7 +29658,7 @@ class SyntaxLanguageTest {
         // forms, the 12 control words already in
         // the table, plus labels, registers, a
         // string and a comment — and the directives
-        // stay plain.
+        // dye whole.
         // s0 / s1 / s2 / d0 / d1 / d2 / r0 / r1 /
         // r2 / lr are the only registers in this
         // text, so only they are asserted.
@@ -29935,7 +29962,7 @@ class SyntaxLanguageTest {
         // forms, the 12 control words already in
         // the table, plus labels, registers, a
         // string and a comment — and the directives
-        // stay plain.
+        // dye whole.
         // d0 / d1 / d2 / r0 / r1 / r2 / lr are the
         // only registers in this text, so only
         // they are asserted.
@@ -30319,7 +30346,7 @@ class SyntaxLanguageTest {
         // forms, the 12 control words already in
         // the table, plus labels, registers, a
         // string and a comment — and the directives
-        // stay plain.
+        // dye whole.
         // d0 / d1 / d2 / r0 / r1 / r2 / lr are the
         // only registers in this text, so only
         // they are asserted.
@@ -30696,7 +30723,7 @@ class SyntaxLanguageTest {
         // forms, the 12 control words already in
         // the table, plus labels, registers, a
         // string and a comment — and the directives
-        // stay plain.
+        // dye whole.
         // s0 / s15 / d0 / d7 / r0 / r1 / r2 / lr
         // are the only registers in this text,
         // so only they are asserted.
@@ -30989,7 +31016,7 @@ class SyntaxLanguageTest {
         // bnd3 are covered too), the 2 control
         // words already in the table, plus a
         // label, registers, a string and a
-        // comment — and the directives stay plain.
+        // comment — and the directives dye whole.
         // bnd0 / bnd1 / bnd2 / bnd3 / rax / rbx
         // are the only registers in this text,
         // so only they are asserted.
@@ -35966,6 +35993,268 @@ class SyntaxLanguageTest {
                 }
             )
         }
+    }
+
+    @Test
+    fun directive226Dye() {
+        // v0.1.226: assembly directives dye whole, dot
+        // included (178 names, probe-directive226.py).
+        // Every name dyes as a bare word; the count is
+        // pinned here and in the table KDoc.
+        val names = listOf(
+            ".2byte", ".4byte", ".8byte", ".addrsig", ".addrsig_sym",
+            ".align", ".altmacro", ".arch", ".arch_extension", ".arm",
+            ".ascii", ".asciz", ".att_syntax", ".attribute", ".balign",
+            ".balignl", ".balignw", ".bss", ".bundle_align_mode",
+            ".bundle_lock", ".bundle_unlock", ".byte", ".cantunwind",
+            ".cfi_adjust_cfa_offset", ".cfi_b_key_frame", ".cfi_def_cfa",
+            ".cfi_def_cfa_offset", ".cfi_def_cfa_register",
+            ".cfi_endproc", ".cfi_escape", ".cfi_label", ".cfi_lsda",
+            ".cfi_negate_ra_state", ".cfi_negate_ra_state_with_pc",
+            ".cfi_offset", ".cfi_personality", ".cfi_register",
+            ".cfi_rel_offset", ".cfi_remember_state", ".cfi_restore",
+            ".cfi_restore_state", ".cfi_return_column", ".cfi_same_value",
+            ".cfi_sections", ".cfi_signal_frame", ".cfi_startproc",
+            ".cfi_undefined", ".code", ".code16", ".code16gcc", ".code32",
+            ".code64", ".comm", ".common", ".cpu", ".cv_file",
+            ".cv_func_id", ".cv_inline_site_id", ".cv_loc",
+            ".cv_stringtable", ".data", ".def", ".double", ".dword",
+            ".eabi_attribute", ".else", ".elseif", ".endef", ".endif",
+            ".endm", ".endr", ".equ", ".equiv", ".err", ".error",
+            ".exitm", ".fail", ".file", ".fill", ".float", ".fnend",
+            ".fnstart", ".fpu", ".global", ".globl", ".handlerdata",
+            ".hidden", ".hword", ".ident", ".if", ".ifdef", ".ifndef",
+            ".incbin", ".include", ".insn", ".inst", ".inst.n", ".inst.w",
+            ".int", ".intel_syntax", ".internal", ".irp", ".irpc",
+            ".lcomm", ".line", ".loc", ".local", ".long", ".ltorg",
+            ".macro", ".movsp", ".noaltmacro", ".nops", ".object_arch",
+            ".octa", ".option", ".org", ".p2align", ".p2alignl",
+            ".p2alignw", ".pad", ".personality", ".personalityindex",
+            ".pool", ".popsection", ".previous", ".print", ".protected",
+            ".pushsection", ".quad", ".reloc", ".rept", ".req", ".rodata",
+            ".save", ".scl", ".section", ".seh_endproc",
+            ".seh_endprologue", ".seh_handler", ".seh_handlerdata",
+            ".seh_proc", ".seh_pushframe", ".seh_pushreg", ".seh_savereg",
+            ".seh_savexmm", ".seh_setframe", ".seh_stackalloc", ".set",
+            ".setfp", ".short", ".single", ".size", ".skip", ".sleb128",
+            ".space", ".string", ".subsection", ".symver", ".syntax",
+            ".text", ".thumb", ".thumb_func", ".tlsdescseq", ".type",
+            ".uleb128", ".unreq", ".unwind_raw", ".value", ".variant_cc",
+            ".variant_pcs", ".vsave", ".warning", ".weak", ".weakref",
+            ".word", ".xword", ".zero",
+        )
+        assertEquals(178, names.size)
+        assertEquals(178, names.toSet().size)
+        val text = names.joinToString("\n")
+        val spans = highlightAssembly(text)
+        var count = 0
+        for (name in names) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == name
+                }
+            )
+            count++
+        }
+        assertEquals(178, count)
+        // Real shapes dye too, one per group.
+        val ops = ".section .rodata.foo,\"a\"\n" +
+            ".globl foo\n.type foo,@function\n" +
+            ".cfi_startproc\n.cfi_def_cfa sp, 0\n" +
+            ".loc 1 2 3\n.syntax unified\n" +
+            ".option push\n.intel_syntax noprefix\n" +
+            ".seh_proc foo\n.cv_file 1 \"x.c\""
+        val opSpans = highlightAssembly(ops)
+        for (word in listOf(
+            ".section", ".globl", ".type", ".cfi_startproc",
+            ".cfi_def_cfa", ".loc", ".syntax", ".option",
+            ".intel_syntax", ".seh_proc", ".cv_file",
+        )) {
+            assertTrue(
+                opSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        ops.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun directive226NotDyed() {
+        // Rejected candidates, near-miss spellings and
+        // element suffixes stay plain, word by word.
+        for ((line, word) in listOf(
+            "ret .eq" to ".eq",
+            "ret .eqv" to ".eqv",
+            "ret .string8" to ".string8",
+            "ret .list" to ".list",
+            "ret .struct" to ".struct",
+            "ret .cfi_val_encoded_addr" to
+                ".cfi_val_encoded_addr",
+            "ret .stabs" to ".stabs",
+            "ret .secrel32" to ".secrel32",
+            "ret .allow_index_reg" to ".allow_index_reg",
+            "ret .seh_unwind" to ".seh_unwind",
+            "ret .val" to ".val",
+            "ret .cv_def_range" to ".cv_def_range",
+            "ret .textx" to ".textx",
+            "ret .globlx" to ".globlx",
+            "ret .cfi_startprocx" to ".cfi_startprocx",
+            "ret .2bytex" to ".2bytex",
+            "ret .intel_syntaxx" to ".intel_syntaxx",
+            "ret .inst.nx" to ".inst.nx",
+            "b .L1" to ".L1",
+            "fadd.s fa0, fa1" to ".s",
+            "mov x0, .5" to ".5",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // The .inst head of .inst.nx still dyes.
+        val instText = "ret .inst.nx"
+        assertTrue(
+            highlightAssembly(instText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    instText.substring(it.start, it.end) == ".inst"
+            }
+        )
+    }
+
+    @Test
+    fun directive226Sample() {
+        // One small A64 routine, end to end: directives,
+        // label, mnemonics, registers and a string all
+        // land where they should.
+        val text = ".text\n" +
+            ".globl dir_demo\n" +
+            ".type dir_demo,@function\n" +
+            "dir_demo:\n" +
+            ".cfi_startproc\n" +
+            "    mov x0, #1\n" +
+            "    ret\n" +
+            ".cfi_endproc\n" +
+            ".size dir_demo, .-dir_demo\n" +
+            ".section .rodata.str1.1,\"a\"\n" +
+            ".asciz \"hi\"\n" +
+            "// .text in a comment stays gray"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            ".text", ".globl", ".type", "dir_demo",
+            ".cfi_startproc", "mov", "x0", "ret",
+            ".cfi_endproc", ".size", ".section", ".rodata",
+            ".asciz",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // Only the .rodata head of the section name dyes.
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) ==
+                        ".rodata.str1.1"
+            }
+        )
+        assertTrue(
+            spans.any { it.kind == PythonSpanKind.String }
+        )
+        // A colliding label dyes as a label.
+        val labelText = ".text:\n    ret"
+        assertTrue(
+            highlightAssembly(labelText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    labelText.substring(it.start, it.end) == ".text"
+            }
+        )
+        // Other languages do not dye the same spelling.
+        val py = "obj.text = s.size"
+        assertTrue(
+            highlightPython(py).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    py.substring(it.start, it.end) == "text"
+            }
+        )
+    }
+
+    @Test
+    fun directive226CaseInsensitive() {
+        // Capitals dye too: the shared scanner lowercases
+        // before lookup, like every word (clang rejects
+        // .TEXT, GAS accepts it, probe-checked).
+        val text = ".TEXT\n.GLOBL foo\n.CFI_STARTPROC\n" +
+            ".SYNTAX unified\n.OPTION push\n" +
+            ".INTEL_SYNTAX noprefix"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            ".TEXT", ".GLOBL", ".CFI_STARTPROC", ".SYNTAX",
+            ".OPTION", ".INTEL_SYNTAX",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun directive226Shapes() {
+        // Digit-led directives dye whole; plain numbers
+        // after a dot stay plain.
+        for (word in listOf(".2byte", ".4byte", ".8byte")) {
+            val text = word + " 7"
+            assertTrue(
+                highlightAssembly(text).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        val numText = "mov x0, .5e10"
+        assertTrue(
+            highlightAssembly(numText).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    numText.substring(it.start, it.end) == ".5e10"
+            }
+        )
+        // Inner-dot directives dye whole by longest match.
+        for (word in listOf(".inst.n", ".inst.w")) {
+            val text = word + " 0xbf00"
+            assertTrue(
+                highlightAssembly(text).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // b.eq still dyes through the branch check, and a
+        // bare .eq stays plain (it is not a directive).
+        val branchText = "b.eq dir_demo"
+        assertTrue(
+            highlightAssembly(branchText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    branchText.substring(it.start, it.end) == "b.eq"
+            }
+        )
+        // A mid-line directive dyes too (.req shape).
+        val reqText = "foo .req r0"
+        assertTrue(
+            highlightAssembly(reqText).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    reqText.substring(it.start, it.end) == ".req"
+            }
+        )
     }
 
 }

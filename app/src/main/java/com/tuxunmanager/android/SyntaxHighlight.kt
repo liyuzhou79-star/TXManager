@@ -4914,12 +4914,116 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
 }
 
 /**
+ * Assembly directives: 178 words in this set
+ * (v0.1.226, probe-directive226.py, clang 21.0.0,
+ * NDK r30) — the whole-class dye for the dot words
+ * that used to stay plain (.text / .globl / .section /
+ * .cfi_startproc and friends, denser in compiler
+ * output than the mnemonics themselves). GAS generic
+ * 86 (sections and symbols 29, data and alignment 35,
+ * conditionals, macros and miscellany 22) + CFI 24 +
+ * DWARF 3 (.file / .loc / .line) + ARM 32 (.syntax /
+ * .thumb_func / .pool / .ltorg / .req / .unreq /
+ * .fnstart and friends, .inst / .inst.n / .inst.w,
+ * .variant_pcs) + RISC-V 4 (.option / .attribute /
+ * .insn / .variant_cc) + x86 10 (.intel_syntax /
+ * .att_syntax / .code64 / .code32 and friends) +
+ * x86 Windows 19 (.seh_proc and the SEH family,
+ * .cv_file and the CodeView family, .def / .endef /
+ * .scl). Every name here assembled in a real use in
+ * the probe, in its own arch gate; 211 candidates,
+ * 178 in. Left out because the assembler rejects
+ * them: .eq (not a directive at all — the condition
+ * code in b.eq is a different thing, and b.eq dyes
+ * through the branch check, never through this
+ * table), .eqv, .bfloat16 / .hfloat, .string8 and
+ * friends, .list / .nolist / .title / .sbttl, .struct
+ * / .ends / .field / .offset, .cfi_val_encoded_addr /
+ * .cfi_inline_lsda, .stabn / .stabd (.stabs is
+ * recognised but unsupported), .secrel32 /
+ * .implicit_it, .allow_index_reg /
+ * .disallow_index_reg, .seh_unwind, .val / .dim /
+ * .tag / .ln. .cfi_window_save is SPARC-only and
+ * this clang has no SPARC target to probe it with;
+ * .cv_inline_linetable / .cv_def_range never
+ * assembled in any form the probe tried. NASM and
+ * MASM directives (section / global / %macro, no
+ * dot), Mach-O directives (.private_extern and
+ * friends) and MIPS directives (.ent / .frame) are
+ * not listed and stay plain. The dot is part of
+ * every name: the bare int / zero dye as mnemonics,
+ * .int / .zero dye through this table. Case-
+ * insensitive at the use site, like every word:
+ * .TEXT / .GLOBL dye even though clang rejects the
+ * capitals (GAS accepts them; .SYNTAX clang accepts
+ * too). A label that collides (.text: at line start)
+ * dyes as a label, a same-named symbol in operand
+ * position (b .text) mis-dyes as a directive, and a
+ * section name after .section (.section .rodata)
+ * dyes with the same color — the shared scanner
+ * cannot tell them apart, and it cannot tell the
+ * arch apart either, so .syntax dyes in a RISC-V
+ * file too. .rodata.str1.1 dyes only its .rodata
+ * head; the tail segments are not directives.
+ */
+private val ASSEMBLY_DIRECTIVES = setOf(
+    // GAS 通用：段与符号 (29)
+    ".addrsig", ".addrsig_sym", ".bss", ".comm", ".common", ".data",
+    ".equ", ".equiv", ".global", ".globl", ".hidden", ".ident",
+    ".internal", ".lcomm", ".local", ".popsection", ".previous",
+    ".protected", ".pushsection", ".rodata", ".section", ".set", ".size",
+    ".subsection", ".symver", ".text", ".type", ".weak", ".weakref",
+    // GAS 通用：数据与对齐 (35)
+    ".2byte", ".4byte", ".8byte", ".align", ".ascii", ".asciz", ".balign",
+    ".balignl", ".balignw", ".byte", ".double", ".dword", ".fill",
+    ".float", ".hword", ".int", ".long", ".octa", ".org", ".p2align",
+    ".p2alignl", ".p2alignw", ".quad", ".reloc", ".short", ".single",
+    ".skip", ".sleb128", ".space", ".string", ".uleb128", ".value",
+    ".word", ".xword", ".zero",
+    // GAS 通用：条件、宏与杂项 (22)
+    ".altmacro", ".else", ".elseif", ".endif", ".endm", ".endr", ".err",
+    ".error", ".exitm", ".fail", ".if", ".ifdef", ".ifndef", ".incbin",
+    ".include", ".irp", ".irpc", ".macro", ".noaltmacro", ".print",
+    ".rept", ".warning",
+    // CFI 家族 (24)
+    ".cfi_adjust_cfa_offset", ".cfi_b_key_frame", ".cfi_def_cfa",
+    ".cfi_def_cfa_offset", ".cfi_def_cfa_register", ".cfi_endproc",
+    ".cfi_escape", ".cfi_label", ".cfi_lsda", ".cfi_negate_ra_state",
+    ".cfi_negate_ra_state_with_pc", ".cfi_offset", ".cfi_personality",
+    ".cfi_register", ".cfi_rel_offset", ".cfi_remember_state",
+    ".cfi_restore", ".cfi_restore_state", ".cfi_return_column",
+    ".cfi_same_value", ".cfi_sections", ".cfi_signal_frame",
+    ".cfi_startproc", ".cfi_undefined",
+    // DWARF 与调试 (3)
+    ".file", ".line", ".loc",
+    // ARM 专有 (32)
+    ".arch", ".arch_extension", ".arm", ".cantunwind", ".code", ".cpu",
+    ".eabi_attribute", ".fnend", ".fnstart", ".fpu", ".handlerdata",
+    ".inst", ".inst.n", ".inst.w", ".ltorg", ".movsp", ".object_arch",
+    ".pad", ".personality", ".personalityindex", ".pool", ".req", ".save",
+    ".setfp", ".syntax", ".thumb", ".thumb_func", ".tlsdescseq", ".unreq",
+    ".unwind_raw", ".variant_pcs", ".vsave",
+    // RISC-V 专有 (4)
+    ".attribute", ".insn", ".option", ".variant_cc",
+    // x86 专有 (10)
+    ".att_syntax", ".bundle_align_mode", ".bundle_lock", ".bundle_unlock",
+    ".code16", ".code16gcc", ".code32", ".code64", ".intel_syntax",
+    ".nops",
+    // x86 Windows：SEH／CodeView／COFF (19)
+    ".cv_file", ".cv_func_id", ".cv_inline_site_id", ".cv_loc",
+    ".cv_stringtable", ".def", ".endef", ".scl", ".seh_endproc",
+    ".seh_endprologue", ".seh_handler", ".seh_handlerdata", ".seh_proc",
+    ".seh_pushframe", ".seh_pushreg", ".seh_savereg", ".seh_savexmm",
+    ".seh_setframe", ".seh_stackalloc",
+)
+
+/**
  * Highlight assembly source (.s / .asm) in one linear pass:
  * instruction mnemonics, registers and label definitions dye
  * Keyword teal; strings and char literals dye green; //
  * comments, block comments and ; comments dye gray. Immediates
  * and numbers stay plain (no MT screenshot proves a color for
- * them), directives stay plain, and # stays plain — # is an ARM
+ * them), and # stays plain — # is an ARM
  * immediate (mov x0, #1), not a comment, even though it IS a
  * line comment in RISC-V and in x86 GAS: the shared scanner
  * cannot tell the arch apart, so a # comment line stays plain
@@ -4928,7 +5032,15 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * right after a digit never dyes (the x10 inside 0x10 is not
  * a register); a word right after a dot never dyes as a
  * mnemonic or a register (the int in .int 42 is a directive
- * name); a label is only a label at the start of a line,
+ * name, and since v0.1.226 the whole .int dyes through
+ * [ASSEMBLY_DIRECTIVES], dot included, like .text /
+ * .globl / .section / .cfi_startproc; a dot word that
+ * is not in the table — .L1, the .s in fadd.s, the .b
+ * in z0.b, .textx — stays plain, and .inst.n dyes
+ * whole by longest match while .inst.x dyes only its
+ * .inst head; the digit-led .2byte / .4byte / .8byte
+ * dye whole too, while .5 stays a plain number); a
+ * label is only a label at the start of a line,
  * followed by a colon, and the span covers the label without
  * the colon — a label used as an operand (b .L1) stays plain.
  * b / bc followed by a dot and a condition code dye as one
@@ -4982,7 +5094,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
  * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py, probe-a32rest222.py,
  * probe-reg223.py, probe-sysreg224.py,
- * probe-sysreg225.py) and clang 23.0.1
+ * probe-sysreg225.py, probe-directive226.py) and
+ * clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
@@ -5014,8 +5127,19 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                 i = scanJavaChar(text, i, out)
             }
             c.isLetter() || c == '_' || c == '.' -> {
-                if (c == '.' && (i + 1 >= n || (!text[i + 1].isLetter() && text[i + 1] != '_'))) {
-                    // A dot in front of a digit (.5) is a number, not a word.
+                if (c == '.' && i + 1 < n && text[i + 1].isDigit()) {
+                    // A digit-led directive (.2byte) dyes whole;
+                    // a dot in front of a plain number (.5) does not.
+                    var j = i + 1
+                    while (j < n && text[j].isDigit()) j++
+                    while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                    if (text.substring(i, j).lowercase() in ASSEMBLY_DIRECTIVES) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        i = j
+                    } else {
+                        i++
+                    }
+                } else if (c == '.' && (i + 1 >= n || (!text[i + 1].isLetter() && text[i + 1] != '_'))) {
                     i++
                 } else {
                     val dotted = c == '.'
@@ -5030,8 +5154,25 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                         i = j
                     } else if (dotted) {
-                        // A directive (.text, .globl, .int) — never dyed.
-                        i = j
+                        // A directive (.text, .globl, .int) dyes
+                        // whole, dot included, when it is in the
+                        // table; .inst.n extends by longest
+                        // match, .L1 and .textx stay plain.
+                        var end = j
+                        if (word.lowercase() in ASSEMBLY_DIRECTIVES) {
+                            var k = j
+                            while (k < n && text[k] == '.') {
+                                var s = k + 1
+                                while (s < n && (text[s].isLetterOrDigit() || text[s] == '_')) s++
+                                if (s == k + 1) break
+                                if (text.substring(i, s).lowercase() in ASSEMBLY_DIRECTIVES) {
+                                    end = s
+                                }
+                                k = s
+                            }
+                            out.add(PythonSpan(i, end, PythonSpanKind.Keyword))
+                        }
+                        i = end
                     } else if (i > 0 && text[i - 1].isDigit()) {
                         // A word right after a digit (the x10 in
                         // 0x10, the f in 1f) never dyes.
