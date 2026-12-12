@@ -31249,4 +31249,397 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun riscvRecentDye() {
+        // The 55 RISC-V recent-extension
+        // remainder words the 219 probe
+        // found missing
+        // (probe-riscvrecent219.py,
+        // verified-table-riscvrecent219.txt):
+        // Zawrs, Zacas, Zabha, flh / fsh,
+        // Zalasr, Zvqdotq, Zcmp, Zcmt.
+        // 16 candidates were already in;
+        // the 13 Zvabd / Zvfofp8min /
+        // Zvfofp4min words have no gate
+        // in clang 21 and stay plain.
+        // The .aq suffix shape dyes only
+        // the amocas.w stem (AMO rule).
+        val words = listOf(
+        "amoadd.b", "amoadd.h", "amoand.b", "amoand.h",
+        "amocas.d", "amocas.q", "amocas.w", "amomax.b",
+        "amomax.h", "amomaxu.b", "amomaxu.h", "amomin.b",
+        "amomin.h", "amominu.b", "amominu.h", "amoor.b",
+        "amoor.h", "amoswap.b", "amoswap.h", "amoxor.b",
+        "amoxor.h", "cm.jalt", "cm.jt", "cm.mva01s",
+        "cm.mvsa01", "cm.pop", "cm.popret", "cm.popretz",
+        "cm.push", "flh", "fsh", "lb.aq",
+        "lb.aqrl", "ld.aq", "ld.aqrl", "lh.aq",
+        "lh.aqrl", "lw.aq", "lw.aqrl", "sb.aqrl",
+        "sb.rl", "sd.aqrl", "sd.rl", "sh.aqrl",
+        "sh.rl", "sw.aqrl", "sw.rl", "vqdot.vv",
+        "vqdot.vx", "vqdotsu.vv", "vqdotsu.vx", "vqdotu.vv",
+        "vqdotu.vx", "wrs.nto", "wrs.sto",
+        )
+        assertEquals(55, words.size)
+        val text = listOf(
+            "amoadd.b a0,a1,(a2)",
+            "amoadd.h a0,a1,(a2)",
+            "amoand.b a0,a1,(a2)",
+            "amoand.h a0,a1,(a2)",
+            "amocas.d a0,a2,(a4)",
+            "amocas.q a0,a2,(a4)",
+            "amocas.w a0,a1,(a2)",
+            "amomax.b a0,a1,(a2)",
+            "amomax.h a0,a1,(a2)",
+            "amomaxu.b a0,a1,(a2)",
+            "amomaxu.h a0,a1,(a2)",
+            "amomin.b a0,a1,(a2)",
+            "amomin.h a0,a1,(a2)",
+            "amominu.b a0,a1,(a2)",
+            "amominu.h a0,a1,(a2)",
+            "amoor.b a0,a1,(a2)",
+            "amoor.h a0,a1,(a2)",
+            "amoswap.b a0,a1,(a2)",
+            "amoswap.h a0,a1,(a2)",
+            "amoxor.b a0,a1,(a2)",
+            "amoxor.h a0,a1,(a2)",
+            "cm.jalt 32",
+            "cm.jt 0",
+            "cm.mva01s s2,s3",
+            "cm.mvsa01 s2,s3",
+            "cm.pop {ra},16",
+            "cm.popret {ra},16",
+            "cm.popretz {ra},16",
+            "cm.push {ra},-16",
+            "flh fa0,0(a0)",
+            "fsh fa0,0(a0)",
+            "lb.aq a0,(a1)",
+            "lb.aqrl a0,(a1)",
+            "ld.aq a0,(a1)",
+            "ld.aqrl a0,(a1)",
+            "lh.aq a0,(a1)",
+            "lh.aqrl a0,(a1)",
+            "lw.aq a0,(a1)",
+            "lw.aqrl a0,(a1)",
+            "sb.aqrl a0,(a1)",
+            "sb.rl a0,(a1)",
+            "sd.aqrl a0,(a1)",
+            "sd.rl a0,(a1)",
+            "sh.aqrl a0,(a1)",
+            "sh.rl a0,(a1)",
+            "sw.aqrl a0,(a1)",
+            "sw.rl a0,(a1)",
+            "vqdot.vv v2,v4,v6",
+            "vqdot.vx v2,v4,a0",
+            "vqdotsu.vv v2,v4,v6",
+            "vqdotsu.vx v2,v4,a0",
+            "vqdotu.vv v2,v4,v6",
+            "vqdotu.vx v2,v4,a0",
+            "wrs.nto",
+            "wrs.sto",
+            "vfwmaccbf16.vv v1, v2, v3",
+            "czero.eqz a0, a1, a2",
+            "lpad 0",
+            "vabs.v v1, v2",
+            "vfncvt.f.f.q v1, v2",
+            "vfext.vf2 v1, v2",
+            "amocas.w.aq a0, a1, (a2)",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("a0", "fa0", "vfwmaccbf16.vv", "czero.eqz", "lpad", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("vabs.v", "vfncvt.f.f.q", "vfext.vf2", "amocas.w.aq")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvRecentNotDyed() {
+        // Near-miss word + x forms of
+        // all 55 new words: asserted
+        // per word, never a whole-line
+        // zero-Keyword check (registers
+        // are Keyword too).
+        val nearText = listOf(
+            "amoadd.bx a0,a1,(a2)",
+            "amoadd.hx a0,a1,(a2)",
+            "amoand.bx a0,a1,(a2)",
+            "amoand.hx a0,a1,(a2)",
+            "amocas.dx a0,a2,(a4)",
+            "amocas.qx a0,a2,(a4)",
+            "amocas.wx a0,a1,(a2)",
+            "amomax.bx a0,a1,(a2)",
+            "amomax.hx a0,a1,(a2)",
+            "amomaxu.bx a0,a1,(a2)",
+            "amomaxu.hx a0,a1,(a2)",
+            "amomin.bx a0,a1,(a2)",
+            "amomin.hx a0,a1,(a2)",
+            "amominu.bx a0,a1,(a2)",
+            "amominu.hx a0,a1,(a2)",
+            "amoor.bx a0,a1,(a2)",
+            "amoor.hx a0,a1,(a2)",
+            "amoswap.bx a0,a1,(a2)",
+            "amoswap.hx a0,a1,(a2)",
+            "amoxor.bx a0,a1,(a2)",
+            "amoxor.hx a0,a1,(a2)",
+            "cm.jaltx 32",
+            "cm.jtx 0",
+            "cm.mva01sx s2,s3",
+            "cm.mvsa01x s2,s3",
+            "cm.popx {ra},16",
+            "cm.popretx {ra},16",
+            "cm.popretzx {ra},16",
+            "cm.pushx {ra},-16",
+            "flhx fa0,0(a0)",
+            "fshx fa0,0(a0)",
+            "lb.aqx a0,(a1)",
+            "lb.aqrlx a0,(a1)",
+            "ld.aqx a0,(a1)",
+            "ld.aqrlx a0,(a1)",
+            "lh.aqx a0,(a1)",
+            "lh.aqrlx a0,(a1)",
+            "lw.aqx a0,(a1)",
+            "lw.aqrlx a0,(a1)",
+            "sb.aqrlx a0,(a1)",
+            "sb.rlx a0,(a1)",
+            "sd.aqrlx a0,(a1)",
+            "sd.rlx a0,(a1)",
+            "sh.aqrlx a0,(a1)",
+            "sh.rlx a0,(a1)",
+            "sw.aqrlx a0,(a1)",
+            "sw.rlx a0,(a1)",
+            "vqdot.vvx v2,v4,v6",
+            "vqdot.vxx v2,v4,a0",
+            "vqdotsu.vvx v2,v4,v6",
+            "vqdotsu.vxx v2,v4,a0",
+            "vqdotu.vvx v2,v4,v6",
+            "vqdotu.vxx v2,v4,a0",
+            "wrs.ntox",
+            "wrs.stox",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        val nearWords = listOf(
+        "amoadd.bx", "amoadd.hx", "amoand.bx", "amoand.hx",
+        "amocas.dx", "amocas.qx", "amocas.wx", "amomax.bx",
+        "amomax.hx", "amomaxu.bx", "amomaxu.hx", "amomin.bx",
+        "amomin.hx", "amominu.bx", "amominu.hx", "amoor.bx",
+        "amoor.hx", "amoswap.bx", "amoswap.hx", "amoxor.bx",
+        "amoxor.hx", "cm.jaltx", "cm.jtx", "cm.mva01sx",
+        "cm.mvsa01x", "cm.popx", "cm.popretx", "cm.popretzx",
+        "cm.pushx", "flhx", "fshx", "lb.aqx",
+        "lb.aqrlx", "ld.aqx", "ld.aqrlx", "lh.aqx",
+        "lh.aqrlx", "lw.aqx", "lw.aqrlx", "sb.aqrlx",
+        "sb.rlx", "sd.aqrlx", "sd.rlx", "sh.aqrlx",
+        "sh.rlx", "sw.aqrlx", "sw.rlx", "vqdot.vvx",
+        "vqdot.vxx", "vqdotsu.vvx", "vqdotsu.vxx", "vqdotu.vvx",
+        "vqdotu.vxx", "wrs.ntox", "wrs.stox",
+        )
+        assertEquals(55, nearWords.size)
+        for (word in nearWords) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvRecentCaseInsensitive() {
+        val text = listOf(
+            "AMOADD.B a0,a1,(a2)",
+            "AMOADD.H a0,a1,(a2)",
+            "AMOAND.B a0,a1,(a2)",
+            "AMOAND.H a0,a1,(a2)",
+            "AMOCAS.D a0,a2,(a4)",
+            "AMOCAS.Q a0,a2,(a4)",
+            "AMOCAS.W a0,a1,(a2)",
+            "AMOMAX.B a0,a1,(a2)",
+            "AMOMAX.H a0,a1,(a2)",
+            "AMOMAXU.B a0,a1,(a2)",
+            "AMOMAXU.H a0,a1,(a2)",
+            "AMOMIN.B a0,a1,(a2)",
+            "AMOMIN.H a0,a1,(a2)",
+            "AMOMINU.B a0,a1,(a2)",
+            "AMOMINU.H a0,a1,(a2)",
+            "AMOOR.B a0,a1,(a2)",
+            "AMOOR.H a0,a1,(a2)",
+            "AMOSWAP.B a0,a1,(a2)",
+            "AMOSWAP.H a0,a1,(a2)",
+            "AMOXOR.B a0,a1,(a2)",
+            "AMOXOR.H a0,a1,(a2)",
+            "CM.JALT 32",
+            "CM.JT 0",
+            "CM.MVA01S s2,s3",
+            "CM.MVSA01 s2,s3",
+            "CM.POP {ra},16",
+            "CM.POPRET {ra},16",
+            "CM.POPRETZ {ra},16",
+            "CM.PUSH {ra},-16",
+            "FLH fa0,0(a0)",
+            "FSH fa0,0(a0)",
+            "LB.AQ a0,(a1)",
+            "LB.AQRL a0,(a1)",
+            "LD.AQ a0,(a1)",
+            "LD.AQRL a0,(a1)",
+            "LH.AQ a0,(a1)",
+            "LH.AQRL a0,(a1)",
+            "LW.AQ a0,(a1)",
+            "LW.AQRL a0,(a1)",
+            "SB.AQRL a0,(a1)",
+            "SB.RL a0,(a1)",
+            "SD.AQRL a0,(a1)",
+            "SD.RL a0,(a1)",
+            "SH.AQRL a0,(a1)",
+            "SH.RL a0,(a1)",
+            "SW.AQRL a0,(a1)",
+            "SW.RL a0,(a1)",
+            "VQDOT.VV v2,v4,v6",
+            "VQDOT.VX v2,v4,a0",
+            "VQDOTSU.VV v2,v4,v6",
+            "VQDOTSU.VX v2,v4,a0",
+            "VQDOTU.VV v2,v4,v6",
+            "VQDOTU.VX v2,v4,a0",
+            "WRS.NTO",
+            "WRS.STO",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        val words = listOf(
+        "AMOADD.B", "AMOADD.H", "AMOAND.B", "AMOAND.H",
+        "AMOCAS.D", "AMOCAS.Q", "AMOCAS.W", "AMOMAX.B",
+        "AMOMAX.H", "AMOMAXU.B", "AMOMAXU.H", "AMOMIN.B",
+        "AMOMIN.H", "AMOMINU.B", "AMOMINU.H", "AMOOR.B",
+        "AMOOR.H", "AMOSWAP.B", "AMOSWAP.H", "AMOXOR.B",
+        "AMOXOR.H", "CM.JALT", "CM.JT", "CM.MVA01S",
+        "CM.MVSA01", "CM.POP", "CM.POPRET", "CM.POPRETZ",
+        "CM.PUSH", "FLH", "FSH", "LB.AQ",
+        "LB.AQRL", "LD.AQ", "LD.AQRL", "LH.AQ",
+        "LH.AQRL", "LW.AQ", "LW.AQRL", "SB.AQRL",
+        "SB.RL", "SD.AQRL", "SD.RL", "SH.AQRL",
+        "SH.RL", "SW.AQRL", "SW.RL", "VQDOT.VV",
+        "VQDOT.VX", "VQDOTSU.VV", "VQDOTSU.VX", "VQDOTU.VV",
+        "VQDOTU.VX", "WRS.NTO", "WRS.STO",
+        )
+        assertEquals(55, words.size)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvRecentSample() {
+        // The sample file shape
+        // (test-highlight-riscvrecent219.s):
+        // every new word dyes in place.
+        val text = """
+            amoadd.b a0,a1,(a2)
+            amoadd.h a0,a1,(a2)
+            amoand.b a0,a1,(a2)
+            amoand.h a0,a1,(a2)
+            amocas.d a0,a2,(a4)
+            amocas.q a0,a2,(a4)
+            amocas.w a0,a1,(a2)
+            amomax.b a0,a1,(a2)
+            amomax.h a0,a1,(a2)
+            amomaxu.b a0,a1,(a2)
+            amomaxu.h a0,a1,(a2)
+            amomin.b a0,a1,(a2)
+            amomin.h a0,a1,(a2)
+            amominu.b a0,a1,(a2)
+            amominu.h a0,a1,(a2)
+            amoor.b a0,a1,(a2)
+            amoor.h a0,a1,(a2)
+            amoswap.b a0,a1,(a2)
+            amoswap.h a0,a1,(a2)
+            amoxor.b a0,a1,(a2)
+            amoxor.h a0,a1,(a2)
+            cm.jalt 32
+            cm.jt 0
+            cm.mva01s s2,s3
+            cm.mvsa01 s2,s3
+            cm.pop {ra},16
+            cm.popret {ra},16
+            cm.popretz {ra},16
+            cm.push {ra},-16
+            flh fa0,0(a0)
+            fsh fa0,0(a0)
+            lb.aq a0,(a1)
+            lb.aqrl a0,(a1)
+            ld.aq a0,(a1)
+            ld.aqrl a0,(a1)
+            lh.aq a0,(a1)
+            lh.aqrl a0,(a1)
+            lw.aq a0,(a1)
+            lw.aqrl a0,(a1)
+            sb.aqrl a0,(a1)
+            sb.rl a0,(a1)
+            sd.aqrl a0,(a1)
+            sd.rl a0,(a1)
+            sh.aqrl a0,(a1)
+            sh.rl a0,(a1)
+            sw.aqrl a0,(a1)
+            sw.rl a0,(a1)
+            vqdot.vv v2,v4,v6
+            vqdot.vx v2,v4,a0
+            vqdotsu.vv v2,v4,v6
+            vqdotsu.vx v2,v4,a0
+            vqdotu.vv v2,v4,v6
+            vqdotu.vx v2,v4,a0
+            wrs.nto
+            wrs.sto
+            ret
+            """.trimIndent()
+        val spans = highlightAssembly(text)
+        val words = listOf(
+        "amoadd.b", "amoadd.h", "amoand.b", "amoand.h",
+        "amocas.d", "amocas.q", "amocas.w", "amomax.b",
+        "amomax.h", "amomaxu.b", "amomaxu.h", "amomin.b",
+        "amomin.h", "amominu.b", "amominu.h", "amoor.b",
+        "amoor.h", "amoswap.b", "amoswap.h", "amoxor.b",
+        "amoxor.h", "cm.jalt", "cm.jt", "cm.mva01s",
+        "cm.mvsa01", "cm.pop", "cm.popret", "cm.popretz",
+        "cm.push", "flh", "fsh", "lb.aq",
+        "lb.aqrl", "ld.aq", "ld.aqrl", "lh.aq",
+        "lh.aqrl", "lw.aq", "lw.aqrl", "sb.aqrl",
+        "sb.rl", "sd.aqrl", "sd.rl", "sh.aqrl",
+        "sh.rl", "sw.aqrl", "sw.rl", "vqdot.vv",
+        "vqdot.vx", "vqdotsu.vv", "vqdotsu.vx", "vqdotu.vv",
+        "vqdotu.vx", "wrs.nto", "wrs.sto",
+        )
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }

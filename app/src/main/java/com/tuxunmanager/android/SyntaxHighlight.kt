@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3266 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3268 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1504,8 +1504,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 814 dotted words (582 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 4080 words all together,
+ * 867 dotted words (635 RISC-V + 108 A32 VFP + 124 A32 NEON) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 4135 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -2119,9 +2119,11 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vminmaxsd", "vminmaxsh", "vminmaxss", "vmpsadbw",
     "vpdpwusd", "vpdpwusds", "vucomxsd", "vucomxsh",
     "vucomxss",
+    // RISC-V Zfhmin load/store (v0.1.219, 2)
+    "flh", "fsh",
 )
 
-/** Dotted instruction mnemonics: 814 words, every one
+/** Dotted instruction mnemonics: 867 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py,
@@ -3006,6 +3008,29 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "c.mul", "c.not", "c.sb", "c.sext.b",
     "c.sext.h", "c.sh", "c.unimp", "c.zext.b",
     "c.zext.h", "c.zext.w",
+    // RISC-V Zawrs 2 (v0.1.219)
+    "wrs.nto", "wrs.sto",
+    // RISC-V Zacas 3 (v0.1.219)
+    "amocas.d", "amocas.q", "amocas.w",
+    // RISC-V Zabha 18 (v0.1.219)
+    "amoadd.b", "amoadd.h", "amoand.b", "amoand.h",
+    "amomax.b", "amomax.h", "amomaxu.b", "amomaxu.h",
+    "amomin.b", "amomin.h", "amominu.b", "amominu.h",
+    "amoor.b", "amoor.h", "amoswap.b", "amoswap.h",
+    "amoxor.b", "amoxor.h",
+    // RISC-V Zalasr 16 (v0.1.219)
+    "lb.aq", "lb.aqrl", "ld.aq", "ld.aqrl",
+    "lh.aq", "lh.aqrl", "lw.aq", "lw.aqrl",
+    "sb.aqrl", "sb.rl", "sd.aqrl", "sd.rl",
+    "sh.aqrl", "sh.rl", "sw.aqrl", "sw.rl",
+    // RISC-V Zvqdotq 6 (v0.1.219)
+    "vqdot.vv", "vqdot.vx", "vqdotsu.vv", "vqdotsu.vx",
+    "vqdotu.vv", "vqdotu.vx",
+    // RISC-V Zcmp 6 (v0.1.219)
+    "cm.mva01s", "cm.mvsa01", "cm.pop", "cm.popret",
+    "cm.popretz", "cm.push",
+    // RISC-V Zcmt 2 (v0.1.219)
+    "cm.jalt", "cm.jt",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -3527,6 +3552,54 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * 62f3754852c200, vcomxss
  * 62f17e082fc1, vmpsadbw
  * c4e37542c200.
+ * The RISC-V recent-extension
+ * remainder words (Zawrs /
+ * Zacas / Zabha / Zfhmin flh+fsh /
+ * Zalasr / Zvqdotq / Zcmp / Zcmt,
+ * 55 words: 2 plain + 53 dotted)
+ * went in in v0.1.219
+ * (probe-riscvrecent219.py,
+ * verified-table-riscvrecent219.txt):
+ * 84 candidates, 16 were already
+ * in (vfwmaccbf16.vv / .vf,
+ * vfwcvtbf16.f.f.v,
+ * vfncvtbf16.f.f.w, the Zilsd /
+ * Zclsd ld / sd / c.ld family,
+ * czero.eqz, ntl.p1, prefetch.i,
+ * cbo.clean, lpad, sspush), 13
+ * have no gate in clang 21
+ * (Zvabd vabs.v / vabd.vv and 7
+ * more, Zvfofp8min
+ * vfncvtbf16.sat.f.f.w /
+ * vfncvt.f.f.q /
+ * vfncvt.sat.f.f.q, Zvfofp4min
+ * vfext.vf2 — unsupported
+ * extension even with the
+ * experimental switch and
+ * versioned spellings, so they
+ * stay out until a newer clang),
+ * the other 55 were missing.
+ * Zalasr and Zvqdotq are
+ * experimental (zalasr0p1 /
+ * zvqdotq0p0 with the
+ * experimental switch); amocas.q
+ * is RV64-only; cm.push and
+ * friends need a march without
+ * F / D (zcmp clashes with c when
+ * d is on). The .aq / .rl suffix
+ * shapes (amocas.w.aq,
+ * amoswap.b.aq) assemble but are
+ * not separate words — only the
+ * stem dyes, the AMO-family rule.
+ * Encodings (llvm-objdump -d):
+ * wrs.nto 00d00073, wrs.sto
+ * 01d00073, amocas.w 28b6252f,
+ * amocas.q 28c7452f, amoswap.b
+ * 08b6052f, flh 00051507, fsh
+ * 00a51027, lb.aq 3405852f,
+ * sb.rl 3aa5802f, vqdot.vv
+ * b2432157, cm.push b842,
+ * cm.jt a002.
  * The FMA / CET words from v0.1.160
  * (probe-fma.py, verified-table-fma.txt):
  * FMA3 takes 3 operands (vfmadd132ps
@@ -4196,8 +4269,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (3266 plain
- * words + 814 dotted words) were verified word by word
+ * .s file says otherwise. The mnemonic tables (3268 plain
+ * words + 867 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
@@ -4214,7 +4287,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
