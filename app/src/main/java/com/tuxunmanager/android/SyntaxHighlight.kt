@@ -4185,6 +4185,92 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
 )
 
 /**
+ * Assembly system-register names: 210 words in this set
+ * (v0.1.224, probe-sysreg224.py, clang 21.0.0, NDK r30) —
+ * the whole-class dye the v0.1.223 register audit left for
+ * its own version. A32 23 (apsr / cpsr / spsr and their
+ * field spellings, fpscr / fpsid / fpexc / mvfr0 / mvfr1)
+ * + A32 M-profile 13 (primask / basepri / faultmask /
+ * control and friends) + A64 100 (nzcv / fpcr / fpsr /
+ * spsel / daif / currentel / rndr / sp_el0 / elr_el1 /
+ * midr_el1 / id_aa64pfr0_el1 and the other common ones)
+ * + RISC-V CSR 71 (mstatus / sstatus / mtvec / satp /
+ * mhartid / cycle and friends) + rv32 high-half counters
+ * 3 (cycleh / timeh / instreth). Every name assembled as
+ * a real operand (mrs / msr, vmrs / vmsr, csrr / csrw)
+ * in the probe; 233 candidates, 210 in. Left out because
+ * the assembler rejects them: mvfr2, the A64 banked
+ * elr_fiq / elr_irq / elr_abt / elr_und (spsr_fiq and
+ * friends assemble, the elr bank does not), the RISC-V
+ * ustatus family and sedeleg / sideleg. The x86 names
+ * eflags / rflags / xcr0 / gdtr / idtr stay plain
+ * (ldtr dyes already, as a mnemonic):
+ * no AT&T percent spelling assembles, and the names never
+ * appear in pushfq / popfq / xgetbv / sgdt either — they
+ * are not operand registers (the Intel spellings that
+ * look like they assemble are the memory-symbol fallback,
+ * like tr6). This is the common set, not the full set:
+ * A64 has hundreds of system registers and RISC-V has
+ * the numbered CSR families (pmpcfg / pmpaddr /
+ * hpmcounter), so an unlisted real name still stays
+ * plain. Case-insensitive at the use site, like every
+ * register: APSR / NZCV / MSTATUS dye (clang accepts the
+ * capitals in all three arches, probe-checked). The
+ * scanner word includes underscores, so sp_el0 and
+ * id_aa64pfr0_el1 are one word each. A label that
+ * collides (mstatus: at line start) dyes as a label, and
+ * a same-named symbol in operand position mis-dyes as a
+ * register, like x0 — the shared scanner cannot tell a
+ * symbol from a register, and it cannot tell the arch
+ * apart either, so nzcv dyes in a RISC-V file too.
+ */
+private val ASSEMBLY_SYSTEM_REGISTERS = setOf(
+    // A32 系统名 (23)
+    "apsr", "apsr_g", "apsr_nzcv", "apsr_nzcvq", "apsr_nzcvqg", "cpsr",
+    "cpsr_c", "cpsr_cx", "cpsr_cxsf", "cpsr_f", "cpsr_s", "cpsr_x",
+    "fpexc", "fpscr", "fpsid", "mvfr0", "mvfr1", "spsr", "spsr_c",
+    "spsr_cxsf", "spsr_f", "spsr_s", "spsr_x",
+    // A32 M-profile 特殊寄存器 (13)
+    "basepri", "basepri_max", "control", "epsr", "faultmask", "iepsr",
+    "ipsr", "msp", "msplim", "primask", "psp", "psplim", "xpsr",
+    // A64 系统寄存器 (100)
+    "afsr0_el1", "afsr1_el1", "ccsidr_el1", "clidr_el1", "cntfrq_el0",
+    "cntkctl_el1", "cntp_ctl_el0", "cntpct_el0", "cntv_ctl_el0",
+    "cntvct_el0", "contextidr_el1", "cpacr_el1", "cptr_el2", "csselr_el1",
+    "ctr_el0", "currentel", "daif", "daifclr", "daifset", "dczid_el0",
+    "dit", "elr_el1", "elr_el2", "elr_el3", "esr_el1", "esr_el2",
+    "esr_el3", "far_el1", "far_el2", "far_el3", "fpcr", "fpmr", "fpsr",
+    "hcr_el2", "id_aa64afr0_el1", "id_aa64dfr0_el1", "id_aa64isar0_el1",
+    "id_aa64isar1_el1", "id_aa64isar2_el1", "id_aa64mmfr0_el1",
+    "id_aa64mmfr1_el1", "id_aa64mmfr2_el1", "id_aa64pfr0_el1",
+    "id_aa64pfr1_el1", "id_aa64pfr2_el1", "id_aa64zfr0_el1", "isr_el1",
+    "mair_el1", "mair_el2", "mair_el3", "mdscr_el1", "midr_el1",
+    "mpidr_el1", "nzcv", "oslar_el1", "pan", "par_el1", "pmccntr_el0",
+    "pmcntenset_el0", "pmcr_el0", "pmuserenr_el0", "revidr_el1", "rndr",
+    "rndrrs", "scr_el3", "sctlr_el1", "sctlr_el2", "sctlr_el3",
+    "smcr_el1", "smcr_el2", "sp_el0", "sp_el1", "sp_el2", "spsel",
+    "spsr_abt", "spsr_el1", "spsr_el2", "spsr_el3", "spsr_fiq",
+    "spsr_irq", "spsr_und", "ssbs", "svcr", "tcr_el1", "tcr_el2",
+    "tcr_el3", "tpidr_el0", "tpidr_el1", "tpidrro_el0", "ttbr0_el1",
+    "ttbr0_el2", "ttbr0_el3", "ttbr1_el1", "uao", "vbar_el1", "vbar_el2",
+    "vbar_el3", "zcr_el1", "zcr_el2", "zcr_el3",
+    // RISC-V CSR (71)
+    "cycle", "fcsr", "fflags", "frm", "hcounteren", "hedeleg", "henvcfg",
+    "hgatp", "hgeie", "hgeip", "hideleg", "hie", "hip", "hstatus",
+    "htinst", "htval", "hvip", "instret", "marchid", "mcause",
+    "mconfigptr", "mcounteren", "mcountinhibit", "medeleg", "menvcfg",
+    "mepc", "mhartid", "mideleg", "mie", "mimpid", "mip", "misa",
+    "mscratch", "mseccfg", "mstatus", "mtinst", "mtval", "mtval2",
+    "mtvec", "mvendorid", "satp", "scause", "scontext", "scounteren",
+    "seed", "senvcfg", "sepc", "sie", "sip", "sscratch", "sstatus",
+    "stimecmp", "stval", "stvec", "time", "vcsr", "vl", "vlenb", "vsatp",
+    "vscause", "vsepc", "vsie", "vsip", "vsscratch", "vsstatus", "vstart",
+    "vstval", "vstvec", "vtype", "vxrm", "vxsat",
+    // RISC-V rv32 高半计数器 CSR (3)
+    "cycleh", "instreth", "timeh",
+)
+
+/**
  * Whether [word] names an assembly register (case-insensitive):
  * x0–x31 / w0–w30, r0–r31 (r8–r31 also take a d / w / b size
  * suffix), v0–v31 / q0–q31 / d0–d31 / s0–s31 / h0–h31 / b0–b31,
@@ -4195,7 +4281,8 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
  * k0–k7 (AVX-512 mask registers, v0.1.217),
  * c0–c15 (A32 coprocessor registers, v0.1.223),
  * mm0–mm7 / cr0–cr15 / dr0–dr15 (x86 MMX, control and
- * debug registers, v0.1.223),
+ * debug registers, v0.1.223), the 210 system-register
+ * names in [ASSEMBLY_SYSTEM_REGISTERS] (v0.1.224),
  * za0–za3 / za0h / za0v / zt0 and the bare za
  * (SME tiles, slices and lookup table, v0.1.164),
  * the RISC-V float and
@@ -4300,13 +4387,18 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
  * register audit (probe-reg223.py, clang 21.0.0, NDK
  * r30) checked every arch list end to end: the four
  * numbered families above and the named wsp / st were
- * the only real gaps. System-register names stay plain
- * on purpose — apsr / cpsr / fpscr on A32, nzcv / fpcr /
- * fpsr / spsel / rndr on A64, mstatus / mtvec and the
- * other RISC-V CSR names all assemble, but they are an
- * open set of hundreds per arch, and dyeing a hand-picked
- * subset would be arbitrary; the numbered families are
- * closed sets whose ranges a probe can nail down. The
+ * the only real gaps, and system-register names stayed
+ * plain for one more version — an open set of hundreds
+ * per arch, where dyeing a hand-picked few would be
+ * arbitrary. Since v0.1.224 they dye as a whole class
+ * through [ASSEMBLY_SYSTEM_REGISTERS] (210 names,
+ * probe-sysreg224.py: A32 apsr / fpscr and the M-profile
+ * primask family, A64 nzcv / fpcr / sp_el0 /
+ * id_aa64pfr0_el1 and the other common ones, RISC-V
+ * mstatus / satp / mhartid and the other CSR names);
+ * the table KDoc records what was left out and why
+ * (mvfr2, the elr bank, the ustatus family, and the
+ * x86 names that are not operand registers). The
  * x86 tr family and xcr0 stay plain too: the AT&T
  * percent spellings never assemble, and the Intel
  * spellings only look like they do because an unknown
@@ -4323,6 +4415,7 @@ private val ASSEMBLY_COND_CODE_MNEMONICS = setOf(
  */
 private fun isAssemblyRegister(word: String): Boolean {
     val w = word.lowercase()
+    if (w in ASSEMBLY_SYSTEM_REGISTERS) return true
     when (w) {
         "sp", "wsp", "lr", "pc", "fp", "ip", "sl", "xzr", "wzr",
         "rip", "st",
@@ -4708,7 +4801,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
  * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py, probe-a32rest222.py,
- * probe-reg223.py) and clang 23.0.1
+ * probe-reg223.py, probe-sysreg224.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {

@@ -31728,7 +31728,7 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("x0", "w0", "gcspushm", "stg", "chkfeat", "ld64b", "cpyfp", "bc.eq", "ret")) {
+        for (word in listOf("x0", "w0", "gcspushm", "stg", "chkfeat", "ld64b", "cpyfp", "bc.eq", "ret", "rndr")) {
             assertTrue(
                 spans.any {
                     it.kind == PythonSpanKind.Keyword &&
@@ -31736,7 +31736,10 @@ class SyntaxLanguageTest {
                 }
             )
         }
-        for (word in listOf("rndr", "autibza", "gcssb")) {
+        // rndr was pinned plain here in v0.1.220 (system
+        // register, not a mnemonic); since v0.1.224 it dyes
+        // through ASSEMBLY_SYSTEM_REGISTERS.
+        for (word in listOf("autibza", "gcssb")) {
             assertTrue(
                 spans.none {
                     it.kind == PythonSpanKind.Keyword &&
@@ -35316,12 +35319,14 @@ class SyntaxLanguageTest {
 
     @Test
     fun regAudit223NotDyed() {
-        // Past-the-top numbers, leading zeros, system-register
-        // names (open set, plain on purpose), tr / xcr0 (the
+        // Past-the-top numbers, leading zeros, tr / xcr0 (the
         // AT&T spellings never assemble), eip and friends (not
         // operand registers) and the NASM st0 spelling stay
-        // plain. Per word: the target itself is never one
-        // Keyword span; other words on the line may dye.
+        // plain. (System-register names were pinned plain
+        // here in v0.1.223; since v0.1.224 they dye as a
+        // whole class — see sysReg224Dye.) Per word: the
+        // target itself is never one Keyword span; other
+        // words on the line may dye.
         for ((line, word) in listOf(
             "cdp p15, #0, c16, c1, c2, #0" to "c16",
             "cdp p15, #0, c00, c1, c2, #0" to "c00",
@@ -35337,17 +35342,6 @@ class SyntaxLanguageTest {
             "mov %xcr0, %rax" to "xcr0",
             "mov %eip, %eax" to "eip",
             "mov %rflags, %rax" to "rflags",
-            "mrs r0, apsr" to "apsr",
-            "mrs r0, cpsr" to "cpsr",
-            "vmrs r0, fpscr" to "fpscr",
-            "vmrs r0, mvfr0" to "mvfr0",
-            "mrs x0, nzcv" to "nzcv",
-            "mrs x0, fpcr" to "fpcr",
-            "mrs x0, fpsr" to "fpsr",
-            "mrs x0, spsel" to "spsel",
-            "mrs x0, rndr" to "rndr",
-            "csrr a0, mstatus" to "mstatus",
-            "csrr a0, mtvec" to "mtvec",
             "mov w31, w0" to "w31",
             "mov xc0, x0" to "xc0",
             "mov c0x, x0" to "c0x",
@@ -35397,11 +35391,11 @@ class SyntaxLanguageTest {
             "cdp", "p15", "c0", "c1", "c2", "mrs", "r0", "wsp",
             "w0", "x0", "movq", "mm0", "mm1", "cr0", "rax",
             "dr7", "fld", "st", "faddp", "csrr", "a0", "ret",
+            // System-register names dye since v0.1.224
+            // (pinned plain here in v0.1.223).
+            "apsr", "nzcv", "mstatus",
         )) {
             assertTrue(dyed(word))
-        }
-        for (word in listOf("apsr", "nzcv", "mstatus")) {
-            assertTrue(!dyed(word))
         }
         val py = "c0 = mm0 + cr0"
         assertTrue(
@@ -35425,6 +35419,203 @@ class SyntaxLanguageTest {
         val spans = highlightAssembly(text)
         for (word in listOf(
             "C0", "C15", "WSP", "MM7", "CR15", "DR0", "ST",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+
+    @Test
+    fun sysReg224Dye() {
+        // v0.1.224: system-register names dye as a whole
+        // class (210 names, probe-sysreg224.py) — the set
+        // v0.1.223 left plain. Every name in the table dyes
+        // as a bare word; the count is pinned here and in
+        // the table KDoc.
+        val names = listOf(
+            "apsr", "apsr_g", "apsr_nzcv", "apsr_nzcvq", "apsr_nzcvqg",
+            "cpsr", "cpsr_c", "cpsr_cx", "cpsr_cxsf", "cpsr_f", "cpsr_s",
+            "cpsr_x", "fpexc", "fpscr", "fpsid", "mvfr0", "mvfr1", "spsr",
+            "spsr_c", "spsr_cxsf", "spsr_f", "spsr_s", "spsr_x",
+            "basepri", "basepri_max", "control", "epsr", "faultmask",
+            "iepsr", "ipsr", "msp", "msplim", "primask", "psp", "psplim",
+            "xpsr", "afsr0_el1", "afsr1_el1", "ccsidr_el1", "clidr_el1",
+            "cntfrq_el0", "cntkctl_el1", "cntp_ctl_el0", "cntpct_el0",
+            "cntv_ctl_el0", "cntvct_el0", "contextidr_el1", "cpacr_el1",
+            "cptr_el2", "csselr_el1", "ctr_el0", "currentel", "daif",
+            "daifclr", "daifset", "dczid_el0", "dit", "elr_el1",
+            "elr_el2", "elr_el3", "esr_el1", "esr_el2", "esr_el3",
+            "far_el1", "far_el2", "far_el3", "fpcr", "fpmr", "fpsr",
+            "hcr_el2", "id_aa64afr0_el1", "id_aa64dfr0_el1",
+            "id_aa64isar0_el1", "id_aa64isar1_el1", "id_aa64isar2_el1",
+            "id_aa64mmfr0_el1", "id_aa64mmfr1_el1", "id_aa64mmfr2_el1",
+            "id_aa64pfr0_el1", "id_aa64pfr1_el1", "id_aa64pfr2_el1",
+            "id_aa64zfr0_el1", "isr_el1", "mair_el1", "mair_el2",
+            "mair_el3", "mdscr_el1", "midr_el1", "mpidr_el1", "nzcv",
+            "oslar_el1", "pan", "par_el1", "pmccntr_el0",
+            "pmcntenset_el0", "pmcr_el0", "pmuserenr_el0", "revidr_el1",
+            "rndr", "rndrrs", "scr_el3", "sctlr_el1", "sctlr_el2",
+            "sctlr_el3", "smcr_el1", "smcr_el2", "sp_el0", "sp_el1",
+            "sp_el2", "spsel", "spsr_abt", "spsr_el1", "spsr_el2",
+            "spsr_el3", "spsr_fiq", "spsr_irq", "spsr_und", "ssbs",
+            "svcr", "tcr_el1", "tcr_el2", "tcr_el3", "tpidr_el0",
+            "tpidr_el1", "tpidrro_el0", "ttbr0_el1", "ttbr0_el2",
+            "ttbr0_el3", "ttbr1_el1", "uao", "vbar_el1", "vbar_el2",
+            "vbar_el3", "zcr_el1", "zcr_el2", "zcr_el3", "cycle", "fcsr",
+            "fflags", "frm", "hcounteren", "hedeleg", "henvcfg", "hgatp",
+            "hgeie", "hgeip", "hideleg", "hie", "hip", "hstatus",
+            "htinst", "htval", "hvip", "instret", "marchid", "mcause",
+            "mconfigptr", "mcounteren", "mcountinhibit", "medeleg",
+            "menvcfg", "mepc", "mhartid", "mideleg", "mie", "mimpid",
+            "mip", "misa", "mscratch", "mseccfg", "mstatus", "mtinst",
+            "mtval", "mtval2", "mtvec", "mvendorid", "satp", "scause",
+            "scontext", "scounteren", "seed", "senvcfg", "sepc", "sie",
+            "sip", "sscratch", "sstatus", "stimecmp", "stval", "stvec",
+            "time", "vcsr", "vl", "vlenb", "vsatp", "vscause", "vsepc",
+            "vsie", "vsip", "vsscratch", "vsstatus", "vstart", "vstval",
+            "vstvec", "vtype", "vxrm", "vxsat", "cycleh", "instreth",
+            "timeh",
+        )
+        assertEquals(210, names.size)
+        assertEquals(210, names.toSet().size)
+        val text = names.joinToString("\n")
+        val spans = highlightAssembly(text)
+        var count = 0
+        for (name in names) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == name
+                }
+            )
+            count++
+        }
+        assertEquals(210, count)
+        // Operand shapes dye too, underscore names whole.
+        val ops = "mrs r0, apsr\n" +
+            "vmrs apsr_nzcv, fpscr\n" +
+            "mrs r0, primask\n" +
+            "mrs x0, nzcv\n" +
+            "mrs x0, sp_el0\n" +
+            "mrs x0, id_aa64pfr0_el1\n" +
+            "csrr a0, mstatus\n" +
+            "csrw satp, a0\n" +
+            "csrr a0, mhartid"
+        val ospans = highlightAssembly(ops)
+        for (word in listOf(
+            "apsr", "apsr_nzcv", "fpscr", "primask", "nzcv",
+            "sp_el0", "id_aa64pfr0_el1", "mstatus", "satp",
+            "mhartid",
+        )) {
+            assertTrue(
+                ospans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        ops.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sysReg224NotDyed() {
+        // x86 system names are not operand registers (the
+        // AT&T percent spellings never assemble; ldtr is
+        // not here — it is a mnemonic and already dyes),
+        // mvfr2 and
+        // the elr bank / ustatus family were rejected by
+        // the probe, and near-miss spellings stay plain.
+        // Per word: the target itself is never one Keyword
+        // span; other words on the line may dye.
+        for ((line, word) in listOf(
+            "mov %eflags, %rax" to "eflags",
+            "mov %rflags, %rax" to "rflags",
+            "mov %xcr0, %rax" to "xcr0",
+            "mov %gdtr, %rax" to "gdtr",
+            "mov %idtr, %rax" to "idtr",
+            "mov %tr6, %rax" to "tr6",
+            "mov %eip, %eax" to "eip",
+            "vmrs r0, mvfr2" to "mvfr2",
+            "mrs x0, elr_fiq" to "elr_fiq",
+            "csrr a0, ustatus" to "ustatus",
+            "csrr a0, sedeleg" to "sedeleg",
+            "mrs r0, apsrx" to "apsrx",
+            "mrs r0, xapsr" to "xapsr",
+            "mrs x0, nzcvx" to "nzcvx",
+            "csrr a0, mstatusx" to "mstatusx",
+            "csrr a0, xmstatus" to "xmstatus",
+            "mrs x0, sp_el0x" to "sp_el0x",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun sysReg224Sample() {
+        // One small sample per arch, in the shape of the
+        // test-highlight-sysreg224-*.s files, plus a label
+        // that collides with a system name and a Python
+        // control.
+        val text = "mrs r0, apsr\n" +
+            "vmrs r0, fpscr\n" +
+            "mrs r0, primask\n" +
+            "mrs x0, nzcv\n" +
+            "mrs x0, sp_el0\n" +
+            "mrs x0, id_aa64pfr0_el1\n" +
+            "csrr a0, mstatus\n" +
+            "csrw satp, a0\n" +
+            "pushfq\n" +
+            "mstatus:\n" +
+            "    ret"
+        val spans = highlightAssembly(text)
+        fun dyed(word: String): Boolean = spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == word
+        }
+        for (word in listOf(
+            "mrs", "r0", "apsr", "vmrs", "fpscr", "primask",
+            "x0", "nzcv", "sp_el0", "id_aa64pfr0_el1",
+            "csrr", "a0", "mstatus", "csrw", "satp",
+            "pushfq", "ret",
+        )) {
+            assertTrue(dyed(word))
+        }
+        val py = "mstatus = nzcv + 1"
+        assertTrue(
+            highlightPython(py).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    py.substring(it.start, it.end) == "mstatus"
+            }
+        )
+    }
+
+    @Test
+    fun sysReg224CaseInsensitive() {
+        // Capitals assemble in all three arches (clang
+        // accepts MSTATUS / SATP too, probe-checked), and
+        // the shared scanner lowercases before lookup.
+        val text = "MRS R0, APSR\n" +
+            "VMRS R0, FPSCR\n" +
+            "MRS R0, PRIMASK\n" +
+            "MRS X0, NZCV\n" +
+            "MRS X0, SP_EL0\n" +
+            "MRS X0, ID_AA64PFR0_EL1\n" +
+            "CSRR A0, MSTATUS\n" +
+            "CSRW SATP, A0"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "APSR", "FPSCR", "PRIMASK", "NZCV", "SP_EL0",
+            "ID_AA64PFR0_EL1", "MSTATUS", "SATP",
         )) {
             assertTrue(
                 spans.any {
