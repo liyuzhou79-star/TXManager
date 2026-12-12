@@ -31922,4 +31922,735 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun amxAvx10Dye() {
+        // The 121 x86 AMX new-group and
+        // AVX10.2 remainder words the
+        // 221 probe found missing
+        // (probe-amxavx10221.py,
+        // verified-table-amxavx10221.txt):
+        // AMX COMPLEX / FP8 / AVX512 /
+        // MOVRS / TF32 / TRANSPOSE,
+        // AVX10.2 BF16 arithmetic, FP8
+        // and saturating conversions,
+        // MOVRS, AVX-NE-CONVERT. 38
+        // candidates were already in;
+        // the 5 ACE words do not
+        // assemble in clang 21 and the
+        // dispatched spellings
+        // ttmmrlfp16ps / tilemovrs do
+        // not exist, so they stay plain.
+        val words = listOf(
+        "ldtilecfg", "movrs", "prefetchrst2", "sttilecfg",
+        "t2rpntlvwz0", "t2rpntlvwz0rs", "t2rpntlvwz0rst1", "t2rpntlvwz0t1",
+        "t2rpntlvwz1", "t2rpntlvwz1rs", "t2rpntlvwz1rst1", "t2rpntlvwz1t1",
+        "tcmmimfp16ps", "tcmmrlfp16ps", "tconjtcmmimfp16ps", "tconjtfp16",
+        "tcvtrowd2ps", "tcvtrowps2bf16h", "tcvtrowps2bf16l", "tcvtrowps2phh",
+        "tcvtrowps2phl", "tdpbf8ps", "tdpbhf8ps", "tdphbf8ps",
+        "tdphf8ps", "tileloaddrs", "tileloaddrst1", "tilemovrow",
+        "tilerelease", "tmmultf32ps", "ttcmmimfp16ps", "ttcmmrlfp16ps",
+        "ttdpbf16ps", "ttdpfp16ps", "ttmmultf32ps", "ttransposed",
+        "vaddbf16", "vbcstnebf162ps", "vbcstnesh2ps", "vcmpbf16",
+        "vcomisbf16", "vcvt2ph2bf8", "vcvt2ph2bf8s", "vcvt2ph2hf8",
+        "vcvt2ph2hf8s", "vcvt2ps2phx", "vcvtbf162ibs", "vcvtbf162iubs",
+        "vcvtbiasph2bf8", "vcvtbiasph2bf8s", "vcvtbiasph2hf8", "vcvtbiasph2hf8s",
+        "vcvthf82ph", "vcvtneebf162ps", "vcvtneeph2ps", "vcvtneobf162ps",
+        "vcvtneoph2ps", "vcvtph2bf8", "vcvtph2bf8s", "vcvtph2hf8",
+        "vcvtph2hf8s", "vcvtph2ibs", "vcvtph2iubs", "vcvtps2ibs",
+        "vcvtps2iubs", "vcvtps2phx", "vcvttbf162ibs", "vcvttbf162iubs",
+        "vcvttpd2dqs", "vcvttpd2qqs", "vcvttpd2udqs", "vcvttpd2uqqs",
+        "vcvttph2ibs", "vcvttph2iubs", "vcvttps2dqs", "vcvttps2ibs",
+        "vcvttps2iubs", "vcvttps2qqs", "vcvttps2udqs", "vcvttps2uqqs",
+        "vcvttsd2sis", "vcvttsd2usis", "vcvttss2sis", "vcvttss2usis",
+        "vdivbf16", "vdpphps", "vfmadd132bf16", "vfmadd213bf16",
+        "vfmadd231bf16", "vfmsub132bf16", "vfmsub213bf16", "vfmsub231bf16",
+        "vfnmadd132bf16", "vfnmadd213bf16", "vfnmadd231bf16", "vfnmsub132bf16",
+        "vfnmsub213bf16", "vfnmsub231bf16", "vfpclassbf16", "vgetexpbf16",
+        "vgetmantbf16", "vmaxbf16", "vminbf16", "vminmaxbf16",
+        "vmovrsb", "vmovrsd", "vmovrsq", "vmovrsw",
+        "vmovw", "vmulbf16", "vpdpbuud", "vpdpbuuds",
+        "vpdpwuud", "vpdpwuuds", "vrcpbf16", "vreducebf16",
+        "vrndscalebf16", "vrsqrtbf16", "vscalefbf16", "vsqrtbf16",
+        "vsubbf16",
+        )
+        assertEquals(121, words.size)
+        val text = listOf(
+            "ldtilecfg [rax]",
+            "movrs rax, [rbx]",
+            "prefetchrst2 [rax]",
+            "sttilecfg [rax]",
+            "t2rpntlvwz0 tmm0, [rax+rcx]",
+            "t2rpntlvwz0rs tmm0, [rax+rcx]",
+            "t2rpntlvwz0rst1 tmm0, [rax+rcx]",
+            "t2rpntlvwz0t1 tmm0, [rax+rcx]",
+            "t2rpntlvwz1 tmm0, [rax+rcx]",
+            "t2rpntlvwz1rs tmm0, [rax+rcx]",
+            "t2rpntlvwz1rst1 tmm0, [rax+rcx]",
+            "t2rpntlvwz1t1 tmm0, [rax+rcx]",
+            "tcmmimfp16ps tmm0, tmm1, tmm2",
+            "tcmmrlfp16ps tmm0, tmm1, tmm2",
+            "tconjtcmmimfp16ps tmm0, tmm1, tmm2",
+            "tconjtfp16 tmm0, tmm1",
+            "tcvtrowd2ps zmm0, tmm1, eax",
+            "tcvtrowps2bf16h zmm0, tmm1, eax",
+            "tcvtrowps2bf16l zmm0, tmm1, eax",
+            "tcvtrowps2phh zmm0, tmm1, eax",
+            "tcvtrowps2phl zmm0, tmm1, eax",
+            "tdpbf8ps tmm0, tmm1, tmm2",
+            "tdpbhf8ps tmm0, tmm1, tmm2",
+            "tdphbf8ps tmm0, tmm1, tmm2",
+            "tdphf8ps tmm0, tmm1, tmm2",
+            "tileloaddrs tmm0, [rax+rcx]",
+            "tileloaddrst1 tmm0, [rax+rcx]",
+            "tilemovrow zmm0, tmm1, eax",
+            "tilerelease",
+            "tmmultf32ps tmm0, tmm1, tmm2",
+            "ttcmmimfp16ps tmm0, tmm1, tmm2",
+            "ttcmmrlfp16ps tmm0, tmm1, tmm2",
+            "ttdpbf16ps tmm0, tmm1, tmm2",
+            "ttdpfp16ps tmm0, tmm1, tmm2",
+            "ttmmultf32ps tmm0, tmm1, tmm2",
+            "ttransposed tmm0, tmm1",
+            "vaddbf16 zmm0, zmm1, zmm2",
+            "vbcstnebf162ps ymm0, word ptr [rax]",
+            "vbcstnesh2ps ymm0, word ptr [rax]",
+            "vcmpbf16 k1, zmm0, zmm1, 0",
+            "vcomisbf16 xmm0, xmm1",
+            "vcvt2ph2bf8 zmm0, zmm1, zmm2",
+            "vcvt2ph2bf8s zmm0, zmm1, zmm2",
+            "vcvt2ph2hf8 zmm0, zmm1, zmm2",
+            "vcvt2ph2hf8s zmm0, zmm1, zmm2",
+            "vcvt2ps2phx zmm0, zmm1, zmm2",
+            "vcvtbf162ibs zmm0, zmm1",
+            "vcvtbf162iubs zmm0, zmm1",
+            "vcvtbiasph2bf8 ymm0, zmm1, zmm2",
+            "vcvtbiasph2bf8s ymm0, zmm1, zmm2",
+            "vcvtbiasph2hf8 ymm0, zmm1, zmm2",
+            "vcvtbiasph2hf8s ymm0, zmm1, zmm2",
+            "vcvthf82ph zmm0, ymm1",
+            "vcvtneebf162ps ymm0, [rax]",
+            "vcvtneeph2ps ymm0, [rax]",
+            "vcvtneobf162ps ymm0, [rax]",
+            "vcvtneoph2ps ymm0, [rax]",
+            "vcvtph2bf8 ymm0, zmm1",
+            "vcvtph2bf8s ymm0, zmm1",
+            "vcvtph2hf8 ymm0, zmm1",
+            "vcvtph2hf8s ymm0, zmm1",
+            "vcvtph2ibs zmm0, zmm1",
+            "vcvtph2iubs zmm0, zmm1",
+            "vcvtps2ibs zmm0, zmm1",
+            "vcvtps2iubs zmm0, zmm1",
+            "vcvtps2phx ymm0, zmm1, 0",
+            "vcvttbf162ibs zmm0, zmm1",
+            "vcvttbf162iubs zmm0, zmm1",
+            "vcvttpd2dqs ymm0, zmm1",
+            "vcvttpd2qqs zmm0, zmm1",
+            "vcvttpd2udqs ymm0, zmm1",
+            "vcvttpd2uqqs zmm0, zmm1",
+            "vcvttph2ibs zmm0, zmm1",
+            "vcvttph2iubs zmm0, zmm1",
+            "vcvttps2dqs zmm0, zmm1",
+            "vcvttps2ibs zmm0, zmm1",
+            "vcvttps2iubs zmm0, zmm1",
+            "vcvttps2qqs zmm0, ymm1",
+            "vcvttps2udqs zmm0, zmm1",
+            "vcvttps2uqqs zmm0, ymm1",
+            "vcvttsd2sis eax, xmm0",
+            "vcvttsd2usis eax, xmm0",
+            "vcvttss2sis eax, xmm0",
+            "vcvttss2usis eax, xmm0",
+            "vdivbf16 zmm0, zmm1, zmm2",
+            "vdpphps zmm0, zmm1, zmm2",
+            "vfmadd132bf16 zmm0, zmm1, zmm2",
+            "vfmadd213bf16 zmm0, zmm1, zmm2",
+            "vfmadd231bf16 zmm0, zmm1, zmm2",
+            "vfmsub132bf16 zmm0, zmm1, zmm2",
+            "vfmsub213bf16 zmm0, zmm1, zmm2",
+            "vfmsub231bf16 zmm0, zmm1, zmm2",
+            "vfnmadd132bf16 zmm0, zmm1, zmm2",
+            "vfnmadd213bf16 zmm0, zmm1, zmm2",
+            "vfnmadd231bf16 zmm0, zmm1, zmm2",
+            "vfnmsub132bf16 zmm0, zmm1, zmm2",
+            "vfnmsub213bf16 zmm0, zmm1, zmm2",
+            "vfnmsub231bf16 zmm0, zmm1, zmm2",
+            "vfpclassbf16 k1, zmm0, 0",
+            "vgetexpbf16 zmm0, zmm1",
+            "vgetmantbf16 zmm0, zmm1, 0",
+            "vmaxbf16 zmm0, zmm1, zmm2",
+            "vminbf16 zmm0, zmm1, zmm2",
+            "vminmaxbf16 zmm0, zmm1, zmm2, 0",
+            "vmovrsb zmm0, [rax]",
+            "vmovrsd zmm0, [rax]",
+            "vmovrsq zmm0, [rax]",
+            "vmovrsw zmm0, [rax]",
+            "vmovw xmm0, xmm1",
+            "vmulbf16 zmm0, zmm1, zmm2",
+            "vpdpbuud zmm0, zmm1, zmm2",
+            "vpdpbuuds zmm0, zmm1, zmm2",
+            "vpdpwuud zmm0, zmm1, zmm2",
+            "vpdpwuuds zmm0, zmm1, zmm2",
+            "vrcpbf16 zmm0, zmm1",
+            "vreducebf16 zmm0, zmm1, 0",
+            "vrndscalebf16 zmm0, zmm1, 0",
+            "vrsqrtbf16 zmm0, zmm1",
+            "vscalefbf16 zmm0, zmm1, zmm2",
+            "vsqrtbf16 zmm0, zmm1",
+            "vsubbf16 zmm0, zmm1, zmm2",
+            "tdpfp16ps tmm0, tmm1, tmm2",
+            "vpopcntb zmm0, zmm1",
+            "vpmadd52luq ymm0, ymm1, ymm2",
+            "vcvtneps2bf16 ymm0, zmm1",
+            "bsrinit",
+            "tilemovcol tmm0, zmm1, 0",
+            "ttmmrlfp16ps zmm0, tmm1, tmm2",
+            "tilemovrs tmm0, [rax+rcx]",
+            "movrsb al, [rax]",
+            "vaddsbf16 xmm0, xmm1, xmm2",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("tmm0", "zmm0", "ymm0", "rax", "tdpfp16ps", "vpopcntb", "vpmadd52luq", "vcvtneps2bf16", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("bsrinit", "tilemovcol", "ttmmrlfp16ps", "tilemovrs", "movrsb", "vaddsbf16")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun amxAvx10NotDyed() {
+        // Near-miss word + x forms of
+        // all 121 new words: asserted
+        // per word, never a whole-line
+        // zero-Keyword check (registers
+        // are Keyword too).
+        val nearText = listOf(
+            "ldtilecfgx [rax]",
+            "movrsx rax, [rbx]",
+            "prefetchrst2x [rax]",
+            "sttilecfgx [rax]",
+            "t2rpntlvwz0x tmm0, [rax+rcx]",
+            "t2rpntlvwz0rsx tmm0, [rax+rcx]",
+            "t2rpntlvwz0rst1x tmm0, [rax+rcx]",
+            "t2rpntlvwz0t1x tmm0, [rax+rcx]",
+            "t2rpntlvwz1x tmm0, [rax+rcx]",
+            "t2rpntlvwz1rsx tmm0, [rax+rcx]",
+            "t2rpntlvwz1rst1x tmm0, [rax+rcx]",
+            "t2rpntlvwz1t1x tmm0, [rax+rcx]",
+            "tcmmimfp16psx tmm0, tmm1, tmm2",
+            "tcmmrlfp16psx tmm0, tmm1, tmm2",
+            "tconjtcmmimfp16psx tmm0, tmm1, tmm2",
+            "tconjtfp16x tmm0, tmm1",
+            "tcvtrowd2psx zmm0, tmm1, eax",
+            "tcvtrowps2bf16hx zmm0, tmm1, eax",
+            "tcvtrowps2bf16lx zmm0, tmm1, eax",
+            "tcvtrowps2phhx zmm0, tmm1, eax",
+            "tcvtrowps2phlx zmm0, tmm1, eax",
+            "tdpbf8psx tmm0, tmm1, tmm2",
+            "tdpbhf8psx tmm0, tmm1, tmm2",
+            "tdphbf8psx tmm0, tmm1, tmm2",
+            "tdphf8psx tmm0, tmm1, tmm2",
+            "tileloaddrsx tmm0, [rax+rcx]",
+            "tileloaddrst1x tmm0, [rax+rcx]",
+            "tilemovrowx zmm0, tmm1, eax",
+            "tilereleasex",
+            "tmmultf32psx tmm0, tmm1, tmm2",
+            "ttcmmimfp16psx tmm0, tmm1, tmm2",
+            "ttcmmrlfp16psx tmm0, tmm1, tmm2",
+            "ttdpbf16psx tmm0, tmm1, tmm2",
+            "ttdpfp16psx tmm0, tmm1, tmm2",
+            "ttmmultf32psx tmm0, tmm1, tmm2",
+            "ttransposedx tmm0, tmm1",
+            "vaddbf16x zmm0, zmm1, zmm2",
+            "vbcstnebf162psx ymm0, word ptr [rax]",
+            "vbcstnesh2psx ymm0, word ptr [rax]",
+            "vcmpbf16x k1, zmm0, zmm1, 0",
+            "vcomisbf16x xmm0, xmm1",
+            "vcvt2ph2bf8x zmm0, zmm1, zmm2",
+            "vcvt2ph2bf8sx zmm0, zmm1, zmm2",
+            "vcvt2ph2hf8x zmm0, zmm1, zmm2",
+            "vcvt2ph2hf8sx zmm0, zmm1, zmm2",
+            "vcvt2ps2phxx zmm0, zmm1, zmm2",
+            "vcvtbf162ibsx zmm0, zmm1",
+            "vcvtbf162iubsx zmm0, zmm1",
+            "vcvtbiasph2bf8x ymm0, zmm1, zmm2",
+            "vcvtbiasph2bf8sx ymm0, zmm1, zmm2",
+            "vcvtbiasph2hf8x ymm0, zmm1, zmm2",
+            "vcvtbiasph2hf8sx ymm0, zmm1, zmm2",
+            "vcvthf82phx zmm0, ymm1",
+            "vcvtneebf162psx ymm0, [rax]",
+            "vcvtneeph2psx ymm0, [rax]",
+            "vcvtneobf162psx ymm0, [rax]",
+            "vcvtneoph2psx ymm0, [rax]",
+            "vcvtph2bf8x ymm0, zmm1",
+            "vcvtph2bf8sx ymm0, zmm1",
+            "vcvtph2hf8x ymm0, zmm1",
+            "vcvtph2hf8sx ymm0, zmm1",
+            "vcvtph2ibsx zmm0, zmm1",
+            "vcvtph2iubsx zmm0, zmm1",
+            "vcvtps2ibsx zmm0, zmm1",
+            "vcvtps2iubsx zmm0, zmm1",
+            "vcvtps2phxx ymm0, zmm1, 0",
+            "vcvttbf162ibsx zmm0, zmm1",
+            "vcvttbf162iubsx zmm0, zmm1",
+            "vcvttpd2dqsx ymm0, zmm1",
+            "vcvttpd2qqsx zmm0, zmm1",
+            "vcvttpd2udqsx ymm0, zmm1",
+            "vcvttpd2uqqsx zmm0, zmm1",
+            "vcvttph2ibsx zmm0, zmm1",
+            "vcvttph2iubsx zmm0, zmm1",
+            "vcvttps2dqsx zmm0, zmm1",
+            "vcvttps2ibsx zmm0, zmm1",
+            "vcvttps2iubsx zmm0, zmm1",
+            "vcvttps2qqsx zmm0, ymm1",
+            "vcvttps2udqsx zmm0, zmm1",
+            "vcvttps2uqqsx zmm0, ymm1",
+            "vcvttsd2sisx eax, xmm0",
+            "vcvttsd2usisx eax, xmm0",
+            "vcvttss2sisx eax, xmm0",
+            "vcvttss2usisx eax, xmm0",
+            "vdivbf16x zmm0, zmm1, zmm2",
+            "vdpphpsx zmm0, zmm1, zmm2",
+            "vfmadd132bf16x zmm0, zmm1, zmm2",
+            "vfmadd213bf16x zmm0, zmm1, zmm2",
+            "vfmadd231bf16x zmm0, zmm1, zmm2",
+            "vfmsub132bf16x zmm0, zmm1, zmm2",
+            "vfmsub213bf16x zmm0, zmm1, zmm2",
+            "vfmsub231bf16x zmm0, zmm1, zmm2",
+            "vfnmadd132bf16x zmm0, zmm1, zmm2",
+            "vfnmadd213bf16x zmm0, zmm1, zmm2",
+            "vfnmadd231bf16x zmm0, zmm1, zmm2",
+            "vfnmsub132bf16x zmm0, zmm1, zmm2",
+            "vfnmsub213bf16x zmm0, zmm1, zmm2",
+            "vfnmsub231bf16x zmm0, zmm1, zmm2",
+            "vfpclassbf16x k1, zmm0, 0",
+            "vgetexpbf16x zmm0, zmm1",
+            "vgetmantbf16x zmm0, zmm1, 0",
+            "vmaxbf16x zmm0, zmm1, zmm2",
+            "vminbf16x zmm0, zmm1, zmm2",
+            "vminmaxbf16x zmm0, zmm1, zmm2, 0",
+            "vmovrsbx zmm0, [rax]",
+            "vmovrsdx zmm0, [rax]",
+            "vmovrsqx zmm0, [rax]",
+            "vmovrswx zmm0, [rax]",
+            "vmovwx xmm0, xmm1",
+            "vmulbf16x zmm0, zmm1, zmm2",
+            "vpdpbuudx zmm0, zmm1, zmm2",
+            "vpdpbuudsx zmm0, zmm1, zmm2",
+            "vpdpwuudx zmm0, zmm1, zmm2",
+            "vpdpwuudsx zmm0, zmm1, zmm2",
+            "vrcpbf16x zmm0, zmm1",
+            "vreducebf16x zmm0, zmm1, 0",
+            "vrndscalebf16x zmm0, zmm1, 0",
+            "vrsqrtbf16x zmm0, zmm1",
+            "vscalefbf16x zmm0, zmm1, zmm2",
+            "vsqrtbf16x zmm0, zmm1",
+            "vsubbf16x zmm0, zmm1, zmm2",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        val nearWords = listOf(
+        "ldtilecfgx", "movrsx", "prefetchrst2x", "sttilecfgx",
+        "t2rpntlvwz0x", "t2rpntlvwz0rsx", "t2rpntlvwz0rst1x", "t2rpntlvwz0t1x",
+        "t2rpntlvwz1x", "t2rpntlvwz1rsx", "t2rpntlvwz1rst1x", "t2rpntlvwz1t1x",
+        "tcmmimfp16psx", "tcmmrlfp16psx", "tconjtcmmimfp16psx", "tconjtfp16x",
+        "tcvtrowd2psx", "tcvtrowps2bf16hx", "tcvtrowps2bf16lx", "tcvtrowps2phhx",
+        "tcvtrowps2phlx", "tdpbf8psx", "tdpbhf8psx", "tdphbf8psx",
+        "tdphf8psx", "tileloaddrsx", "tileloaddrst1x", "tilemovrowx",
+        "tilereleasex", "tmmultf32psx", "ttcmmimfp16psx", "ttcmmrlfp16psx",
+        "ttdpbf16psx", "ttdpfp16psx", "ttmmultf32psx", "ttransposedx",
+        "vaddbf16x", "vbcstnebf162psx", "vbcstnesh2psx", "vcmpbf16x",
+        "vcomisbf16x", "vcvt2ph2bf8x", "vcvt2ph2bf8sx", "vcvt2ph2hf8x",
+        "vcvt2ph2hf8sx", "vcvt2ps2phxx", "vcvtbf162ibsx", "vcvtbf162iubsx",
+        "vcvtbiasph2bf8x", "vcvtbiasph2bf8sx", "vcvtbiasph2hf8x", "vcvtbiasph2hf8sx",
+        "vcvthf82phx", "vcvtneebf162psx", "vcvtneeph2psx", "vcvtneobf162psx",
+        "vcvtneoph2psx", "vcvtph2bf8x", "vcvtph2bf8sx", "vcvtph2hf8x",
+        "vcvtph2hf8sx", "vcvtph2ibsx", "vcvtph2iubsx", "vcvtps2ibsx",
+        "vcvtps2iubsx", "vcvtps2phxx", "vcvttbf162ibsx", "vcvttbf162iubsx",
+        "vcvttpd2dqsx", "vcvttpd2qqsx", "vcvttpd2udqsx", "vcvttpd2uqqsx",
+        "vcvttph2ibsx", "vcvttph2iubsx", "vcvttps2dqsx", "vcvttps2ibsx",
+        "vcvttps2iubsx", "vcvttps2qqsx", "vcvttps2udqsx", "vcvttps2uqqsx",
+        "vcvttsd2sisx", "vcvttsd2usisx", "vcvttss2sisx", "vcvttss2usisx",
+        "vdivbf16x", "vdpphpsx", "vfmadd132bf16x", "vfmadd213bf16x",
+        "vfmadd231bf16x", "vfmsub132bf16x", "vfmsub213bf16x", "vfmsub231bf16x",
+        "vfnmadd132bf16x", "vfnmadd213bf16x", "vfnmadd231bf16x", "vfnmsub132bf16x",
+        "vfnmsub213bf16x", "vfnmsub231bf16x", "vfpclassbf16x", "vgetexpbf16x",
+        "vgetmantbf16x", "vmaxbf16x", "vminbf16x", "vminmaxbf16x",
+        "vmovrsbx", "vmovrsdx", "vmovrsqx", "vmovrswx",
+        "vmovwx", "vmulbf16x", "vpdpbuudx", "vpdpbuudsx",
+        "vpdpwuudx", "vpdpwuudsx", "vrcpbf16x", "vreducebf16x",
+        "vrndscalebf16x", "vrsqrtbf16x", "vscalefbf16x", "vsqrtbf16x",
+        "vsubbf16x",
+        )
+        assertEquals(121, nearWords.size)
+        for (word in nearWords) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun amxAvx10CaseInsensitive() {
+        val text = listOf(
+            "LDTILECFG [rax]",
+            "MOVRS rax, [rbx]",
+            "PREFETCHRST2 [rax]",
+            "STTILECFG [rax]",
+            "T2RPNTLVWZ0 tmm0, [rax+rcx]",
+            "T2RPNTLVWZ0RS tmm0, [rax+rcx]",
+            "T2RPNTLVWZ0RST1 tmm0, [rax+rcx]",
+            "T2RPNTLVWZ0T1 tmm0, [rax+rcx]",
+            "T2RPNTLVWZ1 tmm0, [rax+rcx]",
+            "T2RPNTLVWZ1RS tmm0, [rax+rcx]",
+            "T2RPNTLVWZ1RST1 tmm0, [rax+rcx]",
+            "T2RPNTLVWZ1T1 tmm0, [rax+rcx]",
+            "TCMMIMFP16PS tmm0, tmm1, tmm2",
+            "TCMMRLFP16PS tmm0, tmm1, tmm2",
+            "TCONJTCMMIMFP16PS tmm0, tmm1, tmm2",
+            "TCONJTFP16 tmm0, tmm1",
+            "TCVTROWD2PS zmm0, tmm1, eax",
+            "TCVTROWPS2BF16H zmm0, tmm1, eax",
+            "TCVTROWPS2BF16L zmm0, tmm1, eax",
+            "TCVTROWPS2PHH zmm0, tmm1, eax",
+            "TCVTROWPS2PHL zmm0, tmm1, eax",
+            "TDPBF8PS tmm0, tmm1, tmm2",
+            "TDPBHF8PS tmm0, tmm1, tmm2",
+            "TDPHBF8PS tmm0, tmm1, tmm2",
+            "TDPHF8PS tmm0, tmm1, tmm2",
+            "TILELOADDRS tmm0, [rax+rcx]",
+            "TILELOADDRST1 tmm0, [rax+rcx]",
+            "TILEMOVROW zmm0, tmm1, eax",
+            "TILERELEASE",
+            "TMMULTF32PS tmm0, tmm1, tmm2",
+            "TTCMMIMFP16PS tmm0, tmm1, tmm2",
+            "TTCMMRLFP16PS tmm0, tmm1, tmm2",
+            "TTDPBF16PS tmm0, tmm1, tmm2",
+            "TTDPFP16PS tmm0, tmm1, tmm2",
+            "TTMMULTF32PS tmm0, tmm1, tmm2",
+            "TTRANSPOSED tmm0, tmm1",
+            "VADDBF16 zmm0, zmm1, zmm2",
+            "VBCSTNEBF162PS ymm0, word ptr [rax]",
+            "VBCSTNESH2PS ymm0, word ptr [rax]",
+            "VCMPBF16 k1, zmm0, zmm1, 0",
+            "VCOMISBF16 xmm0, xmm1",
+            "VCVT2PH2BF8 zmm0, zmm1, zmm2",
+            "VCVT2PH2BF8S zmm0, zmm1, zmm2",
+            "VCVT2PH2HF8 zmm0, zmm1, zmm2",
+            "VCVT2PH2HF8S zmm0, zmm1, zmm2",
+            "VCVT2PS2PHX zmm0, zmm1, zmm2",
+            "VCVTBF162IBS zmm0, zmm1",
+            "VCVTBF162IUBS zmm0, zmm1",
+            "VCVTBIASPH2BF8 ymm0, zmm1, zmm2",
+            "VCVTBIASPH2BF8S ymm0, zmm1, zmm2",
+            "VCVTBIASPH2HF8 ymm0, zmm1, zmm2",
+            "VCVTBIASPH2HF8S ymm0, zmm1, zmm2",
+            "VCVTHF82PH zmm0, ymm1",
+            "VCVTNEEBF162PS ymm0, [rax]",
+            "VCVTNEEPH2PS ymm0, [rax]",
+            "VCVTNEOBF162PS ymm0, [rax]",
+            "VCVTNEOPH2PS ymm0, [rax]",
+            "VCVTPH2BF8 ymm0, zmm1",
+            "VCVTPH2BF8S ymm0, zmm1",
+            "VCVTPH2HF8 ymm0, zmm1",
+            "VCVTPH2HF8S ymm0, zmm1",
+            "VCVTPH2IBS zmm0, zmm1",
+            "VCVTPH2IUBS zmm0, zmm1",
+            "VCVTPS2IBS zmm0, zmm1",
+            "VCVTPS2IUBS zmm0, zmm1",
+            "VCVTPS2PHX ymm0, zmm1, 0",
+            "VCVTTBF162IBS zmm0, zmm1",
+            "VCVTTBF162IUBS zmm0, zmm1",
+            "VCVTTPD2DQS ymm0, zmm1",
+            "VCVTTPD2QQS zmm0, zmm1",
+            "VCVTTPD2UDQS ymm0, zmm1",
+            "VCVTTPD2UQQS zmm0, zmm1",
+            "VCVTTPH2IBS zmm0, zmm1",
+            "VCVTTPH2IUBS zmm0, zmm1",
+            "VCVTTPS2DQS zmm0, zmm1",
+            "VCVTTPS2IBS zmm0, zmm1",
+            "VCVTTPS2IUBS zmm0, zmm1",
+            "VCVTTPS2QQS zmm0, ymm1",
+            "VCVTTPS2UDQS zmm0, zmm1",
+            "VCVTTPS2UQQS zmm0, ymm1",
+            "VCVTTSD2SIS eax, xmm0",
+            "VCVTTSD2USIS eax, xmm0",
+            "VCVTTSS2SIS eax, xmm0",
+            "VCVTTSS2USIS eax, xmm0",
+            "VDIVBF16 zmm0, zmm1, zmm2",
+            "VDPPHPS zmm0, zmm1, zmm2",
+            "VFMADD132BF16 zmm0, zmm1, zmm2",
+            "VFMADD213BF16 zmm0, zmm1, zmm2",
+            "VFMADD231BF16 zmm0, zmm1, zmm2",
+            "VFMSUB132BF16 zmm0, zmm1, zmm2",
+            "VFMSUB213BF16 zmm0, zmm1, zmm2",
+            "VFMSUB231BF16 zmm0, zmm1, zmm2",
+            "VFNMADD132BF16 zmm0, zmm1, zmm2",
+            "VFNMADD213BF16 zmm0, zmm1, zmm2",
+            "VFNMADD231BF16 zmm0, zmm1, zmm2",
+            "VFNMSUB132BF16 zmm0, zmm1, zmm2",
+            "VFNMSUB213BF16 zmm0, zmm1, zmm2",
+            "VFNMSUB231BF16 zmm0, zmm1, zmm2",
+            "VFPCLASSBF16 k1, zmm0, 0",
+            "VGETEXPBF16 zmm0, zmm1",
+            "VGETMANTBF16 zmm0, zmm1, 0",
+            "VMAXBF16 zmm0, zmm1, zmm2",
+            "VMINBF16 zmm0, zmm1, zmm2",
+            "VMINMAXBF16 zmm0, zmm1, zmm2, 0",
+            "VMOVRSB zmm0, [rax]",
+            "VMOVRSD zmm0, [rax]",
+            "VMOVRSQ zmm0, [rax]",
+            "VMOVRSW zmm0, [rax]",
+            "VMOVW xmm0, xmm1",
+            "VMULBF16 zmm0, zmm1, zmm2",
+            "VPDPBUUD zmm0, zmm1, zmm2",
+            "VPDPBUUDS zmm0, zmm1, zmm2",
+            "VPDPWUUD zmm0, zmm1, zmm2",
+            "VPDPWUUDS zmm0, zmm1, zmm2",
+            "VRCPBF16 zmm0, zmm1",
+            "VREDUCEBF16 zmm0, zmm1, 0",
+            "VRNDSCALEBF16 zmm0, zmm1, 0",
+            "VRSQRTBF16 zmm0, zmm1",
+            "VSCALEFBF16 zmm0, zmm1, zmm2",
+            "VSQRTBF16 zmm0, zmm1",
+            "VSUBBF16 zmm0, zmm1, zmm2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        val words = listOf(
+        "LDTILECFG", "MOVRS", "PREFETCHRST2", "STTILECFG",
+        "T2RPNTLVWZ0", "T2RPNTLVWZ0RS", "T2RPNTLVWZ0RST1", "T2RPNTLVWZ0T1",
+        "T2RPNTLVWZ1", "T2RPNTLVWZ1RS", "T2RPNTLVWZ1RST1", "T2RPNTLVWZ1T1",
+        "TCMMIMFP16PS", "TCMMRLFP16PS", "TCONJTCMMIMFP16PS", "TCONJTFP16",
+        "TCVTROWD2PS", "TCVTROWPS2BF16H", "TCVTROWPS2BF16L", "TCVTROWPS2PHH",
+        "TCVTROWPS2PHL", "TDPBF8PS", "TDPBHF8PS", "TDPHBF8PS",
+        "TDPHF8PS", "TILELOADDRS", "TILELOADDRST1", "TILEMOVROW",
+        "TILERELEASE", "TMMULTF32PS", "TTCMMIMFP16PS", "TTCMMRLFP16PS",
+        "TTDPBF16PS", "TTDPFP16PS", "TTMMULTF32PS", "TTRANSPOSED",
+        "VADDBF16", "VBCSTNEBF162PS", "VBCSTNESH2PS", "VCMPBF16",
+        "VCOMISBF16", "VCVT2PH2BF8", "VCVT2PH2BF8S", "VCVT2PH2HF8",
+        "VCVT2PH2HF8S", "VCVT2PS2PHX", "VCVTBF162IBS", "VCVTBF162IUBS",
+        "VCVTBIASPH2BF8", "VCVTBIASPH2BF8S", "VCVTBIASPH2HF8", "VCVTBIASPH2HF8S",
+        "VCVTHF82PH", "VCVTNEEBF162PS", "VCVTNEEPH2PS", "VCVTNEOBF162PS",
+        "VCVTNEOPH2PS", "VCVTPH2BF8", "VCVTPH2BF8S", "VCVTPH2HF8",
+        "VCVTPH2HF8S", "VCVTPH2IBS", "VCVTPH2IUBS", "VCVTPS2IBS",
+        "VCVTPS2IUBS", "VCVTPS2PHX", "VCVTTBF162IBS", "VCVTTBF162IUBS",
+        "VCVTTPD2DQS", "VCVTTPD2QQS", "VCVTTPD2UDQS", "VCVTTPD2UQQS",
+        "VCVTTPH2IBS", "VCVTTPH2IUBS", "VCVTTPS2DQS", "VCVTTPS2IBS",
+        "VCVTTPS2IUBS", "VCVTTPS2QQS", "VCVTTPS2UDQS", "VCVTTPS2UQQS",
+        "VCVTTSD2SIS", "VCVTTSD2USIS", "VCVTTSS2SIS", "VCVTTSS2USIS",
+        "VDIVBF16", "VDPPHPS", "VFMADD132BF16", "VFMADD213BF16",
+        "VFMADD231BF16", "VFMSUB132BF16", "VFMSUB213BF16", "VFMSUB231BF16",
+        "VFNMADD132BF16", "VFNMADD213BF16", "VFNMADD231BF16", "VFNMSUB132BF16",
+        "VFNMSUB213BF16", "VFNMSUB231BF16", "VFPCLASSBF16", "VGETEXPBF16",
+        "VGETMANTBF16", "VMAXBF16", "VMINBF16", "VMINMAXBF16",
+        "VMOVRSB", "VMOVRSD", "VMOVRSQ", "VMOVRSW",
+        "VMOVW", "VMULBF16", "VPDPBUUD", "VPDPBUUDS",
+        "VPDPWUUD", "VPDPWUUDS", "VRCPBF16", "VREDUCEBF16",
+        "VRNDSCALEBF16", "VRSQRTBF16", "VSCALEFBF16", "VSQRTBF16",
+        "VSUBBF16",
+        )
+        assertEquals(121, words.size)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun amxAvx10Sample() {
+        // The sample file shape
+        // (test-highlight-amxavx10221.s):
+        // every new word dyes in place.
+        val text = """
+            ldtilecfg [rax]
+            movrs rax, [rbx]
+            prefetchrst2 [rax]
+            sttilecfg [rax]
+            t2rpntlvwz0 tmm0, [rax+rcx]
+            t2rpntlvwz0rs tmm0, [rax+rcx]
+            t2rpntlvwz0rst1 tmm0, [rax+rcx]
+            t2rpntlvwz0t1 tmm0, [rax+rcx]
+            t2rpntlvwz1 tmm0, [rax+rcx]
+            t2rpntlvwz1rs tmm0, [rax+rcx]
+            t2rpntlvwz1rst1 tmm0, [rax+rcx]
+            t2rpntlvwz1t1 tmm0, [rax+rcx]
+            tcmmimfp16ps tmm0, tmm1, tmm2
+            tcmmrlfp16ps tmm0, tmm1, tmm2
+            tconjtcmmimfp16ps tmm0, tmm1, tmm2
+            tconjtfp16 tmm0, tmm1
+            tcvtrowd2ps zmm0, tmm1, eax
+            tcvtrowps2bf16h zmm0, tmm1, eax
+            tcvtrowps2bf16l zmm0, tmm1, eax
+            tcvtrowps2phh zmm0, tmm1, eax
+            tcvtrowps2phl zmm0, tmm1, eax
+            tdpbf8ps tmm0, tmm1, tmm2
+            tdpbhf8ps tmm0, tmm1, tmm2
+            tdphbf8ps tmm0, tmm1, tmm2
+            tdphf8ps tmm0, tmm1, tmm2
+            tileloaddrs tmm0, [rax+rcx]
+            tileloaddrst1 tmm0, [rax+rcx]
+            tilemovrow zmm0, tmm1, eax
+            tilerelease
+            tmmultf32ps tmm0, tmm1, tmm2
+            ttcmmimfp16ps tmm0, tmm1, tmm2
+            ttcmmrlfp16ps tmm0, tmm1, tmm2
+            ttdpbf16ps tmm0, tmm1, tmm2
+            ttdpfp16ps tmm0, tmm1, tmm2
+            ttmmultf32ps tmm0, tmm1, tmm2
+            ttransposed tmm0, tmm1
+            vaddbf16 zmm0, zmm1, zmm2
+            vbcstnebf162ps ymm0, word ptr [rax]
+            vbcstnesh2ps ymm0, word ptr [rax]
+            vcmpbf16 k1, zmm0, zmm1, 0
+            vcomisbf16 xmm0, xmm1
+            vcvt2ph2bf8 zmm0, zmm1, zmm2
+            vcvt2ph2bf8s zmm0, zmm1, zmm2
+            vcvt2ph2hf8 zmm0, zmm1, zmm2
+            vcvt2ph2hf8s zmm0, zmm1, zmm2
+            vcvt2ps2phx zmm0, zmm1, zmm2
+            vcvtbf162ibs zmm0, zmm1
+            vcvtbf162iubs zmm0, zmm1
+            vcvtbiasph2bf8 ymm0, zmm1, zmm2
+            vcvtbiasph2bf8s ymm0, zmm1, zmm2
+            vcvtbiasph2hf8 ymm0, zmm1, zmm2
+            vcvtbiasph2hf8s ymm0, zmm1, zmm2
+            vcvthf82ph zmm0, ymm1
+            vcvtneebf162ps ymm0, [rax]
+            vcvtneeph2ps ymm0, [rax]
+            vcvtneobf162ps ymm0, [rax]
+            vcvtneoph2ps ymm0, [rax]
+            vcvtph2bf8 ymm0, zmm1
+            vcvtph2bf8s ymm0, zmm1
+            vcvtph2hf8 ymm0, zmm1
+            vcvtph2hf8s ymm0, zmm1
+            vcvtph2ibs zmm0, zmm1
+            vcvtph2iubs zmm0, zmm1
+            vcvtps2ibs zmm0, zmm1
+            vcvtps2iubs zmm0, zmm1
+            vcvtps2phx ymm0, zmm1, 0
+            vcvttbf162ibs zmm0, zmm1
+            vcvttbf162iubs zmm0, zmm1
+            vcvttpd2dqs ymm0, zmm1
+            vcvttpd2qqs zmm0, zmm1
+            vcvttpd2udqs ymm0, zmm1
+            vcvttpd2uqqs zmm0, zmm1
+            vcvttph2ibs zmm0, zmm1
+            vcvttph2iubs zmm0, zmm1
+            vcvttps2dqs zmm0, zmm1
+            vcvttps2ibs zmm0, zmm1
+            vcvttps2iubs zmm0, zmm1
+            vcvttps2qqs zmm0, ymm1
+            vcvttps2udqs zmm0, zmm1
+            vcvttps2uqqs zmm0, ymm1
+            vcvttsd2sis eax, xmm0
+            vcvttsd2usis eax, xmm0
+            vcvttss2sis eax, xmm0
+            vcvttss2usis eax, xmm0
+            vdivbf16 zmm0, zmm1, zmm2
+            vdpphps zmm0, zmm1, zmm2
+            vfmadd132bf16 zmm0, zmm1, zmm2
+            vfmadd213bf16 zmm0, zmm1, zmm2
+            vfmadd231bf16 zmm0, zmm1, zmm2
+            vfmsub132bf16 zmm0, zmm1, zmm2
+            vfmsub213bf16 zmm0, zmm1, zmm2
+            vfmsub231bf16 zmm0, zmm1, zmm2
+            vfnmadd132bf16 zmm0, zmm1, zmm2
+            vfnmadd213bf16 zmm0, zmm1, zmm2
+            vfnmadd231bf16 zmm0, zmm1, zmm2
+            vfnmsub132bf16 zmm0, zmm1, zmm2
+            vfnmsub213bf16 zmm0, zmm1, zmm2
+            vfnmsub231bf16 zmm0, zmm1, zmm2
+            vfpclassbf16 k1, zmm0, 0
+            vgetexpbf16 zmm0, zmm1
+            vgetmantbf16 zmm0, zmm1, 0
+            vmaxbf16 zmm0, zmm1, zmm2
+            vminbf16 zmm0, zmm1, zmm2
+            vminmaxbf16 zmm0, zmm1, zmm2, 0
+            vmovrsb zmm0, [rax]
+            vmovrsd zmm0, [rax]
+            vmovrsq zmm0, [rax]
+            vmovrsw zmm0, [rax]
+            vmovw xmm0, xmm1
+            vmulbf16 zmm0, zmm1, zmm2
+            vpdpbuud zmm0, zmm1, zmm2
+            vpdpbuuds zmm0, zmm1, zmm2
+            vpdpwuud zmm0, zmm1, zmm2
+            vpdpwuuds zmm0, zmm1, zmm2
+            vrcpbf16 zmm0, zmm1
+            vreducebf16 zmm0, zmm1, 0
+            vrndscalebf16 zmm0, zmm1, 0
+            vrsqrtbf16 zmm0, zmm1
+            vscalefbf16 zmm0, zmm1, zmm2
+            vsqrtbf16 zmm0, zmm1
+            vsubbf16 zmm0, zmm1, zmm2
+            ret
+            """.trimIndent()
+        val spans = highlightAssembly(text)
+        val words = listOf(
+        "ldtilecfg", "movrs", "prefetchrst2", "sttilecfg",
+        "t2rpntlvwz0", "t2rpntlvwz0rs", "t2rpntlvwz0rst1", "t2rpntlvwz0t1",
+        "t2rpntlvwz1", "t2rpntlvwz1rs", "t2rpntlvwz1rst1", "t2rpntlvwz1t1",
+        "tcmmimfp16ps", "tcmmrlfp16ps", "tconjtcmmimfp16ps", "tconjtfp16",
+        "tcvtrowd2ps", "tcvtrowps2bf16h", "tcvtrowps2bf16l", "tcvtrowps2phh",
+        "tcvtrowps2phl", "tdpbf8ps", "tdpbhf8ps", "tdphbf8ps",
+        "tdphf8ps", "tileloaddrs", "tileloaddrst1", "tilemovrow",
+        "tilerelease", "tmmultf32ps", "ttcmmimfp16ps", "ttcmmrlfp16ps",
+        "ttdpbf16ps", "ttdpfp16ps", "ttmmultf32ps", "ttransposed",
+        "vaddbf16", "vbcstnebf162ps", "vbcstnesh2ps", "vcmpbf16",
+        "vcomisbf16", "vcvt2ph2bf8", "vcvt2ph2bf8s", "vcvt2ph2hf8",
+        "vcvt2ph2hf8s", "vcvt2ps2phx", "vcvtbf162ibs", "vcvtbf162iubs",
+        "vcvtbiasph2bf8", "vcvtbiasph2bf8s", "vcvtbiasph2hf8", "vcvtbiasph2hf8s",
+        "vcvthf82ph", "vcvtneebf162ps", "vcvtneeph2ps", "vcvtneobf162ps",
+        "vcvtneoph2ps", "vcvtph2bf8", "vcvtph2bf8s", "vcvtph2hf8",
+        "vcvtph2hf8s", "vcvtph2ibs", "vcvtph2iubs", "vcvtps2ibs",
+        "vcvtps2iubs", "vcvtps2phx", "vcvttbf162ibs", "vcvttbf162iubs",
+        "vcvttpd2dqs", "vcvttpd2qqs", "vcvttpd2udqs", "vcvttpd2uqqs",
+        "vcvttph2ibs", "vcvttph2iubs", "vcvttps2dqs", "vcvttps2ibs",
+        "vcvttps2iubs", "vcvttps2qqs", "vcvttps2udqs", "vcvttps2uqqs",
+        "vcvttsd2sis", "vcvttsd2usis", "vcvttss2sis", "vcvttss2usis",
+        "vdivbf16", "vdpphps", "vfmadd132bf16", "vfmadd213bf16",
+        "vfmadd231bf16", "vfmsub132bf16", "vfmsub213bf16", "vfmsub231bf16",
+        "vfnmadd132bf16", "vfnmadd213bf16", "vfnmadd231bf16", "vfnmsub132bf16",
+        "vfnmsub213bf16", "vfnmsub231bf16", "vfpclassbf16", "vgetexpbf16",
+        "vgetmantbf16", "vmaxbf16", "vminbf16", "vminmaxbf16",
+        "vmovrsb", "vmovrsd", "vmovrsq", "vmovrsw",
+        "vmovw", "vmulbf16", "vpdpbuud", "vpdpbuuds",
+        "vpdpwuud", "vpdpwuuds", "vrcpbf16", "vreducebf16",
+        "vrndscalebf16", "vrsqrtbf16", "vscalefbf16", "vsqrtbf16",
+        "vsubbf16",
+        )
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
 }

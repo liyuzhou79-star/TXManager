@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3298 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3419 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1505,7 +1505,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * MPX is a retired extension — dye only,
  * do not recommend), plus
  * 867 dotted words (635 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 4165 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 4286 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -2132,6 +2132,38 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "swpp", "swppa", "swppal", "swppl",
     // A64 NEON-alias 2 (v0.1.220)
     "cmlo", "cmls",
+    // x86 AMX-new/AVX10.2/MOVRS/NE-CONVERT (v0.1.221, 121)
+    "ldtilecfg", "movrs", "prefetchrst2", "sttilecfg",
+    "t2rpntlvwz0", "t2rpntlvwz0rs", "t2rpntlvwz0rst1", "t2rpntlvwz0t1",
+    "t2rpntlvwz1", "t2rpntlvwz1rs", "t2rpntlvwz1rst1", "t2rpntlvwz1t1",
+    "tcmmimfp16ps", "tcmmrlfp16ps", "tconjtcmmimfp16ps", "tconjtfp16",
+    "tcvtrowd2ps", "tcvtrowps2bf16h", "tcvtrowps2bf16l", "tcvtrowps2phh",
+    "tcvtrowps2phl", "tdpbf8ps", "tdpbhf8ps", "tdphbf8ps",
+    "tdphf8ps", "tileloaddrs", "tileloaddrst1", "tilemovrow",
+    "tilerelease", "tmmultf32ps", "ttcmmimfp16ps", "ttcmmrlfp16ps",
+    "ttdpbf16ps", "ttdpfp16ps", "ttmmultf32ps", "ttransposed",
+    "vaddbf16", "vbcstnebf162ps", "vbcstnesh2ps", "vcmpbf16",
+    "vcomisbf16", "vcvt2ph2bf8", "vcvt2ph2bf8s", "vcvt2ph2hf8",
+    "vcvt2ph2hf8s", "vcvt2ps2phx", "vcvtbf162ibs", "vcvtbf162iubs",
+    "vcvtbiasph2bf8", "vcvtbiasph2bf8s", "vcvtbiasph2hf8", "vcvtbiasph2hf8s",
+    "vcvthf82ph", "vcvtneebf162ps", "vcvtneeph2ps", "vcvtneobf162ps",
+    "vcvtneoph2ps", "vcvtph2bf8", "vcvtph2bf8s", "vcvtph2hf8",
+    "vcvtph2hf8s", "vcvtph2ibs", "vcvtph2iubs", "vcvtps2ibs",
+    "vcvtps2iubs", "vcvtps2phx", "vcvttbf162ibs", "vcvttbf162iubs",
+    "vcvttpd2dqs", "vcvttpd2qqs", "vcvttpd2udqs", "vcvttpd2uqqs",
+    "vcvttph2ibs", "vcvttph2iubs", "vcvttps2dqs", "vcvttps2ibs",
+    "vcvttps2iubs", "vcvttps2qqs", "vcvttps2udqs", "vcvttps2uqqs",
+    "vcvttsd2sis", "vcvttsd2usis", "vcvttss2sis", "vcvttss2usis",
+    "vdivbf16", "vdpphps", "vfmadd132bf16", "vfmadd213bf16",
+    "vfmadd231bf16", "vfmsub132bf16", "vfmsub213bf16", "vfmsub231bf16",
+    "vfnmadd132bf16", "vfnmadd213bf16", "vfnmadd231bf16", "vfnmsub132bf16",
+    "vfnmsub213bf16", "vfnmsub231bf16", "vfpclassbf16", "vgetexpbf16",
+    "vgetmantbf16", "vmaxbf16", "vminbf16", "vminmaxbf16",
+    "vmovrsb", "vmovrsd", "vmovrsq", "vmovrsw",
+    "vmovw", "vmulbf16", "vpdpbuud", "vpdpbuuds",
+    "vpdpwuud", "vpdpwuuds", "vrcpbf16", "vreducebf16",
+    "vrndscalebf16", "vrsqrtbf16", "vscalefbf16", "vsqrtbf16",
+    "vsubbf16",
 )
 
 /** Dotted instruction mnemonics: 867 words, every one
@@ -3656,6 +3688,71 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * swpp 19218040, swppal
  * 19e18040, ldclrp 19211040,
  * ldsetpal 19e13040.
+ * The x86 AMX new-group and
+ * AVX10.2 remainder words
+ * (AMX-FP16 / COMPLEX / FP8 /
+ * AVX512 / MOVRS / TF32 /
+ * TRANSPOSE, AVX10.2 BF16
+ * arithmetic, FP8 and saturating
+ * conversions, MOVRS,
+ * AVX-NE-CONVERT, 121 plain
+ * words) went in in v0.1.221
+ * (probe-amxavx10221.py,
+ * verified-table-amxavx10221.txt):
+ * 164 candidates, 38 were
+ * already in (tdpfp16ps and the
+ * AMX base tileloadd family,
+ * vminmaxps and 5 more, vcomxss
+ * and 5 more, vcvtph2psx, the
+ * vpdpbssd dot family 8,
+ * vmpsadbw / vmovd / vpopcntb /
+ * vpopcntw / vpshufbitqmb /
+ * vpsadbw, AVX-IFMA vpmadd52luq
+ * / vpmadd52huq, vcvtneps2bf16 /
+ * vcvtne2ps2bf16), 5 ACE words
+ * (bsrinit / bsrmovf / bsrmovh /
+ * bsrmovl / tilemovcol) are not
+ * recognised by clang 21 and
+ * stay out until a newer clang,
+ * the other 121 were missing
+ * (ldtilecfg / sttilecfg /
+ * tilerelease were base-AMX
+ * misses from v0.1.161). The
+ * dispatched spellings
+ * ttmmrlfp16ps / ttmmimfp16ps /
+ * tilemovrs / tdptf32ps do not
+ * exist (the real words are
+ * tilemovrow and the tcvtrow
+ * family, tileloaddrs,
+ * tmmultf32ps); scalar BF16
+ * (vaddsbf16 and friends) and
+ * the early vaddnepbf16 names do
+ * not exist; movrsb and friends
+ * are the AT&T suffix shapes of
+ * the one word movrs, not
+ * separate words; the
+ * NE-CONVERT vbcstnebf162ps /
+ * vcvtneebf162ps family is
+ * VEX-only (ymm / xmm, memory
+ * source). clang does not gate
+ * any of these on -march (no
+ * march, x86-64, pantherlake and
+ * graniterapids all assemble).
+ * Encodings (llvm-objdump -d):
+ * ldtilecfg c4e2784900,
+ * tcmmimfp16ps c4e2696cc1,
+ * tdpfp16ps c4e26b5cc1,
+ * tileloaddrs c4e27b4a0408,
+ * tilemovrow 62f27d484ac1,
+ * tmmultf32ps c4e26948c1,
+ * vaddbf16 62f5754858c2,
+ * vminmaxbf16 62f3774852c200,
+ * vcvt2ps2phx 62f2754867c2,
+ * vcvtph2ibs 62f57c4869c1,
+ * vpdpbuud 62f2744850c2, movrs
+ * 480f388b03, vmovrsb
+ * 62f57f486f00, vbcstnebf162ps
+ * c4e27eb100.
  * The FMA / CET words from v0.1.160
  * (probe-fma.py, verified-table-fma.txt):
  * FMA3 takes 3 operands (vfmadd132ps
@@ -4325,7 +4422,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (3298 plain
+ * .s file says otherwise. The mnemonic tables (3419 plain
  * words + 867 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
@@ -4343,7 +4440,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
