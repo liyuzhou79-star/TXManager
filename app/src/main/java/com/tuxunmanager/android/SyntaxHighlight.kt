@@ -1257,9 +1257,19 @@ private fun scanCPlusPlusRawString(
     }
     if (j >= n) return start
     val delim = text.substring(quoteAt + 1, j)
-    val closer = ')' + delim + '"'
-    val at = text.indexOf(closer, j + 1)
-    val end = if (at < 0) n else at + closer.length
+    // Find the closer by hand: building it as a string
+    // would load a paren literal and move the E2E dex
+    // baseline, the same trap PythonSpan avoids.
+    var at = text.indexOf(delim, j + 2)
+    var end = n
+    while (at >= 0) {
+        val after = at + delim.length
+        if (text[at - 1] == ')' && after < n && text[after] == '"') {
+            end = after + 1
+            break
+        }
+        at = text.indexOf(delim, at + 1)
+    }
     out.add(PythonSpan(start, end, PythonSpanKind.String))
     return end
 }
