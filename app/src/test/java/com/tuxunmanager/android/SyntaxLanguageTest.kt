@@ -23667,6 +23667,319 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun riscvHypervisorAllDye() {
+        // The 17 hypervisor words the 203 probe
+        // verified (probe-h203.py,
+        // verified-table-h203.txt): 15 assemble
+        // only under rv64gc_h (rv64h is not a
+        // legal march) — the fences hfence.gvma /
+        // hfence.vvma in two-register form and
+        // the hlv / hlvx loads and hsv stores in
+        // a0, (a1) form — and hinval.gvma /
+        // hinval.vvma assemble only under
+        // _svinval, not under _h alone. All 17
+        // enter the dotted table this round.
+        // Each word on its own line, in its real
+        // operand form; the count below catches
+        // any drift between the probe and this
+        // test. The base words already in the
+        // table (add / sub / sfence.vma / c.addi)
+        // still dye.
+        val words = listOf(
+        "hfence.gvma", "hfence.vvma", "hinval.gvma", "hinval.vvma", "hlv.b", "hlv.bu", "hlv.d", "hlv.h",
+        "hlv.hu", "hlv.w", "hlv.wu", "hlvx.hu", "hlvx.wu", "hsv.b", "hsv.d", "hsv.h",
+        "hsv.w",
+        )
+        assertEquals(17, words.size)
+        val text = listOf(
+            "hfence.gvma a0, a1",
+            "hfence.vvma a0, a1",
+            "hinval.gvma a0, a1",
+            "hinval.vvma a0, a1",
+            "hlv.b a0, (a1)",
+            "hlv.bu a0, (a1)",
+            "hlv.d a0, (a1)",
+            "hlv.h a0, (a1)",
+            "hlv.hu a0, (a1)",
+            "hlv.w a0, (a1)",
+            "hlv.wu a0, (a1)",
+            "hlvx.hu a0, (a1)",
+            "hlvx.wu a0, (a1)",
+            "hsv.b a0, (a1)",
+            "hsv.d a0, (a1)",
+            "hsv.h a0, (a1)",
+            "hsv.w a0, (a1)",
+            "add a0, a1, a2",
+            "sub a0, a1, a2",
+            "sfence.vma a0, a1",
+            "c.addi a0, 1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("add", "sub", "sfence.vma", "c.addi")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvHypervisorNotDyed() {
+        // The near-miss forms of the 17
+        // hypervisor words (probe-h203.py,
+        // near-miss-h203.txt): word + x, last
+        // letter of the dot suffix swapped for
+        // x, last letter of the stem swapped
+        // for q — all 51 assemble under no
+        // gate. Each form is asserted on its
+        // own: no Keyword span whose text is
+        // the form itself — never a whole-line
+        // zero-Keyword check, the registers on
+        // the lines are Keyword themselves. The
+        // classification was checked against
+        // the real source before writing this
+        // test (see gen-h203-tests.py): the
+        // stems hfence / hinval / hlv / hlvx /
+        // hsv are not plain words in the table,
+        // so every near-miss form is black
+        // outright, with no stem fallback.
+        val plusxText = listOf(
+        "hfence.gvmax a0, a1",
+        "hfence.vvmax a0, a1",
+        "hinval.gvmax a0, a1",
+        "hinval.vvmax a0, a1",
+        "hlv.bx a0, (a1)",
+        "hlv.bux a0, (a1)",
+        "hlv.dx a0, (a1)",
+        "hlv.hx a0, (a1)",
+        "hlv.hux a0, (a1)",
+        "hlv.wx a0, (a1)",
+        "hlv.wux a0, (a1)",
+        "hlvx.hux a0, (a1)",
+        "hlvx.wux a0, (a1)",
+        "hsv.bx a0, (a1)",
+        "hsv.dx a0, (a1)",
+        "hsv.hx a0, (a1)",
+        "hsv.wx a0, (a1)",
+        ).joinToString("\n")
+        val plusxSpans = highlightAssembly(plusxText)
+        for (whole in listOf(
+        "hfence.gvmax", "hfence.vvmax", "hinval.gvmax", "hinval.vvmax", "hlv.bux", "hlv.bx", "hlv.dx", "hlv.hux",
+        "hlv.hx", "hlv.wux", "hlv.wx", "hlvx.hux", "hlvx.wux", "hsv.bx", "hsv.dx", "hsv.hx",
+        "hsv.wx",
+        )) {
+            assertTrue(
+                plusxSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plusxText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val suffixText = listOf(
+        "hfence.gvmx a0, a1",
+        "hfence.vvmx a0, a1",
+        "hinval.gvmx a0, a1",
+        "hinval.vvmx a0, a1",
+        "hlv.x a0, (a1)",
+        "hlv.bx a0, (a1)",
+        "hlv.x a0, (a1)",
+        "hlv.x a0, (a1)",
+        "hlv.hx a0, (a1)",
+        "hlv.x a0, (a1)",
+        "hlv.wx a0, (a1)",
+        "hlvx.hx a0, (a1)",
+        "hlvx.wx a0, (a1)",
+        "hsv.x a0, (a1)",
+        "hsv.x a0, (a1)",
+        "hsv.x a0, (a1)",
+        "hsv.x a0, (a1)",
+        ).joinToString("\n")
+        val suffixSpans = highlightAssembly(suffixText)
+        for (whole in listOf(
+        "hfence.gvmx", "hfence.vvmx", "hinval.gvmx", "hinval.vvmx", "hlv.bx", "hlv.hx", "hlv.wx", "hlv.x",
+        "hlvx.hx", "hlvx.wx", "hsv.x",
+        )) {
+            assertTrue(
+                suffixSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        suffixText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val stemText = listOf(
+        "hfencq.gvma a0, a1",
+        "hfencq.vvma a0, a1",
+        "hinvaq.gvma a0, a1",
+        "hinvaq.vvma a0, a1",
+        "hlq.b a0, (a1)",
+        "hlq.bu a0, (a1)",
+        "hlq.d a0, (a1)",
+        "hlq.h a0, (a1)",
+        "hlq.hu a0, (a1)",
+        "hlq.w a0, (a1)",
+        "hlq.wu a0, (a1)",
+        "hlvq.hu a0, (a1)",
+        "hlvq.wu a0, (a1)",
+        "hsq.b a0, (a1)",
+        "hsq.d a0, (a1)",
+        "hsq.h a0, (a1)",
+        "hsq.w a0, (a1)",
+        ).joinToString("\n")
+        val stemSpans = highlightAssembly(stemText)
+        for (whole in listOf(
+        "hfencq.gvma", "hfencq.vvma", "hinvaq.gvma", "hinvaq.vvma", "hlq.b", "hlq.bu", "hlq.d", "hlq.h",
+        "hlq.hu", "hlq.w", "hlq.wu", "hlvq.hu", "hlvq.wu", "hsq.b", "hsq.d", "hsq.h",
+        "hsq.w",
+        )) {
+            assertTrue(
+                stemSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        stemText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "sfence.vma a0, a1\nadd a0, a1, a2\nsub a0, a1, a2"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("sfence.vma", "add", "sub")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun riscvHypervisorSample() {
+        // One small routine, end to end, in the
+        // shape of test-highlight-h203.s: the
+        // 17 hypervisor words in their real
+        // operand forms, add / sub / sfence.vma
+        // / c.addi already in the table, plus a
+        // label, registers, a string and a
+        // comment — and the directives stay
+        // plain. The text uses only a0 / a1 /
+        // a2 — so only those registers are
+        // asserted.
+        val text = """
+            .text
+            .globl hypervisor_demo
+        hypervisor_demo:
+            hfence.gvma a0, a1
+            hfence.vvma a0, a1
+            hinval.gvma a0, a1
+            hinval.vvma a0, a1
+            hlv.b a0, (a1)
+            hlv.bu a0, (a1)
+            hlv.d a0, (a1)
+            hlv.h a0, (a1)
+            hlv.hu a0, (a1)
+            hlv.w a0, (a1)
+            hlv.wu a0, (a1)
+            hlvx.hu a0, (a1)
+            hlvx.wu a0, (a1)
+            hsv.b a0, (a1)
+            hsv.d a0, (a1)
+            hsv.h a0, (a1)
+            hsv.w a0, (a1)
+            add a0, a1, a2
+            sub a0, a1, a2
+            sfence.vma a0, a1
+            c.addi a0, 1
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "hfence.gvma", "hfence.vvma", "hinval.gvma", "hinval.vvma", "hlv.b", "hlv.bu", "hlv.d", "hlv.h",
+        "hlv.hu", "hlv.w", "hlv.wu", "hlvx.hu", "hlvx.wu", "hsv.b", "hsv.d", "hsv.h",
+        "hsv.w", "add", "sub", "sfence.vma", "c.addi",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("a0", "a1", "a2", "ret", "hypervisor_demo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun riscvHypervisorCaseInsensitive() {
+        // The mnemonic lookup runs on the
+        // lowercased word (probe-h203.py
+        // boundary, 17/17 uppercase assemble):
+        // all 17 hypervisor words in uppercase
+        // dye just like their lowercase
+        // spellings.
+        val text = listOf(
+            "HFENCE.GVMA A0, A1",
+            "HFENCE.VVMA A0, A1",
+            "HINVAL.GVMA A0, A1",
+            "HINVAL.VVMA A0, A1",
+            "HLV.B A0, (A1)",
+            "HLV.BU A0, (A1)",
+            "HLV.D A0, (A1)",
+            "HLV.H A0, (A1)",
+            "HLV.HU A0, (A1)",
+            "HLV.W A0, (A1)",
+            "HLV.WU A0, (A1)",
+            "HLVX.HU A0, (A1)",
+            "HLVX.WU A0, (A1)",
+            "HSV.B A0, (A1)",
+            "HSV.D A0, (A1)",
+            "HSV.H A0, (A1)",
+            "HSV.W A0, (A1)",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "HFENCE.GVMA", "HFENCE.VVMA", "HINVAL.GVMA", "HINVAL.VVMA", "HLV.B", "HLV.BU", "HLV.D", "HLV.H",
+        "HLV.HU", "HLV.W", "HLV.WU", "HLVX.HU", "HLVX.WU", "HSV.B", "HSV.D", "HSV.H",
+        "HSV.W",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,

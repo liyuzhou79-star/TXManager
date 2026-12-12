@@ -1504,8 +1504,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * has authority over the MPX family only;
  * MPX is a retired extension — dye only,
  * do not recommend), plus
- * 773 dotted words (541 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3539 words all together,
+ * 790 dotted words (558 RISC-V + 108 A32 VFP + 124 A32 NEON) in
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3556 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1525,7 +1525,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-zicache198.py) and the v0.1.200 words
  * (probe-zvfh200.py) and the v0.1.201 words
  * (probe-bf16201.py) and the v0.1.202 words
- * (probe-svinval202.py), and clang 23.0.1 (NDK r31
+ * (probe-svinval202.py) and the v0.1.203 words
+ * (probe-h203.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -1964,7 +1965,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vstm", "vstmdb", "vstmia", "vstr",
 )
 
-/** Dotted instruction mnemonics: 773 words, every one
+/** Dotted instruction mnemonics: 790 words, every one
  * assembled as a real instruction against clang 18.1.3
  * (--target=riscv64-linux-gnu -march=rv64gcv, probe-riscv.py,
  * probe-riscv150.py, probe-riscv173.py, probe-zfa186.py,
@@ -1972,7 +1973,7 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * probe-zvkg190.py, probe-zvkn191.py, probe-zvks192.py,
  * probe-zvknhb193.py, probe-zvkb194.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
- * probe-svinval202.py).
+ * probe-svinval202.py, probe-h203.py).
  * They live in their own set because the word scanner in
  * [highlightAssembly] never includes a dot in a word, so
  * fence.i / c.addi / vadd.vv / lr.w / fadd.s dye as one span
@@ -2298,6 +2299,37 @@ private val ASSEMBLY_MNEMONICS = setOf(
  * Encodings (readelf -x .text, twice identical):
  * sfence.inval.ir 18100073, sfence.w.inval 18000073,
  * sinval.vma 16b50073. The highlighter does not check
+ * gates — a word in the table dyes wherever it appears.
+ * The 17 hypervisor words from v0.1.203
+ * (probe-h203.py) are all dotted, no plain words.
+ * rv64h is not a legal march at all (invalid arch
+ * name); the real gate is rv64gc_h. Fifteen words
+ * assemble only under the H gate: the fences
+ * (hfence.gvma / hfence.vvma, two-register form
+ * a0, a1 — the one-register and bare forms are
+ * x0-default abbreviations that assemble even
+ * under plain rv64gc, an assembler quirk pinned
+ * in the probe) and the virtual-memory accesses
+ * (hlv.b / hlv.bu / hlv.h / hlv.hu / hlv.w /
+ * hlv.wu / hlv.d / hlvx.hu / hlvx.wu loads and
+ * hsv.b / hsv.h / hsv.w / hsv.d stores, a0, (a1)
+ * form, nonzero offset rejected). The other two
+ * (hinval.gvma / hinval.vvma, exactly two
+ * registers) assemble only under _svinval, not
+ * under _h alone — they are the Svinval
+ * hypervisor invalidations, so their gate lives
+ * with Svinval. hlv.d / hlv.wu / hsv.d are the
+ * 64-bit forms and reject on rv32 (requires
+ * RV64I); the other 14 assemble on rv32 too.
+ * Encodings (readelf -x .text, twice identical):
+ * hfence.gvma 62b50073, hfence.vvma 22b50073,
+ * hinval.gvma 66b50073, hinval.vvma 26b50073,
+ * hlv.b 6005c573, hlv.bu 6015c573, hlv.d
+ * 6c05c573, hlv.h 6405c573, hlv.hu 6415c573,
+ * hlv.w 6805c573, hlv.wu 6815c573, hlvx.hu
+ * 6435c573, hlvx.wu 6835c573, hsv.b 62a5c073,
+ * hsv.d 6ea5c073, hsv.h 66a5c073, hsv.w
+ * 6aa5c073. The highlighter does not check
  * gates — a word in the table dyes wherever it appears.
  * The 14 Zvbb words and the 2 Zvkg
  * words (vghsh / vgmul) do not assemble
@@ -2658,6 +2690,10 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
     "fcvt.bf16.s", "fcvt.s.bf16", "vfncvtbf16.f.f.w", "vfwcvtbf16.f.f.v", "vfwmaccbf16.vf", "vfwmaccbf16.vv",
     // RISC-V Svinval（v0.1.202 探针）
     "sfence.inval.ir", "sfence.w.inval", "sinval.vma",
+    // RISC-V H hypervisor + hinval（v0.1.203 探针）
+    "hfence.gvma", "hfence.vvma", "hinval.gvma", "hinval.vvma", "hlv.b", "hlv.bu",
+    "hlv.d", "hlv.h", "hlv.hu", "hlv.w", "hlv.wu", "hlvx.hu",
+    "hlvx.wu", "hsv.b", "hsv.d", "hsv.h", "hsv.w",
 )
 
 /** Assembly condition codes: the suffix after the dot in b.eq.
@@ -3395,7 +3431,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
  * .s file says otherwise. The mnemonic tables (2766 plain
- * words + 773 dotted words) were verified word by word
+ * words + 790 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
  * probe-riscv174.py, probe-riscv175.py, probe-riscv176.py,
@@ -3410,7 +3446,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-leftovers.py) and clang 21.0.0 (NDK r30,
  * probe-newclang.py, probe-zimop197.py,
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
- * probe-svinval202.py) and clang 23.0.1
+ * probe-svinval202.py, probe-h203.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {
