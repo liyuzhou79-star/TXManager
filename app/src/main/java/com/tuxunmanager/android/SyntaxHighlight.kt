@@ -1375,7 +1375,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
 }
 
 /** Assembly instruction mnemonics: the verified union
- * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3067 words
+ * across AArch64, ARM32, x86 / x86-64 and RISC-V — 3125 words
  * in this set (630 from v0.1.148, 95 new RISC-V words from
  * v0.1.149, 4 new A64 conditional-compare words from
  * v0.1.153: ccmp / ccmn / fccmp / fccmpe, 38 new x86
@@ -1505,7 +1505,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * MPX is a retired extension — dye only,
  * do not recommend), plus
  * 814 dotted words (582 RISC-V + 108 A32 VFP + 124 A32 NEON) in
- * [ASSEMBLY_DOTTED_MNEMONICS], 3881 words all together,
+ * [ASSEMBLY_DOTTED_MNEMONICS], 3939 words all together,
  * every one assembled as a real instruction against
  * clang 18.1.3 or GNU as 2.42 (probe-asm.py, probe-riscv.py,
  * probe-riscv173.py, probe-mpx183.py),
@@ -1538,7 +1538,8 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
  * (probe-avx512212.py) and the v0.1.213 words
  * (probe-avx512213.py) and the v0.1.214 words
  * (probe-avx512214.py) and the v0.1.215 words
- * (probe-avx512215.py), and clang 23.0.1 (NDK r31
+ * (probe-avx512215.py) and the v0.1.216 words
+ * (probe-avx512216.py), and clang 23.0.1 (NDK r31
  * Beta 1) for the v0.1.172 words
  * (probe-r31.py).
  * The groups are only comments; lookup is one set.
@@ -2064,6 +2065,22 @@ private val ASSEMBLY_MNEMONICS = setOf(
     "vcvtuw2ph", "vcvtw2ph", "vsha512msg1", "vsha512msg2",
     "vsha512rnds2", "vsm3msg1", "vsm3msg2", "vsm3rnds2",
     "vsm4key4", "vsm4rnds4",
+    // x86 AVX-512 FP16 arith/FMA/classify-scale (v0.1.216, 58)
+    "vaddph", "vaddsh", "vcmpph", "vcomish",
+    "vdivph", "vdivsh", "vfmadd132ph", "vfmadd132sh",
+    "vfmadd213ph", "vfmadd213sh", "vfmadd231ph", "vfmadd231sh",
+    "vfmsub132ph", "vfmsub132sh", "vfmsub213ph", "vfmsub213sh",
+    "vfmsub231ph", "vfmsub231sh", "vfnmadd132ph", "vfnmadd132sh",
+    "vfnmadd213ph", "vfnmadd213sh", "vfnmadd231ph", "vfnmadd231sh",
+    "vfnmsub132ph", "vfnmsub132sh", "vfnmsub213ph", "vfnmsub213sh",
+    "vfnmsub231ph", "vfnmsub231sh", "vfpclassph", "vfpclasssh",
+    "vgetexpph", "vgetexpsh", "vgetmantph", "vgetmantsh",
+    "vmaxph", "vmaxsh", "vminph", "vminsh",
+    "vmovsh", "vmulph", "vmulsh", "vrcpph",
+    "vrcpsh", "vreduceph", "vreducesh", "vrndscaleph",
+    "vrndscalesh", "vrsqrtph", "vrsqrtsh", "vscalefph",
+    "vscalefsh", "vsqrtph", "vsqrtsh", "vsubph",
+    "vsubsh", "vucomish",
 )
 
 /** Dotted instruction mnemonics: 814 words, every one
@@ -3364,7 +3381,53 @@ private val ASSEMBLY_DOTTED_MNEMONICS = setOf(
  * 62f57d485bc1, vcvtph2pd
  * 62f57c485ac1, vcvtph2w
  * 62f57d487dc1, vcvtph2psx
- * 62f67d4813c1; the AT&T size-suffix
+ * 62f67d4813c1. The ninth
+ * AVX-512 slice (the FP16
+ * arithmetic, FMA and
+ * classify / scale words, 58
+ * words) went in in v0.1.216
+ * (probe-avx512216.py,
+ * verified-table-avx512216.txt):
+ * 60 dispatched, the dispatched
+ * vcmph is a misspelling of
+ * vcmpph and vrangeph / vrangesh
+ * do not exist (Intel and AT&T
+ * both reject them), so 58 real
+ * candidates, 0 already in,
+ * 58 missing — the packed
+ * shapes are zmm (vaddph zmm0,
+ * zmm1, zmm2, vfmadd132ph zmm0,
+ * zmm1, zmm2 and vfpclassph k1,
+ * zmm1, 0, the immediate is
+ * required), the scalar shapes
+ * are xmm (vaddsh xmm0, xmm1,
+ * xmm2, vfmadd132sh xmm0, xmm1,
+ * xmm2 and vscalefsh xmm0, xmm1,
+ * xmm2; a zmm scalar shape is
+ * rejected), vcomish / vucomish
+ * take two xmm operands and
+ * vmovsh is three-register or a
+ * store (vmovsh xmm0, xmm1, xmm2
+ * and vmovsh [rax], xmm1; the
+ * two-operand form is rejected).
+ * clang still does not gate
+ * AVX-512 on -march (spot-checked
+ * again in 216). The mask registers
+ * k0-k7 still do not dye — a later
+ * version owns them, so k1 in a
+ * masked line stays plain for now.
+ * Encodings (llvm-objdump -d):
+ * vaddph 62f5744858c2, vcmpph
+ * 62f37448c2ca00, vcomish
+ * 62f57c082fc1, vaddsh
+ * 62f5760858c2, vmovsh
+ * 62f5760810c2, vfmadd132ph
+ * 62f6754898c2, vfmadd132sh
+ * 62f6750899c2, vfpclassph
+ * 62f37c4866c900, vgetexpph
+ * 62f67d4842c1, vscalefph
+ * 62f675482cc2, vrcpph
+ * 62f67d484cc1; the AT&T size-suffix
  * spellings (andnl / andnq / bzhiq / tzcntq /
  * pdepq / mulxq / rorxq) are the same
  * instruction, not separate mnemonics.
@@ -3998,7 +4061,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * instruction after ; in a clang file dyes gray by mistake —
  * a known small flaw. The colors are provisional, copied
  * from the Python set, until a screenshot of MT opening a
- * .s file says otherwise. The mnemonic tables (3067 plain
+ * .s file says otherwise. The mnemonic tables (3125 plain
  * words + 814 dotted words) were verified word by word
  * against clang 18.1.3 and GNU as 2.42 (probe-asm.py,
  * probe-riscv.py, probe-riscv150.py, probe-riscv173.py,
@@ -4016,7 +4079,7 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * probe-zicache198.py, probe-zvfh200.py, probe-bf16201.py,
  * probe-svinval202.py, probe-h203.py, probe-cfi204.py,
  * probe-csr205.py, probe-pseudo206.py, probe-c207.py,
- * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py) and clang 23.0.1
+ * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py) and clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
 fun highlightAssembly(text: String): List<PythonSpan> {

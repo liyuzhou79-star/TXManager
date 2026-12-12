@@ -27770,6 +27770,459 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun x86Avx512NinthDye() {
+        // The 58 AVX-512 words the 216
+        // probe found missing
+        // (probe-avx512216.py,
+        // verified-table-avx512216.txt):
+        // FP16 arithmetic, FMA and
+        // classify / scale. The
+        // dispatched vcmph / vrangeph
+        // do not dye. Mask registers
+        // k1 / k2 do
+        // not dye yet, pinned here.
+        val words = listOf(
+        "vaddph", "vaddsh", "vcmpph", "vcomish",
+        "vdivph", "vdivsh", "vfmadd132ph", "vfmadd132sh",
+        "vfmadd213ph", "vfmadd213sh", "vfmadd231ph", "vfmadd231sh",
+        "vfmsub132ph", "vfmsub132sh", "vfmsub213ph", "vfmsub213sh",
+        "vfmsub231ph", "vfmsub231sh", "vfnmadd132ph", "vfnmadd132sh",
+        "vfnmadd213ph", "vfnmadd213sh", "vfnmadd231ph", "vfnmadd231sh",
+        "vfnmsub132ph", "vfnmsub132sh", "vfnmsub213ph", "vfnmsub213sh",
+        "vfnmsub231ph", "vfnmsub231sh", "vfpclassph", "vfpclasssh",
+        "vgetexpph", "vgetexpsh", "vgetmantph", "vgetmantsh",
+        "vmaxph", "vmaxsh", "vminph", "vminsh",
+        "vmovsh", "vmulph", "vmulsh", "vrcpph",
+        "vrcpsh", "vreduceph", "vreducesh", "vrndscaleph",
+        "vrndscalesh", "vrsqrtph", "vrsqrtsh", "vscalefph",
+        "vscalefsh", "vsqrtph", "vsqrtsh", "vsubph",
+        "vsubsh", "vucomish",
+        )
+        assertEquals(58, words.size)
+        val text = listOf(
+            "vaddph zmm0, zmm1, zmm2",
+            "vaddsh xmm0, xmm1, xmm2",
+            "vcmpph k1, zmm1, zmm2, 0",
+            "vcomish xmm0, xmm1",
+            "vdivph zmm0, zmm1, zmm2",
+            "vdivsh xmm0, xmm1, xmm2",
+            "vfmadd132ph zmm0, zmm1, zmm2",
+            "vfmadd132sh xmm0, xmm1, xmm2",
+            "vfmadd213ph zmm0, zmm1, zmm2",
+            "vfmadd213sh xmm0, xmm1, xmm2",
+            "vfmadd231ph zmm0, zmm1, zmm2",
+            "vfmadd231sh xmm0, xmm1, xmm2",
+            "vfmsub132ph zmm0, zmm1, zmm2",
+            "vfmsub132sh xmm0, xmm1, xmm2",
+            "vfmsub213ph zmm0, zmm1, zmm2",
+            "vfmsub213sh xmm0, xmm1, xmm2",
+            "vfmsub231ph zmm0, zmm1, zmm2",
+            "vfmsub231sh xmm0, xmm1, xmm2",
+            "vfnmadd132ph zmm0, zmm1, zmm2",
+            "vfnmadd132sh xmm0, xmm1, xmm2",
+            "vfnmadd213ph zmm0, zmm1, zmm2",
+            "vfnmadd213sh xmm0, xmm1, xmm2",
+            "vfnmadd231ph zmm0, zmm1, zmm2",
+            "vfnmadd231sh xmm0, xmm1, xmm2",
+            "vfnmsub132ph zmm0, zmm1, zmm2",
+            "vfnmsub132sh xmm0, xmm1, xmm2",
+            "vfnmsub213ph zmm0, zmm1, zmm2",
+            "vfnmsub213sh xmm0, xmm1, xmm2",
+            "vfnmsub231ph zmm0, zmm1, zmm2",
+            "vfnmsub231sh xmm0, xmm1, xmm2",
+            "vfpclassph k1, zmm1, 0",
+            "vfpclasssh k1, xmm1, 0",
+            "vgetexpph zmm0, zmm1",
+            "vgetexpsh xmm0, xmm1, xmm2",
+            "vgetmantph zmm0, zmm1, 0",
+            "vgetmantsh xmm0, xmm1, xmm2, 0",
+            "vmaxph zmm0, zmm1, zmm2",
+            "vmaxsh xmm0, xmm1, xmm2",
+            "vminph zmm0, zmm1, zmm2",
+            "vminsh xmm0, xmm1, xmm2",
+            "vmovsh xmm0, xmm1, xmm2",
+            "vmulph zmm0, zmm1, zmm2",
+            "vmulsh xmm0, xmm1, xmm2",
+            "vrcpph zmm0, zmm1",
+            "vrcpsh xmm0, xmm1, xmm2",
+            "vreduceph zmm0, zmm1, 0",
+            "vreducesh xmm0, xmm1, xmm2, 0",
+            "vrndscaleph zmm0, zmm1, 0",
+            "vrndscalesh xmm0, xmm1, xmm2, 0",
+            "vrsqrtph zmm0, zmm1",
+            "vrsqrtsh xmm0, xmm1, xmm2",
+            "vscalefph zmm0, zmm1, zmm2",
+            "vscalefsh xmm0, xmm1, xmm2",
+            "vsqrtph zmm0, zmm1",
+            "vsqrtsh xmm0, xmm1, xmm2",
+            "vsubph zmm0, zmm1, zmm2",
+            "vsubsh xmm0, xmm1, xmm2",
+            "vucomish xmm0, xmm1",
+            "vsha512msg1 ymm0, xmm1",
+            "vpcmpd k1, zmm0, zmm1, 0",
+            "vdpbf16ps zmm0, zmm31, zmm2",
+            "vcmph k1, zmm1, zmm2, 0",
+            "vrangeph zmm0, zmm1, zmm2, 0",
+            "vrangesh xmm0, xmm1, xmm2, 0",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("zmm0", "zmm31", "ymm0", "vsha512msg1", "vpcmpd", "vdpbf16ps", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("k1", "k2", "vcmph", "vrangeph", "vrangesh")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86Avx512NinthNotDyed() {
+        // Near-miss word + x forms of
+        // all 58 candidates: asserted
+        // per word, never a whole-line
+        // zero-Keyword check (registers
+        // are Keyword too).
+        val nearText = listOf(
+            "vaddphx zmm0, zmm1, zmm2",
+            "vaddshx xmm0, xmm1, xmm2",
+            "vcmpphx k1, zmm1, zmm2, 0",
+            "vcomishx xmm0, xmm1",
+            "vdivphx zmm0, zmm1, zmm2",
+            "vdivshx xmm0, xmm1, xmm2",
+            "vfmadd132phx zmm0, zmm1, zmm2",
+            "vfmadd132shx xmm0, xmm1, xmm2",
+            "vfmadd213phx zmm0, zmm1, zmm2",
+            "vfmadd213shx xmm0, xmm1, xmm2",
+            "vfmadd231phx zmm0, zmm1, zmm2",
+            "vfmadd231shx xmm0, xmm1, xmm2",
+            "vfmsub132phx zmm0, zmm1, zmm2",
+            "vfmsub132shx xmm0, xmm1, xmm2",
+            "vfmsub213phx zmm0, zmm1, zmm2",
+            "vfmsub213shx xmm0, xmm1, xmm2",
+            "vfmsub231phx zmm0, zmm1, zmm2",
+            "vfmsub231shx xmm0, xmm1, xmm2",
+            "vfnmadd132phx zmm0, zmm1, zmm2",
+            "vfnmadd132shx xmm0, xmm1, xmm2",
+            "vfnmadd213phx zmm0, zmm1, zmm2",
+            "vfnmadd213shx xmm0, xmm1, xmm2",
+            "vfnmadd231phx zmm0, zmm1, zmm2",
+            "vfnmadd231shx xmm0, xmm1, xmm2",
+            "vfnmsub132phx zmm0, zmm1, zmm2",
+            "vfnmsub132shx xmm0, xmm1, xmm2",
+            "vfnmsub213phx zmm0, zmm1, zmm2",
+            "vfnmsub213shx xmm0, xmm1, xmm2",
+            "vfnmsub231phx zmm0, zmm1, zmm2",
+            "vfnmsub231shx xmm0, xmm1, xmm2",
+            "vfpclassphx k1, zmm1, 0",
+            "vfpclassshx k1, xmm1, 0",
+            "vgetexpphx zmm0, zmm1",
+            "vgetexpshx xmm0, xmm1, xmm2",
+            "vgetmantphx zmm0, zmm1, 0",
+            "vgetmantshx xmm0, xmm1, xmm2, 0",
+            "vmaxphx zmm0, zmm1, zmm2",
+            "vmaxshx xmm0, xmm1, xmm2",
+            "vminphx zmm0, zmm1, zmm2",
+            "vminshx xmm0, xmm1, xmm2",
+            "vmovshx xmm0, xmm1, xmm2",
+            "vmulphx zmm0, zmm1, zmm2",
+            "vmulshx xmm0, xmm1, xmm2",
+            "vrcpphx zmm0, zmm1",
+            "vrcpshx xmm0, xmm1, xmm2",
+            "vreducephx zmm0, zmm1, 0",
+            "vreduceshx xmm0, xmm1, xmm2, 0",
+            "vrndscalephx zmm0, zmm1, 0",
+            "vrndscaleshx xmm0, xmm1, xmm2, 0",
+            "vrsqrtphx zmm0, zmm1",
+            "vrsqrtshx xmm0, xmm1, xmm2",
+            "vscalefphx zmm0, zmm1, zmm2",
+            "vscalefshx xmm0, xmm1, xmm2",
+            "vsqrtphx zmm0, zmm1",
+            "vsqrtshx xmm0, xmm1, xmm2",
+            "vsubphx zmm0, zmm1, zmm2",
+            "vsubshx xmm0, xmm1, xmm2",
+            "vucomishx xmm0, xmm1",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (whole in listOf(
+        "vaddphx", "vaddshx", "vcmpphx", "vcomishx",
+        "vdivphx", "vdivshx", "vfmadd132phx", "vfmadd132shx",
+        "vfmadd213phx", "vfmadd213shx", "vfmadd231phx", "vfmadd231shx",
+        "vfmsub132phx", "vfmsub132shx", "vfmsub213phx", "vfmsub213shx",
+        "vfmsub231phx", "vfmsub231shx", "vfnmadd132phx", "vfnmadd132shx",
+        "vfnmadd213phx", "vfnmadd213shx", "vfnmadd231phx", "vfnmadd231shx",
+        "vfnmsub132phx", "vfnmsub132shx", "vfnmsub213phx", "vfnmsub213shx",
+        "vfnmsub231phx", "vfnmsub231shx", "vfpclassphx", "vfpclassshx",
+        "vgetexpphx", "vgetexpshx", "vgetmantphx", "vgetmantshx",
+        "vmaxphx", "vmaxshx", "vminphx", "vminshx",
+        "vmovshx", "vmulphx", "vmulshx", "vrcpphx",
+        "vrcpshx", "vreducephx", "vreduceshx", "vrndscalephx",
+        "vrndscaleshx", "vrsqrtphx", "vrsqrtshx", "vscalefphx",
+        "vscalefshx", "vsqrtphx", "vsqrtshx", "vsubphx",
+        "vsubshx", "vucomishx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "vaddph zmm0, zmm1, zmm2\nvfmadd132ph zmm0, zmm1, zmm2\nret"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vaddph", "vfmadd132ph", "ret")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86Avx512NinthSample() {
+        // One small routine in the shape
+        // of test-highlight-avx512216.s:
+        // the 58 new words, ret, labels,
+        // a string and a comment;
+        // directives and k1 / k2 stay
+        // plain.
+        val text = """
+            .intel_syntax noprefix
+            .text
+            .globl avx512_demo
+        avx512_demo:
+            vaddph zmm0, zmm1, zmm2
+            vaddsh xmm0, xmm1, xmm2
+            vcmpph k1, zmm1, zmm2, 0
+            vcomish xmm0, xmm1
+            vdivph zmm0, zmm1, zmm2
+            vdivsh xmm0, xmm1, xmm2
+            vfmadd132ph zmm0, zmm1, zmm2
+            vfmadd132sh xmm0, xmm1, xmm2
+            vfmadd213ph zmm0, zmm1, zmm2
+            vfmadd213sh xmm0, xmm1, xmm2
+            vfmadd231ph zmm0, zmm1, zmm2
+            vfmadd231sh xmm0, xmm1, xmm2
+            vfmsub132ph zmm0, zmm1, zmm2
+            vfmsub132sh xmm0, xmm1, xmm2
+            vfmsub213ph zmm0, zmm1, zmm2
+            vfmsub213sh xmm0, xmm1, xmm2
+            vfmsub231ph zmm0, zmm1, zmm2
+            vfmsub231sh xmm0, xmm1, xmm2
+            vfnmadd132ph zmm0, zmm1, zmm2
+            vfnmadd132sh xmm0, xmm1, xmm2
+            vfnmadd213ph zmm0, zmm1, zmm2
+            vfnmadd213sh xmm0, xmm1, xmm2
+            vfnmadd231ph zmm0, zmm1, zmm2
+            vfnmadd231sh xmm0, xmm1, xmm2
+            vfnmsub132ph zmm0, zmm1, zmm2
+            vfnmsub132sh xmm0, xmm1, xmm2
+            vfnmsub213ph zmm0, zmm1, zmm2
+            vfnmsub213sh xmm0, xmm1, xmm2
+            vfnmsub231ph zmm0, zmm1, zmm2
+            vfnmsub231sh xmm0, xmm1, xmm2
+            vfpclassph k1, zmm1, 0
+            vfpclasssh k1, xmm1, 0
+            vgetexpph zmm0, zmm1
+            vgetexpsh xmm0, xmm1, xmm2
+            vgetmantph zmm0, zmm1, 0
+            vgetmantsh xmm0, xmm1, xmm2, 0
+            vmaxph zmm0, zmm1, zmm2
+            vmaxsh xmm0, xmm1, xmm2
+            vminph zmm0, zmm1, zmm2
+            vminsh xmm0, xmm1, xmm2
+            vmovsh xmm0, xmm1, xmm2
+            vmulph zmm0, zmm1, zmm2
+            vmulsh xmm0, xmm1, xmm2
+            vrcpph zmm0, zmm1
+            vrcpsh xmm0, xmm1, xmm2
+            vreduceph zmm0, zmm1, 0
+            vreducesh xmm0, xmm1, xmm2, 0
+            vrndscaleph zmm0, zmm1, 0
+            vrndscalesh xmm0, xmm1, xmm2, 0
+            vrsqrtph zmm0, zmm1
+            vrsqrtsh xmm0, xmm1, xmm2
+            vscalefph zmm0, zmm1, zmm2
+            vscalefsh xmm0, xmm1, xmm2
+            vsqrtph zmm0, zmm1
+            vsqrtsh xmm0, xmm1, xmm2
+            vsubph zmm0, zmm1, zmm2
+            vsubsh xmm0, xmm1, xmm2
+            vucomish xmm0, xmm1
+            vpcmpd k1, zmm0, zmm1, 0
+            ret
+        foo:
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "vaddph", "vaddsh", "vcmpph", "vcomish",
+        "vdivph", "vdivsh", "vfmadd132ph", "vfmadd132sh",
+        "vfmadd213ph", "vfmadd213sh", "vfmadd231ph", "vfmadd231sh",
+        "vfmsub132ph", "vfmsub132sh", "vfmsub213ph", "vfmsub213sh",
+        "vfmsub231ph", "vfmsub231sh", "vfnmadd132ph", "vfnmadd132sh",
+        "vfnmadd213ph", "vfnmadd213sh", "vfnmadd231ph", "vfnmadd231sh",
+        "vfnmsub132ph", "vfnmsub132sh", "vfnmsub213ph", "vfnmsub213sh",
+        "vfnmsub231ph", "vfnmsub231sh", "vfpclassph", "vfpclasssh",
+        "vgetexpph", "vgetexpsh", "vgetmantph", "vgetmantsh",
+        "vmaxph", "vmaxsh", "vminph", "vminsh",
+        "vmovsh", "vmulph", "vmulsh", "vrcpph",
+        "vrcpsh", "vreduceph", "vreducesh", "vrndscaleph",
+        "vrndscalesh", "vrsqrtph", "vrsqrtsh", "vscalefph",
+        "vscalefsh", "vsqrtph", "vsqrtsh", "vsubph",
+        "vsubsh", "vucomish",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("zmm0", "zmm1", "ret", "avx512_demo", "foo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("k1", "k2")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun x86Avx512NinthCaseInsensitive() {
+        // All 58 new words uppercase
+        // dye like lowercase.
+        val text = listOf(
+            "VADDPH ZMM0, ZMM1, ZMM2",
+            "VADDSH XMM0, XMM1, XMM2",
+            "VCMPPH K1, ZMM1, ZMM2, 0",
+            "VCOMISH XMM0, XMM1",
+            "VDIVPH ZMM0, ZMM1, ZMM2",
+            "VDIVSH XMM0, XMM1, XMM2",
+            "VFMADD132PH ZMM0, ZMM1, ZMM2",
+            "VFMADD132SH XMM0, XMM1, XMM2",
+            "VFMADD213PH ZMM0, ZMM1, ZMM2",
+            "VFMADD213SH XMM0, XMM1, XMM2",
+            "VFMADD231PH ZMM0, ZMM1, ZMM2",
+            "VFMADD231SH XMM0, XMM1, XMM2",
+            "VFMSUB132PH ZMM0, ZMM1, ZMM2",
+            "VFMSUB132SH XMM0, XMM1, XMM2",
+            "VFMSUB213PH ZMM0, ZMM1, ZMM2",
+            "VFMSUB213SH XMM0, XMM1, XMM2",
+            "VFMSUB231PH ZMM0, ZMM1, ZMM2",
+            "VFMSUB231SH XMM0, XMM1, XMM2",
+            "VFNMADD132PH ZMM0, ZMM1, ZMM2",
+            "VFNMADD132SH XMM0, XMM1, XMM2",
+            "VFNMADD213PH ZMM0, ZMM1, ZMM2",
+            "VFNMADD213SH XMM0, XMM1, XMM2",
+            "VFNMADD231PH ZMM0, ZMM1, ZMM2",
+            "VFNMADD231SH XMM0, XMM1, XMM2",
+            "VFNMSUB132PH ZMM0, ZMM1, ZMM2",
+            "VFNMSUB132SH XMM0, XMM1, XMM2",
+            "VFNMSUB213PH ZMM0, ZMM1, ZMM2",
+            "VFNMSUB213SH XMM0, XMM1, XMM2",
+            "VFNMSUB231PH ZMM0, ZMM1, ZMM2",
+            "VFNMSUB231SH XMM0, XMM1, XMM2",
+            "VFPCLASSPH K1, ZMM1, 0",
+            "VFPCLASSSH K1, XMM1, 0",
+            "VGETEXPPH ZMM0, ZMM1",
+            "VGETEXPSH XMM0, XMM1, XMM2",
+            "VGETMANTPH ZMM0, ZMM1, 0",
+            "VGETMANTSH XMM0, XMM1, XMM2, 0",
+            "VMAXPH ZMM0, ZMM1, ZMM2",
+            "VMAXSH XMM0, XMM1, XMM2",
+            "VMINPH ZMM0, ZMM1, ZMM2",
+            "VMINSH XMM0, XMM1, XMM2",
+            "VMOVSH XMM0, XMM1, XMM2",
+            "VMULPH ZMM0, ZMM1, ZMM2",
+            "VMULSH XMM0, XMM1, XMM2",
+            "VRCPPH ZMM0, ZMM1",
+            "VRCPSH XMM0, XMM1, XMM2",
+            "VREDUCEPH ZMM0, ZMM1, 0",
+            "VREDUCESH XMM0, XMM1, XMM2, 0",
+            "VRNDSCALEPH ZMM0, ZMM1, 0",
+            "VRNDSCALESH XMM0, XMM1, XMM2, 0",
+            "VRSQRTPH ZMM0, ZMM1",
+            "VRSQRTSH XMM0, XMM1, XMM2",
+            "VSCALEFPH ZMM0, ZMM1, ZMM2",
+            "VSCALEFSH XMM0, XMM1, XMM2",
+            "VSQRTPH ZMM0, ZMM1",
+            "VSQRTSH XMM0, XMM1, XMM2",
+            "VSUBPH ZMM0, ZMM1, ZMM2",
+            "VSUBSH XMM0, XMM1, XMM2",
+            "VUCOMISH XMM0, XMM1",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "VADDPH", "VADDSH", "VCMPPH", "VCOMISH",
+        "VDIVPH", "VDIVSH", "VFMADD132PH", "VFMADD132SH",
+        "VFMADD213PH", "VFMADD213SH", "VFMADD231PH", "VFMADD231SH",
+        "VFMSUB132PH", "VFMSUB132SH", "VFMSUB213PH", "VFMSUB213SH",
+        "VFMSUB231PH", "VFMSUB231SH", "VFNMADD132PH", "VFNMADD132SH",
+        "VFNMADD213PH", "VFNMADD213SH", "VFNMADD231PH", "VFNMADD231SH",
+        "VFNMSUB132PH", "VFNMSUB132SH", "VFNMSUB213PH", "VFNMSUB213SH",
+        "VFNMSUB231PH", "VFNMSUB231SH", "VFPCLASSPH", "VFPCLASSSH",
+        "VGETEXPPH", "VGETEXPSH", "VGETMANTPH", "VGETMANTSH",
+        "VMAXPH", "VMAXSH", "VMINPH", "VMINSH",
+        "VMOVSH", "VMULPH", "VMULSH", "VRCPPH",
+        "VRCPSH", "VREDUCEPH", "VREDUCESH", "VRNDSCALEPH",
+        "VRNDSCALESH", "VRSQRTPH", "VRSQRTSH", "VSCALEFPH",
+        "VSCALEFSH", "VSQRTPH", "VSQRTSH", "VSUBPH",
+        "VSUBSH", "VUCOMISH",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
