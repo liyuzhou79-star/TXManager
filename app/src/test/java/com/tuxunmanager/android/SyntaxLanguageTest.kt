@@ -14012,7 +14012,7 @@ class SyntaxLanguageTest {
         for (word in listOf(
             "addvv", "fmlaa", "ld11", "st11", "zip3",
             "tblx", "ushl2", "sqaddd", "movvi", "ld0",
-            "st0", "neonadd",
+            "neonadd",
         )) {
             assertTrue(
                 droppedSpans.none {
@@ -35598,9 +35598,11 @@ class SyntaxLanguageTest {
     @Test
     fun regAudit223NotDyed() {
         // Past-the-top numbers, leading zeros, tr / xcr0 (the
-        // AT&T spellings never assemble), eip and friends (not
-        // operand registers) and the NASM st0 spelling stay
-        // plain. (System-register names were pinned plain
+        // AT&T spellings never assemble) and eip and friends
+        // (not operand registers) stay plain. (The NASM st0
+        // spelling was pinned plain here in v0.1.223; since
+        // v0.1.229 it dyes — see nasm229Dye. System-register
+        // names were pinned plain
         // here in v0.1.223; since v0.1.224 they dye as a
         // whole class — see sysReg224Dye.) Per word: the
         // target itself is never one Keyword span; other
@@ -35615,7 +35617,6 @@ class SyntaxLanguageTest {
             "mov %cr00, %rax" to "cr00",
             "mov %dr16, %rax" to "dr16",
             "mov %dr01, %rax" to "dr01",
-            "fld %st0" to "st0",
             "mov %tr6, %rax" to "tr6",
             "mov %xcr0, %rax" to "xcr0",
             "mov %eip, %eax" to "eip",
@@ -36573,6 +36574,196 @@ class SyntaxLanguageTest {
                     py.substring(it.start, it.end) == "vpst"
             }
         )
+    }
+
+
+    @Test
+    fun nasm229Dye() {
+        // v0.1.229: NASM words dye whole (64 bare words
+        // and 52 preprocessor words, probe-nasm229.py,
+        // NASM 2.16.03). Every name dyes as a bare word;
+        // the counts are pinned here and in the KDoc.
+        val bare = listOf(
+            "absolute", "align", "alignb", "bits", "byte", "common", "cpu",
+            "db", "dd", "default", "do", "dq", "dt", "dw", "dword", "dy",
+            "dz", "endstruc", "equ", "export", "extern", "far", "float",
+            "global", "group", "iend", "import", "incbin", "istruc",
+            "list", "long", "near", "nosplit", "org", "oword", "qword",
+            "rel", "required", "resb", "resd", "reso", "resq", "rest",
+            "resw", "resy", "resz", "section", "seg", "segment", "short",
+            "static", "strict", "struc", "times", "to", "tword", "use16",
+            "use32", "use64", "warning", "word", "wrt", "yword", "zword",
+        )
+        assertEquals(64, bare.size)
+        val pre = listOf(
+            "%arg", "%assign", "%defalias", "%define", "%depend", "%elif",
+            "%elifdef", "%elifempty", "%elifenv", "%elifidn", "%elifidni",
+            "%elifndef", "%elifnum", "%elifstr", "%else", "%endif",
+            "%endmacro", "%endrep", "%error", "%exitrep", "%fatal",
+            "%idefalias", "%idefine", "%if", "%ifdef", "%ifdefalias",
+            "%ifempty", "%ifenv", "%ifidn", "%ifidni", "%ifndef", "%ifnum",
+            "%ifstr", "%imacro", "%include", "%ixdefine", "%line",
+            "%local", "%macro", "%pathsearch", "%pop", "%pragma", "%push",
+            "%rep", "%repl", "%rotate", "%stacksize", "%undef",
+            "%undefalias", "%use", "%warning", "%xdefine",
+        )
+        assertEquals(52, pre.size)
+        for (word in bare + pre) {
+            val spans = highlightAssembly(word)
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        word.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // The x87 stack registers dye by number.
+        for (n in 0..7) {
+            val line = "fld st" + n
+            assertTrue(
+                highlightAssembly(line).any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == "st" + n
+                }
+            )
+        }
+    }
+
+    @Test
+    fun nasm229NotDyed() {
+        // Near-miss spellings, the words NASM 2.16 does
+        // not have (library / module / require, the
+        // %pushctx and %comment families, %clear) and
+        // st8 / st07 stay plain. Per word: the target
+        // itself is never one Keyword span; other words
+        // on the line may dye.
+        for ((line, word) in listOf(
+            "sectionx .text" to "sectionx",
+            "globalx foo" to "globalx",
+            "dbx 1" to "dbx",
+            "resbx 1" to "resbx",
+            "bytex [rax]" to "bytex",
+            "qwordx [rax]" to "qwordx",
+            "library foo" to "library",
+            "module foo" to "module",
+            "require foo" to "require",
+            "%definex XVAL 1" to "%definex",
+            "%macrox M 0" to "%macrox",
+            "%pushctx ctx" to "%pushctx",
+            "%comment" to "%comment",
+            "%clear defalias" to "%clear",
+            "fld st8" to "st8",
+            "fld st07" to "st07",
+        )) {
+            val spans = highlightAssembly(line)
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        line.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // Numbers in NASM shapes and the current
+        // position signs stay plain, like every number.
+        val nums = "section .data\n db 10h, 1010b\n" +
+            "len equ $ - msg\npad equ $ - $$"
+        val nspans = highlightAssembly(nums)
+        for (word in listOf("10h", "1010b", "$", "$$")) {
+            assertTrue(
+                nspans.none {
+                    nums.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // Python does not dye the size words either.
+        val py = "byte = word + qword"
+        assertTrue(
+            highlightPython(py).none {
+                it.kind == PythonSpanKind.Keyword &&
+                    py.substring(it.start, it.end) == "byte"
+            }
+        )
+    }
+
+    @Test
+    fun nasm229Sample() {
+        // The probe sample shape: directives, a macro,
+        // no-colon labels, a local label, st registers.
+        val text = "bits 64\ndefault rel\n" +
+            "%define SYS_WRITE 1\n" +
+            "%macro EXIT 1\n    mov eax, 60\n%endmacro\n" +
+            "section .data\nmsg db \"hi\", 10\n" +
+            "len equ $ - msg\nsection .bss\nbuf resb 64\n" +
+            "section .text\nglobal _start\nextern helper\n" +
+            "_start:\n    mov byte [buf], 0\n" +
+            "    fld st0\n    fadd to st1\n" +
+            ".loop:\n    nop\n    jmp .loop\n" +
+            "    call helper\n    EXIT 0"
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+            "bits", "default", "rel", "%define", "%macro",
+            "%endmacro", "section", ".data", "msg", "db",
+            "len", "equ", "buf", "resb", ".text", "global",
+            "_start", "extern", "mov", "byte", "fld",
+            "st0", "fadd", "to", "st1", ".loop", "nop",
+            "jmp", "call",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        // The string dyes green, the label use and the
+        // macro call name stay plain.
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        // A backtick string dyes green whole, a
+        // macro-local label definition dyes whole, and
+        // the AT&T percent register still dyes.
+        val misc = "msg db `hi\\n`\n%%loop:\n    jmp %%loop\n" +
+            "mov %rax, %rbx"
+        val mspans = highlightAssembly(misc)
+        assertTrue(
+            mspans.any {
+                it.kind == PythonSpanKind.String &&
+                    misc.substring(it.start, it.end) == "`hi\\n`"
+            }
+        )
+        assertTrue(
+            mspans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    misc.substring(it.start, it.end) == "%%loop"
+            }
+        )
+        assertTrue(
+            mspans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    misc.substring(it.start, it.end) == "rax"
+            }
+        )
+    }
+
+    @Test
+    fun nasm229CaseInsensitive() {
+        // NASM is case-insensitive for directives and
+        // registers, and the scanner lowercases first.
+        val text = "SECTION .text\n%DEFINE XVAL 1\n" +
+            "MOV BYTE [RAX], 1\nFLD ST0"
+        val spans = highlightAssembly(text)
+        for (word in listOf("SECTION", "%DEFINE", "BYTE", "ST0")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
     }
 
 }

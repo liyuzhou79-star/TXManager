@@ -4548,8 +4548,12 @@ private val ASSEMBLY_SYSTEM_REGISTERS = setOf(
  * name falls back to a memory symbol (the Intel cr16
  * spelling assembles the same way). eip / eflags /
  * rflags / gdtr / idtr / ldtr are not operand registers
- * at all, and the NASM st0-st7 spellings assemble in
- * neither GAS syntax, so the whole st0 word stays plain.
+ * at all. The NASM st0-st7 spellings assemble in
+ * neither GAS syntax, but since v0.1.229 (the NASM
+ * audit, probe-nasm229.py) they dye through the st
+ * prefix branch below, like every other numbered
+ * family; st8 and st07 do not assemble in NASM
+ * either and stay plain.
  * cr / dr reserved numbers dye with the rest of 0-15:
  * clang accepts the encoding, so the range follows the
  * assembler. c16 / mm8 / cr16 / dr16 do not assemble,
@@ -4726,6 +4730,13 @@ private fun isAssemblyRegister(word: String): Boolean {
         "c" -> 15
         "mm" -> 7
         "cr", "dr" -> 15
+        // NASM x87 stack registers st0-st7 (v0.1.229,
+        // probe-nasm229.py, NASM 2.16.03): the GAS
+        // spellings are st and st(1), the NASM spelling
+        // pastes the number on. st8 does not assemble,
+        // and a leading zero (st07) is rejected by the
+        // shared guard above, like every other prefix.
+        "st" -> 7
         else -> return false
     }
     val num = tail.toIntOrNull() ?: return false
@@ -4953,11 +4964,14 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
  * .allow_index_reg / .disallow_index_reg,
  * .seh_unwind, .val / .dim / .tag / .ln.
  * .cv_inline_linetable / .cv_def_range never
- * assembled in any form the probe tried. NASM and
- * MASM directives (section / global / %macro, no
- * dot), Mach-O directives (.private_extern and
- * friends) and MIPS directives (.ent / .frame) are
- * not listed and stay plain. The dot is part of
+ * assembled in any form the probe tried. NASM
+ * directives (section / global / %macro, no dot)
+ * dye through [ASSEMBLY_NASM_WORDS] and
+ * [ASSEMBLY_NASM_PREPROCESSOR] since v0.1.229;
+ * MASM directives (proc / endp / invoke), Mach-O
+ * directives (.private_extern and friends) and MIPS
+ * directives (.ent / .frame) are not listed and
+ * stay plain. The dot is part of
  * every name: the bare int / zero dye as mnemonics,
  * .int / .zero dye through this table. Case-
  * insensitive at the use site, like every word:
@@ -5026,6 +5040,136 @@ private val ASSEMBLY_DIRECTIVES = setOf(
     ".cfi_window_save", ".secrel32",
 )
 
+
+/**
+ * NASM words: 64 bare words in this set (v0.1.229,
+ * probe-nasm229.py, NASM 2.16.03) — the no-dot syntax
+ * of the other big x86 assembler, whole-class dyed
+ * like the GAS directives: directives and modes 23
+ * (section / segment / global / extern / required /
+ * common / static / bits / use16 / use32 / use64 /
+ * default / cpu / float / org / align / alignb /
+ * group / import / export / warning / list /
+ * absolute), data and reservation 23 (db / dw / dd /
+ * dq / dt / do / dy / dz, resb / resw / resd / resq /
+ * rest / reso / resy / resz, equ / times / incbin,
+ * struc / endstruc / istruc / iend) and size and
+ * qualifier words 18 (byte / word / dword / qword /
+ * tword / oword / yword / zword, near / far / short /
+ * long / strict / nosplit / wrt / seg / rel / to).
+ * Every name assembled in a real use in the probe
+ * (import / export / group / static in the obj gate,
+ * org / use16 / far in the bin gate, use32 / long in
+ * the elf32 gate, the rest elf64); library / module
+ * are not NASM directives at all, and require is
+ * spelled required. The at of istruc and the abs of
+ * default abs already dye as mnemonics and are not
+ * repeated here. Fifteen of these also exist dotted
+ * in [ASSEMBLY_DIRECTIVES] (.section / .global /
+ * .byte and friends); the dot tells them apart, so
+ * the bare NASM form and the dotted GAS form dye
+ * through their own tables. Case-insensitive at the
+ * use site, like every word. The shared scanner
+ * cannot tell GAS from NASM, so a same-named symbol
+ * in a GAS file (a variable called default, times
+ * or byte in operand position) mis-dyes the same
+ * way x0 and mstatus do; a label that collides
+ * (byte: at line start) dyes as a label. Size words
+ * dye only here, in the assembly scanner — a Python
+ * or C variable called byte stays plain there.
+ */
+private val ASSEMBLY_NASM_WORDS = setOf(
+    // NASM 伪指令与模式 (23)
+    "absolute", "align", "alignb", "bits", "common", "cpu", "default",
+    "export", "extern", "float", "global", "group", "import", "list",
+    "org", "required", "section", "segment", "static", "use16", "use32",
+    "use64", "warning",
+    // NASM 数据与保留 (23)
+    "db", "dd", "do", "dq", "dt", "dw", "dy", "dz", "endstruc", "equ",
+    "iend", "incbin", "istruc", "resb", "resd", "reso", "resq", "rest",
+    "resw", "resy", "resz", "struc", "times",
+    // NASM 尺寸与限定 (18)
+    "byte", "dword", "far", "long", "near", "nosplit", "oword", "qword",
+    "rel", "seg", "short", "strict", "to", "tword", "word", "wrt", "yword",
+    "zword",
+)
+
+/**
+ * NASM preprocessor words: 52 words in this set
+ * (v0.1.229, probe-nasm229.py, NASM 2.16.03), the
+ * percent included in every name: macros and
+ * definitions 17 (%define / %idefine / %xdefine /
+ * %ixdefine / %undef / %assign / %macro / %imacro /
+ * %endmacro / %rotate / %stacksize / %arg / %local
+ * and the defalias family), conditionals 20 (the
+ * %if and %elif families, %else, %endif) and loops,
+ * context and miscellany 15 (%rep / %endrep /
+ * %exitrep, %push / %pop / %repl, %include /
+ * %depend / %pathsearch, %error / %warning /
+ * %fatal, %pragma / %line / %use). Every name
+ * assembled in a real use in the probe (%local in
+ * the elf32 gate); %pushctx / %popctx / %replctx /
+ * %comment / %endcomment are not NASM 2.16 words,
+ * and %clear defalias hangs NASM 2.16.03 outright,
+ * so %clear stays plain until a newer NASM can be
+ * probed. A percent word that is not in the table
+ * stays plain and only the percent is skipped, so
+ * the AT&T register form (%rax) still dyes rax as a
+ * register, a macro parameter (%1) stays plain, and
+ * the modulo operator (a % b) is untouched.
+ * Case-insensitive at the use site, like every word.
+ */
+private val ASSEMBLY_NASM_PREPROCESSOR = setOf(
+    // NASM 预处理器：宏与定义 (17)
+    "%arg", "%assign", "%defalias", "%define", "%endmacro", "%idefalias",
+    "%idefine", "%ifdefalias", "%imacro", "%ixdefine", "%local", "%macro",
+    "%rotate", "%stacksize", "%undef", "%undefalias", "%xdefine",
+    // NASM 预处理器：条件 (20)
+    "%elif", "%elifdef", "%elifempty", "%elifenv", "%elifidn", "%elifidni",
+    "%elifndef", "%elifnum", "%elifstr", "%else", "%endif", "%if",
+    "%ifdef", "%ifempty", "%ifenv", "%ifidn", "%ifidni", "%ifndef",
+    "%ifnum", "%ifstr",
+    // NASM 预处理器：循环／上下文／杂项 (15)
+    "%depend", "%endrep", "%error", "%exitrep", "%fatal", "%include",
+    "%line", "%pathsearch", "%pop", "%pragma", "%push", "%rep", "%repl",
+    "%use", "%warning",
+)
+
+/**
+ * Whether the bare word at [at] is a NASM label without
+ * a colon: the word itself dyes by no other rule (not a
+ * mnemonic, not a NASM word, not a register), and the
+ * next word on the same line is a NASM word (msg db,
+ * len equ, buf resb — all assemble in NASM 2.16.03,
+ * probe-nasm229.py). A label before an instruction
+ * without a colon (foo mov eax, 1) also assembles in
+ * NASM, but dyeing that shape would dye every
+ * near-miss mnemonic in front of a real one (bndx jmp
+ * in the MPX near-miss list), so it stays plain, and
+ * so do a label alone on its line and a macro call.
+ */
+private fun isNasmNoColonLabel(text: String, at: Int): Boolean {
+    val n = text.length
+    var j = at
+    while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+    if (j == at) return false
+    val word = text.substring(at, j)
+    val lower = word.lowercase()
+    if (lower in ASSEMBLY_MNEMONICS || lower in ASSEMBLY_NASM_WORDS ||
+        isAssemblyRegister(word)
+    ) {
+        return false
+    }
+    var k = j
+    while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k == j || k >= n) return false
+    if (!text[k].isLetter() && text[k] != '_') return false
+    var m = k
+    while (m < n && (text[m].isLetterOrDigit() || text[m] == '_')) m++
+    val next = text.substring(k, m).lowercase()
+    return next in ASSEMBLY_NASM_WORDS
+}
+
 /**
  * Highlight assembly source (.s / .asm) in one linear pass:
  * instruction mnemonics, registers and label definitions dye
@@ -5068,6 +5212,27 @@ private val ASSEMBLY_DIRECTIVES = setOf(
  * the colon or the blanks. A label used as an operand
  * (b .L1, b 1b) stays plain, and so does an assignment
  * symbol (foo = 42).
+ * NASM syntax dyes through its own tables
+ * (v0.1.229, probe-nasm229.py, NASM 2.16.03): the
+ * bare directive, data and size words (section /
+ * global / db / resb / equ / times / byte / qword)
+ * through [ASSEMBLY_NASM_WORDS], the preprocessor
+ * words (%define / %macro / %endif, percent
+ * included) through [ASSEMBLY_NASM_PREPROCESSOR],
+ * and the x87 stack registers st0-st7 through the
+ * register branch. A NASM label without a colon
+ * (msg db "hi", len equ $ - msg) dyes as a label
+ * when the next word on the line is a NASM word; a
+ * label before an instruction without a colon
+ * (foo mov eax, 1) and a label alone on its line
+ * stay plain. A macro-local label definition
+ * (%%loop:) dyes whole, its uses stay plain like
+ * every label use. A backtick string (the NASM
+ * escape form) dyes green whole. Numbers in NASM
+ * shapes (10h, 1010b) and the current-position
+ * signs ($ and $$) stay plain, like every number.
+ * A percent word outside the table keeps the AT&T
+ * reading: %rax dyes rax, %1 and a % b stay plain.
  * b / bc followed by a dot and a condition code dye as one
  * span (b.eq / bc.eq, v0.1.184 for bc) — bl.eq does not, A64 has no conditional BL.
  * An A32 mnemonic with a condition-code suffix
@@ -5121,7 +5286,7 @@ private val ASSEMBLY_DIRECTIVES = setOf(
  * probe-reg223.py, probe-sysreg224.py,
  * probe-sysreg225.py, probe-directive226.py,
  * probe-stragglers227.py,
- * probe-numlabelcomment228.py) and
+ * probe-numlabelcomment228.py, probe-nasm229.py) and
  * clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
@@ -5202,6 +5367,74 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                 i = j
                 atLabelPos = false
             }
+            c == '%' -> {
+                // A NASM preprocessor word (%define,
+                // %macro, %endif) dyes whole, percent
+                // included, when it is in the table; a
+                // macro-local label definition (%%loop:)
+                // dyes whole too. Anything else skips
+                // only the percent, so %rax still dyes
+                // rax as a register and %1 stays plain.
+                var j = i + 1
+                if (j < n && text[j] == '%' && atLabelPos) {
+                    var k = j + 1
+                    while (k < n && (text[k].isLetterOrDigit() ||
+                            text[k] == '_')
+                    ) k++
+                    var m = k
+                    while (m < n && (text[m] == ' ' || text[m] == '\t')) m++
+                    if (k > j + 1 && m < n && text[m] == ':' &&
+                        (m + 1 >= n || text[m + 1] != ':')
+                    ) {
+                        out.add(PythonSpan(i, k, PythonSpanKind.Keyword))
+                        i = k
+                        atLabelPos = true
+                    } else {
+                        i++
+                        atLabelPos = false
+                    }
+                } else {
+                    while (j < n && (text[j].isLetterOrDigit() ||
+                            text[j] == '_')
+                    ) j++
+                    if (j > i + 1 &&
+                        text.substring(i, j).lowercase() in
+                        ASSEMBLY_NASM_PREPROCESSOR
+                    ) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        i = j
+                    } else {
+                        i++
+                    }
+                    atLabelPos = false
+                }
+            }
+            c == '`' -> {
+                // A NASM backtick string (the escape form)
+                // dyes green whole; a backslash skips the
+                // next character, like the other strings.
+                var j = i + 1
+                var closed = false
+                while (j < n && text[j] != '\n') {
+                    if (text[j] == '\\') {
+                        j += 2
+                        continue
+                    }
+                    if (text[j] == '`') {
+                        j++
+                        closed = true
+                        break
+                    }
+                    j++
+                }
+                if (closed) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.String))
+                    i = j
+                } else {
+                    i++
+                }
+                atLabelPos = false
+            }
             c.isDigit() && atLabelPos -> {
                 // A numeric local label definition (1:,
                 // 12 :, 1: 2:) dyes like a named one; a
@@ -5263,6 +5496,18 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                     out.add(PythonSpan(i, labelEnd, PythonSpanKind.Keyword))
                     i = labelEnd
                     atLabelPos = true
+                } else if (wasLabelPos && c != '.' && c != '$' &&
+                    isNasmNoColonLabel(text, i)
+                ) {
+                    // A NASM label without a colon (msg db,
+                    // len equ) dyes as a label; the word
+                    // after it dyes by the ordinary rules.
+                    var j = i
+                    while (j < n && (text[j].isLetterOrDigit() ||
+                            text[j] == '_')
+                    ) j++
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
                 } else if (c == '$') {
                     i++
                 } else
@@ -5348,6 +5593,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                             }
                         }
                         if (end != j || lower in ASSEMBLY_MNEMONICS ||
+                            lower in ASSEMBLY_NASM_WORDS ||
                             (isAssemblyRegister(word) && !hasInvalidTileSuffix(word, text, j) &&
                                 !isAlCsConditionCode(word, text, i)) ||
                             isAssemblyCondMnemonic(lower)
