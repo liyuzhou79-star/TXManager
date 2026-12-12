@@ -10178,14 +10178,14 @@ class SyntaxLanguageTest {
 
     @Test
     fun cNonKeywords() {
-        // These are all legal variable names in C17, not
-        // keywords — the compiler proves it (probe-c.py
-        // nonkw-*): bool / true / false need <stdbool.h>,
-        // and / or / not need <iso646.h>, and the rest are
-        // C++ words or plain identifiers.
-        val text = "bool = 1\ntrue = 2\nfalse = 3\nclass = 4\n" +
+        // These are all legal variable names in C, not
+        // keywords: and / or / not need <iso646.h>, and the
+        // rest are C++ words or plain identifiers. bool /
+        // true / false / nullptr left this list in v0.1.233
+        // — C23 made them keywords (kw233C23Words).
+        val text = "class = 4\n" +
             "template = 5\nnamespace = 6\nnew = 7\ndelete = 8\n" +
-            "nullptr = 9\nand = 10\nor = 11\nnot = 12\n" +
+            "and = 10\nor = 11\nnot = 12\n" +
             "private = 13\npublic = 14\ntypename = 15\n" +
             "virtual = 16\nInt = 17\nReturn = 18\nVOID = 19"
         val spans = highlightC(text)
@@ -37574,5 +37574,169 @@ class SyntaxLanguageTest {
             listOf("val", "val", "val"),
             keywords(later, SyntaxLanguage.KOTLIN)
         )
+    }
+
+    @Test
+    fun kw233NewWordsDye() {
+        // v0.1.233 keyword audit: the words each table was
+        // missing dye now, language by language.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        fun dyed(
+            text: String,
+            lang: SyntaxLanguage,
+            word: String
+        ): Boolean = keywords(text, lang).contains(word)
+        val cases = listOf(
+            Triple("match x case 1", SyntaxLanguage.PYTHON, "match"),
+            Triple("match x case 1", SyntaxLanguage.PYTHON, "case"),
+            Triple("x = bytearray eval compile", SyntaxLanguage.PYTHON, "bytearray"),
+            Triple("x = bytearray eval compile", SyntaxLanguage.PYTHON, "eval"),
+            Triple("value class P inner dynamic", SyntaxLanguage.KOTLIN, "value"),
+            Triple("value class P inner dynamic", SyntaxLanguage.KOTLIN, "inner"),
+            Triple("module m requires exports opens uses provides transitive", SyntaxLanguage.JAVA, "requires"),
+            Triple("module m requires exports opens uses provides transitive", SyntaxLanguage.JAVA, "transitive"),
+            Triple("using x = open()", SyntaxLanguage.JAVASCRIPT, "using"),
+            Triple("let s: symbol bigint boolean unique", SyntaxLanguage.TYPESCRIPT, "symbol"),
+            Triple("let s: symbol bigint boolean unique", SyntaxLanguage.TYPESCRIPT, "boolean"),
+            Triple("co_await co_return co_yield char8_t wchar_t const_cast override final import module", SyntaxLanguage.CPLUSPLUS, "co_await"),
+            Triple("co_await co_return co_yield char8_t wchar_t const_cast override final import module", SyntaxLanguage.CPLUSPLUS, "override"),
+            Triple("nullable nonnull __kindof", SyntaxLanguage.OBJECTIVE_C, "nullable"),
+            Triple("nullable nonnull __kindof", SyntaxLanguage.OBJECTIVE_C, "__kindof"),
+            Triple("SELECT row_number() OVER (PARTITION BY x) FROM t", SyntaxLanguage.SQL, "OVER"),
+            Triple("SELECT row_number() OVER (PARTITION BY x) FROM t", SyntaxLanguage.SQL, "PARTITION"),
+            Triple("truncate table t", SyntaxLanguage.SQL, "truncate"),
+            Triple("union U macro_rules m", SyntaxLanguage.RUST, "union"),
+            Triple("union U macro_rules m", SyntaxLanguage.RUST, "macro_rules"),
+            Triple("<?php endfor insteadof callable mixed never parent self", SyntaxLanguage.PHP, "endfor"),
+            Triple("<?php endfor insteadof callable mixed never parent self", SyntaxLanguage.PHP, "insteadof"),
+            Triple("macro M package isolated distributed sending", SyntaxLanguage.SWIFT, "macro"),
+            Triple("macro M package isolated distributed sending", SyntaxLanguage.SWIFT, "package"),
+            Triple("puts __FILE__ __LINE__ __ENCODING__", SyntaxLanguage.RUBY, "__FILE__"),
+            Triple("collectgarbage _G _VERSION", SyntaxLanguage.LUA, "collectgarbage"),
+            Triple("record R required file scoped partial yield where dynamic nameof global init", SyntaxLanguage.CSHARP, "required"),
+            Triple("record R required file scoped partial yield where dynamic nameof global init", SyntaxLanguage.CSHARP, "file"),
+            Triple("record R required file scoped partial yield where dynamic nameof global init", SyntaxLanguage.CSHARP, "scoped"),
+            Triple("Never x", SyntaxLanguage.DART, "Never"),
+            Triple("given enum export then", SyntaxLanguage.SCALA, "given"),
+            Triple("given enum export then", SyntaxLanguage.SCALA, "enum"),
+            Triple("pattern family via", SyntaxLanguage.HASKELL, "pattern"),
+            Triple("pattern family via", SyntaxLanguage.HASKELL, "via"),
+            Triple("__STACKTRACE__ unquote_splicing", SyntaxLanguage.ELIXIR, "__STACKTRACE__"),
+            Triple("__STACKTRACE__ unquote_splicing", SyntaxLanguage.ELIXIR, "unquote_splicing")
+        )
+        for ((text, lang, word) in cases) {
+            assertTrue(word + " in " + lang, dyed(text, lang, word))
+        }
+        // SQL and PHP stay case-insensitive, the rest do not.
+        assertTrue(dyed("select over partition", SyntaxLanguage.SQL, "over"))
+        assertTrue(dyed("<?php ENDFOR", SyntaxLanguage.PHP, "ENDFOR"))
+        assertTrue(!dyed("Match Case", SyntaxLanguage.PYTHON, "Match"))
+        assertTrue(!dyed("VALUE CLASS", SyntaxLanguage.KOTLIN, "VALUE"))
+    }
+
+    @Test
+    fun kw233C23Words() {
+        // v0.1.233: C23 made bool / true / false / nullptr
+        // and friends keywords; they dye in C now, and the
+        // preprocessor knows elifdef / elifndef / embed.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        val c = "bool ok = true; bool no = false; " +
+            "void *p = nullptr; constexpr int n = 1; " +
+            "typeof(n) m; typeof_unqual(n) k; _BitInt(8) b; " +
+            "alignas(8) int a; static_assert(1); thread_local int t;"
+        val dyed = keywords(c, SyntaxLanguage.C)
+        for (word in listOf(
+            "bool", "true", "false", "nullptr", "constexpr",
+            "typeof", "typeof_unqual", "_BitInt", "alignas",
+            "static_assert", "thread_local"
+        )) {
+            assertTrue(word, dyed.contains(word))
+        }
+        val pre = "#elifdef X\n#elifndef Y\n#embed <data>\nint kept;"
+        val preDyed = keywords(pre, SyntaxLanguage.CPLUSPLUS)
+        for (word in listOf("#elifdef", "#elifndef", "#embed", "int")) {
+            assertTrue(word, preDyed.contains(word))
+        }
+    }
+
+    @Test
+    fun kw233RemovedWordsPlain() {
+        // v0.1.233: words that are not the language's own
+        // stay plain — typeof is not Kotlin, and the ES3
+        // Java-flavoured future-reserved words are not
+        // JavaScript (int / long are legal variable names).
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        val kt = keywords("val typeof = 1", SyntaxLanguage.KOTLIN)
+        assertTrue(kt.contains("val"))
+        assertTrue(!kt.contains("typeof"))
+        val jsText = "let int = 1; let long = 2; let boolean = 3; " +
+            "let final = 4; let goto = 5; let native = 6;"
+        val js = keywords(jsText, SyntaxLanguage.JAVASCRIPT)
+        for (word in listOf(
+            "int", "long", "boolean", "final", "goto", "native",
+            "byte", "char", "double", "float", "short",
+            "synchronized", "transient", "volatile"
+        )) {
+            assertTrue(word, !js.contains(word))
+        }
+        assertTrue(js.contains("let"))
+        // boolean is a TypeScript type word, so it dyes there.
+        val ts = keywords(
+            "let boolean = 3", SyntaxLanguage.TYPESCRIPT
+        )
+        assertTrue(ts.contains("boolean"))
+        // Near-miss spellings never dye whole.
+        val py = keywords(
+            "matcher cases values", SyntaxLanguage.PYTHON
+        )
+        assertTrue(py.isEmpty())
+        val scala = keywords(
+            "givenx enumx export1", SyntaxLanguage.SCALA
+        )
+        assertTrue(scala.isEmpty())
+    }
+
+    @Test
+    fun kw233UnchangedTables() {
+        // v0.1.233: Go / JSON / Shell tables were already
+        // complete and stay as they were.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        val go = keywords(
+            "func f[T any](x T) comparable { return clear }",
+            SyntaxLanguage.GO
+        )
+        for (word in listOf("func", "any", "comparable", "return")) {
+            assertTrue(word, go.contains(word))
+        }
+        val json = keywords(
+            "{\"a\": true, \"b\": false, \"c\": null}",
+            SyntaxLanguage.JSON
+        )
+        assertEquals(listOf("true", "false", "null"), json)
+        val sh = keywords(
+            "for x in a b; do echo in; done", SyntaxLanguage.SHELL
+        )
+        assertTrue(sh.contains("for"))
+        assertTrue(sh.contains("done"))
     }
 }

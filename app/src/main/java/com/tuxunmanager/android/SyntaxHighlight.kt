@@ -310,13 +310,14 @@ fun spansForLanguage(
     }
 }
 
-/** Python 3 keywords, the full set. */
+/** Python 3 keywords: the 35 hard keywords plus the soft
+ * keywords match / case (type dyes through the builtins). */
 private val PYTHON_KEYWORDS = setOf(
     "False", "None", "True", "and", "as", "assert", "async", "await",
     "break", "class", "continue", "def", "del", "elif", "else",
     "except", "finally", "for", "from", "global", "if", "import",
     "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise",
-    "return", "try", "while", "with", "yield"
+    "return", "try", "while", "with", "yield", "match", "case"
 )
 
 /**
@@ -331,7 +332,10 @@ private val PYTHON_BUILTINS = setOf(
     "isinstance", "issubclass", "iter", "len", "list", "map", "max",
     "min", "next", "object", "oct", "open", "ord", "pow", "print",
     "range", "repr", "reversed", "round", "set", "setattr", "slice",
-    "sorted", "str", "sum", "super", "tuple", "type", "vars", "zip"
+    "sorted", "str", "sum", "super", "tuple", "type", "vars", "zip",
+    "bytearray", "callable", "classmethod", "compile", "complex",
+    "delattr", "eval", "exec", "globals", "help", "locals",
+    "memoryview", "property", "staticmethod", "breakpoint"
 )
 
 /** A word that can sit right against a quote as a string prefix. */
@@ -456,13 +460,14 @@ private val KOTLIN_KEYWORDS = setOf(
     "as", "break", "class", "continue", "do", "else", "false", "for",
     "fun", "if", "in", "interface", "is", "null", "object", "package",
     "return", "super", "this", "throw", "true", "try", "typealias",
-    "typeof", "val", "var", "when", "while",
+    "val", "var", "when", "while",
     "public", "private", "protected", "internal", "open", "final",
     "abstract", "override", "lateinit", "data", "sealed", "suspend",
     "inline", "const", "companion", "crossinline", "noinline",
     "reified", "tailrec", "operator", "infix", "external", "expect",
     "actual", "by", "get", "set", "constructor", "init", "import",
-    "vararg", "out", "where", "enum", "annotation", "delegate", "field"
+    "vararg", "out", "where", "enum", "annotation", "delegate", "field",
+    "inner", "value", "dynamic"
 )
 
 /**
@@ -682,7 +687,9 @@ private val JAVA_KEYWORDS = setOf(
     "static", "strictfp", "super", "switch", "synchronized",
     "this", "throw", "throws", "transient", "try", "void",
     "volatile", "while", "true", "false", "null",
-    "var", "record", "sealed", "permits", "yield"
+    "var", "record", "sealed", "permits", "yield",
+    "module", "requires", "exports", "opens", "uses", "provides",
+    "transitive"
 )
 
 /**
@@ -859,10 +866,8 @@ private val JAVASCRIPT_KEYWORDS = setOf(
     "switch", "this", "throw", "true", "try", "typeof", "var",
     "void", "while", "with", "yield", "let", "static", "enum",
     "implements", "package", "protected", "interface", "private",
-    "public", "abstract", "boolean", "byte", "char", "double",
-    "final", "float", "goto", "int", "long", "native", "short",
-    "synchronized", "transient", "volatile",
-    "async", "of", "get", "set", "from", "as"
+    "public", "abstract",
+    "async", "of", "get", "set", "from", "as", "using"
 )
 
 /**
@@ -1115,7 +1120,8 @@ private val TYPESCRIPT_KEYWORDS = JAVASCRIPT_KEYWORDS + setOf(
     "type", "namespace", "declare", "readonly", "keyof", "infer",
     "string", "number", "any", "unknown", "never", "undefined",
     "module", "override", "accessor", "asserts", "satisfies",
-    "constructor", "is"
+    "constructor", "is", "symbol", "bigint", "object", "unique",
+    "intrinsic", "boolean"
 )
 
 /**
@@ -1200,13 +1206,17 @@ private val CPLUSPLUS_KEYWORDS = setOf(
     "private", "protected", "public", "reinterpret_cast",
     "requires", "static_assert", "static_cast", "template",
     "this", "thread_local", "throw", "true", "try", "typeid",
-    "typename", "using", "virtual", "xor", "xor_eq"
+    "typename", "using", "virtual", "xor", "xor_eq",
+    "co_await", "co_return", "co_yield", "char8_t", "char16_t",
+    "char32_t", "wchar_t", "const_cast", "override", "final",
+    "import", "module"
 )
 
 /** Preprocessor directive words after '#'. */
 private val CPLUSPLUS_DIRECTIVES = setOf(
     "include", "define", "ifdef", "ifndef", "endif", "pragma",
-    "if", "else", "elif", "undef", "error", "warning", "line"
+    "if", "else", "elif", "undef", "error", "warning", "line",
+    "elifdef", "elifndef", "embed"
 )
 
 /**
@@ -1442,13 +1452,13 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
     return out
 }
 
-/** C11 keywords, the full set. No C++ words here: class,
- * template, namespace, new, delete, private, public, typename,
- * virtual, friend, mutable, explicit, operator, this, try,
- * catch, throw, nullptr, and, or, not are plain identifiers
- * in C17, and bool / true / false only become keywords in
- * C23 — with no stdbool.h included they are plain identifiers
- * too, so they stay out of this table.
+/** C keywords: the C11 set plus the C23 additions (bool,
+ * true, false, nullptr, alignas, alignof, static_assert,
+ * thread_local, constexpr, typeof, typeof_unqual, _BitInt,
+ * _Decimal32 / 64 / 128). No C++ words here: class, template,
+ * namespace, new, delete, private, public, typename, virtual,
+ * friend, mutable, explicit, operator, this, try, catch,
+ * throw, and, or, not stay plain identifiers in C.
  */
 private val C_KEYWORDS = setOf(
     "auto", "break", "case", "char", "const", "continue",
@@ -1459,7 +1469,11 @@ private val C_KEYWORDS = setOf(
     "union", "unsigned", "void", "volatile", "while",
     "_Bool", "_Complex", "_Imaginary",
     "_Alignas", "_Alignof", "_Atomic", "_Generic", "_Noreturn",
-    "_Static_assert", "_Thread_local"
+    "_Static_assert", "_Thread_local",
+    "bool", "true", "false", "nullptr", "alignas", "alignof",
+    "static_assert", "thread_local", "constexpr", "typeof",
+    "typeof_unqual", "_BitInt", "_Decimal32", "_Decimal64",
+    "_Decimal128"
 )
 
 /**
@@ -1580,7 +1594,8 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
     "__strong", "__weak", "__autoreleasing", "__unsafe_unretained",
     "self", "super", "instancetype",
     "in", "out", "inout", "byref", "bycopy", "oneway",
-    "nil", "YES", "NO", "NSString"
+    "nil", "YES", "NO", "NSString",
+    "nullable", "nonnull", "null_unspecified", "__kindof"
 )
 
 /** The preprocessor words that take a header name in ObjC:
@@ -1598,7 +1613,9 @@ private val OBJECTIVE_C_HEADER_WORDS = setOf("include", "import")
  * consteval / constinit / requires are C++20 keywords that still
  * compile as variable names under the default standard, so they
  * stay plain here (the .cpp table dyes them — a known mismatch,
- * to be unified once the standard version is pinned).
+ * to be unified once the standard version is pinned). The
+ * coroutine / char*_t / override / final words dye here like
+ * the .cpp table (v0.1.233).
  */
 private val OBJECTIVE_C_CPP_KEYWORDS = setOf(
     "alignas", "alignof", "and", "and_eq", "bitand",
@@ -1610,7 +1627,10 @@ private val OBJECTIVE_C_CPP_KEYWORDS = setOf(
     "private", "protected", "public", "reinterpret_cast",
     "static_assert", "static_cast", "template",
     "this", "thread_local", "throw", "true", "try", "typeid",
-    "typename", "using", "virtual", "xor", "xor_eq"
+    "typename", "using", "virtual", "xor", "xor_eq",
+    "co_await",
+    "co_return", "co_yield", "char8_t", "char16_t", "char32_t",
+    "wchar_t", "const_cast", "override", "final"
 )
 
 /**
@@ -8831,14 +8851,17 @@ private val SQL_KEYWORDS = setOf(
     "CURRENT_DATE", "CURRENT_TIME", "CURRENT_TIMESTAMP",
     "GRANT", "REVOKE", "REPLACE", "IGNORE", "CONFLICT", "DO",
     "NOTHING", "EXCLUDED", "RETURNING", "DATABASE", "SCHEMA",
-    "ATTACH", "DETACH"
+    "ATTACH", "DETACH",
+    "OVER", "PARTITION", "WINDOW", "FILTER", "FETCH", "ROWS",
+    "ONLY", "TRUNCATE", "MATERIALIZED", "LATERAL"
 )
 
 /** SQL type names, dyed like keywords. */
 private val SQL_TYPES = setOf(
     "INTEGER", "INT", "TEXT", "REAL", "BLOB", "VARCHAR", "CHAR",
     "DATE", "DATETIME", "BOOLEAN", "NUMERIC", "DECIMAL", "FLOAT",
-    "DOUBLE", "SMALLINT", "BIGINT", "CLOB", "TIMESTAMP", "TIME"
+    "DOUBLE", "SMALLINT", "BIGINT", "CLOB", "TIMESTAMP", "TIME",
+    "JSON", "JSONB", "UUID", "SERIAL", "INTERVAL"
 )
 
 /**
@@ -9056,7 +9079,7 @@ private val RUST_KEYWORDS = setOf(
     "use", "where", "while", "async", "await", "dyn",
     "abstract", "become", "box", "do", "final", "macro",
     "override", "priv", "typeof", "unsized", "virtual",
-    "yield", "try", "gen"
+    "yield", "try", "gen", "union", "macro_rules"
 )
 
 /** Rust type names, dyed like keywords. */
@@ -9619,7 +9642,8 @@ private val PHP_KEYWORDS = setOf(
     "include", "include_once", "die", "exit", "eval",
     "declare", "enddeclare", "goto", "match", "fn",
     "readonly", "enum", "yield", "and", "or", "xor",
-    "true", "false", "null"
+    "true", "false", "null", "endfor", "insteadof", "callable",
+    "iterable", "mixed", "never", "void", "parent", "self", "from"
 )
 
 /**
@@ -9922,7 +9946,8 @@ private val SWIFT_KEYWORDS = setOf(
     "final", "lazy", "weak", "unowned", "override",
     "required", "convenience", "dynamic", "indirect",
     "mutating", "nonmutating", "optional", "get", "set",
-    "willSet", "didSet", "infix", "postfix", "prefix"
+    "willSet", "didSet", "infix", "postfix", "prefix",
+    "macro", "package", "isolated", "distributed", "sending"
 )
 
 /**
@@ -10281,7 +10306,8 @@ private val RUBY_KEYWORDS = setOf(
     "ensure", "false", "for", "if", "in", "module", "next",
     "nil", "not", "or", "redo", "rescue", "retry", "return",
     "self", "super", "then", "true", "undef", "unless",
-    "until", "when", "while", "yield"
+    "until", "when", "while", "yield",
+    "__FILE__", "__LINE__", "__ENCODING__"
 )
 
 /**
@@ -10947,7 +10973,8 @@ private val LUA_BUILTINS = setOf(
     "require", "print", "pairs", "ipairs", "tostring",
     "tonumber", "type", "pcall", "xpcall", "error", "assert",
     "select", "next", "rawget", "rawset", "rawequal", "rawlen",
-    "setmetatable", "getmetatable", "load", "loadfile", "dofile"
+    "setmetatable", "getmetatable", "load", "loadfile", "dofile",
+    "collectgarbage", "_G", "_VERSION"
 )
 
 /**
@@ -11170,7 +11197,9 @@ private val CSHARP_KEYWORDS = setOf(
     "this", "throw", "true", "try", "typeof", "uint",
     "ulong", "unchecked", "unsafe", "ushort", "using",
     "virtual", "void", "volatile", "while",
-    "var", "async", "await", "get", "set", "value"
+    "var", "async", "await", "get", "set", "value",
+    "record", "init", "required", "file", "scoped", "partial",
+    "yield", "where", "dynamic", "nameof", "global"
 )
 
 /**
@@ -11612,7 +11641,8 @@ private val DART_KEYWORDS = setOf(
     "true", "try", "typedef", "var", "void",
     "when", "while", "with", "yield",
     "int", "double", "num", "bool", "String",
-    "List", "Map", "Set", "Object", "Future", "Iterable"
+    "List", "Map", "Set", "Object", "Future", "Iterable",
+    "Never"
 )
 
 /**
@@ -12759,7 +12789,8 @@ private val HASKELL_KEYWORDS = setOf(
     "type", "where",
     "Int", "Integer", "String", "Bool", "Char",
     "Double", "Float", "Maybe", "Either", "IO",
-    "Ordering", "True", "False"
+    "Ordering", "True", "False",
+    "pattern", "family", "via"
 )
 
 /**
@@ -13029,7 +13060,7 @@ private val ELIXIR_KEYWORDS = setOf(
     "defmacrop", "defmodule", "defoverridable", "defp", "defprotocol",
     "defrecord", "defstruct", "for", "if", "import", "quote", "raise",
     "receive", "require", "super", "throw", "try", "unless", "unquote",
-    "use", "with"
+    "use", "with", "__STACKTRACE__", "unquote_splicing"
 )
 
 /**
