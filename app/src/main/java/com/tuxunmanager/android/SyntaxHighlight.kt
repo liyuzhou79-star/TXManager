@@ -5032,12 +5032,22 @@ private val ASSEMBLY_DIRECTIVES = setOf(
  * Keyword teal; strings and char literals dye green; //
  * comments, block comments and ; comments dye gray. Immediates
  * and numbers stay plain (no MT screenshot proves a color for
- * them), and # stays plain — # is an ARM
- * immediate (mov x0, #1), not a comment, even though it IS a
- * line comment in RISC-V and in x86 GAS: the shared scanner
- * cannot tell the arch apart, so a # comment line stays plain
- * in RISC-V and x86 files (a known small flaw; a word inside
- * one that matches the mnemonic table still dyes). A word
+ * them). A # comment dyes gray (v0.1.228,
+ * probe-numlabelcomment228.py): a # at the start of a line
+ * is a comment in every arch probed, or a preprocessor line
+ * in a .S file — a known preprocessor word after it dyes
+ * through the C directive scanner, anything else grays the
+ * whole line; a trailing # grays the rest of the line when
+ * a letter follows it and the last non-blank before it is
+ * not a comma, which keeps ARM immediates plain (mov x0,
+ * #1 and mov w0, #foo after the comma) while RISC-V and
+ * x86 trailing comments gray. The cost: an A32 shift symbol
+ * (lsl #foo, no comma before the #) grays by mistake, and a
+ * trailing comment starting with a digit stays plain. An @
+ * comment grays the same way when the @ stands after a
+ * blank, a colon or the start of a line (the A32 rule);
+ * an @ glued to a symbol (foo@PAGE, foo@@GLIBC) stays
+ * plain, and so does one glued to a number. A word
  * right after a digit never dyes (the x10 inside 0x10 is not
  * a register); a word right after a dot never dyes as a
  * mnemonic or a register (the int in .int 42 is a directive
@@ -5049,9 +5059,15 @@ private val ASSEMBLY_DIRECTIVES = setOf(
  * whole by longest match while .inst.x dyes only its
  * .inst head; the digit-led .2byte / .4byte / .8byte
  * dye whole too, while .5 stays a plain number); a
- * label is only a label at the start of a line,
- * followed by a colon, and the span covers the label without
- * the colon — a label used as an operand (b .L1) stays plain.
+ * label definition dyes whole — a plain name, a .L name, a
+ * numeric local label (1:), a dotted or dollar symbol
+ * (foo.bar:, foo$bar:, $foo:), several labels on one line
+ * (foo: bar:) and blanks before the colon (foo :) all dye,
+ * v0.1.228 — at the start of a line or right after another
+ * label definition, and the span covers the label without
+ * the colon or the blanks. A label used as an operand
+ * (b .L1, b 1b) stays plain, and so does an assignment
+ * symbol (foo = 42).
  * b / bc followed by a dot and a condition code dye as one
  * span (b.eq / bc.eq, v0.1.184 for bc) — bl.eq does not, A64 has no conditional BL.
  * An A32 mnemonic with a condition-code suffix
@@ -5104,7 +5120,8 @@ private val ASSEMBLY_DIRECTIVES = setOf(
  * probe-avx512208.py, probe-avx512209.py, probe-avx512210.py, probe-avx512211.py, probe-avx512212.py, probe-avx512213.py, probe-avx512214.py, probe-avx512215.py, probe-avx512216.py, probe-mask217.py, probe-x86recent218.py, probe-riscvrecent219.py, probe-a64recent220.py, probe-amxavx10221.py, probe-a32rest222.py,
  * probe-reg223.py, probe-sysreg224.py,
  * probe-sysreg225.py, probe-directive226.py,
- * probe-stragglers227.py) and
+ * probe-stragglers227.py,
+ * probe-numlabelcomment228.py) and
  * clang 23.0.1
  * (NDK r31 Beta 1, probe-r31.py).
  */
@@ -5112,6 +5129,11 @@ fun highlightAssembly(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
     var i = 0
     val n = text.length
+    // True where a label definition may stand: the start of
+    // a line, or right after another label definition on
+    // the same line (foo: bar:). Blanks and block comments
+    // keep it; anything else clears it.
+    var atLabelPos = true
     while (i < n) {
         val c = text[i]
         when {
@@ -5120,6 +5142,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                 while (j < n && text[j] != '\n') j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Comment))
                 i = j
+                atLabelPos = false
             }
             c == '/' && i + 1 < n && text[i + 1] == '*' -> {
                 i = scanJavaBlockComment(text, i, out)
@@ -5129,14 +5152,120 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                 while (j < n && text[j] != '\n') j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Comment))
                 i = j
+                atLabelPos = false
+            }
+            c == '#' -> {
+                atLabelPos = false
+                if (isAssemblyLineStart(text, i)) {
+                    // A line-start # is a comment, or a .S
+                    // preprocessor line when a known
+                    // directive word follows it.
+                    val after = scanCPlusPlusDirective(text, i, out)
+                    if (after > i + 1) {
+                        i = after
+                    } else {
+                        var j = i
+                        while (j < n && text[j] != '\n') j++
+                        out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                        i = j
+                    }
+                } else {
+                    // A trailing # comment (RISC-V, x86 GAS)
+                    // has a letter after it and no comma
+                    // before it; an ARM immediate after a
+                    // comma (mov w0, #foo) stays plain, and
+                    // so does a digit form (mov x0, #42).
+                    var k = i + 1
+                    while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+                    var p = i - 1
+                    while (p >= 0 && (text[p] == ' ' || text[p] == '\t')) p--
+                    if (k < n && (text[k].isLetter() || text[k] == '_') &&
+                        (p < 0 || text[p] != ',')
+                    ) {
+                        var j = i
+                        while (j < n && text[j] != '\n') j++
+                        out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                        i = j
+                    } else {
+                        i++
+                    }
+                }
+            }
+            c == '@' && (i == 0 || text[i - 1] == ' ' ||
+                text[i - 1] == '\t' || text[i - 1] == '\n' ||
+                text[i - 1] == ':') -> {
+                // An A32 @ comment. An @ glued to a symbol
+                // (foo@PAGE) or a number never reaches here.
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+                atLabelPos = false
+            }
+            c.isDigit() && atLabelPos -> {
+                // A numeric local label definition (1:,
+                // 12 :, 1: 2:) dyes like a named one; a
+                // reference (1f, 1b) stays plain.
+                var j = i
+                while (j < n && text[j].isDigit()) j++
+                var k = j
+                while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+                if (k < n && text[k] == ':' &&
+                    (k + 1 >= n || text[k + 1] != ':')
+                ) {
+                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    atLabelPos = true
+                } else {
+                    atLabelPos = false
+                }
+                i = j
             }
             c == '"' -> {
                 i = scanCPlusPlusString(text, i, out)
+                atLabelPos = false
             }
             c == '\'' -> {
                 i = scanJavaChar(text, i, out)
+                atLabelPos = false
             }
-            c.isLetter() || c == '_' || c == '.' -> {
+            c.isLetter() || c == '_' || c == '.' ||
+                (c == '$' && atLabelPos) -> {
+                val wasLabelPos = atLabelPos
+                atLabelPos = false
+                // A label definition in label position: the
+                // whole symbol name (dots and dollars
+                // included, foo.bar: / foo$bar: / $foo:),
+                // blanks allowed before the colon. A label
+                // beats a mnemonic (ret: is a label, not an
+                // instruction) and a directive tail
+                // (foo.text: is one label, not foo plus
+                // .text). No colon means no label: the
+                // ordinary word rules below decide.
+                var labelEnd = -1
+                if (wasLabelPos) {
+                    var j = i
+                    while (j < n && (text[j].isLetterOrDigit() ||
+                            text[j] == '_' || text[j] == '.' ||
+                            text[j] == '$')
+                    ) j++
+                    var k = j
+                    while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
+                    if (j > i && k < n && text[k] == ':' &&
+                        (k + 1 >= n || text[k + 1] != ':') &&
+                        text.substring(i, j).any {
+                            it.isLetter() || it == '_' || it == '$'
+                        }
+                    ) {
+                        labelEnd = j
+                    }
+                }
+                if (labelEnd != -1) {
+                    out.add(PythonSpan(i, labelEnd, PythonSpanKind.Keyword))
+                    i = labelEnd
+                    atLabelPos = true
+                } else if (c == '$') {
+                    i++
+                } else
                 if (c == '.' && i + 1 < n && text[i + 1].isDigit()) {
                     // A digit-led directive (.2byte) dyes whole;
                     // a dot in front of a plain number (.5) does not.
@@ -5157,13 +5286,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                     if (dotted) j++
                     while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
                     val word = text.substring(i, j)
-                    if (isAssemblyLineStart(text, i) && j < n && text[j] == ':') {
-                        // A label definition: the span covers the
-                        // label, not the colon. A label beats a
-                        // mnemonic (ret: is a label, not an instruction).
-                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
-                        i = j
-                    } else if (dotted) {
+                    if (dotted) {
                         // A directive (.text, .globl, .int) dyes
                         // whole, dot included, when it is in the
                         // table; .inst.n extends by longest
@@ -5235,7 +5358,16 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                     }
                 }
             }
-            else -> i++
+            else -> {
+                if (c == '\n') {
+                    atLabelPos = true
+                } else if (c != ' ' && c != '\t' && c != '\r' &&
+                    !(c == ':' && atLabelPos)
+                ) {
+                    atLabelPos = false
+                }
+                i++
+            }
         }
     }
     return out

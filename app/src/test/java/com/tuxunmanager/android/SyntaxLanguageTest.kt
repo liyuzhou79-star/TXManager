@@ -11963,6 +11963,256 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun numLabelComment228Numbers() {
+        // v0.1.228 audit: numbers stay plain in every form
+        // the assembler accepts (probe-numlabelcomment228.py);
+        // only the mnemonic and register around them dye.
+        fun spansOf(text: String) = highlightAssembly(text)
+        fun dyed(text: String, word: String): Boolean =
+            spansOf(text).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == word
+            }
+        for (form in listOf(
+            "42", "-42", "0x10", "0X1F", "0b1010", "017",
+            "123u", "0x10L", "123ull", "+42"
+        )) {
+            val text = ".word " + form
+            assertTrue(dyed(text, ".word"))
+            assertTrue(
+                spansOf(text).none {
+                    text.substring(it.start, it.end) == form
+                }
+            )
+        }
+        for (form in listOf(
+            "1.5", "1e10", "1e-5", "0x1p4", "0x1.8p1", ".5", "5."
+        )) {
+            val text = ".double " + form
+            assertTrue(dyed(text, ".double"))
+            assertTrue(
+                spansOf(text).none {
+                    text.substring(it.start, it.end) == form
+                }
+            )
+        }
+        // The letter tail of a number never dyes on its own:
+        // x10 in 0x10, b1010 in 0b1010, e10 in 1e10, p4 in
+        // 0x1p4, u in 123u are not words.
+        for (tail in listOf("x10", "b1010", "e10", "p4")) {
+            val text = "mov x0, #0" + tail
+            assertTrue(!dyed(text, tail))
+        }
+        assertTrue(!dyed(".word 123u", "u"))
+        // Immediate prefixes stay plain with their number.
+        assertEquals(2, spansOf("mov x0, #42").size)
+        assertEquals(2, spansOf("mov x0, #-1").size)
+        assertTrue(dyed("mov \$42, %eax", "mov"))
+        assertTrue(dyed("mov \$0x10, %eax", "eax"))
+        assertTrue(!dyed("mov \$foo, %eax", "foo"))
+        // A char literal dyes green, comment marks inside
+        // it included; the directive before it still dyes.
+        for (form in listOf("'a'", "'\\n'", "';'", "'#'", "'@'")) {
+            val text = ".word " + form
+            assertTrue(dyed(text, ".word"))
+            assertTrue(
+                spansOf(text).any {
+                    it.kind == PythonSpanKind.String &&
+                        text.substring(it.start, it.end) == form
+                }
+            )
+            assertTrue(
+                spansOf(text).none {
+                    it.kind == PythonSpanKind.Comment
+                }
+            )
+        }
+    }
+
+    @Test
+    fun numLabelComment228Labels() {
+        // v0.1.228: every label definition form the
+        // assembler accepts dyes whole; references and
+        // assignments stay plain.
+        fun dyed(text: String, word: String): Boolean =
+            highlightAssembly(text).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == word
+            }
+        for (label in listOf(
+            "foo", ".L1", ".Lfoo", "_foo1", "1", "12",
+            "foo.bar", "foo.text", "foo\$bar", "\$foo", "foo."
+        )) {
+            val text = label + ":\nret"
+            assertTrue(dyed(text, label))
+            assertTrue(dyed(text, "ret"))
+        }
+        // Blanks before the colon, several labels on one
+        // line, numeric and named mixed.
+        assertTrue(dyed("foo :\nret", "foo"))
+        assertTrue(dyed(".L1 :\nret", ".L1"))
+        assertTrue(dyed("1 :\nret", "1"))
+        val multi = "foo: bar: ret"
+        assertTrue(dyed(multi, "foo"))
+        assertTrue(dyed(multi, "bar"))
+        assertTrue(dyed(multi, "ret"))
+        val multiNum = "1: 2: ret"
+        assertTrue(dyed(multiNum, "1"))
+        assertTrue(dyed(multiNum, "2"))
+        assertTrue(dyed("foo:bar: ret", "bar"))
+        // References stay plain, numeric ones included.
+        assertTrue(!dyed("b foo", "foo"))
+        assertTrue(!dyed("b .L1", ".L1"))
+        assertTrue(!dyed("b 1b", "1"))
+        assertTrue(highlightAssembly("1f").isEmpty())
+        // An assignment symbol is not a label definition.
+        assertTrue(!dyed("foo = 42", "foo"))
+        assertTrue(dyed(".equ foo, 42", ".equ"))
+        assertTrue(!dyed(".equ foo, 42", "foo"))
+        // A dotted mnemonic and a directive at line start
+        // are not labels without a colon.
+        assertTrue(dyed("fence.i", "fence.i"))
+        assertTrue(dyed(".text", ".text"))
+        assertTrue(dyed("b.eq .L1", "b.eq"))
+    }
+
+    @Test
+    fun numLabelComment228Comments() {
+        // v0.1.228: # and @ comments dye gray; ARM #
+        // immediates and glued @ modifiers stay plain.
+        fun spansOf(text: String) = highlightAssembly(text)
+        fun dyed(text: String, word: String): Boolean =
+            spansOf(text).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == word
+            }
+        fun grayed(text: String, word: String): Boolean =
+            spansOf(text).any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == word
+            }
+        // Line-start # grays the whole line, words inside
+        // included, in every arch.
+        assertTrue(grayed("# mov x0\nret", "# mov x0"))
+        assertTrue(dyed("# mov x0\nret", "ret"))
+        assertTrue(!dyed("# mov x0\nret", "mov"))
+        assertTrue(grayed("  # mov a0\nret", "# mov a0"))
+        assertTrue(grayed("# 1 \"foo.c\"\nret", "# 1 \"foo.c\""))
+        // A preprocessor line dyes its directive word and
+        // header string instead of graying.
+        val inc = "#include \"foo.h\"\nret"
+        assertTrue(dyed(inc, "#include"))
+        assertTrue(
+            spansOf(inc).any {
+                it.kind == PythonSpanKind.String &&
+                    inc.substring(it.start, it.end) == "\"foo.h\""
+            }
+        )
+        assertTrue(dyed("#define FOO 42", "#define"))
+        assertTrue(!dyed("#define FOO 42", "FOO"))
+        // Trailing # comments gray; the instruction before
+        // them still dyes.
+        val trail = "ret # mov x0"
+        assertTrue(dyed(trail, "ret"))
+        assertTrue(grayed(trail, "# mov x0"))
+        assertTrue(!dyed(trail, "mov"))
+        assertTrue(grayed("ret #mov a0", "#mov a0"))
+        assertTrue(grayed("addi a0, a0, 42 # mov a1", "# mov a1"))
+        // ARM immediates after a comma stay plain, symbol
+        // and digit forms alike.
+        assertTrue(!grayed("mov w0, #foo", "#foo"))
+        assertTrue(!dyed("mov w0, #foo", "foo"))
+        assertEquals(2, spansOf("mov x0, #42").size)
+        assertTrue(
+            spansOf("add x0, x0, #:lo12:foo").none {
+                it.kind == PythonSpanKind.Comment
+            }
+        )
+        // @ comments gray after a blank or a label colon;
+        // a glued modifier stays plain.
+        assertTrue(grayed("@ mov r0\nbx lr", "@ mov r0"))
+        assertTrue(dyed("@ mov r0\nbx lr", "bx"))
+        assertTrue(grayed("bx lr @ mov r0", "@ mov r0"))
+        assertTrue(grayed("bx lr @mov r0", "@mov r0"))
+        assertTrue(grayed("foo:@ comment\nbx lr", "@ comment"))
+        val page = "adrp x0, foo@PAGE"
+        assertTrue(dyed(page, "adrp"))
+        assertTrue(
+            spansOf(page).none {
+                it.kind == PythonSpanKind.Comment
+            }
+        )
+        assertTrue(!dyed(page, "PAGE"))
+        // An apostrophe inside a # or @ comment opens no
+        // char literal and swallows nothing.
+        val apos = "# don't mov x0\nret"
+        assertTrue(grayed(apos, "# don't mov x0"))
+        assertTrue(dyed(apos, "ret"))
+        assertTrue(
+            spansOf(apos).none { it.kind == PythonSpanKind.String }
+        )
+        // -- is not an assembly comment: the words after
+        // it dye as ordinary code.
+        assertTrue(dyed("-- mov x0", "mov"))
+        assertTrue(
+            spansOf("-- mov x0").none {
+                it.kind == PythonSpanKind.Comment
+            }
+        )
+    }
+
+    @Test
+    fun numLabelComment228Sample() {
+        // One mixed sample per arch shape, from the probe
+        // forms: labels, numbers and comments together.
+        fun dyed(text: String, word: String): Boolean =
+            highlightAssembly(text).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == word
+            }
+        fun grayed(text: String, word: String): Boolean =
+            highlightAssembly(text).any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == word
+            }
+        val a64 = "# header mov\n" +
+            "foo.bar: mov x0, #0x10 // tail\n" +
+            "1: add x0, x0, #42\n" +
+            "b 1b\n" +
+            ".word 'a'\n"
+        assertTrue(grayed(a64, "# header mov"))
+        assertTrue(dyed(a64, "foo.bar"))
+        assertTrue(dyed(a64, "mov"))
+        assertTrue(dyed(a64, "1"))
+        assertTrue(dyed(a64, ".word"))
+        val rv = "loop: addi a0, a0, -1 # step mov\n" +
+            "bnez a0, loop\n"
+        assertTrue(dyed(rv, "loop"))
+        assertTrue(dyed(rv, "addi"))
+        assertTrue(grayed(rv, "# step mov"))
+        assertTrue(dyed(rv, "bnez"))
+        val a32 = "@ header mov\n" +
+            "foo: mov r0, #42 @ tail mov\n" +
+            "bx lr\n"
+        assertTrue(grayed(a32, "@ header mov"))
+        assertTrue(dyed(a32, "foo"))
+        assertTrue(grayed(a32, "@ tail mov"))
+        assertTrue(dyed(a32, "bx"))
+        // Other languages do not inherit the rules.
+        assertTrue(
+            highlightPython("# mov x0").any {
+                it.kind == PythonSpanKind.Comment
+            }
+        )
+        assertTrue(
+            highlightPython("foo = 1").none {
+                it.kind == PythonSpanKind.Keyword &&
+                    "foo = 1".substring(it.start, it.end) == "foo"
+            }
+        )
+    }
+
+    @Test
     fun assemblyBranchConditions() {
         // b plus a dot and a condition code dyes as one span.
         val eqText = "b.eq L"
