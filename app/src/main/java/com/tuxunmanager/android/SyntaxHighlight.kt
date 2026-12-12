@@ -6635,7 +6635,11 @@ private fun isPropertyColon(text: String, colonAt: Int): Boolean {
  * Numbers, color words like #fff and red, and value function
  * names like calc stay the default color — the colors are
  * provisional, copied from the Python set, until a screenshot
- * of MT opening a .css file says otherwise.
+ * of MT opening a .css file says otherwise. A word glued to a
+ * number is the tail of a dimension or an An+B step, never a
+ * selector (v0.1.234): the n of nth-child(2n+1) and the px of
+ * a top-level SCSS variable value stay plain, while h1 and
+ * .box1 still dye whole.
  */
 fun highlightCss(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -6741,6 +6745,13 @@ fun highlightCss(text: String): List<PythonSpan> {
             c.isLetter() || c == '_' || c == '-' -> {
                 var j = i
                 while (j < n && isCssNameChar(text[j])) j++
+                // A word glued to a digit is a number tail:
+                // the n of 2n+1, the px of a SCSS variable
+                // value 10px. Never a selector (v0.1.234).
+                if (i > 0 && text[i - 1].isDigit()) {
+                    i = j
+                    continue
+                }
                 val scanned = tryScanCssUrl(text, i, j, out)
                 if (scanned < 0) {
                     i = -scanned
@@ -7406,15 +7417,20 @@ private fun scanShellVariable(
  * command position and the reserved words come out teal, strings
  * and variable expansions come out green, '#' comments come out
  * gray. Command position is the start of a line or right after
- * ';', '&', '|', '&&', '||', '(', ')', ';;', 'then', 'do', 'else'
+ * ';', '&', '|', '&&', '||', '(', ')', 'then', 'do', 'else'
  * or 'elif'. A word holding '=' with a name in front of it is an
  * assignment, not a command, and stays plain — and the word after
- * it is still the command. "in" is a keyword only while a 'for'
- * header or a 'case' header is open, so "grep in file" stays
- * plain. 'for' / 'select' headers keep their list words plain
- * until 'do', ';' or a newline; 'case' headers keep the subject
- * plain until 'in', then the pattern words stay plain until ')'
- * or ';;'. A word followed by '(' on the same line is a function
+ * it is still the command. An assignment glued to a bracket is
+ * an array assignment (v0.1.234): the elements stay plain until
+ * the matching close bracket, across lines too, and the word
+ * after it is the command again. "in" is a keyword only while a
+ * 'for' header or a 'case' header is open, so "grep in file"
+ * stays plain. 'for' / 'select' headers keep their list words
+ * plain until 'do', ';' or a newline; 'case' headers keep the
+ * subject plain until 'in', then the pattern words stay plain
+ * until the pattern close bracket — the terminators ';;', ';&'
+ * and ';;&' go back to pattern position, and a '|' inside a
+ * pattern is alternation, not a pipe (v0.1.234). A word followed by '(' on the same line is a function
  * definition, not a call, and stays plain. Heredoc bodies
  * (after '<<' / '<<-') are literal text with no spans until the
  * line that is exactly the delimiter. Numbers, operators,
@@ -7431,6 +7447,9 @@ fun highlightShell(text: String): List<PythonSpan> {
     var inForHeader = false
     var inCaseHeader = false
     var inCaseBody = false
+    var inCasePattern = false
+    var arrayDepth = 0
+    var arrayPending = false
     var inTest = false
     var afterFunction = false
     val heredocQueue = ArrayList<Pair<String, Boolean>>()
@@ -7465,7 +7484,7 @@ fun highlightShell(text: String): List<PythonSpan> {
                 // header or a [[ ]] test, where the next word is
                 // still a pattern or a test word, and inside a
                 // case body that has not reached a command yet.
-                if (!inCaseHeader && !inTest &&
+                if (!inCaseHeader && !inTest && arrayDepth == 0 &&
                     !(inCaseBody && !expectCommand)
                 ) {
                     expectCommand = true
@@ -7515,7 +7534,18 @@ fun highlightShell(text: String): List<PythonSpan> {
                 expectCommand = false
             }
             c == '(' -> {
-                if (inCaseBody) {
+                if (arrayPending) {
+                    // Assignment glued to the bracket: an array
+                    // assignment, elements are arguments.
+                    arrayPending = false
+                    arrayDepth = 1
+                    expectCommand = false
+                    i++
+                } else if (arrayDepth > 0) {
+                    arrayDepth++
+                    expectCommand = false
+                    i++
+                } else if (inCaseBody) {
                     // '(' before a case pattern: not a command start.
                     i++
                 } else {
@@ -7524,21 +7554,60 @@ fun highlightShell(text: String): List<PythonSpan> {
                 }
             }
             c == ')' -> {
-                expectCommand = true
+                if (arrayDepth > 0) {
+                    arrayDepth--
+                    expectCommand = arrayDepth == 0
+                } else if (inCasePattern) {
+                    // The pattern close bracket: commands follow.
+                    inCasePattern = false
+                    expectCommand = true
+                } else {
+                    expectCommand = true
+                }
                 i++
             }
             c == ';' -> {
-                expectCommand = true
-                inForHeader = false
-                i++
+                if (arrayDepth > 0) {
+                    i++
+                } else if (inCaseBody && i + 1 < n &&
+                    (text[i + 1] == ';' || text[i + 1] == '&')
+                ) {
+                    // Case terminator ';;' / ';&' / ';;&': back
+                    // to pattern position, not command position.
+                    var j = i + 2
+                    if (j < n && text[j] == '&' &&
+                        text[i + 1] == ';'
+                    ) {
+                        j++
+                    }
+                    inCasePattern = true
+                    expectCommand = false
+                    inForHeader = false
+                    i = j
+                } else {
+                    expectCommand = true
+                    inForHeader = false
+                    i++
+                }
             }
             c == '|' -> {
-                expectCommand = true
-                i++
+                if (arrayDepth > 0 || inCasePattern) {
+                    // Alternation inside a case pattern or an
+                    // extglob element, not a pipe.
+                    expectCommand = false
+                    i++
+                } else {
+                    expectCommand = true
+                    i++
+                }
             }
             c == '&' -> {
-                expectCommand = true
-                i++
+                if (arrayDepth > 0) {
+                    i++
+                } else {
+                    expectCommand = true
+                    i++
+                }
             }
             c == '<' || c == '>' -> {
                 if (c == '>' && i + 1 < n && text[i + 1] == '&') {
@@ -7609,9 +7678,10 @@ fun highlightShell(text: String): List<PythonSpan> {
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                         inCaseHeader = false
                         inCaseBody = true
+                        inCasePattern = true
                         expectCommand = false
                     }
-                    word in SHELL_KEYWORDS &&
+                    word in SHELL_KEYWORDS && arrayDepth == 0 &&
                         (expectCommand || (word == "esac" && inCaseBody)) -> {
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                         when (word) {
@@ -7633,6 +7703,7 @@ fun highlightShell(text: String): List<PythonSpan> {
                             }
                             "esac" -> {
                                 inCaseBody = false
+                                inCasePattern = false
                                 expectCommand = true
                             }
                             "done" -> {
@@ -7678,7 +7749,14 @@ fun highlightShell(text: String): List<PythonSpan> {
                     }
                     isShellAssignment(word) -> {
                         // An assignment is not a command, and the
-                        // word after it still is.
+                        // word after it still is. Glued to a
+                        // bracket it opens an array assignment:
+                        // the elements are arguments (v0.1.234).
+                        if (word.endsWith('=') && j < n &&
+                            text[j] == '('
+                        ) {
+                            arrayPending = true
+                        }
                     }
                     word.all { it.isDigit() } && j < n &&
                         (text[j] == '>' || text[j] == '<') -> {

@@ -37739,4 +37739,170 @@ class SyntaxLanguageTest {
         assertTrue(sh.contains("for"))
         assertTrue(sh.contains("done"))
     }
+
+    @Test
+    fun num234CssNumberTailPlain() {
+        // v0.1.234: a word glued to a digit is a number tail,
+        // never a selector — the n of nth-child(2n+1) and the
+        // px / em of top-level SCSS variable values stay plain.
+        fun keywords(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.CSS)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        val nth = keywords(
+            "li:nth-child(2n+1) { color: red; }"
+        )
+        assertEquals(listOf("li", ":nth-child", "color"), nth)
+        val scss = keywords(
+            "\$w: 10px;\n\$h: 1.5em;\na { width: \$w; }"
+        )
+        for (tail in listOf("px", "em")) {
+            assertTrue(tail, tail !in scss)
+        }
+        assertTrue(scss.contains("width"))
+        // Element / class / id names holding digits dye whole.
+        val names = keywords(
+            "h1 { color: red; } .box1 { top: 0; }"
+        )
+        assertTrue(names.contains("h1"))
+        assertTrue(names.contains(".box1"))
+        // Declaration values were already plain and stay so.
+        val value = keywords(
+            "a { width: 10px; height: 100%; top: 1.5em; }"
+        )
+        assertEquals(listOf("a", "width", "height", "top"), value)
+    }
+
+    @Test
+    fun num234ShellArrayElementsPlain() {
+        // v0.1.234: array assignment elements are arguments,
+        // not commands — the first element used to dye.
+        fun keywords(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.SHELL)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("echo"),
+            keywords("a=(1 2 3); b=(foo bar); echo done")
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("a=(\n1\nfoo\n)\necho done")
+        )
+        assertEquals(
+            listOf("declare", "echo"),
+            keywords("declare -A m=([k]=1 [j]=2); echo ok")
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("a=(1) b=(2) echo hi")
+        )
+        // A subshell still opens command position.
+        assertEquals(
+            listOf("echo", "echo"),
+            keywords("(echo hi); echo done")
+        )
+    }
+
+    @Test
+    fun num234ShellCasePatternsPlain() {
+        // v0.1.234: case patterns after a terminator or an
+        // alternation bar stay plain; commands and esac dye.
+        fun keywords(text: String): List<String> =
+            spansForLanguage(text, SyntaxLanguage.SHELL)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("case", "in", "echo", "echo", "echo", "esac"),
+            keywords(
+                "case \$x in 1) echo one;; 2) echo two;; " +
+                    "*) echo other;; esac"
+            )
+        )
+        assertEquals(
+            listOf("case", "in", "echo", "echo", "esac"),
+            keywords(
+                "case \$x in 1|2) echo a;;& 3) echo b;; esac"
+            )
+        )
+        assertEquals(
+            listOf("case", "in", "echo", "echo", "esac"),
+            keywords(
+                "case \$x in\n1)\n  echo one\n  ;;\n" +
+                    "2)\n  echo two\n  ;;\nesac"
+            )
+        )
+    }
+
+    @Test
+    fun num234NumbersPlainAcrossLanguages() {
+        // v0.1.234 audit sweep: number forms stay plain in
+        // every language and the keyword after them still
+        // dyes. NotDyed is per word, never a whole-line zero.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        val py = keywords(
+            "x = 1j + 0x_FF + 1_000\nif x: pass",
+            SyntaxLanguage.PYTHON
+        )
+        assertEquals(listOf("if", "pass"), py)
+        val kt = keywords(
+            "val x = 1..10; val y = 10uL",
+            SyntaxLanguage.KOTLIN
+        )
+        assertEquals(listOf("val", "val"), kt)
+        val js = keywords(
+            "let x = 10n; let y = 1..toString()",
+            SyntaxLanguage.JAVASCRIPT
+        )
+        assertEquals(listOf("let", "let"), js)
+        val cpp = keywords(
+            "auto x = 1'000'000; auto y = 1.5s;",
+            SyntaxLanguage.CPLUSPLUS
+        )
+        assertEquals(listOf("auto", "auto"), cpp)
+        val rs = keywords(
+            "let x = 10u8; let y = 1..=10;",
+            SyntaxLanguage.RUST
+        )
+        assertEquals(listOf("let", "let"), rs)
+        val go = keywords(
+            "func f() { x := 10i; _ = x }",
+            SyntaxLanguage.GO
+        )
+        assertTrue(go.contains("func"))
+        for (tail in listOf("i", "x")) {
+            assertTrue(tail, tail !in go)
+        }
+        val sql = keywords(
+            "SELECT 1e10, .5 FROM t WHERE x = 1 AND y = 2",
+            SyntaxLanguage.SQL
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "AND"), sql
+        )
+        val yaml = keywords(
+            "a: 2026-12-13\nb: true",
+            SyntaxLanguage.YAML
+        )
+        assertEquals(listOf("a", "b", "true"), yaml)
+        val toml = keywords(
+            "a = 1979-05-27T07:32:00Z\nb = 0xFF",
+            SyntaxLanguage.TOML
+        )
+        assertEquals(listOf("a", "b"), toml)
+        val asm = keywords(
+            "mov x0, #0x10\nb 1f\n1: nop",
+            SyntaxLanguage.ASSEMBLY
+        )
+        for (tail in listOf("x10", "f")) {
+            assertTrue(tail, tail !in asm)
+        }
+        assertTrue(asm.contains("mov"))
+        assertTrue(asm.contains("nop"))
+    }
 }
