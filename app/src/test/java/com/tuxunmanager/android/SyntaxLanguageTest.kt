@@ -26558,6 +26558,348 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun x86Avx512FifthDye() {
+        // The 37 AVX-512 words the 212
+        // probe found missing
+        // (probe-avx512212.py,
+        // verified-table-avx512212.txt):
+        // the vpdpbsud pair, BF16, ER,
+        // PF, 4FMAPS / 4VNNIW. None of
+        // the 37 was already in. The PF
+        // lines are AT&T shaped (clang's
+        // Intel syntax rejects every PF
+        // form). Mask registers k1 / k2
+        // do not dye yet, pinned here.
+        val words = listOf(
+        "v4fmaddps", "v4fmaddss", "v4fnmaddps", "v4fnmaddss",
+        "vcvtne2ps2bf16", "vcvtneps2bf16", "vdpbf16ps", "vexp2pd",
+        "vexp2ps", "vgatherpf0dpd", "vgatherpf0dps", "vgatherpf0qpd",
+        "vgatherpf0qps", "vgatherpf1dpd", "vgatherpf1dps", "vgatherpf1qpd",
+        "vgatherpf1qps", "vp4dpwssd", "vp4dpwssds", "vpdpbsud",
+        "vpdpbsuds", "vrcp28pd", "vrcp28ps", "vrcp28sd",
+        "vrcp28ss", "vrsqrt28pd", "vrsqrt28ps", "vrsqrt28sd",
+        "vrsqrt28ss", "vscatterpf0dpd", "vscatterpf0dps", "vscatterpf0qpd",
+        "vscatterpf0qps", "vscatterpf1dpd", "vscatterpf1dps", "vscatterpf1qpd",
+        "vscatterpf1qps",
+        )
+        assertEquals(37, words.size)
+        val text = listOf(
+            "v4fmaddps zmm0, zmm4, [rax]",
+            "v4fmaddss xmm0, xmm4, [rax]",
+            "v4fnmaddps zmm0, zmm4, [rax]",
+            "v4fnmaddss xmm0, xmm4, [rax]",
+            "vcvtne2ps2bf16 zmm0, zmm1, zmm2",
+            "vcvtneps2bf16 ymm0, zmm1",
+            "vdpbf16ps zmm0, zmm1, zmm2",
+            "vexp2pd zmm0, zmm1",
+            "vexp2ps zmm0, zmm1",
+            "vgatherpf0dpd (%rax,%ymm1,8){%k2}",
+            "vgatherpf0dps (%rax,%zmm1,4){%k2}",
+            "vgatherpf0qpd (%rax,%zmm1,8){%k2}",
+            "vgatherpf0qps (%rax,%zmm1,4){%k2}",
+            "vgatherpf1dpd (%rax,%ymm1,8){%k2}",
+            "vgatherpf1dps (%rax,%zmm1,4){%k2}",
+            "vgatherpf1qpd (%rax,%zmm1,8){%k2}",
+            "vgatherpf1qps (%rax,%zmm1,4){%k2}",
+            "vp4dpwssd zmm0, zmm4, [rax]",
+            "vp4dpwssds zmm0, zmm4, [rax]",
+            "vpdpbsud zmm0, zmm1, zmm2",
+            "vpdpbsuds zmm0, zmm1, zmm2",
+            "vrcp28pd zmm0, zmm1",
+            "vrcp28ps zmm0, zmm1",
+            "vrcp28sd xmm0, xmm1, xmm2",
+            "vrcp28ss xmm0, xmm1, xmm2",
+            "vrsqrt28pd zmm0, zmm1",
+            "vrsqrt28ps zmm0, zmm1",
+            "vrsqrt28sd xmm0, xmm1, xmm2",
+            "vrsqrt28ss xmm0, xmm1, xmm2",
+            "vscatterpf0dpd (%rax,%ymm1,8){%k2}",
+            "vscatterpf0dps (%rax,%zmm1,4){%k2}",
+            "vscatterpf0qpd (%rax,%zmm1,8){%k2}",
+            "vscatterpf0qps (%rax,%zmm1,4){%k2}",
+            "vscatterpf1dpd (%rax,%ymm1,8){%k2}",
+            "vscatterpf1dps (%rax,%zmm1,4){%k2}",
+            "vscatterpf1qpd (%rax,%zmm1,8){%k2}",
+            "vscatterpf1qps (%rax,%zmm1,4){%k2}",
+            "vpdpbusd zmm0, zmm31, zmm2",
+            "vpmadd52luq zmm0, zmm1, zmm2",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("zmm0", "zmm31", "rax", "vpdpbusd", "vpmadd52luq", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("k1", "k2")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86Avx512FifthNotDyed() {
+        // Near-miss word + x forms of
+        // the 37 words: asserted per
+        // word, never a whole-line
+        // zero-Keyword check (registers
+        // are Keyword too).
+        val nearText = listOf(
+            "v4fmaddpsx zmm0, zmm4, [rax]",
+            "v4fmaddssx xmm0, xmm4, [rax]",
+            "v4fnmaddpsx zmm0, zmm4, [rax]",
+            "v4fnmaddssx xmm0, xmm4, [rax]",
+            "vcvtne2ps2bf16x zmm0, zmm1, zmm2",
+            "vcvtneps2bf16x ymm0, zmm1",
+            "vdpbf16psx zmm0, zmm1, zmm2",
+            "vexp2pdx zmm0, zmm1",
+            "vexp2psx zmm0, zmm1",
+            "vgatherpf0dpdx (%rax,%ymm1,8){%k2}",
+            "vgatherpf0dpsx (%rax,%zmm1,4){%k2}",
+            "vgatherpf0qpdx (%rax,%zmm1,8){%k2}",
+            "vgatherpf0qpsx (%rax,%zmm1,4){%k2}",
+            "vgatherpf1dpdx (%rax,%ymm1,8){%k2}",
+            "vgatherpf1dpsx (%rax,%zmm1,4){%k2}",
+            "vgatherpf1qpdx (%rax,%zmm1,8){%k2}",
+            "vgatherpf1qpsx (%rax,%zmm1,4){%k2}",
+            "vp4dpwssdx zmm0, zmm4, [rax]",
+            "vp4dpwssdsx zmm0, zmm4, [rax]",
+            "vpdpbsudx zmm0, zmm1, zmm2",
+            "vpdpbsudsx zmm0, zmm1, zmm2",
+            "vrcp28pdx zmm0, zmm1",
+            "vrcp28psx zmm0, zmm1",
+            "vrcp28sdx xmm0, xmm1, xmm2",
+            "vrcp28ssx xmm0, xmm1, xmm2",
+            "vrsqrt28pdx zmm0, zmm1",
+            "vrsqrt28psx zmm0, zmm1",
+            "vrsqrt28sdx xmm0, xmm1, xmm2",
+            "vrsqrt28ssx xmm0, xmm1, xmm2",
+            "vscatterpf0dpdx (%rax,%ymm1,8){%k2}",
+            "vscatterpf0dpsx (%rax,%zmm1,4){%k2}",
+            "vscatterpf0qpdx (%rax,%zmm1,8){%k2}",
+            "vscatterpf0qpsx (%rax,%zmm1,4){%k2}",
+            "vscatterpf1dpdx (%rax,%ymm1,8){%k2}",
+            "vscatterpf1dpsx (%rax,%zmm1,4){%k2}",
+            "vscatterpf1qpdx (%rax,%zmm1,8){%k2}",
+            "vscatterpf1qpsx (%rax,%zmm1,4){%k2}",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (whole in listOf(
+        "v4fmaddpsx", "v4fmaddssx", "v4fnmaddpsx", "v4fnmaddssx",
+        "vcvtne2ps2bf16x", "vcvtneps2bf16x", "vdpbf16psx", "vexp2pdx",
+        "vexp2psx", "vgatherpf0dpdx", "vgatherpf0dpsx", "vgatherpf0qpdx",
+        "vgatherpf0qpsx", "vgatherpf1dpdx", "vgatherpf1dpsx", "vgatherpf1qpdx",
+        "vgatherpf1qpsx", "vp4dpwssdx", "vp4dpwssdsx", "vpdpbsudx",
+        "vpdpbsudsx", "vrcp28pdx", "vrcp28psx", "vrcp28sdx",
+        "vrcp28ssx", "vrsqrt28pdx", "vrsqrt28psx", "vrsqrt28sdx",
+        "vrsqrt28ssx", "vscatterpf0dpdx", "vscatterpf0dpsx", "vscatterpf0qpdx",
+        "vscatterpf0qpsx", "vscatterpf1dpdx", "vscatterpf1dpsx", "vscatterpf1qpdx",
+        "vscatterpf1qpsx",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "vdpbf16ps zmm0, zmm1, zmm2\nvexp2ps zmm0, zmm1\nret"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vdpbf16ps", "vexp2ps", "ret")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86Avx512FifthSample() {
+        // One small routine in the shape
+        // of test-highlight-avx512212.s:
+        // the 37 new words, ret, labels,
+        // a string and a comment;
+        // directives and k2 stay plain.
+        val text = """
+            .intel_syntax noprefix
+            .text
+            .globl avx512_demo
+        avx512_demo:
+            v4fmaddps zmm0, zmm4, [rax]
+            v4fmaddss xmm0, xmm4, [rax]
+            v4fnmaddps zmm0, zmm4, [rax]
+            v4fnmaddss xmm0, xmm4, [rax]
+            vcvtne2ps2bf16 zmm0, zmm1, zmm2
+            vcvtneps2bf16 ymm0, zmm1
+            vdpbf16ps zmm0, zmm1, zmm2
+            vexp2pd zmm0, zmm1
+            vexp2ps zmm0, zmm1
+            vgatherpf0dpd (%rax,%ymm1,8){%k2}
+            vgatherpf0dps (%rax,%zmm1,4){%k2}
+            vgatherpf0qpd (%rax,%zmm1,8){%k2}
+            vgatherpf0qps (%rax,%zmm1,4){%k2}
+            vgatherpf1dpd (%rax,%ymm1,8){%k2}
+            vgatherpf1dps (%rax,%zmm1,4){%k2}
+            vgatherpf1qpd (%rax,%zmm1,8){%k2}
+            vgatherpf1qps (%rax,%zmm1,4){%k2}
+            vp4dpwssd zmm0, zmm4, [rax]
+            vp4dpwssds zmm0, zmm4, [rax]
+            vpdpbsud zmm0, zmm1, zmm2
+            vpdpbsuds zmm0, zmm1, zmm2
+            vrcp28pd zmm0, zmm1
+            vrcp28ps zmm0, zmm1
+            vrcp28sd xmm0, xmm1, xmm2
+            vrcp28ss xmm0, xmm1, xmm2
+            vrsqrt28pd zmm0, zmm1
+            vrsqrt28ps zmm0, zmm1
+            vrsqrt28sd xmm0, xmm1, xmm2
+            vrsqrt28ss xmm0, xmm1, xmm2
+            vscatterpf0dpd (%rax,%ymm1,8){%k2}
+            vscatterpf0dps (%rax,%zmm1,4){%k2}
+            vscatterpf0qpd (%rax,%zmm1,8){%k2}
+            vscatterpf0qps (%rax,%zmm1,4){%k2}
+            vscatterpf1dpd (%rax,%ymm1,8){%k2}
+            vscatterpf1dps (%rax,%zmm1,4){%k2}
+            vscatterpf1qpd (%rax,%zmm1,8){%k2}
+            vscatterpf1qps (%rax,%zmm1,4){%k2}
+            ret
+        foo:
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "v4fmaddps", "v4fmaddss", "v4fnmaddps", "v4fnmaddss",
+        "vcvtne2ps2bf16", "vcvtneps2bf16", "vdpbf16ps", "vexp2pd",
+        "vexp2ps", "vgatherpf0dpd", "vgatherpf0dps", "vgatherpf0qpd",
+        "vgatherpf0qps", "vgatherpf1dpd", "vgatherpf1dps", "vgatherpf1qpd",
+        "vgatherpf1qps", "vp4dpwssd", "vp4dpwssds", "vpdpbsud",
+        "vpdpbsuds", "vrcp28pd", "vrcp28ps", "vrcp28sd",
+        "vrcp28ss", "vrsqrt28pd", "vrsqrt28ps", "vrsqrt28sd",
+        "vrsqrt28ss", "vscatterpf0dpd", "vscatterpf0dps", "vscatterpf0qpd",
+        "vscatterpf0qps", "vscatterpf1dpd", "vscatterpf1dps", "vscatterpf1qpd",
+        "vscatterpf1qps",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("zmm0", "zmm1", "ret", "avx512_demo", "foo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "k2"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun x86Avx512FifthCaseInsensitive() {
+        // All 37 new words uppercase
+        // dye like lowercase.
+        val text = listOf(
+            "V4FMADDPS ZMM0, ZMM4, [RAX]",
+            "V4FMADDSS XMM0, XMM4, [RAX]",
+            "V4FNMADDPS ZMM0, ZMM4, [RAX]",
+            "V4FNMADDSS XMM0, XMM4, [RAX]",
+            "VCVTNE2PS2BF16 ZMM0, ZMM1, ZMM2",
+            "VCVTNEPS2BF16 YMM0, ZMM1",
+            "VDPBF16PS ZMM0, ZMM1, ZMM2",
+            "VEXP2PD ZMM0, ZMM1",
+            "VEXP2PS ZMM0, ZMM1",
+            "VGATHERPF0DPD (%RAX,%YMM1,8){%K2}",
+            "VGATHERPF0DPS (%RAX,%ZMM1,4){%K2}",
+            "VGATHERPF0QPD (%RAX,%ZMM1,8){%K2}",
+            "VGATHERPF0QPS (%RAX,%ZMM1,4){%K2}",
+            "VGATHERPF1DPD (%RAX,%YMM1,8){%K2}",
+            "VGATHERPF1DPS (%RAX,%ZMM1,4){%K2}",
+            "VGATHERPF1QPD (%RAX,%ZMM1,8){%K2}",
+            "VGATHERPF1QPS (%RAX,%ZMM1,4){%K2}",
+            "VP4DPWSSD ZMM0, ZMM4, [RAX]",
+            "VP4DPWSSDS ZMM0, ZMM4, [RAX]",
+            "VPDPBSUD ZMM0, ZMM1, ZMM2",
+            "VPDPBSUDS ZMM0, ZMM1, ZMM2",
+            "VRCP28PD ZMM0, ZMM1",
+            "VRCP28PS ZMM0, ZMM1",
+            "VRCP28SD XMM0, XMM1, XMM2",
+            "VRCP28SS XMM0, XMM1, XMM2",
+            "VRSQRT28PD ZMM0, ZMM1",
+            "VRSQRT28PS ZMM0, ZMM1",
+            "VRSQRT28SD XMM0, XMM1, XMM2",
+            "VRSQRT28SS XMM0, XMM1, XMM2",
+            "VSCATTERPF0DPD (%RAX,%YMM1,8){%K2}",
+            "VSCATTERPF0DPS (%RAX,%ZMM1,4){%K2}",
+            "VSCATTERPF0QPD (%RAX,%ZMM1,8){%K2}",
+            "VSCATTERPF0QPS (%RAX,%ZMM1,4){%K2}",
+            "VSCATTERPF1DPD (%RAX,%YMM1,8){%K2}",
+            "VSCATTERPF1DPS (%RAX,%ZMM1,4){%K2}",
+            "VSCATTERPF1QPD (%RAX,%ZMM1,8){%K2}",
+            "VSCATTERPF1QPS (%RAX,%ZMM1,4){%K2}",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "V4FMADDPS", "V4FMADDSS", "V4FNMADDPS", "V4FNMADDSS",
+        "VCVTNE2PS2BF16", "VCVTNEPS2BF16", "VDPBF16PS", "VEXP2PD",
+        "VEXP2PS", "VGATHERPF0DPD", "VGATHERPF0DPS", "VGATHERPF0QPD",
+        "VGATHERPF0QPS", "VGATHERPF1DPD", "VGATHERPF1DPS", "VGATHERPF1QPD",
+        "VGATHERPF1QPS", "VP4DPWSSD", "VP4DPWSSDS", "VPDPBSUD",
+        "VPDPBSUDS", "VRCP28PD", "VRCP28PS", "VRCP28SD",
+        "VRCP28SS", "VRSQRT28PD", "VRSQRT28PS", "VRSQRT28SD",
+        "VRSQRT28SS", "VSCATTERPF0DPD", "VSCATTERPF0DPS", "VSCATTERPF0QPD",
+        "VSCATTERPF0QPS", "VSCATTERPF1DPD", "VSCATTERPF1DPS", "VSCATTERPF1QPD",
+        "VSCATTERPF1QPS",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
