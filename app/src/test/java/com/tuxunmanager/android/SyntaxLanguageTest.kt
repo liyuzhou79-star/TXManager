@@ -6347,11 +6347,12 @@ class SyntaxLanguageTest {
         )) {
             assertTrue(words.contains(word))
         }
-        // Type names stay plain this version, like C++ types.
+        // Built-in types dye since v0.1.237; user type
+        // names stay plain.
+        assertTrue(words.contains("Int"))
+        assertTrue(words.contains("String"))
         assertTrue(!words.contains("Foundation"))
         assertTrue(!words.contains("Point"))
-        assertTrue(!words.contains("Int"))
-        assertTrue(!words.contains("String"))
         assertTrue(!words.contains("name"))
         assertTrue(!words.contains("value"))
     }
@@ -6539,7 +6540,8 @@ class SyntaxLanguageTest {
     fun swiftOptionalPunctuation() {
         val text = "var name: String?\nlet unwrapped = forced!\nlet count = forced?.count ?? 0"
         val spans = highlightSwift(text)
-        assertEquals(3, spans.count { it.kind == PythonSpanKind.Keyword })
+        // var / String / let / let since v0.1.237.
+        assertEquals(4, spans.count { it.kind == PythonSpanKind.Keyword })
         assertTrue(spans.none {
             text.substring(it.start, it.end) == "?"
         })
@@ -6549,8 +6551,9 @@ class SyntaxLanguageTest {
         assertTrue(spans.none {
             text.substring(it.start, it.end) == "??"
         })
-        assertTrue(spans.none {
-            text.substring(it.start, it.end) == "String"
+        assertTrue(spans.any {
+            it.kind == PythonSpanKind.Keyword &&
+                text.substring(it.start, it.end) == "String"
         })
         assertTrue(spans.none {
             text.substring(it.start, it.end) == "forced"
@@ -6703,12 +6706,12 @@ class SyntaxLanguageTest {
         )) {
             assertTrue(words.contains(word))
         }
-        // Type names and constants stay plain this version,
-        // like Swift types.
+        // Built-in classes dye since v0.1.237 (see
+        // type237 tests); user type names and constants
+        // in this sample stay plain.
         assertTrue(!words.contains("Greeter"))
         assertTrue(!words.contains("Inner"))
         assertTrue(!words.contains("StandardError"))
-        assertTrue(!words.contains("String"))
         assertTrue(!words.contains("name"))
         assertTrue(!words.contains("x"))
     }
@@ -7116,9 +7119,14 @@ class SyntaxLanguageTest {
             text.substring(it.start, it.end) == "guard"
         })
         // Keywords are case-sensitive in Ruby: a capital
-        // first letter is a constant, not a keyword.
+        // first letter is a constant, not a keyword. Class
+        // the built-in class dyes since v0.1.237; Def and
+        // DEF stay plain.
         val upper = "Def = 3\nClass = 4\nDEF = 5"
-        assertTrue(highlightRuby(upper).none { it.kind == PythonSpanKind.Keyword })
+        val upperWords = highlightRuby(upper)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { upper.substring(it.start, it.end) }
+        assertEquals(listOf("Class"), upperWords)
     }
 
     @Test
@@ -7628,12 +7636,13 @@ class SyntaxLanguageTest {
         )) {
             assertTrue(words.contains(word))
         }
-        // Type names stay plain this version, like Swift types.
-        assertTrue(!words.contains("String"))
+        // Common PascalCase types dye since v0.1.237;
+        // other type names stay plain.
+        assertTrue(words.contains("List"))
+        assertTrue(words.contains("Task"))
         assertTrue(!words.contains("Console"))
         assertTrue(!words.contains("Greeter"))
         assertTrue(!words.contains("name"))
-        assertTrue(!words.contains("Task"))
     }
 
     @Test
@@ -7900,7 +7909,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("format"))
         assertTrue(!words.contains("className"))
         assertTrue(!words.contains("go1"))
-        assertTrue(!words.contains("String"))
+        // String the type name dyes since v0.1.237.
+        assertTrue(words.contains("String"))
         assertTrue(words.contains("using"))
     }
 
@@ -10527,11 +10537,12 @@ class SyntaxLanguageTest {
         val commentSpans = spansForLanguage(inComment, SyntaxLanguage.C)
         assertTrue(commentSpans.size == 1)
         assertTrue(commentSpans[0].kind == PythonSpanKind.Comment)
-        // A type name is not dyed: this version dyes keywords only.
+        // Fixed-width types and size_t dye since v0.1.237;
+        // a user struct name stays plain.
         val typeName = "size_t n"
         assertTrue(
             spansForLanguage(typeName, SyntaxLanguage.C)
-                .none { it.kind == PythonSpanKind.Keyword }
+                .any { it.kind == PythonSpanKind.Keyword }
         )
         val structName = "Point p"
         assertTrue(
@@ -10773,10 +10784,11 @@ class SyntaxLanguageTest {
     @Test
     fun objectiveCNonKeywords() {
         // All legal variable names in ObjC (probe-objc.py
-        // nonkw-*): objc.h typedefs / macros, Foundation class
-        // names other than NSString, @property attribute names,
-        // bare directive words, C++ words, bool / true / false.
-        val text = "BOOL = 1\nIMP = 2\nNil = 3\nNSObject = 4\n" +
+        // nonkw-*): objc.h typedefs / macros, @property
+        // attribute names, bare directive words, C++ words,
+        // bool / true / false. BOOL and the common Foundation
+        // classes dye since v0.1.237 and are not in this list.
+        val text = "IMP = 2\nNil = 3\n" +
             "NSCopying = 5\nnonatomic = 6\nstrong = 7\nweak = 8\n" +
             "copy = 9\nreadonly = 10\nassign = 11\nretain = 12\n" +
             "getter = 13\nsetter = 14\natomic = 15\n" +
@@ -11176,10 +11188,11 @@ class SyntaxLanguageTest {
         val stringSpans = spansForLanguage(inString, SyntaxLanguage.OBJECTIVE_C)
         assertTrue(stringSpans.size == 1)
         assertTrue(stringSpans[0].kind == PythonSpanKind.String)
-        // A type name is not dyed: this version dyes keywords only.
+        // Common Foundation types dye since v0.1.237; a
+        // user type name stays plain.
         assertTrue(
             spansForLanguage("NSObject o", SyntaxLanguage.OBJECTIVE_C)
-                .none { it.kind == PythonSpanKind.Keyword }
+                .any { it.kind == PythonSpanKind.Keyword }
         )
         assertTrue(
             spansForLanguage("Point p", SyntaxLanguage.OBJECTIVE_C)
@@ -38378,4 +38391,242 @@ class SyntaxLanguageTest {
             assertTrue(word, word !in hs)
         }
     }
+    @Test
+    fun type237BuiltinTypesAcrossLanguages() {
+        // v0.1.237 type-name audit: the common built-in
+        // types dye in every language that has them; user
+        // type names and capitalised variables stay plain,
+        // word by word (never a whole-line zero).
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        fun dyed(
+            text: String,
+            lang: SyntaxLanguage,
+            vararg words: String
+        ) {
+            val got = keywords(text, lang)
+            for (word in words) assertTrue(word, word in got)
+        }
+        fun plain(
+            text: String,
+            lang: SyntaxLanguage,
+            vararg words: String
+        ) {
+            val got = keywords(text, lang)
+            for (word in words) assertTrue(word, word !in got)
+        }
+        dyed(
+            "x: Optional[List[int]] = None",
+            SyntaxLanguage.PYTHON,
+            "Optional", "List", "int", "None"
+        )
+        dyed(
+            "val x: Int = 1\nval l: List<String> = listOf()\n" +
+                "val m: Map<String, Int> = mapOf()\n" +
+                "fun f(): Unit {}",
+            SyntaxLanguage.KOTLIN,
+            "val", "Int", "List", "String", "Map", "fun", "Unit"
+        )
+        plain(
+            "val Foo = 1\nval MAX_SIZE = 10\nclass Bar",
+            SyntaxLanguage.KOTLIN, "Foo", "MAX_SIZE", "Bar"
+        )
+        dyed(
+            "String s; List<String> l; Map<String, Integer> m;",
+            SyntaxLanguage.JAVA,
+            "String", "List", "Map", "Integer"
+        )
+        plain(
+            "Foo f; int MAX_SIZE = 10;",
+            SyntaxLanguage.JAVA, "Foo", "MAX_SIZE"
+        )
+        dyed(
+            "let m = new Map(); let p = Promise.resolve(1);",
+            SyntaxLanguage.JAVASCRIPT,
+            "let", "new", "Map", "Promise"
+        )
+        dyed(
+            "let p: Promise<string>; let r: Record<string, number>;",
+            SyntaxLanguage.TYPESCRIPT,
+            "Promise", "string", "Record", "number"
+        )
+        dyed(
+            "size_t n; int32_t a; uint64_t b;",
+            SyntaxLanguage.CPLUSPLUS,
+            "size_t", "int32_t", "uint64_t"
+        )
+        plain(
+            "std::string t; Foo* p;",
+            SyntaxLanguage.CPLUSPLUS, "string", "Foo"
+        )
+        dyed(
+            "size_t n; FILE* f; intptr_t c;",
+            SyntaxLanguage.C, "size_t", "FILE", "intptr_t"
+        )
+        dyed(
+            "BOOL b; NSInteger i; NSArray* a; NSString* s;",
+            SyntaxLanguage.OBJECTIVE_C,
+            "BOOL", "NSInteger", "NSArray", "NSString"
+        )
+        plain(
+            "Point p; IMP x;",
+            SyntaxLanguage.OBJECTIVE_C, "Point", "IMP"
+        )
+        dyed(
+            "CREATE TABLE t (a TINYINT, b BIT, c BINARY(16));",
+            SyntaxLanguage.SQL,
+            "CREATE", "TABLE", "TINYINT", "BIT", "BINARY"
+        )
+        dyed(
+            "let o: Option<i32> = Some(1); " +
+                "let r: Result<i32, String> = Ok(1);",
+            SyntaxLanguage.RUST,
+            "Option", "i32", "Some", "Result", "String", "Ok"
+        )
+        dyed(
+            "var x int\nvar s string\nvar e error",
+            SyntaxLanguage.GO, "var", "int", "string", "error"
+        )
+        dyed(
+            "<?php function f(int \$x, string \$s): bool " +
+                "{ return true; }",
+            SyntaxLanguage.PHP,
+            "function", "int", "string", "bool", "return", "true"
+        )
+        dyed(
+            "let x: Int = 1\nlet s: String = \"a\"\n" +
+                "var m: [String: Int] = [:]\n" +
+                "var o: Optional<Int> = nil",
+            SyntaxLanguage.SWIFT,
+            "let", "Int", "String", "var", "Optional", "nil"
+        )
+        plain(
+            "let Foo = 1\nlet MAX_SIZE = 10",
+            SyntaxLanguage.SWIFT, "Foo", "MAX_SIZE"
+        )
+        dyed(
+            "x = String.new\na = Array.new\nh = Hash.new",
+            SyntaxLanguage.RUBY, "String", "Array", "Hash"
+        )
+        plain(
+            "x = Foo.new\nclass Bar\nend",
+            SyntaxLanguage.RUBY, "Foo", "Bar"
+        )
+        dyed(
+            "String s; List<string> l; Task<int> t;",
+            SyntaxLanguage.CSHARP,
+            "String", "List", "string", "Task", "int"
+        )
+        dyed(
+            "Stream<int> s; DateTime d; Future<String> f;",
+            SyntaxLanguage.DART,
+            "Stream", "int", "DateTime", "Future", "String"
+        )
+        dyed(
+            "Integer i\nBigDecimal b\nList<String> l",
+            SyntaxLanguage.GROOVY,
+            "Integer", "BigDecimal", "List", "String"
+        )
+        dyed(
+            "val e: Either[String, Int]\nval o = Some(1)",
+            SyntaxLanguage.SCALA,
+            "val", "Either", "String", "Int", "Some"
+        )
+        dyed(
+            "x :: Maybe Int\ny = Just 2\nw :: Word",
+            SyntaxLanguage.HASKELL,
+            "Maybe", "Int", "Just", "Word"
+        )
+        // Elixir typespec names and module aliases stay
+        // plain (ordinary identifiers, no capital rule).
+        plain(
+            "@spec f(integer()) :: String.t()",
+            SyntaxLanguage.ELIXIR, "integer", "String"
+        )
+        dyed(
+            "@spec f(integer()) :: String.t()",
+            SyntaxLanguage.ELIXIR, "@spec"
+        )
+    }
+
+    @Test
+    fun type237TypeForms() {
+        // v0.1.237: generic nesting, qualified names,
+        // pointer / reference / nullable suffixes, tuple
+        // and alias forms never swallow the code after
+        // them; built-in types inside them dye.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "val", "Map", "String", "List", "List", "Int",
+                "val", "String", "null"
+            ),
+            keywords(
+                "val m: Map<String, List<List<Int>>> = mapOf()\n" +
+                    "val n: String? = null",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("let", "Vec", "Vec", "i32", "let", "str"),
+            keywords(
+                "let v: Vec<Vec<i32>>;\nlet s: &'static str;",
+                SyntaxLanguage.RUST
+            ).filter { it != "'static" }
+        )
+        assertEquals(
+            listOf("var", "String", "Int", "var", "String", "nil"),
+            keywords(
+                "var m: [String: [Int]] = [:]\n" +
+                    "var o: String? = nil",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf(
+                "function", "int", "\$x", "int", "string",
+                "false", "return"
+            ),
+            keywords(
+                "<?php function f(?int \$x): int|string|false " +
+                    "{ return 1; }",
+                SyntaxLanguage.PHP
+            ).filter { it != "<?php" }
+        )
+        assertEquals(
+            listOf("typealias", "Map", "String", "Int", "val"),
+            keywords(
+                "typealias MyMap = Map<String, Int>\n" +
+                    "val x: MyMap = mapOf()",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("const", "char", "struct", "size_t"),
+            keywords(
+                "const char** argv;\nstruct Foo* p;\nsize_t n;",
+                SyntaxLanguage.C
+            )
+        )
+        // A built-in type inside a string or comment
+        // never dyes; the real one after them does.
+        assertEquals(
+            listOf("val", "val", "Int"),
+            keywords(
+                "val s = \"Int String\"\n// Int List\n" +
+                    "val x: Int = 1",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+    }
+
 }

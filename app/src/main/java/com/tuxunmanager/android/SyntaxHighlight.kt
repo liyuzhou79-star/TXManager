@@ -335,7 +335,9 @@ private val PYTHON_BUILTINS = setOf(
     "sorted", "str", "sum", "super", "tuple", "type", "vars", "zip",
     "bytearray", "callable", "classmethod", "compile", "complex",
     "delattr", "eval", "exec", "globals", "help", "locals",
-    "memoryview", "property", "staticmethod", "breakpoint"
+    "memoryview", "property", "staticmethod", "breakpoint",
+    "Any", "Callable", "Dict", "FrozenSet", "List", "Optional",
+    "Set", "Tuple", "Union"
 )
 
 /** A word that can sit right against a quote as a string prefix. */
@@ -455,7 +457,11 @@ fun highlightPython(text: String): List<PythonSpan> {
     return out
 }
 
-/** Kotlin hard keywords plus the modifiers / soft keywords MT dyes the same way. */
+/** Kotlin hard keywords plus the modifiers / soft keywords
+ * MT dyes the same way, and the common built-in types
+ * (Int, String, List, Map, Unit, Any and friends, v0.1.237)
+ * on the Scala / Dart built-ins precedent. A user type name
+ * stays black — there is no capital-letter rule. */
 private val KOTLIN_KEYWORDS = setOf(
     "as", "break", "class", "continue", "do", "else", "false", "for",
     "fun", "if", "in", "interface", "is", "null", "object", "package",
@@ -467,7 +473,15 @@ private val KOTLIN_KEYWORDS = setOf(
     "reified", "tailrec", "operator", "infix", "external", "expect",
     "actual", "by", "get", "set", "constructor", "init", "import",
     "vararg", "out", "where", "enum", "annotation", "delegate", "field",
-    "inner", "value", "dynamic"
+    "inner", "value", "dynamic",
+    "Any", "Array", "Boolean", "Byte", "Char", "Collection",
+    "Double", "Float", "Int", "Iterable", "List", "Long",
+    "Map", "MutableList", "MutableMap", "MutableSet",
+    "Nothing", "Pair", "Result", "Sequence", "Set", "Short",
+    "String", "Triple", "UByte", "UInt", "ULong", "UShort",
+    "Unit", "BooleanArray", "ByteArray", "CharArray",
+    "DoubleArray", "FloatArray", "IntArray", "LongArray",
+    "ShortArray"
 )
 
 /**
@@ -676,7 +690,10 @@ fun highlightKotlin(text: String): List<PythonSpan> {
     return out
 }
 
-/** Java keywords plus the contextual keywords MT dyes the same way. */
+/** Java keywords plus the contextual keywords MT dyes the
+ * same way, and the common built-in types (String, List,
+ * Map, the wrapper classes and friends, v0.1.237) on the
+ * Groovy built-ins precedent. A user type name stays black. */
 private val JAVA_KEYWORDS = setOf(
     "abstract", "assert", "boolean", "break", "byte", "case",
     "catch", "char", "class", "const", "continue", "default", "do",
@@ -689,7 +706,11 @@ private val JAVA_KEYWORDS = setOf(
     "volatile", "while", "true", "false", "null",
     "var", "record", "sealed", "permits", "yield",
     "module", "requires", "exports", "opens", "uses", "provides",
-    "transitive"
+    "transitive",
+    "Boolean", "Byte", "Character", "Class", "Collection",
+    "Double", "Exception", "Float", "Integer", "Iterable",
+    "List", "Long", "Map", "Number", "Object", "Optional",
+    "Set", "Short", "Stream", "String", "Throwable", "Void"
 )
 
 /**
@@ -857,7 +878,11 @@ fun highlightJava(text: String): List<PythonSpan> {
     return out
 }
 
-/** ECMAScript reserved words plus the common contextual keywords. */
+/** ECMAScript reserved words plus the common contextual
+ * keywords, and the common global constructors (String,
+ * Number, Array, Map, Promise and friends, v0.1.237) on
+ * the Python built-ins precedent. TypeScript inherits
+ * them. A user class name stays black. */
 private val JAVASCRIPT_KEYWORDS = setOf(
     "await", "break", "case", "catch", "class", "const", "continue",
     "debugger", "default", "delete", "do", "else", "export",
@@ -867,7 +892,10 @@ private val JAVASCRIPT_KEYWORDS = setOf(
     "void", "while", "with", "yield", "let", "static", "enum",
     "implements", "package", "protected", "interface", "private",
     "public", "abstract",
-    "async", "of", "get", "set", "from", "as", "using"
+    "async", "of", "get", "set", "from", "as", "using",
+    "Array", "BigInt", "Boolean", "Date", "Error", "Function",
+    "Map", "Number", "Object", "Promise", "RegExp", "Set",
+    "String", "Symbol"
 )
 
 /**
@@ -1121,7 +1149,8 @@ private val TYPESCRIPT_KEYWORDS = JAVASCRIPT_KEYWORDS + setOf(
     "string", "number", "any", "unknown", "never", "undefined",
     "module", "override", "accessor", "asserts", "satisfies",
     "constructor", "is", "symbol", "bigint", "object", "unique",
-    "intrinsic", "boolean"
+    "intrinsic", "boolean",
+    "Omit", "Partial", "Pick", "Readonly", "Record", "Required"
 )
 
 /**
@@ -1188,7 +1217,10 @@ fun highlightTypeScript(text: String): List<PythonSpan> {
     return out
 }
 
-/** C keywords plus the C++ keywords. */
+/** C keywords plus the C++ keywords, and the fixed-width
+ * integer types with size_t / ptrdiff_t (v0.1.237). The
+ * std container names stay out: bare string / vector are
+ * ordinary identifiers too often. */
 private val CPLUSPLUS_KEYWORDS = setOf(
     "auto", "break", "case", "char", "const", "continue",
     "default", "do", "double", "else", "enum", "extern",
@@ -1209,7 +1241,10 @@ private val CPLUSPLUS_KEYWORDS = setOf(
     "typename", "using", "virtual", "xor", "xor_eq",
     "co_await", "co_return", "co_yield", "char8_t", "char16_t",
     "char32_t", "wchar_t", "const_cast", "override", "final",
-    "import", "module"
+    "import", "module",
+    "int8_t", "int16_t", "int32_t", "int64_t",
+    "uint8_t", "uint16_t", "uint32_t", "uint64_t",
+    "intptr_t", "uintptr_t", "ptrdiff_t", "size_t"
 )
 
 /** Preprocessor directive words after '#': the standard set
@@ -1538,7 +1573,10 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
  * _Decimal32 / 64 / 128). No C++ words here: class, template,
  * namespace, new, delete, private, public, typename, virtual,
  * friend, mutable, explicit, operator, this, try, catch,
- * throw, and, or, not stay plain identifiers in C.
+ * throw, and, or, not stay plain identifiers in C. The
+ * fixed-width integer types, size_t, ptrdiff_t and FILE
+ * dye with them (v0.1.237); POSIX names (ssize_t, off_t,
+ * pid_t) stay out.
  */
 private val C_KEYWORDS = setOf(
     "auto", "break", "case", "char", "const", "continue",
@@ -1553,7 +1591,10 @@ private val C_KEYWORDS = setOf(
     "bool", "true", "false", "nullptr", "alignas", "alignof",
     "static_assert", "thread_local", "constexpr", "typeof",
     "typeof_unqual", "_BitInt", "_Decimal32", "_Decimal64",
-    "_Decimal128"
+    "_Decimal128",
+    "int8_t", "int16_t", "int32_t", "int64_t",
+    "uint8_t", "uint16_t", "uint32_t", "uint64_t",
+    "intptr_t", "uintptr_t", "ptrdiff_t", "size_t", "FILE"
 )
 
 /**
@@ -1655,9 +1696,12 @@ private val OBJECTIVE_C_DIRECTIVES = setOf(
  * NSString is a Foundation class, not compiler keywords at all
  * (id x = nil does not even compile with no headers), but every
  * real .m imports Foundation, so they dye teal by dispatch —
- * the Python built-ins precedent. BOOL / IMP / Nil / NSObject /
- * nonatomic / strong / IBOutletCollection / try / class are
- * plain identifiers and stay out of this table.
+ * the Python built-ins precedent. The common Foundation
+ * type names dye with NSString since v0.1.237 (BOOL,
+ * NSInteger, NSUInteger, CGFloat and the everyday
+ * collection / value classes); IMP / Nil / nonatomic /
+ * strong / IBOutletCollection / try / class are plain
+ * identifiers and stay out of this table.
  */
 private val OBJECTIVE_C_KEYWORDS = setOf(
     "auto", "break", "case", "char", "const", "continue",
@@ -1675,7 +1719,10 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
     "self", "super", "instancetype",
     "in", "out", "inout", "byref", "bycopy", "oneway",
     "nil", "YES", "NO", "NSString",
-    "nullable", "nonnull", "null_unspecified", "__kindof"
+    "nullable", "nonnull", "null_unspecified", "__kindof",
+    "BOOL", "NSInteger", "NSUInteger", "CGFloat",
+    "NSArray", "NSDictionary", "NSSet", "NSNumber",
+    "NSData", "NSObject", "NSURL", "NSDate", "NSError"
 )
 
 /** The preprocessor words that take a header name in ObjC:
@@ -9035,7 +9082,8 @@ private val SQL_TYPES = setOf(
     "INTEGER", "INT", "TEXT", "REAL", "BLOB", "VARCHAR", "CHAR",
     "DATE", "DATETIME", "BOOLEAN", "NUMERIC", "DECIMAL", "FLOAT",
     "DOUBLE", "SMALLINT", "BIGINT", "CLOB", "TIMESTAMP", "TIME",
-    "JSON", "JSONB", "UUID", "SERIAL", "INTERVAL"
+    "JSON", "JSONB", "UUID", "SERIAL", "INTERVAL",
+    "TINYINT", "MEDIUMINT", "BIT", "BINARY", "VARBINARY"
 )
 
 /**
@@ -9264,7 +9312,8 @@ private val RUST_TYPES = setOf(
     "String", "Vec", "Option", "Result", "Box", "Rc",
     "Arc", "Cell", "RefCell", "HashMap", "HashSet",
     "BTreeMap", "BTreeSet", "VecDeque", "LinkedList",
-    "Cow", "Path", "PathBuf"
+    "Cow", "Path", "PathBuf",
+    "Some", "None", "Ok", "Err"
 )
 
 /** Rust keywords and type names in one lookup set. */
@@ -9865,7 +9914,8 @@ private val PHP_KEYWORDS = setOf(
     "declare", "enddeclare", "goto", "match", "fn",
     "readonly", "enum", "yield", "and", "or", "xor",
     "true", "false", "null", "endfor", "insteadof", "callable",
-    "iterable", "mixed", "never", "void", "parent", "self", "from"
+    "iterable", "mixed", "never", "void", "parent", "self", "from",
+    "bool", "float", "int", "object", "string"
 )
 
 /**
@@ -10151,7 +10201,10 @@ fun highlightPhp(text: String): List<PythonSpan> {
  * and 'Let' are not keywords. Declaration keywords first,
  * then statements, then expressions and values, then the
  * contextual keywords that only mean something in their
- * position.
+ * position, and the common built-in types (Int, String,
+ * Bool, Array, Dictionary, Set, Optional, Result and
+ * friends, v0.1.237) on the Scala / Dart built-ins
+ * precedent. A user type name stays black.
  */
 private val SWIFT_KEYWORDS = setOf(
     "associatedtype", "class", "deinit", "enum", "extension",
@@ -10169,7 +10222,12 @@ private val SWIFT_KEYWORDS = setOf(
     "required", "convenience", "dynamic", "indirect",
     "mutating", "nonmutating", "optional", "get", "set",
     "willSet", "didSet", "infix", "postfix", "prefix",
-    "macro", "package", "isolated", "distributed", "sending"
+    "macro", "package", "isolated", "distributed", "sending",
+    "Array", "Bool", "Character", "Data", "Date",
+    "Dictionary", "Double", "Error", "Float", "Int",
+    "Int8", "Int16", "Int32", "Int64", "Never", "Optional",
+    "Result", "Set", "String", "UInt", "UInt8", "UInt16",
+    "UInt32", "UInt64", "URL", "Void"
 )
 
 /**
@@ -10542,7 +10600,9 @@ private val RUBY_KEYWORDS = setOf(
 private val RUBY_BUILTINS = setOf(
     "require", "require_relative", "include", "extend",
     "attr_reader", "attr_writer", "attr_accessor",
-    "puts", "print", "p", "raise", "lambda", "proc"
+    "puts", "print", "p", "raise", "lambda", "proc",
+    "Array", "Class", "Float", "Hash", "Integer", "Module",
+    "Numeric", "Object", "String", "Symbol"
 )
 
 /**
@@ -11397,11 +11457,12 @@ fun highlightLua(text: String): List<PythonSpan> {
 
 /**
  * C# reserved words, as written — matching is case-sensitive:
- * 'String' is a type name, not the 'string' keyword, and
  * 'using1', 'format', 'className' are plain identifiers, not
  * keywords. 'var', 'async', 'await', 'get', 'set' and 'value'
  * are contextual keywords, dyed with the reserved words on
- * the Go built-ins precedent — a missing name just stays
+ * the Go built-ins precedent, and so are the common
+ * PascalCase type names (String, Object, List, Dictionary,
+ * Task and friends, v0.1.237) — a missing name just stays
  * black, it never dyes wrong.
  */
 private val CSHARP_KEYWORDS = setOf(
@@ -11421,7 +11482,11 @@ private val CSHARP_KEYWORDS = setOf(
     "virtual", "void", "volatile", "while",
     "var", "async", "await", "get", "set", "value",
     "record", "init", "required", "file", "scoped", "partial",
-    "yield", "where", "dynamic", "nameof", "global"
+    "yield", "where", "dynamic", "nameof", "global",
+    "Action", "Boolean", "Byte", "Char", "DateTime",
+    "Decimal", "Dictionary", "Double", "Exception", "Func",
+    "Guid", "HashSet", "IEnumerable", "Int32", "Int64",
+    "List", "Object", "String", "Task", "Type"
 )
 
 /**
@@ -11864,7 +11929,8 @@ private val DART_KEYWORDS = setOf(
     "when", "while", "with", "yield",
     "int", "double", "num", "bool", "String",
     "List", "Map", "Set", "Object", "Future", "Iterable",
-    "Never"
+    "Never", "BigInt", "DateTime", "Duration", "FutureOr",
+    "Null", "Record", "Stream", "Symbol", "Type", "Uri"
 )
 
 /**
@@ -12201,7 +12267,10 @@ private val GROOVY_KEYWORDS = setOf(
     "synchronized", "this", "throw", "throws", "trait",
     "transient", "true", "try", "void", "volatile",
     "while",
-    "String", "Object", "List", "Map", "Set"
+    "String", "Object", "List", "Map", "Set",
+    "BigDecimal", "BigInteger", "Boolean", "Byte",
+    "Character", "Collection", "Date", "Double", "Float",
+    "Integer", "Iterable", "Long", "Number", "Short"
 )
 
 /**
@@ -12609,7 +12678,9 @@ private val SCALA_KEYWORDS = setOf(
     "String", "Int", "Long", "Double", "Float",
     "Boolean", "Char", "Byte", "Short", "Unit",
     "Any", "AnyRef", "AnyVal", "Nothing", "List",
-    "Map", "Set", "Seq", "Option", "Array", "Object"
+    "Map", "Set", "Seq", "Option", "Array", "Object",
+    "BigDecimal", "BigInt", "Either", "Future",
+    "IndexedSeq", "Iterable", "None", "Some", "Try", "Vector"
 )
 
 /**
@@ -13030,7 +13101,9 @@ private val HASKELL_KEYWORDS = setOf(
     "Int", "Integer", "String", "Bool", "Char",
     "Double", "Float", "Maybe", "Either", "IO",
     "Ordering", "True", "False",
-    "pattern", "family", "via"
+    "pattern", "family", "via",
+    "FilePath", "IOError", "Just", "Left", "Nothing",
+    "Rational", "Right", "Word"
 )
 
 /**
