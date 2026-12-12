@@ -8341,9 +8341,9 @@ class SyntaxLanguageTest {
             SyntaxLanguage.DART,
             resolveSyntaxLanguage("main.dart", SyntaxLanguage.AUTO)
         )
-        // This version only claims .gradle, not .groovy.
+        // v0.1.230 claims .groovy itself, not only .gradle.
         assertEquals(
-            SyntaxLanguage.PLAIN,
+            SyntaxLanguage.GROOVY,
             resolveSyntaxLanguage("Main.groovy", SyntaxLanguage.AUTO)
         )
         assertEquals(
@@ -9178,8 +9178,9 @@ class SyntaxLanguageTest {
             SyntaxLanguage.PLAIN,
             resolveSyntaxLanguage("Main.hs.bak", SyntaxLanguage.AUTO)
         )
+        // v0.1.230 claims .lhs (literate Haskell) too.
         assertEquals(
-            SyntaxLanguage.PLAIN,
+            SyntaxLanguage.HASKELL,
             resolveSyntaxLanguage("Main.lhs", SyntaxLanguage.AUTO)
         )
         assertEquals(
@@ -36766,4 +36767,244 @@ class SyntaxLanguageTest {
         }
     }
 
+    @Test
+    fun ext230Extensions() {
+        // v0.1.230 mapping audit: the 87 extensions this
+        // version claims, each resolving to its language.
+        val claimed = listOf(
+            "x.pyi" to SyntaxLanguage.PYTHON,
+            "x.pyw" to SyntaxLanguage.PYTHON,
+            "x.jsx" to SyntaxLanguage.JAVASCRIPT,
+            "x.hh" to SyntaxLanguage.CPLUSPLUS,
+            "x.hxx" to SyntaxLanguage.CPLUSPLUS,
+            "x.tpp" to SyntaxLanguage.CPLUSPLUS,
+            "x.ipp" to SyntaxLanguage.CPLUSPLUS,
+            "x.inl" to SyntaxLanguage.CPLUSPLUS,
+            "x.c++" to SyntaxLanguage.CPLUSPLUS,
+            "x.h++" to SyntaxLanguage.CPLUSPLUS,
+            "x.cu" to SyntaxLanguage.CPLUSPLUS,
+            "x.cuh" to SyntaxLanguage.CPLUSPLUS,
+            "x.jsonc" to SyntaxLanguage.JSON,
+            "x.jsonl" to SyntaxLanguage.JSON,
+            "x.ndjson" to SyntaxLanguage.JSON,
+            "x.geojson" to SyntaxLanguage.JSON,
+            "x.webmanifest" to SyntaxLanguage.JSON,
+            "x.ipynb" to SyntaxLanguage.JSON,
+            "x.har" to SyntaxLanguage.JSON,
+            "x.svg" to SyntaxLanguage.XML,
+            "x.plist" to SyntaxLanguage.XML,
+            "x.xsd" to SyntaxLanguage.XML,
+            "x.xsl" to SyntaxLanguage.XML,
+            "x.xslt" to SyntaxLanguage.XML,
+            "x.rss" to SyntaxLanguage.XML,
+            "x.atom" to SyntaxLanguage.XML,
+            "x.kml" to SyntaxLanguage.XML,
+            "x.gpx" to SyntaxLanguage.XML,
+            "x.ui" to SyntaxLanguage.XML,
+            "x.qrc" to SyntaxLanguage.XML,
+            "x.storyboard" to SyntaxLanguage.XML,
+            "x.xib" to SyntaxLanguage.XML,
+            "x.resx" to SyntaxLanguage.XML,
+            "x.csproj" to SyntaxLanguage.XML,
+            "x.fsproj" to SyntaxLanguage.XML,
+            "x.vbproj" to SyntaxLanguage.XML,
+            "x.vcxproj" to SyntaxLanguage.XML,
+            "x.props" to SyntaxLanguage.XML,
+            "x.targets" to SyntaxLanguage.XML,
+            "x.nuspec" to SyntaxLanguage.XML,
+            "x.xaml" to SyntaxLanguage.XML,
+            "x.axml" to SyntaxLanguage.XML,
+            "x.xhtml" to SyntaxLanguage.HTML,
+            "x.shtml" to SyntaxLanguage.HTML,
+            "x.scss" to SyntaxLanguage.CSS,
+            "x.less" to SyntaxLanguage.CSS,
+            "x.bash" to SyntaxLanguage.SHELL,
+            "x.zsh" to SyntaxLanguage.SHELL,
+            "x.ksh" to SyntaxLanguage.SHELL,
+            "x.mksh" to SyntaxLanguage.SHELL,
+            "x.ash" to SyntaxLanguage.SHELL,
+            "x.dash" to SyntaxLanguage.SHELL,
+            "x.bats" to SyntaxLanguage.SHELL,
+            "x.cfg" to SyntaxLanguage.INI,
+            "x.conf" to SyntaxLanguage.INI,
+            "x.cnf" to SyntaxLanguage.INI,
+            "x.desktop" to SyntaxLanguage.INI,
+            "x.inf" to SyntaxLanguage.INI,
+            "x.env" to SyntaxLanguage.INI,
+            "x.mkd" to SyntaxLanguage.MARKDOWN,
+            "x.mdown" to SyntaxLanguage.MARKDOWN,
+            "x.rej" to SyntaxLanguage.DIFF,
+            "x.ddl" to SyntaxLanguage.SQL,
+            "x.php3" to SyntaxLanguage.PHP,
+            "x.php4" to SyntaxLanguage.PHP,
+            "x.php5" to SyntaxLanguage.PHP,
+            "x.phps" to SyntaxLanguage.PHP,
+            "x.phtml" to SyntaxLanguage.PHP,
+            "x.rake" to SyntaxLanguage.RUBY,
+            "x.gemspec" to SyntaxLanguage.RUBY,
+            "x.ru" to SyntaxLanguage.RUBY,
+            "x.jbuilder" to SyntaxLanguage.RUBY,
+            "x.podspec" to SyntaxLanguage.RUBY,
+            "x.thor" to SyntaxLanguage.RUBY,
+            "x.luau" to SyntaxLanguage.LUA,
+            "x.csx" to SyntaxLanguage.CSHARP,
+            "x.groovy" to SyntaxLanguage.GROOVY,
+            "x.gvy" to SyntaxLanguage.GROOVY,
+            "x.gy" to SyntaxLanguage.GROOVY,
+            "x.gsh" to SyntaxLanguage.GROOVY,
+            "x.sc" to SyntaxLanguage.SCALA,
+            "x.sbt" to SyntaxLanguage.SCALA,
+            "x.lhs" to SyntaxLanguage.HASKELL,
+            "x.hsc" to SyntaxLanguage.HASKELL,
+            "x.nasm" to SyntaxLanguage.ASSEMBLY,
+            "x.inc" to SyntaxLanguage.ASSEMBLY,
+            "x.sx" to SyntaxLanguage.ASSEMBLY,
+        )
+        assertEquals(87, claimed.size)
+        for ((name, lang) in claimed) {
+            assertEquals(lang, resolveSyntaxLanguage(name, SyntaxLanguage.AUTO))
+        }
+        // Case-insensitive like the old fifty, .S included.
+        for ((name, lang) in listOf(
+            "APP.JSX" to SyntaxLanguage.JAVASCRIPT,
+            "ICON.SVG" to SyntaxLanguage.XML,
+            "MAIN.GROOVY" to SyntaxLanguage.GROOVY,
+            "boot.S" to SyntaxLanguage.ASSEMBLY,
+            "TEST.PY" to SyntaxLanguage.PYTHON,
+            "UTIL.H" to SyntaxLanguage.C,
+            "view.m" to SyntaxLanguage.OBJECTIVE_C,
+        )) {
+            assertEquals(lang, resolveSyntaxLanguage(name, SyntaxLanguage.AUTO))
+        }
+        // Only the last extension counts, as before.
+        for (name in listOf(
+            "data.json.bak", "app.jsx.txt", "archive.tar.gz",
+            "notes.txt", "photo.png", "song.mp3", "x.vue",
+            "x.sass", "x.fish", "x.pyx", "x.mdx", "x.erb",
+            "x.config", "x.map", "go.mod", "go.sum",
+        )) {
+            assertEquals(
+                SyntaxLanguage.PLAIN,
+                resolveSyntaxLanguage(name, SyntaxLanguage.AUTO)
+            )
+        }
+        // Multi-dot names keep their old ruling.
+        assertEquals(
+            SyntaxLanguage.KOTLIN,
+            resolveSyntaxLanguage("build.gradle.kts", SyntaxLanguage.AUTO)
+        )
+        assertEquals(
+            SyntaxLanguage.TYPESCRIPT,
+            resolveSyntaxLanguage("types.d.ts", SyntaxLanguage.AUTO)
+        )
+        // A manual choice still wins over every extension.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage("app.jsx", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun ext230FileNames() {
+        // The 22 well-known file names this version claims.
+        val claimed = listOf(
+            "Gemfile" to SyntaxLanguage.RUBY,
+            "Rakefile" to SyntaxLanguage.RUBY,
+            "Podfile" to SyntaxLanguage.RUBY,
+            "Brewfile" to SyntaxLanguage.RUBY,
+            "Vagrantfile" to SyntaxLanguage.RUBY,
+            "Guardfile" to SyntaxLanguage.RUBY,
+            "Capfile" to SyntaxLanguage.RUBY,
+            "Fastfile" to SyntaxLanguage.RUBY,
+            "Jenkinsfile" to SyntaxLanguage.GROOVY,
+            ".bashrc" to SyntaxLanguage.SHELL,
+            ".bash_profile" to SyntaxLanguage.SHELL,
+            ".bash_aliases" to SyntaxLanguage.SHELL,
+            ".zshrc" to SyntaxLanguage.SHELL,
+            ".zprofile" to SyntaxLanguage.SHELL,
+            ".profile" to SyntaxLanguage.SHELL,
+            ".kshrc" to SyntaxLanguage.SHELL,
+            "Pipfile" to SyntaxLanguage.TOML,
+            "Cargo.lock" to SyntaxLanguage.TOML,
+            "poetry.lock" to SyntaxLanguage.TOML,
+            ".editorconfig" to SyntaxLanguage.INI,
+            ".gitconfig" to SyntaxLanguage.INI,
+            ".gitmodules" to SyntaxLanguage.INI,
+        )
+        assertEquals(22, claimed.size)
+        for ((name, lang) in claimed) {
+            assertEquals(lang, resolveSyntaxLanguage(name, SyntaxLanguage.AUTO))
+        }
+        // No highlighter for these: plain on purpose.
+        for (name in listOf(
+            "Makefile", "GNUmakefile", "Dockerfile", ".gitignore",
+            ".dockerignore", "CMakeLists.txt", "LICENSE", "README",
+            ".vimrc", "Pipfile.lock", "yarn.lock",
+        )) {
+            assertEquals(
+                SyntaxLanguage.PLAIN,
+                resolveSyntaxLanguage(name, SyntaxLanguage.AUTO)
+            )
+        }
+    }
+
+    @Test
+    fun ext230Shebang() {
+        // Extensionless files fall back to the shebang line.
+        for ((line, lang) in listOf(
+            "#!/usr/bin/python3" to SyntaxLanguage.PYTHON,
+            "#!/usr/bin/env python3.11" to SyntaxLanguage.PYTHON,
+            "#!/usr/bin/env -S python3 -u" to SyntaxLanguage.PYTHON,
+            "#!/usr/bin/env FOO=1 pypy3" to SyntaxLanguage.PYTHON,
+            "#!/bin/bash -e" to SyntaxLanguage.SHELL,
+            "#!/usr/bin/env zsh" to SyntaxLanguage.SHELL,
+            "#!/bin/sh" to SyntaxLanguage.SHELL,
+            "#!/usr/bin/env node" to SyntaxLanguage.JAVASCRIPT,
+            "#!/usr/bin/env deno run" to SyntaxLanguage.JAVASCRIPT,
+            "#!/usr/bin/env ts-node" to SyntaxLanguage.TYPESCRIPT,
+            "#!/usr/bin/ruby3.2" to SyntaxLanguage.RUBY,
+            "#!/usr/bin/env php8.2" to SyntaxLanguage.PHP,
+            "#!/usr/bin/lua5.4" to SyntaxLanguage.LUA,
+            "#!/usr/bin/env groovy" to SyntaxLanguage.GROOVY,
+            "#!/usr/bin/swift" to SyntaxLanguage.SWIFT,
+        )) {
+            assertEquals(
+                lang,
+                resolveSyntaxLanguage("script", SyntaxLanguage.AUTO, line)
+            )
+        }
+        // No shebang, or an interpreter with no highlighter
+        // here, stays plain.
+        for (line in listOf(
+            "", "echo hi", "#!/usr/bin/perl", "#!/usr/bin/fish",
+            "#!/usr/bin/env pwsh", "#!/usr/bin/env Rscript",
+            "#!", "#!/usr/bin/env",
+        )) {
+            assertEquals(
+                SyntaxLanguage.PLAIN,
+                resolveSyntaxLanguage("script", SyntaxLanguage.AUTO, line)
+            )
+        }
+        // The extension outranks the shebang, and a name
+        // with an extension never consults it.
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage(
+                "script.py", SyntaxLanguage.AUTO, "#!/bin/sh"
+            )
+        )
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage(
+                "notes.txt", SyntaxLanguage.AUTO, "#!/bin/sh"
+            )
+        )
+        // A manual choice outranks the shebang too.
+        assertEquals(
+            SyntaxLanguage.PLAIN,
+            resolveSyntaxLanguage(
+                "script", SyntaxLanguage.PLAIN, "#!/bin/sh"
+            )
+        )
+    }
 }

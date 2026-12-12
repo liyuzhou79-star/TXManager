@@ -37,66 +37,137 @@ class PythonSpan(val start: Int, val end: Int, val kind: PythonSpanKind)
  * itself. Languages come one version at a time, never several
  * stuffed into one. ASSEMBLY added in v0.1.148: .s / .asm files
  * get the assembly highlighter (mnemonics, registers, labels).
+ * v0.1.230 audited the whole mapping: 137 extensions and 22
+ * well-known file names resolve now, and an extensionless file
+ * falls back to its shebang line; the list above names only
+ * the first extensions of each language.
  */
 enum class SyntaxLanguage { AUTO, PYTHON, KOTLIN, JAVA, JAVASCRIPT, TYPESCRIPT, CPLUSPLUS, JSON, XML, HTML, CSS, YAML, SHELL, TOML, INI, MARKDOWN, DIFF, SQL, RUST, GO, PHP, SWIFT, RUBY, LUA, CSHARP, DART, GROOVY, SCALA, HASKELL, ELIXIR, C, OBJECTIVE_C, ASSEMBLY, PLAIN }
 
 /**
- * The language to color [fileName] as, given the manual [choice]:
- * a manual choice wins, AUTO falls back to the extension.
+ * The language to color [fileName] as, given the manual [choice]
+ * and the file's [firstLine] for the shebang fallback: a manual
+ * choice wins; AUTO then tries the well-known file names
+ * (Gemfile, .bashrc, Jenkinsfile and friends), then the
+ * extension (137 of them, case-insensitive, so .PY and .S both
+ * resolve), then — for a file with no extension at all — the
+ * shebang interpreter on [firstLine]. Anything else stays plain:
+ * Makefile, Dockerfile and .gitignore have no highlighter here
+ * and stay plain on purpose. Ambiguous extensions keep their
+ * long-standing ruling: .h is C (the .hpp / .hh forms are C++),
+ * .m is Objective-C, .inc is assembly (the NASM include form),
+ * .sc is Scala. Audited whole in v0.1.230 (probe-ext230.py).
  */
-fun resolveSyntaxLanguage(fileName: String, choice: SyntaxLanguage): SyntaxLanguage {
+fun resolveSyntaxLanguage(
+    fileName: String,
+    choice: SyntaxLanguage,
+    firstLine: String = ""
+): SyntaxLanguage {
     if (choice != SyntaxLanguage.AUTO) return choice
-    return when {
-        fileName.endsWith(".py", ignoreCase = true) -> SyntaxLanguage.PYTHON
-        fileName.endsWith(".kt", ignoreCase = true) ||
-            fileName.endsWith(".kts", ignoreCase = true) -> SyntaxLanguage.KOTLIN
-        fileName.endsWith(".java", ignoreCase = true) -> SyntaxLanguage.JAVA
-        fileName.endsWith(".js", ignoreCase = true) ||
-            fileName.endsWith(".mjs", ignoreCase = true) ||
-            fileName.endsWith(".cjs", ignoreCase = true) -> SyntaxLanguage.JAVASCRIPT
-        fileName.endsWith(".ts", ignoreCase = true) ||
-            fileName.endsWith(".tsx", ignoreCase = true) ||
-            fileName.endsWith(".mts", ignoreCase = true) ||
-            fileName.endsWith(".cts", ignoreCase = true) -> SyntaxLanguage.TYPESCRIPT
-        fileName.endsWith(".c", ignoreCase = true) ||
-            fileName.endsWith(".h", ignoreCase = true) -> SyntaxLanguage.C
-        fileName.endsWith(".m", ignoreCase = true) ||
-            fileName.endsWith(".mm", ignoreCase = true) -> SyntaxLanguage.OBJECTIVE_C
-        fileName.endsWith(".cpp", ignoreCase = true) ||
-            fileName.endsWith(".cc", ignoreCase = true) ||
-            fileName.endsWith(".cxx", ignoreCase = true) ||
-            fileName.endsWith(".hpp", ignoreCase = true) -> SyntaxLanguage.CPLUSPLUS
-        fileName.endsWith(".json", ignoreCase = true) -> SyntaxLanguage.JSON
-        fileName.endsWith(".xml", ignoreCase = true) -> SyntaxLanguage.XML
-        fileName.endsWith(".html", ignoreCase = true) ||
-            fileName.endsWith(".htm", ignoreCase = true) -> SyntaxLanguage.HTML
-        fileName.endsWith(".css", ignoreCase = true) -> SyntaxLanguage.CSS
-        fileName.endsWith(".yaml", ignoreCase = true) ||
-            fileName.endsWith(".yml", ignoreCase = true) -> SyntaxLanguage.YAML
-        fileName.endsWith(".sh", ignoreCase = true) -> SyntaxLanguage.SHELL
-        fileName.endsWith(".toml", ignoreCase = true) -> SyntaxLanguage.TOML
-        fileName.endsWith(".ini", ignoreCase = true) ||
-            fileName.endsWith(".properties", ignoreCase = true) -> SyntaxLanguage.INI
-        fileName.endsWith(".md", ignoreCase = true) ||
-            fileName.endsWith(".markdown", ignoreCase = true) -> SyntaxLanguage.MARKDOWN
-        fileName.endsWith(".diff", ignoreCase = true) ||
-            fileName.endsWith(".patch", ignoreCase = true) -> SyntaxLanguage.DIFF
-        fileName.endsWith(".sql", ignoreCase = true) -> SyntaxLanguage.SQL
-        fileName.endsWith(".rs", ignoreCase = true) -> SyntaxLanguage.RUST
-        fileName.endsWith(".go", ignoreCase = true) -> SyntaxLanguage.GO
-        fileName.endsWith(".php", ignoreCase = true) -> SyntaxLanguage.PHP
-        fileName.endsWith(".swift", ignoreCase = true) -> SyntaxLanguage.SWIFT
-        fileName.endsWith(".rb", ignoreCase = true) -> SyntaxLanguage.RUBY
-        fileName.endsWith(".lua", ignoreCase = true) -> SyntaxLanguage.LUA
-        fileName.endsWith(".cs", ignoreCase = true) -> SyntaxLanguage.CSHARP
-        fileName.endsWith(".dart", ignoreCase = true) -> SyntaxLanguage.DART
-        fileName.endsWith(".gradle", ignoreCase = true) -> SyntaxLanguage.GROOVY
-        fileName.endsWith(".scala", ignoreCase = true) -> SyntaxLanguage.SCALA
-        fileName.endsWith(".hs", ignoreCase = true) -> SyntaxLanguage.HASKELL
-        fileName.endsWith(".ex", ignoreCase = true) ||
-            fileName.endsWith(".exs", ignoreCase = true) -> SyntaxLanguage.ELIXIR
-        fileName.endsWith(".s", ignoreCase = true) ||
-            fileName.endsWith(".asm", ignoreCase = true) -> SyntaxLanguage.ASSEMBLY
+    val byName = when (fileName.lowercase()) {
+        "gemfile", "rakefile", "podfile", "brewfile", "vagrantfile",
+        "guardfile", "capfile", "fastfile" -> SyntaxLanguage.RUBY
+        "jenkinsfile" -> SyntaxLanguage.GROOVY
+        ".bashrc", ".bash_profile", ".bash_aliases", ".zshrc",
+        ".zprofile", ".profile", ".kshrc" -> SyntaxLanguage.SHELL
+        "pipfile", "cargo.lock", "poetry.lock" -> SyntaxLanguage.TOML
+        ".editorconfig", ".gitconfig", ".gitmodules" ->
+            SyntaxLanguage.INI
+        else -> null
+    }
+    if (byName != null) return byName
+    val ext = fileName.substringAfterLast('.', "").lowercase()
+    val byExt = when (ext) {
+        "py", "pyi", "pyw" -> SyntaxLanguage.PYTHON
+        "kt", "kts" -> SyntaxLanguage.KOTLIN
+        "java" -> SyntaxLanguage.JAVA
+        "js", "mjs", "cjs", "jsx" -> SyntaxLanguage.JAVASCRIPT
+        "ts", "tsx", "mts", "cts" -> SyntaxLanguage.TYPESCRIPT
+        "c", "h" -> SyntaxLanguage.C
+        "m", "mm" -> SyntaxLanguage.OBJECTIVE_C
+        "cpp", "cc", "cxx", "hpp", "hh", "hxx", "tpp", "ipp", "inl",
+        "c++", "h++", "cu", "cuh" -> SyntaxLanguage.CPLUSPLUS
+        "json", "jsonc", "jsonl", "ndjson", "geojson", "webmanifest",
+        "ipynb", "har" -> SyntaxLanguage.JSON
+        "xml", "svg", "plist", "xsd", "xsl", "xslt", "rss", "atom",
+        "kml", "gpx", "ui", "qrc", "storyboard", "xib", "resx",
+        "csproj", "fsproj", "vbproj", "vcxproj", "props", "targets",
+        "nuspec", "xaml", "axml" -> SyntaxLanguage.XML
+        "html", "htm", "xhtml", "shtml" -> SyntaxLanguage.HTML
+        "css", "scss", "less" -> SyntaxLanguage.CSS
+        "yaml", "yml" -> SyntaxLanguage.YAML
+        "sh", "bash", "zsh", "ksh", "mksh", "ash", "dash", "bats" ->
+            SyntaxLanguage.SHELL
+        "toml" -> SyntaxLanguage.TOML
+        "ini", "properties", "cfg", "conf", "cnf", "desktop", "inf",
+        "env" -> SyntaxLanguage.INI
+        "md", "markdown", "mkd", "mdown" -> SyntaxLanguage.MARKDOWN
+        "diff", "patch", "rej" -> SyntaxLanguage.DIFF
+        "sql", "ddl" -> SyntaxLanguage.SQL
+        "rs" -> SyntaxLanguage.RUST
+        "go" -> SyntaxLanguage.GO
+        "php", "php3", "php4", "php5", "phps", "phtml" ->
+            SyntaxLanguage.PHP
+        "swift" -> SyntaxLanguage.SWIFT
+        "rb", "rake", "gemspec", "ru", "jbuilder", "podspec",
+        "thor" -> SyntaxLanguage.RUBY
+        "lua", "luau" -> SyntaxLanguage.LUA
+        "cs", "csx" -> SyntaxLanguage.CSHARP
+        "dart" -> SyntaxLanguage.DART
+        "gradle", "groovy", "gvy", "gy", "gsh" -> SyntaxLanguage.GROOVY
+        "scala", "sc", "sbt" -> SyntaxLanguage.SCALA
+        "hs", "lhs", "hsc" -> SyntaxLanguage.HASKELL
+        "ex", "exs" -> SyntaxLanguage.ELIXIR
+        "s", "asm", "nasm", "inc", "sx" -> SyntaxLanguage.ASSEMBLY
+        else -> null
+    }
+    if (byExt != null) return byExt
+    // Shebang last, and only for a file with no extension (or a
+    // single-dot dotfile): notes.txt stays plain whatever its
+    // first line says, script.py stays Python.
+    val extensionless = ext.isEmpty() ||
+        (fileName.startsWith(".") && fileName.count { it == '.' } == 1)
+    if (extensionless) return languageForShebang(firstLine)
+    return SyntaxLanguage.PLAIN
+}
+
+/**
+ * The language of a shebang [firstLine], PLAIN when the line is
+ * not a shebang or the interpreter has no highlighter here
+ * (perl, fish, pwsh and friends stay plain). The env form,
+ * env flags and VAR=value prefixes, and version suffixes like
+ * python3.11 are all read through.
+ */
+private fun languageForShebang(firstLine: String): SyntaxLanguage {
+    if (!firstLine.startsWith("#!")) return SyntaxLanguage.PLAIN
+    val parts = firstLine.substring(2).trim()
+        .split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (parts.isEmpty()) return SyntaxLanguage.PLAIN
+    var interp = parts[0].substringAfterLast('/')
+    if (interp == "env") {
+        var i = 1
+        while (i < parts.size &&
+            (parts[i].startsWith("-") || parts[i].contains('='))
+        ) {
+            // -u and -C take the next word as their argument.
+            i += if (parts[i] == "-u" || parts[i] == "-C") 2 else 1
+        }
+        if (i >= parts.size) return SyntaxLanguage.PLAIN
+        interp = parts[i].substringAfterLast('/')
+    }
+    val name = interp.lowercase()
+        .trimEnd { it.isDigit() || it == '.' }
+    return when (name) {
+        "python", "pythonw", "pypy" -> SyntaxLanguage.PYTHON
+        "node", "bun", "deno" -> SyntaxLanguage.JAVASCRIPT
+        "ts-node" -> SyntaxLanguage.TYPESCRIPT
+        "ruby" -> SyntaxLanguage.RUBY
+        "php" -> SyntaxLanguage.PHP
+        "lua" -> SyntaxLanguage.LUA
+        "sh", "bash", "zsh", "ksh", "mksh", "ash", "dash" ->
+            SyntaxLanguage.SHELL
+        "groovy" -> SyntaxLanguage.GROOVY
+        "swift" -> SyntaxLanguage.SWIFT
         else -> SyntaxLanguage.PLAIN
     }
 }
