@@ -25650,6 +25650,615 @@ class SyntaxLanguageTest {
     }
 
     @Test
+    fun x86Avx512ThirdDye() {
+        // The 89 AVX-512 words the 210
+        // probe found missing
+        // (probe-avx512210.py,
+        // verified-table-avx512210.txt):
+        // conflict / count, range /
+        // scale / classify, mask ops.
+        // None was already in. The
+        // dispatched vreducem spellings
+        // are rejected; vreduceps and
+        // friends are the real words.
+        // Mask registers k1-k3 do not
+        // dye yet, pinned here.
+        val words = listOf(
+        "kaddb", "kaddd", "kaddq", "kaddw",
+        "kandb", "kandd", "kandnb", "kandnd",
+        "kandnq", "kandnw", "kandq", "kandw",
+        "kmovb", "kmovd", "kmovq", "kmovw",
+        "knotb", "knotd", "knotq", "knotw",
+        "korb", "kord", "korq", "kortestb",
+        "kortestd", "kortestq", "kortestw", "korw",
+        "kshiftlb", "kshiftld", "kshiftlq", "kshiftlw",
+        "kshiftrb", "kshiftrd", "kshiftrq", "kshiftrw",
+        "ktestb", "ktestd", "ktestq", "ktestw",
+        "kunpckbw", "kunpckdq", "kunpckwd", "kxnorb",
+        "kxnord", "kxnorq", "kxnorw", "kxorb",
+        "kxord", "kxorq", "kxorw", "vfixupimmpd",
+        "vfixupimmps", "vfixupimmsd", "vfixupimmss", "vfpclasspd",
+        "vfpclassps", "vfpclasssd", "vfpclassss", "vgetexppd",
+        "vgetexpps", "vgetexpsd", "vgetexpss", "vgetmantpd",
+        "vgetmantps", "vgetmantsd", "vgetmantss", "vpconflictd",
+        "vpconflictq", "vplzcntd", "vplzcntq", "vpopcntd",
+        "vpopcntq", "vrangepd", "vrangeps", "vrangesd",
+        "vrangess", "vreducepd", "vreduceps", "vreducesd",
+        "vreducess", "vrndscalepd", "vrndscaleps", "vrndscalesd",
+        "vrndscaless", "vscalefpd", "vscalefps", "vscalefsd",
+        "vscalefss",
+        )
+        assertEquals(89, words.size)
+        val text = listOf(
+            "kaddb k1, k2, k3",
+            "kaddd k1, k2, k3",
+            "kaddq k1, k2, k3",
+            "kaddw k1, k2, k3",
+            "kandb k1, k2, k3",
+            "kandd k1, k2, k3",
+            "kandnb k1, k2, k3",
+            "kandnd k1, k2, k3",
+            "kandnq k1, k2, k3",
+            "kandnw k1, k2, k3",
+            "kandq k1, k2, k3",
+            "kandw k1, k2, k3",
+            "kmovb k1, eax",
+            "kmovd k1, eax",
+            "kmovq k1, rax",
+            "kmovw k1, eax",
+            "knotb k1, k2",
+            "knotd k1, k2",
+            "knotq k1, k2",
+            "knotw k1, k2",
+            "korb k1, k2, k3",
+            "kord k1, k2, k3",
+            "korq k1, k2, k3",
+            "kortestb k1, k2",
+            "kortestd k1, k2",
+            "kortestq k1, k2",
+            "kortestw k1, k2",
+            "korw k1, k2, k3",
+            "kshiftlb k1, k2, 1",
+            "kshiftld k1, k2, 1",
+            "kshiftlq k1, k2, 1",
+            "kshiftlw k1, k2, 1",
+            "kshiftrb k1, k2, 1",
+            "kshiftrd k1, k2, 1",
+            "kshiftrq k1, k2, 1",
+            "kshiftrw k1, k2, 1",
+            "ktestb k1, k2",
+            "ktestd k1, k2",
+            "ktestq k1, k2",
+            "ktestw k1, k2",
+            "kunpckbw k1, k2, k3",
+            "kunpckdq k1, k2, k3",
+            "kunpckwd k1, k2, k3",
+            "kxnorb k1, k2, k3",
+            "kxnord k1, k2, k3",
+            "kxnorq k1, k2, k3",
+            "kxnorw k1, k2, k3",
+            "kxorb k1, k2, k3",
+            "kxord k1, k2, k3",
+            "kxorq k1, k2, k3",
+            "kxorw k1, k2, k3",
+            "vfixupimmpd zmm0, zmm1, zmm2, 0",
+            "vfixupimmps zmm0, zmm1, zmm2, 0",
+            "vfixupimmsd xmm0, xmm1, xmm2, 0",
+            "vfixupimmss xmm0, xmm1, xmm2, 0",
+            "vfpclasspd k1, zmm0, 0",
+            "vfpclassps k1, zmm0, 0",
+            "vfpclasssd k1, xmm0, 0",
+            "vfpclassss k1, xmm0, 0",
+            "vgetexppd zmm0, zmm1",
+            "vgetexpps zmm0, zmm1",
+            "vgetexpsd xmm0, xmm1, xmm2",
+            "vgetexpss xmm0, xmm1, xmm2",
+            "vgetmantpd zmm0, zmm1, 0",
+            "vgetmantps zmm0, zmm1, 0",
+            "vgetmantsd xmm0, xmm1, xmm2, 0",
+            "vgetmantss xmm0, xmm1, xmm2, 0",
+            "vpconflictd zmm0, zmm1",
+            "vpconflictq zmm0, zmm1",
+            "vplzcntd zmm0, zmm1",
+            "vplzcntq zmm0, zmm1",
+            "vpopcntd zmm0, zmm1",
+            "vpopcntq zmm0, zmm1",
+            "vrangepd zmm0, zmm1, zmm2, 0",
+            "vrangeps zmm0, zmm1, zmm2, 0",
+            "vrangesd xmm0, xmm1, xmm2, 0",
+            "vrangess xmm0, xmm1, xmm2, 0",
+            "vreducepd zmm0, zmm1, 0",
+            "vreduceps zmm0, zmm1, 0",
+            "vreducesd xmm0, xmm1, xmm2, 0",
+            "vreducess xmm0, xmm1, xmm2, 0",
+            "vrndscalepd zmm0, zmm1, 0",
+            "vrndscaleps zmm0, zmm1, 0",
+            "vrndscalesd xmm0, xmm1, xmm2, 0",
+            "vrndscaless xmm0, xmm1, xmm2, 0",
+            "vscalefpd zmm0, zmm1, zmm2",
+            "vscalefps zmm0, zmm1, zmm2",
+            "vscalefsd xmm0, xmm1, xmm2",
+            "vscalefss xmm0, xmm1, xmm2",
+            "vpconflictd zmm0, zmm31",
+            "kmovw eax, k1",
+            "ret",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in words) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("zmm0", "zmm31", "eax", "ret")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        for (word in listOf("k1", "k2", "k3")) {
+            assertTrue(
+                spans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86Avx512ThirdNotDyed() {
+        // Near-miss word + x forms of
+        // the 89 words plus the 4
+        // rejected vreducem spellings:
+        // asserted per word, never a
+        // whole-line zero-Keyword check
+        // (registers are Keyword too).
+        val nearText = listOf(
+            "kaddbx k1, k2, k3",
+            "kadddx k1, k2, k3",
+            "kaddqx k1, k2, k3",
+            "kaddwx k1, k2, k3",
+            "kandbx k1, k2, k3",
+            "kanddx k1, k2, k3",
+            "kandnbx k1, k2, k3",
+            "kandndx k1, k2, k3",
+            "kandnqx k1, k2, k3",
+            "kandnwx k1, k2, k3",
+            "kandqx k1, k2, k3",
+            "kandwx k1, k2, k3",
+            "kmovbx k1, eax",
+            "kmovdx k1, eax",
+            "kmovqx k1, rax",
+            "kmovwx k1, eax",
+            "knotbx k1, k2",
+            "knotdx k1, k2",
+            "knotqx k1, k2",
+            "knotwx k1, k2",
+            "korbx k1, k2, k3",
+            "kordx k1, k2, k3",
+            "korqx k1, k2, k3",
+            "kortestbx k1, k2",
+            "kortestdx k1, k2",
+            "kortestqx k1, k2",
+            "kortestwx k1, k2",
+            "korwx k1, k2, k3",
+            "kshiftlbx k1, k2, 1",
+            "kshiftldx k1, k2, 1",
+            "kshiftlqx k1, k2, 1",
+            "kshiftlwx k1, k2, 1",
+            "kshiftrbx k1, k2, 1",
+            "kshiftrdx k1, k2, 1",
+            "kshiftrqx k1, k2, 1",
+            "kshiftrwx k1, k2, 1",
+            "ktestbx k1, k2",
+            "ktestdx k1, k2",
+            "ktestqx k1, k2",
+            "ktestwx k1, k2",
+            "kunpckbwx k1, k2, k3",
+            "kunpckdqx k1, k2, k3",
+            "kunpckwdx k1, k2, k3",
+            "kxnorbx k1, k2, k3",
+            "kxnordx k1, k2, k3",
+            "kxnorqx k1, k2, k3",
+            "kxnorwx k1, k2, k3",
+            "kxorbx k1, k2, k3",
+            "kxordx k1, k2, k3",
+            "kxorqx k1, k2, k3",
+            "kxorwx k1, k2, k3",
+            "vfixupimmpdx zmm0, zmm1, zmm2, 0",
+            "vfixupimmpsx zmm0, zmm1, zmm2, 0",
+            "vfixupimmsdx xmm0, xmm1, xmm2, 0",
+            "vfixupimmssx xmm0, xmm1, xmm2, 0",
+            "vfpclasspdx k1, zmm0, 0",
+            "vfpclasspsx k1, zmm0, 0",
+            "vfpclasssdx k1, xmm0, 0",
+            "vfpclassssx k1, xmm0, 0",
+            "vgetexppdx zmm0, zmm1",
+            "vgetexppsx zmm0, zmm1",
+            "vgetexpsdx xmm0, xmm1, xmm2",
+            "vgetexpssx xmm0, xmm1, xmm2",
+            "vgetmantpdx zmm0, zmm1, 0",
+            "vgetmantpsx zmm0, zmm1, 0",
+            "vgetmantsdx xmm0, xmm1, xmm2, 0",
+            "vgetmantssx xmm0, xmm1, xmm2, 0",
+            "vpconflictdx zmm0, zmm1",
+            "vpconflictqx zmm0, zmm1",
+            "vplzcntdx zmm0, zmm1",
+            "vplzcntqx zmm0, zmm1",
+            "vpopcntdx zmm0, zmm1",
+            "vpopcntqx zmm0, zmm1",
+            "vrangepdx zmm0, zmm1, zmm2, 0",
+            "vrangepsx zmm0, zmm1, zmm2, 0",
+            "vrangesdx xmm0, xmm1, xmm2, 0",
+            "vrangessx xmm0, xmm1, xmm2, 0",
+            "vreducepdx zmm0, zmm1, 0",
+            "vreducepsx zmm0, zmm1, 0",
+            "vreducesdx xmm0, xmm1, xmm2, 0",
+            "vreducessx xmm0, xmm1, xmm2, 0",
+            "vrndscalepdx zmm0, zmm1, 0",
+            "vrndscalepsx zmm0, zmm1, 0",
+            "vrndscalesdx xmm0, xmm1, xmm2, 0",
+            "vrndscalessx xmm0, xmm1, xmm2, 0",
+            "vscalefpdx zmm0, zmm1, zmm2",
+            "vscalefpsx zmm0, zmm1, zmm2",
+            "vscalefsdx xmm0, xmm1, xmm2",
+            "vscalefssx xmm0, xmm1, xmm2",
+            "vreducemps zmm0, zmm1, 0",
+            "vreducempd zmm0, zmm1, 0",
+            "vreducemss xmm0, xmm1, xmm2, 0",
+            "vreducemsd xmm0, xmm1, xmm2, 0",
+        ).joinToString("\n")
+        val nearSpans = highlightAssembly(nearText)
+        for (whole in listOf(
+        "kaddbx", "kadddx", "kaddqx", "kaddwx",
+        "kandbx", "kanddx", "kandnbx", "kandndx",
+        "kandnqx", "kandnwx", "kandqx", "kandwx",
+        "kmovbx", "kmovdx", "kmovqx", "kmovwx",
+        "knotbx", "knotdx", "knotqx", "knotwx",
+        "korbx", "kordx", "korqx", "kortestbx",
+        "kortestdx", "kortestqx", "kortestwx", "korwx",
+        "kshiftlbx", "kshiftldx", "kshiftlqx", "kshiftlwx",
+        "kshiftrbx", "kshiftrdx", "kshiftrqx", "kshiftrwx",
+        "ktestbx", "ktestdx", "ktestqx", "ktestwx",
+        "kunpckbwx", "kunpckdqx", "kunpckwdx", "kxnorbx",
+        "kxnordx", "kxnorqx", "kxnorwx", "kxorbx",
+        "kxordx", "kxorqx", "kxorwx", "vfixupimmpdx",
+        "vfixupimmpsx", "vfixupimmsdx", "vfixupimmssx", "vfpclasspdx",
+        "vfpclasspsx", "vfpclasssdx", "vfpclassssx", "vgetexppdx",
+        "vgetexppsx", "vgetexpsdx", "vgetexpssx", "vgetmantpdx",
+        "vgetmantpsx", "vgetmantsdx", "vgetmantssx", "vpconflictdx",
+        "vpconflictqx", "vplzcntdx", "vplzcntqx", "vpopcntdx",
+        "vpopcntqx", "vrangepdx", "vrangepsx", "vrangesdx",
+        "vrangessx", "vreducepdx", "vreducepsx", "vreducesdx",
+        "vreducessx", "vrndscalepdx", "vrndscalepsx", "vrndscalesdx",
+        "vrndscalessx", "vscalefpdx", "vscalefpsx", "vscalefsdx",
+        "vscalefssx", "vreducemps", "vreducempd", "vreducemss",
+        "vreducemsd",
+        )) {
+            assertTrue(
+                nearSpans.none {
+                    it.kind == PythonSpanKind.Keyword &&
+                        nearText.substring(it.start, it.end) == whole
+                }
+            )
+        }
+        val plainText = "vpconflictd zmm0, zmm1\nkmovw k1, eax\nret"
+        val plainSpans = highlightAssembly(plainText)
+        for (word in listOf("vpconflictd", "kmovw", "ret")) {
+            assertTrue(
+                plainSpans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        plainText.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
+    fun x86Avx512ThirdSample() {
+        // One small routine in the shape
+        // of test-highlight-avx512210.s:
+        // the 89 new words, ret, labels,
+        // a string and a comment;
+        // directives and k1 stay plain.
+        val text = """
+            .intel_syntax noprefix
+            .text
+            .globl avx512_demo
+        avx512_demo:
+            kaddb k1, k2, k3
+            kaddd k1, k2, k3
+            kaddq k1, k2, k3
+            kaddw k1, k2, k3
+            kandb k1, k2, k3
+            kandd k1, k2, k3
+            kandnb k1, k2, k3
+            kandnd k1, k2, k3
+            kandnq k1, k2, k3
+            kandnw k1, k2, k3
+            kandq k1, k2, k3
+            kandw k1, k2, k3
+            kmovb k1, eax
+            kmovd k1, eax
+            kmovq k1, rax
+            kmovw k1, eax
+            knotb k1, k2
+            knotd k1, k2
+            knotq k1, k2
+            knotw k1, k2
+            korb k1, k2, k3
+            kord k1, k2, k3
+            korq k1, k2, k3
+            kortestb k1, k2
+            kortestd k1, k2
+            kortestq k1, k2
+            kortestw k1, k2
+            korw k1, k2, k3
+            kshiftlb k1, k2, 1
+            kshiftld k1, k2, 1
+            kshiftlq k1, k2, 1
+            kshiftlw k1, k2, 1
+            kshiftrb k1, k2, 1
+            kshiftrd k1, k2, 1
+            kshiftrq k1, k2, 1
+            kshiftrw k1, k2, 1
+            ktestb k1, k2
+            ktestd k1, k2
+            ktestq k1, k2
+            ktestw k1, k2
+            kunpckbw k1, k2, k3
+            kunpckdq k1, k2, k3
+            kunpckwd k1, k2, k3
+            kxnorb k1, k2, k3
+            kxnord k1, k2, k3
+            kxnorq k1, k2, k3
+            kxnorw k1, k2, k3
+            kxorb k1, k2, k3
+            kxord k1, k2, k3
+            kxorq k1, k2, k3
+            kxorw k1, k2, k3
+            vfixupimmpd zmm0, zmm1, zmm2, 0
+            vfixupimmps zmm0, zmm1, zmm2, 0
+            vfixupimmsd xmm0, xmm1, xmm2, 0
+            vfixupimmss xmm0, xmm1, xmm2, 0
+            vfpclasspd k1, zmm0, 0
+            vfpclassps k1, zmm0, 0
+            vfpclasssd k1, xmm0, 0
+            vfpclassss k1, xmm0, 0
+            vgetexppd zmm0, zmm1
+            vgetexpps zmm0, zmm1
+            vgetexpsd xmm0, xmm1, xmm2
+            vgetexpss xmm0, xmm1, xmm2
+            vgetmantpd zmm0, zmm1, 0
+            vgetmantps zmm0, zmm1, 0
+            vgetmantsd xmm0, xmm1, xmm2, 0
+            vgetmantss xmm0, xmm1, xmm2, 0
+            vpconflictd zmm0, zmm1
+            vpconflictq zmm0, zmm1
+            vplzcntd zmm0, zmm1
+            vplzcntq zmm0, zmm1
+            vpopcntd zmm0, zmm1
+            vpopcntq zmm0, zmm1
+            vrangepd zmm0, zmm1, zmm2, 0
+            vrangeps zmm0, zmm1, zmm2, 0
+            vrangesd xmm0, xmm1, xmm2, 0
+            vrangess xmm0, xmm1, xmm2, 0
+            vreducepd zmm0, zmm1, 0
+            vreduceps zmm0, zmm1, 0
+            vreducesd xmm0, xmm1, xmm2, 0
+            vreducess xmm0, xmm1, xmm2, 0
+            vrndscalepd zmm0, zmm1, 0
+            vrndscaleps zmm0, zmm1, 0
+            vrndscalesd xmm0, xmm1, xmm2, 0
+            vrndscaless xmm0, xmm1, xmm2, 0
+            vscalefpd zmm0, zmm1, zmm2
+            vscalefps zmm0, zmm1, zmm2
+            vscalefsd xmm0, xmm1, xmm2
+            vscalefss xmm0, xmm1, xmm2
+            ret
+        foo:
+            ret
+            .asciz "hi"
+            // done
+        """.trimIndent()
+        val dye = listOf(
+        "kaddb", "kaddd", "kaddq", "kaddw",
+        "kandb", "kandd", "kandnb", "kandnd",
+        "kandnq", "kandnw", "kandq", "kandw",
+        "kmovb", "kmovd", "kmovq", "kmovw",
+        "knotb", "knotd", "knotq", "knotw",
+        "korb", "kord", "korq", "kortestb",
+        "kortestd", "kortestq", "kortestw", "korw",
+        "kshiftlb", "kshiftld", "kshiftlq", "kshiftlw",
+        "kshiftrb", "kshiftrd", "kshiftrq", "kshiftrw",
+        "ktestb", "ktestd", "ktestq", "ktestw",
+        "kunpckbw", "kunpckdq", "kunpckwd", "kxnorb",
+        "kxnord", "kxnorq", "kxnorw", "kxorb",
+        "kxord", "kxorq", "kxorw", "vfixupimmpd",
+        "vfixupimmps", "vfixupimmsd", "vfixupimmss", "vfpclasspd",
+        "vfpclassps", "vfpclasssd", "vfpclassss", "vgetexppd",
+        "vgetexpps", "vgetexpsd", "vgetexpss", "vgetmantpd",
+        "vgetmantps", "vgetmantsd", "vgetmantss", "vpconflictd",
+        "vpconflictq", "vplzcntd", "vplzcntq", "vpopcntd",
+        "vpopcntq", "vrangepd", "vrangeps", "vrangesd",
+        "vrangess", "vreducepd", "vreduceps", "vreducesd",
+        "vreducess", "vrndscalepd", "vrndscaleps", "vrndscalesd",
+        "vrndscaless", "vscalefpd", "vscalefps", "vscalefsd",
+        "vscalefss",
+        )
+        val spans = highlightAssembly(text)
+        for (word in dye + listOf("zmm0", "zmm1", "eax", "ret", "avx512_demo", "foo")) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    text.substring(it.start, it.end) == "k1"
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.String &&
+                    text.substring(it.start, it.end) == "\"hi\""
+            }
+        )
+        assertTrue(
+            spans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    text.substring(it.start, it.end) == "// done"
+            }
+        )
+        assertTrue(
+            spans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    (text.substring(it.start, it.end) == "text" ||
+                        text.substring(it.start, it.end) == "globl" ||
+                        text.substring(it.start, it.end) == "asciz")
+            }
+        )
+    }
+
+    @Test
+    fun x86Avx512ThirdCaseInsensitive() {
+        // All 89 new words uppercase
+        // dye like lowercase.
+        val text = listOf(
+            "KADDB K1, K2, K3",
+            "KADDD K1, K2, K3",
+            "KADDQ K1, K2, K3",
+            "KADDW K1, K2, K3",
+            "KANDB K1, K2, K3",
+            "KANDD K1, K2, K3",
+            "KANDNB K1, K2, K3",
+            "KANDND K1, K2, K3",
+            "KANDNQ K1, K2, K3",
+            "KANDNW K1, K2, K3",
+            "KANDQ K1, K2, K3",
+            "KANDW K1, K2, K3",
+            "KMOVB K1, EAX",
+            "KMOVD K1, EAX",
+            "KMOVQ K1, RAX",
+            "KMOVW K1, EAX",
+            "KNOTB K1, K2",
+            "KNOTD K1, K2",
+            "KNOTQ K1, K2",
+            "KNOTW K1, K2",
+            "KORB K1, K2, K3",
+            "KORD K1, K2, K3",
+            "KORQ K1, K2, K3",
+            "KORTESTB K1, K2",
+            "KORTESTD K1, K2",
+            "KORTESTQ K1, K2",
+            "KORTESTW K1, K2",
+            "KORW K1, K2, K3",
+            "KSHIFTLB K1, K2, 1",
+            "KSHIFTLD K1, K2, 1",
+            "KSHIFTLQ K1, K2, 1",
+            "KSHIFTLW K1, K2, 1",
+            "KSHIFTRB K1, K2, 1",
+            "KSHIFTRD K1, K2, 1",
+            "KSHIFTRQ K1, K2, 1",
+            "KSHIFTRW K1, K2, 1",
+            "KTESTB K1, K2",
+            "KTESTD K1, K2",
+            "KTESTQ K1, K2",
+            "KTESTW K1, K2",
+            "KUNPCKBW K1, K2, K3",
+            "KUNPCKDQ K1, K2, K3",
+            "KUNPCKWD K1, K2, K3",
+            "KXNORB K1, K2, K3",
+            "KXNORD K1, K2, K3",
+            "KXNORQ K1, K2, K3",
+            "KXNORW K1, K2, K3",
+            "KXORB K1, K2, K3",
+            "KXORD K1, K2, K3",
+            "KXORQ K1, K2, K3",
+            "KXORW K1, K2, K3",
+            "VFIXUPIMMPD ZMM0, ZMM1, ZMM2, 0",
+            "VFIXUPIMMPS ZMM0, ZMM1, ZMM2, 0",
+            "VFIXUPIMMSD XMM0, XMM1, XMM2, 0",
+            "VFIXUPIMMSS XMM0, XMM1, XMM2, 0",
+            "VFPCLASSPD K1, ZMM0, 0",
+            "VFPCLASSPS K1, ZMM0, 0",
+            "VFPCLASSSD K1, XMM0, 0",
+            "VFPCLASSSS K1, XMM0, 0",
+            "VGETEXPPD ZMM0, ZMM1",
+            "VGETEXPPS ZMM0, ZMM1",
+            "VGETEXPSD XMM0, XMM1, XMM2",
+            "VGETEXPSS XMM0, XMM1, XMM2",
+            "VGETMANTPD ZMM0, ZMM1, 0",
+            "VGETMANTPS ZMM0, ZMM1, 0",
+            "VGETMANTSD XMM0, XMM1, XMM2, 0",
+            "VGETMANTSS XMM0, XMM1, XMM2, 0",
+            "VPCONFLICTD ZMM0, ZMM1",
+            "VPCONFLICTQ ZMM0, ZMM1",
+            "VPLZCNTD ZMM0, ZMM1",
+            "VPLZCNTQ ZMM0, ZMM1",
+            "VPOPCNTD ZMM0, ZMM1",
+            "VPOPCNTQ ZMM0, ZMM1",
+            "VRANGEPD ZMM0, ZMM1, ZMM2, 0",
+            "VRANGEPS ZMM0, ZMM1, ZMM2, 0",
+            "VRANGESD XMM0, XMM1, XMM2, 0",
+            "VRANGESS XMM0, XMM1, XMM2, 0",
+            "VREDUCEPD ZMM0, ZMM1, 0",
+            "VREDUCEPS ZMM0, ZMM1, 0",
+            "VREDUCESD XMM0, XMM1, XMM2, 0",
+            "VREDUCESS XMM0, XMM1, XMM2, 0",
+            "VRNDSCALEPD ZMM0, ZMM1, 0",
+            "VRNDSCALEPS ZMM0, ZMM1, 0",
+            "VRNDSCALESD XMM0, XMM1, XMM2, 0",
+            "VRNDSCALESS XMM0, XMM1, XMM2, 0",
+            "VSCALEFPD ZMM0, ZMM1, ZMM2",
+            "VSCALEFPS ZMM0, ZMM1, ZMM2",
+            "VSCALEFSD XMM0, XMM1, XMM2",
+            "VSCALEFSS XMM0, XMM1, XMM2",
+        ).joinToString("\n")
+        val spans = highlightAssembly(text)
+        for (word in listOf(
+        "KADDB", "KADDD", "KADDQ", "KADDW",
+        "KANDB", "KANDD", "KANDNB", "KANDND",
+        "KANDNQ", "KANDNW", "KANDQ", "KANDW",
+        "KMOVB", "KMOVD", "KMOVQ", "KMOVW",
+        "KNOTB", "KNOTD", "KNOTQ", "KNOTW",
+        "KORB", "KORD", "KORQ", "KORTESTB",
+        "KORTESTD", "KORTESTQ", "KORTESTW", "KORW",
+        "KSHIFTLB", "KSHIFTLD", "KSHIFTLQ", "KSHIFTLW",
+        "KSHIFTRB", "KSHIFTRD", "KSHIFTRQ", "KSHIFTRW",
+        "KTESTB", "KTESTD", "KTESTQ", "KTESTW",
+        "KUNPCKBW", "KUNPCKDQ", "KUNPCKWD", "KXNORB",
+        "KXNORD", "KXNORQ", "KXNORW", "KXORB",
+        "KXORD", "KXORQ", "KXORW", "VFIXUPIMMPD",
+        "VFIXUPIMMPS", "VFIXUPIMMSD", "VFIXUPIMMSS", "VFPCLASSPD",
+        "VFPCLASSPS", "VFPCLASSSD", "VFPCLASSSS", "VGETEXPPD",
+        "VGETEXPPS", "VGETEXPSD", "VGETEXPSS", "VGETMANTPD",
+        "VGETMANTPS", "VGETMANTSD", "VGETMANTSS", "VPCONFLICTD",
+        "VPCONFLICTQ", "VPLZCNTD", "VPLZCNTQ", "VPOPCNTD",
+        "VPOPCNTQ", "VRANGEPD", "VRANGEPS", "VRANGESD",
+        "VRANGESS", "VREDUCEPD", "VREDUCEPS", "VREDUCESD",
+        "VREDUCESS", "VRNDSCALEPD", "VRNDSCALEPS", "VRNDSCALESD",
+        "VRNDSCALESS", "VSCALEFPD", "VSCALEFPS", "VSCALEFSD",
+        "VSCALEFSS",
+        )) {
+            assertTrue(
+                spans.any {
+                    it.kind == PythonSpanKind.Keyword &&
+                        text.substring(it.start, it.end) == word
+                }
+            )
+        }
+    }
+
+    @Test
     fun a32VfpAllDye() {
         // Every new A32 VFP word the probe
         // verified this round (probe-a32vfp178.py,
