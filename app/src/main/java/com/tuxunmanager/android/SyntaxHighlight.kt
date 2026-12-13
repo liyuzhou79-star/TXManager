@@ -899,7 +899,8 @@ fun highlightKotlin(text: String): List<PythonSpan> {
 }
 
 /** Java keywords plus the contextual keywords MT dyes the
- * same way, and the common built-in types (String, List,
+ * same way (the pattern guard 'when' joined in v0.1.247),
+ * and the common built-in types (String, List,
  * Map, the wrapper classes and friends, v0.1.237) on the
  * Groovy built-ins precedent. A user type name stays black. */
 private val JAVA_KEYWORDS = setOf(
@@ -912,7 +913,7 @@ private val JAVA_KEYWORDS = setOf(
     "static", "strictfp", "super", "switch", "synchronized",
     "this", "throw", "throws", "transient", "try", "void",
     "volatile", "while", "true", "false", "null",
-    "var", "record", "sealed", "permits", "yield",
+    "var", "record", "sealed", "permits", "yield", "when",
     "module", "requires", "exports", "opens", "uses", "provides",
     "transitive",
     "Boolean", "Byte", "Character", "Class", "Collection",
@@ -12187,7 +12188,9 @@ fun highlightLua(text: String): List<PythonSpan> {
  * 'using1', 'format', 'className' are plain identifiers, not
  * keywords. 'var', 'async', 'await', 'get', 'set' and 'value'
  * are contextual keywords, dyed with the reserved words on
- * the Go built-ins precedent, and so are the common
+ * the Go built-ins precedent, and so are the
+ * pattern combinators 'and', 'or', 'not' and the guard
+ * 'when' (v0.1.247), and the common
  * PascalCase type names (String, Object, List, Dictionary,
  * Task and friends, v0.1.237) — a missing name just stays
  * black, it never dyes wrong.
@@ -12211,6 +12214,7 @@ private val CSHARP_KEYWORDS = setOf(
     "record", "init", "required", "file", "scoped", "partial",
     "yield", "where", "dynamic", "nameof", "global",
     "unmanaged", "notnull", "allows",
+    "when", "and", "or", "not",
     "Action", "Boolean", "Byte", "Char", "DateTime",
     "Decimal", "Dictionary", "Double", "Exception", "Func",
     "Guid", "HashSet", "IEnumerable", "Int32", "Int64",
@@ -13850,6 +13854,8 @@ fun highlightScala(text: String): List<PythonSpan> {
  * (probes p14) — while 'as', 'qualified', 'hiding',
  * 'forall', 'mdo', 'proc' and 'rec' all compile as
  * plain variable names (probes p11–p13) and stay out.
+ * The guard otherwise Prelude function joined the
+ * built-in functions in v0.1.247.
  */
 private val HASKELL_KEYWORDS = setOf(
     "case", "class", "data", "default", "deriving",
@@ -13871,7 +13877,7 @@ private val HASKELL_KEYWORDS = setOf(
     "length", "reverse", "concat", "concatMap", "any", "all", "sum",
     "product", "maximum", "minimum", "elem", "notElem", "lookup",
     "maybe", "either", "fst", "snd", "curry", "uncurry", "until",
-    "error", "undefined", "show", "read", "print", "putStr",
+    "error", "undefined", "otherwise", "show", "read", "print", "putStr",
     "putStrLn", "getLine", "getContents", "words", "lines", "unwords",
     "unlines", "replicate", "repeat", "iterate", "scanl", "scanr"
 )

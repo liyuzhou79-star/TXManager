@@ -39071,10 +39071,19 @@ class SyntaxLanguageTest {
             "a = x `div` y\nb = x `mod` y\nc = div x y",
             SyntaxLanguage.HASKELL, "div", "mod"
         )
-        plain(
-            "var a = x is > 0 and < 10;\n" +
-                "var b = y is null or not null;",
-            SyntaxLanguage.CSHARP, "and", "or", "not"
+        // v0.1.247: the C sharp pattern combinators
+        // dye with the contextual keywords; this
+        // supersedes the v0.1.239 plain ruling.
+        assertEquals(
+            listOf(
+                "var", "is", "and", "var", "is", "null",
+                "or", "not", "null"
+            ),
+            keywords(
+                "var a = x is > 0 and < 10;\n" +
+                    "var b = y is null or not null;",
+                SyntaxLanguage.CSHARP
+            )
         )
         assertEquals(
             listOf("echo", "grep"),
@@ -41265,6 +41274,384 @@ class SyntaxLanguageTest {
             listOf("\"abc\""),
             strings(
                 "key = \"abc\"\nkey2 = true", SyntaxLanguage.INI
+            )
+        )
+    }
+
+    @Test
+    fun pat247Fixes() {
+        // v0.1.247 pattern audit: three tables were
+        // missing pattern keywords that their sibling
+        // contextual keywords already dyed.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        // Java: the pattern guard when dyes, arrow and
+        // colon forms alike; the binding stays black.
+        assertEquals(
+            listOf(
+                "switch", "case", "Integer", "when", "true",
+                "case", "String", "false", "default", "true"
+            ),
+            keywords(
+                "switch (o) { case Integer i when i > 0" +
+                    " -> true; case String s -> false;" +
+                    " default -> true; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf(
+                "switch", "case", "Integer", "when", "true",
+                "break", "default", "false"
+            ),
+            keywords(
+                "switch (o) { case Integer i when i > 0:" +
+                    " y = true; break; default: y = false; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        // C sharp: pattern combinators and, or, not dye.
+        assertEquals(
+            listOf("bool", "is", "not", "null"),
+            keywords(
+                "bool r = o is not null;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertEquals(
+            listOf("bool", "is", "and"),
+            keywords(
+                "bool q = x is > 0 and < 10;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertEquals(
+            listOf("bool", "is", "or", "or"),
+            keywords(
+                "bool r = x is 1 or 2 or 3;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertEquals(
+            listOf("bool", "is", "not", "or", "and", "not", "null"),
+            keywords(
+                "bool r = x is not (1 or 2) and not null;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        // C sharp: the switch guard when dyes.
+        assertEquals(
+            listOf(
+                "switch", "case", "string", "when", "true",
+                "break", "default", "false"
+            ),
+            keywords(
+                "switch (o) { case string s" +
+                    " when s.Length > 0: y = true; break;" +
+                    " default: y = false; }",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        // Haskell: the guard otherwise dyes like the
+        // other Prelude functions.
+        assertEquals(
+            listOf("True", "otherwise", "False"),
+            keywords(
+                "f x | x > 0 = True | otherwise = False",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        // Longer words holding the new names stay plain,
+        // word by word.
+        assertEquals(
+            listOf("int", "boolean", "true"),
+            keywords(
+                "int whenever = 1; boolean y = true;",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords(
+                "int android = 1, orbit = 2, nothing = 3;" +
+                    " bool y = true;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertEquals(
+            listOf("True"),
+            keywords(
+                "f otherwisely = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+    }
+
+    @Test
+    fun pat247Forms() {
+        // The ordinary pattern shapes of every language
+        // keep their colors: pattern keywords dye, bound
+        // names and user types stay black, and the code
+        // after a guard or a destructure dyes as code.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        // Python match, capture, class and guard forms.
+        assertEquals(
+            listOf(
+                "match", "case", "True", "case", "if",
+                "False", "case", "None"
+            ),
+            keywords(
+                "match x:\n    case [a, *rest]:\n" +
+                    "        y = True\n" +
+                    "    case Point(px=0) if a:\n" +
+                    "        y = False\n" +
+                    "    case _:\n        y = None\n",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        // Kotlin when, is, in and destructure forms.
+        assertEquals(
+            listOf(
+                "val", "when", "is", "String", "true",
+                "in", "false", "else", "true", "val",
+                "val", "true"
+            ),
+            keywords(
+                "val r = when (x) { is String -> true" +
+                    " in 1..10 -> false else -> true }\n" +
+                    "val (a, b) = pair\nval y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        // Java record pattern and null case.
+        assertEquals(
+            listOf(
+                "switch", "case", "int", "int", "true",
+                "case", "null", "false", "default", "true"
+            ),
+            keywords(
+                "switch (o) { case Point(int px, int py)" +
+                    " -> true; case null -> false;" +
+                    " default -> true; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        // C sharp property and list patterns.
+        assertEquals(
+            listOf(
+                "string", "switch", "true", "false",
+                "true", "bool", "true"
+            ),
+            keywords(
+                "string r = x switch { { Length: > 0 } s" +
+                    " => true, [1, .., 3] => false," +
+                    " _ => true };\nbool y = true;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        // Rust match arms, guard, at and ref bindings.
+        assertEquals(
+            listOf(
+                "match", "Some", "ref", "if", "true",
+                "None", "false", "true", "let", "true"
+            ),
+            keywords(
+                "match x { Some(ref v) if v > 0 => true," +
+                    " None => false, _ => true }\n" +
+                    "let y = true;",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf(
+                "if", "let", "Some", "let", "true",
+                "else", "let", "false"
+            ),
+            keywords(
+                "if let Some(v) = x { let a = true; }" +
+                    " else { let b = false; }",
+                SyntaxLanguage.RUST
+            )
+        )
+        // Swift case let with a where guard.
+        assertEquals(
+            listOf(
+                "switch", "case", "let", "some", "true",
+                "case", "let", "where", "false",
+                "default", "true"
+            ),
+            keywords(
+                "switch x {\ncase let .some(v):\n" +
+                    "    y = true\n" +
+                    "case let n where n > 0:\n" +
+                    "    y = false\ndefault:\n    y = true\n}",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        // Scala match case with a guard.
+        assertEquals(
+            listOf(
+                "match", "case", "Some", "true",
+                "case", "Int", "if", "false",
+                "case", "true"
+            ),
+            keywords(
+                "x match { case Some(v) => true" +
+                    " case n: Int if n > 0 => false" +
+                    " case _ => true }",
+                SyntaxLanguage.SCALA
+            )
+        )
+        // Haskell equations and case of with a guard.
+        assertEquals(
+            listOf(
+                "Just", "True", "Nothing", "False",
+                "case", "of", "Just", "True", "False"
+            ),
+            keywords(
+                "f (Just x) = True\nf Nothing = False\n" +
+                    "h x = case x of\n" +
+                    "  Just n | n > 0 -> True\n" +
+                    "  _ -> False\n",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        // Elixir case, pin and guard functions.
+        assertEquals(
+            listOf(
+                "case", "do", ":ok", "when", "is_integer",
+                "true", "false", "end"
+            ),
+            keywords(
+                "case x do\n  {:ok, v}" +
+                    " when is_integer(v) -> true\n" +
+                    "  ^expected -> false\nend\n",
+                SyntaxLanguage.ELIXIR
+            )
+        )
+        // JS and TS destructuring.
+        assertEquals(
+            listOf("const", "const", "let", "true"),
+            keywords(
+                "const {a, b: c = 1, ...rest} = obj;\n" +
+                    "const [x, , z] = arr;\nlet y = true;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("function", "return", "true"),
+            keywords(
+                "function f({a, b = 2}, [c, d])" +
+                    " { return true; }",
+                SyntaxLanguage.TYPESCRIPT
+            )
+        )
+        // Dart switch pattern, if case, record form.
+        assertEquals(
+            listOf(
+                "var", "switch", "int", "when", "true",
+                "false", "var", "var", "true"
+            ),
+            keywords(
+                "var r = switch (x) { int n when n > 0" +
+                    " => true, _ => false };\n" +
+                    "var (a, b) = pair;\nvar y = true;",
+                SyntaxLanguage.DART
+            )
+        )
+        // Groovy and Ruby pattern forms.
+        assertEquals(
+            listOf(
+                "switch", "case", "String", "true",
+                "break", "default", "false", "def", "def",
+                "true"
+            ),
+            keywords(
+                "switch (x) { case String: y = true;" +
+                    " break default: y = false }\n" +
+                    "def (a, b) = pair\ndef y = true",
+                SyntaxLanguage.GROOVY
+            )
+        )
+        assertEquals(
+            listOf(
+                "case", "in", "true", "in", "Integer",
+                "false", "else", "true", "end"
+            ),
+            keywords(
+                "case x\nin [a, b]\n  y = true\n" +
+                    "in Integer => n\n  y = false\n" +
+                    "else\n  y = true\nend\n",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // Lua, Go and PHP forms.
+        assertEquals(
+            listOf("local", "if", "then", "true", "end"),
+            keywords(
+                "local a, b = 1, 2\nif a then y = true end",
+                SyntaxLanguage.LUA
+            )
+        )
+        assertEquals(
+            listOf(
+                "switch", "type", "case", "string", "true",
+                "default", "false"
+            ),
+            keywords(
+                "switch v := x.(type) {\ncase string:\n" +
+                    "    y = true\ndefault:\n" +
+                    "    y = false\n}",
+                SyntaxLanguage.GO
+            )
+        )
+        assertEquals(
+            listOf(
+                "<?php", "\$r", "match", "\$x", "true",
+                "default", "false", "\$y", "true"
+            ),
+            keywords(
+                "<?php \$r = match(\$x) { 1 => true," +
+                    " default => false };\n\$y = true;",
+                SyntaxLanguage.PHP
+            )
+        )
+        // C and C++ structured bindings, init statement.
+        assertEquals(
+            listOf("auto", "const", "auto", "bool", "true"),
+            keywords(
+                "auto [a, b] = pair;\n" +
+                    "const auto& [c, d] = t;\nbool y = true;",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+        assertEquals(
+            listOf(
+                "if", "auto", "bool", "true",
+                "switch", "case", "break", "default",
+                "break"
+            ),
+            keywords(
+                "if (auto v = f(); v > 0)" +
+                    " { bool y = true; }\n" +
+                    "switch (x) { case 1: break;" +
+                    " default: break; }",
+                SyntaxLanguage.CPLUSPLUS
             )
         )
     }
