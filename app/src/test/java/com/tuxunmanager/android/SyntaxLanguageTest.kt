@@ -38873,7 +38873,9 @@ class SyntaxLanguageTest {
         )
         // Already covered before this round, still dyed:
         // Go predeclared, Rust macro form, shell command
-        // position. Java / C# member calls stay plain.
+        // position. Java / C# IO member calls dye since
+        // the v0.1.266 file and IO audit; System and out
+        // stay plain.
         dyed(
             "package p\nfunc f() { println(len(x)); " +
                 "y := make([]int, 0); panic(\"x\") }",
@@ -38883,9 +38885,13 @@ class SyntaxLanguageTest {
         )
         plain(
             "System.out.println(x);",
-            SyntaxLanguage.JAVA, "System", "out", "println"
+            SyntaxLanguage.JAVA, "System", "out"
         )
-        plain(
+        dyed(
+            "System.out.println(x);",
+            SyntaxLanguage.JAVA, "println"
+        )
+        dyed(
             "Console.WriteLine(x);",
             SyntaxLanguage.CSHARP, "Console", "WriteLine"
         )
@@ -44032,7 +44038,7 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf(
                 "local", "const", "local", "close", "io",
-                "local", "true"
+                "open", "local", "true"
             ),
             keywords(
                 "local max <const> = 10\n" +
@@ -44049,7 +44055,9 @@ class SyntaxLanguageTest {
                 SyntaxLanguage.LUA
             )
         )
-        for (word in listOf("const", "close")) {
+        // close dyes since the v0.1.266 IO audit
+        // (io close method), const as a name stays plain.
+        for (word in listOf("const")) {
             assertTrue(
                 !keywords(
                     "local " + word + " = 1\nlocal y = true",
@@ -46759,6 +46767,396 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("[a]", "[b]"),
             strings("[a][b] text", SyntaxLanguage.MARKDOWN)
+        )
+    }
+
+
+    @Test
+    fun io266KotlinJavaCCpp() {
+        // v0.1.266 file and IO audit: Kotlin, Java, C and C++ file and IO words dye; System and std stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "File", "val", "readText", "writeText", "val", "readLines", "val", "true"),
+            keywords("val f = File(path); val t = f.readText(); f.writeText(s); val lines = f.readLines(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "BufferedReader", "bufferedReader", "val", "InputStream", "inputStream", "val", "OutputStream", "outputStream", "val", "Path", "Paths", "get", "val", "Files", "readString", "val", "true"),
+            keywords("val a: BufferedReader = f.bufferedReader(); val b: InputStream = f.inputStream(); val c: OutputStream = f.outputStream(); val d: Path = Paths.get(s); val e = Files.readString(d); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("bufferedReader", "use", "readLine", "println", "print", "val", "readln", "val", "true"),
+            keywords("f.bufferedReader().use { it.readLine() }; println(s); print(s); val line = readln(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "FileInputStream", "val", "FileOutputStream", "val", "InputStreamReader", "val", "OutputStreamWriter", "val", "PrintWriter", "val", "BufferedWriter", "val", "Files", "val", "true"),
+            keywords("val a = FileInputStream(f); val b = FileOutputStream(f); val c = InputStreamReader(a); val d = OutputStreamWriter(b); val e = PrintWriter(b); val g = BufferedWriter(d); val h = Files.newBufferedReader(d2); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("File", "new", "File", "Path", "Paths", "String", "Files", "readString", "boolean", "true"),
+            keywords("File f = new File(path); Path p = Paths.get(s); String t = Files.readString(p); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("BufferedReader", "new", "BufferedReader", "new", "FileReader", "InputStream", "new", "FileInputStream", "OutputStream", "new", "FileOutputStream", "PrintWriter", "new", "PrintWriter", "boolean", "true"),
+            keywords("BufferedReader a = new BufferedReader(new FileReader(f)); InputStream b = new FileInputStream(f); OutputStream c = new FileOutputStream(f); PrintWriter d = new PrintWriter(c); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("try", "BufferedReader", "Files", "newBufferedReader", "String", "readLine", "println", "println", "Scanner", "new", "Scanner", "boolean", "true"),
+            keywords("try (BufferedReader r = Files.newBufferedReader(p)) { String line = r.readLine(); } System.out.println(s); System.err.println(s); Scanner sc = new Scanner(System.in); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("BufferedWriter", "FileWriter", "InputStreamReader", "OutputStreamWriter", "ByteArrayInputStream", "ByteArrayOutputStream", "RandomAccessFile", "boolean", "true"),
+            keywords("BufferedWriter a; FileWriter b; InputStreamReader c; OutputStreamWriter d; ByteArrayInputStream e; ByteArrayOutputStream g; RandomAccessFile h; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("FILE", "fopen", "fprintf", "fclose", "char", "fgets", "int"),
+            keywords("FILE *f = fopen(path, mode); fprintf(f, fmt, x); fclose(f); char buf[9]; fgets(buf, 9, f); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("printf", "puts", "putchar", "int", "getchar", "scanf", "fread", "fwrite", "stdin", "stdout", "stderr", "int"),
+            keywords("printf(fmt, x); puts(s); putchar(c); int ch = getchar(); scanf(fmt, p); fread(buf, 1, n, f); fwrite(buf, 1, n, f); stdin; stdout; stderr; int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("ifstream", "ofstream", "fstream", "cout", "cin", "cerr", "endl", "bool", "true"),
+            keywords("std::ifstream in(path); std::ofstream out(path); std::fstream both; std::cout << s; std::cin >> x; std::cerr << s; std::endl; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("stringstream", "istringstream", "ostringstream", "getline", "filesystem", "bool", "true"),
+            keywords("std::stringstream ss; std::istringstream iss; std::ostringstream oss; std::getline(in, line); std::filesystem::path p; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("val", "print", "val", "val", "true"),
+            keywords("val file = print; val read = write; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("freopen", "stdout", "fscanf", "fputs", "fputc", "int", "fgetc", "fflush", "perror", "int"),
+            keywords("freopen(path, mode, stdout); fscanf(f, fmt, p); fputs(s, f); fputc(c, f); int ch = fgetc(f); fflush(f); perror(s); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("clog", "wcout", "istream", "cin", "ostream", "cout", "ios", "false", "bool", "true"),
+            keywords("std::clog << s; std::wcout << s; std::istream &in = std::cin; std::ostream &out = std::cout; std::ios::sync_with_stdio(false); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("val", "File", "val", "Files", "val", "Path", "val", "bufferedWriter", "appendText", "val", "readBytes", "val", "true"),
+            keywords("val a = File(path).exists(); val b = Files.exists(p); val c = Path(path); val d = f.bufferedWriter(); f.appendText(s); val e = f.readBytes(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("PrintStream", "byte", "Files", "readAllBytes", "Files", "writeString", "boolean", "Files", "boolean", "true"),
+            keywords("PrintStream a = System.out; byte[] b = Files.readAllBytes(p); Files.writeString(p, s); boolean c = Files.exists(p); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+    }
+
+    @Test
+    fun io266ObjcRustGoPyJs() {
+        // v0.1.266 file and IO audit: Objective-C, Rust, Go, Python and JS/TS file and IO words dye; package and module names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSFileManager", "NSFileManager", "NSData", "NSData", "dataWithContentsOfFile", "NSString", "NSString", "stringWithContentsOfFile", "nil", "BOOL", "YES"),
+            keywords("NSFileManager *fm = [NSFileManager defaultManager]; NSData *d = [NSData dataWithContentsOfFile:path]; NSString *s = [NSString stringWithContentsOfFile:path encoding:enc error:nil]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("BOOL", "writeToFile", "YES", "nil", "NSFileHandle", "NSFileHandle", "fileHandleForReadingAtPath", "NSLog", "BOOL", "YES"),
+            keywords("BOOL ok = [s writeToFile:path atomically:YES encoding:enc error:nil]; NSFileHandle *h = [NSFileHandle fileHandleForReadingAtPath:path]; NSLog(fmt, s); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "read_to_string", "let", "File", "let", "BufReader", "let", "true"),
+            keywords("let s = std::fs::read_to_string(path).unwrap(); let f = File::open(path).unwrap(); let r = BufReader::new(f); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("println!", "eprintln!", "print!", "let", "mut", "String", "stdin", "read_line", "mut", "let", "true"),
+            keywords("println!(\"{}\", s); eprintln!(\"{}\", s); print!(\"{}\", s); let mut line = String::new(); std::io::stdin().read_line(&mut line).unwrap(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("use", "Read", "Write", "BufRead", "BufWriter", "let", "BufWriter", "let", "true"),
+            keywords("use std::io::{Read, Write, BufRead, BufWriter}; let w = BufWriter::new(f); fs::write(path, data).unwrap(); fs::read(path).unwrap(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("Open", "ReadFile", "WriteFile", "var", "true"),
+            keywords("f, err := os.Open(path); data, err := os.ReadFile(path); err = os.WriteFile(path, data, 0644); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Reader", "var", "Writer", "NewReader", "NewWriter", "Println", "Printf", "var", "true"),
+            keywords("var r io.Reader; var w io.Writer; br := bufio.NewReader(f); bw := bufio.NewWriter(f); fmt.Println(s); fmt.Printf(fmt2, x); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("NewScanner", "Stdin", "Fprintln", "Stdout", "Fprintln", "Stderr", "Copy", "ReadAll", "var", "true"),
+            keywords("scanner := bufio.NewScanner(os.Stdin); fmt.Fprintln(os.Stdout, s); fmt.Fprintln(os.Stderr, s); io.Copy(w, r); io.ReadAll(r); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("with", "open", "as", "print", "True"),
+            keywords("with open(path) as f: data = f.read(); print(data); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "import", "Path", "Path", "read_text", "write_text", "True"),
+            keywords("from pathlib import Path; p = Path(path); text = p.read_text(); p.write_text(s); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "stdin", "readline", "stdout", "stderr", "input", "True"),
+            keywords("import sys; line = sys.stdin.readline(); sys.stdout.write(s); sys.stderr.write(s); name = input(prompt); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("const", "fs", "require", "const", "fs", "readFileSync", "fs", "writeFileSync", "const", "true"),
+            keywords("const fs = require('fs'); const data = fs.readFileSync(path, 'utf8'); fs.writeFileSync(path, data); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("console", "console", "console", "process", "stdout", "process", "stderr", "process", "stdin", "const", "true"),
+            keywords("console.log(s); console.error(s); console.warn(s); process.stdout.write(s); process.stderr.write(s); process.stdin.on('data', fn); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("import", "readFile", "writeFile", "createReadStream", "createWriteStream", "from", "const", "await", "readFile", "const", "true"),
+            keywords("import { readFile, writeFile, createReadStream, createWriteStream } from 'fs'; const a = await readFile(path); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("import", "as", "fs", "from", "const", "string", "fs", "readFileSync", "console", "const", "boolean", "true"),
+            keywords("import * as fs from 'fs'; const data: string = fs.readFileSync(path, 'utf8'); console.log(data); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("file = read; write = print2; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "true"),
+            keywords("var file = read; var write = open; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "mut", "Vec", "read_to_end", "mut", "write_all", "let", "stdout", "let", "stderr", "let", "true"),
+            keywords("let mut buf = Vec::new(); f.read_to_end(&mut buf).unwrap(); w.write_all(data).unwrap(); let out = io::stdout(); let err = io::stderr(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("Create", "ReadDir", "Stat", "Mkdir", "Print", "Sprintf", "var", "true"),
+            keywords("f, err := os.Create(path); entries, err := os.ReadDir(path); info, err := os.Stat(path); err = os.Mkdir(path, 0755); fmt.Print(s); fmt.Sprintf(fmt2, x); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("fs", "appendFileSync", "const", "fs", "existsSync", "fs", "mkdirSync", "const", "fs", "readdirSync", "const", "fs", "statSync", "const", "true"),
+            keywords("fs.appendFileSync(path, s); const a = fs.existsSync(path); fs.mkdirSync(path); const b = fs.readdirSync(path); const c = fs.statSync(path); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("Path", "read_bytes", "Path", "write_bytes", "open", "readlines", "True"),
+            keywords("data = Path(path).read_bytes(); Path(path).write_bytes(data); lines = open(path).readlines(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("NSInputStream", "NSOutputStream", "NSArray", "contentsOfDirectoryAtPath", "nil", "BOOL", "YES"),
+            keywords("NSInputStream *a; NSOutputStream *b; NSArray *c = [fm contentsOfDirectoryAtPath:path error:nil]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+    }
+
+    @Test
+    fun io266CsSwiftPhpRuby() {
+        // v0.1.266 file and IO audit: C#, Swift, PHP and Ruby file and IO words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("string", "File", "ReadAllText", "File", "WriteAllText", "bool", "true"),
+            keywords("string text = File.ReadAllText(path); File.WriteAllText(path, text); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("using", "var", "new", "StreamReader", "using", "var", "new", "StreamWriter", "Console", "WriteLine", "Console", "ReadLine", "bool", "true"),
+            keywords("using var reader = new StreamReader(path); using var writer = new StreamWriter(path); Console.WriteLine(s); Console.ReadLine(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("FileStream", "MemoryStream", "BinaryReader", "BinaryWriter", "DirectoryInfo", "FileInfo", "Path", "bool", "true"),
+            keywords("FileStream a; MemoryStream b; BinaryReader c; BinaryWriter d; DirectoryInfo e; FileInfo g; Path.Combine(a2, b2); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("let", "FileManager", "default", "let", "try", "Data", "contentsOf", "let", "try", "String", "contentsOf", "let", "true"),
+            keywords("let fm = FileManager.default; let data = try Data(contentsOf: url); let text = try String(contentsOf: url, encoding: .utf8); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("print", "debugPrint", "let", "readLine", "try", "true", "let", "true"),
+            keywords("print(s); debugPrint(s); let line = readLine(); try text.write(to: url, atomically: true, encoding: .utf8); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("<?php", "\$f", "fopen", "\$line", "\$f", "fwrite", "\$f", "fclose", "\$f", "\$y", "true"),
+            keywords("<?php \$f = fopen(path, 'r'); \$line = fgets(\$f); fwrite(\$f, s); fclose(\$f); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$text", "file_get_contents", "file_put_contents", "echo", "print", "\$y", "true"),
+            keywords("<?php \$text = file_get_contents(path); file_put_contents(path, text); echo s; print s; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("File", "File", "File", "each_line", "puts", "true"),
+            keywords("text = File.read(path); File.write(path, text); File.open(path) { |f| f.each_line { |line| puts line } }; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("puts", "print", "gets", "STDIN", "STDOUT", "puts", "STDERR", "puts", "true"),
+            keywords("puts s; print s; line = gets; STDIN.read; STDOUT.puts(s); STDERR.puts(s); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("file = read; write = open2; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "fread", "\$f", "\$b", "file_exists", "\$c", "is_file", "\$d", "is_dir", "mkdir", "unlink", "\$e", "scandir", "fwrite", "STDOUT", "\$y", "true"),
+            keywords("<?php \$a = fread(\$f, n); \$b = file_exists(path); \$c = is_file(path); \$d = is_dir(path); mkdir(path); unlink(path); \$e = scandir(path); fwrite(STDOUT, s); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("bool", "File", "string", "File", "ReadAllLines", "Directory", "CreateDirectory", "Console", "Console", "WriteLine", "bool", "true"),
+            keywords("bool a = File.Exists(path); string[] b = File.ReadAllLines(path); Directory.CreateDirectory(path); Console.Write(s); Console.Error.WriteLine(s); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("let", "FileHandle", "standardOutput", "let", "FileHandle", "standardError", "let", "try", "contentsOfDirectory", "let", "true"),
+            keywords("let h = FileHandle.standardOutput; let e = FileHandle.standardError; let files = try fm.contentsOfDirectory(atPath: path); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("Dir", "IO", "new", "STDIN", "gets", "File", "puts", "true"),
+            keywords("entries = Dir.entries(path); io = IO.new(fd); line = STDIN.gets; File.foreach(path) { |line| puts line }; y = true", SyntaxLanguage.RUBY)
+        )
+    }
+
+    @Test
+    fun io266LuaDartScalaGroovy() {
+        // v0.1.266 file and IO audit: Lua, Dart, Scala and Groovy file and IO words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("local", "io", "open", "local", "read", "close", "print", "local", "true"),
+            keywords("local f = io.open(path, 'r'); local text = f:read('*a'); f:close(); print(text); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("io", "write", "local", "io", "read", "io", "stdout", "write", "io", "stderr", "write", "io", "stdin", "read", "local", "true"),
+            keywords("io.write(s); local line = io.read(); io.stdout:write(s); io.stderr:write(s); io.stdin:read(); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "File", "var", "await", "readAsString", "await", "writeAsString", "var", "true"),
+            keywords("var f = File(path); var text = await f.readAsString(); await f.writeAsString(s); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Directory", "print", "var", "stdin", "readLineSync", "stdout", "stderr", "var", "true"),
+            keywords("var d = Directory(path); print(s); var line = stdin.readLineSync(); stdout.write(s); stderr.write(s); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Source", "fromFile", "val", "println", "val", "true"),
+            keywords("val src = Source.fromFile(path); val text = src.mkString; println(text); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "new", "PrintWriter", "new", "File", "val", "StdIn", "readLine", "val", "true"),
+            keywords("val pw = new PrintWriter(new File(path)); pw.write(s); pw.close(); val line = scala.io.StdIn.readLine(); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "new", "File", "new", "File", "println", "def", "true"),
+            keywords("def text = new File(path).text; new File(path).write(s); println text; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("new", "File", "eachLine", "println", "print", "def", "true"),
+            keywords("new File(path).eachLine { line -> println line }; print s; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("for", "in", "io", "lines", "do", "print", "end", "io", "flush", "write", "local", "true"),
+            keywords("for line in io.lines(path) do print(line) end; io.flush(); f:write(s); f:seek('set'); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "await", "readAsBytes", "await", "writeAsBytes", "var", "await", "var", "true"),
+            keywords("var bytes = await f.readAsBytes(); await f.writeAsBytes(bytes); var a = await f.exists(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Source", "fromFile", "getLines", "val", "BufferedSource", "val", "true"),
+            keywords("val lines = Source.fromFile(path).getLines(); val src = BufferedSource; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("new", "File", "withReader", "println", "new", "File", "withWriter", "def", "true"),
+            keywords("new File(path).withReader { r -> println r.readLine() }; new File(path).withWriter { w -> w.write(s) }; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun io266HsExSqlShell() {
+        // v0.1.266 file and IO audit: Haskell and Elixir file and IO words dye; SQL COPY, shell redirection and the no-IO languages stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("do", "readFile", "writeFile", "putStrLn", "getLine", "let", "True"),
+            keywords("main = do text <- readFile path; writeFile path text; putStrLn text; line <- getLine; let y = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("getContents", "putStr", "print", "True"),
+            keywords("a = getContents; b = putStr s; c = print x; d = readIO s; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("File", "File", "IO", "puts", "true"),
+            keywords("text = File.read!(path); File.write!(path, text); IO.puts(text); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("IO", "inspect", "IO", "gets", "IO", ":ok", "File", "true"),
+            keywords("IO.inspect(x); line = IO.gets(prompt); IO.write(s); {:ok, f} = File.open(path); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("FROM", "INTO", "TABLE", "SELECT", "TRUE"),
+            keywords("COPY t FROM 'file.csv'; LOAD DATA INFILE 'file.csv' INTO TABLE t; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("echo", "printf", "read", "cat", "grep"),
+            keywords("echo hello > out.txt; printf '%s' \"\$x\" >> log.txt; read line < in.txt; cat file.txt | grep x; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "content"),
+            keywords("a { content: 'print'; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<pre", "</pre", "<div", "</div"),
+            keywords("<pre>print file</pre><div>true</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<file", "name", "</file"),
+            keywords("<file name='a'>print</file>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("file", "flag", "true"),
+            keywords("file: print\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("file", "flag", "true"),
+            keywords("file = 'print'\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"file\": \"print\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("file", "flag", "true"),
+            keywords("file=print\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("# print `File.read`"),
+            keywords("# print `File.read`", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+print line\n-true line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("syscall"),
+            keywords("syscall; svc 0; ret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("do", "openFile", "ReadMode", "hGetContents", "hPutStrLn", "stdout", "hClose", "appendFile", "let", "True"),
+            keywords("main = do h <- openFile path ReadMode; text <- hGetContents h; hPutStrLn stdout text; hClose h; appendFile path text; let y = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf(":ok", "File", ":ok", "File", "IO", "binwrite", "File", "true"),
+            keywords("{:ok, text} = File.read(path); :ok = File.write(path, text); IO.binwrite(s); entries = File.ls!(path); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("echo", "cmd", "read"),
+            keywords("echo hi 2> err.txt; cmd < in.txt > out.txt 2>&1; read -r line; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("COPY t TO 'out.csv'; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("svc", "syscall", "ret"),
+            keywords("svc #0\nsyscall\nret", SyntaxLanguage.ASSEMBLY)
         )
     }
 

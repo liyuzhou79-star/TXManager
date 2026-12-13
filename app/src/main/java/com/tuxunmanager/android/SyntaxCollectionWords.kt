@@ -729,3 +729,138 @@ internal val SQL_TIME_FUNCTIONS = SQL_TEST_FUNCTIONS + setOf(
     "SUBTIME", "TIMEDIFF", "TIMESTAMPADD", "TIMESTAMPDIFF",
     "UTC_TIMESTAMP", "UTC_DATE", "UTC_TIME", "AT", "ZONE"
 )
+
+/** File, Path and Files, reader and writer types, readText and bufferedReader family, use; print and println already dye. (v0.1.266 file and IO audit). */
+internal val KOTLIN_IO_WORDS = KOTLIN_TIME_WORDS + setOf(
+    "File", "Path", "Paths", "Files", "BufferedReader", "BufferedWriter",
+    "InputStream", "OutputStream", "FileInputStream", "FileOutputStream",
+    "InputStreamReader", "OutputStreamWriter", "PrintWriter", "PrintStream",
+    "Reader", "Writer", "readText", "writeText", "readLines", "readBytes",
+    "writeBytes", "appendText", "bufferedReader", "bufferedWriter",
+    "inputStream", "outputStream", "use", "readLine", "readString",
+    "writeString"
+)
+
+/** File, Path and Files, reader and writer types, Scanner, println and readString family; System stays plain. (v0.1.266 file and IO audit). */
+internal val JAVA_IO_WORDS = JAVA_TIME_WORDS + setOf(
+    "File", "Path", "Paths", "Files", "BufferedReader", "BufferedWriter",
+    "InputStream", "OutputStream", "FileReader", "FileWriter",
+    "FileInputStream", "FileOutputStream", "InputStreamReader",
+    "OutputStreamWriter", "PrintWriter", "PrintStream", "Reader", "Writer",
+    "Scanner", "RandomAccessFile", "ByteArrayInputStream",
+    "ByteArrayOutputStream", "println", "print", "printf", "readLine",
+    "readString", "writeString", "readAllBytes", "newBufferedReader",
+    "newBufferedWriter"
+)
+
+/** fs and process heads, stream constructors and the sync file family beside console; log and error method names stay plain, TypeScript inherits. (v0.1.266 file and IO audit). */
+internal val JAVASCRIPT_IO_WORDS = JAVASCRIPT_TIME_WORDS + setOf(
+    "fs", "process", "stdin", "stdout", "stderr", "readFile", "writeFile",
+    "readFileSync", "writeFileSync", "appendFile", "appendFileSync",
+    "createReadStream", "createWriteStream", "existsSync", "mkdirSync",
+    "readdirSync", "statSync", "unlinkSync"
+)
+
+/** Path and its read_text family, stdin and stdout beside open and print; sys and pathlib module names stay plain. (v0.1.266 file and IO audit). */
+internal val PYTHON_IO_WORDS = PYTHON_TIME_WORDS + setOf(
+    "Path", "stdin", "stdout", "stderr", "read_text", "write_text",
+    "read_bytes", "write_bytes", "readline", "readlines"
+)
+
+/** File and BufReader family, Read and Write traits, read_to_string and stdin beside the print macros; module names stay plain. (v0.1.266 file and IO audit). */
+internal val RUST_IO_WORDS = RUST_TIME_WORDS + setOf(
+    "File", "BufReader", "BufWriter", "BufRead", "Read", "Write",
+    "read_to_string", "read_to_end", "read_line", "write_all",
+    "stdin", "stdout", "stderr"
+)
+
+/** Open and ReadFile, Reader and Writer types, Println family and Stdin beside the time words; package names stay plain. (v0.1.266 file and IO audit). */
+internal val GO_IO_WORDS = GO_TIME_WORDS + setOf(
+    "Open", "Create", "ReadFile", "WriteFile", "ReadDir", "Reader",
+    "Writer", "ReadWriter", "Closer", "Scanner", "NewReader", "NewWriter",
+    "NewScanner", "Println", "Printf", "Print", "Fprintln", "Fprintf",
+    "Sprintf", "Stdin", "Stdout", "Stderr", "Copy", "ReadAll", "Stat",
+    "Mkdir"
+)
+
+/** stdin, stdout and stderr, freopen and the fputs family beside fopen and printf. (v0.1.266 file and IO audit). */
+internal val C_IO_WORDS = C_TIME_WORDS + setOf(
+    "stdin", "stdout", "stderr", "freopen", "fputs", "fputc", "fgetc",
+    "fflush", "feof", "ferror", "ungetc"
+)
+
+/** fstream and stringstream family, istream and ostream, filesystem and getline beside cout and cin; std stays plain. (v0.1.266 file and IO audit). */
+internal val CPLUSPLUS_IO_WORDS = CPLUSPLUS_TIME_WORDS + setOf(
+    "ifstream", "ofstream", "fstream", "stringstream", "istringstream",
+    "ostringstream", "istream", "ostream", "iostream", "ios", "filesystem",
+    "getline", "wcout", "wcin", "wcerr", "streambuf"
+)
+
+/** NSFileManager and NSFileHandle, stream types and writeToFile family beside NSData and NSLog. (v0.1.266 file and IO audit). */
+internal val OBJECTIVE_C_IO_WORDS = OBJECTIVE_C_TIME_WORDS + setOf(
+    "NSFileManager", "NSFileHandle", "NSInputStream", "NSOutputStream",
+    "writeToFile", "dataWithContentsOfFile", "stringWithContentsOfFile",
+    "contentsOfDirectoryAtPath", "fileHandleForReadingAtPath",
+    "fileHandleForWritingAtPath"
+)
+
+/** FileManager and FileHandle, contentsOf and the standard streams beside Data and print. (v0.1.266 file and IO audit). */
+internal val SWIFT_IO_WORDS = SWIFT_TIME_WORDS + setOf(
+    "FileManager", "FileHandle", "contentsOf", "contentsOfDirectory",
+    "standardInput", "standardOutput", "standardError"
+)
+
+/** File, Directory and Path, stream reader and writer types, Console and ReadAllText family beside using. (v0.1.266 file and IO audit). */
+internal val CSHARP_IO_WORDS = CSHARP_TIME_WORDS + setOf(
+    "File", "Directory", "Path", "StreamReader", "StreamWriter",
+    "FileStream", "MemoryStream", "BinaryReader", "BinaryWriter",
+    "DirectoryInfo", "FileInfo", "Console", "ReadAllText", "WriteAllText",
+    "ReadAllLines", "WriteAllLines", "ReadLine", "WriteLine",
+    "CreateDirectory"
+)
+
+/** mkdir, unlink and scandir, stdin and stdout beside fopen and echo; stored lower case, matching is case-insensitive. (v0.1.266 file and IO audit). */
+internal val PHP_IO_WORDS = PHP_TIME_WORDS + setOf(
+    "mkdir", "unlink", "scandir", "rmdir", "stdin", "stdout", "stderr"
+)
+
+/** File, Dir and IO module heads, STDIN family and each_line beside puts and gets. (v0.1.266 file and IO audit). */
+internal val RUBY_IO_WORDS = RUBY_TIME_WORDS + setOf(
+    "File", "Dir", "IO", "STDIN", "STDOUT", "STDERR", "each_line",
+    "readline"
+)
+
+/** io open, read, write and close methods and the standard streams beside the io head and print. (v0.1.266 file and IO audit). */
+internal val LUA_IO_WORDS = LUA_TIME_WORDS + setOf(
+    "open", "read", "write", "close", "lines", "flush",
+    "stdin", "stdout", "stderr"
+)
+
+/** File and Directory, stdin and stdout, readAsString family beside print. (v0.1.266 file and IO audit). */
+internal val DART_IO_WORDS = DART_TIME_WORDS + setOf(
+    "File", "Directory", "stdin", "stdout", "stderr", "readAsString",
+    "writeAsString", "readAsBytes", "writeAsBytes", "readLineSync"
+)
+
+/** Source and fromFile, PrintWriter, File and StdIn beside println. (v0.1.266 file and IO audit). */
+internal val SCALA_IO_WORDS = SCALA_TIME_WORDS + setOf(
+    "Source", "BufferedSource", "fromFile", "PrintWriter", "File",
+    "StdIn", "getLines"
+)
+
+/** File, eachLine and withReader family beside println and print. (v0.1.266 file and IO audit). */
+internal val GROOVY_IO_WORDS = GROOVY_TIME_WORDS + setOf(
+    "File", "eachLine", "withReader", "withWriter", "readLines"
+)
+
+/** readFile and writeFile, openFile and hPutStrLn family, Handle and IOMode beside putStrLn; module names stay plain. (v0.1.266 file and IO audit). */
+internal val HASKELL_IO_WORDS = HASKELL_TIME_WORDS + setOf(
+    "readFile", "writeFile", "appendFile", "openFile", "hClose",
+    "hGetContents", "hPutStrLn", "hPutStr", "stdin", "stdout", "stderr",
+    "Handle", "IOMode", "ReadMode", "WriteMode", "AppendMode", "withFile"
+)
+
+/** File and IO module heads, puts, gets and binwrite beside inspect; read and write stay plain. (v0.1.266 file and IO audit). */
+internal val ELIXIR_IO_WORDS = ELIXIR_TIME_WORDS + setOf(
+    "File", "IO", "puts", "gets", "binwrite"
+)
