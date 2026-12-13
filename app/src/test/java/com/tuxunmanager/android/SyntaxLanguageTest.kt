@@ -44297,4 +44297,201 @@ class SyntaxLanguageTest {
             )
         }
     }
+
+    @Test
+    fun imp257SqlUse() {
+        // v0.1.257 import audit: the switch-database
+        // statement stayed plain while CREATE SCHEMA
+        // and ATTACH already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "USE", "CREATE", "SCHEMA", "use",
+                "SELECT", "true"
+            ),
+            keywords(
+                "USE mydb;\nCREATE SCHEMA app;\n" +
+                    "use other;\nSELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Module forms in other languages still dye,
+        // and the recorded common words stay plain
+        // per word.
+        assertEquals(
+            listOf(
+                "module", "requires", "exports",
+                "class", "boolean", "true"
+            ),
+            keywords(
+                "module com.example {\n" +
+                    "  requires java.base;\n" +
+                    "  exports com.example.api;\n}\n" +
+                    "class A { boolean y = true; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        for (word in listOf("open", "to", "with")) {
+            assertTrue(
+                !keywords(
+                    "class A { int " + word +
+                        " = 1; boolean y = true; }",
+                    SyntaxLanguage.JAVA
+                ).contains(word)
+            )
+        }
+    }
+
+    @Test
+    fun imp257CSharpExternAlias() {
+        // v0.1.257 import audit: the extern alias
+        // contextual word stayed plain while extern,
+        // global and using already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "extern", "alias", "using", "global",
+                "using", "namespace", "class", "bool",
+                "true"
+            ),
+            keywords(
+                "extern alias Lib;\n" +
+                    "using Lib::SomeType;\n" +
+                    "global using System.Linq;\n" +
+                    "namespace App;\n" +
+                    "class A { bool y = true; }",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        // The Dart part form still dyes, and its of
+        // stays plain by the recorded limit.
+        assertEquals(
+            listOf("part", "bool", "true"),
+            keywords(
+                "part of app.core;\nbool y = true;",
+                SyntaxLanguage.DART
+            )
+        )
+        assertTrue(
+            !keywords(
+                "part of app.core;\nbool y = true;",
+                SyntaxLanguage.DART
+            ).contains("of")
+        )
+    }
+
+    @Test
+    fun imp257JsRequire() {
+        // v0.1.257 import audit: the CommonJS import
+        // function stayed plain while import and
+        // export already dyed; TypeScript inherits
+        // the word for the import-equals form.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "const", "require", "true", "const",
+                "true"
+            ),
+            keywords(
+                "const r = require(\"fs\");\n" +
+                    "module.exports = { x: true };\n" +
+                    "const y = true;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf(
+                "import", "require", "const",
+                "boolean", "true"
+            ),
+            keywords(
+                "import def = require(\"mod\");\n" +
+                    "const y: boolean = true;",
+                SyntaxLanguage.TYPESCRIPT
+            )
+        )
+        // Common names stay plain by the recorded
+        // limits, per word.
+        for (word in listOf("module", "exports", "meta")) {
+            assertTrue(
+                !keywords(
+                    "const " + word + " = true;\n" +
+                        "const y = true;",
+                    SyntaxLanguage.JAVASCRIPT
+                ).contains(word)
+            )
+        }
+        assertTrue(
+            !keywords(
+                "declare global {\n" +
+                    "  interface Window { x: boolean }\n" +
+                    "}\nconst y = true;",
+                SyntaxLanguage.TYPESCRIPT
+            ).contains("global")
+        )
+        assertTrue(
+            !keywords(
+                "module(\"app\")\nlocal y = true",
+                SyntaxLanguage.LUA
+            ).contains("module")
+        )
+    }
+
+    @Test
+    fun imp257PythonModuleDunders() {
+        // v0.1.257 import audit: the module-level
+        // dunder names stayed plain while import,
+        // from and as already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("__all__", "if", "__name__", "True"),
+            keywords(
+                "__all__ = [\"alpha\"]\n" +
+                    "if __name__ == \"__main__\":\n" +
+                    "    y = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf(
+                "from", "import", "import", "as", "True"
+            ),
+            keywords(
+                "from . import sibling\n" +
+                    "import os.path as p\ny = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        // Soft import words stay plain by the
+        // recorded limits, per word.
+        for (word in listOf("qualified", "as", "hiding")) {
+            assertTrue(
+                !keywords(
+                    "import qualified Data.Map as M\n" +
+                        "import Data.Text hiding (pack)\n" +
+                        "y = True",
+                    SyntaxLanguage.HASKELL
+                ).contains(word)
+            )
+        }
+        assertTrue(
+            !keywords(
+                "import scala.collection.mutable." +
+                    "ListBuffer as LB\nval y = true",
+                SyntaxLanguage.SCALA
+            ).contains("as")
+        )
+    }
 }

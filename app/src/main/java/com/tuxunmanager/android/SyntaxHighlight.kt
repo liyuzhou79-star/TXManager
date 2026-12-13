@@ -545,7 +545,11 @@ private val PYTHON_BUILTINS = setOf(
     "ZeroDivisionError",
     // v0.1.253 class audit: the typing class-base
     // constructor, the same class as Protocol above
-    "NamedTuple"
+    "NamedTuple",
+    // v0.1.257 import audit: the module-level
+    // dunder names every module file carries, the
+    // same class as the Ruby pseudo-variables
+    "__all__", "__name__"
 )
 
 /** A word that can sit right against a quote as a string prefix. */
@@ -1169,7 +1173,12 @@ private val JAVASCRIPT_KEYWORDS = setOf(
     // v0.1.252 error audit: error subclasses, the same
     // class as Error above; TypeScript inherits this set
     "TypeError", "RangeError", "ReferenceError",
-    "SyntaxError", "EvalError", "URIError", "AggregateError"
+    "SyntaxError", "EvalError", "URIError", "AggregateError",
+    // v0.1.257 import audit: the CommonJS import
+    // function, the same class as eval above;
+    // TypeScript inherits it for the import-equals
+    // require form
+    "require"
 )
 
 /**
@@ -9853,7 +9862,11 @@ private val SQL_KEYWORDS = setOf(
     // ELSIF and FOREACH, the same class as IF and
     // WHILE above
     "ELSEIF", "ELSIF", "REPEAT", "UNTIL",
-    "FOREACH"
+    "FOREACH",
+    // v0.1.257 import audit: the switch-database
+    // statement, the same class as DATABASE,
+    // SCHEMA and ATTACH above
+    "USE"
 )
 
 /** SQL type names, dyed like keywords. */
@@ -12456,7 +12469,11 @@ private val CSHARP_KEYWORDS = setOf(
     "ArgumentException", "ArgumentNullException",
     "InvalidOperationException", "NullReferenceException",
     "IOException", "NotImplementedException",
-    "FormatException"
+    "FormatException",
+    // v0.1.257 import audit: the extern alias
+    // contextual word, the same class as file,
+    // scoped and global above
+    "alias"
 )
 
 /**
