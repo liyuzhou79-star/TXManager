@@ -38910,4 +38910,172 @@ class SyntaxLanguageTest {
         )
     }
 
+
+    @Test
+    fun operator239RubyPercent() {
+        // v0.1.239 operator audit: Ruby %I is the
+        // interpolating symbol array and dyes like %i;
+        // %r is a regex and is skipped whole with no
+        // span, like the slash form, so a keyword
+        // inside it never dyes. Modulo stays modulo.
+        fun spans(text: String): List<String> =
+            highlightRuby(text).map {
+                it.kind.toString() + ":" +
+                    text.substring(it.start, it.end)
+            }
+        assertEquals(
+            listOf("Keyword:%I[red green]", "Keyword:puts"),
+            spans("a = %I[red green]\nputs a")
+        )
+        assertEquals(
+            listOf("Keyword:%I(one two)", "Keyword:puts"),
+            spans("a = %I(one two)\nputs a")
+        )
+        assertEquals(
+            listOf("Keyword:%I<one two>", "Keyword:puts"),
+            spans("a = %I<one two>\nputs a")
+        )
+        // Interpolation inside %I does not end it early,
+        // even when the hole holds the delimiter.
+        assertEquals(
+            listOf("Keyword:%I[one #{x]y} three]",
+                "Keyword:puts"),
+            spans("a = %I[one #{x]y} three]\nputs a")
+        )
+        // A keyword inside %I is part of the one span,
+        // never a span of its own.
+        assertEquals(
+            listOf("Keyword:%I[class def]", "Keyword:puts"),
+            spans("a = %I[class def]\nputs a")
+        )
+        // %r in every delimiter form: no span at all,
+        // the keyword inside stays plain, code after
+        // it dyes as usual. Flags stay plain too.
+        for (form in listOf(
+            "%r{class}", "%r[class]", "%r(class)",
+            "%r{class}imx", "%r{def}"
+        )) {
+            assertEquals(
+                form,
+                listOf("Keyword:puts"),
+                spans("a = " + form + "\nputs a")
+            )
+        }
+        // Interpolation inside %r does not end it early.
+        assertEquals(
+            listOf("Keyword:puts"),
+            spans("a = %r{one #{x}y} two}\nputs a")
+        )
+        // The slash form keeps the same ruling.
+        assertEquals(
+            listOf("Keyword:puts"),
+            spans("a = /class/\nputs a")
+        )
+        // Modulo is still modulo: glued, spaced, and
+        // modulo-assign forms make no literal span.
+        assertEquals(
+            listOf<String>(),
+            spans("x = a%I[y]")
+        )
+        assertEquals(
+            listOf<String>(),
+            spans("x = a % b\ny = a %= b")
+        )
+        // The older percent forms keep their colours.
+        assertEquals(
+            listOf("String:%w[one two]", "String:%W[one two]",
+                "Keyword:%i[one two]", "Keyword:%s(sym)"),
+            spans("a = %w[one two]\nb = %W[one two]\n" +
+                "c = %i[one two]\nd = %s(sym)")
+        )
+    }
+
+    @Test
+    fun operator239Forms() {
+        // v0.1.239 operator audit: symbol operators
+        // stay plain punctuation in every language and
+        // never swallow the keyword after them; word
+        // operators that are real keywords dye, the
+        // function-shaped ones stay plain word by word.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        fun plain(
+            text: String,
+            lang: SyntaxLanguage,
+            vararg words: String
+        ) {
+            val got = keywords(text, lang)
+            for (word in words) assertTrue(word, word !in got)
+        }
+        assertEquals(
+            listOf("val", "val", "val", "return"),
+            keywords(
+                "val a = x?.y ?: z\nval b = x!!\n" +
+                    "val c = 1..<10 ?: return",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        plain(
+            "val a = x shl 2\nval b = x and y\n" +
+                "val c = a to b\nval d = 1..10 step 2",
+            SyntaxLanguage.KOTLIN, "shl", "and", "to", "step"
+        )
+        assertEquals(
+            listOf("return"),
+            keywords(
+                "x = a // b\ny = a ** b\nz = a @ b\nreturn x",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("let", "let", "let"),
+            keywords(
+                "let a = x / y / z;\nlet r = /class/;\n" +
+                    "let b = a?.c ?? d;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("fn", "let", "let"),
+            keywords(
+                "fn f() -> i32 { let a = 1..=10; let b = x?; }",
+                SyntaxLanguage.RUST
+            ).filter { it == "fn" || it == "let" }
+        )
+        plain(
+            "a = x `div` y\nb = x `mod` y\nc = div x y",
+            SyntaxLanguage.HASKELL, "div", "mod"
+        )
+        plain(
+            "var a = x is > 0 and < 10;\n" +
+                "var b = y is null or not null;",
+            SyntaxLanguage.CSHARP, "and", "or", "not"
+        )
+        assertEquals(
+            listOf("echo", "grep"),
+            keywords(
+                "echo hi | grep x > out.txt 2>&1",
+                SyntaxLanguage.SHELL
+            )
+        )
+        assertEquals(
+            listOf("fn", "end"),
+            keywords(
+                "a = x |> f()\nb = fn v -> v + 1 end",
+                SyntaxLanguage.ELIXIR
+            )
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE"),
+            keywords(
+                "SELECT a || b FROM t WHERE c <> d",
+                SyntaxLanguage.SQL
+            )
+        )
+    }
+
 }

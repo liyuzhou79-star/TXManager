@@ -10862,19 +10862,23 @@ private fun scanRubyBacktick(
 
 /**
  * Scan one Ruby percent literal starting at the '%' at [start]:
- * '%w' / '%W' / '%q' / '%Q' / '%i' / '%s' / '%x', or a bare '%'
- * which is '%Q'. Bracket delimiters nest ('%w[a [b] c]' is one
- * span); other delimiters pair with themselves. '%Q', '%W' and
- * '%x' interpolate — an interpolation inside them is skipped by
+ * '%w' / '%W' / '%q' / '%Q' / '%i' / '%I' / '%s' / '%x' /
+ * '%r', or a bare '%' which is '%Q'. Bracket delimiters nest
+ * ('%w[a [b] c]' is one span); other delimiters pair with
+ * themselves. '%Q', '%W', '%I', '%x' and '%r' interpolate —
+ * an interpolation inside them is skipped by
  * [scanRubyInterpolation], so a delimiter inside it does not
- * end the literal early. '%i' / '%s' dye keyword teal (they
- * are symbols); the rest dye string green. Returns [start]
- * unchanged when this is not a literal at all: '%r' is a regex
- * and stays plain this version, '%' followed by a space or an
- * operator is modulo, '%=' is modulo-assign, and a '%' glued
- * to an identifier on its left ('a%w[x]') is modulo too — a
- * literal only stands where a value may start. An unclosed
- * literal runs to the end of the file.
+ * end the literal early. '%i' / '%I' / '%s' dye keyword teal
+ * (they are symbols); '%r' is a regex and is skipped whole
+ * with no span, the same ruling as the slash form (v0.1.239
+ * operator audit: the percent form used to leak keyword
+ * dye from inside, and '%I' was not recognized at all);
+ * the rest dye string green. Returns [start] unchanged when
+ * this is not a literal at all: '%' followed by a space or
+ * an operator is modulo, '%=' is modulo-assign, and a '%'
+ * glued to an identifier on its left ('a%w[x]') is modulo
+ * too — a literal only stands where a value may start. An
+ * unclosed literal runs to the end of the file.
  */
 private fun scanRubyPercentLiteral(
     text: String,
@@ -10897,11 +10901,10 @@ private fun scanRubyPercentLiteral(
     if (j < n) {
         val c = text[j]
         if (c == 'w' || c == 'W' || c == 'q' || c == 'Q' ||
-            c == 'i' || c == 's' || c == 'x') {
+            c == 'i' || c == 'I' || c == 's' || c == 'x' ||
+            c == 'r') {
             letter = c
             j++
-        } else if (c == 'r') {
-            return start
         }
     }
     if (j >= n) return start
@@ -10920,8 +10923,11 @@ private fun scanRubyPercentLiteral(
         else -> open
     }
     val paired = close != open
-    val interpolates = letter == 'Q' || letter == 'W' || letter == 'x'
-    val kind = if (letter == 'i' || letter == 's') {
+    val interpolates = letter == 'Q' || letter == 'W' ||
+        letter == 'I' || letter == 'x' || letter == 'r'
+    val dyes = letter != 'r'
+    val kind = if (letter == 'i' || letter == 'I' ||
+        letter == 's') {
         PythonSpanKind.Keyword
     } else {
         PythonSpanKind.String
@@ -10948,19 +10954,19 @@ private fun scanRubyPercentLiteral(
                 depth--
                 k++
                 if (depth == 0) {
-                    out.add(PythonSpan(start, k, kind))
+                    if (dyes) out.add(PythonSpan(start, k, kind))
                     return k
                 }
                 continue
             }
         } else if (c == close) {
             k++
-            out.add(PythonSpan(start, k, kind))
+            if (dyes) out.add(PythonSpan(start, k, kind))
             return k
         }
         k++
     }
-    out.add(PythonSpan(start, n, kind))
+    if (dyes) out.add(PythonSpan(start, n, kind))
     return n
 }
 
