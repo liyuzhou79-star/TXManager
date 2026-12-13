@@ -1238,11 +1238,14 @@ class SyntaxLanguageTest {
         val commentSpans = spansForLanguage(inComment, SyntaxLanguage.CPLUSPLUS)
         assertTrue(commentSpans.size == 1)
         assertTrue(commentSpans[0].kind == PythonSpanKind.Comment)
-        // A type name is not dyed: this version dyes keywords only.
+        // A standard collection type name dyes since
+        // v0.1.259; std itself stays plain.
         val typeName = "std::string x"
         assertTrue(
             spansForLanguage(typeName, SyntaxLanguage.CPLUSPLUS)
-                .none { it.kind == PythonSpanKind.Keyword }
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { typeName.substring(it.start, it.end) } ==
+                listOf("string")
         )
     }
 
@@ -38497,9 +38500,13 @@ class SyntaxLanguageTest {
             SyntaxLanguage.CPLUSPLUS,
             "size_t", "int32_t", "uint64_t"
         )
+        dyed(
+            "std::string t; std::vector<int> v;",
+            SyntaxLanguage.CPLUSPLUS, "string", "vector", "int"
+        )
         plain(
-            "std::string t; Foo* p;",
-            SyntaxLanguage.CPLUSPLUS, "string", "Foo"
+            "Foo* p;",
+            SyntaxLanguage.CPLUSPLUS, "Foo"
         )
         dyed(
             "size_t n; FILE* f; intptr_t c;",
@@ -41635,7 +41642,7 @@ class SyntaxLanguageTest {
         )
         // C and C++ structured bindings, init statement.
         assertEquals(
-            listOf("auto", "const", "auto", "bool", "true"),
+            listOf("auto", "pair", "const", "auto", "bool", "true"),
             keywords(
                 "auto [a, b] = pair;\n" +
                     "const auto& [c, d] = t;\nbool y = true;",
@@ -44008,7 +44015,7 @@ class SyntaxLanguageTest {
                 .map { text.substring(it.start, it.end) }
         assertEquals(
             listOf(
-                "local", "const", "local", "close",
+                "local", "const", "local", "close", "io",
                 "local", "true"
             ),
             keywords(
@@ -44700,6 +44707,206 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("val", "val", "true"),
             keywords("val s = \$\$\"\"\"price \$9 name \$\${name} end\"\"\"\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+    }
+
+    @Test
+    fun coll259KotlinCppSql() {
+        // v0.1.259 collection audit: primitive array and
+        // concrete collection constructors, standard
+        // collection types and the SQL array constructor
+        // stayed plain while their siblings dyed.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("val", "intArrayOf", "val", "hashMapOf", "val", "true"),
+            keywords("val a = intArrayOf(1)\nval b = hashMapOf(\"a\" to 1)\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "booleanArrayOf", "true", "val", "buildList", "val", "true"),
+            keywords("val a = booleanArrayOf(true)\nval b = buildList { add(1) }\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("vector", "int", "map", "string", "bool", "bool", "true"),
+            keywords("std::vector<int> a;\nstd::map<std::string, bool> b;\nbool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "ARRAY", "ARRAY_AGG", "UNNEST", "ARRAY", "SELECT", "true"),
+            keywords("SELECT ARRAY[1], ARRAY_AGG(x), UNNEST(ARRAY[1]);\nSELECT true;", SyntaxLanguage.SQL)
+        )
+        assertTrue(
+            !keywords("for (i in 0 until 10) { println(i) }\nval y = true", SyntaxLanguage.KOTLIN)
+                .contains("until")
+        )
+        assertTrue(
+            !keywords("for (i in 0 downTo 10) { println(i) }\nval y = true", SyntaxLanguage.KOTLIN)
+                .contains("downTo")
+        )
+        assertTrue(
+            !keywords("for (i in 0 step 10) { println(i) }\nval y = true", SyntaxLanguage.KOTLIN)
+                .contains("step")
+        )
+        assertTrue(
+            !keywords("for (i in 0 to 10) { println(i) }\nval y = true", SyntaxLanguage.KOTLIN)
+                .contains("to")
+        )
+        assertTrue(
+            !keywords("std::vector<int> a;\nbool y = true;", SyntaxLanguage.CPLUSPLUS)
+                .contains("std")
+        )
+    }
+
+    @Test
+    fun coll259ObjcJavaCs() {
+        // v0.1.259 collection audit: boxed @YES and @NO
+        // inside a collection literal, Java collection
+        // implementations and C# collection types.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("NSArray", "YES", "NO", "BOOL", "YES"),
+            keywords("NSArray *xs = @[ @YES, @NO ];\nBOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSDictionary", "YES", "BOOL", "YES"),
+            keywords("NSDictionary *d = @{ @\"a\": @YES };\nBOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"a\""),
+            strings("NSDictionary *d = @{ @\"a\": @YES };\nBOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("var", "Arrays", "true", "var", "Collections", "boolean", "true"),
+            keywords("var a = Arrays.asList(1, true);\nvar b = Collections.emptyList();\nboolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("var", "new", "ArrayList", "var", "new", "HashMap", "boolean", "true"),
+            keywords("var a = new ArrayList<>();\nvar b = new HashMap<>();\nboolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("var", "new", "Queue", "int", "var", "new", "Stack", "int", "bool", "true"),
+            keywords("var a = new Queue<int>();\nvar b = new Stack<int>();\nbool y = true;", SyntaxLanguage.CSHARP)
+        )
+    }
+
+    @Test
+    fun coll259TsElixirLua() {
+        // v0.1.259 collection audit: readonly collection
+        // types, Elixir collection modules and the Lua
+        // library heads.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("const", "ReadonlyArray", "number", "const", "true"),
+            keywords("const xs: ReadonlyArray<number> = [1];\nconst y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("Map", "MapSet", "Enum", "true"),
+            keywords("m = Map.new()\nl = MapSet.new()\nn = Enum.map(xs, f)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("local", "table", "true", "local", "true"),
+            keywords("local t = table.pack(1, true)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "string", "local", "math", "local", "true"),
+            keywords("local a = string.format(x)\nlocal b = math.floor(1)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertTrue(
+            !keywords("local t = table.pack(1, true)\nlocal y = true", SyntaxLanguage.LUA)
+                .contains("pack")
+        )
+    }
+
+    @Test
+    fun coll259LiteralForms() {
+        // v0.1.259 collection audit: literal forms across
+        // languages keep the code after them coloring.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("True", "None", "True"),
+            keywords("xs = [1, True, None, \"a]b\"]\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("const", "true", "null", "const", "true"),
+            keywords("const xs = [1, true, null, \"a]b\"];\nconst y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "vec!", "true", "let", "true"),
+            keywords("let xs = vec![1, true];\nlet y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("int", "true"),
+            keywords("xs := []Point{{1, 2}, {3, 4}}\nys := [][]int{{1}, {2}}\ny := true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("<?php", "\$m", "true", "null", "\$y", "true"),
+            keywords("<?php \$m = [\"a\" => true, \"b\" => null]; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("true", "nil", "true"),
+            keywords("h = {a: true, \"b\" => nil}\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true", "b:", "nil", "true"),
+            keywords("m = %{\"a\" => true, b: nil}\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("True", "True"),
+            keywords("p = Point { px = 1, py = True }\ny = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("def", "true", "null", "def", "def", "true"),
+            keywords("def m = [a: true, b: null]\ndef empty = [:]\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("local", "true", "local", "true"),
+            keywords("local t = {x = 1, ok = true, [2] = \"a}b\"}\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("xs=(1 2 \"a)b\" true)\necho done", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("let", "true", "nil", "let", "true"),
+            keywords("let xs = [1, true, nil]\nlet y = true", SyntaxLanguage.SWIFT)
         )
     }
 

@@ -764,7 +764,7 @@ fun highlightPython(text: String): List<PythonSpan> {
  * (Int, String, List, Map, Unit, Any and friends, v0.1.237)
  * on the Scala / Dart built-ins precedent. A user type name
  * stays black — there is no capital-letter rule. */
-private val KOTLIN_KEYWORDS = setOf(
+private val KOTLIN_KEYWORDS = KOTLIN_COLLECTION_WORDS + setOf(
     "as", "break", "class", "continue", "do", "else", "false", "for",
     "fun", "if", "in", "interface", "is", "null", "object", "package",
     "return", "super", "this", "throw", "true", "try", "typealias",
@@ -1055,7 +1055,7 @@ fun highlightKotlin(text: String): List<PythonSpan> {
  * and the common built-in types (String, List,
  * Map, the wrapper classes and friends, v0.1.237) on the
  * Groovy built-ins precedent. A user type name stays black. */
-private val JAVA_KEYWORDS = setOf(
+private val JAVA_KEYWORDS = JAVA_COLLECTION_WORDS + setOf(
     "abstract", "assert", "boolean", "break", "byte", "case",
     "catch", "char", "class", "const", "continue", "default", "do",
     "double", "else", "enum", "extends", "final", "finally",
@@ -1548,7 +1548,7 @@ fun highlightJavaScript(text: String): List<PythonSpan> {
 }
 
 /** TypeScript's own type keywords, on top of the JavaScript set. */
-private val TYPESCRIPT_KEYWORDS = JAVASCRIPT_KEYWORDS + setOf(
+private val TYPESCRIPT_KEYWORDS = JAVASCRIPT_KEYWORDS + TYPESCRIPT_COLLECTION_WORDS + setOf(
     "type", "namespace", "declare", "readonly", "keyof", "infer",
     "string", "number", "any", "unknown", "never", "undefined",
     "module", "override", "accessor", "asserts", "satisfies",
@@ -1625,7 +1625,7 @@ fun highlightTypeScript(text: String): List<PythonSpan> {
  * integer types with size_t / ptrdiff_t (v0.1.237). The
  * std container names stay out: bare string / vector are
  * ordinary identifiers too often. */
-private val CPLUSPLUS_KEYWORDS = setOf(
+private val CPLUSPLUS_KEYWORDS = CPLUSPLUS_COLLECTION_WORDS + setOf(
     "auto", "break", "case", "char", "const", "continue",
     "default", "do", "double", "else", "enum", "extern",
     "float", "for", "goto", "if", "inline", "int", "long",
@@ -2336,6 +2336,13 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
                             }
                         }
                         i = next
+                    } else if (word in OBJECTIVE_C_KEYWORDS) {
+                        // Boxed literal word (@YES / @NO in
+                        // a collection literal, v0.1.259):
+                        // the word dyes, the @ stays plain
+                        // like the other boxed forms.
+                        out.add(PythonSpan(i + 1, j, PythonSpanKind.Keyword))
+                        i = j
                     } else {
                         i = j
                     }
@@ -9974,7 +9981,7 @@ fun highlightDiff(text: String): List<PythonSpan> {
  * it happened to collide with a join word. A column that shares one
  * of these names dyes too; that is the same accepted trade-off as
  * the other soft words in the table. */
-private val SQL_KEYWORDS = setOf(
+private val SQL_KEYWORDS = SQL_COLLECTION_WORDS + setOf(
     "SELECT", "FROM", "WHERE", "AND", "OR", "NOT", "NULL",
     "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
     "CREATE", "TABLE", "DROP", "ALTER", "ADD", "COLUMN",
@@ -10056,7 +10063,7 @@ private val SQL_TYPES = setOf(
  * A column that happens to share a function name dyes too;
  * that is the same accepted trade-off as the Python list.
  */
-private val SQL_FUNCTIONS = setOf(
+private val SQL_FUNCTIONS = SQL_COLLECTION_FUNCTIONS + setOf(
     "COUNT", "SUM", "AVG", "MIN", "MAX", "TOTAL", "COALESCE",
     "IFNULL", "NULLIF", "LENGTH", "UPPER", "LOWER", "TRIM",
     "SUBSTR", "SUBSTRING", "ROUND", "ABS", "RANDOM",
@@ -12477,7 +12484,7 @@ private val LUA_KEYWORDS = setOf(
  * are not reserved words: user code may define its own 'print',
  * but the stock ones dye teal.
  */
-private val LUA_BUILTINS = setOf(
+private val LUA_BUILTINS = LUA_COLLECTION_WORDS + setOf(
     "require", "print", "pairs", "ipairs", "tostring",
     "tonumber", "type", "pcall", "xpcall", "error", "assert",
     "select", "next", "rawget", "rawset", "rawequal", "rawlen",
@@ -12728,7 +12735,7 @@ fun highlightLua(text: String): List<PythonSpan> {
  * Task and friends, v0.1.237) — a missing name just stays
  * black, it never dyes wrong.
  */
-private val CSHARP_KEYWORDS = setOf(
+private val CSHARP_KEYWORDS = CSHARP_COLLECTION_WORDS + setOf(
     "abstract", "as", "base", "bool", "break", "byte",
     "case", "catch", "char", "checked", "class", "const",
     "continue", "decimal", "default", "delegate", "do",
@@ -14798,7 +14805,7 @@ fun highlightHaskell(text: String): List<PythonSpan> {
  * dyes them, so they are in the table too — the same
  * precedent as Ruby's `require`, a method name that dyes.
  */
-private val ELIXIR_KEYWORDS = setOf(
+private val ELIXIR_KEYWORDS = ELIXIR_COLLECTION_WORDS + setOf(
     "after", "and", "catch", "do", "else", "end", "false", "fn",
     "in", "nil", "not", "or", "rescue", "true", "when",
     "__MODULE__", "__DIR__", "__ENV__", "__CALLER__",
