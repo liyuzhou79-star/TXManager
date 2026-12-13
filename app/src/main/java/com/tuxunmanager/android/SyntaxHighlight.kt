@@ -680,7 +680,13 @@ private val KOTLIN_KEYWORDS = setOf(
     "mutableListOf", "mutableMapOf", "mutableSetOf", "arrayOf",
     "emptyList", "emptyMap", "emptySet", "println", "print", "readln",
     "check", "require", "error", "TODO", "lazy", "repeat",
-    "sequenceOf"
+    "sequenceOf",
+    // v0.1.251 async audit: coroutine builders and types,
+    // the same class as lazy and repeat above
+    "launch", "async", "flow", "emit", "collect", "delay",
+    "withContext", "coroutineScope", "supervisorScope",
+    "runBlocking", "await", "Flow", "Job", "Deferred",
+    "Dispatchers", "Channel", "Mutex"
 )
 
 /**
@@ -919,7 +925,11 @@ private val JAVA_KEYWORDS = setOf(
     "Boolean", "Byte", "Character", "Class", "Collection",
     "Double", "Exception", "Float", "Integer", "Iterable",
     "List", "Long", "Map", "Number", "Object", "Optional",
-    "Set", "Short", "Stream", "String", "Throwable", "Void"
+    "Set", "Short", "Stream", "String", "Throwable", "Void",
+    // v0.1.251 async audit: concurrency types, the same
+    // class as Stream and Optional above
+    "Thread", "Runnable", "CompletableFuture",
+    "ExecutorService", "Executors"
 )
 
 /**
@@ -9745,7 +9755,10 @@ private val SQL_KEYWORDS = setOf(
     // definition, declaration, cursor and handler words
     "PROCEDURE", "FUNCTION", "DECLARE", "CALL", "RETURN",
     "RETURNS", "CURSOR", "HANDLER", "OPEN", "CLOSE",
-    "SIGNAL", "RESIGNAL", "SQLSTATE", "FOUND"
+    "SIGNAL", "RESIGNAL", "SQLSTATE", "FOUND",
+    // v0.1.251 async audit: transaction start words, the
+    // same class as BEGIN and COMMIT above
+    "START", "WORK"
 )
 
 /** SQL type names, dyed like keywords. */
@@ -9991,7 +10004,10 @@ private val RUST_TYPES = setOf(
     "Arc", "Cell", "RefCell", "HashMap", "HashSet",
     "BTreeMap", "BTreeSet", "VecDeque", "LinkedList",
     "Cow", "Path", "PathBuf",
-    "Some", "None", "Ok", "Err"
+    "Some", "None", "Ok", "Err",
+    // v0.1.251 async audit: marker traits and concurrency
+    // types, the same class as Arc and RefCell above
+    "Send", "Sync", "Future", "Pin", "Mutex", "RwLock"
 )
 
 /** Rust keywords and type names in one lookup set. */
@@ -10930,7 +10946,10 @@ private val SWIFT_KEYWORDS = setOf(
     "print", "debugPrint",
     "fatalError", "precondition", "preconditionFailure",
     "assertionFailure", "assert", "readLine", "stride", "zip",
-    "repeatElement", "swap", "abs", "min", "max"
+    "repeatElement", "swap", "abs", "min", "max",
+    // v0.1.251 async audit: concurrency types, the same
+    // class as Result and Date above
+    "Task", "MainActor", "AsyncStream"
 )
 
 /**
@@ -11347,7 +11366,10 @@ private val RUBY_BUILTINS = setOf(
     "prepend", "refine", "using", "define_method",
     "define_singleton_method", "alias_method",
     "instance_eval", "class_eval", "module_eval",
-    "instance_exec", "class_exec", "module_exec"
+    "instance_exec", "class_exec", "module_exec",
+    // v0.1.251 async audit: concurrency core classes, the
+    // same class as Array and Hash above
+    "Fiber", "Thread", "Mutex", "Queue"
 )
 
 /**
@@ -12036,7 +12058,10 @@ private val LUA_BUILTINS = setOf(
     "collectgarbage", "_G", "_VERSION"
 ,
     // v0.1.238 built-in functions
-    "warn"
+    "warn",
+    // v0.1.251 async audit: the coroutine library head;
+    // its fields stay plain like math.floor
+    "coroutine"
 )
 
 /**
@@ -12281,7 +12306,10 @@ private val CSHARP_KEYWORDS = setOf(
     "Action", "Boolean", "Byte", "Char", "DateTime",
     "Decimal", "Dictionary", "Double", "Exception", "Func",
     "Guid", "HashSet", "IEnumerable", "Int32", "Int64",
-    "List", "Object", "String", "Task", "Type"
+    "List", "Object", "String", "Task", "Type",
+    // v0.1.251 async audit: async stream and value task
+    // types, the same class as Task and IEnumerable above
+    "IAsyncEnumerable", "IAsyncEnumerator", "ValueTask"
 )
 
 /**
@@ -12732,7 +12760,10 @@ private val DART_KEYWORDS = setOf(
     "Null", "Record", "Stream", "Symbol", "Type", "Uri"
 ,
     // v0.1.238 built-in functions
-    "print", "identical"
+    "print", "identical",
+    // v0.1.251 async audit: async types, the same class
+    // as Future and Stream above
+    "Completer", "StreamController"
 )
 
 /**
@@ -13505,7 +13536,10 @@ private val SCALA_KEYWORDS = setOf(
     "println", "printf", "print",
     "assert", "require", "assume", "identity", "implicitly",
     "readLine", "readInt", "readDouble", "readFloat", "readLong",
-    "readBoolean", "readChar", "readByte"
+    "readBoolean", "readChar", "readByte",
+    // v0.1.251 async audit: concurrency types, the same
+    // class as Future above
+    "ExecutionContext", "Promise", "Await"
 )
 
 /**
@@ -13942,7 +13976,10 @@ private val HASKELL_KEYWORDS = setOf(
     "maybe", "either", "fst", "snd", "curry", "uncurry", "until",
     "error", "undefined", "otherwise", "show", "read", "print", "putStr",
     "putStrLn", "getLine", "getContents", "words", "lines", "unwords",
-    "unlines", "replicate", "repeat", "iterate", "scanl", "scanr"
+    "unlines", "replicate", "repeat", "iterate", "scanl", "scanr",
+    // v0.1.251 async audit: concurrency functions, the
+    // same class as print and map above
+    "forkIO", "forkOS", "atomically", "threadDelay"
 )
 
 /**

@@ -42531,4 +42531,548 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun async251KotlinCoroutines() {
+        // v0.1.251 async audit: suspend dyed but the
+        // coroutine builders and types stayed plain, so
+        // coroutine code dyed only its suspend. They dye
+        // now, the same class as lazy and repeat.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf(
+                "fun", "launch", "delay", "val", "async",
+                "true", "val", "true"
+            ),
+            keywords(
+                "fun f() { scope.launch { delay(1) }; " +
+                    "val d = scope.async { true }; " +
+                    "val y = true }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "fun", "flow", "emit", "emit", "suspend",
+                "fun", "collect", "println", "val", "true"
+            ),
+            keywords(
+                "fun f() = flow { emit(1); emit(2) }\n" +
+                    "suspend fun g() { f().collect " +
+                    "{ println(it) }; val y = true }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "suspend", "fun", "withContext",
+                "Dispatchers", "val", "true"
+            ),
+            keywords(
+                "suspend fun f() { withContext" +
+                    "(Dispatchers.IO) { val y = true } }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "suspend", "fun", "coroutineScope", "val",
+                "async", "true", "await"
+            ),
+            keywords(
+                "suspend fun f() = coroutineScope " +
+                    "{ val a = async { true }; a.await() }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "suspend", "fun", "supervisorScope", "val",
+                "async", "true", "await"
+            ),
+            keywords(
+                "suspend fun f() = supervisorScope " +
+                    "{ val a = async { true }; a.await() }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "fun", "runBlocking", "launch", "delay",
+                "val", "true"
+            ),
+            keywords(
+                "fun main() = runBlocking { launch " +
+                    "{ delay(1) }; val y = true }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        // Coroutine types dye like the other type names.
+        assertEquals(
+            listOf(
+                "val", "Job", "launch", "delay", "val",
+                "Deferred", "Boolean", "async", "true",
+                "val", "Flow", "Int", "flow", "emit",
+                "val", "Channel", "Int", "val", "Mutex",
+                "val", "true"
+            ),
+            keywords(
+                "val j: Job = scope.launch { delay(1) }\n" +
+                    "val d: Deferred<Boolean> = " +
+                    "scope.async { true }\n" +
+                    "val f: Flow<Int> = flow { emit(1) }\n" +
+                    "val ch = Channel<Int>()\n" +
+                    "val m = Mutex()\nval y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        // Whole words only.
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords(
+                "val launcher = flows\nval y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+    }
+
+    @Test
+    fun async251ConcurrentTypes() {
+        // v0.1.251 async audit: the concurrency types and
+        // heads of the other languages stayed plain while
+        // their async keywords dyed. They dye now; module
+        // and class names that stay plain by ruling are
+        // pinned word by word at the end.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        // Java concurrency types and the virtual thread
+        // entry point.
+        assertEquals(
+            listOf(
+                "class", "Thread", "Runnable",
+                "CompletableFuture", "Boolean",
+                "ExecutorService", "boolean", "true"
+            ),
+            keywords(
+                "class A { Thread t; Runnable r; " +
+                    "CompletableFuture<Boolean> cf; " +
+                    "ExecutorService es; }\n" +
+                    "boolean y = true;",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf(
+                "void", "Thread", "boolean", "true",
+                "boolean", "true"
+            ),
+            keywords(
+                "void f() { Thread.startVirtualThread" +
+                    "(() -> { boolean y = true; }); " +
+                    "boolean z = true; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf("void", "var", "Executors", "boolean", "true"),
+            keywords(
+                "void f() { var e = Executors" +
+                    ".newVirtualThreadPerTaskExecutor(); " +
+                    "boolean y = true; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        // C# async stream and value task types.
+        assertEquals(
+            listOf(
+                "class", "async", "IAsyncEnumerable", "int",
+                "await", "Task", "yield", "return", "bool",
+                "true"
+            ),
+            keywords(
+                "class A { async IAsyncEnumerable<int> " +
+                    "Gen() { await Task.Delay(1); " +
+                    "yield return 1; } }\nbool y = true;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertEquals(
+            listOf(
+                "class", "async", "ValueTask", "bool",
+                "await", "return", "true",
+                "IAsyncEnumerator", "int", "bool", "true"
+            ),
+            keywords(
+                "class A { async ValueTask<bool> Load() " +
+                    "{ await Fetch(); return true; } " +
+                    "IAsyncEnumerator<int> e; }\n" +
+                    "bool y = true;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        // Rust marker traits and concurrency types.
+        assertEquals(
+            listOf(
+                "fn", "Send", "Sync", "bool", "true",
+                "let", "true"
+            ),
+            keywords(
+                "fn f<T: Send + Sync>(x: T) -> bool " +
+                    "{ true }\nlet y = true;",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf(
+                "use", "Arc", "Mutex", "RwLock", "let",
+                "Arc", "Mutex", "let", "true"
+            ),
+            keywords(
+                "use std::sync::{Arc, Mutex, RwLock};\n" +
+                    "let m = Arc::new(Mutex::new(0));\n" +
+                    "let y = true;",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf(
+                "use", "Future", "use", "Pin", "fn", "Pin",
+                "Box", "dyn", "Future", "bool", "Send",
+                "todo!", "let", "true"
+            ),
+            keywords(
+                "use std::future::Future;\n" +
+                    "use std::pin::Pin;\n" +
+                    "fn f() -> Pin<Box<dyn Future" +
+                    "<Output = bool> + Send>> " +
+                    "{ todo!() }\nlet y = true;",
+                SyntaxLanguage.RUST
+            )
+        )
+        // Swift Task, MainActor and AsyncStream.
+        assertEquals(
+            listOf(
+                "let", "Task", "await", "return", "true",
+                "let", "true"
+            ),
+            keywords(
+                "let t = Task { await load(); " +
+                    "return true }\nlet y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf(
+                "func", "async", "await", "MainActor",
+                "let", "true", "let", "true"
+            ),
+            keywords(
+                "func f() async { await MainActor.run " +
+                    "{ let y = true } }\nlet z = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf(
+                "let", "AsyncStream", "Int", "in", "let",
+                "true"
+            ),
+            keywords(
+                "let s = AsyncStream<Int> { c in " +
+                    "c.finish() }\nlet y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        // Scala concurrency types beside Future; the
+        // soft keyword using stays plain by ruling.
+        assertEquals(
+            listOf(
+                "def", "ExecutionContext", "Future",
+                "Boolean", "Future", "true", "val", "true"
+            ),
+            keywords(
+                "def f(using ExecutionContext): " +
+                    "Future[Boolean] = Future { true }\n" +
+                    "val y = true",
+                SyntaxLanguage.SCALA
+            )
+        )
+        assertEquals(
+            listOf(
+                "import", "Promise", "Await",
+                "ExecutionContext", "val", "Promise",
+                "Boolean", "val", "true"
+            ),
+            keywords(
+                "import scala.concurrent." +
+                    "{Promise, Await, ExecutionContext}\n" +
+                    "val p = Promise[Boolean]()\n" +
+                    "val y = true",
+                SyntaxLanguage.SCALA
+            )
+        )
+        // Ruby concurrency core classes.
+        assertEquals(
+            listOf("Fiber", "Fiber", "yield", "true"),
+            keywords(
+                "f = Fiber.new { Fiber.yield 1; true }\n" +
+                    "y = f.resume",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf("Thread", "true", "Mutex", "true", "true"),
+            keywords(
+                "t = Thread.new { true }\ny = t.join\n" +
+                    "m = Mutex.new\n" +
+                    "m.synchronize { true }\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf("Queue", "true", "true"),
+            keywords(
+                "q = Queue.new\nq.push(true)\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // Lua coroutine head; its fields stay plain.
+        assertEquals(
+            listOf(
+                "local", "coroutine", "function",
+                "coroutine", "return", "true", "end",
+                "local", "coroutine"
+            ),
+            keywords(
+                "local co = coroutine.create(function() " +
+                    "coroutine.yield(1); return true end)\n" +
+                    "local y = coroutine.resume(co)",
+                SyntaxLanguage.LUA
+            )
+        )
+        // Haskell concurrency functions.
+        assertEquals(
+            listOf(
+                "do", "forkIO", "print", "True", "print",
+                "True", "True"
+            ),
+            keywords(
+                "main = do\n  forkIO (print True)\n" +
+                    "  print True\ny = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        assertEquals(
+            listOf(
+                "do", "forkOS", "print", "True",
+                "threadDelay", "print", "True", "True"
+            ),
+            keywords(
+                "main = do\n  forkOS (print True)\n" +
+                    "  threadDelay 1000\n  print True\n" +
+                    "y = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        assertEquals(
+            listOf("atomically", "True"),
+            keywords(
+                "x = atomically (readTVar var)\ny = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        // Dart async types beside Future and Stream.
+        assertEquals(
+            listOf(
+                "void", "var", "Completer", "bool", "var",
+                "StreamController", "int", "true", "var",
+                "true"
+            ),
+            keywords(
+                "void f() { var c = Completer<bool>(); " +
+                    "var s = StreamController<int>(); " +
+                    "c.complete(true); }\nvar y = true;",
+                SyntaxLanguage.DART
+            )
+        )
+        // Async forms elsewhere hold: Python async
+        // generator, JS async generator and for await,
+        // Go select, C++ coroutines, Shell background.
+        assertEquals(
+            listOf(
+                "async", "def", "yield", "await", "yield",
+                "True"
+            ),
+            keywords(
+                "async def gen():\n    yield 1\n" +
+                    "    x = await load()\n    yield x\n" +
+                    "y = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf(
+                "async", "function", "yield", "await",
+                "return", "true", "let", "true"
+            ),
+            keywords(
+                "async function* gen() { yield await " +
+                    "load(); return true; }\nlet y = true;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf(
+                "package", "func", "select", "case",
+                "default", "var", "true"
+            ),
+            keywords(
+                "package main\nfunc main() { select " +
+                    "{ case x := <-ch: _ = x; default: }; " +
+                    "var y = true; _ = y }",
+                SyntaxLanguage.GO
+            )
+        )
+        assertEquals(
+            listOf(
+                "co_await", "co_return", "true", "bool",
+                "true"
+            ),
+            keywords(
+                "Task load() { co_await fetch(); " +
+                    "co_return true; }\nbool y = true;",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+        assertEquals(
+            listOf("sleep", "wait", "jobs", "echo"),
+            keywords(
+                "sleep 1 &\nwait\njobs\necho done",
+                SyntaxLanguage.SHELL
+            )
+        )
+        // Plain by ruling, word by word: Elixir module
+        // names, the PHP Fiber class name, C++ std names.
+        assertEquals(
+            listOf("fn", "true", "end"),
+            keywords(
+                "task = Task.async(fn -> true end)\n" +
+                    "y = Task.await(task)",
+                SyntaxLanguage.ELIXIR
+            )
+        )
+        assertEquals(
+            listOf(
+                "defmodule", "do", "use", "def", "do",
+                ":ok", "end", "true"
+            ),
+            keywords(
+                "defmodule S do\n  use GenServer\n" +
+                    "  def init(x), do: {:ok, x}\nend\n" +
+                    "y = true",
+                SyntaxLanguage.ELIXIR
+            )
+        )
+        assertEquals(
+            listOf(
+                "<?php", "\$f", "new", "function", "return",
+                "true", "\$y", "true"
+            ),
+            keywords(
+                "<?php \$f = new Fiber(function() " +
+                    "{ Fiber::suspend(1); return true; }); " +
+                    "\$y = true;",
+                SyntaxLanguage.PHP
+            )
+        )
+        assertEquals(
+            listOf("auto", "return", "true", "bool", "true"),
+            keywords(
+                "auto f = std::async(std::launch::async, " +
+                    "[] { return true; });\nbool y = true;",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+    }
+
+    @Test
+    fun async251SqlTransactionWords() {
+        // v0.1.251 async audit: BEGIN and COMMIT dyed
+        // but START TRANSACTION and BEGIN WORK dyed only
+        // half. START and WORK dye now.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf(
+                "START", "TRANSACTION", "SELECT", "true",
+                "COMMIT"
+            ),
+            keywords(
+                "START TRANSACTION; SELECT true; COMMIT;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf(
+                "START", "TRANSACTION", "ONLY", "SELECT",
+                "true", "COMMIT", "BEGIN", "WORK",
+                "SELECT", "true", "COMMIT", "WORK"
+            ),
+            keywords(
+                "START TRANSACTION READ ONLY; " +
+                    "SELECT true; COMMIT;\n" +
+                    "BEGIN WORK; SELECT true; COMMIT WORK;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf(
+                "BEGIN", "SAVEPOINT", "UPDATE", "SET",
+                "ROLLBACK", "RELEASE", "COMMIT"
+            ),
+            keywords(
+                "BEGIN; SAVEPOINT s1; UPDATE t SET x = 1; " +
+                    "ROLLBACK TO s1; RELEASE s1; COMMIT;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Case-insensitive like the rest of the table,
+        // and whole words only.
+        assertEquals(
+            listOf("start", "transaction", "commit"),
+            keywords(
+                "start transaction; commit;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("SELECT", "FROM"),
+            keywords(
+                "SELECT starts, workings FROM t",
+                SyntaxLanguage.SQL
+            )
+        )
+    }
+
 }
