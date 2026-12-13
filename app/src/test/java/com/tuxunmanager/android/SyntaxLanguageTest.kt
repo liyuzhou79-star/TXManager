@@ -5322,7 +5322,7 @@ class SyntaxLanguageTest {
         assertEquals(PythonSpanKind.Keyword, moreKindOf("where"))
         // Keywords are case-sensitive: a capital first letter
         // is not a keyword.
-        assertTrue(highlightRust("Fn Let").isEmpty())
+        assertTrue(highlightRust("Let Match").isEmpty())
     }
 
     @Test
@@ -43683,4 +43683,255 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun fn254SqlFunctionSkeleton() {
+        // v0.1.254 function audit: CREATE, FUNCTION and
+        // RETURNS dyed but the function attribute skeleton
+        // stayed plain, the second half of a PostgreSQL
+        // function definition uncoloured.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "CREATE", "FUNCTION", "integer", "RETURNS",
+                "SETOF", "integer", "LANGUAGE", "IMMUTABLE",
+                "STRICT", "SECURITY", "DEFINER", "PARALLEL",
+                "LEAKPROOF", "AS", "SELECT", "true"
+            ),
+            keywords(
+                "CREATE FUNCTION f(x integer) RETURNS " +
+                    "SETOF integer LANGUAGE sql IMMUTABLE " +
+                    "STRICT SECURITY DEFINER PARALLEL SAFE " +
+                    "LEAKPROOF AS $$ SELECT x $$;\n" +
+                    "SELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf(
+                "CREATE", "FUNCTION", "RETURNS", "LANGUAGE",
+                "VOLATILE", "SECURITY", "INVOKER", "AS",
+                "CREATE", "FUNCTION", "RETURNS", "int",
+                "LANGUAGE", "STABLE", "AS", "SELECT", "true"
+            ),
+            keywords(
+                "CREATE FUNCTION g() RETURNS void LANGUAGE " +
+                    "plpgsql VOLATILE SECURITY INVOKER AS " +
+                    "$$ BEGIN END; $$;\n" +
+                    "CREATE FUNCTION h() RETURNS int " +
+                    "LANGUAGE sql STABLE AS $$ SELECT 1 $$;\n" +
+                    "SELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf(
+                "CREATE", "FUNCTION", "INT", "RETURNS", "INT",
+                "DETERMINISTIC", "BEGIN", "RETURN", "END",
+                "SELECT", "true"
+            ),
+            keywords(
+                "CREATE FUNCTION f(x INT) RETURNS INT " +
+                    "DETERMINISTIC BEGIN RETURN x; END;\n" +
+                    "SELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Whole words only, case-insensitive like the
+        // rest of the table.
+        assertEquals(
+            listOf("language", "immutable", "setof"),
+            keywords(
+                "language immutable setof",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("SELECT", "FROM"),
+            keywords(
+                "SELECT languages, stables, parallels FROM t",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Common words outside the skeleton core stay
+        // plain per word.
+        for (word in listOf("SAFE", "CALLED", "COST")) {
+            assertTrue(
+                !keywords(
+                    "SELECT " + word + " FROM t",
+                    SyntaxLanguage.SQL
+                ).contains(word)
+            )
+        }
+    }
+
+    @Test
+    fun fn254RustFnTraits() {
+        // v0.1.254 function audit: impl Fn, dyn FnMut and
+        // Box<dyn FnOnce> stayed plain while the prelude
+        // marker traits Send and Sync already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "fn", "impl", "Fn", "bool", "bool",
+                "fn", "mut", "dyn", "FnMut", "bool", "bool",
+                "fn", "Box", "dyn", "FnOnce", "bool", "bool",
+                "let", "true"
+            ),
+            keywords(
+                "fn a(f: impl Fn() -> bool) -> bool { f() }\n" +
+                    "fn b(f: &mut dyn FnMut() -> bool) " +
+                    "-> bool { f() }\n" +
+                    "fn c(f: Box<dyn FnOnce() -> bool>) " +
+                    "-> bool { f() }\n" +
+                    "let y = true;",
+                SyntaxLanguage.RUST
+            )
+        )
+        // Closures still dye around the trait names.
+        assertEquals(
+            listOf("let", "move", "let", "true"),
+            keywords(
+                "let f = move |x| x > 0;\nlet y = true;",
+                SyntaxLanguage.RUST
+            )
+        )
+        // Whole words only: FnOnce2 stays plain, and the
+        // nightly AsyncFn family and user traits stay
+        // plain per word.
+        for (word in listOf("FnOnce2", "AsyncFn", "Clone")) {
+            assertTrue(
+                !keywords(
+                    "fn f(x: " + word + ") -> bool { true }",
+                    SyntaxLanguage.RUST
+                ).contains(word)
+            )
+        }
+        // Function forms in other languages still dye.
+        assertEquals(
+            listOf("def", "return", "True", "True"),
+            keywords(
+                "def f(a, /, b, *args, c, **kwargs):\n" +
+                    "    return True\ny = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("println", "val", "true"),
+            keywords(
+                "list.forEach { println(it) }\nval y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "func", "@escaping", "Bool", "inout", "Int",
+                "Int", "Bool", "return", "true", "let", "true"
+            ),
+            keywords(
+                "func run(_ handler: @escaping () -> Bool, " +
+                    "_ value: inout Int, _ rest: Int...) " +
+                    "-> Bool { return true }\nlet y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf(
+                "<?php", "\$f", "fn", "\$x", "\$x", "\$z",
+                "true"
+            ),
+            keywords(
+                "<?php \$f = fn(\$x) => \$x > 0; " +
+                    "\$z = true;",
+                SyntaxLanguage.PHP
+            )
+        )
+        assertEquals(
+            listOf("lambda", "proc", "true", "true"),
+            keywords(
+                "f = lambda { |x| x > 0 }\n" +
+                    "g = ->(x) { x > 0 }\n" +
+                    "h = proc { |x| true }\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf("local", "echo"),
+            keywords(
+                "run_task() {\n  local name=1\n  echo hi\n}\n" +
+                    "y=1",
+                SyntaxLanguage.SHELL
+            )
+        )
+        // Soft-word and implicit-parameter limits stay
+        // plain per word: Scala using, Groovy it.
+        assertTrue(
+            !keywords(
+                "def f(using Ordering[Int]): Boolean = true",
+                SyntaxLanguage.SCALA
+            ).contains("using")
+        )
+        assertTrue(
+            !keywords(
+                "def f = { it > 0 }\ndef y = true",
+                SyntaxLanguage.GROOVY
+            ).contains("it")
+        )
+    }
+
+    @Test
+    fun fn254ObjcInlineMacros() {
+        // v0.1.254 function audit: the inline and export
+        // declaration macros stayed plain while the other
+        // Foundation macros already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "NS_INLINE", "BOOL", "NSInteger", "return",
+                "YES", "FOUNDATION_EXPORT", "BOOL", "void",
+                "OBJC_EXPORT", "BOOL", "void", "BOOL", "YES"
+            ),
+            keywords(
+                "NS_INLINE BOOL check(NSInteger x) " +
+                    "{ return YES; }\n" +
+                    "FOUNDATION_EXPORT BOOL run(void);\n" +
+                    "OBJC_EXPORT BOOL go(void);\n" +
+                    "BOOL y = YES;",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        // Blocks still dye around the macros.
+        assertEquals(
+            listOf(
+                "BOOL", "NSInteger", "BOOL", "NSInteger",
+                "return", "YES", "BOOL", "YES"
+            ),
+            keywords(
+                "BOOL (^handler)(NSInteger) = " +
+                    "^BOOL(NSInteger x) { return YES; };\n" +
+                    "BOOL y = YES;",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        // Whole words only, and the sibling declaration
+        // macros outside this round stay plain per word.
+        for (word in listOf(
+            "NS_INLINE2", "NS_ENUM", "NS_OPTIONS"
+        )) {
+            assertTrue(
+                !keywords(
+                    word + " BOOL y = YES;",
+                    SyntaxLanguage.OBJECTIVE_C
+                ).contains(word)
+            )
+        }
+    }
 }

@@ -2039,7 +2039,11 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
     "NSLog",
     // v0.1.252 error audit: the exception class, the
     // same class as NSError above
-    "NSException"
+    "NSException",
+    // v0.1.254 function audit: inline and export
+    // declaration macros, the same Foundation class
+    // as nil and NSLog above
+    "NS_INLINE", "FOUNDATION_EXPORT", "OBJC_EXPORT"
 )
 
 /** The preprocessor words that take a header name in ObjC:
@@ -9828,7 +9832,14 @@ private val SQL_KEYWORDS = setOf(
     "INITIALLY", "DEFERRED", "IMMEDIATE", "GENERATED",
     "ALWAYS", "STORED", "VIRTUAL", "IDENTITY", "WITHOUT",
     "ROWID", "STRICT", "INCLUDE", "OPTION", "RAISE",
-    "ABORT", "FAIL", "INHERITS"
+    "ABORT", "FAIL", "INHERITS",
+    // v0.1.254 function audit: CREATE FUNCTION skeleton
+    // words — language, volatility, security and
+    // parallel attributes, the same class as RETURNS
+    // and STRICT above
+    "LANGUAGE", "SETOF", "IMMUTABLE", "STABLE",
+    "VOLATILE", "SECURITY", "DEFINER", "INVOKER",
+    "PARALLEL", "LEAKPROOF", "DETERMINISTIC"
 )
 
 /** SQL type names, dyed like keywords. */
@@ -10077,7 +10088,10 @@ private val RUST_TYPES = setOf(
     "Some", "None", "Ok", "Err",
     // v0.1.251 async audit: marker traits and concurrency
     // types, the same class as Arc and RefCell above
-    "Send", "Sync", "Future", "Pin", "Mutex", "RwLock"
+    "Send", "Sync", "Future", "Pin", "Mutex", "RwLock",
+    // v0.1.254 function audit: closure traits, the same
+    // prelude class as Send and Sync above
+    "Fn", "FnMut", "FnOnce"
 )
 
 /** Rust keywords and type names in one lookup set. */
