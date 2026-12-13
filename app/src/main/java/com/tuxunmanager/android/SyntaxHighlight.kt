@@ -9846,7 +9846,14 @@ private val SQL_KEYWORDS = setOf(
     // and STRICT above
     "LANGUAGE", "SETOF", "IMMUTABLE", "STABLE",
     "VOLATILE", "SECURITY", "DEFINER", "INVOKER",
-    "PARALLEL", "LEAKPROOF", "DETERMINISTIC"
+    "PARALLEL", "LEAKPROOF", "DETERMINISTIC",
+    // v0.1.256 control audit: procedural control
+    // skeleton words — the MySQL ELSEIF and
+    // REPEAT UNTIL loop, the PL/pgSQL and Oracle
+    // ELSIF and FOREACH, the same class as IF and
+    // WHILE above
+    "ELSEIF", "ELSIF", "REPEAT", "UNTIL",
+    "FOREACH"
 )
 
 /** SQL type names, dyed like keywords. */
@@ -11481,7 +11488,11 @@ private val RUBY_BUILTINS = setOf(
     // methods, the same class as attr_accessor above
     "private", "protected", "public", "module_function",
     "private_class_method", "public_class_method",
-    "private_constant", "public_constant", "attr"
+    "private_constant", "public_constant", "attr",
+    // v0.1.256 control audit: the non-local jump
+    // pair, the same Kernel class as loop and
+    // raise above
+    "throw", "catch"
 )
 
 /**
@@ -14134,7 +14145,14 @@ private val HASKELL_KEYWORDS = setOf(
     // v0.1.252 error audit: Control.Exception functions,
     // the same class as error and undefined above
     "catch", "throwIO", "throw", "try", "finally",
-    "bracket", "onException", "SomeException"
+    "bracket", "onException", "SomeException",
+    // v0.1.256 control audit: monad control
+    // functions — return in do blocks and the
+    // Control.Monad when, unless, guard and
+    // forever, the same class as map and error
+    // above
+    "return", "when", "unless", "guard",
+    "forever"
 )
 
 /**

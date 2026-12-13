@@ -44113,4 +44113,188 @@ class SyntaxLanguageTest {
             )
         )
     }
+
+    @Test
+    fun ctrl256SqlProcedural() {
+        // v0.1.256 control audit: the procedural
+        // control skeleton stayed plain while IF,
+        // WHILE and LOOP already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "IF", "THEN", "SELECT", "true",
+                "ELSEIF", "THEN", "SELECT", "false",
+                "ELSIF", "THEN", "SELECT", "true",
+                "ELSE", "SELECT", "false", "END", "IF",
+                "REPEAT", "SELECT", "true", "UNTIL",
+                "END", "REPEAT", "FOREACH", "IN",
+                "LOOP", "EXIT", "END", "LOOP",
+                "SELECT", "true"
+            ),
+            keywords(
+                "IF a THEN SELECT true; " +
+                    "ELSEIF b THEN SELECT false; " +
+                    "ELSIF c THEN SELECT true; " +
+                    "ELSE SELECT false; END IF; " +
+                    "REPEAT SELECT true; UNTIL a " +
+                    "END REPEAT; FOREACH v IN items " +
+                    "LOOP EXIT; END LOOP; SELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Lowercase forms dye too, the table is
+        // case-insensitive.
+        assertEquals(
+            listOf(
+                "if", "then", "select", "true",
+                "elseif", "then", "select", "false",
+                "end", "if", "select", "true"
+            ),
+            keywords(
+                "if a then select true; elseif b " +
+                    "then select false; end if; " +
+                    "select true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Merge and wait words stay plain by the
+        // recorded limit, per word.
+        for (word in listOf(
+            "MERGE", "MATCHED", "TARGET", "SOURCE",
+            "WAITFOR"
+        )) {
+            assertTrue(
+                !keywords(
+                    "SELECT " + word + ", true;",
+                    SyntaxLanguage.SQL
+                ).contains(word)
+            )
+        }
+        // Case forms in other languages still dye.
+        assertEquals(
+            listOf(
+                "switch", "case", "true", "break",
+                "default", "false", "bool", "true"
+            ),
+            keywords(
+                "switch (v) { case 1: x = true; " +
+                    "break; default: x = false; }\n" +
+                    "bool y = true;",
+                SyntaxLanguage.DART
+            )
+        )
+    }
+
+    @Test
+    fun ctrl256HaskellMonadControl() {
+        // v0.1.256 control audit: the monad control
+        // functions stayed plain in do blocks while
+        // the other Prelude functions already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "do", "getLine", "when", "True",
+                "putStrLn", "unless", "False",
+                "return", "guard", "True", "return",
+                "forever", "putStrLn", "True"
+            ),
+            keywords(
+                "f = do\n  x <- getLine\n" +
+                    "  when True (putStrLn x)\n" +
+                    "  unless False (return ())\n" +
+                    "  guard True\n  return x\n" +
+                    "g = forever (putStrLn \"x\")\n" +
+                    "y = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        // Extension forms stay plain by the recorded
+        // limit, per word.
+        for (word in listOf("mdo", "rec")) {
+            assertTrue(
+                !keywords(
+                    "f = " + word + "\n  return True\n" +
+                        "y = True",
+                    SyntaxLanguage.HASKELL
+                ).contains(word)
+            )
+        }
+        // Guard and case forms still dye.
+        assertEquals(
+            listOf(
+                "if", "then", "True", "else", "False",
+                "case", "of", "True", "otherwise",
+                "False", "True"
+            ),
+            keywords(
+                "f x = if x then True else False\n" +
+                    "g v = case v of\n  1 -> True\n" +
+                    "  _ | otherwise -> False\n" +
+                    "y = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+    }
+
+    @Test
+    fun ctrl256RubyThrowCatch() {
+        // v0.1.256 control audit: the non-local jump
+        // pair stayed plain while loop and raise
+        // already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "catch", ":done", "do", "throw",
+                ":done", "true", "end", "true"
+            ),
+            keywords(
+                "x = catch(:done) do\n" +
+                    "  throw :done, true\nend\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // Modifier and loop forms still dye.
+        assertEquals(
+            listOf(
+                "loop", "do", "break", "end", "true",
+                "if", "false", "unless", "true"
+            ),
+            keywords(
+                "loop do\n  break\nend\n" +
+                    "x = true if a\nx = false unless b\n" +
+                    "y = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // Soft and range words stay plain by the
+        // recorded limits, per word.
+        for (word in listOf("until", "downTo", "step")) {
+            assertTrue(
+                !keywords(
+                    "for (i in 0 " + word + " 10) { " +
+                        "println(i) }\nval y = true",
+                    SyntaxLanguage.KOTLIN
+                ).contains(word)
+            )
+        }
+        for (word in listOf(
+            "end", "inline", "boundary", "break"
+        )) {
+            assertTrue(
+                !keywords(
+                    "val " + word + " = true\nval y = true",
+                    SyntaxLanguage.SCALA
+                ).contains(word)
+            )
+        }
+    }
 }
