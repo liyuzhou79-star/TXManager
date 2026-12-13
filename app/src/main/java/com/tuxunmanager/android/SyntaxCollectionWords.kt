@@ -158,3 +158,131 @@ internal val OBJECTIVE_C_REGEX_WORDS = setOf(
 internal val GROOVY_REGEX_WORDS = setOf(
     "Pattern", "Matcher"
 )
+
+/** Kotlin conversion methods and the null-check casts, the same class as listOf and Regex. (v0.1.261 cast audit). */
+internal val KOTLIN_CAST_WORDS = setOf(
+    "toByte", "toShort", "toInt", "toLong", "toFloat", "toDouble",
+    "toChar", "toBoolean", "toString", "toUByte", "toUShort", "toUInt",
+    "toULong", "toByteOrNull", "toShortOrNull", "toIntOrNull",
+    "toLongOrNull", "toFloatOrNull", "toDoubleOrNull",
+    "toBooleanStrict", "toBooleanStrictOrNull", "unsafeCast",
+    "checkNotNull", "requireNotNull"
+)
+
+/** Java valueOf and parse family, the Number value family and Class.cast, the same class as List and Pattern. (v0.1.261 cast audit). */
+internal val JAVA_CAST_WORDS = setOf(
+    "valueOf", "parseInt", "parseLong", "parseDouble", "parseFloat",
+    "parseBoolean", "parseByte", "parseShort", "toString", "intValue",
+    "longValue", "doubleValue", "floatValue", "byteValue",
+    "shortValue", "booleanValue", "charValue", "cast"
+)
+
+/** C string-to-number family beside atoi and atof. (v0.1.261 cast audit). */
+internal val C_CAST_WORDS = setOf(
+    "atol", "atoll", "strtol", "strtoll", "strtoul", "strtoull",
+    "strtod", "strtof", "strtold"
+)
+
+/** C++ string conversion family; std itself stays plain. (v0.1.261 cast audit). */
+internal val CPLUSPLUS_CAST_WORDS = setOf(
+    "stoi", "stol", "stoll", "stoul", "stoull", "stof", "stod",
+    "stold", "to_string", "to_wstring"
+)
+
+/** Objective-C bridge casts, the NSNumber value family and the class checks, the same Foundation class as NSString. (v0.1.261 cast audit). */
+internal val OBJECTIVE_C_CAST_WORDS = setOf(
+    "__bridge", "__bridge_retained", "__bridge_transfer", "intValue",
+    "longValue", "doubleValue", "floatValue", "boolValue",
+    "stringValue", "integerValue", "unsignedIntValue",
+    "unsignedLongValue", "isKindOfClass", "isMemberOfClass"
+)
+
+/** JavaScript conversion methods beside Number and parseInt. (v0.1.261 cast audit). */
+internal val JAVASCRIPT_CAST_WORDS = setOf(
+    "toString", "valueOf"
+)
+
+/** Python typing.cast beside int and isinstance. (v0.1.261 cast audit). */
+internal val PYTHON_CAST_WORDS = setOf(
+    "cast"
+)
+
+/** Rust From and Into method names, parse, to_string and transmute; the trait names stay plain. (v0.1.261 cast audit). */
+internal val RUST_CAST_WORDS = setOf(
+    "from", "into", "try_from", "try_into", "parse", "to_string",
+    "transmute", "from_str", "as_ref", "as_str"
+)
+
+/** Go strconv package head and its conversion functions; other package names stay plain. (v0.1.261 cast audit). */
+internal val GO_CAST_WORDS = setOf(
+    "strconv", "Atoi", "Itoa", "ParseInt", "ParseUint", "ParseFloat",
+    "ParseBool", "FormatInt", "FormatUint", "FormatFloat",
+    "FormatBool", "Quote", "Unquote"
+)
+
+/** Swift Foundation bridge types, the same class as NSString in the Objective-C table, and the NSNumber value family. (v0.1.261 cast audit). */
+internal val SWIFT_CAST_WORDS = setOf(
+    "NSString", "NSNumber", "NSArray", "NSDictionary", "NSData",
+    "NSDate", "NSURL", "NSError", "NSObject", "NSSet", "intValue",
+    "doubleValue", "floatValue", "boolValue", "stringValue"
+)
+
+/** C# Convert class, its To family, and Parse and TryParse, the same class as List and Regex. (v0.1.261 cast audit). */
+internal val CSHARP_CAST_WORDS = setOf(
+    "Convert", "ToString", "ToInt32", "ToInt64", "ToInt16", "ToDouble",
+    "ToSingle", "ToDecimal", "ToBoolean", "ToByte", "ToChar",
+    "ToDateTime", "Parse", "TryParse"
+)
+
+/** PHP settype and the val family beside intval and strval. (v0.1.261 cast audit). */
+internal val PHP_CAST_WORDS = setOf(
+    "settype", "gettype", "boolval", "doubleval"
+)
+
+/** Ruby to conversion methods and class checks; the question mark stays plain, like block_given. Rational joins Integer and Float. (v0.1.261 cast audit). */
+internal val RUBY_CAST_WORDS = setOf(
+    "to_i", "to_s", "to_f", "to_a", "to_h", "to_sym", "to_r", "to_c",
+    "to_int", "to_str", "to_ary", "to_hash", "is_a", "kind_of",
+    "instance_of", "Rational"
+)
+
+/** Lua math.tointeger beside tonumber and tostring. (v0.1.261 cast audit). */
+internal val LUA_CAST_WORDS = setOf(
+    "tointeger"
+)
+
+/** Dart parse and conversion methods beside RegExp. (v0.1.261 cast audit). */
+internal val DART_CAST_WORDS = setOf(
+    "parse", "tryParse", "toString", "toInt", "toDouble"
+)
+
+/** Scala cast methods and the to conversion family beside List and Regex. (v0.1.261 cast audit). */
+internal val SCALA_CAST_WORDS = setOf(
+    "asInstanceOf", "isInstanceOf", "toInt", "toLong", "toDouble",
+    "toFloat", "toChar", "toByte", "toShort", "toBoolean", "toString"
+)
+
+/** Groovy to conversion family and coerce beside Pattern. (v0.1.261 cast audit). */
+internal val GROOVY_CAST_WORDS = setOf(
+    "toInteger", "toLong", "toDouble", "toFloat", "toBoolean",
+    "toBigDecimal", "toBigInteger", "toShort", "toByte", "toCharacter",
+    "coerce", "toString"
+)
+
+/** Haskell numeric conversion functions beside read and show. (v0.1.261 cast audit). */
+internal val HASKELL_CAST_WORDS = setOf(
+    "fromIntegral", "coerce", "unsafeCoerce", "realToFrac",
+    "toRational", "fromRational", "floor", "ceiling", "round",
+    "truncate", "properFraction"
+)
+
+/** Elixir conversion functions and module heads; their other function names stay plain, like Map and Enum. (v0.1.261 cast audit). */
+internal val ELIXIR_CAST_WORDS = setOf(
+    "String", "Integer", "Float", "Atom", "List", "inspect",
+    "to_string", "to_charlist", "to_integer", "to_float", "to_atom"
+)
+
+/** SQL convert family beside CAST in the keyword table. (v0.1.261 cast audit). */
+internal val SQL_CAST_FUNCTIONS = setOf(
+    "CONVERT", "TRY_CAST", "TRY_CONVERT"
+)

@@ -9757,7 +9757,7 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("Helper"))
         assertTrue(!words.contains("Logger"))
         assertTrue(!words.contains("GenServer"))
-        assertTrue(!words.contains("String"))
+        // String dyes since v0.1.261 (cast audit module head).
         assertTrue(!words.contains("RuntimeError"))
         assertTrue(!words.contains("hello"))
         assertTrue(!words.contains("name"))
@@ -11017,7 +11017,14 @@ class SyntaxLanguageTest {
         )
         // A boxed expression colors its code as usual.
         assertTrue(highlightObjectiveC("x = @(1 + 2);").isEmpty())
-        assertTrue(highlightObjectiveC("x = @(intValue);").isEmpty())
+        // intValue dyes since v0.1.261 (cast audit).
+        val boxedValue = "x = @(intValue);"
+        assertTrue(
+            highlightObjectiveC(boxedValue).any {
+                it.kind == PythonSpanKind.Keyword &&
+                    boxedValue.substring(it.start, it.end) == "intValue"
+            }
+        )
     }
 
     @Test
@@ -37913,7 +37920,8 @@ class SyntaxLanguageTest {
             "let x = 10n; let y = 1..toString()",
             SyntaxLanguage.JAVASCRIPT
         )
-        assertEquals(listOf("let", "let"), js)
+        // toString dyes since v0.1.261 (cast audit).
+        assertEquals(listOf("let", "let", "toString"), js)
         val cpp = keywords(
             "auto x = 1'000'000; auto y = 1.5s;",
             SyntaxLanguage.CPLUSPLUS
@@ -38586,15 +38594,15 @@ class SyntaxLanguageTest {
             SyntaxLanguage.HASKELL,
             "Maybe", "Int", "Just", "Word"
         )
-        // Elixir typespec names and module aliases stay
-        // plain (ordinary identifiers, no capital rule).
+        // Elixir typespec names stay plain; the String
+        // module head dyes since v0.1.261 (cast audit).
         plain(
             "@spec f(integer()) :: String.t()",
-            SyntaxLanguage.ELIXIR, "integer", "String"
+            SyntaxLanguage.ELIXIR, "integer"
         )
         dyed(
             "@spec f(integer()) :: String.t()",
-            SyntaxLanguage.ELIXIR, "@spec"
+            SyntaxLanguage.ELIXIR, "@spec", "String"
         )
     }
 
@@ -45114,6 +45122,259 @@ class SyntaxLanguageTest {
         assertTrue(
             !keywords("std::regex r(\"true\"); bool y = true;", SyntaxLanguage.CPLUSPLUS)
                 .contains("std")
+        )
+    }
+
+    @Test
+    fun cast261KotlinJavaC() {
+        // v0.1.261 cast audit: Kotlin, Java and C conversion words dye; cast forms and paren expressions keep their colours.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "as", "String", "val", "true"),
+            keywords("val a = x as String; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "toInt", "val", "toIntOrNull", "val", "true"),
+            keywords("val a = s.toInt(); val b = s.toIntOrNull(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "unsafeCast", "String", "val", "true"),
+            keywords("val a = unsafeCast<String>(x); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "checkNotNull", "val", "requireNotNull", "val", "true"),
+            keywords("val a = checkNotNull(x); val b = requireNotNull(x); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("String", "String", "boolean", "true"),
+            keywords("String a = (String) x; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("int", "Integer", "parseInt", "double", "Double", "parseDouble", "boolean", "true"),
+            keywords("int a = Integer.parseInt(s); double b = Double.parseDouble(s); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Integer", "Integer", "valueOf", "String", "String", "valueOf", "boolean", "true"),
+            keywords("Integer a = Integer.valueOf(s); String b = String.valueOf(n); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("int", "boolean", "true"),
+            keywords("int a = (b + c) * d; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("int", "int", "char", "char", "int"),
+            keywords("int a = (int)d; char *p = (char*)q; int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("double", "strtod", "float", "strtof", "long", "long", "strtoll", "int"),
+            keywords("double a = strtod(s, 0); float b = strtof(s, 0); long long c = strtoll(s, 0, 10); int y = 1;", SyntaxLanguage.C)
+        )
+    }
+
+    @Test
+    fun cast261CppObjcJsPy() {
+        // v0.1.261 cast audit: C++ std conversion family, Objective-C bridges, JS conversion methods and Python cast dye; std stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("int", "static_cast", "int", "bool", "true"),
+            keywords("int a = static_cast<int>(d); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("int", "stoi", "string", "to_string", "bool", "true"),
+            keywords("int a = std::stoi(s); std::string b = std::to_string(n); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("void", "__bridge", "void", "id", "__bridge_transfer", "id", "BOOL", "YES"),
+            keywords("void *p = (__bridge void *)s; id a = (__bridge_transfer id)p; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("int", "intValue", "NSString", "stringValue", "BOOL", "YES"),
+            keywords("int a = [s intValue]; NSString *b = [n stringValue]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("const", "Number", "const", "String", "const", "Boolean", "const", "true"),
+            keywords("const a = Number(s); const b = String(n); const c = Boolean(x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "toString", "const", "valueOf", "const", "true"),
+            keywords("const a = n.toString(); const b = x.valueOf(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "as", "string", "const", "boolean", "true"),
+            keywords("const a = x as string; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("const", "string", "const", "true"),
+            keywords("const a = <string>x; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("int", "str", "float", "bool", "True"),
+            keywords("a = int(s); b = str(n); c = float(s); d = bool(x); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "import", "cast", "cast", "str", "True"),
+            keywords("from typing import cast; a = cast(str, x); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun cast261RustGoSwiftCs() {
+        // v0.1.261 cast audit: Rust conversion methods, Go strconv, Swift bridge types and C# Convert dye; trait and package heads stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "as", "i32", "let", "true"),
+            keywords("let a = x as i32; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "String", "from", "let", "i64", "into", "let", "true"),
+            keywords("let a = String::from(s); let b: i64 = n.into(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "i32", "parse", "let", "true"),
+            keywords("let a: i32 = s.parse().unwrap(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "int", "var", "string", "var", "true"),
+            keywords("var a = int(d); var b = string(bs); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "strconv", "Atoi", "var", "strconv", "Itoa", "var", "true"),
+            keywords("var a, e = strconv.Atoi(s); var b = strconv.Itoa(n); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "string", "var", "true"),
+            keywords("var a = x.(string); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "as", "NSString", "let", "true"),
+            keywords("let a = x as NSString; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "as", "NSString", "let", "NSString", "as", "NSString", "let", "true"),
+            keywords("let a = x as NSString; let b: NSString = s as NSString; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("int", "Convert", "ToInt32", "string", "Convert", "ToString", "bool", "true"),
+            keywords("int a = Convert.ToInt32(s); string b = Convert.ToString(n); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("int", "int", "Parse", "bool", "int", "TryParse", "out", "var", "bool", "true"),
+            keywords("int a = int.Parse(s); bool b = int.TryParse(s, out var n); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("int", "checked", "int", "int", "unchecked", "int", "bool", "true"),
+            keywords("int a = checked((int)d); int b = unchecked((int)d); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+    }
+
+    @Test
+    fun cast261PhpRubyLuaDart() {
+        // v0.1.261 cast audit: PHP settype family, Ruby to methods, Lua tointeger and Dart parse dye; freeze and dup stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("<?php", "\$a", "int", "\$s", "\$b", "string", "\$n", "\$c", "float", "\$s", "\$y", "true"),
+            keywords("<?php \$a = (int)\$s; \$b = (string)\$n; \$c = (float)\$s; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "intval", "\$s", "\$b", "strval", "\$n", "\$c", "floatval", "\$s", "\$y", "true"),
+            keywords("<?php \$a = intval(\$s); \$b = strval(\$n); \$c = floatval(\$s); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "settype", "\$x", "\$y", "true"),
+            keywords("<?php settype(\$x, 'int'); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("to_i", "to_s", "to_f", "true"),
+            keywords("a = s.to_i; b = n.to_s; c = s.to_f; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Integer", "String", "Float", "true"),
+            keywords("a = Integer(s); b = String(n); c = Float(s); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = s.freeze; b = s.dup; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "tonumber", "local", "tostring", "local", "true"),
+            keywords("local a = tonumber(s); local b = tostring(n); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "math", "tointeger", "local", "math", "type", "local", "true"),
+            keywords("local a = math.tointeger(x); local b = math.type(x); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "as", "String", "var", "is", "String", "var", "is", "int", "bool", "true"),
+            keywords("var a = x as String; var b = x is String; var c = x is! int; bool y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "int", "parse", "var", "double", "parse", "bool", "true"),
+            keywords("var a = int.parse(s); var b = double.parse(s); bool y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun cast261ScalaGroovyHsExSql() {
+        // v0.1.261 cast audit: Scala and Groovy cast methods, Haskell conversion functions, Elixir conversion modules and SQL convert family dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "asInstanceOf", "String", "val", "true"),
+            keywords("val a = x.asInstanceOf[String]; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "toInt", "val", "toString", "val", "toDouble", "val", "true"),
+            keywords("val a = s.toInt; val b = n.toString; val c = s.toDouble; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "as", "String", "def", "true"),
+            keywords("def a = x as String; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "toInteger", "def", "toLong", "def", "toDouble", "def", "true"),
+            keywords("def a = s.toInteger(); def b = s.toLong(); def c = s.toDouble(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("fromIntegral", "True"),
+            keywords("a = fromIntegral n; y = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("read", "Int", "show", "True"),
+            keywords("a = read s :: Int; b = show n; y = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("to_string", "to_integer", "true"),
+            keywords("a = to_string(n); b = to_integer(s); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("String", "to_float", "Atom", "to_string", "List", "to_string", "true"),
+            keywords("a = String.to_float(s); b = Atom.to_string(a2); c = List.to_string(xs); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "CAST", "AS", "INT", "TRUE", "FROM"),
+            keywords("SELECT CAST(x AS INT), TRUE FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRY_CAST", "AS", "INT", "TRUE", "FROM"),
+            keywords("SELECT TRY_CAST(x AS INT), TRUE FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "int", "text", "TRUE", "FROM"),
+            keywords("SELECT x::int, y::text, TRUE FROM t;", SyntaxLanguage.SQL)
         )
     }
 
