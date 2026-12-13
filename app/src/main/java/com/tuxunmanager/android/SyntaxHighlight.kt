@@ -265,6 +265,12 @@ private fun shebangLineEnd(text: String, language: SyntaxLanguage): Int {
  * include, an assembly label, the shebang itself — dyes
  * the same with or without the BOM. The BOM stays in the
  * text and in the file; only the coloring ignores it.
+ * A run of leading BOMs is skipped in one hop and the
+ * spans shift by the whole run (v0.1.245). The returned
+ * spans are always in bounds, non-empty, ordered and
+ * non-overlapping: the exit clamp enforces it even when
+ * a scanner meets a pathological input (v0.1.245 fuzz
+ * audit), so the editor never colors past the text.
  */
 fun spansForLanguage(
     text: String,
@@ -272,13 +278,19 @@ fun spansForLanguage(
     objectiveCpp: Boolean = false
 ): List<PythonSpan> {
     if (text.isNotEmpty() && text[0] == '\uFEFF') {
+        // Skip a whole run of leading BOMs in one hop
+        // (v0.1.245 fuzz audit): one recursion per BOM
+        // overflowed the stack on a file starting with
+        // thousands of them, and copied the text each time.
+        var bom = 0
+        while (bom < text.length && text[bom] == '\uFEFF') bom++
         val rest = spansForLanguage(
-            text.substring(1), language, objectiveCpp
+            text.substring(bom), language, objectiveCpp
         )
         val out = ArrayList<PythonSpan>(rest.size)
         for (span in rest) {
             out.add(
-                PythonSpan(span.start + 1, span.end + 1, span.kind)
+                PythonSpan(span.start + bom, span.end + bom, span.kind)
             )
         }
         return out
@@ -301,7 +313,7 @@ fun spansForLanguage(
         }
         return out
     }
-    return when (language) {
+    val raw = when (language) {
         SyntaxLanguage.PYTHON -> highlightPython(text)
         SyntaxLanguage.KOTLIN -> highlightKotlin(text)
         SyntaxLanguage.JAVA -> highlightJava(text)
@@ -336,6 +348,33 @@ fun spansForLanguage(
         SyntaxLanguage.ASSEMBLY -> highlightAssembly(text)
         else -> emptyList()
     }
+    // Exit invariant (v0.1.245 fuzz audit): every span the
+    // editor receives is in bounds, non-empty, ordered and
+    // non-overlapping, whatever a scanner made of a
+    // pathological input. A span past the end of the text
+    // clamps back, an empty span drops, an overlapping
+    // span starts where the previous one ended. Ordinary
+    // input already satisfies this and passes unchanged.
+    val n = text.length
+    var prevEnd = 0
+    var clean: ArrayList<PythonSpan>? = null
+    for ((index, span) in raw.withIndex()) {
+        val start = maxOf(span.start, prevEnd, 0)
+        val end = minOf(span.end, n)
+        if (start != span.start || end != span.end || start >= end) {
+            if (clean == null) {
+                clean = ArrayList(raw.subList(0, index))
+            }
+            if (start < end) {
+                clean.add(PythonSpan(start, end, span.kind))
+                prevEnd = end
+            }
+        } else {
+            clean?.add(span)
+            prevEnd = end
+        }
+    }
+    return clean ?: raw
 }
 
 /**
@@ -556,6 +595,9 @@ private fun scanString(
         }
         j++
     }
+    // A backslash as the last character of the file steps
+    // j one past the end; the span clamps back (v0.1.245).
+    if (j > n) j = n
     out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
     return j
 }
@@ -693,6 +735,7 @@ private fun scanKotlinString(
         }
         j++
     }
+    if (j > n) j = n
     out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
     return j
 }
@@ -926,6 +969,7 @@ private fun scanJavaString(
         }
         j++
     }
+    if (j > n) j = n
     out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
     return j
 }
@@ -1109,6 +1153,7 @@ private fun scanJavaScriptString(
         }
         j++
     }
+    if (j > n) j = n
     out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
     return j
 }
@@ -1470,6 +1515,7 @@ private fun scanCPlusPlusString(
         }
         j++
     }
+    if (j > n) j = n
     out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
     return j
 }
@@ -1625,7 +1671,12 @@ private fun scanCPlusPlusRawString(
     // baseline, the same trap PythonSpan avoids.
     var at = text.indexOf(delim, j + 2)
     var end = n
-    while (at >= 0) {
+    // An empty delimiter matches at every offset and
+    // indexOf of it past the end returns the length, not
+    // -1, so the at < n guard is what ends the search for
+    // an unclosed empty-delimiter raw string (v0.1.245:
+    // without it the scanner looped forever at EOF).
+    while (at >= 0 && at < n) {
         val after = at + delim.length
         if (text[at - 1] == ')' && after < n && text[after] == '"') {
             end = after + 1
@@ -2129,13 +2180,21 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
                     j < n && text[j] == '"'
                 ) {
                     val next = scanCPlusPlusRawString(text, i, j, out)
+                    // The raw string body is not code: jump
+                    // past it whole (v0.1.245: the i = j
+                    // below used to overwrite this and the
+                    // body was rescanned as code, dyeing
+                    // keywords inside the string).
                     i = if (next == i) j else next
                 } else if (word in OBJECTIVE_C_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
                 } else if (cpp && word in OBJECTIVE_C_CPP_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    i = j
+                } else {
+                    i = j
                 }
-                i = j
             }
             else -> i++
         }
@@ -5667,7 +5726,15 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
     val lower = word.lowercase()
     if (lower != "al" && lower != "cs") return false
     var lineStart = at - 1
-    while (lineStart >= 0 && text[lineStart] != '\n') lineStart--
+    // Backward scan cap (v0.1.245 fuzz audit): every al / cs
+    // on a line rescanned back to the line start, so a
+    // long line full of them was quadratic. Past the cap
+    // the mnemonic is out of reach and the word dyes as
+    // the register it usually is.
+    while (lineStart >= 0 && text[lineStart] != '\n') {
+        if (at - lineStart > 2048) return false
+        lineStart--
+    }
     lineStart++
     var p = lineStart
     while (p < at && (text[p] == ' ' || text[p] == '\t')) p++
@@ -6915,6 +6982,7 @@ private fun scanCssString(
         }
         j++
     }
+    if (j > n) j = n
     out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
     return -j
 }
@@ -11477,7 +11545,11 @@ private fun scanRubyHeredoc(
         }
         lineEnd = e + 1
     }
-    out.add(PythonSpan(lineStart, n, PythonSpanKind.String))
+    // An opener whose line is the last line of the file
+    // has no content at all: no empty span (v0.1.245).
+    if (lineStart < n) {
+        out.add(PythonSpan(lineStart, n, PythonSpanKind.String))
+    }
     return n
 }
 

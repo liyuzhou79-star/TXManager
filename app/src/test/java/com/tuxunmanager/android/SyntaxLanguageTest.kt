@@ -40672,4 +40672,228 @@ class SyntaxLanguageTest {
         )
     }
 
+
+    @Test
+    fun fuzz245NoHangNoCrash() {
+        // v0.1.245 fuzz audit: six pathological-input
+        // bugs, each pinned at its smallest reproduction,
+        // plus a fixed-seed soup over every language.
+        fun check(
+            text: String,
+            lang: SyntaxLanguage,
+            cpp: Boolean = false
+        ) {
+            val spans = spansForLanguage(text, lang, cpp)
+            var prevEnd = 0
+            for (span in spans) {
+                assertTrue(span.start >= prevEnd)
+                assertTrue(span.start < span.end)
+                assertTrue(span.end <= text.length)
+                prevEnd = span.end
+            }
+            val again = spansForLanguage(text, lang, cpp)
+            assertEquals(spans.size, again.size)
+            for (i in spans.indices) {
+                assertEquals(spans[i].start, again[i].start)
+                assertEquals(spans[i].end, again[i].end)
+                assertEquals(spans[i].kind, again[i].kind)
+            }
+        }
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage,
+            cpp: Boolean = false
+        ): List<String> = spansForLanguage(text, lang, cpp)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        // An unclosed empty-delimiter raw string used to
+        // loop forever at the end of the file.
+        for (text in listOf(
+            "R\"(abc", "R\"(abc) x\"", "R\"(", "R\"()\""
+        )) {
+            check(text, SyntaxLanguage.CPLUSPLUS)
+            check(text, SyntaxLanguage.OBJECTIVE_C, true)
+            val spans = spansForLanguage(
+                text, SyntaxLanguage.CPLUSPLUS
+            )
+            assertEquals(1, spans.size)
+            assertEquals(text.length, spans[0].end)
+            assertEquals(
+                PythonSpanKind.String, spans[0].kind
+            )
+        }
+        // A string ending in a backslash at the end of
+        // the file dyed one past the text in eleven
+        // languages.
+        for (lang in listOf(
+            SyntaxLanguage.PYTHON, SyntaxLanguage.KOTLIN,
+            SyntaxLanguage.JAVA, SyntaxLanguage.JAVASCRIPT,
+            SyntaxLanguage.TYPESCRIPT,
+            SyntaxLanguage.CPLUSPLUS, SyntaxLanguage.C,
+            SyntaxLanguage.OBJECTIVE_C, SyntaxLanguage.JSON,
+            SyntaxLanguage.CSS, SyntaxLanguage.ASSEMBLY
+        )) {
+            val text = "\"abc\\"
+            check(text, lang, true)
+            val spans = spansForLanguage(text, lang, true)
+            assertEquals(text.length, spans.last().end)
+        }
+        check("'abc\\", SyntaxLanguage.PYTHON)
+        check("`abc\\", SyntaxLanguage.JAVASCRIPT)
+        // Objective-C++ raw strings are not rescanned as
+        // code: the int inside stays string-green, the
+        // int after it dyes.
+        val objcRaw = "R\"d(int x)d\" int y;"
+        check(objcRaw, SyntaxLanguage.OBJECTIVE_C, true)
+        assertEquals(
+            listOf("int"),
+            keywords(objcRaw, SyntaxLanguage.OBJECTIVE_C, true)
+        )
+        // A Ruby heredoc opener on the last line has no
+        // empty content span.
+        val heredoc = "<<~EOF\n"
+        check(heredoc, SyntaxLanguage.RUBY)
+        val heredocSpans = spansForLanguage(
+            heredoc, SyntaxLanguage.RUBY
+        )
+        assertEquals(1, heredocSpans.size)
+        assertEquals(6, heredocSpans[0].end)
+        // A run of leading BOMs neither overflows the
+        // stack nor loses the code after it.
+        val bomText = "\uFEFF".repeat(5000) + "val x = true"
+        check(bomText, SyntaxLanguage.KOTLIN)
+        assertEquals(
+            listOf("val", "true"),
+            keywords(bomText, SyntaxLanguage.KOTLIN)
+        )
+        // A long line of al words is linear now, and
+        // the condition-code reading still holds.
+        check("al ".repeat(20000), SyntaxLanguage.ASSEMBLY)
+        check("cs ".repeat(20000), SyntaxLanguage.ASSEMBLY)
+        assertEquals(
+            listOf("csel", "x0", "x1"),
+            keywords(
+                "csel x0, x1, al", SyntaxLanguage.ASSEMBLY
+            )
+        )
+        assertEquals(
+            listOf("mov", "al"),
+            keywords("mov al, 1", SyntaxLanguage.ASSEMBLY)
+        )
+        // Fixed-seed soup and pathological shapes over
+        // every language: spans stay in bounds, ordered
+        // and deterministic whatever the input.
+        val alphabet =
+            "()[]{}<>\"'`\\#\$@!|&*+-=/%^~?:;,. \n\t" +
+                "abcdefgilmnoprstuwxy_0123456789"
+        val shapes = listOf(
+            "\"unclosed", "'unclosed", "`unclosed",
+            "/* unclosed", "<!-- unclosed",
+            "<![CDATA[ unclosed", "<<~EOF\n", "<<<EOF\n",
+            "s\"\${s\"\${s\"", "\"\${\"\${\"",
+            "`\${`\${`", "R\"d(unclosed", "\$tag\$unclosed",
+            "--[==[ unclosed", "a: {b: [c: ", "[a](b",
+            "\u0000\uD800\uDC00", "\\", "\"\\", "'\\",
+            "(".repeat(500), "<".repeat(500),
+            "{".repeat(500), "\"'".repeat(250)
+        )
+        for (lang in SyntaxLanguage.values()) {
+            if (lang == SyntaxLanguage.AUTO ||
+                lang == SyntaxLanguage.PLAIN
+            ) continue
+            for (shape in shapes) check(shape, lang, true)
+            val rnd = kotlin.random.Random(245000 + lang.ordinal)
+            repeat(60) {
+                val len = rnd.nextInt(0, 300)
+                val b = StringBuilder(len)
+                repeat(len) {
+                    b.append(alphabet[rnd.nextInt(alphabet.length)])
+                }
+                check(b.toString(), lang, true)
+            }
+        }
+    }
+
+    @Test
+    fun fuzz245Forms() {
+        // The ordinary shapes around the v0.1.245 fixes
+        // keep their colors.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage,
+            cpp: Boolean = false
+        ): List<String> = spansForLanguage(text, lang, cpp)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        // A closed raw string, then real code.
+        assertEquals(
+            listOf("int"),
+            keywords(
+                "R\"d(int)d\" int y;",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+        assertEquals(
+            listOf("int"),
+            keywords(
+                "R\"(int)\" int y;",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+        // Escaped quotes still stay inside the string.
+        assertEquals(
+            listOf("True"),
+            keywords(
+                "s = \"a\\\"b\"\nflag = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords(
+                "{\"a\": \"b\\\\\"}", SyntaxLanguage.JSON
+            )
+        )
+        // A heredoc body is string-green, code after it
+        // dyes as code.
+        assertEquals(
+            listOf("def", "end"),
+            keywords(
+                "<<~EOF\ndef\nEOF\ndef f; end",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // One BOM still shifts spans by one.
+        assertEquals(
+            listOf("# Title"),
+            keywords("\uFEFF# Title", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("val", "true"),
+            keywords(
+                "\uFEFFval x = true", SyntaxLanguage.KOTLIN
+            )
+        )
+        // CSS declarations around a string still dye.
+        assertEquals(
+            listOf("a", "content", "color"),
+            keywords(
+                "a { content: \"x\"; color: red; }",
+                SyntaxLanguage.CSS
+            )
+        )
+        // Plain words near the fixes stay plain, word
+        // by word.
+        assertEquals(
+            listOf("csel", "x0", "x1"),
+            keywords(
+                "csel x0, x1, cs", SyntaxLanguage.ASSEMBLY
+            )
+        )
+        assertEquals(
+            listOf("push", "cs"),
+            keywords("push cs", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
 }
