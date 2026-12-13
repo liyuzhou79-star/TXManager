@@ -39739,4 +39739,356 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun ident242CombiningAndZwnj() {
+        // v0.1.242 identifier charset audit: a combining
+        // mark (Mn / Mc / Me) or a ZWNJ / ZWJ inside a
+        // word keeps the word whole, so a keyword shape
+        // glued behind one never dyes on its own. The
+        // same keyword after a space dyes as before, a
+        // mark standing alone at the front glues to
+        // nothing, and an emoji glued to a keyword does
+        // not stop it dyeing.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301class = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("x\u200Cclass = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("x\u200Dclass = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("\u0915\u093Fclass = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("x\u20DDclass = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("class\u0301x = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class"),
+            keywords("cafe\u0301 class", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class"),
+            keywords("\u0301class", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class"),
+            keywords("\u200Cclass", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("print", "print"),
+            keywords(
+                "print\uD83D\uDE00\n\uD83D\uDE00print",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("let"),
+            keywords("let \uD83D\uDC36 = 1", SyntaxLanguage.SWIFT)
+        )
+        // Each language keeps its own keyword table;
+        // only the word boundary moved.
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301int", SyntaxLanguage.C)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301let", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301func", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301local", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301select", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301true", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("cafe\u0301True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("<?php"),
+            keywords(
+                "<?php cafe\u0301echo 1;",
+                SyntaxLanguage.PHP
+            )
+        )
+        assertEquals(
+            listOf("@cafe\u0301class", "fun"),
+            keywords(
+                "@cafe\u0301class fun f() {}",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("def", "pass"),
+            keywords(
+                "@cafe\u0301class\ndef f(): pass",
+                SyntaxLanguage.PYTHON
+            )
+        )
+    }
+
+    @Test
+    fun ident242NonBmp() {
+        // v0.1.242: a non-BMP letter is one identifier
+        // character read through its surrogate pair, in
+        // both directions; a non-BMP digit sits inside
+        // a word the same way. A lone surrogate glues
+        // to nothing and never crashes the scan. The
+        // digit-first word ruling is unchanged: the
+        // scanners that read a digit-glued word whole
+        // still do, and a mark or a non-BMP digit at
+        // the front starts no word there either.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            emptyList<String>(),
+            keywords("\uD835\uDC31class = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("class\uD835\uDC31 = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class"),
+            keywords("\uD835\uDC31 class", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("x\uD835\uDFCFclass = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class"),
+            keywords("x\uD835class = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class"),
+            keywords("x\uDC31class = 1", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class"),
+            keywords("class\uD835", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("1select", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("select"),
+            keywords("\u0301select", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("select"),
+            keywords("\uD835\uDFCFselect", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("class"),
+            keywords("1class", SyntaxLanguage.PYTHON)
+        )
+        // A Rust char literal holding a digit is still
+        // a char literal, not a lifetime.
+        val rustText = "let c = '1'; let d = 'a';"
+        assertEquals(
+            listOf("let", "let"),
+            keywords(rustText, SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("'1'", "'a'"),
+            spansForLanguage(rustText, SyntaxLanguage.RUST)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { rustText.substring(it.start, it.end) }
+        )
+        assertEquals(
+            listOf(":\uD835\uDC31bc"),
+            keywords("x = :\uD835\uDC31bc", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf(".\uD835\uDC31class", "color"),
+            keywords(
+                ".\uD835\uDC31class { color: red; }",
+                SyntaxLanguage.CSS
+            )
+        )
+    }
+
+    @Test
+    fun ident242StructuralAndExtras() {
+        // v0.1.242: the structural scanners read the
+        // same whole word now — a CSS class, an XML or
+        // HTML tag, a TOML key, a shell command and
+        // assignment, an assembly label, a PHP
+        // variable, a Ruby symbol and an Elixir atom
+        // with a combining mark or a non-BMP letter
+        // inside dye as one span. The language extras
+        // stay: dollar names, CSS dashes, the Haskell
+        // prime and the Elixir question mark.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(".cafe\u0301class", "color"),
+            keywords(
+                ".cafe\u0301class { color: red; }",
+                SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf(".x\u200Cclass", "color"),
+            keywords(
+                ".x\u200Cclass { color: red; }",
+                SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf("<cafe\u0301class", "a", "</cafe\u0301class"),
+            keywords(
+                "<cafe\u0301class a=\"1\">x</cafe\u0301class>",
+                SyntaxLanguage.XML
+            )
+        )
+        assertEquals(
+            listOf("<\uD835\uDC31div", "class", "</\uD835\uDC31div"),
+            keywords(
+                "<\uD835\uDC31div class=\"a\">x</\uD835\uDC31div>",
+                SyntaxLanguage.HTML
+            )
+        )
+        assertEquals(
+            listOf("cafe\u0301class", "true"),
+            keywords("cafe\u0301class = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\uD835\uDC31class", "true"),
+            keywords("\uD835\uDC31class = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("a"),
+            keywords("a = cafe\u0301true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("cafe\u0301class", "echo"),
+            keywords(
+                "cafe\u0301class hi\necho cafe\u0301class",
+                SyntaxLanguage.SHELL
+            )
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("cafe\u0301class=1\necho hi", SyntaxLanguage.SHELL)
+        )
+        val shellText = "echo \$cafe\u0301class"
+        assertEquals(
+            listOf("\$cafe\u0301class"),
+            spansForLanguage(shellText, SyntaxLanguage.SHELL)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { shellText.substring(it.start, it.end) }
+        )
+        assertEquals(
+            listOf("cafe\u0301class", "mov", "eax"),
+            keywords(
+                "cafe\u0301class:\n\tmov eax, 1",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        assertEquals(
+            listOf("\uD835\uDC31class", "mov", "eax"),
+            keywords(
+                "\uD835\uDC31class:\n\tmov eax, 1",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        assertEquals(
+            listOf("eax"),
+            keywords("\tmov\u0301 eax, 1", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("<?php", "\$cafe\u0301class", "echo"),
+            keywords(
+                "<?php \$cafe\u0301class = 1; echo 1;",
+                SyntaxLanguage.PHP
+            )
+        )
+        assertEquals(
+            listOf(":cafe\u0301class?"),
+            keywords("x = :cafe\u0301class?", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf(":cafe\u0301true"),
+            keywords("x = :cafe\u0301true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords(
+                "let \$cafe\u0301class = true",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("val", "true"),
+            keywords(
+                "val cafe\u0301class\$x = true",
+                SyntaxLanguage.SCALA
+            )
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("cafe\u0301class' = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("cafe\u0301class? = true", SyntaxLanguage.ELIXIR)
+        )
+        // YAML and INI keys were whole-line structural
+        // already and stay that way.
+        assertEquals(
+            listOf("cafe\u0301class", "true"),
+            keywords("cafe\u0301class: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("[cafe\u0301class]", "key", "true"),
+            keywords(
+                "[cafe\u0301class]\nkey = true",
+                SyntaxLanguage.INI
+            )
+        )
+    }
+
 }

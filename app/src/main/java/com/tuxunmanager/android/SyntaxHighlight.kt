@@ -338,6 +338,121 @@ fun spansForLanguage(
     }
 }
 
+/**
+ * Whether the character at [at] in [text] can start an
+ * identifier (v0.1.242 identifier charset audit): a BMP
+ * letter, or a non-BMP letter read as one code point
+ * through its surrogate pair. A combining mark, a ZWNJ
+ * or ZWJ, a digit and an emoji never start one, so a
+ * mark standing alone in front of a keyword does not
+ * glue itself to the keyword, and a keyword glued to
+ * an emoji still dyes. Out of range is false.
+ */
+private fun isIdentStartAt(text: String, at: Int): Boolean {
+    if (at < 0 || at >= text.length) return false
+    val c = text[at]
+    if (c.isLetter()) return true
+    if (!c.isHighSurrogate() || at + 1 >= text.length) return false
+    val d = text[at + 1]
+    if (!d.isLowSurrogate()) return false
+    return Character.isLetter(Character.toCodePoint(c, d))
+}
+
+/** Whether [cp] is a combining mark: Mn, Mc or Me. */
+private fun isIdentMarkCodePoint(cp: Int): Boolean {
+    val type = Character.getType(cp)
+    return type == Character.NON_SPACING_MARK.toInt() ||
+        type == Character.COMBINING_SPACING_MARK.toInt() ||
+        type == Character.ENCLOSING_MARK.toInt()
+}
+
+/**
+ * Whether the character at [at] in [text] is an
+ * identifier continue mark (v0.1.242): a combining
+ * mark (Mn / Mc / Me, non-BMP marks read through
+ * their surrogate pair) or a ZWNJ / ZWJ. These sit
+ * inside a word but never start one. The lowest
+ * combining mark is U+0300, so anything below it
+ * answers at once. Out of range is false.
+ */
+private fun isIdentMarkAt(text: String, at: Int): Boolean {
+    if (at < 0 || at >= text.length) return false
+    val c = text[at]
+    if (c == '\u200C' || c == '\u200D') return true
+    if (c.code < 0x300) return false
+    if (c.isHighSurrogate()) {
+        if (at + 1 >= text.length) return false
+        val d = text[at + 1]
+        if (!d.isLowSurrogate()) return false
+        return isIdentMarkCodePoint(Character.toCodePoint(c, d))
+    }
+    if (c.isLowSurrogate()) {
+        if (at == 0) return false
+        val d = text[at - 1]
+        if (!d.isHighSurrogate()) return false
+        return isIdentMarkCodePoint(Character.toCodePoint(d, c))
+    }
+    val cat = c.category
+    return cat == CharCategory.NON_SPACING_MARK ||
+        cat == CharCategory.COMBINING_SPACING_MARK ||
+        cat == CharCategory.ENCLOSING_MARK
+}
+
+/**
+ * Whether the character at [at] in [text] can sit
+ * inside an identifier (v0.1.242): a letter or digit
+ * (non-BMP ones read as one code point through
+ * their surrogate pair, from either half), a
+ * combining mark, or a ZWNJ / ZWJ. A lone surrogate
+ * and an emoji are not identifier characters, so a
+ * keyword glued to an emoji still dyes and a broken
+ * pair never glues. Out of range is false.
+ */
+private fun isIdentPartAt(text: String, at: Int): Boolean {
+    if (at < 0 || at >= text.length) return false
+    val c = text[at]
+    if (c.isLetterOrDigit()) return true
+    if (c.code < 0x300) return false
+    if (c == '\u200C' || c == '\u200D') return true
+    if (c.isHighSurrogate()) {
+        if (at + 1 >= text.length) return false
+        val d = text[at + 1]
+        if (!d.isLowSurrogate()) return false
+        val cp = Character.toCodePoint(c, d)
+        return Character.isLetterOrDigit(cp) ||
+            isIdentMarkCodePoint(cp)
+    }
+    if (c.isLowSurrogate()) {
+        if (at == 0) return false
+        val d = text[at - 1]
+        if (!d.isHighSurrogate()) return false
+        val cp = Character.toCodePoint(d, c)
+        return Character.isLetterOrDigit(cp) ||
+            isIdentMarkCodePoint(cp)
+    }
+    val cat = c.category
+    return cat == CharCategory.NON_SPACING_MARK ||
+        cat == CharCategory.COMBINING_SPACING_MARK ||
+        cat == CharCategory.ENCLOSING_MARK
+}
+
+/**
+ * Whether a word scan may start at [at] in [text]
+ * (v0.1.242): an identifier start, a BMP digit or
+ * an underscore. The scanners that read a
+ * digit-glued word whole (so a keyword right after
+ * a digit never dyes on its own) keep that ruling;
+ * a combining mark, a ZWNJ / ZWJ or a non-BMP digit
+ * at the front does not start a word, matching the
+ * letter-first scanners.
+ */
+private fun isIdentWordStartAt(text: String, at: Int): Boolean {
+    if (isIdentStartAt(text, at)) return true
+    if (at < 0 || at >= text.length) return false
+    val c = text[at]
+    return c.isDigit() || c == '_'
+}
+
 /** Python 3 keywords: the 35 hard keywords plus the soft
  * keywords match / case (type dyes through the builtins). */
 private val PYTHON_KEYWORDS = setOf(
@@ -467,9 +582,9 @@ fun highlightPython(text: String): List<PythonSpan> {
             c == '"' || c == '\'' -> {
                 i = scanString(text, i, i, out)
             }
-            c.isLetter() || c == '_' -> {
+            isIdentStartAt(text, i) || c == '_' -> {
                 var j = i
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (isStringPrefix(word) && j < n &&
                     (text[j] == '"' || text[j] == '\'')
@@ -715,15 +830,15 @@ fun highlightKotlin(text: String): List<PythonSpan> {
                 i = scanKotlinChar(text, i, out)
             }
             c == '@' && i + 1 < n &&
-                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                (isIdentStartAt(text, i + 1) || text[i + 1] == '_') -> {
                 var j = i + 1
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
-            c.isLetter() || c == '_' -> {
+            isIdentStartAt(text, i) || c == '_' -> {
                 var j = i
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in KOTLIN_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -903,15 +1018,15 @@ fun highlightJava(text: String): List<PythonSpan> {
                 i = scanJavaChar(text, i, out)
             }
             c == '@' && i + 1 < n &&
-                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                (isIdentStartAt(text, i + 1) || text[i + 1] == '_') -> {
                 var j = i + 1
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
-            c.isLetter() || c == '_' -> {
+            isIdentStartAt(text, i) || c == '_' -> {
                 var j = i
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in JAVA_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -1064,9 +1179,9 @@ private fun slashStartsLiteral(
     ) j--
     if (j < 0) return true
     val c = text[j]
-    if (c.isLetterOrDigit() || c == '_' || c == '$') {
+    if (isIdentPartAt(text, j) || c == '_' || c == '$') {
         var k = j
-        while (k >= 0 && (text[k].isLetterOrDigit() ||
+        while (k >= 0 && (isIdentPartAt(text, k) ||
                 text[k] == '_' || text[k] == '$')
         ) k--
         return text.substring(k + 1, j + 1) in words
@@ -1106,7 +1221,7 @@ private fun skipSlashLiteral(
         if (c == '/' && !inClass) {
             j++
             if (flags) {
-                while (j < n && (text[j].isLetterOrDigit() ||
+                while (j < n && (isIdentPartAt(text, j) ||
                         text[j] == '_' || text[j] == '$')
                 ) j++
             }
@@ -1182,10 +1297,10 @@ fun highlightJavaScript(text: String): List<PythonSpan> {
             c == '"' || c == '\'' || c == '`' -> {
                 i = scanJavaScriptString(text, i, out, 0)
             }
-            c.isLetter() || c == '_' || c == '$' -> {
+            isIdentStartAt(text, i) || c == '_' || c == '$' -> {
                 var j = i
                 while (j < n &&
-                    (text[j].isLetterOrDigit() || text[j] == '_' || text[j] == '$')
+                    (isIdentPartAt(text, j) || text[j] == '_' || text[j] == '$')
                 ) j++
                 val word = text.substring(i, j)
                 if (word in JAVASCRIPT_KEYWORDS) {
@@ -1250,16 +1365,16 @@ fun highlightTypeScript(text: String): List<PythonSpan> {
                 i = scanJavaScriptString(text, i, out, 0)
             }
             c == '@' && i + 1 < n &&
-                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                (isIdentStartAt(text, i + 1) || text[i + 1] == '_') -> {
                 var j = i + 1
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
-            c.isLetter() || c == '_' || c == '$' -> {
+            isIdentStartAt(text, i) || c == '_' || c == '$' -> {
                 var j = i
                 while (j < n &&
-                    (text[j].isLetterOrDigit() || text[j] == '_' || text[j] == '$')
+                    (isIdentPartAt(text, j) || text[j] == '_' || text[j] == '$')
                 ) j++
                 val word = text.substring(i, j)
                 if (word in TYPESCRIPT_KEYWORDS) {
@@ -1430,7 +1545,7 @@ private fun scanCPlusPlusDirective(
     val word = StringBuilder()
     while (j < n) {
         val c = text[j]
-        if (c.isLetterOrDigit() || c == '_') {
+        if (isIdentPartAt(text, j) || c == '_') {
             word.append(c)
             j++
             continue
@@ -1608,9 +1723,9 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
                     i++
                 }
             }
-            c.isLetter() || c == '_' -> {
+            isIdentStartAt(text, i) || c == '_' -> {
                 var j = i
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if ((word == "R" || word == "u8R" || word == "uR" ||
                         word == "UR" || word == "LR") &&
@@ -1729,9 +1844,9 @@ fun highlightC(text: String): List<PythonSpan> {
                     i++
                 }
             }
-            c.isLetter() || c == '_' -> {
+            isIdentStartAt(text, i) || c == '_' -> {
                 var j = i
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in C_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -1879,9 +1994,9 @@ private fun scanObjectiveCTypeParens(
     var k = parenAt + 1
     while (k < end) {
         val c = text[k]
-        if (c.isLetter() || c == '_') {
+        if (isIdentStartAt(text, k) || c == '_') {
             var m = k
-            while (m < end && (text[m].isLetterOrDigit() || text[m] == '_')) m++
+            while (m < end && (isIdentPartAt(text, m) || text[m] == '_')) m++
             out.add(PythonSpan(k, m, PythonSpanKind.Keyword))
             k = m
         } else {
@@ -1943,9 +2058,10 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
             c == '@' -> {
                 if (i + 1 < n && text[i + 1] == '"') {
                     i = scanCPlusPlusString(text, i + 1, out)
-                } else if (i + 1 < n && text[i + 1].isLetter()) {
+                } else if (i + 1 < n && isIdentStartAt(text, i + 1)) {
                     var j = i + 1
-                    while (j < n && text[j].isLetter()) j++
+                    while (j < n && (isIdentStartAt(text, j) ||
+                        isIdentMarkAt(text, j))) j++
                     val word = text.substring(i + 1, j)
                     if (word in OBJECTIVE_C_DIRECTIVES) {
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -1997,9 +2113,9 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
                     i++
                 }
             }
-            c.isLetter() || c == '_' -> {
+            isIdentStartAt(text, i) || c == '_' -> {
                 var j = i
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (cpp && (word == "R" || word == "u8R" ||
                         word == "uR" || word == "UR" ||
@@ -5487,11 +5603,11 @@ private fun hasInvalidTileSuffix(word: String, text: String, after: Int): Boolea
     val first = after + 1
     if (first >= text.length) return false
     val c = text[first]
-    if (!c.isLetterOrDigit() && c != '_') return false
+    if (!isIdentPartAt(text, first) && c != '_') return false
     // Read the whole suffix token (letters / digits / _), so a
     // multi-character suffix (za0.16b, za0.s2) is one token.
     var s = first
-    while (s < text.length && (text[s].isLetterOrDigit() || text[s] == '_')) s++
+    while (s < text.length && (isIdentPartAt(text, s) || text[s] == '_')) s++
     val suffix = text.substring(first, s).lowercase()
     // The legal set is per base, not per kind (probe-zazt-suffix.py,
     // clang 21.0.0): b only ever on za0, h only on za0–za1,
@@ -5555,8 +5671,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
     // colon after it.
     val wordStart = p
     if (text[p] == '.') p++
-    if (p >= at || (!text[p].isLetter() && text[p] != '_')) return false
-    while (p < at && (text[p].isLetterOrDigit() || text[p] == '_')) p++
+    if (p >= at || (!isIdentStartAt(text, p) && text[p] != '_')) return false
+    while (p < at && (isIdentPartAt(text, p) || text[p] == '_')) p++
     val firstEnd = p
     if (firstEnd < text.length && text[firstEnd] == ':') {
         // A label: skip it and read the next word as the mnemonic.
@@ -5564,8 +5680,8 @@ private fun isAlCsConditionCode(word: String, text: String, at: Int): Boolean {
         while (p < at && (text[p] == ' ' || text[p] == '\t')) p++
         if (p >= at) return false
         val mnemonicStart = p
-        if (!text[p].isLetter() && text[p] != '_') return false
-        while (p < at && (text[p].isLetterOrDigit() || text[p] == '_')) p++
+        if (!isIdentStartAt(text, p) && text[p] != '_') return false
+        while (p < at && (isIdentPartAt(text, p) || text[p] == '_')) p++
         if (mnemonicStart == at) return false
         return text.substring(mnemonicStart, p).lowercase() in ASSEMBLY_COND_CODE_MNEMONICS
     }
@@ -5798,7 +5914,7 @@ private val ASSEMBLY_NASM_PREPROCESSOR = setOf(
 private fun isNasmNoColonLabel(text: String, at: Int): Boolean {
     val n = text.length
     var j = at
-    while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+    while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
     if (j == at) return false
     val word = text.substring(at, j)
     val lower = word.lowercase()
@@ -5810,9 +5926,9 @@ private fun isNasmNoColonLabel(text: String, at: Int): Boolean {
     var k = j
     while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
     if (k == j || k >= n) return false
-    if (!text[k].isLetter() && text[k] != '_') return false
+    if (!isIdentStartAt(text, k) && text[k] != '_') return false
     var m = k
-    while (m < n && (text[m].isLetterOrDigit() || text[m] == '_')) m++
+    while (m < n && (isIdentPartAt(text, m) || text[m] == '_')) m++
     val next = text.substring(k, m).lowercase()
     return next in ASSEMBLY_NASM_WORDS
 }
@@ -5991,7 +6107,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                     while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
                     var p = i - 1
                     while (p >= 0 && (text[p] == ' ' || text[p] == '\t')) p--
-                    if (k < n && (text[k].isLetter() || text[k] == '_') &&
+                    if (k < n && (isIdentStartAt(text, k) || text[k] == '_') &&
                         (p < 0 || text[p] != ',')
                     ) {
                         var j = i
@@ -6038,7 +6154,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                 var j = i + 1
                 if (j < n && text[j] == '%' && atLabelPos) {
                     var k = j + 1
-                    while (k < n && (text[k].isLetterOrDigit() ||
+                    while (k < n && (isIdentPartAt(text, k) ||
                             text[k] == '_')
                     ) k++
                     var m = k
@@ -6054,7 +6170,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                         atLabelPos = false
                     }
                 } else {
-                    while (j < n && (text[j].isLetterOrDigit() ||
+                    while (j < n && (isIdentPartAt(text, j) ||
                             text[j] == '_')
                     ) j++
                     if (j > i + 1 &&
@@ -6121,7 +6237,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                 i = scanJavaChar(text, i, out)
                 atLabelPos = false
             }
-            c.isLetter() || c == '_' || c == '.' ||
+            isIdentStartAt(text, i) || c == '_' || c == '.' ||
                 (c == '$' && atLabelPos) -> {
                 val wasLabelPos = atLabelPos
                 atLabelPos = false
@@ -6137,7 +6253,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                 var labelEnd = -1
                 if (wasLabelPos) {
                     var j = i
-                    while (j < n && (text[j].isLetterOrDigit() ||
+                    while (j < n && (isIdentPartAt(text, j) ||
                             text[j] == '_' || text[j] == '.' ||
                             text[j] == '$')
                     ) j++
@@ -6145,8 +6261,9 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                     while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
                     if (j > i && k < n && text[k] == ':' &&
                         (k + 1 >= n || text[k + 1] != ':') &&
-                        text.substring(i, j).any {
-                            it.isLetter() || it == '_' || it == '$'
+                        (i until j).any {
+                            isIdentStartAt(text, it) ||
+                                text[it] == '_' || text[it] == '$'
                         }
                     ) {
                         labelEnd = j
@@ -6163,7 +6280,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                     // len equ) dyes as a label; the word
                     // after it dyes by the ordinary rules.
                     var j = i
-                    while (j < n && (text[j].isLetterOrDigit() ||
+                    while (j < n && (isIdentPartAt(text, j) ||
                             text[j] == '_')
                     ) j++
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -6176,20 +6293,20 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                     // a dot in front of a plain number (.5) does not.
                     var j = i + 1
                     while (j < n && text[j].isDigit()) j++
-                    while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                    while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                     if (text.substring(i, j).lowercase() in ASSEMBLY_DIRECTIVES) {
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                         i = j
                     } else {
                         i++
                     }
-                } else if (c == '.' && (i + 1 >= n || (!text[i + 1].isLetter() && text[i + 1] != '_'))) {
+                } else if (c == '.' && (i + 1 >= n || (!isIdentStartAt(text, i + 1) && text[i + 1] != '_'))) {
                     i++
                 } else {
                     val dotted = c == '.'
                     var j = i
                     if (dotted) j++
-                    while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                    while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                     val word = text.substring(i, j)
                     if (dotted) {
                         // A directive (.text, .globl, .int) dyes
@@ -6201,7 +6318,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                             var k = j
                             while (k < n && text[k] == '.') {
                                 var s = k + 1
-                                while (s < n && (text[s].isLetterOrDigit() || text[s] == '_')) s++
+                                while (s < n && (isIdentPartAt(text, s) || text[s] == '_')) s++
                                 if (s == k + 1) break
                                 if (text.substring(i, s).lowercase() in ASSEMBLY_DIRECTIVES) {
                                     end = s
@@ -6233,7 +6350,7 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                             var best = -1
                             while (k < n && text[k] == '.') {
                                 var s = k + 1
-                                while (s < n && (text[s].isLetterOrDigit() || text[s] == '_')) s++
+                                while (s < n && (isIdentPartAt(text, s) || text[s] == '_')) s++
                                 if (s == k + 1) break
                                 if (text.substring(i, s).lowercase() in ASSEMBLY_DOTTED_MNEMONICS) {
                                     best = s
@@ -6244,10 +6361,11 @@ fun highlightAssembly(text: String): List<PythonSpan> {
                         }
                         if (end == j && (lower == "b" || lower == "bc") && j < n && text[j] == '.') {
                             var k = j + 1
-                            while (k < n && text[k].isLetter()) k++
+                            while (k < n && (isIdentStartAt(text, k) ||
+                                isIdentMarkAt(text, k))) k++
                             val cond = text.substring(j + 1, k).lowercase()
                             if (cond in ASSEMBLY_COND_CODES &&
-                                (k >= n || (!text[k].isLetterOrDigit() && text[k] != '_'))
+                                (k >= n || (!isIdentPartAt(text, k) && text[k] != '_'))
                             ) {
                                 end = k
                             }
@@ -6307,9 +6425,9 @@ fun highlightJson(text: String): List<PythonSpan> {
             c == '"' -> {
                 i = scanCPlusPlusString(text, i, out)
             }
-            c.isLetter() || c == '_' -> {
+            isIdentStartAt(text, i) || c == '_' -> {
                 var j = i
-                while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+                while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 val word = text.substring(i, j)
                 if (word in JSON_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -6323,12 +6441,13 @@ fun highlightJson(text: String): List<PythonSpan> {
 }
 
 /** First character of an XML name: a letter, '_' or ':'. */
-private fun isXmlNameStart(c: Char): Boolean =
-    c.isLetter() || c == '_' || c == ':'
+private fun isXmlNameStart(text: String, at: Int): Boolean =
+    isIdentStartAt(text, at) || text[at] == '_' || text[at] == ':'
 
 /** Later characters of an XML name: name-start plus digits, '-' and '.'. */
-private fun isXmlNameChar(c: Char): Boolean =
-    isXmlNameStart(c) || c.isDigit() || c == '-' || c == '.'
+private fun isXmlNameChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' || text[at] == ':' ||
+        text[at] == '-' || text[at] == '.'
 
 /**
  * Scan one XML comment starting at the '<' at [ltAt]: from <!-- to
@@ -6528,15 +6647,15 @@ fun highlightXml(text: String): List<PythonSpan> {
                 i = scanXmlMarkup(text, i, out)
             }
             c == '<' && i + 1 < n && text[i + 1] == '/' &&
-                i + 2 < n && isXmlNameStart(text[i + 2]) -> {
+                i + 2 < n && isXmlNameStart(text, i + 2) -> {
                 var j = i + 2
-                while (j < n && isXmlNameChar(text[j])) j++
+                while (j < n && isXmlNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
-            c == '<' && i + 1 < n && isXmlNameStart(text[i + 1]) -> {
+            c == '<' && i + 1 < n && isXmlNameStart(text, i + 1) -> {
                 var j = i + 1
-                while (j < n && isXmlNameChar(text[j])) j++
+                while (j < n && isXmlNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 inTag = true
                 i = j
@@ -6552,9 +6671,9 @@ fun highlightXml(text: String): List<PythonSpan> {
             inTag && (c == '"' || c == '\'') -> {
                 i = scanXmlString(text, i, out)
             }
-            inTag && isXmlNameStart(c) -> {
+            inTag && isXmlNameStart(text, i) -> {
                 var j = i
-                while (j < n && isXmlNameChar(text[j])) j++
+                while (j < n && isXmlNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
@@ -6658,15 +6777,15 @@ fun highlightHtml(text: String): List<PythonSpan> {
                 i = scanXmlMarkup(text, i, out)
             }
             c == '<' && i + 1 < n && text[i + 1] == '/' &&
-                i + 2 < n && isXmlNameStart(text[i + 2]) -> {
+                i + 2 < n && isXmlNameStart(text, i + 2) -> {
                 var j = i + 2
-                while (j < n && isXmlNameChar(text[j])) j++
+                while (j < n && isXmlNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
-            c == '<' && i + 1 < n && isXmlNameStart(text[i + 1]) -> {
+            c == '<' && i + 1 < n && isXmlNameStart(text, i + 1) -> {
                 var j = i + 1
-                while (j < n && isXmlNameChar(text[j])) j++
+                while (j < n && isXmlNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 tagName = text.substring(i + 1, j)
                 inTag = true
@@ -6708,9 +6827,9 @@ fun highlightHtml(text: String): List<PythonSpan> {
                     i = j
                 }
             }
-            inTag && isXmlNameStart(c) -> {
+            inTag && isXmlNameStart(text, i) -> {
                 var j = i
-                while (j < n && isXmlNameChar(text[j])) j++
+                while (j < n && isXmlNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
@@ -6721,12 +6840,12 @@ fun highlightHtml(text: String): List<PythonSpan> {
 }
 
 /** First character of a CSS name: a letter, '_' or '-'. */
-private fun isCssNameStart(c: Char): Boolean =
-    c.isLetter() || c == '_' || c == '-'
+private fun isCssNameStart(text: String, at: Int): Boolean =
+    isIdentStartAt(text, at) || text[at] == '_' || text[at] == '-'
 
 /** Later characters of a CSS name: name-start plus digits. */
-private fun isCssNameChar(c: Char): Boolean =
-    isCssNameStart(c) || c.isDigit()
+private fun isCssNameChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' || text[at] == '-'
 
 /**
  * Scan one CSS string starting at the quote at [quoteAt]: a
@@ -6829,8 +6948,8 @@ private fun isPropertyColon(text: String, colonAt: Int): Boolean {
     val n = text.length
     var k = colonAt + 1
     while (k < n && text[k].isWhitespace()) k++
-    if (k >= n || !isCssNameStart(text[k])) return true
-    while (k < n && isCssNameChar(text[k])) k++
+    if (k >= n || !isCssNameStart(text, k)) return true
+    while (k < n && isCssNameChar(text, k)) k++
     while (k < n && text[k].isWhitespace()) k++
     return k >= n || text[k] != '{'
 }
@@ -6912,13 +7031,13 @@ fun highlightCss(text: String): List<PythonSpan> {
                 when {
                     c == '!' && i + 9 < n &&
                         text.regionMatches(i + 1, "important", 0, 9, ignoreCase = true) &&
-                        (i + 10 >= n || !isCssNameChar(text[i + 10])) -> {
+                        (i + 10 >= n || !isCssNameChar(text, i + 10)) -> {
                         out.add(PythonSpan(i, i + 10, PythonSpanKind.Keyword))
                         i += 10
                     }
-                    c.isLetter() || c == '_' || c == '-' -> {
+                    isIdentStartAt(text, i) || c == '_' || c == '-' -> {
                         var j = i
-                        while (j < n && isCssNameChar(text[j])) j++
+                        while (j < n && isCssNameChar(text, j)) j++
                         val scanned = tryScanCssUrl(text, i, j, out)
                         if (scanned < 0) {
                             i = -scanned
@@ -6931,22 +7050,22 @@ fun highlightCss(text: String): List<PythonSpan> {
                     else -> i++
                 }
             }
-            c == '@' && i + 1 < n && isCssNameStart(text[i + 1]) -> {
+            c == '@' && i + 1 < n && isCssNameStart(text, i + 1) -> {
                 var j = i + 1
-                while (j < n && isCssNameChar(text[j])) j++
+                while (j < n && isCssNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 inAtPrelude = true
                 i = j
             }
-            c == '.' && i + 1 < n && isCssNameStart(text[i + 1]) && !inAtPrelude -> {
+            c == '.' && i + 1 < n && isCssNameStart(text, i + 1) && !inAtPrelude -> {
                 var j = i + 1
-                while (j < n && isCssNameChar(text[j])) j++
+                while (j < n && isCssNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
-            c == '#' && i + 1 < n && isCssNameStart(text[i + 1]) && !inAtPrelude -> {
+            c == '#' && i + 1 < n && isCssNameStart(text, i + 1) && !inAtPrelude -> {
                 var j = i + 1
-                while (j < n && isCssNameChar(text[j])) j++
+                while (j < n && isCssNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
@@ -6954,17 +7073,17 @@ fun highlightCss(text: String): List<PythonSpan> {
                 var j = i
                 if (j + 1 < n && text[j + 1] == ':') j++
                 j++
-                if (j < n && isCssNameStart(text[j])) {
-                    while (j < n && isCssNameChar(text[j])) j++
+                if (j < n && isCssNameStart(text, j)) {
+                    while (j < n && isCssNameChar(text, j)) j++
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
                 } else {
                     i++
                 }
             }
-            c.isLetter() || c == '_' || c == '-' -> {
+            isIdentStartAt(text, i) || c == '_' || c == '-' -> {
                 var j = i
-                while (j < n && isCssNameChar(text[j])) j++
+                while (j < n && isCssNameChar(text, j)) j++
                 // A word glued to a digit is a number tail:
                 // the n of 2n+1, the px of a SCSS variable
                 // value 10px. Never a selector (v0.1.234).
@@ -7424,12 +7543,14 @@ private val SHELL_KEYWORDS = setOf(
 )
 
 /** A character that can sit inside a shell word. */
-private fun isShellWordChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_' || c == '-' || c == '.' ||
-        c == '/' || c == '=' || c == '+' || c == ',' || c == ':' ||
-        c == '%' || c == '@' || c == '~' || c == '^' || c == '#' ||
-        c == '{' || c == '}' || c == '[' || c == ']' || c == '*' ||
-        c == '?' || c == '!'
+private fun isShellWordChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' || text[at] == '-' ||
+        text[at] == '.' || text[at] == '/' || text[at] == '=' ||
+        text[at] == '+' || text[at] == ',' || text[at] == ':' ||
+        text[at] == '%' || text[at] == '@' || text[at] == '~' ||
+        text[at] == '^' || text[at] == '#' || text[at] == '{' ||
+        text[at] == '}' || text[at] == '[' || text[at] == ']' ||
+        text[at] == '*' || text[at] == '?' || text[at] == '!'
 
 /**
  * Whether [word] is a shell assignment at the start of a command:
@@ -7440,9 +7561,9 @@ private fun isShellWordChar(c: Char): Boolean =
 private fun isShellAssignment(word: String): Boolean {
     if (word.isEmpty()) return false
     val first = word[0]
-    if (!first.isLetter() && first != '_') return false
+    if (!isIdentStartAt(word, 0) && first != '_') return false
     var i = 1
-    while (i < word.length && (word[i].isLetterOrDigit() || word[i] == '_')) i++
+    while (i < word.length && (isIdentPartAt(word, i) || word[i] == '_')) i++
     if (i < word.length && word[i] == '[') {
         val close = word.indexOf(']', i + 1)
         if (close < 0) return false
@@ -7624,9 +7745,9 @@ private fun scanShellVariable(
             out.add(PythonSpan(dollarAt, j, PythonSpanKind.String))
             return j
         }
-        c.isLetter() || c == '_' -> {
+        isIdentStartAt(text, dollarAt + 1) || c == '_' -> {
             var j = dollarAt + 1
-            while (j < n && (text[j].isLetterOrDigit() || text[j] == '_')) j++
+            while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
             out.add(PythonSpan(dollarAt, j, PythonSpanKind.String))
             return j
         }
@@ -7870,7 +7991,7 @@ fun highlightShell(text: String): List<PythonSpan> {
                         j = if (k < n) k + 1 else k
                     } else {
                         val start = j
-                        while (j < n && (text[j].isLetterOrDigit() ||
+                        while (j < n && (isIdentPartAt(text, j) ||
                             text[j] == '_' || text[j] == '-' ||
                             text[j] == '.')
                         ) j++
@@ -7886,14 +8007,16 @@ fun highlightShell(text: String): List<PythonSpan> {
                     i++
                 }
             }
-            isShellWordChar(c) || c.isDigit() -> {
+            isShellWordChar(text, i) &&
+                (isIdentWordStartAt(text, i) ||
+                    c.code < 0x300) -> {
                 var j = i
                 while (j < n) {
                     if (text[j] == '\\' && j + 1 < n) {
                         j += 2
                         continue
                     }
-                    if (!isShellWordChar(text[j]) && !text[j].isDigit()) break
+                    if (!isShellWordChar(text, j)) break
                     j++
                 }
                 val word = text.substring(i, j)
@@ -8026,8 +8149,8 @@ fun cursorLineRange(text: String, offset: Int): IntRange {
 }
 
 /** A character that can sit in a TOML bare key: letters, digits, '_' and '-'. */
-private fun isTomlBareKeyChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_' || c == '-'
+private fun isTomlBareKeyChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' || text[at] == '-'
 
 /**
  * Scan one TOML string starting at the quote at [quoteAt].
@@ -8134,9 +8257,10 @@ private fun tryScanTomlKey(
             if (end < 0) return -1
             found.add(PythonSpan(i, end, PythonSpanKind.Keyword))
             i = end
-        } else if (isTomlBareKeyChar(c)) {
+        } else if (isTomlBareKeyChar(text, i) &&
+            (isIdentWordStartAt(text, i) || c == '-')) {
             val start = i
-            while (i < n && isTomlBareKeyChar(text[i])) i++
+            while (i < n && isTomlBareKeyChar(text, i)) i++
             found.add(PythonSpan(start, i, PythonSpanKind.Keyword))
         } else {
             return -1
@@ -8249,9 +8373,9 @@ fun highlightToml(text: String): List<PythonSpan> {
                 }
                 i++
             }
-            c.isLetterOrDigit() || c == '_' || c == '-' || c == '+' -> {
+            isIdentWordStartAt(text, i) || c == '-' || c == '+' -> {
                 var j = i
-                while (j < n && (text[j].isLetterOrDigit() ||
+                while (j < n && (isIdentPartAt(text, j) ||
                     text[j] == '_' || text[j] == '-' ||
                     text[j] == '+' || text[j] == '.' ||
                     text[j] == ':')
@@ -8452,9 +8576,9 @@ private fun isMarkdownPunct(c: Char): Boolean {
         c == '}' || c == '~'
 }
 
-/** Whether [c] can sit inside a word: a letter, a digit or '_'. */
-private fun isMarkdownWordChar(c: Char): Boolean {
-    return c.isLetterOrDigit() || c == '_'
+/** Whether the character at [at] can sit inside a word: a letter, a digit or '_'. */
+private fun isMarkdownWordChar(text: String, at: Int): Boolean {
+    return isIdentPartAt(text, at) || text[at] == '_'
 }
 
 /** How many [ch] in a row start at [from] (never past [to]). */
@@ -8827,7 +8951,7 @@ private fun scanMarkdownEmphasis(text: String, openAt: Int, to: Int): Int {
     val marker = text[openAt]
     val double = openAt + 1 < to && text[openAt + 1] == marker
     val openLen = if (double) 2 else 1
-    if (marker == '_' && openAt > 0 && isMarkdownWordChar(text[openAt - 1])) return -1
+    if (marker == '_' && openAt > 0 && isMarkdownWordChar(text, openAt - 1)) return -1
     val contentStart = openAt + openLen
     if (contentStart >= to ||
         text[contentStart] == ' ' || text[contentStart] == '\t'
@@ -8837,7 +8961,7 @@ private fun scanMarkdownEmphasis(text: String, openAt: Int, to: Int): Int {
         while (j + 1 < to) {
             if (text[j] == marker && text[j + 1] == marker) {
                 if (text[j - 1] != ' ' && text[j - 1] != '\t' &&
-                    !(marker == '_' && j + 2 < to && isMarkdownWordChar(text[j + 2]))
+                    !(marker == '_' && j + 2 < to && isMarkdownWordChar(text, j + 2))
                 ) return j + 2
                 j += 2
                 continue
@@ -8857,7 +8981,7 @@ private fun scanMarkdownEmphasis(text: String, openAt: Int, to: Int): Int {
                 continue
             }
             if (j > contentStart && text[j - 1] != ' ' && text[j - 1] != '\t' &&
-                !(marker == '_' && j + 1 < to && isMarkdownWordChar(text[j + 1]))
+                !(marker == '_' && j + 1 < to && isMarkdownWordChar(text, j + 1))
             ) return j + 1
         }
         j++
@@ -9218,13 +9342,13 @@ private val SQL_FUNCTIONS = setOf(
 private val SQL_WORDS = SQL_KEYWORDS + SQL_TYPES + SQL_FUNCTIONS
 
 /**
- * Whether [c] can sit inside a SQL identifier: letters, digits,
+ * Whether the character at [at] can sit inside a SQL identifier: letters, digits,
  * underscore. A keyword only counts whole — 'selected' must not
  * dye 'select', 'select1' must not dye 'select' — so the word
  * reader and the boundary check share this one definition.
  */
-private fun isSqlIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_'
+private fun isSqlIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_'
 
 /**
  * Scan one SQL string starting at the quote at [quoteAt]:
@@ -9335,9 +9459,9 @@ private fun scanSqlDollarString(
 ): Int {
     val n = text.length
     var j = dollarAt + 1
-    if (j < n && (text[j].isLetter() || text[j] == '_')) {
+    if (j < n && (isIdentStartAt(text, j) || text[j] == '_')) {
         j++
-        while (j < n && isSqlIdentifierChar(text[j])) j++
+        while (j < n && isSqlIdentifierChar(text, j)) j++
     }
     if (j >= n || text[j] != '$') return dollarAt
     val tag = text.substring(dollarAt, j + 1)
@@ -9385,9 +9509,9 @@ fun highlightSql(text: String): List<PythonSpan> {
             c == '`' || c == '"' || c == '[' -> {
                 i = scanSqlQuotedIdentifier(text, i)
             }
-            isSqlIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) -> {
                 var j = i
-                while (j < n && isSqlIdentifierChar(text[j])) j++
+                while (j < n && isSqlIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if ((word == "E" || word == "e") &&
                     j < n && text[j] == '\''
@@ -9435,13 +9559,13 @@ private val RUST_TYPES = setOf(
 private val RUST_WORDS = RUST_KEYWORDS + RUST_TYPES
 
 /**
- * Whether [c] can sit inside a Rust identifier: letters, digits,
+ * Whether the character at [at] can sit inside a Rust identifier: letters, digits,
  * underscore. A keyword only counts whole — 'letter' must not
  * dye 'let', 'fn1' must not dye 'fn' — so the word reader and
  * the boundary check share this one definition.
  */
-private fun isRustIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_'
+private fun isRustIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_'
 
 /**
  * The offset of the opening quote of the Rust string starting
@@ -9698,9 +9822,9 @@ private fun scanRustCharOrLifetime(
         out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
         return j
     }
-    if (quoteAt + 1 < n && isRustIdentifierChar(text[quoteAt + 1])) {
+    if (quoteAt + 1 < n && isIdentWordStartAt(text, quoteAt + 1)) {
         var j = quoteAt + 1
-        while (j < n && isRustIdentifierChar(text[j])) j++
+        while (j < n && isRustIdentifierChar(text, j)) j++
         if (j < n && text[j] == '\'') {
             j++
             out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
@@ -9752,17 +9876,17 @@ fun highlightRust(text: String): List<PythonSpan> {
                 i = scanRustString(text, i, rustStringQuoteAt(text, i), out)
             }
             c == 'r' && i + 1 < n && text[i + 1] == '#' &&
-                i + 2 < n && isRustIdentifierChar(text[i + 2]) -> {
+                i + 2 < n && isIdentWordStartAt(text, i + 2) -> {
                 var j = i + 2
-                while (j < n && isRustIdentifierChar(text[j])) j++
+                while (j < n && isRustIdentifierChar(text, j)) j++
                 i = j
             }
             c == '\'' -> {
                 i = scanRustCharOrLifetime(text, i, out)
             }
-            isRustIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) -> {
                 var j = i
-                while (j < n && isRustIdentifierChar(text[j])) j++
+                while (j < n && isRustIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (j < n && text[j] == '!' &&
                     (j + 1 >= n || text[j + 1] != '=')
@@ -9818,13 +9942,13 @@ private val GO_BUILTINS = setOf(
 private val GO_WORDS = GO_KEYWORDS + GO_TYPES + GO_BUILTINS
 
 /**
- * Whether [c] can sit inside a Go identifier: letters, digits,
+ * Whether the character at [at] can sit inside a Go identifier: letters, digits,
  * underscore. A keyword only counts whole — 'package1' must not
  * dye 'package', 'go1' must not dye 'go' — so the word reader
  * and the boundary check share this one definition.
  */
-private fun isGoIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_'
+private fun isGoIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_'
 
 /**
  * Scan one Go interpreted string starting at [start]: a double
@@ -9991,9 +10115,9 @@ fun highlightGo(text: String): List<PythonSpan> {
             c == '\'' -> {
                 i = scanGoRune(text, i, out)
             }
-            isGoIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) -> {
                 var j = i
-                while (j < n && isGoIdentifierChar(text[j])) j++
+                while (j < n && isGoIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in GO_WORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -10050,14 +10174,14 @@ private val PHP_KEYWORDS = setOf(
 )
 
 /**
- * Whether [c] can sit inside a PHP identifier: letters, digits,
+ * Whether the character at [at] can sit inside a PHP identifier: letters, digits,
  * underscore. A keyword only counts whole — 'echoing' must not
  * dye 'echo', 'format' must not dye 'for' — so the word reader
  * and the boundary check share this one definition. A variable
  * name uses the same characters after its '$'.
  */
-private fun isPhpIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_'
+private fun isPhpIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_'
 
 /**
  * The end offset of the PHP open tag at [at], or -1 when there
@@ -10191,9 +10315,9 @@ private fun scanPhpHeredoc(
         quote = text[j]
         j++
     }
-    if (j >= n || !(text[j].isLetter() || text[j] == '_')) return start + 3
+    if (j >= n || !(isIdentStartAt(text, j) || text[j] == '_')) return start + 3
     val labelStart = j
-    while (j < n && isPhpIdentifierChar(text[j])) j++
+    while (j < n && isPhpIdentifierChar(text, j)) j++
     val label = text.substring(labelStart, j)
     if (quote != null) {
         if (j >= n || text[j] != quote) return start + 3
@@ -10215,7 +10339,7 @@ private fun scanPhpHeredoc(
         while (k < n && (text[k] == ' ' || text[k] == '\t')) k++
         if (k + label.length <= n &&
             text.regionMatches(k, label, 0, label.length) &&
-            (k + label.length >= n || !isPhpIdentifierChar(text[k + label.length]))
+            (k + label.length >= n || !isPhpIdentifierChar(text, k + label.length))
         ) {
             val end = k + label.length
             out.add(PythonSpan(start, end, PythonSpanKind.String))
@@ -10300,9 +10424,9 @@ fun highlightPhp(text: String): List<PythonSpan> {
                 i = scanPhpHeredoc(text, i, out)
             }
             c == '$' && i + 1 < n &&
-                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                (isIdentStartAt(text, i + 1) || text[i + 1] == '_') -> {
                 var j = i + 1
-                while (j < n && isPhpIdentifierChar(text[j])) j++
+                while (j < n && isPhpIdentifierChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
@@ -10311,9 +10435,9 @@ fun highlightPhp(text: String): List<PythonSpan> {
                 i += 2
                 inPhp = false
             }
-            isPhpIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) -> {
                 var j = i
-                while (j < n && isPhpIdentifierChar(text[j])) j++
+                while (j < n && isPhpIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word.lowercase() in PHP_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -10368,13 +10492,13 @@ private val SWIFT_KEYWORDS = setOf(
 )
 
 /**
- * Whether [c] can sit inside a Swift identifier: letters, digits,
+ * Whether the character at [at] can sit inside a Swift identifier: letters, digits,
  * underscore. A keyword only counts whole — 'functional' must not
  * dye 'func', 'variable' must not dye 'var' — so the word reader
  * and the boundary check share this one definition.
  */
-private fun isSwiftIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_'
+private fun isSwiftIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_'
 
 /**
  * The offset just past the interpolation opened by the '(' at
@@ -10676,9 +10800,9 @@ fun highlightSwift(text: String): List<PythonSpan> {
                 i = scanSwiftString(text, i, out, 0)
             }
             c == '@' && i + 1 < n &&
-                (text[i + 1].isLetter() || text[i + 1] == '_') -> {
+                (isIdentStartAt(text, i + 1) || text[i + 1] == '_') -> {
                 var j = i + 1
-                while (j < n && isSwiftIdentifierChar(text[j])) j++
+                while (j < n && isSwiftIdentifierChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
@@ -10687,19 +10811,19 @@ fun highlightSwift(text: String): List<PythonSpan> {
                 if (next != i) {
                     i = next
                 } else if (i + 1 < n &&
-                    (text[i + 1].isLetter() || text[i + 1] == '_')
+                    (isIdentStartAt(text, i + 1) || text[i + 1] == '_')
                 ) {
                     var j = i + 1
-                    while (j < n && isSwiftIdentifierChar(text[j])) j++
+                    while (j < n && isSwiftIdentifierChar(text, j)) j++
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
                 } else {
                     i++
                 }
             }
-            isSwiftIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) -> {
                 var j = i
-                while (j < n && isSwiftIdentifierChar(text[j])) j++
+                while (j < n && isSwiftIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in SWIFT_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -10752,15 +10876,15 @@ private val RUBY_BUILTINS = setOf(
 )
 
 /**
- * Whether [c] can sit inside a Ruby identifier: letters, digits,
+ * Whether the character at [at] can sit inside a Ruby identifier: letters, digits,
  * underscore. A keyword only counts whole — 'define' must not
  * dye 'def', 'endif' must not dye 'end' — so the word reader
  * and the boundary check share this one definition. A trailing
  * '?' / '!' / '=' belongs to a method name ('empty?', 'save!'),
  * not to the word, so it is not an identifier char here.
  */
-private fun isRubyIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_'
+private fun isRubyIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_'
 
 /**
  * The offset just past the interpolation opened by the '{' at
@@ -10970,7 +11094,8 @@ private fun scanRubyPercentLiteral(
     // left, '%' is the modulo operator ('a%w[x]', 'x % y').
     if (start > 0) {
         val prev = text[start - 1]
-        if (prev.isLetterOrDigit() || prev == '_' || prev == '?' ||
+        if (isIdentPartAt(text, start - 1) || prev == '_' ||
+            prev == '?' ||
             prev == '!' || prev == ')' || prev == ']' || prev == '}') {
             return start
         }
@@ -10990,7 +11115,7 @@ private fun scanRubyPercentLiteral(
     val open = text[j]
     // The delimiter is a non-alphanumeric, non-underscore char
     // that is not '=' (modulo-assign) and not whitespace.
-    if (open.isLetterOrDigit() || open == '_' || open == '=' ||
+    if (isIdentPartAt(text, j) || open == '_' || open == '=' ||
         open.isWhitespace()) {
         return start
     }
@@ -11073,7 +11198,8 @@ private fun scanRubyHeredoc(
     // '1 << 2'), not a heredoc.
     if (start > 0) {
         val prev = text[start - 1]
-        if (prev.isLetterOrDigit() || prev == '_' || prev == '?' ||
+        if (isIdentPartAt(text, start - 1) || prev == '_' ||
+            prev == '?' ||
             prev == '!' || prev == ')' || prev == ']' || prev == '}') {
             return start
         }
@@ -11095,9 +11221,9 @@ private fun scanRubyHeredoc(
         delimiter = text.substring(j + 1, k)
         delimiterEnd = k + 1
     } else {
-        if (!isRubyIdentifierChar(text[j])) return start
+        if (!isIdentWordStartAt(text, j)) return start
         var k = j
-        while (k < n && isRubyIdentifierChar(text[k])) k++
+        while (k < n && isRubyIdentifierChar(text, k)) k++
         delimiter = text.substring(j, k)
         delimiterEnd = k
     }
@@ -11148,7 +11274,7 @@ private fun scanRubyBeginEndComment(
         while (e < n && text[e] != '\n') e++
         val line = text.substring(lineEnd, e)
         if (line.startsWith("=end") &&
-            (line.length == 4 || !isRubyIdentifierChar(line[4]))) {
+            (line.length == 4 || !isRubyIdentifierChar(line, 4))) {
             out.add(PythonSpan(start, e, PythonSpanKind.Comment))
             return e
         }
@@ -11189,12 +11315,14 @@ private fun isRubyEndMarker(text: String, start: Int): Boolean {
 private fun isRubySymbolColon(text: String, at: Int): Boolean {
     if (at + 1 >= text.length) return false
     val next = text[at + 1]
-    if ((!next.isLetter() && next != '_') && next != '"' && next != '\'') {
+    if ((!isIdentStartAt(text, at + 1) && next != '_') &&
+        next != '"' && next != '\'') {
         return false
     }
     if (at == 0) return true
     val prev = text[at - 1]
-    return !prev.isLetterOrDigit() && prev != '_' && prev != ':' &&
+    return !isIdentPartAt(text, at - 1) && prev != '_' &&
+        prev != ':' &&
         prev != '?' && prev != '$' && prev != '@'
 }
 
@@ -11273,7 +11401,7 @@ fun highlightRuby(text: String): List<PythonSpan> {
             }
             c == '=' && (i == 0 || text[i - 1] == '\n') &&
                 text.startsWith("=begin", i) &&
-                (i + 6 >= n || !isRubyIdentifierChar(text[i + 6])) -> {
+                (i + 6 >= n || !isRubyIdentifierChar(text, i + 6)) -> {
                 i = scanRubyBeginEndComment(text, i, out)
             }
             c == '_' && (i == 0 || text[i - 1] == '\n') &&
@@ -11319,34 +11447,34 @@ fun highlightRuby(text: String): List<PythonSpan> {
                         j++
                     }
                 } else {
-                    while (j < n && isRubyIdentifierChar(text[j])) j++
+                    while (j < n && isRubyIdentifierChar(text, j)) j++
                 }
                 if (j < n && (text[j] == '?' || text[j] == '!' || text[j] == '=')) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
             c == '@' && i + 1 < n &&
-                ((text[i + 1].isLetter() || text[i + 1] == '_') ||
+                ((isIdentStartAt(text, i + 1) || text[i + 1] == '_') ||
                     (text[i + 1] == '@' && i + 2 < n &&
-                        (text[i + 2].isLetter() || text[i + 2] == '_'))) -> {
+                        (isIdentStartAt(text, i + 2) || text[i + 2] == '_'))) -> {
                 // '@@var' is a class variable — check the double
                 // '@' first, or it would split into '@' + '@var'.
                 var j = i + 1
                 if (text[j] == '@') j++
                 j++
-                while (j < n && isRubyIdentifierChar(text[j])) j++
+                while (j < n && isRubyIdentifierChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
             c == '$' -> {
                 var j = i + 1
-                if (j < n && (text[j].isLetter() || text[j] == '_')) {
+                if (j < n && (isIdentStartAt(text, j) || text[j] == '_')) {
                     j++
-                    while (j < n && isRubyIdentifierChar(text[j])) j++
+                    while (j < n && isRubyIdentifierChar(text, j)) j++
                 } else if (j < n && text[j].isDigit()) {
                     while (j < n && text[j].isDigit()) j++
                 } else if (j + 1 < n && text[j] == '-' &&
-                    (text[j + 1].isLetterOrDigit())) {
+                    (isIdentPartAt(text, j + 1))) {
                     // '$-w' and friends: a dash plus one letter.
                     j += 2
                 } else if (j < n && (text[j] == '!' || text[j] == '@' ||
@@ -11372,9 +11500,9 @@ fun highlightRuby(text: String): List<PythonSpan> {
                     i++
                 }
             }
-            isRubyIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) -> {
                 var j = i
-                while (j < n && isRubyIdentifierChar(text[j])) j++
+                while (j < n && isRubyIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in RUBY_KEYWORDS || word in RUBY_BUILTINS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -11418,13 +11546,13 @@ private val LUA_BUILTINS = setOf(
 )
 
 /**
- * Whether [c] can sit inside a Lua identifier: letters, digits,
+ * Whether the character at [at] can sit inside a Lua identifier: letters, digits,
  * underscore. A keyword only counts whole — 'localize' must not
  * dye 'local', 'endif' must not dye 'end' — so the word reader
  * and the boundary check share this one definition.
  */
-private fun isLuaIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_'
+private fun isLuaIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_'
 
 /**
  * The level of the long bracket opening at [openAt], or -1 when
@@ -11598,9 +11726,9 @@ fun highlightLua(text: String): List<PythonSpan> {
                 val next = scanLuaLongString(text, i, out)
                 i = if (next == i) i + 1 else next
             }
-            isLuaIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) -> {
                 var j = i
-                while (j < n && isLuaIdentifierChar(text[j])) j++
+                while (j < n && isLuaIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in LUA_KEYWORDS || word in LUA_BUILTINS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -11648,13 +11776,13 @@ private val CSHARP_KEYWORDS = setOf(
 )
 
 /**
- * Whether [c] can sit inside a C# identifier: letters, digits,
+ * Whether the character at [at] can sit inside a C# identifier: letters, digits,
  * underscore. A keyword only counts whole — 'using1' must not
  * dye 'using', 'className' must not dye 'class' — so the word
  * reader and the boundary check share this one definition.
  */
-private fun isCSharpIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_'
+private fun isCSharpIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_'
 
 /** Whether [c] is a hex digit, for the backslash-u and backslash-x escapes. */
 private fun isCSharpHexDigit(c: Char): Boolean =
@@ -12031,9 +12159,9 @@ fun highlightCSharp(text: String): List<PythonSpan> {
             c == '"' || c == '$' || c == '@' -> {
                 val next = scanCSharpStringAt(text, i, out, 0)
                 if (next == i) {
-                    if (c == '@' && i + 1 < n && isCSharpIdentifierChar(text[i + 1])) {
+                    if (c == '@' && i + 1 < n && isIdentWordStartAt(text, i + 1)) {
                         var j = i + 1
-                        while (j < n && isCSharpIdentifierChar(text[j])) j++
+                        while (j < n && isCSharpIdentifierChar(text, j)) j++
                         i = j
                     } else {
                         i++
@@ -12046,9 +12174,9 @@ fun highlightCSharp(text: String): List<PythonSpan> {
                 val next = scanCSharpChar(text, i, out)
                 i = if (next == i) i + 1 else next
             }
-            isCSharpIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) -> {
                 var j = i
-                while (j < n && isCSharpIdentifierChar(text[j])) j++
+                while (j < n && isCSharpIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in CSHARP_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -12099,7 +12227,7 @@ private val DART_KEYWORDS = setOf(
 )
 
 /**
- * Whether [c] can sit inside a Dart identifier: letters,
+ * Whether the character at [at] can sit inside a Dart identifier: letters,
  * digits, underscore, and the dollar sign — a dollar is a
  * legal identifier character in Dart ('$foo' compiles), so
  * the word reader must take it as part of the word, or the
@@ -12108,8 +12236,9 @@ private val DART_KEYWORDS = setOf(
  * 'class', 'variable' must not dye 'var' — so the word
  * reader and the boundary check share this one definition.
  */
-private fun isDartIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_' || c == '$'
+private fun isDartIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' ||
+        text[at] == '$'
 
 /**
  * Scan one Dart block comment starting at the slash at
@@ -12384,18 +12513,18 @@ fun highlightDart(text: String): List<PythonSpan> {
                 i = if (next == i) i + 1 else next
             }
             c == '@' -> {
-                if (i + 1 < n && (text[i + 1].isLetter() || text[i + 1] == '_')) {
+                if (i + 1 < n && (isIdentStartAt(text, i + 1) || text[i + 1] == '_')) {
                     var j = i + 1
-                    while (j < n && isDartIdentifierChar(text[j])) j++
+                    while (j < n && isDartIdentifierChar(text, j)) j++
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
                 } else {
                     i++
                 }
             }
-            isDartIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) || c == '$' -> {
                 var j = i
-                while (j < n && isDartIdentifierChar(text[j])) j++
+                while (j < n && isDartIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in DART_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -12446,7 +12575,7 @@ private val GROOVY_KEYWORDS = setOf(
 )
 
 /**
- * Whether [c] can sit inside a Groovy identifier: letters,
+ * Whether the character at [at] can sit inside a Groovy identifier: letters,
  * digits, underscore, and the dollar sign — a dollar is a
  * legal identifier character in Groovy ('$foo' compiles), so
  * the word reader must take it as part of the word, or the
@@ -12455,8 +12584,9 @@ private val GROOVY_KEYWORDS = setOf(
  * 'def', 'format' must not dye 'for' — so the word
  * reader and the boundary check share this one definition.
  */
-private fun isGroovyIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_' || c == '$'
+private fun isGroovyIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' ||
+        text[at] == '$'
 
 /**
  * Scan one Groovy block comment starting at the slash at
@@ -12806,18 +12936,18 @@ fun highlightGroovy(text: String): List<PythonSpan> {
                 i = scanGroovySlashyString(text, i, out)
             }
             c == '@' -> {
-                if (i + 1 < n && (text[i + 1].isLetter() || text[i + 1] == '_')) {
+                if (i + 1 < n && (isIdentStartAt(text, i + 1) || text[i + 1] == '_')) {
                     var j = i + 1
-                    while (j < n && isGroovyIdentifierChar(text[j])) j++
+                    while (j < n && isGroovyIdentifierChar(text, j)) j++
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
                 } else {
                     i++
                 }
             }
-            isGroovyIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) || c == '$' -> {
                 var j = i
-                while (j < n && isGroovyIdentifierChar(text[j])) j++
+                while (j < n && isGroovyIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in GROOVY_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -12870,7 +13000,7 @@ private val SCALA_KEYWORDS = setOf(
 )
 
 /**
- * Whether [c] can sit inside a Scala identifier: letters,
+ * Whether the character at [at] can sit inside a Scala identifier: letters,
  * digits, underscore, and the dollar sign — a dollar is a
  * legal identifier character in Scala ('$foo' compiles,
  * with only a warning that it is reserved for internal
@@ -12881,8 +13011,9 @@ private val SCALA_KEYWORDS = setOf(
  * the word reader and the boundary check share this one
  * definition.
  */
-private fun isScalaIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_' || c == '$'
+private fun isScalaIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' ||
+        text[at] == '$'
 
 /**
  * Scan one Scala block comment starting at the slash at
@@ -13008,7 +13139,7 @@ private fun scanScalaChar(
         (j + 1 >= n || text[j + 1] != '\'')
     ) return quoteAt + 1
     if (quoteAt > 0 &&
-        (isScalaIdentifierChar(text[quoteAt - 1]) ||
+        (isScalaIdentifierChar(text, quoteAt - 1) ||
             text[quoteAt - 1] == '\'')
     ) return quoteAt + 1
     if (j < n && (text[j] == '\n' || text[j] == '\r')) {
@@ -13030,8 +13161,8 @@ private fun scanScalaChar(
     // more (v0.1.231) — eating to the next quote would
     // swallow the rest of the line.
     var k = quoteAt + 1
-    if (k < n && (text[k].isLetter() || text[k] == '_')) {
-        while (k < n && isScalaIdentifierChar(text[k])) k++
+    if (k < n && (isIdentStartAt(text, k) || text[k] == '_')) {
+        while (k < n && isScalaIdentifierChar(text, k)) k++
         // A closing quote right after the run makes it a
         // (multi-char) character literal run, dyed whole;
         // without one it is a symbol and stops here.
@@ -13238,18 +13369,18 @@ fun highlightScala(text: String): List<PythonSpan> {
                 i = j
             }
             c == '@' -> {
-                if (i + 1 < n && (text[i + 1].isLetter() || text[i + 1] == '_')) {
+                if (i + 1 < n && (isIdentStartAt(text, i + 1) || text[i + 1] == '_')) {
                     var j = i + 1
-                    while (j < n && isScalaIdentifierChar(text[j])) j++
+                    while (j < n && isScalaIdentifierChar(text, j)) j++
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
                 } else {
                     i++
                 }
             }
-            isScalaIdentifierChar(c) -> {
+            isIdentWordStartAt(text, i) || c == '$' -> {
                 var j = i
-                while (j < n && isScalaIdentifierChar(text[j])) j++
+                while (j < n && isScalaIdentifierChar(text, j)) j++
                 if (j < n && text[j] == '"') {
                     val next = scanScalaStringAt(text, i, j, out)
                     i = if (next == j) j + 1 else next
@@ -13304,17 +13435,17 @@ private val HASKELL_KEYWORDS = setOf(
 )
 
 /**
- * Whether [c] can start a Haskell identifier: a letter
+ * Whether the character at [at] can start a Haskell identifier: a letter
  * (lowercase for values, uppercase for constructors and
  * types) or an underscore. A digit or a quote never starts
  * one — a digit starts a number, a quote starts a
  * character literal.
  */
-private fun isHaskellIdentifierStart(c: Char): Boolean =
-    c.isLetter() || c == '_'
+private fun isHaskellIdentifierStart(text: String, at: Int): Boolean =
+    isIdentStartAt(text, at) || text[at] == '_'
 
 /**
- * Whether [c] can sit inside a Haskell identifier: letters,
+ * Whether the character at [at] can sit inside a Haskell identifier: letters,
  * digits, underscore, and the prime — 'foo'' and 'don't'
  * are each one name under GHC (probe p15), so the word
  * reader must take the prime as part of the word, or the
@@ -13327,8 +13458,8 @@ private fun isHaskellIdentifierStart(c: Char): Boolean =
  * 'letter' must not dye 'let' — so the word reader and
  * the boundary check share this one definition.
  */
-private fun isHaskellIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_' || c == '\''
+private fun isHaskellIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' || text[at] == '\''
 
 /**
  * Whether [c] is a Haskell symbol character (an operator
@@ -13536,9 +13667,9 @@ fun highlightHaskell(text: String): List<PythonSpan> {
                 val next = scanHaskellChar(text, i, out)
                 i = if (next == i) i + 1 else next
             }
-            isHaskellIdentifierStart(c) -> {
+            isHaskellIdentifierStart(text, i) -> {
                 var j = i
-                while (j < n && isHaskellIdentifierChar(text[j])) j++
+                while (j < n && isHaskellIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in HASKELL_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -13584,18 +13715,18 @@ private val ELIXIR_KEYWORDS = setOf(
 )
 
 /**
- * Whether [c] can start an Elixir identifier: a letter
+ * Whether the character at [at] can start an Elixir identifier: a letter
  * (lowercase for values and variables, uppercase for module
  * names) or an underscore. A digit never starts one, a
  * question mark never starts one — `?a` is a character
  * literal, not an identifier — and a dollar never starts
  * one either.
  */
-private fun isElixirIdentifierStart(c: Char): Boolean =
-    c.isLetter() || c == '_'
+private fun isElixirIdentifierStart(text: String, at: Int): Boolean =
+    isIdentStartAt(text, at) || text[at] == '_'
 
 /**
- * Whether [c] can sit inside an Elixir identifier: letters,
+ * Whether the character at [at] can sit inside an Elixir identifier: letters,
  * digits, underscore, and a trailing `?` or `!` — `empty?`
  * and `save!` are each one name (probe p-ident-*), so the
  * word reader must take them as part of the word. A dollar
@@ -13607,8 +13738,9 @@ private fun isElixirIdentifierStart(c: Char): Boolean =
  * `format` must not dye `for` — so the word reader and the
  * boundary check share this one definition.
  */
-private fun isElixirIdentifierChar(c: Char): Boolean =
-    c.isLetterOrDigit() || c == '_' || c == '?' || c == '!'
+private fun isElixirIdentifierChar(text: String, at: Int): Boolean =
+    isIdentPartAt(text, at) || text[at] == '_' ||
+        text[at] == '?' || text[at] == '!'
 
 /**
  * Scan one Elixir double-quoted string or single-quoted
@@ -13958,7 +14090,7 @@ private fun skipElixirHole(text: String, openAt: Int, nest: Int): Int {
                 val next = scanElixirSigil(text, j, null, nest)
                 j = if (next == j) j + 1 else next
             }
-            c == '?' && (j == 0 || !isElixirIdentifierChar(text[j - 1])) -> {
+            c == '?' && (j == 0 || !isElixirIdentifierChar(text, j - 1)) -> {
                 j += if (j + 1 < n && text[j + 1] == '\\') {
                     if (j + 2 < n) 3 else 2
                 } else if (j + 1 < n) 2 else 1
@@ -14036,9 +14168,9 @@ fun highlightElixir(text: String): List<PythonSpan> {
             c == ':' -> {
                 when {
                     i + 1 < n && text[i + 1] == ':' -> i += 2
-                    i + 1 < n && isElixirIdentifierStart(text[i + 1]) -> {
+                    i + 1 < n && isElixirIdentifierStart(text, i + 1) -> {
                         var j = i + 1
-                        while (j < n && isElixirIdentifierChar(text[j])) j++
+                        while (j < n && isElixirIdentifierChar(text, j)) j++
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                         i = j
                     }
@@ -14052,17 +14184,17 @@ fun highlightElixir(text: String): List<PythonSpan> {
             c == '@' -> {
                 var j = i + 1
                 while (j < n && (text[j] == ' ' || text[j] == '\t')) j++
-                if (j < n && isElixirIdentifierStart(text[j])) {
-                    while (j < n && isElixirIdentifierChar(text[j])) j++
+                if (j < n && isElixirIdentifierStart(text, j)) {
+                    while (j < n && isElixirIdentifierChar(text, j)) j++
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
                 } else {
                     i++
                 }
             }
-            isElixirIdentifierStart(c) -> {
+            isElixirIdentifierStart(text, i) -> {
                 var j = i
-                while (j < n && isElixirIdentifierChar(text[j])) j++
+                while (j < n && isElixirIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
                 if (word in ELIXIR_KEYWORDS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
