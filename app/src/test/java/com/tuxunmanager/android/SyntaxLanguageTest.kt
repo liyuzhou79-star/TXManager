@@ -40896,4 +40896,377 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun esc246Fixes() {
+        // v0.1.246 escape audit: six places where an
+        // escape ended a span early, swallowed code, or
+        // was read as the thing it escapes.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        // Lua: the z escape skips blanks across lines.
+        val luaZ = "x = \"a\\z\n   b\"\ny = true"
+        assertEquals(
+            listOf("\"a\\z\n   b\""),
+            strings(luaZ, SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"), keywords(luaZ, SyntaxLanguage.LUA)
+        )
+        // Shell: escaped metacharacters outside quotes
+        // are literal word characters, not syntax.
+        for (text in listOf(
+            "echo \\\"hi\\\"; echo bye",
+            "echo \\\$HOME; echo bye",
+            "echo \\\${HOME}; echo bye",
+            "echo \\`hi\\`; echo bye",
+            "echo \\\'hi\\'; echo bye"
+        )) {
+            assertEquals(
+                listOf("echo", "echo"),
+                keywords(text, SyntaxLanguage.SHELL)
+            )
+            assertEquals(
+                emptyList<String>(),
+                strings(text, SyntaxLanguage.SHELL)
+            )
+        }
+        // Shell: a heredoc delimiter may be escaped.
+        val heredoc = "cat <<\\EOF\necho hidden\nEOF\necho bye"
+        assertEquals(
+            listOf("cat", "echo"),
+            keywords(heredoc, SyntaxLanguage.SHELL)
+        )
+        // CSS: escaped names are single names.
+        assertEquals(
+            listOf(".a\\:b", "col\\or"),
+            keywords(
+                ".a\\:b { col\\or: red; }", SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf(".\\41 bc", "color"),
+            keywords(
+                ".\\41 bc { color: red; }", SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf("#a\\#b", "color"),
+            keywords(
+                "#a\\#b { color: red; }", SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf(":root", "--a\\:b", "a", "color", "--a\\:b"),
+            keywords(
+                ":root { --a\\:b: red; } " +
+                    "a { color: var(--a\\:b); }",
+                SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf("@\\media", "a", "color"),
+            keywords(
+                "@\\media screen { a { color: red; } }",
+                SyntaxLanguage.CSS
+            )
+        )
+        // CSS: an escaped close paren stays in the url.
+        val cssUrl =
+            "a { background: url(x\\)y.png); color: red; }"
+        assertEquals(
+            listOf("x\\)y.png"), strings(cssUrl, SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "background", "color"),
+            keywords(cssUrl, SyntaxLanguage.CSS)
+        )
+        // Markdown: an escaped marker is not the closer.
+        assertEquals(
+            listOf("*a\\*b*"),
+            keywords("*a\\*b* tail", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("**a\\**b**"),
+            keywords("**a\\**b** tail", SyntaxLanguage.MARKDOWN)
+        )
+        // Rust: C strings and raw C strings dye whole,
+        // prefix included, like byte strings do.
+        val rustC = "let s = c\"a\\\"b\"; let y = 1;"
+        assertEquals(
+            listOf("c\"a\\\"b\""),
+            strings(rustC, SyntaxLanguage.RUST)
+        )
+        val rustRawC = "let s = cr#\"a \"b\" \"#; let y = 1;"
+        assertEquals(
+            listOf("cr#\"a \"b\" \"#"),
+            strings(rustRawC, SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "let"),
+            keywords(rustRawC, SyntaxLanguage.RUST)
+        )
+        // INI: an escaped quote inside a double-quoted
+        // value does not end the value.
+        val ini = "key = \"a\\\"b\"\nkey2 = true"
+        assertEquals(
+            listOf("\"a\\\"b\""),
+            strings(ini, SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("key", "key2", "true"),
+            keywords(ini, SyntaxLanguage.INI)
+        )
+    }
+
+    @Test
+    fun esc246Forms() {
+        // The ordinary escape shapes of every language
+        // keep their colors: the string dyes whole and
+        // the code after it dyes as code.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        // C family escapes and char literals.
+        assertEquals(
+            listOf("char", "int"),
+            keywords(
+                "char*s=\"a\\n\\t\\\\\\\"\\'\"; int y;",
+                SyntaxLanguage.C
+            )
+        )
+        assertEquals(
+            listOf("auto", "int"),
+            keywords(
+                "auto s=R\"d(a)\"b)d\"; int y;",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+        assertEquals(
+            listOf("string", "int"),
+            keywords(
+                "string s=@\"a\"\"b\\n\"; int y;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        // Python raw and f-string forms.
+        assertEquals(
+            listOf("True"),
+            keywords(
+                "x=r\"\\\"\"; y=True", SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("f\"{{lit}} {y}\""),
+            strings(
+                "x=f\"{{lit}} {y}\"", SyntaxLanguage.PYTHON
+            )
+        )
+        // JS/TS template and regex escapes.
+        assertEquals(
+            listOf("let", "let"),
+            keywords(
+                "let s=`a\\`b\\\${x}c`; let y=1;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("let", "let"),
+            keywords(
+                "let r=/[\\]a]/; let y=1;",
+                SyntaxLanguage.TYPESCRIPT
+            )
+        )
+        // Kotlin and Java escapes.
+        assertEquals(
+            listOf("val", "val"),
+            keywords(
+                "val s=\"a\\\$b\"; val y=1",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("String", "int"),
+            keywords(
+                "String s=\"a\\s b\"; int y;",
+                SyntaxLanguage.JAVA
+            )
+        )
+        // Rust, Go raw forms.
+        assertEquals(
+            listOf("let", "let"),
+            keywords(
+                "let s=r#\"a \"b\" #\"#; let y=1;",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf("var", "var"),
+            keywords(
+                "var s=`a\\\"b`; var y=1", SyntaxLanguage.GO
+            )
+        )
+        // PHP single quotes take only two escapes.
+        assertEquals(
+            listOf("'a\\n\\'b\\\\'"),
+            strings(
+                "<?php \$a='a\\n\\'b\\\\'; \$y=1;",
+                SyntaxLanguage.PHP
+            )
+        )
+        // Ruby percent forms and suppressed interpolation.
+        assertEquals(
+            listOf("%q(a\\)b)"),
+            strings("x=%q(a\\)b); y=1", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"a\\#{y}b\""),
+            strings("x=\"a\\#{y}b\"; z=1", SyntaxLanguage.RUBY)
+        )
+        // Shell quote forms side by side.
+        assertEquals(
+            listOf("'a b'", "\"c \\\$d\"", "\$'e\\nf'"),
+            strings(
+                "echo 'a b' \"c \\\$d\" \$'e\\nf'",
+                SyntaxLanguage.SHELL
+            )
+        )
+        // SQL doubled quotes and the E form.
+        assertEquals(
+            listOf("'a''b'", "E'c\\'d'"),
+            strings(
+                "SELECT 'a''b', E'c\\'d' FROM t;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // YAML and TOML quoted forms.
+        assertEquals(
+            listOf("'it''s'", "\"x\\\"y\""),
+            strings(
+                "a: 'it''s'\nb: \"x\\\"y\"\n",
+                SyntaxLanguage.YAML
+            )
+        )
+        assertEquals(
+            listOf("\"x\\\"y\\n\"", "'x\\n'"),
+            strings(
+                "a = \"x\\\"y\\n\"\nb = 'x\\n'\n",
+                SyntaxLanguage.TOML
+            )
+        )
+        // JSON escapes, illegal ones included, stay in
+        // the string.
+        assertEquals(
+            listOf("true"),
+            keywords(
+                "{\"a\": \"x\\qy\\u0041\", \"b\": true}",
+                SyntaxLanguage.JSON
+            )
+        )
+        // CSS and HTML/XML string forms.
+        assertEquals(
+            listOf("a", "content", "color"),
+            keywords(
+                "a { content: \"x\\\"y\"; color: red; }",
+                SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf("\"a &amp; b\""),
+            strings(
+                "<p title=\"a &amp; b\">x</p>",
+                SyntaxLanguage.HTML
+            )
+        )
+        assertEquals(
+            listOf("\"x &amp; y\""),
+            strings(
+                "<a b=\"x &amp; y\">t</a>", SyntaxLanguage.XML
+            )
+        )
+        // Markdown escaped punctuation stays literal.
+        assertEquals(
+            emptyList<String>(),
+            keywords(
+                "\\*not emph\\* and \\[not link\\]",
+                SyntaxLanguage.MARKDOWN
+            )
+        )
+        // Assembly string and char escapes.
+        assertEquals(
+            listOf(".asciz", "mov", "x0", "x1"),
+            keywords(
+                ".asciz \"a\\\"b\\n\"\nmov x0, x1\n",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        // Scala, Swift, Dart, Groovy forms.
+        assertEquals(
+            listOf("val", "val"),
+            keywords(
+                "val s=s\"a\$\$b \$x\"; val z=1",
+                SyntaxLanguage.SCALA
+            )
+        )
+        assertEquals(
+            listOf("#\"a\\\"b\\#n\"#"),
+            strings(
+                "let s=#\"a\\\"b\\#n\"#; let y=1",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("r'a\\nb'"),
+            strings(
+                "var s=r'a\\nb'; var y=1;", SyntaxLanguage.DART
+            )
+        )
+        assertEquals(
+            listOf("/a\\/b/"),
+            strings(
+                "def s=/a\\/b/; def y=1", SyntaxLanguage.GROOVY
+            )
+        )
+        // Elixir and Haskell forms.
+        assertEquals(
+            listOf("~s(a\\)b)"),
+            strings("x=~s(a\\)b); y=1", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("'\\''"),
+            strings("x = '\\''\ny = 1\n", SyntaxLanguage.HASKELL)
+        )
+        // Lua hex, unicode and long bracket forms.
+        assertEquals(
+            listOf("\"\\x41\\u{1F600}\"", "[[a\\\"b]]"),
+            strings(
+                "x=\"\\x41\\u{1F600}\"; y=[[a\\\"b]]",
+                SyntaxLanguage.LUA
+            )
+        )
+        // INI plain quoted values still dye whole.
+        assertEquals(
+            listOf("\"abc\""),
+            strings(
+                "key = \"abc\"\nkey2 = true", SyntaxLanguage.INI
+            )
+        )
+    }
+
 }

@@ -6951,6 +6951,74 @@ private fun isCssNameChar(text: String, at: Int): Boolean =
     isIdentPartAt(text, at) || text[at] == '_' || text[at] == '-'
 
 /**
+ * The offset just past the CSS escape starting at the
+ * backslash at [at], or [at] when there is no escape there
+ * (v0.1.246): a backslash plus one to six hex digits plus
+ * one optional blank terminator, or a backslash plus any
+ * one character except a newline. The class written with
+ * an escaped colon and the class written with a hex escape
+ * are single names, escapes and all.
+ */
+private fun cssEscapeEnd(text: String, at: Int): Int {
+    val n = text.length
+    if (at + 1 >= n) return at
+    val c = text[at + 1]
+    if (c == '\n' || c == '\r') return at
+    if (c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F') {
+        var j = at + 1
+        var digits = 0
+        while (j < n && digits < 6 &&
+            (text[j] in '0'..'9' || text[j] in 'a'..'f' ||
+                text[j] in 'A'..'F')
+        ) {
+            j++
+            digits++
+        }
+        if (j < n && (text[j] == ' ' || text[j] == '\t' ||
+                text[j] == '\n' || text[j] == '\r' ||
+                text[j] == '\u000C')
+        ) {
+            j++
+            if (text[j - 1] == '\r' && j < n && text[j] == '\n') j++
+        }
+        return j
+    }
+    return at + 2
+}
+
+/**
+ * Whether a CSS name can start at [at]: a name-start
+ * character or an escape (v0.1.246), so a class or type
+ * selector written wholly as an escape still counts.
+ */
+private fun isCssNameStartAt(text: String, at: Int): Boolean =
+    at < text.length &&
+        (isCssNameStart(text, at) ||
+            (text[at] == '\\' && cssEscapeEnd(text, at) > at))
+
+/**
+ * The offset just past the CSS name starting at [start]:
+ * name characters and escapes run together as one name
+ * (v0.1.246), so an escaped colon inside a class name is
+ * part of the name, never a pseudo-class colon.
+ */
+private fun cssNameEnd(text: String, start: Int): Int {
+    val n = text.length
+    var j = start
+    while (j < n) {
+        if (text[j] == '\\') {
+            val end = cssEscapeEnd(text, j)
+            if (end == j) break
+            j = end
+            continue
+        }
+        if (!isCssNameChar(text, j)) break
+        j++
+    }
+    return j
+}
+
+/**
  * Scan one CSS string starting at the quote at [quoteAt]: a
  * double or single quote runs to the matching quote on the same
  * line. CSS has backslash escapes, so a backslash saves the
@@ -7011,9 +7079,20 @@ private fun scanCssUrl(
         return scanCssString(text, j, out)
     }
     var k = j
-    while (k < n && text[k] != ')' && text[k] != '\n') k++
+    while (k < n && text[k] != ')' && text[k] != '\n') {
+        // An escaped close paren is part of the address
+        // (v0.1.246), not the end of the url.
+        if (text[k] == '\\' && k + 1 < n && text[k + 1] != '\n') {
+            k += 2
+            continue
+        }
+        k++
+    }
+    if (k > n) k = n
     var end = k
-    while (end > j && (text[end - 1] == ' ' || text[end - 1] == '\t')) end--
+    while (end > j && (text[end - 1] == ' ' || text[end - 1] == '\t') &&
+        (end - 2 < j || text[end - 2] != '\\')
+    ) end--
     if (end > j) {
         out.add(PythonSpan(j, end, PythonSpanKind.String))
     }
@@ -7052,8 +7131,8 @@ private fun isPropertyColon(text: String, colonAt: Int): Boolean {
     val n = text.length
     var k = colonAt + 1
     while (k < n && text[k].isWhitespace()) k++
-    if (k >= n || !isCssNameStart(text, k)) return true
-    while (k < n && isCssNameChar(text, k)) k++
+    if (k >= n || !isCssNameStartAt(text, k)) return true
+    k = cssNameEnd(text, k)
     while (k < n && text[k].isWhitespace()) k++
     return k >= n || text[k] != '{'
 }
@@ -7085,7 +7164,11 @@ private fun isPropertyColon(text: String, colonAt: Int): Boolean {
  * .box1 still dye whole. The .scss / .less forms map here
  * too (v0.1.230), so a '//' line comment dyes gray whole
  * (v0.1.244); the custom property name inside var and after
- * an @property rule dyes like its definition does.
+ * an @property rule dyes like its definition does. A name
+ * may be written with escapes (v0.1.246): an escaped colon
+ * inside a class name is part of the name, a hex escape
+ * names the character it encodes, and an escaped close
+ * paren inside an unquoted url is part of the address.
  */
 fun highlightCss(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -7152,9 +7235,9 @@ fun highlightCss(text: String): List<PythonSpan> {
                         out.add(PythonSpan(i, i + 10, PythonSpanKind.Keyword))
                         i += 10
                     }
-                    isIdentStartAt(text, i) || c == '_' || c == '-' -> {
-                        var j = i
-                        while (j < n && isCssNameChar(text, j)) j++
+                    isIdentStartAt(text, i) || c == '_' || c == '-' ||
+                        (c == '\\' && cssEscapeEnd(text, i) > i) -> {
+                        val j = cssNameEnd(text, i)
                         // var reference: the custom property
                         // name dyes like its definition.
                         if (j - i == 3 && j < n && text[j] == '(' &&
@@ -7167,10 +7250,7 @@ fun highlightCss(text: String): List<PythonSpan> {
                             if (k + 1 < n && text[k] == '-' &&
                                 text[k + 1] == '-'
                             ) {
-                                var nameEnd = k
-                                while (nameEnd < n &&
-                                    isCssNameChar(text, nameEnd)
-                                ) nameEnd++
+                                val nameEnd = cssNameEnd(text, k)
                                 out.add(
                                     PythonSpan(
                                         k, nameEnd,
@@ -7193,9 +7273,8 @@ fun highlightCss(text: String): List<PythonSpan> {
                     else -> i++
                 }
             }
-            c == '@' && i + 1 < n && isCssNameStart(text, i + 1) -> {
-                var j = i + 1
-                while (j < n && isCssNameChar(text, j)) j++
+            c == '@' && i + 1 < n && isCssNameStartAt(text, i + 1) -> {
+                val j = cssNameEnd(text, i + 1)
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 inAtPrelude = true
                 atPropertyName = text.regionMatches(
@@ -7203,15 +7282,13 @@ fun highlightCss(text: String): List<PythonSpan> {
                 ) && j - i == 9
                 i = j
             }
-            c == '.' && i + 1 < n && isCssNameStart(text, i + 1) && !inAtPrelude -> {
-                var j = i + 1
-                while (j < n && isCssNameChar(text, j)) j++
+            c == '.' && i + 1 < n && isCssNameStartAt(text, i + 1) && !inAtPrelude -> {
+                val j = cssNameEnd(text, i + 1)
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
-            c == '#' && i + 1 < n && isCssNameStart(text, i + 1) && !inAtPrelude -> {
-                var j = i + 1
-                while (j < n && isCssNameChar(text, j)) j++
+            c == '#' && i + 1 < n && isCssNameStartAt(text, i + 1) && !inAtPrelude -> {
+                val j = cssNameEnd(text, i + 1)
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 i = j
             }
@@ -7219,17 +7296,17 @@ fun highlightCss(text: String): List<PythonSpan> {
                 var j = i
                 if (j + 1 < n && text[j + 1] == ':') j++
                 j++
-                if (j < n && isCssNameStart(text, j)) {
-                    while (j < n && isCssNameChar(text, j)) j++
+                if (j < n && isCssNameStartAt(text, j)) {
+                    j = cssNameEnd(text, j)
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
                 } else {
                     i++
                 }
             }
-            isIdentStartAt(text, i) || c == '_' || c == '-' -> {
-                var j = i
-                while (j < n && isCssNameChar(text, j)) j++
+            isIdentStartAt(text, i) || c == '_' || c == '-' ||
+                (c == '\\' && cssEscapeEnd(text, i) > i) -> {
+                val j = cssNameEnd(text, i)
                 // A word glued to a digit is a number tail:
                 // the n of 2n+1, the px of a SCSS variable
                 // value 10px. Never a selector (v0.1.234).
@@ -7956,7 +8033,10 @@ private fun scanShellVariable(
  * stays plain. 'for' / 'select' headers keep their list words
  * plain until 'do', ';' or a newline; 'case' headers keep the
  * subject plain until 'in', then the pattern words stay plain
- * until the pattern close bracket — the terminators ';;', ';&'
+ * until the pattern close bracket. An escaped metacharacter
+ * outside quotes is a literal word character (v0.1.246),
+ * and a heredoc delimiter may quote or escape any of its
+ * characters. — the terminators ';;', ';&'
  * and ';;&' go back to pattern position, and a '|' inside a
  * pattern is alternation, not a pipe (v0.1.234). A word followed by '(' on the same line is a function
  * definition, not a call, and stays plain. Heredoc bodies
@@ -8025,6 +8105,20 @@ fun highlightShell(text: String): List<PythonSpan> {
             c == '\\' && i + 1 < n && text[i + 1] == '\n' -> {
                 // Line continuation: the next line is the same
                 // logical line, so command position does not reset.
+                i += 2
+            }
+            c == '\\' && i + 1 < n &&
+                !isIdentStartAt(text, i + 1) && text[i + 1] != '_' -> {
+                // An escaped metacharacter outside quotes is a
+                // literal word character (v0.1.246): the quote
+                // of an escaped quote opens no string, the
+                // dollar of an escaped dollar starts no
+                // expansion, an escaped backquote runs no
+                // command. The pair is one word, so what
+                // follows it is an argument. An escaped letter
+                // falls through instead, so the word itself
+                // still dyes in command position.
+                expectCommand = false
                 i += 2
             }
             c == '#' && (i == 0 || text[i - 1] == ' ' ||
@@ -8162,21 +8256,34 @@ fun highlightShell(text: String): List<PythonSpan> {
                         j++
                     }
                     while (j < n && (text[j] == ' ' || text[j] == '\t')) j++
-                    val delim: String
-                    if (j < n && (text[j] == '"' || text[j] == '\'')) {
-                        val quote = text[j]
-                        var k = j + 1
-                        while (k < n && text[k] != quote) k++
-                        delim = text.substring(j + 1, k)
-                        j = if (k < n) k + 1 else k
-                    } else {
-                        val start = j
-                        while (j < n && (isIdentPartAt(text, j) ||
-                            text[j] == '_' || text[j] == '-' ||
-                            text[j] == '.')
-                        ) j++
-                        delim = text.substring(start, j)
+                    // The delimiter word may quote or escape
+                    // any of its characters (v0.1.246): the
+                    // backslash form and the quoted form name
+                    // the same literal delimiter, so the body
+                    // still ends at the plain word.
+                    val delimBuf = StringBuilder()
+                    while (j < n) {
+                        val d = text[j]
+                        if (d == '\\' && j + 1 < n &&
+                            text[j + 1] != '\n'
+                        ) {
+                            delimBuf.append(text[j + 1])
+                            j += 2
+                        } else if (d == '"' || d == '\'') {
+                            var k = j + 1
+                            while (k < n && text[k] != d) k++
+                            delimBuf.append(text.substring(j + 1, k))
+                            j = if (k < n) k + 1 else k
+                        } else if (isIdentPartAt(text, j) ||
+                            d == '_' || d == '-' || d == '.'
+                        ) {
+                            delimBuf.append(d)
+                            j++
+                        } else {
+                            break
+                        }
                     }
+                    val delim = delimBuf.toString()
                     if (delim.isNotEmpty()) {
                         heredocQueue.add(Pair(delim, stripTabs))
                     }
@@ -8619,7 +8726,13 @@ private fun scanIniValueStrings(
         val c = text[i]
         if (c == '"') {
             var j = i + 1
-            while (j < end && text[j] != '"') j++
+            while (j < end && text[j] != '"') {
+                // Inside a double-quoted value a backslash
+                // escapes the next character (v0.1.246), so
+                // an escaped quote does not end the value.
+                if (text[j] == '\\' && j + 1 < end) j++
+                j++
+            }
             if (j < end) j++
             out.add(PythonSpan(i, j, PythonSpanKind.String))
             i = j
@@ -8696,8 +8809,10 @@ private fun iniHasContinuationAhead(
  * header. An escaped separator in a key (the .properties
  * key\=name form) is part of the key, and a value line
  * ending in a backslash continues onto the next line
- * whatever its indent (v0.1.244). true / false dye Keyword
- * only when the whole
+ * whatever its indent (v0.1.244). Inside a double-quoted
+ * value a backslash escapes the next character (v0.1.246),
+ * so an escaped quote does not end the value. true / false
+ * dye Keyword only when the whole
  * value is exactly that word, any case (configparser
  * getboolean is case-insensitive; unlike TOML, True
  * and TRUE are legal here) and no continuation
@@ -9201,6 +9316,12 @@ private fun scanMarkdownEmphasis(text: String, openAt: Int, to: Int): Int {
     if (double) {
         var j = contentStart
         while (j + 1 < to) {
+            // An escaped marker is literal text, never the
+            // closer (v0.1.246).
+            if (text[j] == '\\' && isMarkdownPunct(text[j + 1])) {
+                j += 2
+                continue
+            }
             if (text[j] == marker && text[j + 1] == marker) {
                 if (text[j - 1] != ' ' && text[j - 1] != '\t' &&
                     !(marker == '_' && j + 2 < to && isMarkdownWordChar(text, j + 2))
@@ -9217,6 +9338,14 @@ private fun scanMarkdownEmphasis(text: String, openAt: Int, to: Int): Int {
     }
     var j = contentStart
     while (j < to) {
+        // An escaped marker is literal text, never the
+        // closer (v0.1.246).
+        if (text[j] == '\\' && j + 1 < to &&
+            isMarkdownPunct(text[j + 1])
+        ) {
+            j += 2
+            continue
+        }
         if (text[j] == marker) {
             if (j + 1 < to && text[j + 1] == marker) {
                 j += 2
@@ -9864,7 +9993,8 @@ private fun isRustIdentifierChar(text: String, at: Int): Boolean =
 /**
  * The offset of the opening quote of the Rust string starting
  * at [i], or -1 when [i] does not start one: a bare quote, a
- * byte string, a raw string with any number of hashes. A lone
+ * byte string, a C string, a raw string with any number of
+ * hashes, or the raw byte and raw C forms (v0.1.246). A lone
  * r or b that is not glued to a quote is an ordinary
  * identifier, and r followed by a hash and a letter is a raw
  * identifier, not a string.
@@ -9873,7 +10003,7 @@ private fun rustStringQuoteAt(text: String, i: Int): Int {
     val n = text.length
     if (text[i] == '"') return i
     var p = i
-    if (text[p] == 'b') {
+    if (text[p] == 'b' || text[p] == 'c') {
         p++
         if (p >= n) return -1
     }
@@ -10166,7 +10296,8 @@ fun highlightRust(text: String): List<PythonSpan> {
             c == '"' -> {
                 i = scanRustString(text, i, i, out)
             }
-            (c == 'r' || c == 'b') && rustStringQuoteAt(text, i) >= 0 -> {
+            (c == 'r' || c == 'b' || c == 'c') &&
+                rustStringQuoteAt(text, i) >= 0 -> {
                 i = scanRustString(text, i, rustStringQuoteAt(text, i), out)
             }
             c == 'r' && i + 1 < n && text[i + 1] == '#' &&
@@ -11974,7 +12105,16 @@ private fun scanLuaShortString(
             return j
         }
         if (c == '\\') {
-            j += if (j + 1 < n) 2 else 1
+            // The z escape skips every following blank,
+            // newlines included (v0.1.246): the string
+            // continues on the next line, it does not end
+            // at the line break the escape jumped over.
+            if (j + 1 < n && text[j + 1] == 'z') {
+                j += 2
+                while (j < n && text[j].isWhitespace()) j++
+            } else {
+                j += if (j + 1 < n) 2 else 1
+            }
             continue
         }
         if (c == quote) {
@@ -11996,9 +12136,11 @@ private fun scanLuaShortString(
  * never dyed; a keyword inside a longer identifier ('localize',
  * 'endif') is never dyed. Numbers stay plain, and the '..'
  * concat, the '...' vararg, '//', '~=' and '::' labels stay
- * plain punctuation — the colors are provisional, copied from
- * the Python set, until a screenshot of MT opening a .lua file
- * says otherwise.
+ * plain punctuation. The z escape in a short string skips
+ * every following blank, newlines included (v0.1.246), so
+ * the string continues on the next line. The colors are
+ * provisional, copied from the Python set, until a
+ * screenshot of MT opening a .lua file says otherwise.
  */
 fun highlightLua(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
