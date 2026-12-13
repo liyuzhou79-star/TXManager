@@ -2043,7 +2043,14 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
     // v0.1.254 function audit: inline and export
     // declaration macros, the same Foundation class
     // as nil and NSLog above
-    "NS_INLINE", "FOUNDATION_EXPORT", "OBJC_EXPORT"
+    "NS_INLINE", "FOUNDATION_EXPORT", "OBJC_EXPORT",
+    // v0.1.255 variable audit: the block storage
+    // qualifier beside __weak and __strong above,
+    // the interface-builder declaration macros
+    // beside IBOutlet above, and the typeof
+    // declaration forms the C table already dyes
+    "__block", "IBInspectable", "IB_DESIGNABLE",
+    "typeof", "__typeof__", "__auto_type"
 )
 
 /** The preprocessor words that take a header name in ObjC:
@@ -10051,7 +10058,17 @@ fun highlightSql(text: String): List<PythonSpan> {
                 ) {
                     i = scanSqlString(text, j, out, i, true)
                 } else {
-                    if (word.uppercase() in SQL_WORDS) {
+                    // v0.1.255 variable audit: a word glued
+                    // to an at sign, a dollar or a single
+                    // colon is a variable or parameter name
+                    // and stays plain even when it spells a
+                    // keyword; a double colon is a cast, so
+                    // the type after it still dyes.
+                    val glued = i > 0 && (text[i - 1] == '@' ||
+                        text[i - 1] == '$' ||
+                        (text[i - 1] == ':' &&
+                            (i < 2 || text[i - 2] != ':')))
+                    if (!glued && word.uppercase() in SQL_WORDS) {
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     }
                     i = j
@@ -12355,7 +12372,25 @@ fun highlightLua(text: String): List<PythonSpan> {
                 var j = i
                 while (j < n && isLuaIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
-                if (word in LUA_KEYWORDS || word in LUA_BUILTINS) {
+                // v0.1.255 variable audit: the declaration
+                // attributes dye only inside their angle
+                // brackets; as plain variable names the
+                // same words stay plain, they are not
+                // reserved words in Lua.
+                var attr = false
+                if (word == "const" || word == "close") {
+                    var b = i - 1
+                    while (b >= 0 && (text[b] == ' ' ||
+                            text[b] == '\t')) b--
+                    var f = j
+                    while (f < n && (text[f] == ' ' ||
+                            text[f] == '\t')) f++
+                    attr = b >= 0 && text[b] == '<' &&
+                        f < n && text[f] == '>'
+                }
+                if (attr || word in LUA_KEYWORDS ||
+                    word in LUA_BUILTINS
+                ) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 }
                 i = j

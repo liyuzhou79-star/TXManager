@@ -43934,4 +43934,183 @@ class SyntaxLanguageTest {
             )
         }
     }
+
+    @Test
+    fun var255SqlVariablePrefix() {
+        // v0.1.255 variable audit: a variable or parameter
+        // name glued to an at sign, a dollar or a single
+        // colon dyed when it spelled a keyword or a
+        // function name; names stay plain, a cast type
+        // after a double colon still dyes.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "DECLARE", "INT", "SET", "SELECT", "true"
+            ),
+            keywords(
+                "DECLARE @count INT = 1;\n" +
+                    "SET @sum = @count + 1;\n" +
+                    "SELECT @count, @sum, @@VERSION, true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("SELECT", "true"),
+            keywords(
+                "SELECT @select, @from, @max, :count, " +
+                    "\$sum, true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Bare function names and cast types still dye.
+        assertEquals(
+            listOf("SELECT", "COUNT", "int", "true"),
+            keywords(
+                "SELECT COUNT(*), x::int, true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Declaration forms in other languages still dye.
+        assertEquals(
+            listOf(
+                "val", "value", "by", "lazy", "true",
+                "val", "true"
+            ),
+            keywords(
+                "val value by lazy { true }\nval y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "package", "const", "iota", "var", "true"
+            ),
+            keywords(
+                "package main\nconst (\n  A = iota\n)\n" +
+                    "var y = true",
+                SyntaxLanguage.GO
+            )
+        )
+    }
+
+    @Test
+    fun var255LuaDeclAttributes() {
+        // v0.1.255 variable audit: the Lua declaration
+        // attributes stayed plain inside their angle
+        // brackets while local already dyed; the same
+        // words as variable names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "local", "const", "local", "close",
+                "local", "true"
+            ),
+            keywords(
+                "local max <const> = 10\n" +
+                    "local file <close> = io.open('x')\n" +
+                    "local y = true",
+                SyntaxLanguage.LUA
+            )
+        )
+        assertEquals(
+            listOf("local", "const", "local", "true"),
+            keywords(
+                "local max < const > = 10\n" +
+                    "local y = true",
+                SyntaxLanguage.LUA
+            )
+        )
+        for (word in listOf("const", "close")) {
+            assertTrue(
+                !keywords(
+                    "local " + word + " = 1\nlocal y = true",
+                    SyntaxLanguage.LUA
+                ).contains(word)
+            )
+        }
+        // Shell declaration forms still dye.
+        assertEquals(
+            listOf("local", "declare", "echo"),
+            keywords(
+                "run() {\n  local name=1\n" +
+                    "  declare count=2\n  echo hi\n}\ny=1",
+                SyntaxLanguage.SHELL
+            )
+        )
+    }
+
+    @Test
+    fun var255ObjcDeclWords() {
+        // v0.1.255 variable audit: the block storage
+        // qualifier, the interface-builder declaration
+        // macros and the typeof declaration forms stayed
+        // plain while their sibling words already dyed.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "__block", "NSInteger", "__auto_type",
+                "typeof", "__typeof__", "BOOL", "YES"
+            ),
+            keywords(
+                "__block NSInteger count = 0;\n" +
+                    "__auto_type value = compute();\n" +
+                    "typeof(value) other = value;\n" +
+                    "__typeof__(value) third = value;\n" +
+                    "BOOL y = YES;",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        assertEquals(
+            listOf(
+                "@interface", "NSObject", "@property",
+                "IBInspectable", "NSInteger", "@end",
+                "IB_DESIGNABLE", "@interface", "NSObject",
+                "@end", "BOOL", "YES"
+            ),
+            keywords(
+                "@interface A : NSObject\n" +
+                    "@property (nonatomic) " +
+                    "IBInspectable NSInteger count;\n" +
+                    "@end\nIB_DESIGNABLE\n" +
+                    "@interface B : NSObject\n@end\n" +
+                    "BOOL y = YES;",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        // Property attribute words stay plain by the
+        // introduction rule, per word.
+        for (word in listOf(
+            "nonatomic", "strong", "weak", "copy",
+            "assign", "readonly", "getter", "setter"
+        )) {
+            assertTrue(
+                !keywords(
+                    "@property (" + word +
+                        ") NSString *name;",
+                    SyntaxLanguage.OBJECTIVE_C
+                ).contains(word)
+            )
+        }
+        // Swift wrappers and weak still dye.
+        assertEquals(
+            listOf(
+                "struct", "@State", "private", "var",
+                "var", "true"
+            ),
+            keywords(
+                "struct V { @State private var count = 0; " +
+                    "var y = true }",
+                SyntaxLanguage.SWIFT
+            )
+        )
+    }
 }
