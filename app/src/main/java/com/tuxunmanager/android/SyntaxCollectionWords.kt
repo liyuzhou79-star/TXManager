@@ -1139,3 +1139,160 @@ internal val SQL_SER_FUNCTIONS = SQL_TIME_FUNCTIONS + setOf(
     "JSON_QUERY", "TO_JSON", "JSON_PARSE", "JSON_SERIALIZE",
     "XMLPARSE", "XMLSERIALIZE"
 )
+
+/** MessageDigest and Cipher, SecureRandom and Mac beside Json; getInstance stays plain. (v0.1.269 crypto and hash audit). */
+internal val KOTLIN_CRYPTO_WORDS = KOTLIN_SER_WORDS + setOf(
+    "MessageDigest", "Cipher", "KeyGenerator", "KeyPairGenerator",
+    "SecretKeySpec", "SecureRandom", "Mac", "Signature",
+    "IvParameterSpec", "GCMParameterSpec", "PBEKeySpec", "SecretKeyFactory",
+    "KeyAgreement", "KeyStore", "PrivateKey", "PublicKey",
+    "KeyPair", "SecretKey", "X509EncodedKeySpec", "PKCS8EncodedKeySpec"
+)
+
+/** MessageDigest and Cipher, SecureRandom and Signature beside ObjectMapper. (v0.1.269 crypto and hash audit). */
+internal val JAVA_CRYPTO_WORDS = JAVA_SER_WORDS + setOf(
+    "MessageDigest", "Cipher", "KeyGenerator", "KeyPairGenerator",
+    "SecretKeySpec", "SecureRandom", "Mac", "Signature",
+    "IvParameterSpec", "GCMParameterSpec", "PBEKeySpec", "SecretKeyFactory",
+    "KeyAgreement", "KeyStore", "PrivateKey", "PublicKey",
+    "KeyPair", "SecretKey", "X509EncodedKeySpec", "PKCS8EncodedKeySpec"
+)
+
+/** crypto and subtle, getRandomValues and createHash beside JSON; digest and encrypt stay plain. (v0.1.269 crypto and hash audit). */
+internal val JAVASCRIPT_CRYPTO_WORDS = JAVASCRIPT_SER_WORDS + setOf(
+    "crypto", "subtle", "getRandomValues", "randomUUID",
+    "createHash", "createCipheriv", "createDecipheriv", "createHmac",
+    "createSign", "createVerify", "randomBytes", "randomInt",
+    "pbkdf2", "scrypt", "timingSafeEqual"
+)
+
+/** hashlib, hmac and secrets heads, sha256 and token_hex beside json; cryptography and Fernet stay plain. (v0.1.269 crypto and hash audit). */
+internal val PYTHON_CRYPTO_WORDS = PYTHON_SER_WORDS + setOf(
+    "hashlib", "hmac", "secrets", "md5",
+    "sha1", "sha224", "sha256", "sha384",
+    "sha512", "pbkdf2_hmac", "scrypt", "compare_digest",
+    "token_hex", "token_bytes", "token_urlsafe", "randbelow",
+    "randbits"
+)
+
+/** Sum256 and NewCipher, NewGCM beside Marshal; package names and Read stay plain. (v0.1.269 crypto and hash audit). */
+internal val GO_CRYPTO_WORDS = GO_SER_WORDS + setOf(
+    "Sum224", "Sum256", "Sum384", "Sum512",
+    "NewCipher", "NewGCM", "NewCBCEncrypter", "NewCBCDecrypter",
+    "NewCTR", "NewCFBEncrypter", "NewCFBDecrypter", "NewOFB"
+)
+
+/** Sha256 and Digest, thread_rng and crate heads beside Serialize; update and finalize stay plain. (v0.1.269 crypto and hash audit). */
+internal val RUST_CRYPTO_WORDS = RUST_SER_WORDS + setOf(
+    "Sha224", "Sha256", "Sha384", "Sha512",
+    "Sha1", "Md5", "Digest", "thread_rng",
+    "OsRng", "StdRng", "SmallRng", "Rng",
+    "RngCore", "sha2", "sha1", "md5",
+    "rand", "ring"
+)
+
+/** OpenSSL EVP family, SHA256 and RAND_bytes beside cJSON; libsodium forms stay plain. (v0.1.269 crypto and hash audit). */
+internal val C_CRYPTO_WORDS = C_SER_WORDS + setOf(
+    "EVP_MD_CTX", "EVP_CIPHER_CTX", "EVP_MD", "EVP_CIPHER",
+    "EVP_DigestInit_ex", "EVP_DigestUpdate", "EVP_DigestFinal_ex", "EVP_EncryptInit_ex",
+    "EVP_EncryptUpdate", "EVP_EncryptFinal_ex", "EVP_DecryptInit_ex", "EVP_DecryptUpdate",
+    "EVP_DecryptFinal_ex", "EVP_sha1", "EVP_sha256", "EVP_sha512",
+    "EVP_md5", "EVP_aes_128_cbc", "EVP_aes_256_cbc", "EVP_aes_128_gcm",
+    "EVP_aes_256_gcm", "SHA1", "SHA256", "SHA512",
+    "MD5", "RAND_bytes", "HMAC", "PKCS5_PBKDF2_HMAC"
+)
+
+/** OpenSSL EVP family and SHA256 beside nlohmann json. (v0.1.269 crypto and hash audit). */
+internal val CPLUSPLUS_CRYPTO_WORDS = CPLUSPLUS_SER_WORDS + setOf(
+    "EVP_MD_CTX", "EVP_CIPHER_CTX", "EVP_MD", "EVP_CIPHER",
+    "EVP_DigestInit_ex", "EVP_DigestUpdate", "EVP_DigestFinal_ex", "EVP_EncryptInit_ex",
+    "EVP_EncryptUpdate", "EVP_EncryptFinal_ex", "EVP_DecryptInit_ex", "EVP_DecryptUpdate",
+    "EVP_DecryptFinal_ex", "EVP_sha1", "EVP_sha256", "EVP_sha512",
+    "EVP_md5", "EVP_aes_128_cbc", "EVP_aes_256_cbc", "EVP_aes_128_gcm",
+    "EVP_aes_256_gcm", "SHA1", "SHA256", "SHA512",
+    "MD5", "RAND_bytes", "HMAC", "PKCS5_PBKDF2_HMAC"
+)
+
+/** CommonCrypto CC_SHA256 and CCCrypt, SecRandomCopyBytes beside NSJSONSerialization. (v0.1.269 crypto and hash audit). */
+internal val OBJECTIVE_C_CRYPTO_WORDS = OBJECTIVE_C_SER_WORDS + setOf(
+    "CC_SHA1", "CC_SHA256", "CC_SHA512", "CC_MD5",
+    "CCCrypt", "CCHmac", "SecRandomCopyBytes", "kSecRandomDefault"
+)
+
+/** CryptoKit SHA256, HMAC, AES and SymmetricKey beside Codable; hash and seal stay plain. (v0.1.269 crypto and hash audit). */
+internal val SWIFT_CRYPTO_WORDS = SWIFT_SER_WORDS + setOf(
+    "SHA256", "SHA384", "SHA512", "SHA1",
+    "MD5", "HMAC", "AES", "GCM",
+    "SymmetricKey", "ChaChaPoly", "Curve25519", "P256",
+    "P384", "P521", "SecRandomCopyBytes", "kSecRandomDefault"
+)
+
+/** SHA256, HMACSHA256, Aes and RandomNumberGenerator beside JsonSerializer; Create and GetBytes stay plain. (v0.1.269 crypto and hash audit). */
+internal val CSHARP_CRYPTO_WORDS = CSHARP_SER_WORDS + setOf(
+    "SHA1", "SHA256", "SHA384", "SHA512",
+    "MD5", "HMACSHA1", "HMACSHA256", "HMACSHA384",
+    "HMACSHA512", "HMACMD5", "Aes", "DES",
+    "TripleDES", "RSA", "ECDsa", "DSA",
+    "RandomNumberGenerator", "Rfc2898DeriveBytes", "HashData", "IncrementalHash"
+)
+
+/** hash and hash_hmac, openssl_encrypt and password_hash beside serialize; stored lower case, matching is case-insensitive. (v0.1.269 crypto and hash audit). */
+internal val PHP_CRYPTO_WORDS = PHP_SER_WORDS + setOf(
+    "hash", "md5", "sha1", "hash_hmac",
+    "hash_equals", "hash_pbkdf2", "openssl_encrypt", "openssl_decrypt",
+    "openssl_digest", "openssl_random_pseudo_bytes", "password_hash", "password_verify",
+    "password_needs_rehash", "random_bytes", "random_int"
+)
+
+/** Digest and OpenSSL heads, SecureRandom and hexdigest beside JSON; BCrypt stays plain. (v0.1.269 crypto and hash audit). */
+internal val RUBY_CRYPTO_WORDS = RUBY_SER_WORDS + setOf(
+    "Digest", "SHA1", "SHA256", "SHA512",
+    "MD5", "OpenSSL", "Cipher", "HMAC",
+    "PKey", "SecureRandom", "hexdigest"
+)
+
+/** md5 and sha2 library heads beside cjson; sum and random stay plain. (v0.1.269 crypto and hash audit). */
+internal val LUA_CRYPTO_WORDS = LUA_SER_WORDS + setOf(
+    "md5", "sha2"
+)
+
+/** crypto package sha256 and md5 heads, Random beside jsonEncode; convert and secure stay plain. (v0.1.269 crypto and hash audit). */
+internal val DART_CRYPTO_WORDS = DART_SER_WORDS + setOf(
+    "md5", "sha1", "sha224", "sha256",
+    "sha384", "sha512", "Random"
+)
+
+/** MessageDigest and Cipher, SecureRandom beside ujson. (v0.1.269 crypto and hash audit). */
+internal val SCALA_CRYPTO_WORDS = SCALA_SER_WORDS + setOf(
+    "MessageDigest", "Cipher", "KeyGenerator", "KeyPairGenerator",
+    "SecretKeySpec", "SecureRandom", "Mac", "Signature",
+    "IvParameterSpec", "GCMParameterSpec", "PBEKeySpec", "SecretKeyFactory",
+    "KeyAgreement", "KeyStore", "PrivateKey", "PublicKey",
+    "KeyPair", "SecretKey", "X509EncodedKeySpec", "PKCS8EncodedKeySpec"
+)
+
+/** MessageDigest and Cipher beside JsonSlurper; digest stays plain. (v0.1.269 crypto and hash audit). */
+internal val GROOVY_CRYPTO_WORDS = GROOVY_SER_WORDS + setOf(
+    "MessageDigest", "Cipher", "KeyGenerator", "KeyPairGenerator",
+    "SecretKeySpec", "SecureRandom", "Mac", "Signature",
+    "IvParameterSpec", "GCMParameterSpec", "PBEKeySpec", "SecretKeyFactory",
+    "KeyAgreement", "KeyStore", "PrivateKey", "PublicKey",
+    "KeyPair", "SecretKey", "X509EncodedKeySpec", "PKCS8EncodedKeySpec"
+)
+
+/** hashWith and SHA256 type family beside encode. (v0.1.269 crypto and hash audit). */
+internal val HASKELL_CRYPTO_WORDS = HASKELL_SER_WORDS + setOf(
+    "hashWith", "SHA1", "SHA224", "SHA256",
+    "SHA384", "SHA512", "MD5", "Digest",
+    "HashAlgorithm"
+)
+
+/** strong_rand_bytes and crypto_one_time beside Jason; the atom form already dyes, Plug.Crypto stays plain. (v0.1.269 crypto and hash audit). */
+internal val ELIXIR_CRYPTO_WORDS = ELIXIR_SER_WORDS + setOf(
+    "strong_rand_bytes", "crypto_one_time", "crypto_one_time_aead"
+)
+
+/** SQL hash functions beside JSON_EXTRACT; ENCRYPT and DECRYPT stay plain. (v0.1.269 crypto and hash audit). */
+internal val SQL_CRYPTO_FUNCTIONS = SQL_SER_FUNCTIONS + setOf(
+    "MD5", "SHA1", "SHA2"
+)

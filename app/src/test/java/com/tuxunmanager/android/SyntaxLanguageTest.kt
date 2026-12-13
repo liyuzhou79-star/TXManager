@@ -47938,4 +47938,305 @@ class SyntaxLanguageTest {
             keywords("name = 'json'\nflag = true", SyntaxLanguage.TOML)
         )
     }
+
+    @Test
+    fun crypto269KotlinJavaJsPy() {
+        // v0.1.269 crypto and hash audit: Kotlin, Java and JS/TS/Python crypto words dye; generic digest and encrypt stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "MessageDigest", "val", "Cipher", "val", "KeyGenerator", "val", "SecretKeySpec", "val", "SecureRandom", "val", "true"),
+            keywords("val d = MessageDigest.getInstance(alg); val c = Cipher.getInstance(trans); val k = KeyGenerator.getInstance(alg); val s = SecretKeySpec(bytes, alg); val r = SecureRandom(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Mac", "val", "KeyPairGenerator", "val", "Signature", "val", "IvParameterSpec", "val", "GCMParameterSpec", "val", "PBEKeySpec", "val", "SecretKeyFactory", "val", "KeyAgreement", "val", "KeyStore", "val", "true"),
+            keywords("val m = Mac.getInstance(alg); val kp = KeyPairGenerator.getInstance(alg); val sig = Signature.getInstance(alg); val iv = IvParameterSpec(bytes); val g = GCMParameterSpec(128, bytes); val pk = PBEKeySpec(chars); val f = SecretKeyFactory.getInstance(alg); val ka = KeyAgreement.getInstance(alg); val ks = KeyStore.getInstance(type); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("MessageDigest", "MessageDigest", "Cipher", "Cipher", "SecureRandom", "new", "SecureRandom", "boolean", "true"),
+            keywords("MessageDigest d = MessageDigest.getInstance(alg); Cipher c = Cipher.getInstance(trans); SecureRandom r = new SecureRandom(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Mac", "Mac", "KeyPairGenerator", "KeyPairGenerator", "Signature", "Signature", "SecretKeySpec", "new", "SecretKeySpec", "KeyGenerator", "KeyGenerator", "boolean", "true"),
+            keywords("Mac m = Mac.getInstance(alg); KeyPairGenerator kp = KeyPairGenerator.getInstance(alg); Signature sig = Signature.getInstance(alg); SecretKeySpec s = new SecretKeySpec(bytes, alg); KeyGenerator k = KeyGenerator.getInstance(alg); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "await", "crypto", "subtle", "const", "await", "crypto", "subtle", "true", "const", "await", "crypto", "subtle", "const", "true"),
+            keywords("const h = await crypto.subtle.digest(alg, data); const k = await crypto.subtle.generateKey(params, true, usages); const e = await crypto.subtle.encrypt(params, k, data); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "crypto", "getRandomValues", "const", "crypto", "randomUUID", "const", "createHash", "const", "createCipheriv", "const", "createDecipheriv", "const", "createHmac", "const", "true"),
+            keywords("const a = crypto.getRandomValues(arr); const id = crypto.randomUUID(); const h = createHash(alg); const c = createCipheriv(alg, key, iv); const d = createDecipheriv(alg, key, iv); const m = createHmac(alg, key); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "ArrayBuffer", "await", "crypto", "subtle", "const", "string", "crypto", "randomUUID", "const", "boolean", "true"),
+            keywords("const h: ArrayBuffer = await crypto.subtle.digest(alg, data); const id: string = crypto.randomUUID(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("import", "hashlib", "hashlib", "sha256", "hashlib", "md5", "hashlib", "sha1", "hashlib", "sha512", "hashlib", "pbkdf2_hmac", "True"),
+            keywords("import hashlib; h = hashlib.sha256(data); m = hashlib.md5(data); s = hashlib.sha1(data); x = hashlib.sha512(data); p = hashlib.pbkdf2_hmac(alg, pw, salt, n); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "hmac", "hmac", "hmac", "compare_digest", "import", "secrets", "secrets", "token_hex", "secrets", "token_bytes", "secrets", "token_urlsafe", "True"),
+            keywords("import hmac; d = hmac.new(key, msg, alg); ok = hmac.compare_digest(a, b); import secrets; t = secrets.token_hex(n); u = secrets.token_bytes(n); v = secrets.token_urlsafe(n); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "import", "True"),
+            keywords("from cryptography.fernet import Fernet; f = Fernet(key); e = f.encrypt(data); d = f.decrypt(e); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("val", "PrivateKey", "val", "PublicKey", "val", "KeyPair", "val", "SecretKey", "val", "X509EncodedKeySpec", "val", "PKCS8EncodedKeySpec", "val", "val", "true"),
+            keywords("val a = PrivateKey; val b = PublicKey; val c = KeyPair; val d = SecretKey; val e = X509EncodedKeySpec(bytes); val f = PKCS8EncodedKeySpec(bytes); val g = getInstance(alg); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("const", "createSign", "const", "createVerify", "const", "randomBytes", "const", "pbkdf2", "const", "scrypt", "const", "timingSafeEqual", "const", "subtle", "const", "true"),
+            keywords("const a = createSign(alg); const b = createVerify(alg); const c = randomBytes(n); const d = pbkdf2(pw, salt, n, len, alg); const e = scrypt(pw, salt, len); const f = timingSafeEqual(a, b); const g = subtle; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("import", "hashlib", "hashlib", "sha224", "hashlib", "sha384", "hashlib", "scrypt", "secrets", "randbelow", "secrets", "randbits", "hash", "True"),
+            keywords("import hashlib; a = hashlib.sha224(data); b = hashlib.sha384(data); c = hashlib.scrypt(pw, salt=salt); d = secrets.randbelow(n); e = secrets.randbits(n); f = hash(data); g = random.random(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("const", "const", "const", "const", "const", "true"),
+            keywords("const a = hash(data); const b = encrypt(data); const c = decrypt(data); const d = random(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+    }
+
+    @Test
+    fun crypto269GoRustCCpp() {
+        // v0.1.269 crypto and hash audit: Go, Rust, C and C++ crypto words dye; package names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Sum256", "Sum512", "var", "true"),
+            keywords("h := sha256.Sum256(data); m := md5.New(); s := sha1.New(); x := sha512.Sum512(data); mac := hmac.New(sha256.New, key); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("NewCipher", "NewGCM", "nil", "nil", "var", "true"),
+            keywords("block, err := aes.NewCipher(key); gcm, err := cipher.NewGCM(block); n, err := rand.Read(bytes); ct := gcm.Seal(nil, nonce, data, nil); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "mut", "Sha256", "let", "let", "Md5", "let", "true"),
+            keywords("let mut h = Sha256::new(); h.update(data); let out = h.finalize(); let m = Md5::digest(data); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "mut", "rand", "thread_rng", "let", "u32", "gen", "let", "ring", "let", "true"),
+            keywords("let mut rng = rand::thread_rng(); let v: u32 = rng.gen(); let s = ring::digest::digest(alg, data); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("EVP_MD_CTX", "EVP_DigestInit_ex", "EVP_sha256", "NULL", "EVP_DigestUpdate", "EVP_DigestFinal_ex", "int"),
+            keywords("EVP_MD_CTX *ctx = EVP_MD_CTX_new(); EVP_DigestInit_ex(ctx, EVP_sha256(), NULL); EVP_DigestUpdate(ctx, data, len); EVP_DigestFinal_ex(ctx, out, plen); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("EVP_CIPHER_CTX", "EVP_EncryptInit_ex", "EVP_aes_256_gcm", "NULL", "SHA256", "MD5", "RAND_bytes", "int"),
+            keywords("EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new(); EVP_EncryptInit_ex(ctx, EVP_aes_256_gcm(), NULL, key, iv); SHA256(data, len, out); MD5(data, len, out); RAND_bytes(buf, num); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("auto", "EVP_DigestInit_ex", "EVP_sha256", "nullptr", "SHA256", "RAND_bytes", "bool", "true"),
+            keywords("auto *ctx = EVP_MD_CTX_new(); EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr); SHA256(data, len, out); RAND_bytes(buf, num); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("int"),
+            keywords("crypto_secretbox_easy(c, m, len, nonce, key); crypto_generichash(out, len, data, dlen, key, klen); randombytes_buf(buf, len); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("Sum384", "Sum224", "NewCBCEncrypter", "NewCTR", "ReadAll", "var", "true"),
+            keywords("a := sha512.Sum384(data); b := sha256.Sum224(data); c := cipher.NewCBCEncrypter(block, iv); d := cipher.NewCTR(block, iv); e, err := io.ReadAll(r); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "Sha512", "let", "Sha1", "let", "sha2", "Sha256", "let", "OsRng", "let", "StdRng", "let", "Digest", "let", "true"),
+            keywords("let a = Sha512::new(); let b = Sha1::digest(data); let c = sha2::Sha256::new(); let d = OsRng; let e = StdRng::seed_from_u64(n); let f: Digest = x; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("EVP_EncryptUpdate", "EVP_EncryptFinal_ex", "EVP_DecryptInit_ex", "EVP_aes_128_cbc", "NULL", "HMAC", "EVP_sha256", "PKCS5_PBKDF2_HMAC", "EVP_sha256", "SHA1", "SHA512", "int"),
+            keywords("EVP_EncryptUpdate(ctx, out, olen, data, len); EVP_EncryptFinal_ex(ctx, out, olen); EVP_DecryptInit_ex(ctx, EVP_aes_128_cbc(), NULL, key, iv); HMAC(EVP_sha256(), key, klen, data, len, out, plen); PKCS5_PBKDF2_HMAC(pw, plen, salt, slen, n, EVP_sha256(), klen, out); SHA1(data, len, out); SHA512(data, len, out); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("n, err := r.Read(buf); n, err = w.Write(buf); var y = true", SyntaxLanguage.GO)
+        )
+    }
+
+    @Test
+    fun crypto269ObjcSwiftCsPhp() {
+        // v0.1.269 crypto and hash audit: Objective-C, Swift, C# and PHP crypto words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("CC_SHA256", "out", "CC_MD5", "out", "CCCrypt", "out", "SecRandomCopyBytes", "kSecRandomDefault", "BOOL", "YES"),
+            keywords("CC_SHA256(data, len, out); CC_MD5(data, len, out); CCCrypt(op, alg, opts, key, klen, iv, data, len, out, olen, moved); SecRandomCopyBytes(kSecRandomDefault, len, buf); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "SHA256", "let", "HMAC", "SHA256", "for", "let", "SymmetricKey", "let", "true"),
+            keywords("let h = SHA256.hash(data: data); let m = HMAC<SHA256>.authenticationCode(for: data, using: key); let k = SymmetricKey(size: .bits256); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "try", "AES", "GCM", "let", "SecRandomCopyBytes", "kSecRandomDefault", "let", "true"),
+            keywords("let sealed = try AES.GCM.seal(data, using: key); let status = SecRandomCopyBytes(kSecRandomDefault, len, buf); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "SHA256", "var", "SHA256", "HashData", "var", "MD5", "var", "new", "HMACSHA256", "bool", "true"),
+            keywords("var h = SHA256.Create(); var d = SHA256.HashData(data); var m = MD5.Create(); var mac = new HMACSHA256(key); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "Aes", "var", "RandomNumberGenerator", "var", "RandomNumberGenerator", "var", "new", "Rfc2898DeriveBytes", "bool", "true"),
+            keywords("var aes = Aes.Create(); var rng = RandomNumberGenerator.Create(); var bytes = RandomNumberGenerator.GetBytes(n); var kdf = new Rfc2898DeriveBytes(pw, salt, n); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$h", "hash", "\$m", "md5", "\$s", "sha1", "\$mac", "hash_hmac", "\$y", "true"),
+            keywords("<?php \$h = hash(alg, data); \$m = md5(data); \$s = sha1(data); \$mac = hash_hmac(alg, data, key); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$e", "openssl_encrypt", "\$d", "openssl_decrypt", "\$p", "password_hash", "\$ok", "password_verify", "\$r", "random_bytes", "\$i", "random_int", "\$y", "true"),
+            keywords("<?php \$e = openssl_encrypt(data, method, key); \$d = openssl_decrypt(e, method, key); \$p = password_hash(pw, algo); \$ok = password_verify(pw, p); \$r = random_bytes(n); \$i = random_int(lo, hi); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("CC_SHA1", "out", "CC_SHA512", "out", "CCHmac", "out", "BOOL", "YES"),
+            keywords("CC_SHA1(data, len, out); CC_SHA512(data, len, out); CCHmac(alg, key, klen, data, len, out); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "SHA384", "let", "SHA512", "let", "ChaChaPoly", "let", "Curve25519", "let", "P256", "let", "true"),
+            keywords("let a = SHA384.hash(data: data); let b = SHA512.hash(data: data); let c = ChaChaPoly.seal(data, using: key); let d = Curve25519.Signing.PrivateKey(); let e = P256.Signing.PrivateKey(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "SHA512", "var", "SHA1", "var", "new", "HMACSHA512", "var", "RSA", "var", "ECDsa", "var", "TripleDES", "bool", "true"),
+            keywords("var a = SHA512.Create(); var b = SHA1.Create(); var c = new HMACSHA512(key); var d = RSA.Create(); var e = ECDsa.Create(); var f = TripleDES.Create(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "hash_equals", "\$b", "hash_pbkdf2", "\$c", "openssl_digest", "\$d", "password_needs_rehash", "hash", "\$y", "true"),
+            keywords("<?php \$a = hash_equals(known, user); \$b = hash_pbkdf2(alg, pw, salt, n); \$c = openssl_digest(data, method); \$d = password_needs_rehash(hash, algo); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun crypto269RubyLuaDartScala() {
+        // v0.1.269 crypto and hash audit: Ruby, Lua, Dart and Scala crypto words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Digest", "SHA256", "hexdigest", "Digest", "MD5", "hexdigest", "Digest", "SHA1", "hexdigest", "true"),
+            keywords("h = Digest::SHA256.hexdigest(data); m = Digest::MD5.hexdigest(data); s = Digest::SHA1.hexdigest(data); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("OpenSSL", "Cipher", "new", "OpenSSL", "HMAC", "hexdigest", "SecureRandom", "SecureRandom", "true"),
+            keywords("c = OpenSSL::Cipher.new(name); h = OpenSSL::HMAC.hexdigest(alg, key, data); t = SecureRandom.hex(n); u = SecureRandom.uuid; b = BCrypt::Password.create(pw); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "md5", "require", "local", "md5", "local", "sha2", "require", "local", "sha2", "local", "math", "local", "true"),
+            keywords("local md5 = require('md5'); local h = md5.sum(data); local sha2 = require('sha2'); local s = sha2.sha256(data); local r = math.random(n); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "sha256", "var", "md5", "var", "Random", "var", "true"),
+            keywords("var h = sha256.convert(bytes); var m = md5.convert(bytes); var r = Random.secure(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "MessageDigest", "val", "Cipher", "val", "new", "SecureRandom", "val", "true"),
+            keywords("val d = MessageDigest.getInstance(alg); val c = Cipher.getInstance(trans); val r = new SecureRandom(); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Digest", "SHA512", "hexdigest", "OpenSSL", "PKey", "new", "SecureRandom", "true"),
+            keywords("a = Digest::SHA512.hexdigest(data); b = OpenSSL::PKey::RSA.new(n); c = SecureRandom.random_bytes(n); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "sha512", "var", "sha1", "var", "Random", "var", "true"),
+            keywords("var a = sha512.convert(bytes); var b = sha1.convert(bytes); var c = Random(); var y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun crypto269GroovyHsExSqlShell() {
+        // v0.1.269 crypto and hash audit: Groovy, Haskell, Elixir and SQL crypto words dye; shell openssl and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "MessageDigest", "def", "def", "true"),
+            keywords("def d = MessageDigest.getInstance(alg); def h = data.digest(alg); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("hashWith", "SHA256", "data", "hashWith", "MD5", "data", "True"),
+            keywords("h = hashWith SHA256 data; m = hashWith MD5 data; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf(":crypto", ":crypto", ":crypto", "strong_rand_bytes", "true"),
+            keywords("h = :crypto.hash(alg, data); m = :crypto.mac(type, alg, key, data); r = :crypto.strong_rand_bytes(n); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("s = Plug.Crypto.sign(key, salt, data); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "MD5", "SHA1", "SHA2", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT MD5(name), SHA1(name), SHA2(name, 256), ENCRYPT(name), DECRYPT(name) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("openssl", "sha256sum", "md5sum", "echo"),
+            keywords("openssl dgst -sha256 file; sha256sum file; md5sum file; echo done; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "content"),
+            keywords("a { content: 'sha256'; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>sha256</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<hash", "</hash"),
+            keywords("<hash>sha256</hash>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("hash", "flag", "true"),
+            keywords("hash: sha256\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("hash", "flag", "true"),
+            keywords("hash = 'sha256'\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"hash\": \"sha256\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("hash", "flag", "true"),
+            keywords("hash=sha256\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("sha256 hash\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+sha256 true\n-false line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("aesenc", "xmm1", "xmm2"),
+            keywords("aesenc xmm1, xmm2; sha256rnds2 xmm1, xmm2; ret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("hashWith", "SHA512", "data", "hashWith", "SHA1", "data", "hashWith", "SHA384", "data", "True"),
+            keywords("a = hashWith SHA512 data; b = hashWith SHA1 data; c = hashWith SHA384 data; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf(":crypto", "crypto_one_time", "true", ":crypto", "crypto_one_time_aead", "true", "true"),
+            keywords("a = :crypto.crypto_one_time(cipher, key, iv, data, true); b = :crypto.crypto_one_time_aead(cipher, key, iv, data, aad, true); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("sha256rnds2", "xmm1", "xmm2", "sha1rnds4", "xmm1", "xmm2", "ret"),
+            keywords("sha256rnds2 xmm1, xmm2\nsha1rnds4 xmm1, xmm2, 0\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("openssl", "sha512sum", "echo"),
+            keywords("openssl enc -aes-256-gcm; sha512sum file; echo done", SyntaxLanguage.SHELL)
+        )
+    }
 }
