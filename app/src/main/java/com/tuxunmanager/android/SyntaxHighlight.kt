@@ -897,10 +897,13 @@ private fun skipKotlinHole(text: String, braceAt: Int, nest: Int): Int {
                 // past one char at a time.
                 var k = j
                 while (k < n && text[k] == '$') k++
+                // A dollar run that opens no string is
+                // jumped whole (v0.1.265 fuzz audit):
+                // recounting it per dollar was quadratic.
                 j = if (k - j >= 2 && k < n && text[k] == '"') {
                     scanKotlinString(text, k, j, null, nest)
                 } else {
-                    j + 1
+                    k
                 }
             }
             c == '\'' -> j = scanKotlinChar(text, j, null)
@@ -1020,10 +1023,13 @@ fun highlightKotlin(text: String): List<PythonSpan> {
                 // dollar in code is just walked past.
                 var k = i
                 while (k < n && text[k] == '$') k++
+                // A dollar run that opens no string is
+                // jumped whole (v0.1.265 fuzz audit):
+                // recounting it per dollar was quadratic.
                 i = if (k - i >= 2 && k < n && text[k] == '"') {
                     scanKotlinString(text, k, i, out, 0)
                 } else {
-                    i + 1
+                    k
                 }
             }
             c == '\'' -> {
@@ -2274,7 +2280,11 @@ private fun scanObjectiveCTypeParens(
     var depth = 0
     var j = parenAt
     var end = -1
-    while (j < n && text[j] != '\n') {
+    // Scan cap (v0.1.265 fuzz audit): an unclosed paren
+    // rescanned to the line end per @encode, so a long
+    // line of them was quadratic. Past the cap the
+    // contents scan as ordinary code instead.
+    while (j < n && text[j] != '\n' && j - parenAt <= 2048) {
         when (text[j]) {
             '(' -> depth++
             ')' -> {
@@ -7808,11 +7818,39 @@ private fun scanYamlValue(
     suppressLiteral: Boolean = false
 ): Pair<Int, Int> {
     var i = from
-    while (i < lineEnd && (text[i] == ' ' || text[i] == '\t')) i++
-    if (i >= lineEnd) return Pair(depth, -1)
-    if (text[i] == '#') {
-        out.add(PythonSpan(i, lineEnd, PythonSpanKind.Comment))
-        return Pair(depth, -1)
+    var suppress = suppressLiteral
+    // Anchor / alias / tag tokens are eaten in a loop, not
+    // by recursion (v0.1.265 fuzz audit): one recursive
+    // call per token overflowed the stack on a line with
+    // thousands of anchors. The suppress flag accumulates
+    // token by token exactly as the recursion passed it.
+    while (true) {
+        while (i < lineEnd && (text[i] == ' ' || text[i] == '\t')) i++
+        if (i >= lineEnd) return Pair(depth, -1)
+        if (text[i] == '#') {
+            out.add(PythonSpan(i, lineEnd, PythonSpanKind.Comment))
+            return Pair(depth, -1)
+        }
+        // Anchor / alias / tag: skip the token, then the
+        // real value follows. A tag other than !!bool /
+        // !!null makes the scalar a non-literal: !!str
+        // true is a string, not a boolean (v0.1.244). An
+        // anchor keeps the literal.
+        if (text[i] == '&' || text[i] == '*' || text[i] == '!') {
+            var k = i + 1
+            while (k < lineEnd && !text[k].isWhitespace() &&
+                text[k] != '#'
+            ) k++
+            val token = text.substring(i, k)
+            if (text[i] == '!' && token != "!!bool" &&
+                token != "!!null"
+            ) {
+                suppress = true
+            }
+            i = k
+            continue
+        }
+        break
     }
     // Block scalar: | or > with optional + / - / digit, then a
     // blank, a comment or the end of the line.
@@ -7849,20 +7887,6 @@ private fun scanYamlValue(
     if (text[i] == '{' || text[i] == '[') {
         return Pair(scanYamlFlow(text, i, lineEnd, depth, out), -1)
     }
-    // Anchor / alias / tag: skip the token, then the real
-    // value follows. A tag other than !!bool / !!null makes
-    // the scalar a non-literal: !!str true is a string, not
-    // a boolean (v0.1.244). An anchor keeps the literal.
-    if (text[i] == '&' || text[i] == '*' || text[i] == '!') {
-        var k = i + 1
-        while (k < lineEnd && !text[k].isWhitespace() && text[k] != '#') k++
-        val token = text.substring(i, k)
-        val suppress = suppressLiteral || (text[i] == '!' &&
-            token != "!!bool" && token != "!!null")
-        return scanYamlValue(
-            text, k, lineEnd, indent, depth, out, suppress
-        )
-    }
     // Plain scalar value: one word. It is a literal only when
     // nothing but blanks or a comment follows it — 'true false'
     // is one plain scalar, not a literal.
@@ -7870,7 +7894,7 @@ private fun scanYamlValue(
     while (j < lineEnd && !text[j].isWhitespace() && text[j] != '#') j++
     var k = j
     while (k < lineEnd && (text[k] == ' ' || text[k] == '\t')) k++
-    if (!suppressLiteral && (k >= lineEnd || text[k] == '#') &&
+    if (!suppress && (k >= lineEnd || text[k] == '#') &&
         isYamlLiteral(text.substring(i, j))
     ) {
         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -9574,8 +9598,14 @@ private fun scanMarkdownLink(
         return -1
     }
     if (textEnd + 1 < to && text[textEnd + 1] == '[') {
+        // Label scan cap (v0.1.265 fuzz audit): an
+        // unclosed label rescanned to the line end per
+        // bracket, so a long line of them was quadratic.
+        // A label past the cap does not dye, like an
+        // over-long destination (v0.1.240).
+        val cap = minOf(to, textEnd + 2 + 1024)
         var m = textEnd + 2
-        while (m < to) {
+        while (m < cap) {
             if (text[m] == '\\' && m + 1 < to && isMarkdownPunct(text[m + 1])) {
                 m += 2
                 continue
@@ -9583,7 +9613,7 @@ private fun scanMarkdownLink(
             if (text[m] == ']') break
             m++
         }
-        if (m < to && text[m] == ']') {
+        if (m < cap && text[m] == ']') {
             out.add(PythonSpan(bracketAt, textEnd + 1, PythonSpanKind.String))
             out.add(PythonSpan(textEnd + 1, m + 1, PythonSpanKind.String))
             return m + 1
@@ -11010,7 +11040,8 @@ private fun phpOpenTagEnd(text: String, at: Int): Int {
 private fun scanPhpDoubleString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start + 1
@@ -11021,11 +11052,11 @@ private fun scanPhpDoubleString(
             continue
         }
         if (c == '{' && j + 1 < n && text[j + 1] == '$') {
-            j = skipPhpHole(text, j)
+            j = skipPhpHole(text, j, nest + 1)
             continue
         }
         if (c == '$' && j + 1 < n && text[j + 1] == '{') {
-            j = skipPhpHole(text, j + 1)
+            j = skipPhpHole(text, j + 1, nest + 1)
             continue
         }
         if (c == '"') {
@@ -11048,14 +11079,20 @@ private fun scanPhpDoubleString(
  * Returns the offset just past the closing brace, or the
  * end of the file when it never closes.
  */
-private fun skipPhpHole(text: String, braceAt: Int): Int {
+private fun skipPhpHole(text: String, braceAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = braceAt + 1
     while (j < n && depth > 0) {
         val c = text[j]
         when {
-            c == '"' -> j = scanPhpDoubleString(text, j, null)
+            // Past 64 levels the hole stops recursing into
+            // nested strings and only counts braces, the
+            // same cap as the other hole scanners
+            // (v0.1.265 fuzz audit: PHP had no cap and a
+            // deeply nested interpolation overflowed).
+            c == '"' && nest <= 64 ->
+                j = scanPhpDoubleString(text, j, null, nest)
             c == '\'' -> j = scanPhpSingleString(text, j, null)
             c == '/' && j + 1 < n && text[j + 1] == '*' ->
                 j = scanPhpBlockComment(text, j, null)
@@ -11266,7 +11303,7 @@ fun highlightPhp(text: String): List<PythonSpan> {
                 i = scanPhpBlockComment(text, i, out)
             }
             c == '"' -> {
-                i = scanPhpDoubleString(text, i, out)
+                i = scanPhpDoubleString(text, i, out, 0)
             }
             c == '\'' -> {
                 i = scanPhpSingleString(text, i, out)
@@ -11396,12 +11433,22 @@ private fun scanSwiftInterpolation(text: String, openAt: Int, nest: Int): Int {
                 // the hole (v0.1.258) is skipped whole, so
                 // a quote inside one never ends the outer
                 // string early; a bare hash is walked past.
-                val next = scanSwiftRawString(text, j, null)
+                // A hash run that opens neither a raw
+                // string nor an extended regex is jumped
+                // whole (v0.1.265 fuzz audit): counting
+                // the run again per hash was quadratic.
+                var runEnd = j
+                while (runEnd < n && text[runEnd] == '#') runEnd++
+                val next = if (runEnd < n && text[runEnd] == '"') {
+                    scanSwiftRawString(text, j, null, nest)
+                } else {
+                    j
+                }
                 j = when {
                     next != j -> next
-                    text.startsWith("#/", j) ->
+                    runEnd < n && text[runEnd] == '/' ->
                         skipSwiftExtendedRegex(text, j)
-                    else -> j + 1
+                    else -> runEnd
                 }
             }
             c == '/' && slashStartsLiteral(text, j, setOf("return")) ->
@@ -11642,7 +11689,8 @@ private fun scanSwiftBlockComment(
 private fun scanSwiftRawString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var hashes = 0
@@ -11668,7 +11716,7 @@ private fun scanSwiftRawString(
                 m++
             }
             if (seen == hashes && m < n && text[m] == '(') {
-                j = scanSwiftInterpolation(text, m, 0)
+                j = scanSwiftInterpolation(text, m, nest + 1)
                 continue
             }
         }
@@ -11767,20 +11815,32 @@ fun highlightSwift(text: String): List<PythonSpan> {
                 i = j
             }
             c == '#' -> {
-                val next = scanSwiftRawString(text, i, out)
-                if (next == i && swiftExtendedRegexAt(text, i)) {
+                // The whole hash run is read once
+                // (v0.1.265 fuzz audit): recounting it
+                // per hash made a long run of hashes
+                // quadratic. A run before a quote is a
+                // raw string, before a slash an extended
+                // regex, before a word the last hash
+                // dyes with the directive word, and any
+                // other run is jumped whole.
+                var runEnd = i
+                while (runEnd < n && text[runEnd] == '#') runEnd++
+                if (runEnd < n && text[runEnd] == '"') {
+                    i = scanSwiftRawString(text, i, out, 0)
+                } else if (runEnd < n && text[runEnd] == '/') {
                     i = skipSwiftExtendedRegex(text, i)
-                } else if (next != i) {
-                    i = next
-                } else if (i + 1 < n &&
-                    (isIdentStartAt(text, i + 1) || text[i + 1] == '_')
+                } else if (runEnd < n &&
+                    (isIdentStartAt(text, runEnd) ||
+                        text[runEnd] == '_')
                 ) {
-                    var j = i + 1
+                    var j = runEnd
                     while (j < n && isSwiftIdentifierChar(text, j)) j++
-                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    out.add(
+                        PythonSpan(runEnd - 1, j, PythonSpanKind.Keyword)
+                    )
                     i = j
                 } else {
-                    i++
+                    i = runEnd
                 }
             }
             isIdentWordStartAt(text, i) -> {
@@ -11916,16 +11976,21 @@ private fun scanRubyInterpolation(text: String, openAt: Int, nest: Int): Int {
             c == '"' && nest <= 64 -> j = scanRubyNestedString(text, j, nest)
             c == '\'' -> j = scanRubyNestedSingleString(text, j)
             c == '`' && nest <= 64 -> j = scanRubyNestedBacktick(text, j, nest)
-            c == '/' && slashStartsLiteral(text, j, RUBY_REGEX_WORDS) ->
-                j = skipRubyRegex(text, j)
-            c == '%' -> {
+            c == '/' && nest <= 64 &&
+                slashStartsLiteral(text, j, RUBY_REGEX_WORDS) ->
+                j = skipRubyRegex(text, j, nest)
+            c == '%' && nest <= 64 -> {
                 // A percent literal inside the hole
                 // (v0.1.258) is skipped whole, so a quote
                 // or a brace inside one never ends the
                 // outer string early; a modulo percent is
-                // walked past one char at a time.
+                // walked past one char at a time. The
+                // nest depth carries through (v0.1.265
+                // fuzz audit: resetting it let percent
+                // literals nest past the 64 cap and
+                // overflow the stack).
                 val sink = ArrayList<PythonSpan>()
-                val next = scanRubyPercentLiteral(text, j, sink)
+                val next = scanRubyPercentLiteral(text, j, sink, nest)
                 j = if (next == j) j + 1 else next
             }
             else -> j++
@@ -12100,7 +12165,8 @@ private fun scanRubyBacktick(
 private fun scanRubyPercentLiteral(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    nest: Int
 ): Int {
     val n = text.length
     // A literal only stands where a value may start: glued to
@@ -12159,7 +12225,7 @@ private fun scanRubyPercentLiteral(
             continue
         }
         if (interpolates && c == '#' && k + 1 < n && text[k + 1] == '{') {
-            k = scanRubyInterpolation(text, k + 1, 1)
+            k = scanRubyInterpolation(text, k + 1, nest + 1)
             continue
         }
         if (paired) {
@@ -12375,9 +12441,15 @@ private fun isRubySymbolColon(text: String, at: Int): Boolean {
  * file). Character classes nest, so their depth is
  * counted. When it never closes, this was a division
  * and [slashAt] + 1 comes back. The scan caps at 2048
- * chars (v0.1.240), like the JavaScript slash literal.
+ * chars (v0.1.240), like the JavaScript slash literal;
+ * past the cap the literal is taken to run at least to
+ * the cap position and that position comes back, never
+ * [slashAt] + 1 — a failure return there made the caller
+ * retry at every slash, each retry recursing into the
+ * next hole, and a line of nested regex holes froze
+ * the editor (v0.1.265 fuzz audit).
  */
-private fun skipRubyRegex(text: String, slashAt: Int): Int {
+private fun skipRubyRegex(text: String, slashAt: Int, nest: Int): Int {
     val n = text.length
     var j = slashAt + 1
     var depth = 0
@@ -12388,7 +12460,7 @@ private fun skipRubyRegex(text: String, slashAt: Int): Int {
             continue
         }
         if (c == '#' && j + 1 < n && text[j + 1] == '{') {
-            j = scanRubyInterpolation(text, j + 1, 1)
+            j = scanRubyInterpolation(text, j + 1, nest + 1)
             continue
         }
         if (c == '[') depth++
@@ -12400,7 +12472,10 @@ private fun skipRubyRegex(text: String, slashAt: Int): Int {
         }
         j++
     }
-    return slashAt + 1
+    // Cap exceeded (or a hole jumped past it): the literal
+    // runs at least this far; returning slashAt + 1 here
+    // would make every nested retry rescan (v0.1.265).
+    return if (j - slashAt > 2048) minOf(j, n) else slashAt + 1
 }
 
 /** Words after which a '/' starts a Ruby regex. */
@@ -12448,10 +12523,10 @@ fun highlightRuby(text: String): List<PythonSpan> {
             }
             c == '/' &&
                 slashStartsLiteral(text, i, RUBY_REGEX_WORDS) -> {
-                i = skipRubyRegex(text, i)
+                i = skipRubyRegex(text, i, 0)
             }
             c == '%' -> {
-                val next = scanRubyPercentLiteral(text, i, out)
+                val next = scanRubyPercentLiteral(text, i, out, 0)
                 i = if (next == i) i + 1 else next
             }
             c == '<' && i + 1 < n && text[i + 1] == '<' -> {
@@ -12979,7 +13054,19 @@ private fun skipCSharpHole(text: String, openAt: Int, dollars: Int, nest: Int): 
             nest <= 64 &&
                 (c == '"' || c == '$' || c == '@') -> {
                 val next = scanCSharpStringAt(text, j, null, nest)
-                j = if (next == j) j + 1 else next
+                j = when {
+                    next != j -> next
+                    // A dollar run that opens no string
+                    // is jumped whole (v0.1.265 fuzz
+                    // audit): recounting it per dollar
+                    // was quadratic.
+                    c == '$' -> {
+                        var k = j
+                        while (k < n && text[k] == '$') k++
+                        k
+                    }
+                    else -> j + 1
+                }
             }
             c == '\'' -> {
                 val next = scanCSharpChar(text, j, null)
@@ -13241,6 +13328,15 @@ fun highlightCSharp(text: String): List<PythonSpan> {
                     if (c == '@' && i + 1 < n && isIdentWordStartAt(text, i + 1)) {
                         var j = i + 1
                         while (j < n && isCSharpIdentifierChar(text, j)) j++
+                        i = j
+                    } else if (c == '$') {
+                        // A dollar run that opens no
+                        // string is jumped whole
+                        // (v0.1.265 fuzz audit):
+                        // recounting it per dollar was
+                        // quadratic.
+                        var j = i
+                        while (j < n && text[j] == '$') j++
                         i = j
                     } else {
                         i++

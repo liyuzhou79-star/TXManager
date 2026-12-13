@@ -46504,4 +46504,262 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun fuzz265NoHangNoCrash() {
+        // v0.1.265 second fuzz audit: five pathological
+        // bug classes pinned at their reproductions, plus
+        // a fixed-seed soup over every language.
+        fun check(
+            text: String,
+            lang: SyntaxLanguage,
+            cpp: Boolean = false
+        ) {
+            val spans = spansForLanguage(text, lang, cpp)
+            var prevEnd = 0
+            for (span in spans) {
+                assertTrue(span.start >= prevEnd)
+                assertTrue(span.start < span.end)
+                assertTrue(span.end <= text.length)
+                prevEnd = span.end
+            }
+            val again = spansForLanguage(text, lang, cpp)
+            assertEquals(spans.size, again.size)
+            for (i in spans.indices) {
+                assertEquals(spans[i].start, again[i].start)
+                assertEquals(spans[i].end, again[i].end)
+                assertEquals(spans[i].kind, again[i].kind)
+            }
+        }
+        // Interpolation holes that bypassed the 64-level
+        // cap overflowed the stack at a few thousand
+        // levels: PHP had no cap, Ruby percent literals
+        // and regexes reset it, Swift raw strings reset
+        // it.
+        check(
+            "<?php echo \"" + "{\$a(\"".repeat(3000) + "x",
+            SyntaxLanguage.PHP
+        )
+        check(
+            "<?php echo \"" + "\${\"".repeat(3000) + "x",
+            SyntaxLanguage.PHP
+        )
+        check(
+            "\"#{ " + "%Q{#{" .repeat(3000) + "x",
+            SyntaxLanguage.RUBY
+        )
+        check(
+            "\"#{ " + "/#{" .repeat(3000) + "x",
+            SyntaxLanguage.RUBY
+        )
+        // The closed form and the top-level form: past
+        // the 2048 regex cap the scan must not fall back
+        // to a failure return that retries every slash.
+        check(
+            "\"#{" + "/#{" .repeat(3000) + "x" +
+                "}/".repeat(3000) + "}\"",
+            SyntaxLanguage.RUBY
+        )
+        check(
+            "x = /#{" .repeat(3000) + "x",
+            SyntaxLanguage.RUBY
+        )
+        check(
+            "%Q{#{" .repeat(3000) + "x",
+            SyntaxLanguage.RUBY
+        )
+        check(
+            "#\"\\#(" .repeat(3000) + "x",
+            SyntaxLanguage.SWIFT
+        )
+        check(
+            "\"\\(#\"\\#(" .repeat(3000) + "x",
+            SyntaxLanguage.SWIFT
+        )
+        // A YAML anchor / tag chain recursed per token.
+        check(
+            "key: " + "&a ".repeat(20000) + "true\n",
+            SyntaxLanguage.YAML
+        )
+        check(
+            "key: " + "!t ".repeat(20000) + "true\n",
+            SyntaxLanguage.YAML
+        )
+        check(
+            "key: " + "&a !t *a ".repeat(10000) + "true\n",
+            SyntaxLanguage.YAML
+        )
+        // Long hash / dollar runs that open no string
+        // were recounted per character (quadratic).
+        check("#".repeat(64000), SyntaxLanguage.SWIFT)
+        check("#".repeat(64000) + "x", SyntaxLanguage.SWIFT)
+        check("\$".repeat(64000), SyntaxLanguage.KOTLIN)
+        check(
+            "\"\${" + "\$".repeat(64000) + "x}\"",
+            SyntaxLanguage.KOTLIN
+        )
+        check("\$".repeat(64000), SyntaxLanguage.CSHARP)
+        check(
+            "\$\"{ " + "\$".repeat(64000) + "x}\"",
+            SyntaxLanguage.CSHARP
+        )
+        // Unclosed @encode parens and unclosed Markdown
+        // reference labels rescanned to the line end per
+        // opener (quadratic); both are capped now.
+        check(
+            "@encode(" .repeat(10000),
+            SyntaxLanguage.OBJECTIVE_C
+        )
+        check(
+            "@protocol(" .repeat(10000),
+            SyntaxLanguage.OBJECTIVE_C
+        )
+        check("[a][x ".repeat(20000), SyntaxLanguage.MARKDOWN)
+        // Fixed-seed soup and pathological shapes over
+        // every language (seed 265001 family).
+        val alphabet =
+            "()[]{}<>\"'`\\\\#\$@!|&*+-=/%^~?:;,. \n\t" +
+                "abcdefgilmnoprstuwxy_0123456789"
+        val shapes = listOf(
+            "\"unclosed", "'unclosed", "`unclosed",
+            "/* unclosed", "<!-- unclosed",
+            "<![CDATA[ unclosed", "<<~EOF\n", "<<<EOF\n",
+            "%r{unclosed", "~s{unclosed", "\$tag\$unclosed",
+            "#/unclosed", "x = /[[a-", "[a][x", "@encode(",
+            "\u0000\uD800\uDC00", "\\\\", "\"\\\\",
+            "(".repeat(500), "<".repeat(500),
+            "{".repeat(500), "#".repeat(500),
+            "\$".repeat(500), "/".repeat(500)
+        )
+        for (lang in SyntaxLanguage.values()) {
+            for (shape in shapes) check(shape, lang, true)
+            val rnd = kotlin.random.Random(265001 + lang.ordinal)
+            repeat(60) {
+                val len = rnd.nextInt(0, 300)
+                val b = StringBuilder(len)
+                repeat(len) {
+                    b.append(alphabet[rnd.nextInt(alphabet.length)])
+                }
+                check(b.toString(), lang, true)
+            }
+        }
+    }
+
+    @Test
+    fun fuzz265Forms() {
+        // The ordinary shapes around the v0.1.265 fixes
+        // keep their colors.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        // PHP nested interpolation stays one string.
+        assertEquals(
+            listOf("<?php", "echo", "\$y", "true"),
+            keywords(
+                "<?php echo \"{\$a(\"x\")}\"; \$y = true;",
+                SyntaxLanguage.PHP
+            )
+        )
+        // Ruby percent literal and regex interpolation.
+        assertEquals(
+            listOf("true"),
+            keywords(
+                "s = %Q{a #{x} b}; y = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf("true"),
+            keywords(
+                "s = /a#{x}b/; y = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // Swift raw string and directive hashes.
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords(
+                "let s = #\"a \\(x) b\"#; let y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("#available", "var", "true"),
+            keywords(
+                "#available(iOS 13, *) var y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("#available", "var", "true"),
+            keywords(
+                "##available(iOS 13, *) var y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        // Kotlin and C# dollar forms.
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords(
+                "val s = \$\$\"a \$\$b\"; val y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords(
+                "val s = \$x; val y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords(
+                "var s = \$\"a {x} b\"; var y = true;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        // YAML anchors keep the literal, a plain tag
+        // suppresses it, !!bool keeps it.
+        assertEquals(
+            listOf("key", "true"),
+            keywords("key: &a true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("key"),
+            keywords("key: !t true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("key", "true"),
+            keywords("key: !!bool true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("key"),
+            keywords(
+                "key: &a &b !t !!bool true",
+                SyntaxLanguage.YAML
+            )
+        )
+        // Objective-C type parens still dye the type.
+        assertEquals(
+            listOf("@encode", "struct", "Point", "int"),
+            keywords(
+                "@encode(struct Point) int y;",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        // Markdown reference link still dyes both parts.
+        assertEquals(
+            listOf("[a]", "[b]"),
+            strings("[a][b] text", SyntaxLanguage.MARKDOWN)
+        )
+    }
+
 }
