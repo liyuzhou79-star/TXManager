@@ -1300,7 +1300,9 @@ private val CPLUSPLUS_KEYWORDS = setOf(
     "import", "module",
     "int8_t", "int16_t", "int32_t", "int64_t",
     "uint8_t", "uint16_t", "uint32_t", "uint64_t",
-    "intptr_t", "uintptr_t", "ptrdiff_t", "size_t"
+    "intptr_t", "uintptr_t", "ptrdiff_t", "size_t",
+    // v0.1.241 case audit: the NULL macro, uppercase only
+    "NULL"
 ,
     // v0.1.238 built-in functions
     "cout", "cin", "cerr", "clog",
@@ -1656,7 +1658,9 @@ private val C_KEYWORDS = setOf(
     "_Decimal128",
     "int8_t", "int16_t", "int32_t", "int64_t",
     "uint8_t", "uint16_t", "uint32_t", "uint64_t",
-    "intptr_t", "uintptr_t", "ptrdiff_t", "size_t", "FILE"
+    "intptr_t", "uintptr_t", "ptrdiff_t", "size_t", "FILE",
+    // v0.1.241 case audit: the NULL macro, uppercase only
+    "NULL"
 ,
     // v0.1.238 built-in functions
     "printf", "fprintf", "sprintf",
@@ -1788,7 +1792,7 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
     "__strong", "__weak", "__autoreleasing", "__unsafe_unretained",
     "self", "super", "instancetype",
     "in", "out", "inout", "byref", "bycopy", "oneway",
-    "nil", "YES", "NO", "NSString",
+    "nil", "YES", "NO", "NULL", "NSString",
     "nullable", "nonnull", "null_unspecified", "__kindof",
     "BOOL", "NSInteger", "NSUInteger", "CGFloat",
     "NSArray", "NSDictionary", "NSSet", "NSNumber",
@@ -6999,11 +7003,18 @@ fun highlightCss(text: String): List<PythonSpan> {
     return out
 }
 
-/** YAML's only literal keywords: the three scalars, any case. */
+/**
+ * YAML's only literal keywords: the three scalars in the
+ * nine spellings the YAML 1.2 core schema allows — true /
+ * True / TRUE, false / False / FALSE, null / Null / NULL
+ * (v0.1.241 case audit). A mixed spelling like tRuE is a
+ * plain string in YAML, not a boolean, so the match is
+ * exact; the yes / on forms of YAML 1.1 stay plain too.
+ */
 private fun isYamlLiteral(word: String): Boolean =
-    word.equals("true", ignoreCase = true) ||
-        word.equals("false", ignoreCase = true) ||
-        word.equals("null", ignoreCase = true)
+    word == "true" || word == "True" || word == "TRUE" ||
+        word == "false" || word == "False" || word == "FALSE" ||
+        word == "null" || word == "Null" || word == "NULL"
 
 /**
  * Scan one YAML quoted string starting at the quote at [quoteAt]

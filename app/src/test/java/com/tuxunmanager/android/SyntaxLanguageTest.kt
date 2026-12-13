@@ -39433,4 +39433,310 @@ class SyntaxLanguageTest {
         )
     }
 
+
+    @Test
+    fun case241YamlLiteralForms() {
+        // v0.1.241 case audit: YAML 1.2 core schema
+        // allows exactly nine literal spellings. A mixed
+        // spelling like tRuE is a plain string, not a
+        // boolean, and used to dye by an ignoreCase
+        // match. The yes / on forms of YAML 1.1 stay
+        // plain, as before.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "a", "true", "b", "True", "c", "TRUE",
+                "d", "false", "e", "False", "f", "FALSE",
+                "g", "null", "h", "Null", "i", "NULL"
+            ),
+            keywords(
+                "a: true\nb: True\nc: TRUE\nd: false\n" +
+                    "e: False\nf: FALSE\ng: null\n" +
+                    "h: Null\ni: NULL",
+                SyntaxLanguage.YAML
+            )
+        )
+        assertEquals(
+            listOf("a", "b", "c", "d", "e", "f", "g"),
+            keywords(
+                "a: tRuE\nb: TrUe\nc: fAlSe\nd: nUlL\n" +
+                    "e: yes\nf: Yes\ng: on",
+                SyntaxLanguage.YAML
+            )
+        )
+        // Flow collections and bare scalars judge the
+        // same way; a key named tRuE still dyes as a key.
+        assertEquals(
+            listOf("a", "true", "TRUE", "null", "NULL"),
+            keywords(
+                "a: [true, TRUE, tRuE, null, NULL, nUlL]",
+                SyntaxLanguage.YAML
+            )
+        )
+        assertEquals(
+            listOf("TRUE"),
+            keywords("- TRUE\n- tRuE", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("tRuE", "TRUE"),
+            keywords("tRuE: TRUE", SyntaxLanguage.YAML)
+        )
+        // INI is the opposite rule: configparser lower-
+        // cases the value, so tRuE is a legal boolean.
+        assertEquals(
+            listOf("a", "tRuE", "b", "TRUE"),
+            keywords("a = tRuE\nb = TRUE", SyntaxLanguage.INI)
+        )
+        // TOML and JSON allow only the lowercase forms.
+        assertEquals(
+            listOf("a", "true", "b", "c", "d", "false"),
+            keywords(
+                "a = true\nb = True\nc = TRUE\nd = false",
+                SyntaxLanguage.TOML
+            )
+        )
+        assertEquals(
+            listOf("true", "null"),
+            keywords(
+                "{\"a\": true, \"b\": True, \"c\": null}",
+                SyntaxLanguage.JSON
+            )
+        )
+    }
+
+    @Test
+    fun case241InsensitiveLanguages() {
+        // v0.1.241 case audit: SQL, PHP, HTML, CSS,
+        // assembly and INI do not care about case, and
+        // every spelling dyes. Shell dyes a command name
+        // in command position whatever its case, and
+        // nothing in argument position. Lua is case
+        // sensitive, so its uppercase forms stay plain.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("SeLeCt", "CoUnT", "FrOm", "WhErE", "Is", "NuLl"),
+            keywords(
+                "SeLeCt CoUnT(*) FrOm t WhErE x Is NuLl",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf(
+                "<?php", "ECHO", "COUNT", "\$a", "\$x",
+                "TRUE", "\$y", "null", "EcHo"
+            ),
+            keywords(
+                "<?php ECHO COUNT(\$a); \$x = TRUE; " +
+                    "\$y = null; EcHo 1;",
+                SyntaxLanguage.PHP
+            )
+        )
+        // PHP variables are case sensitive but every
+        // variable dyes; a function name dyes in any case.
+        assertEquals(
+            listOf("<?php", "\$Count", "\$count", "Count"),
+            keywords(
+                "<?php \$Count = 1; \$count = 2; Count();",
+                SyntaxLanguage.PHP
+            )
+        )
+        assertEquals(
+            listOf("<DIV", "CLASS", "ID", "</DIV"),
+            keywords(
+                "<DIV CLASS=\"a\" ID=\"b\">x</DIV>",
+                SyntaxLanguage.HTML
+            )
+        )
+        assertEquals(
+            listOf("A", "COLOR", "MARGIN", "@MEDIA", ".Foo", "BACKGROUND"),
+            keywords(
+                "A { COLOR: RED; MARGIN: 0; } " +
+                    "@MEDIA SCREEN { .Foo { BACKGROUND: BLUE; } }",
+                SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf("main", "MOV", "EAX", "RET", ".TEXT", ".GLOBL"),
+            keywords(
+                "main:\n\tMOV EAX, 1\n\tRET\n\t.TEXT\n\t.GLOBL main",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        assertEquals(
+            listOf("SECTION", ".TEXT", "GLOBAL", "_start", "DB"),
+            keywords(
+                "SECTION .TEXT\nGLOBAL _start\n_start:\n\tDB \"hi\"",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        assertEquals(
+            listOf("[SECTION]", "KEY", "enabled", "TRUE"),
+            keywords(
+                "[SECTION]\nKEY = VALUE\nenabled = TRUE",
+                SyntaxLanguage.INI
+            )
+        )
+        // Command position dyes any name; arguments and
+        // the uppercase reserved-word lookalikes in
+        // argument position stay plain.
+        assertEquals(
+            listOf("ECHO", "echo"),
+            keywords("ECHO hi\necho IF THEN ECHO TRUE", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords(
+                "LOCAL x = TRUE\nPRINT(x)\nIF x THEN RETURN NIL END",
+                SyntaxLanguage.LUA
+            )
+        )
+        assertEquals(
+            listOf("local", "true", "print"),
+            keywords("local x = true\nprint(x)", SyntaxLanguage.LUA)
+        )
+    }
+
+    @Test
+    fun case241SensitiveLanguages() {
+        // v0.1.241 case audit: the case sensitive
+        // languages dye only the exact spelling. The
+        // one fix here is the C family NULL macro,
+        // which used to stay plain in C, C++ and
+        // Objective-C while lowercase null correctly
+        // stayed plain too. Ordinary capitalized words
+        // that merely look like keywords stay plain.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("True", "print", "len", "class", "pass"),
+            keywords(
+                "x = True\ny = true\nz = TRUE\n" +
+                    "print(len(x))\nPrint(Len(x))\n" +
+                    "class Foo:\n    pass\nCLASS Bar:\n    PASS",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("let", "true", "let", "let", "const", "null", "const"),
+            keywords(
+                "let a = true; let b = True; let c = TRUE; " +
+                    "const d = null; const e = Null;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("val", "true", "val", "val", "null", "val"),
+            keywords(
+                "val a = true\nval b = True\n" +
+                    "val c = null\nval d = Null",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("class", "boolean", "true", "boolean", "Object", "null", "Object"),
+            keywords(
+                "class M { boolean a = true; boolean b = TRUE; " +
+                    "Object c = null; Object d = NULL; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf("package", "func", "var", "true", "var", "var", "nil", "var"),
+            keywords(
+                "package main\nfunc main() { var a = true; " +
+                    "var b = True; var c = nil; var d = Nil; }",
+                SyntaxLanguage.GO
+            )
+        )
+        assertEquals(
+            listOf("fn", "let", "true", "let", "let", "None", "let"),
+            keywords(
+                "fn main() { let a = true; let b = True; " +
+                    "let c = None; let d = none; }",
+                SyntaxLanguage.RUST
+            )
+        )
+        // The NULL macro dyes in the C family; the
+        // lowercase lookalike is a plain identifier.
+        assertEquals(
+            listOf("int", "void", "NULL", "int", "return"),
+            keywords(
+                "int main() { void *p = NULL; int null = 1; " +
+                    "return null; }",
+                SyntaxLanguage.C
+            )
+        )
+        assertEquals(
+            listOf("int", "bool", "true", "auto", "nullptr", "auto", "NULL", "auto"),
+            keywords(
+                "int main() { bool a = true; auto b = nullptr; " +
+                    "auto c = NULL; auto d = null; }",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+        assertEquals(
+            listOf("@interface", "@end", "id", "nil", "id", "NULL", "id"),
+            keywords(
+                "@interface M\n@end\nid a = nil; id b = NULL; " +
+                    "id c = Nil;",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        // Preprocessor and @ directives are lowercase
+        // only; the uppercase forms stay plain.
+        assertEquals(
+            listOf("#include", "int"),
+            keywords(
+                "#include <stdio.h>\n#INCLUDE <stdio.h>\nint a;",
+                SyntaxLanguage.C
+            )
+        )
+        // Ordinary capitalized variables never dye.
+        assertEquals(
+            emptyList<String>(),
+            keywords(
+                "Count = 1\nSelect = 2\nPrint = 3",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("let", "let", "let"),
+            keywords(
+                "let Count = 1; let Select = 2; let Class = 3;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        // XML is fully case sensitive: the CDATA form
+        // is exact uppercase, the lowercase lookalike
+        // is a markup declaration, not character data.
+        val xmlSpans = spansForLanguage(
+            "<![CDATA[x]]><![cdata[x]]>",
+            SyntaxLanguage.XML
+        ).map { it.kind.toString() }
+        assertEquals(listOf("String", "Keyword"), xmlSpans)
+        // Markdown reference labels dye in either case;
+        // Diff headers keep their exact git spelling.
+        assertEquals(
+            listOf("diff --git a/x b/x", "--- a/x", "+++ b/x"),
+            keywords(
+                "diff --git a/x b/x\nINDEX: x\n--- a/x\n+++ b/x",
+                SyntaxLanguage.DIFF
+            )
+        )
+    }
+
 }
