@@ -11268,7 +11268,14 @@ class SyntaxLanguageTest {
         val sendSpans = highlightObjectiveC(send)
         assertTrue(sendSpans.isEmpty())
         val nested = "[[Foo alloc] init]"
-        assertTrue(highlightObjectiveC(nested).isEmpty())
+        // alloc and init dye since the v0.1.262 memory audit;
+        // the receiver name stays plain.
+        assertEquals(
+            listOf("alloc", "init"),
+            highlightObjectiveC(nested)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { nested.substring(it.start, it.end) }
+        )
         // A method definition dyes nothing by itself: - / + are
         // punctuation and the names stay plain.
         val method = "- (void)doThing { }"
@@ -42844,7 +42851,7 @@ class SyntaxLanguageTest {
         )
         // Ruby concurrency core classes.
         assertEquals(
-            listOf("Fiber", "Fiber", "yield", "true"),
+            listOf("Fiber", "new", "Fiber", "yield", "true"),
             keywords(
                 "f = Fiber.new { Fiber.yield 1; true }\n" +
                     "y = f.resume",
@@ -42852,7 +42859,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("Thread", "true", "Mutex", "true", "true"),
+            listOf("Thread", "new", "true", "Mutex", "new", "true", "true"),
             keywords(
                 "t = Thread.new { true }\ny = t.join\n" +
                     "m = Mutex.new\n" +
@@ -42861,7 +42868,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("Queue", "true", "true"),
+            listOf("Queue", "new", "true", "true"),
             keywords(
                 "q = Queue.new\nq.push(true)\ny = true",
                 SyntaxLanguage.RUBY
@@ -45050,7 +45057,7 @@ class SyntaxLanguageTest {
             keywords("s.gsub /true/, 'x'; y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
-            listOf("Regexp", "true"),
+            listOf("Regexp", "new", "true"),
             keywords("x = Regexp.new('true'); y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
@@ -45304,7 +45311,7 @@ class SyntaxLanguageTest {
             keywords("a = Integer(s); b = String(n); c = Float(s); y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
-            listOf("true"),
+            listOf("freeze", "dup", "true"),
             keywords("a = s.freeze; b = s.dup; y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
@@ -45375,6 +45382,359 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("SELECT", "int", "text", "TRUE", "FROM"),
             keywords("SELECT x::int, y::text, TRUE FROM t;", SyntaxLanguage.SQL)
+        )
+    }
+
+    @Test
+    fun mem262CCppObjc() {
+        // v0.1.262 memory audit: C, C++ and Objective-C memory words dye; pointer forms keep their colours, Nil and C new stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("void", "malloc", "void", "calloc", "realloc", "free", "int"),
+            keywords("void *p = malloc(n); void *q = calloc(1, n); p = realloc(p, m); free(p); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("void", "alloca", "int"),
+            keywords("void *p = alloca(n); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("void", "aligned_alloc", "void", "strdup", "int"),
+            keywords("void *p = aligned_alloc(16, n); void *q = strdup(s); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "int", "int", "int"),
+            keywords("int* p; int *q = &x; int v = *p; p->field = 1; int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "int"),
+            keywords("int a = new + delete; int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("unique_ptr", "int", "shared_ptr", "int", "weak_ptr", "int", "auto", "make_unique", "int", "auto", "make_shared", "int", "bool", "true"),
+            keywords("std::unique_ptr<int> a; std::shared_ptr<int> b; std::weak_ptr<int> c; auto d = std::make_unique<int>(); auto e = std::make_shared<int>(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "move", "auto", "forward", "bool", "true"),
+            keywords("auto a = std::move(x); auto b = std::forward<T>(x); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "new", "int", "delete", "auto", "new", "int", "delete", "bool", "true"),
+            keywords("auto *p = new int; delete p; auto *a = new int[n]; delete[] a; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("id", "alloc", "init", "release", "autorelease", "BOOL", "YES"),
+            keywords("id a = [[Foo alloc] init]; [a release]; [a retain]; [a autorelease]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("id", "nil", "Class", "void", "NULL", "BOOL", "YES"),
+            keywords("id a = nil; Class b = Nil; void *p = NULL; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("void", "dealloc", "super", "dealloc", "BOOL", "YES"),
+            keywords("- (void)dealloc { [super dealloc]; } BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("void", "reallocarray", "void", "memalign", "int"),
+            keywords("void *p = reallocarray(p, n, m); void *q = memalign(16, n); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("allocator", "int", "bool", "true"),
+            keywords("std::allocator<int> a; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("id", "id", "mutableCopy", "BOOL", "YES"),
+            keywords("id a = [x copy]; id b = [x mutableCopy]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+    }
+
+    @Test
+    fun mem262RustGoJavaKt() {
+        // v0.1.262 memory audit: Rust, Go, Java and Kotlin memory words dye; runtime and System stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "Box", "let", "Rc", "let", "Arc", "let", "true"),
+            keywords("let a = Box::new(x); let b = Rc::new(x); let c = Arc::new(x); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("drop", "forget", "let", "size_of", "i32", "let", "true"),
+            keywords("drop(x); std::mem::forget(x); let a = std::mem::size_of::<i32>(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "Pin", "let", "NonNull", "let", "true"),
+            keywords("let a = Pin::new(x); let b = NonNull::new(p); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "let", "true"),
+            keywords("let a = std::ptr::null(); let b = std::ptr::read(p); let c = std::ptr::write(p, v); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "unsafe", "Pointer", "var", "uintptr", "var", "true"),
+            keywords("var p unsafe.Pointer; var u uintptr; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("GC", "SetFinalizer", "var", "true"),
+            keywords("runtime.GC(); runtime.SetFinalizer(x, f); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "int", "var", "var", "true"),
+            keywords("var p *int = &x; var v = *p; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("WeakReference", "SoftReference", "PhantomReference", "boolean", "true"),
+            keywords("WeakReference<Foo> a; SoftReference<Foo> b; PhantomReference<Foo> c; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("gc", "gc", "boolean", "true"),
+            keywords("System.gc(); Runtime.getRuntime().gc(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Runnable", "boolean", "true"),
+            keywords("Runnable r = Foo::bar; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("val", "null", "lateinit", "var", "val", "true"),
+            keywords("val a: Foo? = null; lateinit var b: Foo; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "WeakReference", "val", "true"),
+            keywords("val a = WeakReference(x); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("let", "Weak", "let", "Cow", "let", "true"),
+            keywords("let a = Weak::new(); let b = Cow::Borrowed(s); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "unsafe", "Sizeof", "var", "unsafe", "Alignof", "var", "unsafe", "Offsetof", "var", "true"),
+            keywords("var a = unsafe.Sizeof(x); var b = unsafe.Alignof(x); var c = unsafe.Offsetof(x.f); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("ReferenceQueue", "Cleaner", "boolean", "true"),
+            keywords("ReferenceQueue<Foo> a; Cleaner b; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+    }
+
+    @Test
+    fun mem262CsSwiftJsPy() {
+        // v0.1.262 memory audit: C#, Swift, JS/TS and Python memory words dye; Python module names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Span", "int", "stackalloc", "int", "bool", "true"),
+            keywords("Span<int> a = stackalloc int[n]; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("IntPtr", "GC", "Collect", "bool", "true"),
+            keywords("IntPtr p; GC.Collect(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Span", "int", "Memory", "int", "ReadOnlySpan", "int", "bool", "true"),
+            keywords("Span<int> a; Memory<int> b; ReadOnlySpan<int> c; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("unsafe", "fixed", "int", "int", "bool", "true"),
+            keywords("unsafe { fixed (int* p = &x) { int v = *p; } } bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("weak", "var", "unowned", "var", "let", "true"),
+            keywords("weak var a: Foo?; unowned var b: Foo; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("withUnsafePointer", "in", "withUnsafeMutablePointer", "in", "let", "true"),
+            keywords("withUnsafePointer(to: x) { p in }; withUnsafeMutablePointer(to: &x) { p in }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "ManagedBuffer", "Int", "Int", "deinit", "let", "true"),
+            keywords("let a = ManagedBuffer<Int, Int>.create(minimumCapacity: n); deinit { }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("const", "new", "WeakMap", "const", "new", "WeakSet", "const", "new", "WeakRef", "const", "new", "FinalizationRegistry", "const", "true"),
+            keywords("const a = new WeakMap(); const b = new WeakSet(); const c = new WeakRef(x); const d = new FinalizationRegistry(cb); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("delete", "const", "true"),
+            keywords("delete obj.prop; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "WeakMap", "object", "number", "new", "WeakMap", "const", "boolean", "true"),
+            keywords("const a: WeakMap<object, number> = new WeakMap(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("None", "del", "True"),
+            keywords("a = None; del a; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("def", "__del__", "pass", "True"),
+            keywords("def __del__(self): pass; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import weakref; a = weakref.ref(x); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("IDisposable", "UIntPtr", "bool", "true"),
+            keywords("IDisposable a; UIntPtr p; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("let", "Unmanaged", "withUnsafeBytes", "in", "let", "true"),
+            keywords("let a = Unmanaged.passRetained(x); withUnsafeBytes(of: x) { b in }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("const", "new", "ArrayBuffer", "const", "new", "DataView", "const", "new", "SharedArrayBuffer", "const", "true"),
+            keywords("const a = new ArrayBuffer(n); const b = new DataView(a); const c = new SharedArrayBuffer(n); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("def", "__new__", "pass", "True"),
+            keywords("def __new__(cls): pass; y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun mem262PhpRubyLuaDart() {
+        // v0.1.262 memory audit: PHP, Ruby, Lua and Dart memory words dye; reference and safe-navigation forms keep their colours.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("<?php", "\$a", "new", "\$b", "null", "\$y", "true"),
+            keywords("<?php \$a = new Foo(); \$b = null; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "unset", "\$a", "\$b", "clone", "\$a", "\$y", "true"),
+            keywords("<?php unset(\$a); \$b = clone \$a; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$b", "\$a", "function", "\$x", "\$y", "true"),
+            keywords("<?php \$b = &\$a; function f(&\$x) { \$y = true; }", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "WeakReference", "\$x", "\$b", "new", "WeakMap", "\$y", "true"),
+            keywords("<?php \$a = WeakReference::create(\$x); \$b = new WeakMap(); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("new", "nil", "true"),
+            keywords("a = Foo.new; b = nil; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("freeze", "frozen", "true"),
+            keywords("a.freeze; b = a.frozen?; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("ObjectSpace", "GC", "GC", "true"),
+            keywords("ObjectSpace.each_object; GC.start; GC.enable; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "nil", "collectgarbage", "local", "true"),
+            keywords("local a = nil; collectgarbage('collect'); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "setmetatable", "__mode", "local", "true"),
+            keywords("local t = setmetatable({}, {__mode = 'k'}); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "new", "null", "late", "var", "true"),
+            keywords("var a = new Foo(); Foo? b = null; late Foo c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "WeakReference", "var", "Finalizer", "var", "true"),
+            keywords("var a = WeakReference(x); var b = Finalizer(cb); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("dup", "clone", "true"),
+            keywords("a = x.dup; b = x.clone; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "setmetatable", "__gc", "local", "true"),
+            keywords("local t = setmetatable({}, {__gc = f}); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "Expando", "var", "true"),
+            keywords("var a = Expando(); var y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun mem262ScalaGroovyHsEx() {
+        // v0.1.262 memory audit: Scala, Groovy, Haskell and Elixir memory words dye; Foreign stays plain, shell unset and SQL NULL keep their colours.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "new", "val", "null", "val", "true"),
+            keywords("val a = new Foo(); val b: Foo = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "new", "WeakReference", "val", "true"),
+            keywords("val a = new WeakReference(x); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "Int", "Int", "val", "true"),
+            keywords("def f(x: => Int): Int = x; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "new", "def", "null", "def", "true"),
+            keywords("def a = new Foo(); def b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "def", "def", "true"),
+            keywords("def a = x?.foo; def b = xs*.foo; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "WeakReference", "def", "true"),
+            keywords("def a = new WeakReference(x); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("newIORef", "readIORef", "writeIORef", "True"),
+            keywords("a <- newIORef x; b <- readIORef a; writeIORef a y; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("newMVar", "newSTRef", "True"),
+            keywords("a <- newMVar x; b <- newSTRef x; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("unsafePerformIO", "True"),
+            keywords("a = unsafePerformIO m; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("nullPtr", "malloc", "free", "True"),
+            keywords("a = nullPtr; b <- malloc; free b; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("make_ref", "true"),
+            keywords("a = make_ref(); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("is_reference", "true"),
+            keywords("a = is_reference(x); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "NULL", "TRUE", "FROM"),
+            keywords("SELECT NULL, TRUE FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("unset", "declare"),
+            keywords("unset a; declare -n ref=a; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("mkWeak", "castPtr", "plusPtr", "True"),
+            keywords("a <- mkWeak k v f; b = castPtr p; c = plusPtr p n; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Ptr", "Int", "FunPtr", "Int", "True"),
+            keywords("a :: Ptr Int; b :: FunPtr Int; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("val", "new", "WeakHashMap", "val", "true"),
+            keywords("val a = new WeakHashMap(); val y = true", SyntaxLanguage.SCALA)
         )
     }
 

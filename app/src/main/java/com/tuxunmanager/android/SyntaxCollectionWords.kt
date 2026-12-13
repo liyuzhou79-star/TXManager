@@ -9,6 +9,121 @@ package com.tuxunmanager.android
  * lookup — only the storage moved.
  */
 
+/** C allocation family beside malloc and free. (v0.1.262 memory audit). */
+internal val C_MEM_WORDS = setOf(
+    "alloca", "aligned_alloc", "reallocarray", "memalign",
+    "strdup", "strndup"
+)
+
+/** C++ smart pointers, move and forward, addressof and allocator; std itself stays plain. (v0.1.262 memory audit). */
+internal val CPLUSPLUS_MEM_WORDS = setOf(
+    "unique_ptr", "shared_ptr", "weak_ptr", "make_unique",
+    "make_shared", "move", "forward", "addressof",
+    "allocator", "alloca"
+)
+
+/** Objective-C allocation and reference counting methods beside the __weak family; Nil, the copy and retain property attributes and C++-only new stay plain. (v0.1.262 memory audit). */
+internal val OBJECTIVE_C_MEM_WORDS = setOf(
+    "alloc", "init", "release", "autorelease",
+    "dealloc", "mutableCopy"
+)
+
+/** Rust NonNull and Weak, drop, and the mem size family; ptr read and write stay plain. (v0.1.262 memory audit). */
+internal val RUST_MEM_WORDS = setOf(
+    "NonNull", "Weak", "drop", "forget",
+    "size_of", "align_of"
+)
+
+/** Go unsafe pointer type and its size functions, GC and finalizer; runtime stays plain. (v0.1.262 memory audit). */
+internal val GO_MEM_WORDS = setOf(
+    "unsafe", "Pointer", "GC", "SetFinalizer",
+    "Sizeof", "Alignof", "Offsetof"
+)
+
+/** Java reference types, Cleaner and gc beside List and Pattern; System stays plain. (v0.1.262 memory audit). */
+internal val JAVA_MEM_WORDS = setOf(
+    "WeakReference", "SoftReference", "PhantomReference", "ReferenceQueue",
+    "Cleaner", "gc"
+)
+
+/** Kotlin weak and soft references beside lateinit and lazy. (v0.1.262 memory audit). */
+internal val KOTLIN_MEM_WORDS = setOf(
+    "WeakReference", "SoftReference"
+)
+
+/** C# pointer types, GC, Dispose and the Span and Memory family beside List and Regex. (v0.1.262 memory audit). */
+internal val CSHARP_MEM_WORDS = setOf(
+    "IntPtr", "UIntPtr", "GC", "Collect",
+    "Dispose", "IDisposable", "Span", "Memory",
+    "ReadOnlySpan", "ReadOnlyMemory", "WeakReference"
+)
+
+/** Swift unsafe pointer family, ManagedBuffer and Unmanaged beside weak and deinit. (v0.1.262 memory audit). */
+internal val SWIFT_MEM_WORDS = setOf(
+    "withUnsafePointer", "withUnsafeMutablePointer", "withUnsafeBytes", "withUnsafeMutableBytes",
+    "withUnsafeBufferPointer", "ManagedBuffer", "Unmanaged", "UnsafePointer",
+    "UnsafeMutablePointer", "UnsafeRawPointer", "UnsafeMutableRawPointer", "UnsafeBufferPointer",
+    "UnsafeMutableBufferPointer", "UnsafeRawBufferPointer", "UnsafeMutableRawBufferPointer"
+)
+
+/** JavaScript weak collections, WeakRef, FinalizationRegistry and the ArrayBuffer family beside Map and Symbol; TypeScript inherits. (v0.1.262 memory audit). */
+internal val JAVASCRIPT_MEM_WORDS = setOf(
+    "WeakMap", "WeakSet", "WeakRef", "FinalizationRegistry",
+    "ArrayBuffer", "SharedArrayBuffer", "DataView"
+)
+
+/** Python destructor and allocator dunders beside None and del; module names stay plain. (v0.1.262 memory audit). */
+internal val PYTHON_MEM_WORDS = setOf(
+    "__del__", "__new__"
+)
+
+/** PHP weak reference and weak map beside new and unset; stored lower case, matching is case-insensitive. (v0.1.262 memory audit). */
+internal val PHP_MEM_WORDS = setOf(
+    "weakreference", "weakmap"
+)
+
+/** Ruby new, freeze, dup and clone, ObjectSpace, GC and WeakRef beside nil; the question mark stays plain. (v0.1.262 memory audit). */
+internal val RUBY_MEM_WORDS = setOf(
+    "new", "freeze", "frozen", "dup",
+    "clone", "ObjectSpace", "GC", "WeakRef"
+)
+
+/** Lua weak table and garbage collection metamethods beside collectgarbage. (v0.1.262 memory audit). */
+internal val LUA_MEM_WORDS = setOf(
+    "__mode", "__gc"
+)
+
+/** Dart weak reference, finalizer and expando beside late. (v0.1.262 memory audit). */
+internal val DART_MEM_WORDS = setOf(
+    "WeakReference", "Finalizer", "Expando"
+)
+
+/** Scala weak and soft references beside List and Regex. (v0.1.262 memory audit). */
+internal val SCALA_MEM_WORDS = setOf(
+    "WeakReference", "SoftReference", "WeakHashMap"
+)
+
+/** Groovy weak and soft references beside Pattern. (v0.1.262 memory audit). */
+internal val GROOVY_MEM_WORDS = setOf(
+    "WeakReference", "SoftReference", "WeakHashMap"
+)
+
+/** Haskell reference and MVar family, unsafePerformIO and the Foreign pointer family beside read and show; Foreign stays plain. (v0.1.262 memory audit). */
+internal val HASKELL_MEM_WORDS = setOf(
+    "IORef", "STRef", "MVar", "newIORef",
+    "readIORef", "writeIORef", "modifyIORef", "newSTRef",
+    "readSTRef", "writeSTRef", "newMVar", "takeMVar",
+    "putMVar", "unsafePerformIO", "nullPtr", "malloc",
+    "free", "Ptr", "FunPtr", "castPtr",
+    "plusPtr", "mkWeak"
+)
+
+/** Elixir make_ref beside is_reference. (v0.1.262 memory audit). */
+internal val ELIXIR_MEM_WORDS = setOf(
+    "make_ref"
+)
+
+
 /** Kotlin primitive array and concrete collection
  * constructors, the same class as listOf and arrayOf. */
 internal val KOTLIN_COLLECTION_WORDS = setOf(
@@ -160,7 +275,7 @@ internal val GROOVY_REGEX_WORDS = setOf(
 )
 
 /** Kotlin conversion methods and the null-check casts, the same class as listOf and Regex. (v0.1.261 cast audit). */
-internal val KOTLIN_CAST_WORDS = setOf(
+internal val KOTLIN_CAST_WORDS = KOTLIN_MEM_WORDS + setOf(
     "toByte", "toShort", "toInt", "toLong", "toFloat", "toDouble",
     "toChar", "toBoolean", "toString", "toUByte", "toUShort", "toUInt",
     "toULong", "toByteOrNull", "toShortOrNull", "toIntOrNull",
@@ -170,7 +285,7 @@ internal val KOTLIN_CAST_WORDS = setOf(
 )
 
 /** Java valueOf and parse family, the Number value family and Class.cast, the same class as List and Pattern. (v0.1.261 cast audit). */
-internal val JAVA_CAST_WORDS = setOf(
+internal val JAVA_CAST_WORDS = JAVA_MEM_WORDS + setOf(
     "valueOf", "parseInt", "parseLong", "parseDouble", "parseFloat",
     "parseBoolean", "parseByte", "parseShort", "toString", "intValue",
     "longValue", "doubleValue", "floatValue", "byteValue",
@@ -178,19 +293,19 @@ internal val JAVA_CAST_WORDS = setOf(
 )
 
 /** C string-to-number family beside atoi and atof. (v0.1.261 cast audit). */
-internal val C_CAST_WORDS = setOf(
+internal val C_CAST_WORDS = C_MEM_WORDS + setOf(
     "atol", "atoll", "strtol", "strtoll", "strtoul", "strtoull",
     "strtod", "strtof", "strtold"
 )
 
 /** C++ string conversion family; std itself stays plain. (v0.1.261 cast audit). */
-internal val CPLUSPLUS_CAST_WORDS = setOf(
+internal val CPLUSPLUS_CAST_WORDS = CPLUSPLUS_MEM_WORDS + setOf(
     "stoi", "stol", "stoll", "stoul", "stoull", "stof", "stod",
     "stold", "to_string", "to_wstring"
 )
 
 /** Objective-C bridge casts, the NSNumber value family and the class checks, the same Foundation class as NSString. (v0.1.261 cast audit). */
-internal val OBJECTIVE_C_CAST_WORDS = setOf(
+internal val OBJECTIVE_C_CAST_WORDS = OBJECTIVE_C_MEM_WORDS + setOf(
     "__bridge", "__bridge_retained", "__bridge_transfer", "intValue",
     "longValue", "doubleValue", "floatValue", "boolValue",
     "stringValue", "integerValue", "unsignedIntValue",
@@ -198,86 +313,86 @@ internal val OBJECTIVE_C_CAST_WORDS = setOf(
 )
 
 /** JavaScript conversion methods beside Number and parseInt. (v0.1.261 cast audit). */
-internal val JAVASCRIPT_CAST_WORDS = setOf(
+internal val JAVASCRIPT_CAST_WORDS = JAVASCRIPT_MEM_WORDS + setOf(
     "toString", "valueOf"
 )
 
 /** Python typing.cast beside int and isinstance. (v0.1.261 cast audit). */
-internal val PYTHON_CAST_WORDS = setOf(
+internal val PYTHON_CAST_WORDS = PYTHON_MEM_WORDS + setOf(
     "cast"
 )
 
 /** Rust From and Into method names, parse, to_string and transmute; the trait names stay plain. (v0.1.261 cast audit). */
-internal val RUST_CAST_WORDS = setOf(
+internal val RUST_CAST_WORDS = RUST_MEM_WORDS + setOf(
     "from", "into", "try_from", "try_into", "parse", "to_string",
     "transmute", "from_str", "as_ref", "as_str"
 )
 
 /** Go strconv package head and its conversion functions; other package names stay plain. (v0.1.261 cast audit). */
-internal val GO_CAST_WORDS = setOf(
+internal val GO_CAST_WORDS = GO_MEM_WORDS + setOf(
     "strconv", "Atoi", "Itoa", "ParseInt", "ParseUint", "ParseFloat",
     "ParseBool", "FormatInt", "FormatUint", "FormatFloat",
     "FormatBool", "Quote", "Unquote"
 )
 
 /** Swift Foundation bridge types, the same class as NSString in the Objective-C table, and the NSNumber value family. (v0.1.261 cast audit). */
-internal val SWIFT_CAST_WORDS = setOf(
+internal val SWIFT_CAST_WORDS = SWIFT_MEM_WORDS + setOf(
     "NSString", "NSNumber", "NSArray", "NSDictionary", "NSData",
     "NSDate", "NSURL", "NSError", "NSObject", "NSSet", "intValue",
     "doubleValue", "floatValue", "boolValue", "stringValue"
 )
 
 /** C# Convert class, its To family, and Parse and TryParse, the same class as List and Regex. (v0.1.261 cast audit). */
-internal val CSHARP_CAST_WORDS = setOf(
+internal val CSHARP_CAST_WORDS = CSHARP_MEM_WORDS + setOf(
     "Convert", "ToString", "ToInt32", "ToInt64", "ToInt16", "ToDouble",
     "ToSingle", "ToDecimal", "ToBoolean", "ToByte", "ToChar",
     "ToDateTime", "Parse", "TryParse"
 )
 
 /** PHP settype and the val family beside intval and strval. (v0.1.261 cast audit). */
-internal val PHP_CAST_WORDS = setOf(
+internal val PHP_CAST_WORDS = PHP_MEM_WORDS + setOf(
     "settype", "gettype", "boolval", "doubleval"
 )
 
 /** Ruby to conversion methods and class checks; the question mark stays plain, like block_given. Rational joins Integer and Float. (v0.1.261 cast audit). */
-internal val RUBY_CAST_WORDS = setOf(
+internal val RUBY_CAST_WORDS = RUBY_MEM_WORDS + setOf(
     "to_i", "to_s", "to_f", "to_a", "to_h", "to_sym", "to_r", "to_c",
     "to_int", "to_str", "to_ary", "to_hash", "is_a", "kind_of",
     "instance_of", "Rational"
 )
 
 /** Lua math.tointeger beside tonumber and tostring. (v0.1.261 cast audit). */
-internal val LUA_CAST_WORDS = setOf(
+internal val LUA_CAST_WORDS = LUA_MEM_WORDS + setOf(
     "tointeger"
 )
 
 /** Dart parse and conversion methods beside RegExp. (v0.1.261 cast audit). */
-internal val DART_CAST_WORDS = setOf(
+internal val DART_CAST_WORDS = DART_MEM_WORDS + setOf(
     "parse", "tryParse", "toString", "toInt", "toDouble"
 )
 
 /** Scala cast methods and the to conversion family beside List and Regex. (v0.1.261 cast audit). */
-internal val SCALA_CAST_WORDS = setOf(
+internal val SCALA_CAST_WORDS = SCALA_MEM_WORDS + setOf(
     "asInstanceOf", "isInstanceOf", "toInt", "toLong", "toDouble",
     "toFloat", "toChar", "toByte", "toShort", "toBoolean", "toString"
 )
 
 /** Groovy to conversion family and coerce beside Pattern. (v0.1.261 cast audit). */
-internal val GROOVY_CAST_WORDS = setOf(
+internal val GROOVY_CAST_WORDS = GROOVY_MEM_WORDS + setOf(
     "toInteger", "toLong", "toDouble", "toFloat", "toBoolean",
     "toBigDecimal", "toBigInteger", "toShort", "toByte", "toCharacter",
     "coerce", "toString"
 )
 
 /** Haskell numeric conversion functions beside read and show. (v0.1.261 cast audit). */
-internal val HASKELL_CAST_WORDS = setOf(
+internal val HASKELL_CAST_WORDS = HASKELL_MEM_WORDS + setOf(
     "fromIntegral", "coerce", "unsafeCoerce", "realToFrac",
     "toRational", "fromRational", "floor", "ceiling", "round",
     "truncate", "properFraction"
 )
 
 /** Elixir conversion functions and module heads; their other function names stay plain, like Map and Enum. (v0.1.261 cast audit). */
-internal val ELIXIR_CAST_WORDS = setOf(
+internal val ELIXIR_CAST_WORDS = ELIXIR_MEM_WORDS + setOf(
     "String", "Integer", "Float", "Atom", "List", "inspect",
     "to_string", "to_charlist", "to_integer", "to_float", "to_atom"
 )
