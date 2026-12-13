@@ -43364,4 +43364,323 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun cls253JavaNonSealed() {
+        // v0.1.253 class audit: sealed and permits dyed
+        // but non-sealed dyed only its sealed half, the
+        // hyphen splitting one contextual keyword.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf(
+                "sealed", "interface", "permits", "final",
+                "class", "implements", "non-sealed", "class",
+                "implements", "boolean", "true"
+            ),
+            keywords(
+                "sealed interface S permits A, B {}\n" +
+                    "final class A implements S {}\n" +
+                    "non-sealed class B implements S {}\n" +
+                    "boolean y = true;",
+                SyntaxLanguage.JAVA
+            )
+        )
+        // A plain non variable and lookalikes stay plain
+        // per word; the sealed half of a lookalike still
+        // dyes as the whole word sealed.
+        assertEquals(
+            listOf("class", "int", "int", "boolean", "true"),
+            keywords(
+                "class B { int non = 1; int sealed2 = 2; " +
+                    "boolean y = true; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertTrue(
+            !keywords(
+                "class A { int xnon = 1; boolean y = true; }",
+                SyntaxLanguage.JAVA
+            ).contains("xnon")
+        )
+        assertTrue(
+            !keywords(
+                "non-sealedx class A { boolean y = true; }",
+                SyntaxLanguage.JAVA
+            ).contains("non-sealed")
+        )
+        // The module word open stays plain by the v0.1.233
+        // common-word rule, module itself dyes.
+        assertEquals(
+            listOf("module", "requires", "exports"),
+            keywords(
+                "open module com.example { requires " +
+                    "java.sql; exports com.example.api; }",
+                SyntaxLanguage.JAVA
+            )
+        )
+        // Class forms in other languages still dye.
+        assertEquals(
+            listOf(
+                "sealed", "class", "data", "object", "val",
+                "true"
+            ),
+            keywords(
+                "sealed class S\ndata object Q : S\n" +
+                    "val y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "abstract", "class", "extends", "with",
+                "implements", "bool", "true"
+            ),
+            keywords(
+                "abstract class A extends B with M " +
+                    "implements C { bool y = true; }",
+                SyntaxLanguage.DART
+            )
+        )
+        assertEquals(
+            listOf(
+                "actor", "let", "true", "protocol",
+                "associatedtype"
+            ),
+            keywords(
+                "actor Cache { let y = true }\n" +
+                    "protocol P { associatedtype Item }",
+                SyntaxLanguage.SWIFT
+            )
+        )
+    }
+
+    @Test
+    fun cls253RubyVisibility() {
+        // v0.1.253 class audit: include and attr_accessor
+        // dyed but the visibility declaration methods
+        // stayed plain, so a class body dyed in patches.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf(
+                "class", "include", "attr_accessor", ":name",
+                "public", "def", "true", "end", "protected",
+                "def", "true", "end", "private", "def",
+                "true", "end", "end", "true"
+            ),
+            keywords(
+                "class A\n  include M\n" +
+                    "  attr_accessor :name\n  public\n" +
+                    "  def f; true; end\n  protected\n" +
+                    "  def g; true; end\n  private\n" +
+                    "  def h; true; end\nend\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf(
+                "private", "protected", "public",
+                "module_function", "private_class_method",
+                "public_class_method", "private_constant",
+                "public_constant", "attr"
+            ),
+            keywords(
+                "private protected public module_function " +
+                    "private_class_method " +
+                    "public_class_method private_constant " +
+                    "public_constant attr",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // Whole words only: private_methods stays plain.
+        assertTrue(
+            !keywords(
+                "x = obj.private_methods\ny = true",
+                SyntaxLanguage.RUBY
+            ).contains("private")
+        )
+        // Python NamedTuple joins Protocol and TypedDict;
+        // library class names stay plain per word.
+        assertEquals(
+            listOf(
+                "class", "NamedTuple", "int", "class",
+                "Protocol", "pass", "True"
+            ),
+            keywords(
+                "class P(NamedTuple):\n    x: int\n" +
+                    "class A(Protocol):\n    pass\n" +
+                    "y = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        for (word in listOf("ABC", "Enum", "dataclass")) {
+            assertTrue(
+                !keywords(
+                    "class A(" + word + "):\n    pass\n" +
+                        "y = True",
+                    SyntaxLanguage.PYTHON
+                ).contains(word)
+            )
+        }
+        // Objective-C package access directive dyes as
+        // one span; the bare word stays plain.
+        assertEquals(
+            listOf(
+                "@interface", "NSObject", "@public",
+                "NSInteger", "@package", "NSInteger",
+                "@protected", "NSInteger", "@private",
+                "NSInteger", "@end", "BOOL", "YES"
+            ),
+            keywords(
+                "@interface Point : NSObject {\n@public\n" +
+                    "  NSInteger x;\n@package\n" +
+                    "  NSInteger z;\n@protected\n" +
+                    "  NSInteger w;\n@private\n" +
+                    "  NSInteger v;\n}\n@end\n" +
+                    "BOOL y = YES;",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        assertTrue(
+            !keywords(
+                "NSInteger package = 1; BOOL y = YES;",
+                SyntaxLanguage.OBJECTIVE_C
+            ).contains("package")
+        )
+        // Property attribute words stay plain by the
+        // Objective-C introduction rule, per word.
+        for (word in listOf(
+            "nonatomic", "strong", "weak", "copy", "assign"
+        )) {
+            assertTrue(
+                !keywords(
+                    "@property (" + word + ") NSString *name;",
+                    SyntaxLanguage.OBJECTIVE_C
+                ).contains(word)
+            )
+        }
+    }
+
+    @Test
+    fun cls253SqlDdlSkeleton() {
+        // v0.1.253 class audit: CREATE TABLE, VIEW, INDEX
+        // and TRIGGER dyed but their skeleton words stayed
+        // plain — trigger timing, referential actions,
+        // generated columns and table options.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf(
+                "CREATE", "TRIGGER", "AFTER", "INSERT", "ON",
+                "FOR", "EACH", "ROW", "BEGIN", "UPDATE",
+                "SET", "WHERE", "END", "SELECT", "true"
+            ),
+            keywords(
+                "CREATE TRIGGER trg AFTER INSERT ON users " +
+                    "FOR EACH ROW BEGIN UPDATE orgs SET " +
+                    "n = n + 1 WHERE id = NEW.org_id; " +
+                    "END;\nSELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf(
+                "BEFORE", "AFTER", "INSTEAD", "EACH", "ROW",
+                "OF", "CASCADE", "RESTRICT", "ACTION",
+                "DEFERRABLE", "INITIALLY", "DEFERRED",
+                "IMMEDIATE", "GENERATED", "ALWAYS", "STORED",
+                "VIRTUAL", "IDENTITY", "WITHOUT", "ROWID",
+                "STRICT", "INCLUDE", "OPTION", "RAISE",
+                "ABORT", "FAIL", "INHERITS"
+            ),
+            keywords(
+                "BEFORE AFTER INSTEAD EACH ROW OF CASCADE " +
+                    "RESTRICT ACTION DEFERRABLE INITIALLY " +
+                    "DEFERRED IMMEDIATE GENERATED ALWAYS " +
+                    "STORED VIRTUAL IDENTITY WITHOUT ROWID " +
+                    "STRICT INCLUDE OPTION RAISE ABORT " +
+                    "FAIL INHERITS",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Case-insensitive like the rest of the table,
+        // and whole words only.
+        assertEquals(
+            listOf(
+                "create", "trigger", "after", "insert", "on",
+                "for", "each", "row", "begin", "select",
+                "true", "end"
+            ),
+            keywords(
+                "create trigger trg after insert on t for " +
+                    "each row begin select true; end;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("SELECT", "FROM"),
+            keywords(
+                "SELECT cascades, rowids, stricts FROM t",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Soft-word limits stay plain per word: Scala
+        // using and opaque, Groovy record and sealed,
+        // Haskell forall, Swift borrowing, PHP get and
+        // set in property hooks.
+        assertTrue(
+            !keywords(
+                "def f(using Ordering[Int]): Boolean = true",
+                SyntaxLanguage.SCALA
+            ).contains("using")
+        )
+        assertTrue(
+            !keywords(
+                "opaque type Id = Long\nval y = true",
+                SyntaxLanguage.SCALA
+            ).contains("opaque")
+        )
+        for (word in listOf("record", "sealed", "permits")) {
+            assertTrue(
+                !keywords(
+                    "def " + word + " = 1\ndef y = true",
+                    SyntaxLanguage.GROOVY
+                ).contains(word)
+            )
+        }
+        assertTrue(
+            !keywords(
+                "f :: forall a. a -> Bool\ny = True",
+                SyntaxLanguage.HASKELL
+            ).contains("forall")
+        )
+        assertTrue(
+            !keywords(
+                "func f(_ a: borrowing S) -> Bool { true }",
+                SyntaxLanguage.SWIFT
+            ).contains("borrowing")
+        )
+    }
+
 }

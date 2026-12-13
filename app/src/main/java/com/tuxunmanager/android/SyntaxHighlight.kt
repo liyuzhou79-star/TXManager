@@ -542,7 +542,10 @@ private val PYTHON_BUILTINS = setOf(
     "StopIteration", "SyntaxError", "SystemExit",
     "TimeoutError", "TypeError", "UnicodeDecodeError",
     "UnicodeEncodeError", "UnicodeError", "ValueError",
-    "ZeroDivisionError"
+    "ZeroDivisionError",
+    // v0.1.253 class audit: the typing class-base
+    // constructor, the same class as Protocol above
+    "NamedTuple"
 )
 
 /** A word that can sit right against a quote as a string prefix. */
@@ -1115,10 +1118,23 @@ fun highlightJava(text: String): List<PythonSpan> {
                 var j = i
                 while (j < n && (isIdentPartAt(text, j) || text[j] == '_')) j++
                 val word = text.substring(i, j)
-                if (word in JAVA_KEYWORDS) {
-                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                if (word == "non" && j + 7 <= n &&
+                    text.substring(j, j + 7) == "-sealed" &&
+                    (j + 7 == n ||
+                        !(isIdentPartAt(text, j + 7) ||
+                            text[j + 7] == '_'))
+                ) {
+                    // v0.1.253 class audit: non-sealed is one
+                    // contextual keyword; without this guard
+                    // only the sealed half dyed.
+                    out.add(PythonSpan(i, j + 7, PythonSpanKind.Keyword))
+                    i = j + 7
+                } else {
+                    if (word in JAVA_KEYWORDS) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    i = j
                 }
-                i = j
             }
             else -> i++
         }
@@ -1968,7 +1984,10 @@ fun highlightC(text: String): List<PythonSpan> {
 private val OBJECTIVE_C_DIRECTIVES = setOf(
     "interface", "implementation", "end", "protocol",
     "property", "synthesize", "dynamic", "class",
-    "public", "private", "protected", "optional", "required",
+    // v0.1.253 class audit: the package access directive,
+    // the same class as public and private below
+    "public", "private", "protected", "package",
+    "optional", "required",
     "selector", "encode", "synchronized", "try", "catch",
     "finally", "throw", "autoreleasepool", "import", "available"
 )
@@ -9800,7 +9819,16 @@ private val SQL_KEYWORDS = setOf(
     // v0.1.252 error audit: diagnostics and handler
     // condition words, the same class as SIGNAL above
     "GET", "DIAGNOSTICS", "CONDITION", "SQLEXCEPTION",
-    "SQLWARNING"
+    "SQLWARNING",
+    // v0.1.253 class audit: CREATE TABLE, VIEW, INDEX and
+    // TRIGGER skeleton words — trigger timing, referential
+    // actions, generated columns and table options
+    "BEFORE", "AFTER", "INSTEAD", "EACH", "ROW", "OF",
+    "CASCADE", "RESTRICT", "ACTION", "DEFERRABLE",
+    "INITIALLY", "DEFERRED", "IMMEDIATE", "GENERATED",
+    "ALWAYS", "STORED", "VIRTUAL", "IDENTITY", "WITHOUT",
+    "ROWID", "STRICT", "INCLUDE", "OPTION", "RAISE",
+    "ABORT", "FAIL", "INHERITS"
 )
 
 /** SQL type names, dyed like keywords. */
@@ -11417,7 +11445,12 @@ private val RUBY_BUILTINS = setOf(
     "StandardError", "Exception", "RuntimeError",
     "ArgumentError", "TypeError", "KeyError", "IndexError",
     "IOError", "NameError", "NoMethodError",
-    "ZeroDivisionError"
+    "ZeroDivisionError",
+    // v0.1.253 class audit: visibility declaration
+    // methods, the same class as attr_accessor above
+    "private", "protected", "public", "module_function",
+    "private_class_method", "public_class_method",
+    "private_constant", "public_constant", "attr"
 )
 
 /**
