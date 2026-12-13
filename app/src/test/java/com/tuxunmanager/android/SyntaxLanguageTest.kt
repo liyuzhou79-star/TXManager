@@ -41902,4 +41902,278 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun lbl249SqlJumps() {
+        // v0.1.249 label and jump audit: the SQL
+        // procedural jump and loop words were all
+        // plain, so a GOTO, an EXIT from a labelled
+        // loop or a FOR UPDATE dyed nothing.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        // T-SQL / Oracle goto with a colon label: the
+        // jump dyes, the label name stays plain.
+        assertEquals(
+            listOf("GOTO", "SELECT", "SELECT", "true"),
+            keywords(
+                "GOTO done;\nSELECT 1;\ndone:\nSELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // PL/pgSQL labelled loop: EXIT and CONTINUE
+        // dye; outer dyes only because it is also a
+        // join word, the label form itself is plain.
+        assertEquals(
+            listOf(
+                "outer", "LOOP", "EXIT", "outer", "WHEN",
+                "true", "CONTINUE", "outer", "END", "LOOP",
+                "SELECT", "true"
+            ),
+            keywords(
+                "<<outer>> LOOP EXIT outer WHEN true; " +
+                    "CONTINUE outer; END LOOP; SELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // MySQL labelled loop: LEAVE and ITERATE dye.
+        assertEquals(
+            listOf(
+                "outer", "LOOP", "LEAVE", "outer",
+                "ITERATE", "outer", "END", "LOOP",
+                "outer", "SELECT", "true"
+            ),
+            keywords(
+                "outer: LOOP LEAVE outer; ITERATE outer; " +
+                    "END LOOP outer; SELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // WHILE with BREAK and CONTINUE, and the
+        // standard FOR UPDATE.
+        assertEquals(
+            listOf(
+                "WHILE", "true", "BEGIN", "BREAK",
+                "CONTINUE", "END"
+            ),
+            keywords(
+                "WHILE true BEGIN BREAK; CONTINUE; END",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf(
+                "SELECT", "FROM", "WHERE", "true",
+                "FOR", "UPDATE"
+            ),
+            keywords(
+                "SELECT * FROM t WHERE true FOR UPDATE;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Case-insensitive like the rest of the table,
+        // and whole words only.
+        assertEquals(
+            listOf("goto", "while", "true", "begin", "break", "end"),
+            keywords(
+                "goto done; while true begin break; end",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("SELECT", "FROM"),
+            keywords(
+                "SELECT gotos, breaker, continued, " +
+                    "exits, loops FROM t",
+                SyntaxLanguage.SQL
+            )
+        )
+    }
+
+    @Test
+    fun lbl249Forms() {
+        // v0.1.249 label and jump audit: label forms
+        // in every language dye the jump word and
+        // leave the code after the label dyed as
+        // usual; label names keep their old colour
+        // per language.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        // C goto: jump dyes, label name plain, the
+        // statement after the label dyes.
+        assertEquals(
+            listOf("int", "goto", "int", "return"),
+            keywords(
+                "int main() { goto done; int x = 1; " +
+                    "done: return x; }",
+                SyntaxLanguage.C
+            )
+        )
+        // Kotlin: the definition stays plain, the
+        // break reference dyes with its at sign.
+        assertEquals(
+            listOf(
+                "fun", "for", "in", "for", "in",
+                "break", "@loop", "val", "true"
+            ),
+            keywords(
+                "fun f() { loop@ for (i in 1..9) { " +
+                    "for (j in 1..9) { break@loop } } " +
+                    "val y = true }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        // Rust: definition and reference both dye,
+        // and a single-letter label is not a char.
+        assertEquals(
+            listOf(
+                "fn", "'outer", "loop", "loop", "break",
+                "'outer", "let", "true"
+            ),
+            keywords(
+                "fn f() { 'outer: loop { loop { " +
+                    "break 'outer; } } let y = true; }",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf("fn", "'a", "loop", "break", "'a", "let", "true"),
+            keywords(
+                "fn f() { 'a: loop { break 'a; } " +
+                    "let y = true; }",
+                SyntaxLanguage.RUST
+            )
+        )
+        // JavaScript: a label and an object key with
+        // the same name, neither swallows the rest.
+        assertEquals(
+            listOf("for", "break", "const", "true"),
+            keywords(
+                "outer: for (;;) { break outer; }\n" +
+                    "const o = { outer: true };",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        // Go fallthrough and case labels.
+        assertEquals(
+            listOf(
+                "package", "func", "int", "switch",
+                "case", "fallthrough", "default", "break"
+            ),
+            keywords(
+                "package main\nfunc f(x int) { " +
+                    "switch x { case 1: fallthrough; " +
+                    "default: break } }",
+                SyntaxLanguage.GO
+            )
+        )
+        // Lua double-colon label and goto.
+        assertEquals(
+            listOf("goto", "local", "true"),
+            keywords(
+                "goto done\n::done::\nlocal y = true",
+                SyntaxLanguage.LUA
+            )
+        )
+        // Python has no labels: dict and slice
+        // colons dye nothing extra.
+        assertEquals(
+            listOf("True", "True"),
+            keywords(
+                "d = {'outer': True}\na = b[1:2]\ny = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("'outer'"),
+            strings(
+                "d = {'outer': True}\ny = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        // Ruby symbol colon is not a label.
+        assertEquals(
+            listOf(":outer", "true"),
+            keywords("x = :outer\ny = true", SyntaxLanguage.RUBY)
+        )
+        // Shell case patterns stay plain, the body
+        // and esac dye.
+        assertEquals(
+            listOf("case", "in", "echo", "echo", "esac"),
+            keywords(
+                "case \"\$x\" in\n  start) echo hi ;;\n" +
+                    "  *) echo other ;;\nesac",
+                SyntaxLanguage.SHELL
+            )
+        )
+        // Assembly: the definition dyes, the operand
+        // reference and the numeric reference stay
+        // plain (the v0.1.228 ruling).
+        assertEquals(
+            listOf("_start", "mov", "eax", "jmp", "1", "ret"),
+            keywords(
+                "_start:\n mov eax, 1\n jmp _start\n" +
+                    "1:\n ret",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        // Swift labelled loop, Dart continue to a
+        // case label, PHP goto, C# goto case.
+        assertEquals(
+            listOf("for", "in", "for", "in", "break", "let", "true"),
+            keywords(
+                "outer: for i in 1...9 { for j in 1...9 " +
+                    "{ break outer } }\nlet y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf(
+                "void", "int", "switch", "case",
+                "continue", "case", "break", "default",
+                "break"
+            ),
+            keywords(
+                "void f(int x) { switch (x) { case 1: " +
+                    "continue two; two: case 2: break; " +
+                    "default: break; } }",
+                SyntaxLanguage.DART
+            )
+        )
+        assertEquals(
+            listOf("<?php", "goto", "\$x", "\$y", "true"),
+            keywords(
+                "<?php goto done; \$x = 1; done: \$y = true;",
+                SyntaxLanguage.PHP
+            )
+        )
+        assertEquals(
+            listOf(
+                "class", "void", "int", "switch", "case",
+                "goto", "case", "case", "break",
+                "default", "break"
+            ),
+            keywords(
+                "class A { void F(int x) { switch (x) " +
+                    "{ case 1: goto case 2; case 2: break; " +
+                    "default: break; } } }",
+                SyntaxLanguage.CSHARP
+            )
+        )
+    }
+
 }

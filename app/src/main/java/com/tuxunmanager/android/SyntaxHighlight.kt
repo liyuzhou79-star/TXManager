@@ -9707,7 +9707,14 @@ fun highlightDiff(text: String): List<PythonSpan> {
     return out
 }
 
-/** SQL statement / clause / operator keywords, upper case; matching is case-insensitive. */
+/** SQL statement / clause / operator keywords, upper case; matching
+ * is case-insensitive. The procedural jump and loop words joined in
+ * v0.1.249 (the label and jump audit): GOTO, BREAK, CONTINUE, EXIT,
+ * LEAVE, ITERATE, LOOP, WHILE and FOR were all plain, so a T-SQL,
+ * PL/pgSQL or MySQL label jump dyed nothing but the label name when
+ * it happened to collide with a join word. A column that shares one
+ * of these names dyes too; that is the same accepted trade-off as
+ * the other soft words in the table. */
 private val SQL_KEYWORDS = setOf(
     "SELECT", "FROM", "WHERE", "AND", "OR", "NOT", "NULL",
     "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
@@ -9730,7 +9737,10 @@ private val SQL_KEYWORDS = setOf(
     "NOTHING", "EXCLUDED", "RETURNING", "DATABASE", "SCHEMA",
     "ATTACH", "DETACH",
     "OVER", "PARTITION", "WINDOW", "FILTER", "FETCH", "ROWS",
-    "ONLY", "TRUNCATE", "MATERIALIZED", "LATERAL"
+    "ONLY", "TRUNCATE", "MATERIALIZED", "LATERAL",
+    // v0.1.249 label and jump audit: procedural jumps and loops
+    "GOTO", "BREAK", "CONTINUE", "EXIT", "LEAVE", "ITERATE",
+    "LOOP", "WHILE", "FOR"
 )
 
 /** SQL type names, dyed like keywords. */
