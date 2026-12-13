@@ -6732,7 +6732,8 @@ class SyntaxLanguageTest {
         // in this sample stay plain.
         assertTrue(!words.contains("Greeter"))
         assertTrue(!words.contains("Inner"))
-        assertTrue(!words.contains("StandardError"))
+        // StandardError dyes since v0.1.252 (error audit).
+        assertTrue(words.contains("StandardError"))
         assertTrue(!words.contains("name"))
         assertTrue(!words.contains("x"))
     }
@@ -8813,7 +8814,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("Shape"))
         assertTrue(!words.contains("Circle"))
         assertTrue(!words.contains("Main"))
-        assertTrue(!words.contains("RuntimeException"))
+        // RuntimeException dyes since v0.1.252 (error audit).
+        assertTrue(words.contains("RuntimeException"))
         // println dyes since v0.1.238 (Predef).
         assertTrue(words.contains("println"))
         assertTrue(!words.contains("count"))
@@ -43070,6 +43072,293 @@ class SyntaxLanguageTest {
             listOf("SELECT", "FROM"),
             keywords(
                 "SELECT starts, workings FROM t",
+                SyntaxLanguage.SQL
+            )
+        )
+    }
+
+    @Test
+    fun err252KotlinCatchFinally() {
+        // v0.1.252 error audit: try and throw dyed but
+        // catch and finally stayed plain, so the
+        // try-catch-finally form dyed only half.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf(
+                "fun", "Boolean", "try", "catch", "Exception",
+                "throw", "IllegalStateException", "finally",
+                "return", "true"
+            ),
+            keywords(
+                "fun f(): Boolean { try { load() } " +
+                    "catch (e: Exception) { throw " +
+                    "IllegalStateException(e) } finally " +
+                    "{ close() }; return true }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("fun", "val", "runCatching", "val", "true"),
+            keywords(
+                "fun f() { val r = runCatching { load() }; " +
+                    "val y = true }",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf(
+                "catch", "finally", "runCatching", "Throwable",
+                "Exception", "RuntimeException", "IllegalArgumentException", "IllegalStateException",
+                "IOException"
+            ),
+            keywords("catch finally runCatching Throwable Exception RuntimeException IllegalArgumentException IllegalStateException IOException", SyntaxLanguage.KOTLIN)
+        )
+    }
+
+    @Test
+    fun err252BuiltinExceptions() {
+        // v0.1.252 error audit: the exception constructs
+        // dyed but the built-in exception types stayed
+        // plain in Python, Ruby, Java, Groovy, C sharp,
+        // Dart and JavaScript.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf(
+                "try", "int", "except", "ValueError", "as",
+                "raise", "RuntimeError", "str", "from",
+                "else", "pass",
+                "finally", "True"
+            ),
+            keywords(
+                "try:\n    x = int(s)\n" +
+                    "except ValueError as e:\n" +
+                    "    raise RuntimeError(str(e)) from e\n" +
+                    "else:\n    pass\nfinally:\n" +
+                    "    cleanup()\ny = True",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf(
+                "BaseException", "Exception", "ArithmeticError", "AssertionError",
+                "AttributeError", "BufferError", "ConnectionError", "EOFError",
+                "ExceptionGroup", "BaseExceptionGroup", "FileNotFoundError", "FloatingPointError",
+                "GeneratorExit", "ImportError", "IndentationError", "IndexError",
+                "KeyboardInterrupt", "KeyError", "LookupError", "MemoryError",
+                "ModuleNotFoundError", "NameError", "NotImplementedError", "OSError",
+                "OverflowError", "PermissionError", "RecursionError", "RuntimeError",
+                "StopAsyncIteration", "StopIteration", "SyntaxError", "SystemExit",
+                "TimeoutError", "TypeError", "UnicodeDecodeError", "UnicodeEncodeError",
+                "UnicodeError", "ValueError", "ZeroDivisionError"
+            ),
+            keywords("BaseException Exception ArithmeticError AssertionError AttributeError BufferError ConnectionError EOFError ExceptionGroup BaseExceptionGroup FileNotFoundError FloatingPointError GeneratorExit ImportError IndentationError IndexError KeyboardInterrupt KeyError LookupError MemoryError ModuleNotFoundError NameError NotImplementedError OSError OverflowError PermissionError RecursionError RuntimeError StopAsyncIteration StopIteration SyntaxError SystemExit TimeoutError TypeError UnicodeDecodeError UnicodeEncodeError UnicodeError ValueError ZeroDivisionError", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf(
+                "RuntimeException", "Error", "IllegalArgumentException", "IllegalStateException",
+                "NullPointerException", "IOException", "InterruptedException"
+            ),
+            keywords("RuntimeException Error IllegalArgumentException IllegalStateException NullPointerException IOException InterruptedException", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf(
+                "Throwable", "Exception", "RuntimeException", "Error",
+                "IllegalArgumentException", "IllegalStateException", "NullPointerException", "IOException"
+            ),
+            keywords("Throwable Exception RuntimeException Error IllegalArgumentException IllegalStateException NullPointerException IOException", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf(
+                "ArgumentException", "ArgumentNullException", "InvalidOperationException", "NullReferenceException",
+                "IOException", "NotImplementedException", "FormatException"
+            ),
+            keywords("ArgumentException ArgumentNullException InvalidOperationException NullReferenceException IOException NotImplementedException FormatException", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf(
+                "Exception", "Error", "FormatException", "StateError",
+                "ArgumentError", "RangeError"
+            ),
+            keywords("Exception Error FormatException StateError ArgumentError RangeError", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf(
+                "StandardError", "Exception", "RuntimeError", "ArgumentError",
+                "TypeError", "KeyError", "IndexError", "IOError",
+                "NameError", "NoMethodError", "ZeroDivisionError"
+            ),
+            keywords("StandardError Exception RuntimeError ArgumentError TypeError KeyError IndexError IOError NameError NoMethodError ZeroDivisionError", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf(
+                "TypeError", "RangeError", "ReferenceError", "SyntaxError",
+                "EvalError", "URIError", "AggregateError"
+            ),
+            keywords("TypeError RangeError ReferenceError SyntaxError EvalError URIError AggregateError", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf(
+                "TypeError", "RangeError", "ReferenceError", "SyntaxError",
+                "EvalError", "URIError", "AggregateError"
+            ),
+            keywords("TypeError RangeError ReferenceError SyntaxError EvalError URIError AggregateError", SyntaxLanguage.TYPESCRIPT)
+        )
+        // Plain-class-name limits stay: PHP class names
+        // and C plus plus std names stay plain per word.
+        for (word in listOf("Exception", "Error", "Throwable")) {
+            assertTrue(
+                !keywords(
+                    "<?php \$a = new " + word + "();",
+                    SyntaxLanguage.PHP
+                ).contains(word)
+            )
+        }
+        for (word in listOf("exception", "runtime_error")) {
+            assertTrue(
+                !keywords(
+                    "void f() { throw std::" + word + "(); }",
+                    SyntaxLanguage.CPLUSPLUS
+                ).contains(word)
+            )
+        }
+        assertTrue(
+            !keywords(
+                "a = IOError\ny = True",
+                SyntaxLanguage.PYTHON
+            ).contains("IOError")
+        )
+    }
+
+    @Test
+    fun err252ResultAndDiagnostics() {
+        // v0.1.252 error audit: Try and Either dyed but
+        // Success, Failure, Left and Right stayed plain;
+        // SQL SIGNAL dyed but GET DIAGNOSTICS stayed
+        // plain; Haskell catch and throwIO stayed plain.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf(
+                "val", "Try", "match", "case", "Success",
+                "true", "case", "Failure", "false", "val",
+                "true"
+            ),
+            keywords(
+                "val r = Try(load())\n" +
+                    "r match { case Success(v) => true; " +
+                    "case Failure(e) => false }\nval y = true",
+                SyntaxLanguage.SCALA
+            )
+        )
+        assertEquals(
+            listOf(
+                "CREATE", "PROCEDURE", "BEGIN", "GET",
+                "DIAGNOSTICS", "CONDITION", "SELECT",
+                "true", "END"
+            ),
+            keywords(
+                "CREATE PROCEDURE p() BEGIN GET " +
+                    "DIAGNOSTICS CONDITION 1 @msg = " +
+                    "MESSAGE_TEXT; SELECT true; END;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("catch", "print", "True", "True"),
+            keywords(
+                "main = catch (print True) handler\ny = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        assertEquals(
+            listOf(
+                "Success", "Failure", "Left", "Right",
+                "Throwable", "Exception", "RuntimeException"
+            ),
+            keywords("Success Failure Left Right Throwable Exception RuntimeException", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf(
+                "catch", "throwIO", "throw", "try",
+                "finally", "bracket", "onException", "SomeException"
+            ),
+            keywords("catch throwIO throw try finally bracket onException SomeException", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf(
+                "GET", "DIAGNOSTICS", "CONDITION", "SQLEXCEPTION",
+                "SQLWARNING"
+            ),
+            keywords("GET DIAGNOSTICS CONDITION SQLEXCEPTION SQLWARNING", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf(
+                "NSException"
+            ),
+            keywords("NSException", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf(
+                "reraise"
+            ),
+            keywords("reraise", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf(
+                "setjmp", "longjmp", "perror", "signal",
+                "raise"
+            ),
+            keywords("setjmp longjmp perror signal raise", SyntaxLanguage.C)
+        )
+        // Method-name and module-name limits stay plain
+        // per word: Rust unwrap and expect, Elixir
+        // module names.
+        for (word in listOf("unwrap", "expect")) {
+            assertTrue(
+                !keywords(
+                    "fn f() { let a = opt." + word + "(); }",
+                    SyntaxLanguage.RUST
+                ).contains(word)
+            )
+        }
+        assertTrue(
+            !keywords(
+                "raise RuntimeError, \"bad\"",
+                SyntaxLanguage.ELIXIR
+            ).contains("RuntimeError")
+        )
+        // Whole words only, SQL case-insensitive.
+        assertEquals(
+            listOf("get", "diagnostics"),
+            keywords("get diagnostics", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM"),
+            keywords(
+                "SELECT gets, conditions FROM t",
                 SyntaxLanguage.SQL
             )
         )

@@ -526,7 +526,23 @@ private val PYTHON_BUILTINS = setOf(
     "Self", "Never", "NoReturn"
 ,
     // v0.1.238 built-in functions
-    "aiter", "anext", "ascii"
+    "aiter", "anext", "ascii",
+    // v0.1.252 error audit: built-in exception types, the
+    // same class as int and str above
+    "BaseException", "Exception", "ArithmeticError",
+    "AssertionError", "AttributeError", "BufferError",
+    "ConnectionError", "EOFError", "ExceptionGroup",
+    "BaseExceptionGroup", "FileNotFoundError",
+    "FloatingPointError", "GeneratorExit", "ImportError",
+    "IndentationError", "IndexError", "KeyboardInterrupt",
+    "KeyError", "LookupError", "MemoryError",
+    "ModuleNotFoundError", "NameError", "NotImplementedError",
+    "OSError", "OverflowError", "PermissionError",
+    "RecursionError", "RuntimeError", "StopAsyncIteration",
+    "StopIteration", "SyntaxError", "SystemExit",
+    "TimeoutError", "TypeError", "UnicodeDecodeError",
+    "UnicodeEncodeError", "UnicodeError", "ValueError",
+    "ZeroDivisionError"
 )
 
 /** A word that can sit right against a quote as a string prefix. */
@@ -686,7 +702,14 @@ private val KOTLIN_KEYWORDS = setOf(
     "launch", "async", "flow", "emit", "collect", "delay",
     "withContext", "coroutineScope", "supervisorScope",
     "runBlocking", "await", "Flow", "Job", "Deferred",
-    "Dispatchers", "Channel", "Mutex"
+    "Dispatchers", "Channel", "Mutex",
+    // v0.1.252 error audit: catch and finally join try and
+    // throw above; exception types and runCatching join
+    // check and require
+    "catch", "finally", "runCatching", "Throwable",
+    "Exception", "RuntimeException",
+    "IllegalArgumentException", "IllegalStateException",
+    "IOException"
 )
 
 /**
@@ -929,7 +952,12 @@ private val JAVA_KEYWORDS = setOf(
     // v0.1.251 async audit: concurrency types, the same
     // class as Stream and Optional above
     "Thread", "Runnable", "CompletableFuture",
-    "ExecutorService", "Executors"
+    "ExecutorService", "Executors",
+    // v0.1.252 error audit: common exception types, the
+    // same class as Throwable and Exception above
+    "RuntimeException", "Error", "IllegalArgumentException",
+    "IllegalStateException", "NullPointerException",
+    "IOException", "InterruptedException"
 )
 
 /**
@@ -1121,7 +1149,11 @@ private val JAVASCRIPT_KEYWORDS = setOf(
     "parseInt", "parseFloat",
     "isNaN", "isFinite", "encodeURI", "encodeURIComponent",
     "decodeURI", "decodeURIComponent", "eval", "undefined", "NaN",
-    "Infinity"
+    "Infinity",
+    // v0.1.252 error audit: error subclasses, the same
+    // class as Error above; TypeScript inherits this set
+    "TypeError", "RangeError", "ReferenceError",
+    "SyntaxError", "EvalError", "URIError", "AggregateError"
 )
 
 /**
@@ -1849,7 +1881,10 @@ private val C_KEYWORDS = setOf(
     "realloc", "free", "memcpy", "memmove", "memset", "memcmp",
     "strlen", "strcpy", "strncpy", "strcat", "strcmp", "strncmp",
     "exit", "abort", "atoi", "atof", "abs", "puts", "putchar",
-    "getchar", "fopen", "fclose", "fread", "fwrite", "fgets"
+    "getchar", "fopen", "fclose", "fread", "fwrite", "fgets",
+    // v0.1.252 error audit: non-local jump and signal
+    // functions, the same class as exit and abort above
+    "setjmp", "longjmp", "perror", "signal", "raise"
 )
 
 /**
@@ -1982,7 +2017,10 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
     "NSData", "NSObject", "NSURL", "NSDate", "NSError"
 ,
     // v0.1.238 built-in functions
-    "NSLog"
+    "NSLog",
+    // v0.1.252 error audit: the exception class, the
+    // same class as NSError above
+    "NSException"
 )
 
 /** The preprocessor words that take a header name in ObjC:
@@ -9758,7 +9796,11 @@ private val SQL_KEYWORDS = setOf(
     "SIGNAL", "RESIGNAL", "SQLSTATE", "FOUND",
     // v0.1.251 async audit: transaction start words, the
     // same class as BEGIN and COMMIT above
-    "START", "WORK"
+    "START", "WORK",
+    // v0.1.252 error audit: diagnostics and handler
+    // condition words, the same class as SIGNAL above
+    "GET", "DIAGNOSTICS", "CONDITION", "SQLEXCEPTION",
+    "SQLWARNING"
 )
 
 /** SQL type names, dyed like keywords. */
@@ -11369,7 +11411,13 @@ private val RUBY_BUILTINS = setOf(
     "instance_exec", "class_exec", "module_exec",
     // v0.1.251 async audit: concurrency core classes, the
     // same class as Array and Hash above
-    "Fiber", "Thread", "Mutex", "Queue"
+    "Fiber", "Thread", "Mutex", "Queue",
+    // v0.1.252 error audit: core exception classes, the
+    // same class as Array and Hash above
+    "StandardError", "Exception", "RuntimeError",
+    "ArgumentError", "TypeError", "KeyError", "IndexError",
+    "IOError", "NameError", "NoMethodError",
+    "ZeroDivisionError"
 )
 
 /**
@@ -12309,7 +12357,13 @@ private val CSHARP_KEYWORDS = setOf(
     "List", "Object", "String", "Task", "Type",
     // v0.1.251 async audit: async stream and value task
     // types, the same class as Task and IEnumerable above
-    "IAsyncEnumerable", "IAsyncEnumerator", "ValueTask"
+    "IAsyncEnumerable", "IAsyncEnumerator", "ValueTask",
+    // v0.1.252 error audit: common exception types, the
+    // same class as Exception above
+    "ArgumentException", "ArgumentNullException",
+    "InvalidOperationException", "NullReferenceException",
+    "IOException", "NotImplementedException",
+    "FormatException"
 )
 
 /**
@@ -12763,7 +12817,11 @@ private val DART_KEYWORDS = setOf(
     "print", "identical",
     // v0.1.251 async audit: async types, the same class
     // as Future and Stream above
-    "Completer", "StreamController"
+    "Completer", "StreamController",
+    // v0.1.252 error audit: exception types, the same
+    // class as Future and Stream above
+    "Exception", "Error", "FormatException", "StateError",
+    "ArgumentError", "RangeError"
 )
 
 /**
@@ -13111,7 +13169,13 @@ private val GROOVY_KEYWORDS = setOf(
     "Integer", "Iterable", "Long", "Number", "Short"
 ,
     // v0.1.238 built-in functions
-    "println", "print", "printf"
+    "println", "print", "printf",
+    // v0.1.252 error audit: exception types, the same
+    // class as the Java table; Groovy imports java.lang
+    // and java.io by default
+    "Throwable", "Exception", "RuntimeException", "Error",
+    "IllegalArgumentException", "IllegalStateException",
+    "NullPointerException", "IOException"
 )
 
 /**
@@ -13539,7 +13603,12 @@ private val SCALA_KEYWORDS = setOf(
     "readBoolean", "readChar", "readByte",
     // v0.1.251 async audit: concurrency types, the same
     // class as Future above
-    "ExecutionContext", "Promise", "Await"
+    "ExecutionContext", "Promise", "Await",
+    // v0.1.252 error audit: Try and Either constructors
+    // join Some and None above; exception types join
+    // the built-in types
+    "Success", "Failure", "Left", "Right", "Throwable",
+    "Exception", "RuntimeException"
 )
 
 /**
@@ -13979,7 +14048,11 @@ private val HASKELL_KEYWORDS = setOf(
     "unlines", "replicate", "repeat", "iterate", "scanl", "scanr",
     // v0.1.251 async audit: concurrency functions, the
     // same class as print and map above
-    "forkIO", "forkOS", "atomically", "threadDelay"
+    "forkIO", "forkOS", "atomically", "threadDelay",
+    // v0.1.252 error audit: Control.Exception functions,
+    // the same class as error and undefined above
+    "catch", "throwIO", "throw", "try", "finally",
+    "bracket", "onException", "SomeException"
 )
 
 /**
@@ -14299,7 +14372,10 @@ private val ELIXIR_KEYWORDS = setOf(
     "is_reference", "is_tuple", "length", "map_size", "max", "min",
     "pop_in", "put_in", "get_in", "get_and_update_in", "update_in",
     "rem", "round", "self", "send", "spawn", "spawn_link",
-    "spawn_monitor", "struct", "tl", "trunc", "tuple_size"
+    "spawn_monitor", "struct", "tl", "trunc", "tuple_size",
+    // v0.1.252 error audit: reraise joins raise and throw
+    // above
+    "reraise"
 )
 
 /**
