@@ -42176,4 +42176,359 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun mac250HaskellNameQuote() {
+        // v0.1.250 macro audit: a Template Haskell name
+        // quote was dyed whole as a character literal, so
+        // the name in a macro splice turned green. The
+        // quote now stays plain and the name scans as an
+        // ordinary word; real character literals keep
+        // their green span.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        // Value name quote: no green span, the following
+        // keyword still dyes.
+        assertEquals(
+            listOf("True"),
+            keywords("n = 'makeValue\ny = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            emptyList<String>(),
+            strings("n = 'makeValue\ny = True", SyntaxLanguage.HASKELL)
+        )
+        // Type name quote with a double prime: the type
+        // name dyes like a keyword, no green span.
+        assertEquals(
+            listOf("Bool", "True"),
+            keywords("n = ''Bool\ny = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            emptyList<String>(),
+            strings("n = ''Bool\ny = True", SyntaxLanguage.HASKELL)
+        )
+        // A constructor name quote dyes the constructor.
+        assertEquals(
+            listOf("True", "Bool"),
+            keywords("n = 'True\nm = ''Bool", SyntaxLanguage.HASKELL)
+        )
+        // Qualified and operator name quotes stay plain;
+        // a Prelude name at the end dyes as usual.
+        assertEquals(
+            listOf("map", "True"),
+            keywords(
+                "n = 'Data.List.map\ny = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("n = '(+)\ny = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            emptyList<String>(),
+            strings("n = '(+)\ny = True", SyntaxLanguage.HASKELL)
+        )
+        // Character literals keep their green span,
+        // including the multi-char form the old test pins.
+        assertEquals(
+            listOf("'x'", "'\\n'", "'ab'"),
+            strings(
+                "c = 'x'; d = '\\n'; e = 'ab';",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        // Quote and splice forms dye the code inside.
+        assertEquals(
+            listOf("True", "True"),
+            keywords(
+                "q = [| True |]\nx = \$(makeValue)\ny = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        // The language pragma stays one comment span.
+        assertEquals(
+            listOf("True"),
+            keywords(
+                "{-# LANGUAGE TemplateHaskell #-}\nx = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+    }
+
+    @Test
+    fun mac250SqlProcedureWords() {
+        // v0.1.250 macro audit: the stored procedure and
+        // function words were all plain, so a CREATE
+        // PROCEDURE body dyed only its BEGIN and END.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        assertEquals(
+            listOf(
+                "CREATE", "PROCEDURE", "IN", "INT", "BEGIN",
+                "DECLARE", "INT", "DEFAULT", "CALL", "SELECT",
+                "true", "END"
+            ),
+            keywords(
+                "CREATE PROCEDURE p(IN x INT) BEGIN " +
+                    "DECLARE y INT DEFAULT 1; CALL q(); " +
+                    "SELECT true; END;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf(
+                "CREATE", "FUNCTION", "INT", "RETURNS", "INT",
+                "BEGIN", "RETURN", "END", "SELECT", "true"
+            ),
+            keywords(
+                "CREATE FUNCTION f(x INT) RETURNS INT " +
+                    "BEGIN RETURN x + 1; END;\n" +
+                    "SELECT f(1), true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Cursor and handler declarations dye whole.
+        assertEquals(
+            listOf(
+                "DECLARE", "CURSOR", "FOR", "SELECT", "true",
+                "DECLARE", "CONTINUE", "HANDLER", "FOR",
+                "NOT", "FOUND", "SET", "true", "OPEN",
+                "FETCH", "INTO", "CLOSE"
+            ),
+            keywords(
+                "DECLARE cur CURSOR FOR SELECT true;\n" +
+                    "DECLARE CONTINUE HANDLER FOR NOT FOUND " +
+                    "SET done = true;\nOPEN cur;\n" +
+                    "FETCH cur INTO x;\nCLOSE cur;",
+                SyntaxLanguage.SQL
+            )
+        )
+        // SIGNAL with a SQLSTATE, strings stay green.
+        assertEquals(
+            listOf("SIGNAL", "SQLSTATE", "SET", "SELECT", "true"),
+            keywords(
+                "SIGNAL SQLSTATE '45000' SET " +
+                    "MESSAGE_TEXT = 'x';\nSELECT true;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("'45000'", "'x'"),
+            strings(
+                "SIGNAL SQLSTATE '45000' SET " +
+                    "MESSAGE_TEXT = 'x';",
+                SyntaxLanguage.SQL
+            )
+        )
+        // Case-insensitive like the rest of the table,
+        // and whole words only.
+        assertEquals(
+            listOf(
+                "create", "procedure", "begin", "declare",
+                "int", "call", "end"
+            ),
+            keywords(
+                "create procedure p() begin declare y int; " +
+                    "call q(); end;",
+                SyntaxLanguage.SQL
+            )
+        )
+        assertEquals(
+            listOf("SELECT", "FROM"),
+            keywords(
+                "SELECT procedures, functions, declared, " +
+                    "caller, returnsx FROM t",
+                SyntaxLanguage.SQL
+            )
+        )
+    }
+
+    @Test
+    fun mac250RubyMetaprogramming() {
+        // v0.1.250 macro audit: include and extend dyed
+        // but the rest of the Ruby metaprogramming
+        // methods stayed plain. They dye now, and the
+        // macro forms in the other languages hold.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        // Refinements: refine and using dye.
+        assertEquals(
+            listOf(
+                "module", "refine", "String", "do", "def",
+                "true", "end", "end", "end", "using", "true"
+            ),
+            keywords(
+                "module M\n  refine String do\n" +
+                    "    def shout\n      true\n    end\n" +
+                    "  end\nend\nusing M\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // define_method with a symbol name.
+        assertEquals(
+            listOf(
+                "class", "define_method", ":greet", "true",
+                "end", "true"
+            ),
+            keywords(
+                "class A\n  define_method(:greet) { true }\n" +
+                    "end\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // prepend dyes like include and extend.
+        assertEquals(
+            listOf(
+                "class", "extend", "prepend", "include",
+                "end", "true"
+            ),
+            keywords(
+                "class A\n  extend M\n  prepend N\n" +
+                    "  include O\nend\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // alias_method and define_singleton_method dye.
+        assertEquals(
+            listOf(
+                "class", "alias_method", ":greet", ":hello",
+                "define_singleton_method", ":make", "true",
+                "end", "true"
+            ),
+            keywords(
+                "class A\n  alias_method :greet, :hello\n" +
+                    "  define_singleton_method(:make) " +
+                    "{ true }\nend\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // The eval and exec family dyes.
+        assertEquals(
+            listOf(
+                "class_eval", "do", "def", "true", "end",
+                "end", "true"
+            ),
+            keywords(
+                "A.class_eval do\n  def greet\n    true\n" +
+                    "  end\nend\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf(
+                "instance_eval", "instance_exec",
+                "class_exec", "module_eval", "module_exec",
+                "true"
+            ),
+            keywords(
+                "instance_eval { }\ninstance_exec { }\n" +
+                    "class_exec { }\nmodule_eval { }\n" +
+                    "module_exec { }\ny = true",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // Macro forms elsewhere hold: a C function-like
+        // macro definition and call.
+        assertEquals(
+            listOf("#define", "int", "bool", "true"),
+            keywords(
+                "#define MAX(a, b) ((a) > (b) ? (a) : (b))\n" +
+                    "int y = MAX(1, 2);\nbool z = true;",
+                SyntaxLanguage.C
+            )
+        )
+        // Rust macro_rules with a fragment specifier,
+        // which stays plain, and a macro call.
+        assertEquals(
+            listOf("macro_rules!", "true", "let", "make!"),
+            keywords(
+                "macro_rules! make { () => { true }; " +
+                    "(\$x:expr) => { \$x }; }\n" +
+                    "let y = make!();",
+                SyntaxLanguage.RUST
+            )
+        )
+        // Scala quoted macro with a splice hole.
+        assertEquals(
+            listOf("val", "true", "val", "true"),
+            keywords(
+                "val q = '{ \${ true } }\nval y = true",
+                SyntaxLanguage.SCALA
+            )
+        )
+        // Elixir defmacro with quote and unquote.
+        assertEquals(
+            listOf(
+                "defmodule", "do", "defmacro", "do", "quote",
+                "do", "unquote", "unquote", "end", "end",
+                "true"
+            ),
+            keywords(
+                "defmodule M do\n  defmacro twice(x) do\n" +
+                    "    quote do: unquote(x) + unquote(x)\n" +
+                    "  end\nend\ny = true",
+                SyntaxLanguage.ELIXIR
+            )
+        )
+        // Swift macro declaration with an external macro.
+        assertEquals(
+            listOf(
+                "@freestanding", "macro", "String",
+                "#externalMacro", "let", "true"
+            ),
+            keywords(
+                "@freestanding(expression)\n" +
+                    "macro stringify<T>(_ value: T) -> " +
+                    "(T, String) = #externalMacro" +
+                    "(module: \"M\", type: \"S\")\n" +
+                    "let y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        // Assembly macro definitions, GAS and NASM.
+        assertEquals(
+            listOf(".macro", "nop", ".endm", "mov", "eax"),
+            keywords(
+                ".macro foo\n nop\n.endm\nfoo\n mov eax, 1",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        assertEquals(
+            listOf(
+                "%macro", "push", "%endmacro", "_start",
+                "mov", "eax"
+            ),
+            keywords(
+                "%macro pushreg 1\n push %1\n%endmacro\n" +
+                    "_start:\n mov eax, 1",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+    }
+
 }

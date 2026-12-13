@@ -9740,7 +9740,12 @@ private val SQL_KEYWORDS = setOf(
     "ONLY", "TRUNCATE", "MATERIALIZED", "LATERAL",
     // v0.1.249 label and jump audit: procedural jumps and loops
     "GOTO", "BREAK", "CONTINUE", "EXIT", "LEAVE", "ITERATE",
-    "LOOP", "WHILE", "FOR"
+    "LOOP", "WHILE", "FOR",
+    // v0.1.250 macro audit: stored procedure and function
+    // definition, declaration, cursor and handler words
+    "PROCEDURE", "FUNCTION", "DECLARE", "CALL", "RETURN",
+    "RETURNS", "CURSOR", "HANDLER", "OPEN", "CLOSE",
+    "SIGNAL", "RESIGNAL", "SQLSTATE", "FOUND"
 )
 
 /** SQL type names, dyed like keywords. */
@@ -11336,7 +11341,13 @@ private val RUBY_BUILTINS = setOf(
     "binding", "block_given", "caller", "chomp", "chop", "eval",
     "exec", "exit", "fork", "gets", "load", "loop", "printf", "putc",
     "rand", "readline", "readlines", "sleep", "spawn", "sprintf",
-    "srand", "system", "warn"
+    "srand", "system", "warn",
+    // v0.1.250 macro audit: metaprogramming methods, the
+    // same class as include and extend above
+    "prepend", "refine", "using", "define_method",
+    "define_singleton_method", "alias_method",
+    "instance_eval", "class_eval", "module_eval",
+    "instance_exec", "class_exec", "module_exec"
 )
 
 /**
@@ -14013,6 +14024,42 @@ private fun scanHaskellBlockComment(
 }
 
 /**
+ * Whether the quote at [quoteAt] opens a Template Haskell
+ * name quote instead of a character literal (v0.1.250
+ * macro audit): a single quote before a name is a value
+ * name, a double quote before a name is a type name, and
+ * a quote before a parenthesised operator is an operator
+ * name. The name may be qualified with dots. A closing
+ * quote right after the name means it is a character
+ * literal after all, so that form stays a string span.
+ */
+private fun isHaskellNameQuote(text: String, quoteAt: Int): Boolean {
+    val n = text.length
+    var j = quoteAt + 1
+    if (j < n && text[j] == '\'') j++
+    if (j < n && text[j] == '(') {
+        var k = j + 1
+        while (k < n && text[k] != ')' && text[k] != '\n') k++
+        return k < n && text[k] == ')' &&
+            (k + 1 >= n || text[k + 1] != '\'')
+    }
+    if (j >= n || !isHaskellIdentifierStart(text, j)) return false
+    while (j < n) {
+        val c = text[j]
+        when {
+            isIdentPartAt(text, j) || c == '_' -> j++
+            c == '\'' && j + 1 < n &&
+                (isIdentPartAt(text, j + 1) ||
+                    text[j + 1] == '_') -> j++
+            c == '.' && j + 1 < n &&
+                isHaskellIdentifierStart(text, j + 1) -> j++
+            else -> return c != '\''
+        }
+    }
+    return true
+}
+
+/**
  * Scan one Haskell character literal starting at the quote
  * at [quoteAt]: a single character, or a backslash escape
  * ('\n', '\\', '\'', '\x41', '\65', '\o101'). A backslash
@@ -14024,14 +14071,18 @@ private fun scanHaskellBlockComment(
  * 'ab' does not compile either, and the scanner just dyes
  * the run from the opening quote to the next quote or the
  * end of the line instead of crashing. An unclosed
- * character literal runs to the end of its line. Returns
- * the offset just past the literal.
+ * character literal runs to the end of its line. A
+ * Template Haskell name quote is not a character literal
+ * at all (see [isHaskellNameQuote]): only the quote is
+ * skipped and the name is scanned as an ordinary word.
+ * Returns the offset just past the literal.
  */
 private fun scanHaskellChar(
     text: String,
     quoteAt: Int,
     out: MutableList<PythonSpan>?
 ): Int {
+    if (isHaskellNameQuote(text, quoteAt)) return quoteAt + 1
     val n = text.length
     var j = quoteAt + 1
     while (j < n && text[j] != '\'' && text[j] != '\n' && text[j] != '\r') {
