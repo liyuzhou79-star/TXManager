@@ -338,6 +338,9 @@ private val PYTHON_BUILTINS = setOf(
     "memoryview", "property", "staticmethod", "breakpoint",
     "Any", "Callable", "Dict", "FrozenSet", "List", "Optional",
     "Set", "Tuple", "Union"
+,
+    // v0.1.238 built-in functions
+    "aiter", "anext", "ascii"
 )
 
 /** A word that can sit right against a quote as a string prefix. */
@@ -482,6 +485,13 @@ private val KOTLIN_KEYWORDS = setOf(
     "Unit", "BooleanArray", "ByteArray", "CharArray",
     "DoubleArray", "FloatArray", "IntArray", "LongArray",
     "ShortArray"
+,
+    // v0.1.238 built-in functions
+    "listOf", "mapOf", "setOf",
+    "mutableListOf", "mutableMapOf", "mutableSetOf", "arrayOf",
+    "emptyList", "emptyMap", "emptySet", "println", "print", "readln",
+    "check", "require", "error", "TODO", "lazy", "repeat",
+    "sequenceOf"
 )
 
 /**
@@ -896,6 +906,12 @@ private val JAVASCRIPT_KEYWORDS = setOf(
     "Array", "BigInt", "Boolean", "Date", "Error", "Function",
     "Map", "Number", "Object", "Promise", "RegExp", "Set",
     "String", "Symbol"
+,
+    // v0.1.238 built-in functions
+    "parseInt", "parseFloat",
+    "isNaN", "isFinite", "encodeURI", "encodeURIComponent",
+    "decodeURI", "decodeURIComponent", "eval", "undefined", "NaN",
+    "Infinity"
 )
 
 /**
@@ -1245,6 +1261,12 @@ private val CPLUSPLUS_KEYWORDS = setOf(
     "int8_t", "int16_t", "int32_t", "int64_t",
     "uint8_t", "uint16_t", "uint32_t", "uint64_t",
     "intptr_t", "uintptr_t", "ptrdiff_t", "size_t"
+,
+    // v0.1.238 built-in functions
+    "cout", "cin", "cerr", "clog",
+    "endl", "printf", "fprintf", "sprintf", "snprintf", "scanf",
+    "malloc", "calloc", "realloc", "free", "memcpy", "memset",
+    "strlen", "strcpy"
 )
 
 /** Preprocessor directive words after '#': the standard set
@@ -1595,6 +1617,14 @@ private val C_KEYWORDS = setOf(
     "int8_t", "int16_t", "int32_t", "int64_t",
     "uint8_t", "uint16_t", "uint32_t", "uint64_t",
     "intptr_t", "uintptr_t", "ptrdiff_t", "size_t", "FILE"
+,
+    // v0.1.238 built-in functions
+    "printf", "fprintf", "sprintf",
+    "snprintf", "scanf", "fscanf", "sscanf", "malloc", "calloc",
+    "realloc", "free", "memcpy", "memmove", "memset", "memcmp",
+    "strlen", "strcpy", "strncpy", "strcat", "strcmp", "strncmp",
+    "exit", "abort", "atoi", "atof", "abs", "puts", "putchar",
+    "getchar", "fopen", "fclose", "fread", "fwrite", "fgets"
 )
 
 /**
@@ -1723,6 +1753,9 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
     "BOOL", "NSInteger", "NSUInteger", "CGFloat",
     "NSArray", "NSDictionary", "NSSet", "NSNumber",
     "NSData", "NSObject", "NSURL", "NSDate", "NSError"
+,
+    // v0.1.238 built-in functions
+    "NSLog"
 )
 
 /** The preprocessor words that take a header name in ObjC:
@@ -9097,6 +9130,13 @@ private val SQL_FUNCTIONS = setOf(
     "IFNULL", "NULLIF", "LENGTH", "UPPER", "LOWER", "TRIM",
     "SUBSTR", "SUBSTRING", "ROUND", "ABS", "RANDOM",
     "TYPEOF", "HEX", "JULIANDAY", "STRFTIME", "GROUP_CONCAT"
+,
+    // v0.1.238 built-in functions
+    "INSTR", "IIF", "PRINTF",
+    "QUOTE", "SIGN", "SOUNDEX", "UNHEX", "UNICODE", "ZEROBLOB",
+    "RANDOMBLOB", "LAST_INSERT_ROWID", "SQLITE_VERSION", "LIKELY",
+    "UNLIKELY", "LTRIM", "RTRIM", "CONCAT", "NOW", "CURDATE", "YEAR",
+    "MONTH", "DAY"
 )
 
 /** SQL keywords, types and functions in one lookup set. */
@@ -9916,6 +9956,22 @@ private val PHP_KEYWORDS = setOf(
     "true", "false", "null", "endfor", "insteadof", "callable",
     "iterable", "mixed", "never", "void", "parent", "self", "from",
     "bool", "float", "int", "object", "string"
+,
+    // v0.1.238 built-in functions
+    "count", "strlen", "strpos",
+    "strrpos", "substr", "str_replace", "explode", "implode",
+    "sprintf", "printf", "trim", "ltrim", "rtrim", "strtolower",
+    "strtoupper", "ucfirst", "lcfirst", "in_array", "array_keys",
+    "array_values", "array_merge", "array_push", "array_pop",
+    "array_shift", "array_unshift", "array_map", "array_filter",
+    "array_reduce", "array_sum", "sort", "rsort", "asort", "arsort",
+    "ksort", "usort", "is_array", "is_string", "is_int", "is_bool",
+    "is_numeric", "is_null", "intval", "strval", "floatval",
+    "json_encode", "json_decode", "preg_match", "preg_replace",
+    "preg_split", "date", "time", "strtotime", "mktime",
+    "file_get_contents", "file_put_contents", "file_exists", "is_dir",
+    "is_file", "fopen", "fclose", "fread", "fwrite", "var_dump",
+    "print_r"
 )
 
 /**
@@ -10228,6 +10284,12 @@ private val SWIFT_KEYWORDS = setOf(
     "Int8", "Int16", "Int32", "Int64", "Never", "Optional",
     "Result", "Set", "String", "UInt", "UInt8", "UInt16",
     "UInt32", "UInt64", "URL", "Void"
+,
+    // v0.1.238 built-in functions
+    "print", "debugPrint",
+    "fatalError", "precondition", "preconditionFailure",
+    "assertionFailure", "assert", "readLine", "stride", "zip",
+    "repeatElement", "swap", "abs", "min", "max"
 )
 
 /**
@@ -10603,6 +10665,13 @@ private val RUBY_BUILTINS = setOf(
     "puts", "print", "p", "raise", "lambda", "proc",
     "Array", "Class", "Float", "Hash", "Integer", "Module",
     "Numeric", "Object", "String", "Symbol"
+,
+    // v0.1.238 built-in functions
+    "at_exit", "autoload",
+    "binding", "block_given", "caller", "chomp", "chop", "eval",
+    "exec", "exit", "fork", "gets", "load", "loop", "printf", "putc",
+    "rand", "readline", "readlines", "sleep", "spawn", "sprintf",
+    "srand", "system", "warn"
 )
 
 /**
@@ -11257,6 +11326,9 @@ private val LUA_BUILTINS = setOf(
     "select", "next", "rawget", "rawset", "rawequal", "rawlen",
     "setmetatable", "getmetatable", "load", "loadfile", "dofile",
     "collectgarbage", "_G", "_VERSION"
+,
+    // v0.1.238 built-in functions
+    "warn"
 )
 
 /**
@@ -11931,6 +12003,9 @@ private val DART_KEYWORDS = setOf(
     "List", "Map", "Set", "Object", "Future", "Iterable",
     "Never", "BigInt", "DateTime", "Duration", "FutureOr",
     "Null", "Record", "Stream", "Symbol", "Type", "Uri"
+,
+    // v0.1.238 built-in functions
+    "print", "identical"
 )
 
 /**
@@ -12271,6 +12346,9 @@ private val GROOVY_KEYWORDS = setOf(
     "BigDecimal", "BigInteger", "Boolean", "Byte",
     "Character", "Collection", "Date", "Double", "Float",
     "Integer", "Iterable", "Long", "Number", "Short"
+,
+    // v0.1.238 built-in functions
+    "println", "print", "printf"
 )
 
 /**
@@ -12681,6 +12759,12 @@ private val SCALA_KEYWORDS = setOf(
     "Map", "Set", "Seq", "Option", "Array", "Object",
     "BigDecimal", "BigInt", "Either", "Future",
     "IndexedSeq", "Iterable", "None", "Some", "Try", "Vector"
+,
+    // v0.1.238 built-in functions
+    "println", "printf", "print",
+    "assert", "require", "assume", "identity", "implicitly",
+    "readLine", "readInt", "readDouble", "readFloat", "readLong",
+    "readBoolean", "readChar", "readByte"
 )
 
 /**
@@ -13104,6 +13188,17 @@ private val HASKELL_KEYWORDS = setOf(
     "pattern", "family", "via",
     "FilePath", "IOError", "Just", "Left", "Nothing",
     "Rational", "Right", "Word"
+,
+    // v0.1.238 built-in functions
+    "map", "filter", "foldr",
+    "foldl", "foldl1", "foldr1", "zip", "unzip", "zipWith", "take",
+    "drop", "takeWhile", "dropWhile", "head", "tail", "init", "last",
+    "length", "reverse", "concat", "concatMap", "any", "all", "sum",
+    "product", "maximum", "minimum", "elem", "notElem", "lookup",
+    "maybe", "either", "fst", "snd", "curry", "uncurry", "until",
+    "error", "undefined", "show", "read", "print", "putStr",
+    "putStrLn", "getLine", "getContents", "words", "lines", "unwords",
+    "unlines", "replicate", "repeat", "iterate", "scanl", "scanr"
 )
 
 /**
@@ -13374,6 +13469,16 @@ private val ELIXIR_KEYWORDS = setOf(
     "defrecord", "defstruct", "for", "if", "import", "quote", "raise",
     "receive", "require", "super", "throw", "try", "unless", "unquote",
     "use", "with", "__STACKTRACE__", "unquote_splicing"
+,
+    // v0.1.238 built-in functions
+    "abs", "bit_size", "byte_size",
+    "ceil", "div", "elem", "floor", "hd", "is_atom", "is_binary",
+    "is_boolean", "is_float", "is_function", "is_integer", "is_list",
+    "is_map", "is_nil", "is_number", "is_pid", "is_port",
+    "is_reference", "is_tuple", "length", "map_size", "max", "min",
+    "pop_in", "put_in", "get_in", "get_and_update_in", "update_in",
+    "rem", "round", "self", "send", "spawn", "spawn_link",
+    "spawn_monitor", "struct", "tl", "trunc", "tuple_size"
 )
 
 /**

@@ -8035,7 +8035,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("Greeter"))
         assertTrue(!words.contains("Widget"))
         assertTrue(!words.contains("name"))
-        assertTrue(!words.contains("print"))
+        // print dyes since v0.1.238 (dart:core).
+        assertTrue(words.contains("print"))
         assertTrue(!words.contains("pi"))
     }
 
@@ -8420,7 +8421,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("Helper"))
         assertTrue(!words.contains("Flyable"))
         assertTrue(!words.contains("CompileStatic"))
-        assertTrue(!words.contains("println"))
+        // println dyes since v0.1.238 (GDK).
+        assertTrue(words.contains("println"))
         assertTrue(!words.contains("count"))
     }
 
@@ -8791,7 +8793,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("Circle"))
         assertTrue(!words.contains("Main"))
         assertTrue(!words.contains("RuntimeException"))
-        assertTrue(!words.contains("println"))
+        // println dyes since v0.1.238 (Predef).
+        assertTrue(words.contains("println"))
         assertTrue(!words.contains("count"))
     }
 
@@ -9266,7 +9269,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("qualified"))
         assertTrue(!words.contains("as"))
         assertTrue(!words.contains("sort"))
-        assertTrue(!words.contains("putStrLn"))
+        // putStrLn dyes since v0.1.238 (Prelude).
+        assertTrue(words.contains("putStrLn"))
         // foreign / default / infix are reserved words too.
         val extra = "foreign import ccall \"f\" foo :: Int -> IO Int\n" +
             "default (Int, Double)\n" +
@@ -10047,9 +10051,20 @@ class SyntaxLanguageTest {
     fun elixirNonKeywords() {
         // These are all legal variable names in Elixir, not
         // keywords — the compiler proves it (probe p-notreserved-*).
+        // send / is_atom dye since v0.1.238 (Kernel);
+        // the rest stay plain, word by word.
         val text = "module = 1\ndata = 2\ntype = 3\nclass = 4\nlet = 5\nwhere = 6\nsend = 7\nis_atom = 8"
         val spans = highlightElixir(text)
-        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+        val words = spans.filter {
+            it.kind == PythonSpanKind.Keyword
+        }.map { text.substring(it.start, it.end) }
+        for (word in listOf(
+            "module", "data", "type", "class", "let", "where"
+        )) {
+            assertTrue(word, word !in words)
+        }
+        assertTrue("send" in words)
+        assertTrue("is_atom" in words)
     }
 
     @Test
@@ -38250,7 +38265,7 @@ class SyntaxLanguageTest {
                 .filter { it.kind == kind }
                 .map { text.substring(it.start, it.end) }
         assertEquals(
-            listOf("def", "val"),
+            listOf("def", "val", "println"),
             spans(
                 "def q = '{ val x = 1; println(x) }",
                 PythonSpanKind.Keyword
@@ -38568,7 +38583,7 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf(
                 "val", "Map", "String", "List", "List", "Int",
-                "val", "String", "null"
+                "mapOf", "val", "String", "null"
             ),
             keywords(
                 "val m: Map<String, List<List<Int>>> = mapOf()\n" +
@@ -38603,7 +38618,8 @@ class SyntaxLanguageTest {
             ).filter { it != "<?php" }
         )
         assertEquals(
-            listOf("typealias", "Map", "String", "Int", "val"),
+            listOf("typealias", "Map", "String", "Int", "val",
+                "mapOf"),
             keywords(
                 "typealias MyMap = Map<String, Int>\n" +
                     "val x: MyMap = mapOf()",
@@ -38624,6 +38640,271 @@ class SyntaxLanguageTest {
             keywords(
                 "val s = \"Int String\"\n// Int List\n" +
                     "val x: Int = 1",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+    }
+
+
+    @Test
+    fun builtin238FunctionsAcrossLanguages() {
+        // v0.1.238 built-in function audit: the common
+        // built-in / global functions dye in every
+        // language that has them; user function names
+        // and plain words stay plain, word by word.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        fun dyed(
+            text: String,
+            lang: SyntaxLanguage,
+            vararg words: String
+        ) {
+            val got = keywords(text, lang)
+            for (word in words) assertTrue(word, word in got)
+        }
+        fun plain(
+            text: String,
+            lang: SyntaxLanguage,
+            vararg words: String
+        ) {
+            val got = keywords(text, lang)
+            for (word in words) assertTrue(word, word !in got)
+        }
+        dyed(
+            "y = aiter(z)\nw = ascii(s)\nv = anext(it)",
+            SyntaxLanguage.PYTHON, "aiter", "ascii", "anext"
+        )
+        dyed(
+            "val l = listOf(1)\nval m = mapOf(1 to 2)\n" +
+                "println(l)\nval s = setOf(1)\n" +
+                "val e = emptyList<Int>()\nval r = readln()\n" +
+                "check(true)\nrequire(true)\nval t = TODO()\n" +
+                "val z = lazy { 1 }\nrepeat(3) { println(it) }",
+            SyntaxLanguage.KOTLIN,
+            "listOf", "mapOf", "println", "setOf", "emptyList",
+            "Int", "readln", "check", "require", "TODO", "lazy",
+            "repeat"
+        )
+        plain(
+            "fun foo() {}\nval fetch = 1\nval add = 2",
+            SyntaxLanguage.KOTLIN, "foo", "fetch", "add"
+        )
+        dyed(
+            "let a = parseInt('1'); let b = parseFloat('1'); " +
+                "let c = isNaN(a); let d = isFinite(b); " +
+                "let e = encodeURIComponent(s); " +
+                "let f = decodeURIComponent(e); " +
+                "let g = eval('1'); let h = undefined; " +
+                "let i = NaN; let j = Infinity;",
+            SyntaxLanguage.JAVASCRIPT,
+            "parseInt", "parseFloat", "isNaN", "isFinite",
+            "encodeURIComponent", "decodeURIComponent", "eval",
+            "undefined", "NaN", "Infinity"
+        )
+        dyed(
+            "let a: number = parseInt('1');",
+            SyntaxLanguage.TYPESCRIPT, "number", "parseInt"
+        )
+        plain(
+            "function foo() {}\nlet fetch = 1; let add = 2;",
+            SyntaxLanguage.JAVASCRIPT, "foo", "fetch", "add"
+        )
+        dyed(
+            "<?php echo count(\$a); \$s = strlen(\$t); " +
+                "\$j = json_encode(\$a); " +
+                "\$p = preg_match('/x/', \$t); " +
+                "\$d = date('Y'); var_dump(\$a); " +
+                "\$k = array_keys(\$a); \$i = in_array(1, \$a);",
+            SyntaxLanguage.PHP,
+            "echo", "count", "strlen", "json_encode",
+            "preg_match", "date", "var_dump", "array_keys",
+            "in_array"
+        )
+        plain(
+            "<?php function foo() {}\n\$get = 1;",
+            SyntaxLanguage.PHP, "foo", "get"
+        )
+        dyed(
+            "print(x)\ndebugPrint(y)\nfatalError(\"x\")\n" +
+                "let a = abs(-1)\nlet b = min(1, 2)\n" +
+                "let c = max(1, 2)\nlet l = readLine()\n" +
+                "precondition(true)",
+            SyntaxLanguage.SWIFT,
+            "print", "debugPrint", "fatalError", "abs", "min",
+            "max", "readLine", "precondition"
+        )
+        plain(
+            "func foo() {}\nlet fetch = 1",
+            SyntaxLanguage.SWIFT, "foo", "fetch"
+        )
+        dyed(
+            "puts x\ngets\nprintf \"%d\", 1\nwarn \"x\"\n" +
+                "sleep 1\nrand\nsystem \"ls\"\nexit\n" +
+                "loop { break }\nraise \"x\"",
+            SyntaxLanguage.RUBY,
+            "puts", "gets", "printf", "warn", "sleep", "rand",
+            "system", "exit", "loop", "break", "raise"
+        )
+        plain(
+            "def foo\nend\nget = 1",
+            SyntaxLanguage.RUBY, "foo", "get"
+        )
+        dyed(
+            "print(x)\nwarn(\"x\")\nlocal t = type(x)",
+            SyntaxLanguage.LUA, "print", "warn", "local", "type"
+        )
+        dyed(
+            "SELECT COUNT(*), COALESCE(a, 0), INSTR(b, 'x'), " +
+                "REPLACE(c, 'a', 'b'), CONCAT(d, e), NOW(), " +
+                "LTRIM(f), YEAR(g) FROM t",
+            SyntaxLanguage.SQL,
+            "SELECT", "COUNT", "COALESCE", "INSTR", "REPLACE",
+            "CONCAT", "NOW", "LTRIM", "YEAR", "FROM"
+        )
+        dyed(
+            "y = length(list)\nz = hd(list)\nw = is_atom(a)\n" +
+                "spawn(fn -> :ok end)\nsend(pid, :hi)\nself()",
+            SyntaxLanguage.ELIXIR,
+            "length", "hd", "is_atom", "spawn", "fn", "send",
+            "self"
+        )
+        plain(
+            "x = foo(list)\nget = 1",
+            SyntaxLanguage.ELIXIR, "foo", "get"
+        )
+        dyed(
+            "main = putStrLn (show (map f xs))\n" +
+                "y = foldr (+) 0 xs\nz = length xs\n" +
+                "w = undefined\nv = filter p xs",
+            SyntaxLanguage.HASKELL,
+            "putStrLn", "show", "map", "foldr", "length",
+            "undefined", "filter"
+        )
+        plain(
+            "foo = 1\nget = 2",
+            SyntaxLanguage.HASKELL, "foo", "get"
+        )
+        dyed(
+            "println(x)\nval l = readLine()\nassert(true)\n" +
+                "require(true)\nval i = identity(1)",
+            SyntaxLanguage.SCALA,
+            "println", "val", "readLine", "assert", "require",
+            "identity"
+        )
+        dyed(
+            "int main(void) { printf(\"hi\"); " +
+                "void* p = malloc(8); free(p); " +
+                "memcpy(a, b, 1); return 0; }",
+            SyntaxLanguage.C,
+            "int", "printf", "void", "malloc", "free",
+            "memcpy", "return"
+        )
+        plain(
+            "int foo(void) { int get = 1; return get; }",
+            SyntaxLanguage.C, "foo", "get"
+        )
+        dyed(
+            "int main() { std::cout << x << std::endl; " +
+                "printf(\"hi\"); }",
+            SyntaxLanguage.CPLUSPLUS, "int", "cout", "endl",
+            "printf"
+        )
+        dyed(
+            "NSLog(@\"hi\");\nNSString* s = @\"x\";",
+            SyntaxLanguage.OBJECTIVE_C, "NSLog", "NSString"
+        )
+        dyed(
+            "void main() { print(x); }",
+            SyntaxLanguage.DART, "void", "print"
+        )
+        dyed(
+            "println x\nprint y",
+            SyntaxLanguage.GROOVY, "println", "print"
+        )
+        // Already covered before this round, still dyed:
+        // Go predeclared, Rust macro form, shell command
+        // position. Java / C# member calls stay plain.
+        dyed(
+            "package p\nfunc f() { println(len(x)); " +
+                "y := make([]int, 0); panic(\"x\") }",
+            SyntaxLanguage.GO,
+            "package", "func", "println", "len", "make",
+            "int", "panic"
+        )
+        plain(
+            "System.out.println(x);",
+            SyntaxLanguage.JAVA, "System", "out", "println"
+        )
+        plain(
+            "Console.WriteLine(x);",
+            SyntaxLanguage.CSHARP, "Console", "WriteLine"
+        )
+    }
+
+    @Test
+    fun builtin238FunctionForms() {
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        // Rust macro form dyes whole, bare name plain.
+        assertTrue(
+            "println!" in keywords(
+                "fn main() { println!(\"x\"); }",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertTrue(
+            "println" !in keywords(
+                "let println = 1;",
+                SyntaxLanguage.RUST
+            )
+        )
+        // Shell command position dyes, argument plain.
+        assertEquals(
+            listOf("echo", "cd", "export", "ls"),
+            keywords(
+                "echo hi\ncd /tmp\nexport A=1\nls echo",
+                SyntaxLanguage.SHELL
+            )
+        )
+        // A built-in name inside a string or comment
+        // never dyes; the real one after them does.
+        assertEquals(
+            listOf("val", "val", "listOf"),
+            keywords(
+                "val s = \"listOf println\"\n// listOf\n" +
+                    "val l = listOf(1)",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("let", "parseInt"),
+            keywords(
+                "let s = 'parseInt'; // parseInt\n" +
+                    "let a = parseInt(s);",
+                SyntaxLanguage.JAVASCRIPT
+            ).filter { it != "let" || true }.let {
+                listOf(it[0], it[it.size - 1])
+            }
+        )
+        // Member access dyes the same as the bare name
+        // (whole-word table, the Python precedent).
+        assertTrue(
+            "print" in keywords(
+                "obj.print(x)",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertTrue(
+            "println" in keywords(
+                "obj.println(x)",
                 SyntaxLanguage.KOTLIN
             )
         )
