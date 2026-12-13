@@ -39078,4 +39078,359 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun encoding240Bom() {
+        // v0.1.240 encoding audit: a UTF-8 BOM at the
+        // head of the file used to block every first-line
+        // structure that only counts at column zero, and
+        // the shebang resolution with it. Now the BOM is
+        // skipped for coloring and spans shift back.
+        val bom = "\uFEFF"
+        fun spans(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang).map {
+            it.kind.toString() + ":" +
+                text.substring(it.start, it.end)
+        }
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            SyntaxLanguage.PYTHON,
+            resolveSyntaxLanguage(
+                "script", SyntaxLanguage.AUTO,
+                bom + "#!/usr/bin/env python3"
+            )
+        )
+        assertEquals(
+            SyntaxLanguage.JAVASCRIPT,
+            resolveSyntaxLanguage(
+                "script", SyntaxLanguage.AUTO,
+                bom + "#!/usr/bin/env node\r"
+            )
+        )
+        assertEquals(
+            listOf("# Title"),
+            keywords(bom + "# Title\ntext", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("[section]", "key"),
+            keywords(
+                bom + "[section]\nkey = v",
+                SyntaxLanguage.INI
+            )
+        )
+        assertEquals(
+            listOf("[owner]", "name"),
+            keywords(
+                bom + "[owner]\nname = \"x\"",
+                SyntaxLanguage.TOML
+            )
+        )
+        assertEquals(
+            listOf("--- a/x", "+++ b/x"),
+            keywords(
+                bom + "--- a/x\n+++ b/x\n@@ -1 +1 @@",
+                SyntaxLanguage.DIFF
+            ).filter { it.startsWith("-") || it.startsWith("+") }
+        )
+        assertTrue(
+            "#include" in keywords(
+                bom + "#include <stdio.h>\nint main() {}",
+                SyntaxLanguage.C
+            )
+        )
+        assertTrue(
+            "main" in keywords(
+                bom + "main:\n\tmov x0, 1\n\tret",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        // The shebang dyes whole and the interpreter path
+        // leaks no keyword.
+        assertEquals(
+            listOf("let"),
+            keywords(
+                bom + "#!/usr/bin/class\nlet x = 1",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("print", "return"),
+            keywords(
+                bom + "print(1)\nreturn x",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        // The YAML key span no longer swallows the BOM.
+        assertEquals(
+            listOf("Keyword:key", "Keyword:true"),
+            spans(bom + "key: true", SyntaxLanguage.YAML)
+        )
+        // Only a BOM, and a double BOM, stay safe.
+        assertEquals(
+            listOf<String>(),
+            spans(bom, SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("print"),
+            keywords(bom + bom + "print(1)", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun encoding240CrlfAndIdent() {
+        // v0.1.240: CRLF line endings, non-ASCII
+        // identifiers, emoji and fullwidth spaces keep
+        // coloring the words after them.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("print", "return"),
+            keywords(
+                "# comment class\r\nprint(1)\r\nreturn x\r\n",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("val", "return"),
+            keywords(
+                "// c\r\nval x = 1\r\nreturn x",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("# Title", "**bold**"),
+            keywords(
+                "# Title\r\n\r\n**bold**\r\n",
+                SyntaxLanguage.MARKDOWN
+            )
+        )
+        assertEquals(
+            listOf("[section]", "key"),
+            keywords(
+                "[section]\r\nkey = value\r\n",
+                SyntaxLanguage.INI
+            )
+        )
+        assertEquals(
+            listOf("flag", "true"),
+            keywords("flag: true\r\n", SyntaxLanguage.YAML)
+        )
+        // Chinese and accented identifiers stay whole and
+        // plain; the built-in after them dyes.
+        assertEquals(
+            listOf("print", "print"),
+            keywords(
+                "变量 = 1\nprint(变量)\ncafé = 2\nprint(café)",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        // A keyword glued to a Chinese identifier is one
+        // identifier, never a keyword.
+        assertEquals(
+            listOf<String>(),
+            keywords("return变量\n变量return", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("val", "println"),
+            keywords(
+                "val 变量 = 1\nprintln(变量)",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("<?php", "\$变量", "echo", "\$变量"),
+            keywords(
+                "<?php \$变量 = 1; echo \$变量;",
+                SyntaxLanguage.PHP
+            )
+        )
+        assertTrue(
+            "color" in keywords(
+                ".变量 { color: red; }",
+                SyntaxLanguage.CSS
+            )
+        )
+        // Emoji in strings and comments shift nothing.
+        assertEquals(
+            listOf("print", "return"),
+            keywords(
+                "s = \"😀🐳\"\nprint(s) # 注释😀\nreturn s",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("let", "print"),
+            keywords(
+                "let 🐶 = 1\nprint(🐶)",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        // Tab and fullwidth space separate code words.
+        assertEquals(
+            listOf("print", "print"),
+            keywords(
+                "\tprint(1)\n　print(2)",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("val"),
+            keywords("val　x = 1", SyntaxLanguage.KOTLIN)
+        )
+        // Empty, newline-only and comment-only files.
+        for (lang in SyntaxLanguage.values()) {
+            if (lang == SyntaxLanguage.AUTO ||
+                lang == SyntaxLanguage.PLAIN
+            ) continue
+            assertTrue(
+                lang.toString(),
+                spansForLanguage("", lang).isEmpty()
+            )
+            assertTrue(
+                lang.toString(),
+                spansForLanguage("\r\n", lang).isEmpty()
+            )
+        }
+        assertEquals(
+            listOf("print"),
+            keywords("print(1)", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun encoding240LongAndNested() {
+        // v0.1.240: thousands of nested interpolations
+        // used to overflow the stack and crash the
+        // editor; very long Markdown lines used to scan
+        // quadratically. Both color now, and the code
+        // after them dyes as usual.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        val n = 3000
+        assertTrue(
+            "return" in keywords(
+                "let s = `" + "\${`".repeat(n) + "x" +
+                    "`}".repeat(n) + "`;\nreturn s",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertTrue(
+            "val" in keywords(
+                "val s = \"" + "\${\"".repeat(n) + "x" +
+                    "\"}".repeat(n) + "\"\nval x = 1",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertTrue(
+            "let" in keywords(
+                "let s = \"" + "\\(\"".repeat(n) + "x" +
+                    "\")".repeat(n) + "\"\nlet x = 1",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertTrue(
+            "puts" in keywords(
+                "s = \"" + "#{\"".repeat(n) + "x" +
+                    "\"}".repeat(n) + "\"\nputs s",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertTrue(
+            "var" in keywords(
+                "var s = \$\"" + "{\$\"".repeat(n) + "x" +
+                    "\"}".repeat(n) + "\";\nvar x = 1;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertTrue(
+            "var" in keywords(
+                "var s = \"" + "\${\"".repeat(n) + "x" +
+                    "\"}".repeat(n) + "\";\nvar x = 1;",
+                SyntaxLanguage.DART
+            )
+        )
+        assertTrue(
+            "def" in keywords(
+                "def s = \"" + "\${\"".repeat(n) + "x" +
+                    "\"}".repeat(n) + "\"\ndef x = 1",
+                SyntaxLanguage.GROOVY
+            )
+        )
+        assertTrue(
+            "defmodule" in keywords(
+                "s = \"" + "#{\"".repeat(n) + "x" +
+                    "\"}".repeat(n) +
+                    "\"\ndefmodule M do\nend",
+                SyntaxLanguage.ELIXIR
+            )
+        )
+        // Normal nesting still dyes as one string span.
+        val okJs = "let s = `" + "\${`x`}".repeat(3) +
+            "`;\nreturn s"
+        assertTrue(
+            "return" in keywords(okJs, SyntaxLanguage.JAVASCRIPT)
+        )
+        // Long Markdown lines: brackets, stray emphasis
+        // markers and angle brackets, then a heading.
+        assertTrue(
+            "# Title" in keywords(
+                "[".repeat(20000) + "x](y)\n# Title",
+                SyntaxLanguage.MARKDOWN
+            )
+        )
+        assertTrue(
+            "# Title" in keywords(
+                "*a ".repeat(10000) + "\n# Title",
+                SyntaxLanguage.MARKDOWN
+            )
+        )
+        assertTrue(
+            "# Title" in keywords(
+                "<".repeat(10000) + "a".repeat(10000) +
+                    "\n# Title",
+                SyntaxLanguage.MARKDOWN
+            )
+        )
+        // Ordinary Markdown inline forms still dye.
+        assertEquals(
+            listOf("**bold**", "*italic*"),
+            keywords(
+                "**bold** and *italic*",
+                SyntaxLanguage.MARKDOWN
+            )
+        )
+        val linkSpans = spansForLanguage(
+            "[text](https://example.com) and " +
+                "<https://example.org>",
+            SyntaxLanguage.MARKDOWN
+        ).map {
+            it.kind.toString()
+        }
+        assertEquals(
+            listOf("String", "Comment", "String"),
+            linkSpans
+        )
+        // A minified JavaScript line, then normal code.
+        val mini = "var a=function(x){return x+1};"
+            .repeat(3000) + "\nlet z = 1"
+        assertEquals(
+            "let",
+            keywords(mini, SyntaxLanguage.JAVASCRIPT).last()
+        )
+    }
+
 }

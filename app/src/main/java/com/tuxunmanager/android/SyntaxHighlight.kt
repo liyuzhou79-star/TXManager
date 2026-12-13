@@ -139,8 +139,17 @@ fun resolveSyntaxLanguage(
  * python3.11 are all read through.
  */
 private fun languageForShebang(firstLine: String): SyntaxLanguage {
-    if (!firstLine.startsWith("#!")) return SyntaxLanguage.PLAIN
-    val parts = firstLine.substring(2).trim()
+    // A UTF-8 BOM at the head of the file is not part of the
+    // shebang (v0.1.240 encoding audit): strip one before
+    // reading the interpreter, or a BOM script with no
+    // extension resolves to plain text.
+    val line = if (firstLine.startsWith('\uFEFF')) {
+        firstLine.substring(1)
+    } else {
+        firstLine
+    }
+    if (!line.startsWith("#!")) return SyntaxLanguage.PLAIN
+    val parts = line.substring(2).trim()
         .split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (parts.isEmpty()) return SyntaxLanguage.PLAIN
     var interp = parts[0].substringAfterLast('/')
@@ -248,13 +257,32 @@ private fun shebangLineEnd(text: String, language: SyntaxLanguage): Int {
  * A shebang first line dyes Comment whole in the thirteen
  * languages whose scripts take one (v0.1.232), so a keyword-
  * looking word in the interpreter path never dyes; the rest
- * of the file scans as usual.
+ * of the file scans as usual. A UTF-8 BOM at the head of
+ * the file is skipped before scanning (v0.1.240 encoding
+ * audit) and every span shifts back by one, so a first
+ * line that only counts at column zero — a Markdown
+ * heading, an INI or TOML section, a Diff header, a C
+ * include, an assembly label, the shebang itself — dyes
+ * the same with or without the BOM. The BOM stays in the
+ * text and in the file; only the coloring ignores it.
  */
 fun spansForLanguage(
     text: String,
     language: SyntaxLanguage,
     objectiveCpp: Boolean = false
 ): List<PythonSpan> {
+    if (text.isNotEmpty() && text[0] == '\uFEFF') {
+        val rest = spansForLanguage(
+            text.substring(1), language, objectiveCpp
+        )
+        val out = ArrayList<PythonSpan>(rest.size)
+        for (span in rest) {
+            out.add(
+                PythonSpan(span.start + 1, span.end + 1, span.kind)
+            )
+        }
+        return out
+    }
     val shebangEnd = shebangLineEnd(text, language)
     if (shebangEnd > 0) {
         val rest = spansForLanguage(
@@ -504,7 +532,8 @@ private val KOTLIN_KEYWORDS = setOf(
 private fun scanKotlinString(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     val triple = quoteAt + 2 < n &&
@@ -520,7 +549,7 @@ private fun scanKotlinString(
                 return j
             }
             if (text[j] == '$' && j + 1 < n && text[j + 1] == '{') {
-                j = skipKotlinHole(text, j + 1)
+                j = skipKotlinHole(text, j + 1, nest + 1)
                 continue
             }
             j++
@@ -535,7 +564,7 @@ private fun scanKotlinString(
             continue
         }
         if (text[j] == '$' && j + 1 < n && text[j + 1] == '{') {
-            j = skipKotlinHole(text, j + 1)
+            j = skipKotlinHole(text, j + 1, nest + 1)
             continue
         }
         if (text[j] == '"') {
@@ -555,17 +584,24 @@ private fun scanKotlinString(
  * literal or comment inside is skipped whole, so a quote or
  * a brace inside one never ends the outer string early —
  * the whole template stays one span, like Dart and Scala.
- * Returns the offset just past the closing brace, or the
- * end of the line / file when it never closes.
+ * [nest] is the interpolation depth (v0.1.240 encoding
+ * audit): past 64 levels the hole stops recursing into
+ * nested strings and only counts braces, so a file with
+ * thousands of nested templates colors instead of
+ * overflowing the stack. The same cap sits in the
+ * JavaScript, Swift, Ruby, C#, Dart, Groovy and Elixir
+ * hole scanners. Returns the offset just past the closing
+ * brace, or the end of the line / file when it never
+ * closes.
  */
-private fun skipKotlinHole(text: String, braceAt: Int): Int {
+private fun skipKotlinHole(text: String, braceAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = braceAt + 1
     while (j < n && depth > 0) {
         val c = text[j]
         when {
-            c == '"' -> j = scanKotlinString(text, j, null)
+            c == '"' && nest <= 64 -> j = scanKotlinString(text, j, null, nest)
             c == '\'' -> j = scanKotlinChar(text, j, null)
             c == '/' && j + 1 < n && text[j + 1] == '/' -> {
                 while (j < n && text[j] != '\n') j++
@@ -673,7 +709,7 @@ fun highlightKotlin(text: String): List<PythonSpan> {
                 i = scanKotlinBlockComment(text, i, out)
             }
             c == '"' -> {
-                i = scanKotlinString(text, i, out)
+                i = scanKotlinString(text, i, out, 0)
             }
             c == '\'' -> {
                 i = scanKotlinChar(text, i, out)
@@ -928,7 +964,8 @@ private val JAVASCRIPT_KEYWORDS = setOf(
 private fun scanJavaScriptString(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     val quote = text[quoteAt]
@@ -943,7 +980,7 @@ private fun scanJavaScriptString(
         if (template && text[j] == '$' && j + 1 < n &&
             text[j + 1] == '{'
         ) {
-            j = skipJavaScriptHole(text, j + 1)
+            j = skipJavaScriptHole(text, j + 1, nest + 1)
             continue
         }
         if (text[j] == quote) {
@@ -965,15 +1002,16 @@ private fun scanJavaScriptString(
  * the whole template stays one span. Returns the offset
  * just past the closing brace, or the end of the file.
  */
-private fun skipJavaScriptHole(text: String, braceAt: Int): Int {
+private fun skipJavaScriptHole(text: String, braceAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = braceAt + 1
     while (j < n && depth > 0) {
         val c = text[j]
         when {
-            c == '"' || c == '\'' || c == '`' ->
-                j = scanJavaScriptString(text, j, null)
+            nest <= 64 &&
+                (c == '"' || c == '\'' || c == '`') ->
+                j = scanJavaScriptString(text, j, null, nest)
             c == '/' && j + 1 < n && text[j + 1] == '/' -> {
                 while (j < n && text[j] != '\n') j++
             }
@@ -1042,7 +1080,9 @@ private fun slashStartsLiteral(
  * (v0.1.231): a backslash escapes the next char, a bracket
  * class runs to its own closing bracket, and the literal
  * must close on the same line — when it does not, this was
- * a division after all and [slashAt] + 1 comes back. With
+ * a division after all and [slashAt] + 1 comes back. The
+ * scan caps at 2048 chars (v0.1.240): a long line full of
+ * unclosed regex attempts must not rescan per slash. With
  * [flags], identifier chars after the closer (regex flags)
  * are part of the literal. No span is added here: the
  * caller decides whether the literal dyes.
@@ -1055,7 +1095,7 @@ private fun skipSlashLiteral(
     val n = text.length
     var j = slashAt + 1
     var inClass = false
-    while (j < n && text[j] != '\n') {
+    while (j < n && text[j] != '\n' && j - slashAt <= 2048) {
         val c = text[j]
         if (c == '\\') {
             j += 2
@@ -1140,7 +1180,7 @@ fun highlightJavaScript(text: String): List<PythonSpan> {
                 i = skipSlashLiteral(text, i, true)
             }
             c == '"' || c == '\'' || c == '`' -> {
-                i = scanJavaScriptString(text, i, out)
+                i = scanJavaScriptString(text, i, out, 0)
             }
             c.isLetter() || c == '_' || c == '$' -> {
                 var j = i
@@ -1207,7 +1247,7 @@ fun highlightTypeScript(text: String): List<PythonSpan> {
                 i = skipSlashLiteral(text, i, true)
             }
             c == '"' || c == '\'' || c == '`' -> {
-                i = scanJavaScriptString(text, i, out)
+                i = scanJavaScriptString(text, i, out, 0)
             }
             c == '@' && i + 1 < n &&
                 (text[i + 1].isLetter() || text[i + 1] == '_') -> {
@@ -8573,9 +8613,12 @@ private fun isMarkdownEmailLink(inner: String): Boolean {
  * or -1 when '<...>' here is a plain tag or plain text.
  */
 private fun scanMarkdownAutolink(text: String, openAt: Int, to: Int): Int {
+    // Scan cap (v0.1.240): a line of thousands of angle
+    // brackets must not rescan the whole line per bracket.
+    val cap = minOf(to, openAt + 1025)
     var j = openAt + 1
-    while (j < to && text[j] != '>' && text[j] != ' ' && text[j] != '\t') j++
-    if (j >= to || text[j] != '>' || j == openAt + 1) return -1
+    while (j < cap && text[j] != '>' && text[j] != ' ' && text[j] != '\t') j++
+    if (j >= cap || text[j] != '>' || j == openAt + 1) return -1
     val inner = text.substring(openAt + 1, j)
     if (inner.contains('<')) return -1
     if (isMarkdownSchemeLink(inner) || isMarkdownEmailLink(inner)) return j + 1
@@ -8591,22 +8634,24 @@ private fun scanMarkdownAutolink(text: String, openAt: Int, to: Int): Int {
  * quotes, single quotes or parens may follow.
  */
 private fun scanMarkdownLinkDestination(text: String, parenAt: Int, to: Int): Int {
+    // Scan cap (v0.1.240): see scanMarkdownAutolink.
+    val cap = minOf(to, parenAt + 1025)
     var k = parenAt + 1
-    while (k < to && (text[k] == ' ' || text[k] == '\t')) k++
-    if (k >= to) return -1
+    while (k < cap && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k >= cap) return -1
     if (text[k] == ')') return k + 1
     if (text[k] == '<') {
         var m = k + 1
-        while (m < to && text[m] != '>') m++
-        if (m >= to) return -1
+        while (m < cap && text[m] != '>') m++
+        if (m >= cap) return -1
         k = m + 1
     } else {
         var depth = 0
         var destEnd = -1
         var m = k
-        while (m < to) {
+        while (m < cap) {
             val c = text[m]
-            if (c == '\\' && m + 1 < to && isMarkdownPunct(text[m + 1])) {
+            if (c == '\\' && m + 1 < cap && isMarkdownPunct(text[m + 1])) {
                 m += 2
                 continue
             }
@@ -8634,26 +8679,26 @@ private fun scanMarkdownLinkDestination(text: String, parenAt: Int, to: Int): In
         if (text[destEnd] == ')') return destEnd + 1
         k = destEnd
     }
-    while (k < to && (text[k] == ' ' || text[k] == '\t')) k++
-    if (k >= to) return -1
+    while (k < cap && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k >= cap) return -1
     if (text[k] == ')') return k + 1
     if (text[k] == '"' || text[k] == '\'') {
         val q = text[k]
         var m = k + 1
-        while (m < to) {
-            if (text[m] == '\\' && m + 1 < to) {
+        while (m < cap) {
+            if (text[m] == '\\' && m + 1 < cap) {
                 m += 2
                 continue
             }
             if (text[m] == q) break
             m++
         }
-        if (m >= to) return -1
+        if (m >= cap) return -1
         k = m + 1
     } else if (text[k] == '(') {
         var depth = 1
         var m = k + 1
-        while (m < to && depth > 0) {
+        while (m < cap && depth > 0) {
             if (text[m] == '(') depth++
             if (text[m] == ')') depth--
             m++
@@ -8663,8 +8708,8 @@ private fun scanMarkdownLinkDestination(text: String, parenAt: Int, to: Int): In
     } else {
         return -1
     }
-    while (k < to && (text[k] == ' ' || text[k] == '\t')) k++
-    if (k < to && text[k] == ')') return k + 1
+    while (k < cap && (text[k] == ' ' || text[k] == '\t')) k++
+    if (k < cap && text[k] == ')') return k + 1
     return -1
 }
 
@@ -8706,6 +8751,9 @@ private fun scanMarkdownLink(
         }
         if (c == '[') {
             depth++
+            // Depth cap (v0.1.240): a line of thousands of
+            // open brackets must not rescan per bracket.
+            if (depth > 32) return -1
             j++
             continue
         }
@@ -8785,7 +8833,10 @@ private fun scanMarkdownEmphasis(text: String, openAt: Int, to: Int): Int {
             }
             j++
         }
-        return -1
+        // Scanned to the end with no closer (v0.1.240):
+        // -2 tells the caller to memoize the failure for
+        // this marker form on this line.
+        return -2
     }
     var j = contentStart
     while (j < to) {
@@ -8800,7 +8851,7 @@ private fun scanMarkdownEmphasis(text: String, openAt: Int, to: Int): Int {
         }
         j++
     }
-    return -1
+    return -2
 }
 
 /**
@@ -8834,6 +8885,12 @@ fun highlightMarkdown(text: String): List<PythonSpan> {
     var inHtmlComment = false
 
     fun scanInline(from: Int, to: Int) {
+        // Emphasis failure memo (v0.1.240): once one marker
+        // form has scanned this line to the end without a
+        // closer, no later opener of the same form on this
+        // line can close either, so it is not retried — a
+        // long line of stray markers stays linear.
+        var emphFail = 0
         var p = from
         while (p < to) {
             val c = text[p]
@@ -8884,7 +8941,14 @@ fun highlightMarkdown(text: String): List<PythonSpan> {
                 continue
             }
             if (c == '*' || c == '_') {
+                val bit = (if (c == '*') 0 else 2) +
+                    (if (p + 1 < to && text[p + 1] == c) 1 else 0)
+                if (emphFail and (1 shl bit) != 0) {
+                    p++
+                    continue
+                }
                 val end = scanMarkdownEmphasis(text, p, to)
+                if (end == -2) emphFail = emphFail or (1 shl bit)
                 if (end > p) {
                     out.add(PythonSpan(p, end, PythonSpanKind.Keyword))
                     p = end
@@ -10309,7 +10373,7 @@ private fun isSwiftIdentifierChar(c: Char): Boolean =
  * string is not a paren at all. No span is added here: the
  * outer string span covers the interpolation whole.
  */
-private fun scanSwiftInterpolation(text: String, openAt: Int): Int {
+private fun scanSwiftInterpolation(text: String, openAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = openAt + 1
@@ -10326,7 +10390,7 @@ private fun scanSwiftInterpolation(text: String, openAt: Int): Int {
                 j++
                 if (depth == 0) return j
             }
-            c == '"' -> j = scanSwiftNestedString(text, j)
+            c == '"' && nest <= 64 -> j = scanSwiftNestedString(text, j, nest)
             else -> j++
         }
     }
@@ -10342,15 +10406,15 @@ private fun scanSwiftInterpolation(text: String, openAt: Int): Int {
  * [scanSwiftInterpolation]. Returns the offset just past the
  * string, or the end of the file.
  */
-private fun scanSwiftNestedString(text: String, start: Int): Int {
+private fun scanSwiftNestedString(text: String, start: Int, nest: Int): Int {
     val n = text.length
-    if (text.startsWith("\"\"\"", start)) return scanSwiftNestedMultiline(text, start)
+    if (text.startsWith("\"\"\"", start)) return scanSwiftNestedMultiline(text, start, nest)
     var j = start + 1
     while (j < n) {
         val c = text[j]
         if (c == '\n' || c == '\r') return j
         if (c == '\\' && j + 1 < n && text[j + 1] == '(') {
-            j = scanSwiftInterpolation(text, j + 1)
+            j = scanSwiftInterpolation(text, j + 1, nest + 1)
             continue
         }
         if (c == '\\') {
@@ -10370,13 +10434,13 @@ private fun scanSwiftNestedString(text: String, start: Int): Int {
  * [scanSwiftInterpolation]. Returns the offset just past the
  * closing triple quote, or the end of the file.
  */
-private fun scanSwiftNestedMultiline(text: String, start: Int): Int {
+private fun scanSwiftNestedMultiline(text: String, start: Int, nest: Int): Int {
     val n = text.length
     var j = start + 3
     while (j < n) {
         val c = text[j]
         if (c == '\\' && j + 1 < n && text[j + 1] == '(') {
-            j = scanSwiftInterpolation(text, j + 1)
+            j = scanSwiftInterpolation(text, j + 1, nest + 1)
             continue
         }
         if (c == '\\') {
@@ -10402,7 +10466,8 @@ private fun scanSwiftNestedMultiline(text: String, start: Int): Int {
 private fun scanSwiftString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start + 1
@@ -10413,7 +10478,7 @@ private fun scanSwiftString(
             return j
         }
         if (c == '\\' && j + 1 < n && text[j + 1] == '(') {
-            j = scanSwiftInterpolation(text, j + 1)
+            j = scanSwiftInterpolation(text, j + 1, nest + 1)
             continue
         }
         if (c == '\\') {
@@ -10441,14 +10506,15 @@ private fun scanSwiftString(
 private fun scanSwiftMultilineString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start + 3
     while (j < n) {
         val c = text[j]
         if (c == '\\' && j + 1 < n && text[j + 1] == '(') {
-            j = scanSwiftInterpolation(text, j + 1)
+            j = scanSwiftInterpolation(text, j + 1, nest + 1)
             continue
         }
         if (c == '\\') {
@@ -10593,10 +10659,10 @@ fun highlightSwift(text: String): List<PythonSpan> {
                 i = scanSwiftBlockComment(text, i, out)
             }
             c == '"' && text.startsWith("\"\"\"", i) -> {
-                i = scanSwiftMultilineString(text, i, out)
+                i = scanSwiftMultilineString(text, i, out, 0)
             }
             c == '"' -> {
-                i = scanSwiftString(text, i, out)
+                i = scanSwiftString(text, i, out, 0)
             }
             c == '@' && i + 1 < n &&
                 (text[i + 1].isLetter() || text[i + 1] == '_') -> {
@@ -10693,7 +10759,7 @@ private fun isRubyIdentifierChar(c: Char): Boolean =
  * string is not a brace at all. No span is added here: the
  * outer string span covers the interpolation whole.
  */
-private fun scanRubyInterpolation(text: String, openAt: Int): Int {
+private fun scanRubyInterpolation(text: String, openAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = openAt + 1
@@ -10710,9 +10776,9 @@ private fun scanRubyInterpolation(text: String, openAt: Int): Int {
                 j++
                 if (depth == 0) return j
             }
-            c == '"' -> j = scanRubyNestedString(text, j)
+            c == '"' && nest <= 64 -> j = scanRubyNestedString(text, j, nest)
             c == '\'' -> j = scanRubyNestedSingleString(text, j)
-            c == '`' -> j = scanRubyNestedBacktick(text, j)
+            c == '`' && nest <= 64 -> j = scanRubyNestedBacktick(text, j, nest)
             else -> j++
         }
     }
@@ -10726,9 +10792,9 @@ private fun scanRubyInterpolation(text: String, openAt: Int): Int {
  * by [scanRubyInterpolation]. Returns the offset just past the
  * string, or the end of the file.
  */
-private fun scanRubyNestedString(text: String, start: Int): Int {
+private fun scanRubyNestedString(text: String, start: Int, nest: Int): Int {
     val sink = ArrayList<PythonSpan>()
-    return scanRubyDoubleString(text, start, sink)
+    return scanRubyDoubleString(text, start, sink, nest)
 }
 
 /**
@@ -10750,9 +10816,9 @@ private fun scanRubyNestedSingleString(text: String, start: Int): Int {
  * is skipped by [scanRubyInterpolation]. Returns the offset
  * just past the string, or the end of the file.
  */
-private fun scanRubyNestedBacktick(text: String, start: Int): Int {
+private fun scanRubyNestedBacktick(text: String, start: Int, nest: Int): Int {
     val sink = ArrayList<PythonSpan>()
-    return scanRubyBacktick(text, start, sink)
+    return scanRubyBacktick(text, start, sink, nest)
 }
 
 /**
@@ -10767,7 +10833,8 @@ private fun scanRubyNestedBacktick(text: String, start: Int): Int {
 private fun scanRubyDoubleString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start + 1
@@ -10778,7 +10845,7 @@ private fun scanRubyDoubleString(
             continue
         }
         if (c == '#' && j + 1 < n && text[j + 1] == '{') {
-            j = scanRubyInterpolation(text, j + 1)
+            j = scanRubyInterpolation(text, j + 1, nest + 1)
             continue
         }
         if (c == '"') {
@@ -10835,7 +10902,8 @@ private fun scanRubySingleString(
 private fun scanRubyBacktick(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start + 1
@@ -10846,7 +10914,7 @@ private fun scanRubyBacktick(
             continue
         }
         if (c == '#' && j + 1 < n && text[j + 1] == '{') {
-            j = scanRubyInterpolation(text, j + 1)
+            j = scanRubyInterpolation(text, j + 1, nest + 1)
             continue
         }
         if (c == '`') {
@@ -10941,7 +11009,7 @@ private fun scanRubyPercentLiteral(
             continue
         }
         if (interpolates && c == '#' && k + 1 < n && text[k + 1] == '{') {
-            k = scanRubyInterpolation(text, k + 1)
+            k = scanRubyInterpolation(text, k + 1, 1)
             continue
         }
         if (paired) {
@@ -11144,20 +11212,21 @@ private fun isRubySymbolColon(text: String, at: Int): Boolean {
  * [scanRubyInterpolation], and the modifiers after the
  * closer are part of the literal. It must close on the
  * same line; when it does not, this was a division and
- * [slashAt] + 1 comes back.
+ * [slashAt] + 1 comes back. The scan caps at 2048 chars
+ * (v0.1.240), like the JavaScript slash literal.
  */
 private fun skipRubyRegex(text: String, slashAt: Int): Int {
     val n = text.length
     var j = slashAt + 1
     var inClass = false
-    while (j < n && text[j] != '\n') {
+    while (j < n && text[j] != '\n' && j - slashAt <= 2048) {
         val c = text[j]
         if (c == '\\') {
             j += 2
             continue
         }
         if (c == '#' && j + 1 < n && text[j + 1] == '{') {
-            j = scanRubyInterpolation(text, j + 1)
+            j = scanRubyInterpolation(text, j + 1, 1)
             continue
         }
         if (c == '[') inClass = true
@@ -11202,13 +11271,13 @@ fun highlightRuby(text: String): List<PythonSpan> {
                 i = n
             }
             c == '"' -> {
-                i = scanRubyDoubleString(text, i, out)
+                i = scanRubyDoubleString(text, i, out, 0)
             }
             c == '\'' -> {
                 i = scanRubySingleString(text, i, out)
             }
             c == '`' -> {
-                i = scanRubyBacktick(text, i, out)
+                i = scanRubyBacktick(text, i, out, 0)
             }
             c == '/' &&
                 slashStartsLiteral(text, i, RUBY_REGEX_WORDS) -> {
@@ -11676,7 +11745,7 @@ private fun scanCSharpBlockComment(
  * braces of a multi-brace closer are plain string text after
  * the hole.
  */
-private fun skipCSharpHole(text: String, openAt: Int, dollars: Int): Int {
+private fun skipCSharpHole(text: String, openAt: Int, dollars: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = openAt + dollars
@@ -11689,8 +11758,9 @@ private fun skipCSharpHole(text: String, openAt: Int, dollars: Int): Int {
             c == '/' && j + 1 < n && text[j + 1] == '*' -> {
                 j = scanCSharpBlockComment(text, j, null)
             }
-            c == '"' || c == '$' || c == '@' -> {
-                val next = scanCSharpStringAt(text, j, null)
+            nest <= 64 &&
+                (c == '"' || c == '$' || c == '@') -> {
+                val next = scanCSharpStringAt(text, j, null, nest)
                 j = if (next == j) j + 1 else next
             }
             c == '\'' -> {
@@ -11739,7 +11809,8 @@ private fun scanCSharpQuotedString(
     quoteAt: Int,
     dollars: Int,
     verbatim: Boolean,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = quoteAt + 1
@@ -11776,7 +11847,7 @@ private fun scanCSharpQuotedString(
                     j += 2
                     continue
                 }
-                j = skipCSharpHole(text, j, dollars)
+                j = skipCSharpHole(text, j, dollars, nest + 1)
                 continue
             }
             if (run < dollars) {
@@ -11784,7 +11855,7 @@ private fun scanCSharpQuotedString(
                 continue
             }
             if (run == dollars) {
-                j = skipCSharpHole(text, j, dollars)
+                j = skipCSharpHole(text, j, dollars, nest + 1)
                 continue
             }
             j = k
@@ -11818,7 +11889,8 @@ private fun scanCSharpRawString(
     prefixStart: Int,
     quoteAt: Int,
     dollars: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var quotes = 0
@@ -11838,7 +11910,7 @@ private fun scanCSharpRawString(
                 continue
             }
             if (run == dollars) {
-                j = skipCSharpHole(text, j, dollars)
+                j = skipCSharpHole(text, j, dollars, nest + 1)
                 continue
             }
             j = k
@@ -11876,7 +11948,8 @@ private fun scanCSharpRawString(
 private fun scanCSharpStringAt(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start
@@ -11907,9 +11980,9 @@ private fun scanCSharpStringAt(
     }
     if (j >= n || text[j] != '"') return start
     if (text.startsWith("\"\"\"", j)) {
-        return scanCSharpRawString(text, start, j, dollars, out)
+        return scanCSharpRawString(text, start, j, dollars, out, nest)
     }
-    return scanCSharpQuotedString(text, start, j, dollars, verbatim, out)
+    return scanCSharpQuotedString(text, start, j, dollars, verbatim, out, nest)
 }
 
 /**
@@ -11945,7 +12018,7 @@ fun highlightCSharp(text: String): List<PythonSpan> {
                 i = scanCSharpBlockComment(text, i, out)
             }
             c == '"' || c == '$' || c == '@' -> {
-                val next = scanCSharpStringAt(text, i, out)
+                val next = scanCSharpStringAt(text, i, out, 0)
                 if (next == i) {
                     if (c == '@' && i + 1 < n && isCSharpIdentifierChar(text[i + 1])) {
                         var j = i + 1
@@ -12082,7 +12155,7 @@ private fun scanDartBlockComment(
  * scanner cares) or invalid code — either way the string
  * scanner just walks past it.
  */
-private fun skipDartHole(text: String, openAt: Int): Int {
+private fun skipDartHole(text: String, openAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = openAt + 1
@@ -12095,8 +12168,9 @@ private fun skipDartHole(text: String, openAt: Int): Int {
             c == '/' && j + 1 < n && text[j + 1] == '*' -> {
                 j = scanDartBlockComment(text, j, null)
             }
-            c == '"' || c == '\'' || c == 'r' -> {
-                val next = scanDartStringAt(text, j, null)
+            nest <= 64 &&
+                (c == '"' || c == '\'' || c == 'r') -> {
+                val next = scanDartStringAt(text, j, null, nest)
                 j = if (next == j) j + 1 else next
             }
             c == '{' -> {
@@ -12139,7 +12213,8 @@ private fun scanDartQuotedString(
     quoteAt: Int,
     quote: Char,
     raw: Boolean,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = quoteAt + 1
@@ -12159,7 +12234,7 @@ private fun scanDartQuotedString(
             return j
         }
         if (c == '$' && !raw && j + 1 < n && text[j + 1] == '{') {
-            j = skipDartHole(text, j + 1)
+            j = skipDartHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -12189,7 +12264,8 @@ private fun scanDartTripleString(
     quoteAt: Int,
     quote: Char,
     raw: Boolean,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = quoteAt + 3
@@ -12211,7 +12287,7 @@ private fun scanDartTripleString(
             continue
         }
         if (c == '$' && !raw && j + 1 < n && text[j + 1] == '{') {
-            j = skipDartHole(text, j + 1)
+            j = skipDartHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -12234,7 +12310,8 @@ private fun scanDartTripleString(
 private fun scanDartStringAt(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start
@@ -12249,9 +12326,9 @@ private fun scanDartStringAt(
     }
     val quote = text[j]
     if (j + 2 < n && text[j + 1] == quote && text[j + 2] == quote) {
-        return scanDartTripleString(text, start, j, quote, raw, out)
+        return scanDartTripleString(text, start, j, quote, raw, out, nest)
     }
-    return scanDartQuotedString(text, start, j, quote, raw, out)
+    return scanDartQuotedString(text, start, j, quote, raw, out, nest)
 }
 
 /**
@@ -12292,7 +12369,7 @@ fun highlightDart(text: String): List<PythonSpan> {
             }
             c == '"' || c == '\'' ||
                 (c == 'r' && i + 1 < n && (text[i + 1] == '\'' || text[i + 1] == '"')) -> {
-                val next = scanDartStringAt(text, i, out)
+                val next = scanDartStringAt(text, i, out, 0)
                 i = if (next == i) i + 1 else next
             }
             c == '@' -> {
@@ -12414,7 +12491,7 @@ private fun scanGroovyBlockComment(
  * scanner cares) or invalid code — either way the string
  * scanner just walks past it.
  */
-private fun skipGroovyHole(text: String, openAt: Int): Int {
+private fun skipGroovyHole(text: String, openAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = openAt + 1
@@ -12427,8 +12504,8 @@ private fun skipGroovyHole(text: String, openAt: Int): Int {
             c == '/' && j + 1 < n && text[j + 1] == '*' -> {
                 j = scanGroovyBlockComment(text, j, null)
             }
-            c == '"' || c == '\'' -> {
-                val next = scanGroovyStringAt(text, j, null)
+            nest <= 64 && (c == '"' || c == '\'') -> {
+                val next = scanGroovyStringAt(text, j, null, nest)
                 j = if (next == j) j + 1 else next
             }
             c == '{' -> {
@@ -12472,7 +12549,8 @@ private fun scanGroovyQuotedString(
     quoteAt: Int,
     quote: Char,
     interp: Boolean,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = quoteAt + 1
@@ -12492,7 +12570,7 @@ private fun scanGroovyQuotedString(
             return j
         }
         if (c == '$' && interp && j + 1 < n && text[j + 1] == '{') {
-            j = skipGroovyHole(text, j + 1)
+            j = skipGroovyHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -12522,7 +12600,8 @@ private fun scanGroovyTripleString(
     quoteAt: Int,
     quote: Char,
     interp: Boolean,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = quoteAt + 3
@@ -12544,7 +12623,7 @@ private fun scanGroovyTripleString(
             continue
         }
         if (c == '$' && interp && j + 1 < n && text[j + 1] == '{') {
-            j = skipGroovyHole(text, j + 1)
+            j = skipGroovyHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -12565,7 +12644,8 @@ private fun scanGroovyTripleString(
 private fun scanGroovyStringAt(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     if (text[start] != '\'' && text[start] != '"') {
@@ -12574,9 +12654,9 @@ private fun scanGroovyStringAt(
     val quote = text[start]
     val interp = quote == '"'
     if (start + 2 < n && text[start + 1] == quote && text[start + 2] == quote) {
-        return scanGroovyTripleString(text, start, start, quote, interp, out)
+        return scanGroovyTripleString(text, start, start, quote, interp, out, nest)
     }
-    return scanGroovyQuotedString(text, start, start, quote, interp, out)
+    return scanGroovyQuotedString(text, start, start, quote, interp, out, nest)
 }
 
 /**
@@ -12609,9 +12689,9 @@ private fun scanGroovyStringAt(
  * [slashAt] (v0.1.231): a slashy string is a string, so it
  * dyes whole; a backslash escapes the next char and a
  * dollar-brace hole is skipped by [skipGroovyHole]. It may
- * span lines. Returns the offset just past the string, or
- * [slashAt] + 1 when it never closes — then this was a
- * division after all and nothing is dyed.
+ * span lines. Returns the offset just past the string; an
+ * unclosed one dyes to the end of the file (v0.1.240),
+ * like the dollar-slashy form.
  */
 private fun scanGroovySlashyString(
     text: String,
@@ -12627,7 +12707,7 @@ private fun scanGroovySlashyString(
             continue
         }
         if (c == '$' && j + 1 < n && text[j + 1] == '{') {
-            j = skipGroovyHole(text, j + 1)
+            j = skipGroovyHole(text, j + 1, 1)
             continue
         }
         if (c == '/') {
@@ -12637,7 +12717,12 @@ private fun scanGroovySlashyString(
         }
         j++
     }
-    return slashAt + 1
+    // Unclosed to the end of the file (v0.1.240): dye it
+    // as a string like the dollar-slashy form, instead of
+    // returning slashAt + 1 and letting every later slash
+    // rescan the same tail.
+    out.add(PythonSpan(slashAt, n, PythonSpanKind.String))
+    return n
 }
 
 /**
@@ -12664,7 +12749,7 @@ private fun scanGroovyDollarSlashyString(
             return j
         }
         if (text[j] == '$' && j + 1 < n && text[j + 1] == '{') {
-            j = skipGroovyHole(text, j + 1)
+            j = skipGroovyHole(text, j + 1, 1)
             continue
         }
         if (text[j] == '$' && j + 1 < n && text[j + 1] == '$') {
@@ -12699,7 +12784,7 @@ fun highlightGroovy(text: String): List<PythonSpan> {
                 i = scanGroovyBlockComment(text, i, out)
             }
             c == '"' || c == '\'' -> {
-                val next = scanGroovyStringAt(text, i, out)
+                val next = scanGroovyStringAt(text, i, out, 0)
                 i = if (next == i) i + 1 else next
             }
             c == '$' && i + 1 < n && text[i + 1] == '/' -> {
@@ -13534,7 +13619,8 @@ private fun scanElixirQuotedString(
     text: String,
     start: Int,
     quote: Char,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start + 1
@@ -13550,7 +13636,7 @@ private fun scanElixirQuotedString(
             return j
         }
         if (c == '#' && j + 1 < n && text[j + 1] == '{') {
-            j = skipElixirHole(text, j + 1)
+            j = skipElixirHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -13574,7 +13660,8 @@ private fun scanElixirTripleString(
     text: String,
     start: Int,
     quote: Char,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start + 3
@@ -13596,7 +13683,7 @@ private fun scanElixirTripleString(
             continue
         }
         if (c == '#' && j + 1 < n && text[j + 1] == '{') {
-            j = skipElixirHole(text, j + 1)
+            j = skipElixirHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -13617,15 +13704,16 @@ private fun scanElixirTripleString(
 private fun scanElixirStringAt(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     val quote = text[start]
     if (quote != '"' && quote != '\'') return start
     if (start + 2 < n && text[start + 1] == quote && text[start + 2] == quote) {
-        return scanElixirTripleString(text, start, quote, out)
+        return scanElixirTripleString(text, start, quote, out, nest)
     }
-    return scanElixirQuotedString(text, start, quote, out)
+    return scanElixirQuotedString(text, start, quote, out, nest)
 }
 
 /**
@@ -13645,7 +13733,8 @@ private fun scanElixirTripleSigil(
     start: Int,
     quote: Char,
     interp: Boolean,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = start + 5
@@ -13676,7 +13765,7 @@ private fun scanElixirTripleSigil(
             continue
         }
         if (interp && c == '#' && j + 1 < n && text[j + 1] == '{') {
-            j = skipElixirHole(text, j + 1)
+            j = skipElixirHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -13712,7 +13801,8 @@ private fun scanElixirTripleSigil(
 private fun scanElixirSigil(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     if (start + 2 >= n) return start
@@ -13734,7 +13824,7 @@ private fun scanElixirSigil(
     if ((delim == '"' || delim == '\'') &&
         start + 4 < n && text[start + 3] == delim && text[start + 4] == delim
     ) {
-        return scanElixirTripleSigil(text, start, delim, interp, out)
+        return scanElixirTripleSigil(text, start, delim, interp, out, nest)
     }
     var j = start + 3
     while (j < n) {
@@ -13759,7 +13849,7 @@ private fun scanElixirSigil(
             return j
         }
         if (interp && c == '#' && j + 1 < n && text[j + 1] == '{') {
-            j = skipElixirHole(text, j + 1)
+            j = skipElixirHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -13812,7 +13902,7 @@ private fun scanElixirQuotedAtom(
     out: MutableList<PythonSpan>?
 ): Int {
     val quote = text[colonAt + 1]
-    val j = scanElixirQuotedString(text, colonAt + 1, quote, null)
+    val j = scanElixirQuotedString(text, colonAt + 1, quote, null, 0)
     out?.add(PythonSpan(colonAt, j, PythonSpanKind.Keyword))
     return j
 }
@@ -13835,7 +13925,7 @@ private fun scanElixirQuotedAtom(
  * hole runs to the end of the file. Returns the offset just
  * past the hole.
  */
-private fun skipElixirHole(text: String, openAt: Int): Int {
+private fun skipElixirHole(text: String, openAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = openAt + 1
@@ -13849,12 +13939,12 @@ private fun skipElixirHole(text: String, openAt: Int): Int {
             c == '#' -> {
                 while (j < n && text[j] != '\n') j++
             }
-            c == '"' || c == '\'' -> {
-                val next = scanElixirStringAt(text, j, null)
+            nest <= 64 && (c == '"' || c == '\'') -> {
+                val next = scanElixirStringAt(text, j, null, nest)
                 j = if (next == j) j + 1 else next
             }
-            c == '~' -> {
-                val next = scanElixirSigil(text, j, null)
+            c == '~' && nest <= 64 -> {
+                val next = scanElixirSigil(text, j, null, nest)
                 j = if (next == j) j + 1 else next
             }
             c == '?' && (j == 0 || !isElixirIdentifierChar(text[j - 1])) -> {
@@ -13915,11 +14005,11 @@ fun highlightElixir(text: String): List<PythonSpan> {
         val c = text[i]
         when {
             c == '"' || c == '\'' -> {
-                val next = scanElixirStringAt(text, i, out)
+                val next = scanElixirStringAt(text, i, out, 0)
                 i = if (next == i) i + 1 else next
             }
             c == '~' -> {
-                val next = scanElixirSigil(text, i, out)
+                val next = scanElixirSigil(text, i, out, 0)
                 i = if (next == i) i + 1 else next
             }
             c == '#' -> {
