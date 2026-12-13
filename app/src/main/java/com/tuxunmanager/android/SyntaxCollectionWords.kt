@@ -578,3 +578,154 @@ internal val ELIXIR_TEST_WORDS = ELIXIR_CAST_WORDS + setOf(
 internal val SQL_TEST_FUNCTIONS = SQL_CAST_FUNCTIONS + setOf(
     "ASSERT"
 )
+
+/** java.time family, kotlin.time unit extensions, currentTimeMillis and nanoTime, old Date and Calendar; now and today stay plain. (v0.1.264 time audit). */
+internal val KOTLIN_TIME_WORDS = KOTLIN_TEST_WORDS + setOf(
+    "LocalDate", "LocalDateTime", "LocalTime", "Instant", "ZonedDateTime",
+    "OffsetDateTime", "OffsetTime", "Duration", "Period", "ZoneId",
+    "ZoneOffset", "DateTimeFormatter", "ChronoUnit", "Clock", "Year",
+    "YearMonth", "MonthDay", "DayOfWeek", "Month", "seconds", "minutes",
+    "hours", "days", "milliseconds", "microseconds", "nanoseconds",
+    "currentTimeMillis", "nanoTime", "Date", "Calendar"
+)
+
+/** java.time family, currentTimeMillis and nanoTime, old Date and Calendar; System stays plain. (v0.1.264 time audit). */
+internal val JAVA_TIME_WORDS = JAVA_TEST_WORDS + setOf(
+    "LocalDate", "LocalDateTime", "LocalTime", "Instant", "ZonedDateTime",
+    "OffsetDateTime", "OffsetTime", "Duration", "Period", "ZoneId",
+    "ZoneOffset", "DateTimeFormatter", "ChronoUnit", "Clock", "Year",
+    "YearMonth", "MonthDay", "DayOfWeek", "Month", "Temporal",
+    "currentTimeMillis", "nanoTime", "Date", "Calendar"
+)
+
+/** Temporal, Intl date formats and performance beside Date and console; TypeScript inherits. (v0.1.264 time audit). */
+internal val JAVASCRIPT_TIME_WORDS = JAVASCRIPT_TEST_WORDS + setOf(
+    "Temporal", "Intl", "DateTimeFormat", "RelativeTimeFormat",
+    "PlainDate", "PlainTime", "PlainDateTime", "ZonedDateTime",
+    "performance"
+)
+
+/** datetime class names, monotonic and perf_counter, strftime and strptime; now, today and sleep stay plain. (v0.1.264 time audit). */
+internal val PYTHON_TIME_WORDS = PYTHON_TEST_WORDS + setOf(
+    "datetime", "date", "time", "timedelta", "timezone", "tzinfo",
+    "monotonic", "perf_counter", "process_time", "strftime", "strptime"
+)
+
+/** std::time types, chrono naive and zoned types, time crate offset types, UNIX_EPOCH; module names stay plain. (v0.1.264 time audit). */
+internal val RUST_TIME_WORDS = RUST_CAST_WORDS + setOf(
+    "Duration", "Instant", "SystemTime", "NaiveDate", "NaiveTime",
+    "NaiveDateTime", "DateTime", "Utc", "Local", "TimeDelta",
+    "FixedOffset", "OffsetDateTime", "PrimitiveDateTime", "UNIX_EPOCH"
+)
+
+/** time types, Now and Parse, unit constants, Timer and Ticker; the time package name stays plain. (v0.1.264 time audit). */
+internal val GO_TIME_WORDS = GO_TEST_WORDS + setOf(
+    "Time", "Duration", "Now", "Parse", "Unix", "Since", "Until", "Sleep",
+    "Nanosecond", "Microsecond", "Millisecond", "Second", "Minute", "Hour",
+    "Date", "UTC", "Local", "Month", "Weekday", "Timer", "Ticker",
+    "NewTimer", "NewTicker", "After", "Tick"
+)
+
+/** time_t and clock_t family, strftime and clock_gettime beside NULL; the 1s literal form is C++ only and stays plain there. (v0.1.264 time audit). */
+internal val C_TIME_WORDS = C_TEST_WORDS + setOf(
+    "time_t", "clock_t", "timespec", "timeval", "tm", "time", "clock",
+    "strftime", "strptime", "difftime", "mktime", "localtime", "gmtime",
+    "ctime", "asctime", "clock_gettime", "gettimeofday", "nanosleep",
+    "usleep", "sleep", "CLOCK_REALTIME", "CLOCK_MONOTONIC",
+    "CLOCKS_PER_SEC"
+)
+
+/** chrono clocks, duration and time_point, unit types, sleep_for and sleep_until; std stays plain and 1s suffixes stay plain. (v0.1.264 time audit). */
+internal val CPLUSPLUS_TIME_WORDS = CPLUSPLUS_TEST_WORDS + setOf(
+    "chrono", "steady_clock", "system_clock", "high_resolution_clock",
+    "duration", "time_point", "seconds", "minutes", "hours",
+    "milliseconds", "microseconds", "nanoseconds", "days", "weeks",
+    "months", "years", "sleep_for", "sleep_until", "time_t", "clock_t",
+    "timespec", "strftime", "difftime", "mktime", "localtime", "gmtime"
+)
+
+/** NSDateFormatter, NSCalendar, NSTimeInterval and NSTimeZone beside NSDate. (v0.1.264 time audit). */
+internal val OBJECTIVE_C_TIME_WORDS = OBJECTIVE_C_TEST_WORDS + setOf(
+    "NSDateFormatter", "NSCalendar", "NSTimeInterval", "NSTimeZone",
+    "NSDateComponents"
+)
+
+/** DateFormatter, Calendar, TimeInterval, DispatchTime and TimeZone beside Date. (v0.1.264 time audit). */
+internal val SWIFT_TIME_WORDS = SWIFT_TEST_WORDS + setOf(
+    "DateFormatter", "Calendar", "TimeInterval", "DispatchTime",
+    "DateComponents", "TimeZone"
+)
+
+/** DateTimeOffset, TimeSpan, DateOnly and TimeOnly, Stopwatch and TimeProvider beside DateTime. (v0.1.264 time audit). */
+internal val CSHARP_TIME_WORDS = CSHARP_TEST_WORDS + setOf(
+    "DateTimeOffset", "TimeSpan", "DateOnly", "TimeOnly", "Stopwatch",
+    "TimeZoneInfo", "TimeProvider", "Now", "UtcNow"
+)
+
+/** DateTime family and microtime beside time and date; stored lower case, matching is case-insensitive. (v0.1.264 time audit). */
+internal val PHP_TIME_WORDS = PHP_TEST_WORDS + setOf(
+    "datetime", "dateinterval", "datetimeimmutable", "datetimezone",
+    "datetimeinterface", "microtime", "gmdate", "date_create",
+    "date_format", "checkdate", "getdate"
+)
+
+/** Time, Date and DateTime, ActiveSupport unit words; now and today stay plain. (v0.1.264 time audit). */
+internal val RUBY_TIME_WORDS = RUBY_TEST_WORDS + setOf(
+    "Time", "Date", "DateTime", "second", "seconds", "minute", "minutes",
+    "hour", "hours", "day", "days", "week", "weeks", "month", "months",
+    "year", "years"
+)
+
+/** os time, date, clock and difftime methods beside the os head. (v0.1.264 time audit). */
+internal val LUA_TIME_WORDS = LUA_TEST_WORDS + setOf(
+    "time", "date", "clock", "difftime"
+)
+
+/** Stopwatch and Timer beside DateTime and Duration. (v0.1.264 time audit). */
+internal val DART_TIME_WORDS = DART_TEST_WORDS + setOf(
+    "Stopwatch", "Timer"
+)
+
+/** java.time family, FiniteDuration and Deadline, duration unit words and TimeUnit constants. (v0.1.264 time audit). */
+internal val SCALA_TIME_WORDS = SCALA_TEST_WORDS + setOf(
+    "LocalDate", "LocalDateTime", "LocalTime", "Instant", "ZonedDateTime",
+    "OffsetDateTime", "OffsetTime", "Duration", "Period", "ZoneId",
+    "ZoneOffset", "DateTimeFormatter", "ChronoUnit", "Clock", "Year",
+    "YearMonth", "MonthDay", "DayOfWeek", "Month", "FiniteDuration",
+    "Deadline", "seconds", "minutes", "hours", "days", "millis", "micros",
+    "nanos", "SECONDS", "MINUTES", "HOURS", "DAYS", "MILLISECONDS"
+)
+
+/** Calendar, TimeCategory, unit words and java.time heads beside Date. (v0.1.264 time audit). */
+internal val GROOVY_TIME_WORDS = GROOVY_TEST_WORDS + setOf(
+    "Calendar", "TimeCategory", "LocalDate", "LocalDateTime", "Instant",
+    "Duration", "second", "seconds", "minute", "minutes", "hour", "hours",
+    "day", "days", "week", "weeks", "month", "months", "year", "years"
+)
+
+/** Data.Time types and getCurrentTime family beside read and show; module names stay plain. (v0.1.264 time audit). */
+internal val HASKELL_TIME_WORDS = HASKELL_TEST_WORDS + setOf(
+    "UTCTime", "Day", "TimeOfDay", "LocalTime", "ZonedTime",
+    "NominalDiffTime", "DiffTime", "TimeZone", "TimeLocale",
+    "getCurrentTime", "getZonedTime", "parseTimeM", "formatTime",
+    "addUTCTime", "diffUTCTime", "defaultTimeLocale", "utcToLocalTime",
+    "localTimeToUTC"
+)
+
+/** Date, Time, DateTime and NaiveDateTime module heads and utc_today beside ExUnit; the sigil forms already dye whole. (v0.1.264 time audit). */
+internal val ELIXIR_TIME_WORDS = ELIXIR_TEST_WORDS + setOf(
+    "Date", "Time", "DateTime", "NaiveDateTime", "Calendar", "Duration",
+    "utc_today", "utc_now"
+)
+
+/** SQL date functions and AT TIME ZONE beside NOW and CURDATE, dyed like the functions. (v0.1.264 time audit). */
+internal val SQL_TIME_FUNCTIONS = SQL_TEST_FUNCTIONS + setOf(
+    "EXTRACT", "DATE_TRUNC", "DATEADD", "DATEDIFF", "DATE_ADD", "DATE_SUB",
+    "TO_DATE", "TO_TIMESTAMP", "STR_TO_DATE", "UNIX_TIMESTAMP",
+    "FROM_UNIXTIME", "SYSDATE", "GETDATE", "DATEPART", "DATENAME",
+    "LOCALTIMESTAMP", "LOCALTIME", "CLOCK_TIMESTAMP",
+    "STATEMENT_TIMESTAMP", "MAKE_DATE", "MAKE_TIME", "MAKE_TIMESTAMP",
+    "DATE_FORMAT", "TIME_FORMAT", "ADDDATE", "SUBDATE", "ADDTIME",
+    "SUBTIME", "TIMEDIFF", "TIMESTAMPADD", "TIMESTAMPDIFF",
+    "UTC_TIMESTAMP", "UTC_DATE", "UTC_TIME", "AT", "ZONE"
+)

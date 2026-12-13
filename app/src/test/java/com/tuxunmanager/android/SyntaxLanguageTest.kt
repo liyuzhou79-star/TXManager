@@ -46147,4 +46147,361 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun time264KotlinJavaJsPy() {
+        // v0.1.264 time audit: Kotlin, Java, JS/TS and Python time words dye; now and today stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "LocalDate", "LocalDate", "val", "LocalDateTime", "LocalDateTime", "val", "Instant", "Instant", "val", "ZonedDateTime", "ZonedDateTime", "val", "Duration", "Duration", "val", "Period", "Period", "val", "true"),
+            keywords("val a: LocalDate = LocalDate.now(); val b: LocalDateTime = LocalDateTime.now(); val c: Instant = Instant.now(); val d: ZonedDateTime = ZonedDateTime.now(); val e: Duration = Duration.ofDays(1); val f: Period = Period.ofDays(1); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Duration", "seconds", "val", "Duration", "val", "currentTimeMillis", "val", "nanoTime", "val", "Date", "val", "Calendar", "val", "true"),
+            keywords("val a: Duration = 5.seconds; val b = Duration.parse(s); val c = System.currentTimeMillis(); val d = System.nanoTime(); val e = Date(); val f = Calendar.getInstance(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "LocalTime", "val", "OffsetDateTime", "val", "ZoneId", "val", "DateTimeFormatter", "val", "ChronoUnit", "val", "true"),
+            keywords("val a = LocalTime.now(); val b = OffsetDateTime.now(); val c = ZoneId.of(s); val d = DateTimeFormatter.ofPattern(s); val e = ChronoUnit.DAYS; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "seconds", "val", "minutes", "val", "hours", "val", "days", "val", "milliseconds", "val", "true"),
+            keywords("val a = 5.seconds; val b = 5.minutes; val c = 5.hours; val d = 5.days; val e = 5.milliseconds; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "true"),
+            keywords("val date = time; val now = today; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("LocalDate", "LocalDate", "LocalDateTime", "LocalDateTime", "Instant", "Instant", "ZonedDateTime", "ZonedDateTime", "Duration", "Duration", "Period", "Period", "boolean", "true"),
+            keywords("LocalDate a = LocalDate.now(); LocalDateTime b = LocalDateTime.now(); Instant c = Instant.now(); ZonedDateTime d = ZonedDateTime.now(); Duration e = Duration.ofDays(1); Period f = Period.ofDays(1); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("long", "currentTimeMillis", "long", "nanoTime", "Date", "new", "Date", "Calendar", "Calendar", "LocalTime", "LocalTime", "OffsetDateTime", "OffsetDateTime", "ZoneId", "ZoneId", "DateTimeFormatter", "DateTimeFormatter", "ChronoUnit", "ChronoUnit", "boolean", "true"),
+            keywords("long a = System.currentTimeMillis(); long b = System.nanoTime(); Date c = new Date(); Calendar d = Calendar.getInstance(); LocalTime e = LocalTime.now(); OffsetDateTime f = OffsetDateTime.now(); ZoneId g = ZoneId.of(s); DateTimeFormatter h = DateTimeFormatter.ofPattern(s); ChronoUnit i = ChronoUnit.DAYS; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Year", "YearMonth", "MonthDay", "DayOfWeek", "Month", "Clock", "Clock", "Temporal", "boolean", "true"),
+            keywords("Year a; YearMonth b; MonthDay c; DayOfWeek d; Month e; Clock f = Clock.systemUTC(); Temporal g; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "new", "Date", "const", "Date", "const", "Date", "const", "Date", "const", "performance", "const", "true"),
+            keywords("const a = new Date(); const b = Date.now(); const c = Date.parse(s); const d = Date.UTC(2024, 0, 1); const e = performance.now(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "Temporal", "const", "Temporal", "PlainDate", "from", "const", "new", "Intl", "DateTimeFormat", "const", "Intl", "const", "true"),
+            keywords("const a = Temporal.Now.instant(); const b = Temporal.PlainDate.from(s); const c = new Intl.DateTimeFormat(locale); const d = Intl.NumberFormat(locale); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "Intl", "RelativeTimeFormat", "const", "performance", "const", "true"),
+            keywords("const a = new Intl.RelativeTimeFormat(locale); const b = performance.timeOrigin; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "const", "const", "true"),
+            keywords("const date = time; const now = today(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "Date", "new", "Date", "const", "Temporal", "const", "boolean", "true"),
+            keywords("const a: Date = new Date(); const b = Temporal.Now.plainDateISO(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("import", "datetime", "datetime", "datetime", "datetime", "date", "datetime", "time", "datetime", "timedelta", "datetime", "timezone", "True"),
+            keywords("import datetime; a = datetime.datetime.now(); b = datetime.date.today(); c = datetime.time(10, 0); d = datetime.timedelta(days=1); e = datetime.timezone.utc; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "datetime", "import", "datetime", "date", "time", "timedelta", "timezone", "datetime", "date", "timedelta", "True"),
+            keywords("from datetime import datetime, date, time, timedelta, timezone; a = datetime.now(); b = date.today(); c = timedelta(days=1); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "time", "time", "time", "time", "monotonic", "time", "time", "strftime", "True"),
+            keywords("import time; a = time.time(); b = time.monotonic(); c = time.sleep(1); d = time.strftime(fmt); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("monotonic", "perf_counter", "strftime", "strptime", "tzinfo", "True"),
+            keywords("a = monotonic(); b = perf_counter(); c = strftime(fmt); d = strptime(s, fmt); e = tzinfo; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("date", "time", "True"),
+            keywords("date = time; now = today; y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun time264RustGoCCpp() {
+        // v0.1.264 time audit: Rust, Go, C and C++ time words dye; package names and 1s suffixes stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("use", "Duration", "Instant", "SystemTime", "let", "Duration", "let", "Instant", "let", "SystemTime", "let", "true"),
+            keywords("use std::time::{Duration, Instant, SystemTime}; let a = Duration::from_secs(1); let b = Instant::now(); let c = SystemTime::now(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "NaiveDate", "NaiveDate", "let", "DateTime", "Utc", "Utc", "let", "Local", "let", "NaiveDateTime", "let", "NaiveTime", "let", "true"),
+            keywords("let a: NaiveDate = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(); let b: DateTime<Utc> = Utc::now(); let c = Local::now(); let d: NaiveDateTime = x; let e: NaiveTime = y2; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "OffsetDateTime", "OffsetDateTime", "let", "PrimitiveDateTime", "let", "Duration", "let", "true"),
+            keywords("let a: OffsetDateTime = OffsetDateTime::now_utc(); let b: PrimitiveDateTime = x; let c = time::Duration::seconds(1); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "TimeDelta", "TimeDelta", "let", "FixedOffset", "let", "UNIX_EPOCH", "let", "true"),
+            keywords("let a: TimeDelta = TimeDelta::days(1); let b: FixedOffset = x; let c = UNIX_EPOCH; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "Time", "Now", "var", "Duration", "Second", "var", "Parse", "var", "Unix", "var", "Since", "var", "Sleep", "var", "true"),
+            keywords("var a time.Time = time.Now(); var b time.Duration = time.Second; var c = time.Parse(layout, s); var d = time.Unix(sec, 0); var e = time.Since(t); var f = time.Sleep(d); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Second", "var", "Minute", "var", "Hour", "var", "Millisecond", "var", "Date", "UTC", "var", "true"),
+            keywords("var a = 5 * time.Second; var b = time.Minute; var c = time.Hour; var d = time.Millisecond; var e = time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "NewTimer", "var", "NewTicker", "var", "After", "var", "Tick", "var", "Month", "var", "Weekday", "var", "true"),
+            keywords("var a = time.NewTimer(d); var b = time.NewTicker(d); var c = time.After(d); var d2 = time.Tick(d); var e time.Month = time.January; var f time.Weekday = time.Monday; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "true"),
+            keywords("var date = time; var now = today; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("time_t", "time", "NULL", "clock_t", "clock", "struct", "tm", "strftime", "difftime", "mktime", "localtime", "gmtime", "int"),
+            keywords("time_t a = time(NULL); clock_t b = clock(); struct tm c; strftime(buf, n, fmt, &c); difftime(a, b); mktime(&c); localtime(&a); gmtime(&a); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("struct", "timespec", "struct", "timeval", "clock_gettime", "CLOCK_REALTIME", "gettimeofday", "NULL", "nanosleep", "NULL", "sleep", "usleep", "time_t", "time", "NULL", "int"),
+            keywords("struct timespec a; struct timeval b; clock_gettime(CLOCK_REALTIME, &a); gettimeofday(&b, NULL); nanosleep(&a, NULL); sleep(1); usleep(1); time_t c = time(NULL); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("auto", "chrono", "steady_clock", "auto", "chrono", "system_clock", "chrono", "duration", "int", "chrono", "time_point", "chrono", "system_clock", "chrono", "seconds", "chrono", "milliseconds", "bool", "true"),
+            keywords("auto a = std::chrono::steady_clock::now(); auto b = std::chrono::system_clock::now(); std::chrono::duration<int> c; std::chrono::time_point<std::chrono::system_clock> d; std::chrono::seconds e(5); std::chrono::milliseconds f(5); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "auto", "auto", "auto", "auto", "auto", "bool", "true"),
+            keywords("auto a = 1s; auto b = 1ms; auto c = 1h; auto d = 1min; auto e = 1us; auto f = 1ns; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("time_t", "nullptr", "clock_t", "bool", "true"),
+            keywords("std::time_t a = std::time(nullptr); std::clock_t b = std::clock(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("sleep_for", "chrono", "seconds", "sleep_until", "auto", "chrono", "high_resolution_clock", "chrono", "days", "bool", "true"),
+            keywords("std::this_thread::sleep_for(std::chrono::seconds(1)); std::this_thread::sleep_until(t); auto a = std::chrono::high_resolution_clock::now(); std::chrono::days d(1); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+    }
+
+    @Test
+    fun time264ObjcSwiftCsPhp() {
+        // v0.1.264 time audit: Objective-C, Swift, C# and PHP time words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSDate", "NSDate", "NSDateFormatter", "NSDateFormatter", "alloc", "init", "NSTimeInterval", "NSCalendar", "NSCalendar", "BOOL", "YES"),
+            keywords("NSDate *a = [NSDate date]; NSDateFormatter *b = [[NSDateFormatter alloc] init]; NSTimeInterval c = 1.0; NSCalendar *d = [NSCalendar currentCalendar]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSTimeZone", "NSTimeZone", "NSDateComponents", "NSDateComponents", "alloc", "init", "BOOL", "YES"),
+            keywords("NSTimeZone *a = [NSTimeZone localTimeZone]; NSDateComponents *b = [[NSDateComponents alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "Date", "let", "DateFormatter", "let", "Calendar", "let", "TimeInterval", "let", "DispatchTime", "let", "true"),
+            keywords("let a = Date(); let b = DateFormatter(); let c = Calendar.current; let d: TimeInterval = 1.0; let e = DispatchTime.now(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "Date", "let", "DateComponents", "let", "let", "TimeZone", "let", "true"),
+            keywords("let a = Date.now; let b = DateComponents(); let c = Locale.current; let d = TimeZone.current; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "let", "TimeZone", "let", "DateComponents", "let", "true"),
+            keywords("let a = Locale.current; let b = TimeZone.current; let c = DateComponents(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("DateTime", "DateTime", "Now", "DateTime", "DateTime", "UtcNow", "DateTimeOffset", "DateTimeOffset", "Now", "TimeSpan", "TimeSpan", "DateOnly", "DateOnly", "TimeOnly", "TimeOnly", "bool", "true"),
+            keywords("DateTime a = DateTime.Now; DateTime b = DateTime.UtcNow; DateTimeOffset c = DateTimeOffset.Now; TimeSpan d = TimeSpan.FromDays(1); DateOnly e = DateOnly.FromDateTime(a); TimeOnly f = TimeOnly.FromDateTime(a); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "Stopwatch", "var", "TimeZoneInfo", "bool", "true"),
+            keywords("var a = Stopwatch.StartNew(); var b = TimeZoneInfo.Local; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "TimeProvider", "var", "DateTimeOffset", "UtcNow", "bool", "true"),
+            keywords("var a = TimeProvider.System; var b = DateTimeOffset.UtcNow; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "new", "DateTime", "\$b", "new", "DateInterval", "\$c", "new", "DateTimeImmutable", "\$d", "new", "DateTimeZone", "\$y", "true"),
+            keywords("<?php \$a = new DateTime(); \$b = new DateInterval('P1D'); \$c = new DateTimeImmutable(); \$d = new DateTimeZone('UTC'); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "time", "\$b", "date", "\$c", "strtotime", "\$d", "mktime", "\$e", "microtime", "true", "\$y", "true"),
+            keywords("<?php \$a = time(); \$b = date('Y-m-d'); \$c = strtotime(s); \$d = mktime(0, 0, 0, 1, 1, 2024); \$e = microtime(true); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "gmdate", "\$b", "date_create", "\$c", "checkdate", "\$d", "getdate", "\$e", "new", "DateTimeInterface", "\$y", "true"),
+            keywords("<?php \$a = gmdate('Y'); \$b = date_create(s); \$c = checkdate(1, 1, 2024); \$d = getdate(); \$e = new DateTimeInterface(); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun time264RubyLuaDartScala() {
+        // v0.1.264 time audit: Ruby, Lua, Dart and Scala time words dye; now and today stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Time", "Date", "DateTime", "day", "hours", "minutes", "true"),
+            keywords("a = Time.now; b = Date.today; c = DateTime.now; d = 1.day; e = 2.hours; f = 3.minutes; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Time", "Date", "Time", "true"),
+            keywords("a = Time.at(n); b = Date.parse(s); c = Time.zone; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("week", "month", "year", "second", "true"),
+            keywords("a = 1.week; b = 1.month; c = 1.year; d = 1.second; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("date = time; now = today; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "os", "time", "local", "os", "date", "local", "os", "clock", "local", "os", "difftime", "local", "true"),
+            keywords("local a = os.time(); local b = os.date(fmt); local c = os.clock(); local d = os.difftime(a, b); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "DateTime", "var", "DateTime", "parse", "var", "Duration", "var", "Stopwatch", "var", "true"),
+            keywords("var a = DateTime.now(); var b = DateTime.parse(s); var c = Duration(days: 1); var d = Stopwatch(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Timer", "var", "Stopwatch", "var", "true"),
+            keywords("var a = Timer(d, f); var b = Stopwatch(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "LocalDate", "val", "Instant", "val", "seconds", "val", "val", "Duration", "seconds", "val", "true"),
+            keywords("val a = LocalDate.now(); val b = Instant.now(); val c = 5.seconds; val d = 1.day; val e: Duration = 5.seconds; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "ZonedDateTime", "val", "FiniteDuration", "SECONDS", "val", "true"),
+            keywords("val a = ZonedDateTime.now(); val b = FiniteDuration(1, SECONDS); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Deadline", "val", "millis", "val", "micros", "val", "nanos", "val", "true"),
+            keywords("val a = Deadline.now; val b = 5.millis; val c = 5.micros; val d = 5.nanos; val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun time264GroovyHsExSqlShell() {
+        // v0.1.264 time audit: Groovy, Haskell, Elixir, SQL and Shell time forms dye; bare YAML/TOML dates and CSS units stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "new", "Date", "def", "Calendar", "TimeCategory", "def", "day", "def", "true"),
+            keywords("def a = new Date(); def b = Calendar.getInstance(); use(TimeCategory) { def c = 1.day }; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "week", "def", "hours", "def", "LocalDate", "def", "true"),
+            keywords("def a = 1.week; def b = 2.hours; def c = LocalDate.now(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("getCurrentTime", "getZonedTime", "UTCTime", "Day", "TimeOfDay", "NominalDiffTime", "True"),
+            keywords("a = getCurrentTime; b = getZonedTime; c :: UTCTime; d :: Day; e :: TimeOfDay; f :: NominalDiffTime; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("parseTimeM", "True", "formatTime", "addUTCTime", "diffUTCTime", "True"),
+            keywords("a = parseTimeM True locale fmt s; b = formatTime locale fmt t; c = addUTCTime n t; d = diffUTCTime a b; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("TimeZone", "TimeLocale", "defaultTimeLocale", "utcToLocalTime", "localTimeToUTC", "True"),
+            keywords("a :: TimeZone; b :: TimeLocale; c = defaultTimeLocale; d = utcToLocalTime z t; e = localTimeToUTC z t; z2 = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Date", "utc_today", "Time", "utc_now", "DateTime", "utc_now", "NaiveDateTime", "utc_now", "true"),
+            keywords("a = Date.utc_today(); b = Time.utc_now(); c = DateTime.utc_now(); d = NaiveDateTime.utc_now(); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = ~D[2024-01-01]; b = ~T[10:00:00]; c = ~U[2024-01-01 10:00:00Z]; d = ~N[2024-01-01 10:00:00]; y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Calendar", "Duration", "second:", "DateTime", "true"),
+            keywords("a = Calendar.ISO; b = Duration.new!(second: 1); c = DateTime.now!(zone); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "DATE", "TIME", "TIMESTAMP", "INTERVAL", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT DATE '2024-01-01', TIME '10:00:00', TIMESTAMP '2024-01-01 10:00', INTERVAL '1 day' FROM t WHERE x = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "CURRENT_DATE", "CURRENT_TIME", "CURRENT_TIMESTAMP", "NOW", "CURDATE", "SYSDATE", "FROM"),
+            keywords("SELECT CURRENT_DATE, CURRENT_TIME, CURRENT_TIMESTAMP, NOW(), CURDATE(), SYSDATE FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "EXTRACT", "YEAR", "FROM", "DATE_TRUNC", "DATEADD", "day", "DATEDIFF", "day", "DATE_ADD", "INTERVAL", "DAY", "DATE_SUB", "INTERVAL", "DAY", "YEAR", "MONTH", "DAY", "TO_DATE", "TO_TIMESTAMP", "STR_TO_DATE", "UNIX_TIMESTAMP", "FROM_UNIXTIME", "FROM"),
+            keywords("SELECT EXTRACT(YEAR FROM d), DATE_TRUNC('month', d), DATEADD(day, 1, d), DATEDIFF(day, a, b), DATE_ADD(d, INTERVAL 1 DAY), DATE_SUB(d, INTERVAL 1 DAY), YEAR(d), MONTH(d), DAY(d), TO_DATE(s, f), TO_TIMESTAMP(s, f), STR_TO_DATE(s, f), UNIX_TIMESTAMP(), FROM_UNIXTIME(n) FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "AT", "TIME", "ZONE", "AT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT ts AT TIME ZONE 'UTC', ts AT LOCAL FROM t WHERE x = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "GETDATE", "DATEPART", "year", "LOCALTIMESTAMP", "LOCALTIME", "CLOCK_TIMESTAMP", "MAKE_DATE", "DATE_FORMAT", "ADDDATE", "TIMESTAMPDIFF", "DAY", "UTC_TIMESTAMP", "FROM"),
+            keywords("SELECT GETDATE(), DATEPART(year, d), LOCALTIMESTAMP, LOCALTIME, CLOCK_TIMESTAMP(), MAKE_DATE(2024, 1, 1), DATE_FORMAT(d, f), ADDDATE(d, 1), TIMESTAMPDIFF(DAY, a, b), UTC_TIMESTAMP() FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("date", "echo", "printf"),
+            keywords("date +%Y-%m-%d; echo \$EPOCHSECONDS \$SECONDS; printf '%(%Y-%m-%d)T' -1; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo", "sleep"),
+            keywords("echo \$EPOCHREALTIME; sleep 1; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "b", "c", "true", "d"),
+            keywords("a: 2024-01-01\nb: 2024-01-01T10:00:00Z\nc: true\nd: 10:00:00", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("a", "b", "c", "d", "true"),
+            keywords("a = 2024-01-01T10:00:00Z\nb = 2024-01-01\nc = 10:00:00\nd = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"a\": \"2024-01-01\", \"b\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("a", "b", "true"),
+            keywords("a=2024-01-01\nb=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("a", "transition", "animation"),
+            keywords("a { transition: all 1s ease; animation: spin 200ms linear; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<time", "datetime", "</time", "<div", "</div"),
+            keywords("<time datetime='2024-01-01'>Jan 1</time><div>true</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<xs:element", "name", "type"),
+            keywords("<xs:element name='a' type='xs:dateTime'/>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("# 2024-01-01 `code`"),
+            keywords("# 2024-01-01 `code`", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("+2024-01-01 line\n-true line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("rdtsc"),
+            keywords("rdtsc; rdtscp; ret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
 }
