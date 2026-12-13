@@ -10932,8 +10932,12 @@ private fun isSwiftIdentifierChar(text: String, at: Int): Boolean =
  * [openAt], or the end of the file when it never closes: parens
  * are counted, so nested calls stay inside, and a string inside
  * the interpolation is skipped whole — a paren inside that
- * string is not a paren at all. No span is added here: the
- * outer string span covers the interpolation whole.
+ * string is not a paren at all. A comment inside is skipped
+ * whole too (v0.1.248): a line comment runs to its line end
+ * and a block comment nests, so a paren or a quote inside
+ * either never ends the hole or the string early. No span is
+ * added here: the outer string span covers the interpolation
+ * whole.
  */
 private fun scanSwiftInterpolation(text: String, openAt: Int, nest: Int): Int {
     val n = text.length
@@ -10942,6 +10946,12 @@ private fun scanSwiftInterpolation(text: String, openAt: Int, nest: Int): Int {
     while (j < n) {
         val c = text[j]
         when {
+            c == '/' && j + 1 < n && text[j + 1] == '/' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '/' && j + 1 < n && text[j + 1] == '*' -> {
+                j = scanSwiftBlockComment(text, j, null)
+            }
             c == '\\' -> j += if (j + 1 < n) 2 else 1
             c == '(' -> {
                 depth++
@@ -11100,12 +11110,14 @@ private fun scanSwiftMultilineString(
  * nest, like Rust — the nesting depth is counted, and only the
  * closing mark that brings the depth back to zero ends the
  * comment. An unclosed comment runs to the end of the file.
- * Returns the offset just past the comment.
+ * Returns the offset just past the comment. [out] is null when
+ * the caller only wants to skip past the comment, for example
+ * inside an interpolation hole (v0.1.248).
  */
 private fun scanSwiftBlockComment(
     text: String,
     slashAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     var depth = 1
@@ -11120,14 +11132,14 @@ private fun scanSwiftBlockComment(
             depth--
             j += 2
             if (depth == 0) {
-                out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+                out?.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
                 return j
             }
             continue
         }
         j++
     }
-    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    out?.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
     return n
 }
 
@@ -11137,8 +11149,11 @@ private fun scanSwiftBlockComment(
  * or three quotes for the multiline form — and the same
  * number of hashes after the closing quote ends it, so a
  * bare quote inside is just text. Interpolation in a raw
- * string takes the hashes too, but it stays inside the
- * one span either way. Returns the offset just past the
+ * string takes the hashes too — a backslash, the same number
+ * of hashes and a paren — and the whole hole is skipped
+ * (v0.1.248), so a closing mark inside a comment in the hole
+ * never ends the string early; it stays inside the one span
+ * either way. Returns the offset just past the
  * string, or [start] unchanged when no quote follows the
  * hashes. An unclosed raw string runs to the end of its
  * line (single-line form) or the end of the file.
@@ -11163,6 +11178,18 @@ private fun scanSwiftRawString(
         if (!multiline && (c == '\n' || c == '\r')) {
             out.add(PythonSpan(start, j, PythonSpanKind.String))
             return j
+        }
+        if (c == '\\') {
+            var seen = 0
+            var m = j + 1
+            while (seen < hashes && m < n && text[m] == '#') {
+                seen++
+                m++
+            }
+            if (seen == hashes && m < n && text[m] == '(') {
+                j = scanSwiftInterpolation(text, m, 0)
+                continue
+            }
         }
         if (c == '"') {
             var k = j
@@ -11318,8 +11345,14 @@ private fun isRubyIdentifierChar(text: String, at: Int): Boolean =
  * [openAt], or the end of the file when it never closes: braces
  * are counted, so nested calls stay inside, and a string inside
  * the interpolation is skipped whole — a brace inside that
- * string is not a brace at all. No span is added here: the
- * outer string span covers the interpolation whole.
+ * string is not a brace at all. A hash comment inside is
+ * skipped whole too (v0.1.248), so a brace or a quote inside
+ * it never ends the hole or the string early; the hash only
+ * counts as a comment when a blank or a separator stands
+ * before it or a blank or a line end after it, so a hash
+ * glued between letters inside a regex stays regex text.
+ * No span is added here: the outer string span covers the
+ * interpolation whole.
  */
 private fun scanRubyInterpolation(text: String, openAt: Int, nest: Int): Int {
     val n = text.length
@@ -11328,6 +11361,15 @@ private fun scanRubyInterpolation(text: String, openAt: Int, nest: Int): Int {
     while (j < n) {
         val c = text[j]
         when {
+            c == '#' && (j == openAt + 1 ||
+                text[j - 1] == ' ' || text[j - 1] == '\t' ||
+                text[j - 1] == '\n' || text[j - 1] == '{' ||
+                text[j - 1] == '(' || text[j - 1] == ',' ||
+                j + 1 >= n || text[j + 1] == ' ' ||
+                text[j + 1] == '\t' || text[j + 1] == '\n' ||
+                text[j + 1] == '\r') -> {
+                while (j < n && text[j] != '\n') j++
+            }
             c == '\\' -> j += if (j + 1 < n) 2 else 1
             c == '{' -> {
                 depth++

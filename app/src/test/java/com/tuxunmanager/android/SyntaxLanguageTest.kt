@@ -41656,4 +41656,250 @@ class SyntaxLanguageTest {
         )
     }
 
+    @Test
+    fun cmt248Fixes() {
+        // v0.1.248 comment nesting and doc comment
+        // audit: three interpolation holes were not
+        // skipping comments, so a paren, brace or
+        // quote inside a comment in the hole cut the
+        // string short and dyed the rest as code.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        // Swift: a block comment in the hole, nested
+        // or not, stays inside the one string span.
+        assertEquals(
+            listOf("\"\\(x /* ) \" */ true)\""),
+            strings(
+                "let s = \"\\(x /* ) \" */ true)\"\n" +
+                    "let y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords(
+                "let s = \"\\(x /* /* ) \" */ still */" +
+                    " true)\"\nlet y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        // Swift: a line comment in a multiline hole
+        // does not open a nested string.
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords(
+                "let s = \"\"\"\n\\(x // \"\"\"\n" +
+                    "true)\n\"\"\"\nlet y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        // Swift: a raw string hole is skipped whole,
+        // single-line and multiline forms alike.
+        assertEquals(
+            listOf("#\"\\#(x /* ) \"# */ true)\"#"),
+            strings(
+                "let s = #\"\\#(x /* ) \"# */ true)\"#\n" +
+                    "let y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords(
+                "let s = #\"\"\"\n\\#(x /* ) \"\"\"# */" +
+                    " true)\n\"\"\"#\nlet y = true",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        // Ruby: a hash comment in the hole stays
+        // inside the one string span.
+        assertEquals(
+            listOf("\"#{x # } \"\ntrue}\""),
+            strings(
+                "s = \"#{x # } \"\ntrue}\"\ny = true\n",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf("true"),
+            keywords(
+                "s = \"#{x # note\ntrue}\"\ny = true\n",
+                SyntaxLanguage.RUBY
+            )
+        )
+        // Ruby: a hash glued between letters in a
+        // regex in the hole is not a comment, and
+        // the ivar and global forms stay whole.
+        assertEquals(
+            listOf("\"#{ /a#b/ }\""),
+            strings(
+                "s = \"#{ /a#b/ }\"\ny = true\n",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf("\"#{@x} #{\$g} #{@@c}\""),
+            strings(
+                "s = \"#{@x} #{\$g} #{@@c}\"\ny = true\n",
+                SyntaxLanguage.RUBY
+            )
+        )
+    }
+
+    @Test
+    fun cmt248Forms() {
+        // The ordinary nested, non-nested and doc
+        // shapes of every language keep their
+        // colors: comments dye gray whole, words
+        // inside them never dye, and the code after
+        // them dyes as code.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        fun comments(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Comment)
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        // Nesting languages: Kotlin, Rust, Haskell.
+        assertEquals(
+            listOf("/* outer /* inner */ still true */"),
+            comments(
+                "/* outer /* inner */ still true */" +
+                    " val y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("val", "true"),
+            keywords(
+                "/** doc /* inner */ still */ val y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("/// doc true", "//! inner true"),
+            comments(
+                "/// doc true\n//! inner true\n" +
+                    "let y = true;",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf("{- outer {- inner -} still True -}"),
+            comments(
+                "{- outer {- inner -} still True -}" +
+                    " y = True",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        // Deep nesting stays one comment span.
+        val deep = "/*".repeat(2000) + " true " +
+            "*/".repeat(2000) + " val y = true"
+        assertEquals(
+            listOf("val", "true"),
+            keywords(deep, SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            1,
+            comments(deep, SyntaxLanguage.KOTLIN).size
+        )
+        // Non-nesting languages: Java and Groovy end
+        // at the first closing mark.
+        assertEquals(
+            listOf("/* outer /* inner */"),
+            comments(
+                "/* outer /* inner */ boolean y = true;" +
+                    " */ boolean y = true;",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf("def", "true", "def", "false"),
+            keywords(
+                "/* outer /* inner */ def y = true\n" +
+                    "def z = false",
+                SyntaxLanguage.GROOVY
+            )
+        )
+        // Doc forms: Javadoc, JSDoc, Go build line.
+        assertEquals(
+            listOf("boolean", "true"),
+            keywords(
+                "/** {@code int x = 1;} @param x true */\n" +
+                    "boolean y = true;",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords(
+                "/** @param {string} x */\nlet y = true;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("//go:build linux"),
+            comments(
+                "//go:build linux\npackage main\n" +
+                    "var y = true",
+                SyntaxLanguage.GO
+            )
+        )
+        // Python docstring, Ruby block, Elixir doc,
+        // Lua level and XML dashes.
+        assertEquals(
+            listOf("\"\"\"doc # true\nmore \"\"\""),
+            strings(
+                "\"\"\"doc # true\nmore \"\"\"\n" +
+                    "y = True\n",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("=begin\ndoc true\n=end"),
+            comments(
+                "=begin\ndoc true\n=end\ny = true\n",
+                SyntaxLanguage.RUBY
+            )
+        )
+        assertEquals(
+            listOf("@doc", "def", "do", "true"),
+            keywords(
+                "@doc \"\"\"\ndoc # true\n\"\"\"\n" +
+                    "def f, do: true\n",
+                SyntaxLanguage.ELIXIR
+            )
+        )
+        assertEquals(
+            listOf("--[==[ doc ]] still true ]==]"),
+            comments(
+                "--[==[ doc ]] still true ]==]" +
+                    " local y = true",
+                SyntaxLanguage.LUA
+            )
+        )
+        assertEquals(
+            listOf("<!-- a -- b true -->"),
+            comments(
+                "<!-- a -- b true --><x>true</x>",
+                SyntaxLanguage.XML
+            )
+        )
+    }
+
 }
