@@ -38756,8 +38756,8 @@ class SyntaxLanguageTest {
             SyntaxLanguage.TYPESCRIPT, "number", "parseInt"
         )
         plain(
-            "function foo() {}\nlet fetch = 1; let add = 2;",
-            SyntaxLanguage.JAVASCRIPT, "foo", "fetch", "add"
+            "function foo() {}\nlet add = 2;",
+            SyntaxLanguage.JAVASCRIPT, "foo", "add"
         )
         dyed(
             "<?php echo count(\$a); \$s = strlen(\$t); " +
@@ -47157,6 +47157,383 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("svc", "syscall", "ret"),
             keywords("svc #0\nsyscall\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun net267KotlinJavaCCpp() {
+        // v0.1.267 network and HTTP audit: Kotlin, Java, C and C++ network words dye; package names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "OkHttpClient", "val", "Request", "val", "val", "true"),
+            keywords("val client = OkHttpClient(); val req = Request.Builder().url(s).build(); val resp = client.newCall(req).execute(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "URL", "val", "URI", "val", "Socket", "val", "ServerSocket", "val", "openConnection", "as", "HttpURLConnection", "val", "true"),
+            keywords("val u = URL(s); val uri = URI.create(s); val sock = Socket(host, port); val server = ServerSocket(port); val conn = u.openConnection() as HttpURLConnection; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("interface", "@GET", "suspend", "fun", "@Query", "String", "Response", "@POST", "suspend", "fun", "@Body", "String", "@Path", "String", "Response", "val", "true"),
+            keywords("interface Api { @GET(path) suspend fun list(@Query(q) name: String): Response; @POST(path) suspend fun send(@Body body: String, @Path(id) id: String): Response }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords("val u = \"https://example.com/a?b=c\"; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("HttpURLConnection", "HttpURLConnection", "new", "URL", "openConnection", "URI", "URI", "Socket", "new", "Socket", "ServerSocket", "new", "ServerSocket", "boolean", "true"),
+            keywords("HttpURLConnection c = (HttpURLConnection) new URL(s).openConnection(); URI uri = URI.create(s); Socket sock = new Socket(host, port); ServerSocket server = new ServerSocket(port); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("HttpClient", "HttpClient", "HttpRequest", "HttpRequest", "HttpResponse", "boolean", "true"),
+            keywords("HttpClient client = HttpClient.newHttpClient(); HttpRequest req = HttpRequest.newBuilder(uri).GET().build(); HttpResponse resp = client.send(req, handler); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("OkHttpClient", "new", "OkHttpClient", "Request", "new", "Request", "Response", "boolean", "true"),
+            keywords("OkHttpClient client = new OkHttpClient(); Request req = new Request.Builder().url(s).build(); Response resp = client.newCall(req).execute(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("interface", "@GET", "@Query", "String", "@POST", "@Body", "String", "@Path", "String", "boolean", "true"),
+            keywords("interface Api { @GET(path) Call list(@Query(q) String name); @POST(path) Call send(@Body String body, @Path(id) String id); } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("int", "socket", "connect", "bind", "listen", "int", "accept", "send", "recv", "int"),
+            keywords("int fd = socket(domain, type, protocol); connect(fd, addr, len); bind(fd, addr, len); listen(fd, backlog); int c = accept(fd, addr, len); send(fd, buf, n, flags); recv(fd, buf, n, flags); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("CURL", "curl_easy_init", "curl_easy_setopt", "CURLOPT_URL", "curl_easy_perform", "curl_easy_cleanup", "int"),
+            keywords("CURL *curl = curl_easy_init(); curl_easy_setopt(curl, CURLOPT_URL, url); curl_easy_perform(curl); curl_easy_cleanup(curl); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("struct", "addrinfo", "getaddrinfo", "htons", "ntohs", "htonl", "ntohl", "inet_addr", "int"),
+            keywords("struct addrinfo hints; getaddrinfo(host, service, hints, res); htons(port); ntohs(port); htonl(addr); ntohl(addr); inet_addr(s); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "socket", "connect", "CURL", "curl_easy_init", "curl_easy_perform", "bool", "true"),
+            keywords("int fd = socket(domain, type, protocol); connect(fd, addr, len); CURL *curl = curl_easy_init(); curl_easy_perform(curl); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("val", "DatagramSocket", "val", "InetAddress", "val", "HttpClient", "val", "HttpRequest", "val", "Retrofit", "val", "true"),
+            keywords("val a = DatagramSocket(); val b = InetAddress.getByName(host); val c = HttpClient.newHttpClient(); val d = HttpRequest.newBuilder(uri); val e = Retrofit.Builder(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("InetAddress", "InetAddress", "DatagramSocket", "new", "DatagramSocket", "URLConnection", "openConnection", "HttpResponse", "boolean", "true"),
+            keywords("InetAddress a = InetAddress.getByName(host); DatagramSocket b = new DatagramSocket(); URLConnection c = url.openConnection(); HttpResponse d; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("struct", "sockaddr_in", "setsockopt", "getsockname", "shutdown", "int"),
+            keywords("struct sockaddr_in addr; setsockopt(fd, level, opt, val, len); getsockname(fd, addr, len); shutdown(fd, how); close(fd); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("io_context", "socket", "acceptor", "bool", "true"),
+            keywords("boost::asio::io_context io; tcp::socket sock(io); tcp::acceptor acc(io); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "true"),
+            keywords("val request = response; val socket = client; val y = true", SyntaxLanguage.KOTLIN)
+        )
+    }
+
+    @Test
+    fun net267ObjcRustGoPyJs() {
+        // v0.1.267 network and HTTP audit: Objective-C, Rust, Go, Python and JS/TS network words dye; package and module names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("const", "await", "fetch", "const", "await", "const", "true"),
+            keywords("const resp = await fetch(url); const data = await resp.json(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "XMLHttpRequest", "const", "new", "WebSocket", "const", "new", "EventSource", "const", "true"),
+            keywords("const xhr = new XMLHttpRequest(); xhr.open(method, url); const ws = new WebSocket(url); const es = new EventSource(url); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "URL", "const", "new", "URLSearchParams", "const", "new", "Headers", "const", "new", "Request", "const", "new", "Response", "const", "true"),
+            keywords("const u = new URL(s); const p = new URLSearchParams(q); const h = new Headers(); const req = new Request(url); const resp = new Response(body); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "await", "axios", "get", "navigator", "sendBeacon", "const", "true"),
+            keywords("const r = await axios.get(url); navigator.sendBeacon(url, data); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "const", "true"),
+            keywords("const u = 'https://example.com/a'; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "Response", "await", "fetch", "const", "WebSocket", "new", "WebSocket", "const", "boolean", "true"),
+            keywords("const resp: Response = await fetch(url); const ws: WebSocket = new WebSocket(url); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("import", "requests", "requests", "requests", "requests", "True"),
+            keywords("import requests; r = requests.get(url); r2 = requests.post(url, data=payload); s = requests.Session(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "urllib", "urllib", "urlopen", "urllib", "True"),
+            keywords("import urllib.request; data = urllib.request.urlopen(url).read(); req = urllib.request.Request(url); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "HTTPSConnection", "import", "socket", "socket", "socket", "True"),
+            keywords("import http.client; conn = http.client.HTTPSConnection(host); conn.request(method, path); import socket; sock = socket.socket(); sock.connect(addr); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "httpx", "httpx", "import", "aiohttp", "aiohttp", "ClientSession", "True"),
+            keywords("import httpx; r = httpx.get(url); import aiohttp; session = aiohttp.ClientSession(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("u = 'https://example.com/a'; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("Get", "HandleFunc", "ListenAndServe", "nil", "var", "true"),
+            keywords("resp, err := http.Get(url); http.HandleFunc(pattern, handler); err = http.ListenAndServe(addr, nil); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("func", "ResponseWriter", "Request", "WriteHeader", "var", "true"),
+            keywords("func h(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Dial", "Listen", "Parse", "var", "true"),
+            keywords("conn, err := net.Dial(network, addr); ln, err := net.Listen(network, addr); u, err := url.Parse(s); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "TcpStream", "let", "TcpListener", "let", "UdpSocket", "let", "true"),
+            keywords("let stream = TcpStream::connect(addr).unwrap(); let listener = TcpListener::bind(addr).unwrap(); let sock = UdpSocket::bind(addr).unwrap(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "reqwest", "let", "await", "let", "let", "true"),
+            keywords("let client = reqwest::Client::new(); let resp = client.get(url).send().await.unwrap(); let server = hyper::Server::bind(addr); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("NSURLSession", "NSURLSession", "sharedSession", "NSURLRequest", "NSURLRequest", "requestWithURL", "NSURLSessionDataTask", "dataTaskWithRequest", "BOOL", "YES"),
+            keywords("NSURLSession *session = [NSURLSession sharedSession]; NSURLRequest *req = [NSURLRequest requestWithURL:url]; NSURLSessionDataTask *task = [session dataTaskWithRequest:req]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSURL", "NSURL", "URLWithString", "NSMutableURLRequest", "NSMutableURLRequest", "requestWithURL", "BOOL", "YES"),
+            keywords("NSURL *url = [NSURL URLWithString:s]; NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("const", "navigator", "const", "const", "const", "true"),
+            keywords("const a = navigator.onLine; const b = location.href; const c = document.cookie; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("import", "urllib", "urllib", "urlparse", "urllib", "import", "HTTPServer", "True"),
+            keywords("import urllib.parse; q = urllib.parse.urlparse(url); q2 = urllib.parse.quote(s); import http.server; srv = http.server.HTTPServer(addr, handler); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("NewRequest", "NewServeMux", "var", "true"),
+            keywords("client := http.Client{}; req, err := http.NewRequest(method, url, body); srv := http.Server{}; mux := http.NewServeMux(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("use", "TcpStream", "let", "SocketAddr", "let", "IpAddr", "let", "true"),
+            keywords("use std::net::TcpStream; let a = SocketAddr::new(ip, port); let b = IpAddr::V4(addr); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("NSURLSessionConfiguration", "NSURLResponse", "NSHTTPURLResponse", "NSURLSessionUploadTask", "BOOL", "YES"),
+            keywords("NSURLSessionConfiguration *cfg; NSURLResponse *resp; NSHTTPURLResponse *http; NSURLSessionUploadTask *up; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("const", "const", "const", "true"),
+            keywords("const request = response; const client = server; const y = true", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("request = response; client = server; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "true"),
+            keywords("var request = response; var client = server; var y = true", SyntaxLanguage.GO)
+        )
+    }
+
+    @Test
+    fun net267CsSwiftPhpRuby() {
+        // v0.1.267 network and HTTP audit: C#, Swift, PHP and Ruby network words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "URLSession", "var", "URLRequest", "let", "dataTask", "let", "true"),
+            keywords("let session = URLSession.shared; var req = URLRequest(url: url); let task = session.dataTask(with: req); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "NWConnection", "let", "try", "NWListener", "let", "true"),
+            keywords("let conn = NWConnection(host: host, port: port, using: .tcp); let listener = try NWListener(using: .tcp); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("using", "var", "new", "HttpClient", "var", "await", "GetAsync", "var", "new", "HttpRequestMessage", "HttpResponseMessage", "await", "SendAsync", "bool", "true"),
+            keywords("using var client = new HttpClient(); var resp = await client.GetAsync(url); var req = new HttpRequestMessage(method, url); HttpResponseMessage r2 = await client.SendAsync(req); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("using", "var", "new", "TcpClient", "var", "new", "Uri", "var", "new", "ClientWebSocket", "bool", "true"),
+            keywords("using var tcp = new TcpClient(host, port); var uri = new Uri(s); var ws = new ClientWebSocket(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$ch", "curl_init", "curl_setopt", "\$ch", "true", "\$out", "curl_exec", "\$ch", "curl_close", "\$ch", "\$y", "true"),
+            keywords("<?php \$ch = curl_init(url); curl_setopt(\$ch, CURLOPT_RETURNTRANSFER, true); \$out = curl_exec(\$ch); curl_close(\$ch); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$text", "file_get_contents", "\$fp", "fsockopen", "header", "\$y", "true"),
+            keywords("<?php \$text = file_get_contents(url); \$fp = fsockopen(host, port); header(s); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("require", "URI", "Net", "HTTP", "get_response", "URI", "true"),
+            keywords("require 'net/http'; uri = URI(url); resp = Net::HTTP.get_response(uri); body = URI.open(url).read; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("TCPSocket", "new", "Faraday", "new", "true"),
+            keywords("sock = TCPSocket.new(host, port); conn = Faraday.new(url: url); resp = conn.get(path); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("let", "URLSessionConfiguration", "default", "let", "URLResponse", "let", "HTTPURLResponse", "let", "true"),
+            keywords("let cfg = URLSessionConfiguration.default; let resp: URLResponse; let http: HTTPURLResponse; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "new", "HttpListener", "var", "IPAddress", "Parse", "var", "new", "Socket", "bool", "true"),
+            keywords("var listener = new HttpListener(); var addr = IPAddress.Parse(s); var sock = new Socket(family, type, protocol); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$info", "curl_getinfo", "\$ch", "\$err", "curl_error", "\$ch", "\$code", "http_response_code", "\$y", "true"),
+            keywords("<?php \$info = curl_getinfo(\$ch); \$err = curl_error(\$ch); \$code = http_response_code(); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("TCPServer", "new", "UDPSocket", "new", "URI", "true"),
+            keywords("server = TCPServer.new(port); udp = UDPSocket.new; uri = URI.parse(url); y = true", SyntaxLanguage.RUBY)
+        )
+    }
+
+    @Test
+    fun net267LuaDartScalaGroovy() {
+        // v0.1.267 network and HTTP audit: Lua, Dart, Scala and Groovy network words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("local", "require", "local", "local", "socket", "require", "local", "tcp", "socket", "tcp", "local", "true"),
+            keywords("local http = require('socket.http'); local body = http.request(url); local socket = require('socket'); local tcp = socket.tcp(); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "HttpClient", "var", "Uri", "parse", "var", "await", "getUrl", "var", "await", "WebSocket", "var", "true"),
+            keywords("var client = HttpClient(); var uri = Uri.parse(s); var req = await client.getUrl(uri); var ws = await WebSocket.connect(url); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "await", "get", "var", "await", "var", "true"),
+            keywords("var resp = await http.get(uri); var resp2 = await http.post(uri, body: data); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "new", "URL", "val", "openConnection", "val", "new", "Socket", "val", "Source", "fromURL", "val", "true"),
+            keywords("val url = new java.net.URL(s); val conn = url.openConnection(); val sock = new java.net.Socket(host, port); val text = scala.io.Source.fromURL(url).mkString; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "new", "HTTPBuilder", "def", "new", "Socket", "def", "new", "URL", "def", "true"),
+            keywords("def http = new HTTPBuilder(url); def sock = new Socket(host, port); def text = new URL(s).text; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("local", "udp", "socket", "udp", "local", "dns", "socket", "dns", "local", "socket", "dns", "toip", "local", "true"),
+            keywords("local udp = socket.udp(); local dns = socket.dns; local ip = socket.dns.toip(host); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "await", "HttpServer", "var", "await", "Socket", "var", "true"),
+            keywords("var server = await HttpServer.bind(addr, port); var sock = await Socket.connect(host, port); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "HttpClient", "val", "HttpRequest", "val", "true"),
+            keywords("val client = HttpClient.newHttpClient(); val req = HttpRequest.newBuilder(uri); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "HttpClient", "def", "new", "URL", "def", "openConnection", "def", "true"),
+            keywords("def client = HttpClient.newHttpClient(); def url = new URL(s); def conn = url.openConnection(); def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun net267HsExSqlShell() {
+        // v0.1.267 network and HTTP audit: Haskell and Elixir network words dye; SQL, shell curl and the no-network languages stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("do", "simpleHTTP", "getRequest", "getResponseBody", "let", "True"),
+            keywords("main = do resp <- simpleHTTP (getRequest url); body <- getResponseBody resp; let y = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("httpLBS", "parseRequest", "True"),
+            keywords("a = httpLBS req manager; b = parseRequest url; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf(":ok", ":httpc", ":ok", ":gen_tcp", "true"),
+            keywords("{:ok, resp} = :httpc.request(url); {:ok, sock} = :gen_tcp.connect(host, port, opts); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf(":ok", "HTTPoison", ":ok", "Finch", "name:", "true"),
+            keywords("{:ok, resp} = HTTPoison.get(url); resp2 = Req.get!(url); {:ok, pid} = Finch.start_link(name: MyFinch); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("curl", "wget"),
+            keywords("curl -s https://example.com/a > out.txt; wget -q url; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("exec", "echo"),
+            keywords("exec 3<>/dev/tcp/example.com/80; echo hello >&3; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "background", "@import"),
+            keywords("a { background: url(bg.png); } @import 'theme.css';", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<a", "href", "</a", "<form", "action", "method", "</form"),
+            keywords("<a href='https://example.com'>x</a><form action='/submit' method='post'></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<link", "href", "</link"),
+            keywords("<link href='https://example.com'>https://example.com/a</link>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("url", "flag", "true"),
+            keywords("url: https://example.com/a\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("url", "flag", "true"),
+            keywords("url = 'https://example.com/a'\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"url\": \"https://example.com/a\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("url", "flag", "true"),
+            keywords("url=https://example.com/a\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("See <https://example.com/a> and https://example.com/b and [x](https://example.com/c)", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+curl https://example.com\n-true line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("syscall"),
+            keywords("syscall; ret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("simpleHTTP", "getRequest", "postRequest", "True"),
+            keywords("a = Network.HTTP.simpleHTTP req; b = getRequest url; c = postRequest url body; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf(":ok", ":gen_udp", ":inet", "true"),
+            keywords("{:ok, sock} = :gen_udp.open(port); :inet.gethostbyname(host); y = true", SyntaxLanguage.ELIXIR)
         )
     }
 

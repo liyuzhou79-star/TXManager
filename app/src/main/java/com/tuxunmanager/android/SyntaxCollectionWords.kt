@@ -864,3 +864,145 @@ internal val HASKELL_IO_WORDS = HASKELL_TIME_WORDS + setOf(
 internal val ELIXIR_IO_WORDS = ELIXIR_TIME_WORDS + setOf(
     "File", "IO", "puts", "gets", "binwrite"
 )
+
+/** OkHttp and Retrofit heads, URL and URI, socket types and the java.net.http family beside File; annotations already dye. (v0.1.267 network and HTTP audit). */
+internal val KOTLIN_NET_WORDS = KOTLIN_IO_WORDS + setOf(
+    "OkHttpClient", "Request", "Response", "HttpURLConnection",
+    "URLConnection", "URL", "URI", "Socket", "ServerSocket",
+    "DatagramSocket", "InetAddress", "HttpClient", "HttpRequest",
+    "HttpResponse", "Retrofit", "openConnection"
+)
+
+/** OkHttp and Retrofit heads, URL and URI, socket types and the java.net.http family beside File; annotations already dye. (v0.1.267 network and HTTP audit). */
+internal val JAVA_NET_WORDS = JAVA_IO_WORDS + setOf(
+    "OkHttpClient", "Request", "Response", "HttpURLConnection",
+    "URLConnection", "URL", "URI", "Socket", "ServerSocket",
+    "DatagramSocket", "InetAddress", "HttpClient", "HttpRequest",
+    "HttpResponse", "Retrofit", "openConnection"
+)
+
+/** fetch, XMLHttpRequest and WebSocket, URL and Headers family, axios and navigator beside console; TypeScript inherits. (v0.1.267 network and HTTP audit). */
+internal val JAVASCRIPT_NET_WORDS = JAVASCRIPT_IO_WORDS + setOf(
+    "fetch", "XMLHttpRequest", "WebSocket", "EventSource", "URL",
+    "URLSearchParams", "Headers", "Request", "Response", "axios",
+    "navigator", "sendBeacon"
+)
+
+/** requests, urllib and urlopen, socket, httpx and aiohttp heads beside open and print; get and post stay plain. (v0.1.267 network and HTTP audit). */
+internal val PYTHON_NET_WORDS = PYTHON_IO_WORDS + setOf(
+    "requests", "urllib", "urlopen", "socket", "httpx", "aiohttp",
+    "urlparse", "HTTPConnection", "HTTPSConnection", "HTTPServer",
+    "ClientSession"
+)
+
+/** TcpStream and TcpListener, UdpSocket, SocketAddr and reqwest beside File; module names stay plain. (v0.1.267 network and HTTP audit). */
+internal val RUST_NET_WORDS = RUST_IO_WORDS + setOf(
+    "TcpStream", "TcpListener", "UdpSocket", "SocketAddr", "IpAddr",
+    "reqwest"
+)
+
+/** http Get and ListenAndServe, Handler and ResponseWriter, net Dial and Listen beside ReadFile; package names stay plain. (v0.1.267 network and HTTP audit). */
+internal val GO_NET_WORDS = GO_IO_WORDS + setOf(
+    "Get", "Post", "Head", "ListenAndServe", "HandleFunc", "Handle",
+    "NewRequest", "NewServeMux", "ServeMux", "Handler", "HandlerFunc",
+    "Request", "Response", "ResponseWriter", "WriteHeader", "Dial",
+    "Listen", "StatusOK", "StatusCreated", "StatusBadRequest",
+    "StatusNotFound", "StatusInternalServerError"
+)
+
+/** socket, connect and bind family, getaddrinfo and htons, CURL and curl_easy family beside fopen. (v0.1.267 network and HTTP audit). */
+internal val C_NET_WORDS = C_IO_WORDS + setOf(
+    "socket", "connect", "bind", "listen", "accept", "send", "recv",
+    "sendto", "recvfrom", "setsockopt", "getsockname", "shutdown",
+    "getaddrinfo", "gethostbyname", "htons", "ntohs", "htonl", "ntohl",
+    "inet_addr", "inet_ntoa", "inet_pton", "inet_ntop", "sockaddr",
+    "sockaddr_in", "sockaddr_in6", "addrinfo", "CURL", "curl_easy_init",
+    "curl_easy_setopt", "curl_easy_perform", "curl_easy_cleanup",
+    "curl_easy_getinfo", "curl_global_init", "curl_global_cleanup",
+    "CURLOPT_URL"
+)
+
+/** socket and curl_easy family, asio io_context and acceptor beside ifstream; std stays plain. (v0.1.267 network and HTTP audit). */
+internal val CPLUSPLUS_NET_WORDS = CPLUSPLUS_IO_WORDS + setOf(
+    "socket", "connect", "bind", "listen", "accept", "send", "recv",
+    "sendto", "recvfrom", "setsockopt", "getsockname", "shutdown",
+    "getaddrinfo", "gethostbyname", "htons", "ntohs", "htonl", "ntohl",
+    "inet_addr", "inet_ntoa", "inet_pton", "inet_ntop", "sockaddr",
+    "sockaddr_in", "sockaddr_in6", "addrinfo", "CURL", "curl_easy_init",
+    "curl_easy_setopt", "curl_easy_perform", "curl_easy_cleanup",
+    "curl_easy_getinfo", "curl_global_init", "curl_global_cleanup",
+    "CURLOPT_URL", "io_context", "acceptor"
+)
+
+/** NSURLSession and NSURLRequest family, dataTaskWithRequest beside NSData and NSURL. (v0.1.267 network and HTTP audit). */
+internal val OBJECTIVE_C_NET_WORDS = OBJECTIVE_C_IO_WORDS + setOf(
+    "NSURLSession", "NSURLRequest", "NSMutableURLRequest",
+    "NSURLSessionDataTask", "NSURLSessionUploadTask",
+    "NSURLSessionDownloadTask", "NSURLSessionConfiguration",
+    "NSURLResponse", "NSHTTPURLResponse", "dataTaskWithRequest",
+    "dataTaskWithURL", "sharedSession", "requestWithURL", "URLWithString"
+)
+
+/** URLSession and URLRequest, dataTask, NWConnection and NWListener beside Data and print. (v0.1.267 network and HTTP audit). */
+internal val SWIFT_NET_WORDS = SWIFT_IO_WORDS + setOf(
+    "URLSession", "URLRequest", "URLResponse", "HTTPURLResponse",
+    "URLSessionConfiguration", "dataTask", "NWConnection", "NWListener",
+    "NWEndpoint"
+)
+
+/** HttpClient and HttpRequestMessage family, TcpClient, ClientWebSocket and Uri beside File and Console. (v0.1.267 network and HTTP audit). */
+internal val CSHARP_NET_WORDS = CSHARP_IO_WORDS + setOf(
+    "HttpClient", "HttpRequestMessage", "HttpResponseMessage",
+    "HttpListener", "TcpClient", "TcpListener", "UdpClient",
+    "ClientWebSocket", "WebSocket", "Uri", "IPAddress", "Socket",
+    "GetAsync", "PostAsync", "SendAsync"
+)
+
+/** curl_init and curl_exec family, fsockopen and header beside file_get_contents; stored lower case, matching is case-insensitive. (v0.1.267 network and HTTP audit). */
+internal val PHP_NET_WORDS = PHP_IO_WORDS + setOf(
+    "curl_init", "curl_setopt", "curl_setopt_array", "curl_exec",
+    "curl_close", "curl_getinfo", "curl_error", "fsockopen", "header",
+    "http_response_code", "get_headers"
+)
+
+/** Net and HTTP, URI, TCPSocket family and Faraday beside File and puts; open and read stay plain. (v0.1.267 network and HTTP audit). */
+internal val RUBY_NET_WORDS = RUBY_IO_WORDS + setOf(
+    "Net", "HTTP", "URI", "TCPSocket", "TCPServer", "UDPSocket",
+    "Faraday", "get_response"
+)
+
+/** socket head, tcp, udp and dns beside the io head and print; request stays plain. (v0.1.267 network and HTTP audit). */
+internal val LUA_NET_WORDS = LUA_IO_WORDS + setOf(
+    "socket", "tcp", "udp", "dns", "toip"
+)
+
+/** HttpClient and HttpServer, WebSocket and Socket, getUrl beside File and print; Uri and parse already dye. (v0.1.267 network and HTTP audit). */
+internal val DART_NET_WORDS = DART_IO_WORDS + setOf(
+    "HttpClient", "HttpServer", "WebSocket", "Socket", "getUrl",
+    "postUrl"
+)
+
+/** URL and Socket family, HttpClient and fromURL beside Source and println; package segments stay plain. (v0.1.267 network and HTTP audit). */
+internal val SCALA_NET_WORDS = SCALA_IO_WORDS + setOf(
+    "URL", "URI", "Socket", "ServerSocket", "HttpURLConnection",
+    "URLConnection", "HttpClient", "HttpRequest", "HttpResponse",
+    "fromURL", "openConnection", "InetAddress"
+)
+
+/** HTTPBuilder, URL and Socket family, HttpClient beside File and println; package segments stay plain. (v0.1.267 network and HTTP audit). */
+internal val GROOVY_NET_WORDS = GROOVY_IO_WORDS + setOf(
+    "HTTPBuilder", "URL", "URI", "Socket", "ServerSocket",
+    "HttpURLConnection", "URLConnection", "HttpClient", "HttpRequest",
+    "HttpResponse", "openConnection", "InetAddress"
+)
+
+/** simpleHTTP, getRequest and httpLBS family beside readFile; module names stay plain. (v0.1.267 network and HTTP audit). */
+internal val HASKELL_NET_WORDS = HASKELL_IO_WORDS + setOf(
+    "simpleHTTP", "getRequest", "postRequest", "getResponseBody",
+    "httpLBS", "parseRequest"
+)
+
+/** HTTPoison and Finch module heads beside File and IO; the atom forms already dye, Req stays plain. (v0.1.267 network and HTTP audit). */
+internal val ELIXIR_NET_WORDS = ELIXIR_IO_WORDS + setOf(
+    "HTTPoison", "Finch"
+)
