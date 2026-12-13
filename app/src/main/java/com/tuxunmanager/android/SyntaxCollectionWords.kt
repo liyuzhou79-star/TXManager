@@ -75,3 +75,86 @@ internal val LUA_COLLECTION_WORDS = setOf(
     "table", "string", "math", "os", "io", "utf8",
     "debug", "package"
 )
+
+/** Kotlin regex type and its match result, the same
+ * class as List and Map (v0.1.260 regex audit). */
+internal val KOTLIN_REGEX_WORDS = setOf(
+    "Regex", "MatchResult"
+)
+
+/** Java regex types, the same class as List and Map. */
+internal val JAVA_REGEX_WORDS = setOf(
+    "Pattern", "Matcher"
+)
+
+/** C# regex types, the same class as List and
+ * Dictionary. */
+internal val CSHARP_REGEX_WORDS = setOf(
+    "Regex", "Match", "MatchCollection"
+)
+
+/** Swift regex type, the same class as Array and
+ * Dictionary. */
+internal val SWIFT_REGEX_WORDS = setOf(
+    "Regex"
+)
+
+/** Scala regex type, the same class as List and Map. */
+internal val SCALA_REGEX_WORDS = setOf(
+    "Regex"
+)
+
+/** Dart regex type, the same class as List and Map. */
+internal val DART_REGEX_WORDS = setOf(
+    "RegExp"
+)
+
+/** Ruby regex types, the same class as Array and Hash. */
+internal val RUBY_REGEX_TYPE_WORDS = setOf(
+    "Regexp", "MatchData"
+)
+
+/** Elixir regex module head; its function names stay
+ * plain, like Map and Enum. */
+internal val ELIXIR_REGEX_WORDS = setOf(
+    "Regex"
+)
+
+/** PHP preg family beside preg_match and preg_replace. */
+internal val PHP_REGEX_WORDS = setOf(
+    "preg_match_all", "preg_replace_callback",
+    "preg_replace_callback_array", "preg_quote",
+    "preg_grep", "preg_last_error", "preg_last_error_msg"
+)
+
+/** SQL similar-to operator word, the same class as
+ * LIKE and REGEXP. */
+internal val SQL_REGEX_WORDS = setOf(
+    "SIMILAR"
+)
+
+/** SQL regexp functions, the same class as
+ * GROUP_CONCAT in the function table. */
+internal val SQL_REGEX_FUNCTIONS = setOf(
+    "REGEXP_LIKE", "REGEXP_REPLACE", "REGEXP_SUBSTR",
+    "REGEXP_INSTR", "REGEXP_COUNT"
+)
+
+/** C++ standard regex type and functions, the same
+ * class as the collection types; std stays plain. */
+internal val CPLUSPLUS_REGEX_WORDS = setOf(
+    "regex", "smatch", "cmatch", "regex_match",
+    "regex_search", "regex_replace"
+)
+
+/** Objective-C regex class, the same Foundation class
+ * as NSString and NSArray. */
+internal val OBJECTIVE_C_REGEX_WORDS = setOf(
+    "NSRegularExpression"
+)
+
+/** Groovy regex types, the same class as List and Map;
+ * Groovy imports java.util.regex by default. */
+internal val GROOVY_REGEX_WORDS = setOf(
+    "Pattern", "Matcher"
+)

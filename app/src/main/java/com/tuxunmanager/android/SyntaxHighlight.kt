@@ -764,7 +764,8 @@ fun highlightPython(text: String): List<PythonSpan> {
  * (Int, String, List, Map, Unit, Any and friends, v0.1.237)
  * on the Scala / Dart built-ins precedent. A user type name
  * stays black — there is no capital-letter rule. */
-private val KOTLIN_KEYWORDS = KOTLIN_COLLECTION_WORDS + setOf(
+private val KOTLIN_KEYWORDS = KOTLIN_COLLECTION_WORDS +
+    KOTLIN_REGEX_WORDS + setOf(
     "as", "break", "class", "continue", "do", "else", "false", "for",
     "fun", "if", "in", "interface", "is", "null", "object", "package",
     "return", "super", "this", "throw", "true", "try", "typealias",
@@ -1055,7 +1056,8 @@ fun highlightKotlin(text: String): List<PythonSpan> {
  * and the common built-in types (String, List,
  * Map, the wrapper classes and friends, v0.1.237) on the
  * Groovy built-ins precedent. A user type name stays black. */
-private val JAVA_KEYWORDS = JAVA_COLLECTION_WORDS + setOf(
+private val JAVA_KEYWORDS = JAVA_COLLECTION_WORDS +
+    JAVA_REGEX_WORDS + setOf(
     "abstract", "assert", "boolean", "break", "byte", "case",
     "catch", "char", "class", "const", "continue", "default", "do",
     "double", "else", "enum", "extends", "final", "finally",
@@ -1399,7 +1401,11 @@ private val JS_REGEX_WORDS = setOf(
  * one of [words] it is a literal. A closing brace counts
  * as division, so a regex right after a block is read as
  * division — a known small flaw, kept because the object
- * literal reading is the common one.
+ * literal reading is the common one. A postfix increment
+ * or decrement before the slash is a value too, so the
+ * slash after it is division (v0.1.260 regex audit: the
+ * increment form used to swallow the rest of the line
+ * hunting for a closing slash).
  */
 private fun slashStartsLiteral(
     text: String,
@@ -1419,6 +1425,9 @@ private fun slashStartsLiteral(
         ) k--
         return text.substring(k + 1, j + 1) in words
     }
+    if ((c == '+' || c == '-') && j > 0 && text[j - 1] == c) {
+        return false
+    }
     return c != ')' && c != ']' && c != '}' && c != '"' &&
         c != '\'' && c != '`'
 }
@@ -1432,7 +1441,9 @@ private fun slashStartsLiteral(
  * scan caps at 2048 chars (v0.1.240): a long line full of
  * unclosed regex attempts must not rescan per slash. With
  * [flags], identifier chars after the closer (regex flags)
- * are part of the literal. No span is added here: the
+ * are part of the literal. A v-flag pattern may nest
+ * character classes; the depth scan wins only when its
+ * flags carry the v (v0.1.260). No span is added here: the
  * caller decides whether the literal dyes.
  */
 private fun skipSlashLiteral(
@@ -1441,28 +1452,51 @@ private fun skipSlashLiteral(
     flags: Boolean
 ): Int {
     val n = text.length
-    var j = slashAt + 1
-    var inClass = false
-    while (j < n && text[j] != '\n' && j - slashAt <= 2048) {
-        val c = text[j]
-        if (c == '\\') {
-            j += 2
-            continue
-        }
-        if (c == '[') inClass = true
-        if (c == ']') inClass = false
-        if (c == '/' && !inClass) {
-            j++
-            if (flags) {
-                while (j < n && (isIdentPartAt(text, j) ||
-                        text[j] == '_' || text[j] == '$')
-                ) j++
+    fun scan(depthMode: Boolean): Int {
+        var j = slashAt + 1
+        var depth = 0
+        while (j < n && text[j] != '\n' && j - slashAt <= 2048) {
+            val c = text[j]
+            if (c == '\\') {
+                j += 2
+                continue
             }
-            return j
+            if (c == '[') {
+                depth = if (depthMode) depth + 1 else 1
+            }
+            if (c == ']' && depth > 0) depth--
+            if (c == '/' && depth == 0) {
+                j++
+                if (flags) {
+                    while (j < n && (isIdentPartAt(text, j) ||
+                            text[j] == '_' || text[j] == '$')
+                    ) j++
+                }
+                return j
+            }
+            j++
         }
-        j++
+        return slashAt + 1
     }
-    return slashAt + 1
+    val flat = scan(false)
+    if (!flags) return flat
+    // A v-flag pattern may nest character classes, so a
+    // slash inside the outer class is pattern text, not
+    // the closer. The depth scan only wins when its own
+    // flags carry the v — without it the nested reading
+    // is wrong for a plain pattern whose class holds a
+    // bracket, and the flat scan stands.
+    val nested = scan(true)
+    if (nested != flat && nested > slashAt + 1) {
+        var k = nested
+        while (k > slashAt && (isIdentPartAt(text, k - 1) ||
+                text[k - 1] == '_' || text[k - 1] == '$')
+        ) k--
+        if (text.substring(k, nested).contains('v')) {
+            return nested
+        }
+    }
+    return flat
 }
 
 /**
@@ -1625,7 +1659,8 @@ fun highlightTypeScript(text: String): List<PythonSpan> {
  * integer types with size_t / ptrdiff_t (v0.1.237). The
  * std container names stay out: bare string / vector are
  * ordinary identifiers too often. */
-private val CPLUSPLUS_KEYWORDS = CPLUSPLUS_COLLECTION_WORDS + setOf(
+private val CPLUSPLUS_KEYWORDS = CPLUSPLUS_COLLECTION_WORDS +
+    CPLUSPLUS_REGEX_WORDS + setOf(
     "auto", "break", "case", "char", "const", "continue",
     "default", "do", "double", "else", "enum", "extern",
     "float", "for", "goto", "if", "inline", "int", "long",
@@ -2137,7 +2172,7 @@ private val OBJECTIVE_C_DIRECTIVES = setOf(
  * strong / IBOutletCollection / try / class are plain
  * identifiers and stay out of this table.
  */
-private val OBJECTIVE_C_KEYWORDS = setOf(
+private val OBJECTIVE_C_KEYWORDS = OBJECTIVE_C_REGEX_WORDS + setOf(
     "auto", "break", "case", "char", "const", "continue",
     "default", "do", "double", "else", "enum", "extern",
     "float", "for", "goto", "if", "inline", "int", "long",
@@ -9981,7 +10016,8 @@ fun highlightDiff(text: String): List<PythonSpan> {
  * it happened to collide with a join word. A column that shares one
  * of these names dyes too; that is the same accepted trade-off as
  * the other soft words in the table. */
-private val SQL_KEYWORDS = SQL_COLLECTION_WORDS + setOf(
+private val SQL_KEYWORDS = SQL_COLLECTION_WORDS +
+    SQL_REGEX_WORDS + setOf(
     "SELECT", "FROM", "WHERE", "AND", "OR", "NOT", "NULL",
     "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
     "CREATE", "TABLE", "DROP", "ALTER", "ADD", "COLUMN",
@@ -10063,7 +10099,8 @@ private val SQL_TYPES = setOf(
  * A column that happens to share a function name dyes too;
  * that is the same accepted trade-off as the Python list.
  */
-private val SQL_FUNCTIONS = SQL_COLLECTION_FUNCTIONS + setOf(
+private val SQL_FUNCTIONS = SQL_COLLECTION_FUNCTIONS +
+    SQL_REGEX_FUNCTIONS + setOf(
     "COUNT", "SUM", "AVG", "MIN", "MAX", "TOTAL", "COALESCE",
     "IFNULL", "NULLIF", "LENGTH", "UPPER", "LOWER", "TRIM",
     "SUBSTR", "SUBSTRING", "ROUND", "ABS", "RANDOM",
@@ -10895,7 +10932,7 @@ fun highlightGo(text: String): List<PythonSpan> {
  * constants, but they dye with the keywords the way SQL dyed
  * its TRUE / FALSE.
  */
-private val PHP_KEYWORDS = setOf(
+private val PHP_KEYWORDS = PHP_REGEX_WORDS + setOf(
     "echo", "print", "function", "class", "interface",
     "trait", "extends", "implements", "public", "private",
     "protected", "static", "final", "abstract", "const",
@@ -11272,7 +11309,7 @@ fun highlightPhp(text: String): List<PythonSpan> {
  * friends, v0.1.237) on the Scala / Dart built-ins
  * precedent. A user type name stays black.
  */
-private val SWIFT_KEYWORDS = setOf(
+private val SWIFT_KEYWORDS = SWIFT_REGEX_WORDS + setOf(
     "associatedtype", "class", "deinit", "enum", "extension",
     "fileprivate", "func", "import", "init", "inout",
     "internal", "let", "open", "operator", "private",
@@ -11660,6 +11697,21 @@ private fun scanSwiftRawString(
     return n
 }
 
+/** Words after which a '/' starts a Swift regex. */
+private val SWIFT_SLASH_WORDS = setOf("return", "case")
+
+/**
+ * Whether an extended regex literal starts at the hash
+ * at [start] (v0.1.260): one or more hashes, then a
+ * slash. The plain form needs no such check — the slash
+ * branch in the main scan takes it.
+ */
+private fun swiftExtendedRegexAt(text: String, start: Int): Boolean {
+    var j = start
+    while (j < text.length && text[j] == '#') j++
+    return j > start && j < text.length && text[j] == '/'
+}
+
 /**
  * Highlight Swift source in one linear pass: comments and
  * strings first, then '@' attributes and '#' directives, then
@@ -11671,6 +11723,11 @@ private fun scanSwiftRawString(
  * breaks the word next to it. Numbers stay plain — the colors
  * are provisional, copied from the Python set, until a
  * screenshot of MT opening a .swift file says otherwise.
+ * Regex literals are skipped whole but not dyed, the
+ * same ruling as JavaScript (v0.1.260 regex audit: the
+ * plain and extended forms used to leak keyword dye and
+ * a quote inside one swallowed the rest of the line);
+ * a slash after a value is still division.
  */
 fun highlightSwift(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -11688,6 +11745,11 @@ fun highlightSwift(text: String): List<PythonSpan> {
             c == '/' && i + 1 < n && text[i + 1] == '*' -> {
                 i = scanSwiftBlockComment(text, i, out)
             }
+            c == '/' && slashStartsLiteral(
+                text, i, SWIFT_SLASH_WORDS
+            ) -> {
+                i = skipSlashLiteral(text, i, false)
+            }
             c == '"' && text.startsWith("\"\"\"", i) -> {
                 i = scanSwiftMultilineString(text, i, out, 0)
             }
@@ -11703,7 +11765,9 @@ fun highlightSwift(text: String): List<PythonSpan> {
             }
             c == '#' -> {
                 val next = scanSwiftRawString(text, i, out)
-                if (next != i) {
+                if (next == i && swiftExtendedRegexAt(text, i)) {
+                    i = skipSwiftExtendedRegex(text, i)
+                } else if (next != i) {
                     i = next
                 } else if (i + 1 < n &&
                     (isIdentStartAt(text, i + 1) || text[i + 1] == '_')
@@ -11755,7 +11819,7 @@ private val RUBY_KEYWORDS = setOf(
  * never dyes wrong). These are not reserved words: user code
  * may define its own 'puts', but the stock ones dye teal.
  */
-private val RUBY_BUILTINS = setOf(
+private val RUBY_BUILTINS = RUBY_REGEX_TYPE_WORDS + setOf(
     "require", "require_relative", "include", "extend",
     "attr_reader", "attr_writer", "attr_accessor",
     "puts", "print", "p", "raise", "lambda", "proc",
@@ -12299,16 +12363,21 @@ private fun isRubySymbolColon(text: String, at: Int): Boolean {
  * escapes the next char, a bracket class runs to its own
  * closing bracket, an interpolation hole is skipped by
  * [scanRubyInterpolation], and the modifiers after the
- * closer are part of the literal. It must close on the
- * same line; when it does not, this was a division and
- * [slashAt] + 1 comes back. The scan caps at 2048 chars
- * (v0.1.240), like the JavaScript slash literal.
+ * closer are part of the literal. It may span lines —
+ * a Ruby regex can hold a newline, and the x modifier
+ * form is written across lines on purpose (v0.1.260
+ * regex audit: the second line used to leak keyword
+ * dye, and a quote there swallowed the rest of the
+ * file). Character classes nest, so their depth is
+ * counted. When it never closes, this was a division
+ * and [slashAt] + 1 comes back. The scan caps at 2048
+ * chars (v0.1.240), like the JavaScript slash literal.
  */
 private fun skipRubyRegex(text: String, slashAt: Int): Int {
     val n = text.length
     var j = slashAt + 1
-    var inClass = false
-    while (j < n && text[j] != '\n' && j - slashAt <= 2048) {
+    var depth = 0
+    while (j < n && j - slashAt <= 2048) {
         val c = text[j]
         if (c == '\\') {
             j += 2
@@ -12318,9 +12387,9 @@ private fun skipRubyRegex(text: String, slashAt: Int): Int {
             j = scanRubyInterpolation(text, j + 1, 1)
             continue
         }
-        if (c == '[') inClass = true
-        if (c == ']') inClass = false
-        if (c == '/' && !inClass) {
+        if (c == '[') depth++
+        if (c == ']' && depth > 0) depth--
+        if (c == '/' && depth == 0) {
             j++
             while (j < n && text[j] in 'a'..'z') j++
             return j
@@ -12333,7 +12402,12 @@ private fun skipRubyRegex(text: String, slashAt: Int): Int {
 /** Words after which a '/' starts a Ruby regex. */
 private val RUBY_REGEX_WORDS = setOf(
     "return", "when", "if", "unless", "while", "until",
-    "and", "or", "not", "then", "do"
+    "and", "or", "not", "then", "do",
+    // v0.1.260 regex audit: a regex handed to one of
+    // these without parentheses is an argument, not a
+    // division — the keyword inside it leaked dye
+    "puts", "print", "p", "gsub", "sub", "match",
+    "scan", "split"
 )
 
 fun highlightRuby(text: String): List<PythonSpan> {
@@ -12735,7 +12809,8 @@ fun highlightLua(text: String): List<PythonSpan> {
  * Task and friends, v0.1.237) — a missing name just stays
  * black, it never dyes wrong.
  */
-private val CSHARP_KEYWORDS = CSHARP_COLLECTION_WORDS + setOf(
+private val CSHARP_KEYWORDS = CSHARP_COLLECTION_WORDS +
+    CSHARP_REGEX_WORDS + setOf(
     "abstract", "as", "base", "bool", "break", "byte",
     "case", "catch", "char", "checked", "class", "const",
     "continue", "decimal", "default", "delegate", "do",
@@ -13201,7 +13276,7 @@ fun highlightCSharp(text: String): List<PythonSpan> {
  * and stays black. A missing name just stays black, it never
  * dyes wrong.
  */
-private val DART_KEYWORDS = setOf(
+private val DART_KEYWORDS = DART_REGEX_WORDS + setOf(
     "abstract", "as", "assert", "async", "await",
     "base", "break", "case", "catch", "class",
     "const", "continue", "covariant", "default",
@@ -13558,7 +13633,7 @@ fun highlightDart(text: String): List<PythonSpan> {
  * same time), so they stay out as well. A missing name
  * just stays black, it never dyes wrong.
  */
-private val GROOVY_KEYWORDS = setOf(
+private val GROOVY_KEYWORDS = GROOVY_REGEX_WORDS + setOf(
     "abstract", "as", "assert", "boolean", "break",
     "byte", "case", "catch", "char", "class",
     "const", "continue", "def", "default", "do",
@@ -13924,7 +13999,10 @@ private fun scanGroovyDollarSlashyString(
 
 /** Words after which a '/' starts a Groovy slashy string. */
 private val GROOVY_SLASHY_WORDS = setOf(
-    "return", "case", "assert", "throw"
+    "return", "case", "assert", "throw",
+    // v0.1.260 regex audit: a slashy string handed to
+    // one of these without parentheses is an argument
+    "println", "print", "printf"
 )
 
 fun highlightGroovy(text: String): List<PythonSpan> {
@@ -13994,7 +14072,7 @@ fun highlightGroovy(text: String): List<PythonSpan> {
  * Groovy dyes String, List and Map. A missing name just
  * stays black, it never dyes wrong.
  */
-private val SCALA_KEYWORDS = setOf(
+private val SCALA_KEYWORDS = SCALA_REGEX_WORDS + setOf(
     "abstract", "case", "catch", "class", "def",
     "do", "else", "enum", "export", "extends",
     "false", "final", "finally", "for", "given",
@@ -14805,7 +14883,8 @@ fun highlightHaskell(text: String): List<PythonSpan> {
  * dyes them, so they are in the table too — the same
  * precedent as Ruby's `require`, a method name that dyes.
  */
-private val ELIXIR_KEYWORDS = ELIXIR_COLLECTION_WORDS + setOf(
+private val ELIXIR_KEYWORDS = ELIXIR_COLLECTION_WORDS +
+    ELIXIR_REGEX_WORDS + setOf(
     "after", "and", "catch", "do", "else", "end", "false", "fn",
     "in", "nil", "not", "or", "rescue", "true", "when",
     "__MODULE__", "__DIR__", "__ENV__", "__CALLER__",

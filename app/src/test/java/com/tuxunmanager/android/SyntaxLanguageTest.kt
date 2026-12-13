@@ -44910,4 +44910,211 @@ class SyntaxLanguageTest {
         )
     }
 
+
+    @Test
+    fun re260JsGroovyDiv() {
+        // v0.1.260 regex audit: a slash after a postfix
+        // increment or decrement is division, not a regex
+        // opener swallowing the rest of the line; a v-flag
+        // pattern may nest character classes.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("let", "const", "const", "true"),
+            keywords("let x = i++ / 2; const r = /true/; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "const", "const", "true"),
+            keywords("let x = i-- / 2; const r = /true/; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("def", "def", "true"),
+            keywords("def x = i++ / 2; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("const", "const", "true"),
+            keywords("const r = /[[a]/true]/v; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "const", "true"),
+            keywords("const r = /[a[b]c/; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "const", "true"),
+            keywords("const r = /[/]/; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("/true/"),
+            strings("println /true/; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertTrue(
+            !keywords("if (x) { f(); } /true/.test(s); const y = true;", SyntaxLanguage.JAVASCRIPT)
+                .contains("test")
+        )
+    }
+
+    @Test
+    fun re260SwiftRegex() {
+        // v0.1.260 regex audit: Swift regex literals in
+        // plain code are skipped whole but not dyed, the
+        // same ruling as JavaScript; division stays
+        // division.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let r = /true/; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let r = /a\"b/; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let r = #/true/#; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let r = ##/a\"b/##; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let x = a/b/c; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "Regex", "let", "true"),
+            keywords("let r: Regex = /a/; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            emptyList<String>(),
+            strings("let r = /a\"b/; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun re260RubyRegex() {
+        // v0.1.260 regex audit: a Ruby regex may span
+        // lines, its character classes nest, and a regex
+        // handed over without parentheses is an argument.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("true"),
+            keywords("x = /a\ntrue/; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("x = /a\n\"b\ntrue/; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("puts", "true"),
+            keywords("puts /true/; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("s.gsub /true/, 'x'; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Regexp", "true"),
+            keywords("x = Regexp.new('true'); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("x = %r{true}im; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("if", "then", "true", "end"),
+            keywords("if s =~ /true/ then y = true end", SyntaxLanguage.RUBY)
+        )
+    }
+
+    @Test
+    fun re260RegexWords() {
+        // v0.1.260 regex audit: the regex type and
+        // function words dye like their collection
+        // siblings; module and package heads stay plain.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("val", "Regex", "val", "true"),
+            keywords("val r = Regex(\"true\"); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("var", "Pattern", "boolean", "true"),
+            keywords("var p = Pattern.compile(\"true\"); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("var", "new", "Regex", "bool", "true"),
+            keywords("var r = new Regex(\"true\"); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$m", "preg_match_all", "\$s", "\$y", "true"),
+            keywords("<?php \$m = preg_match_all('/true/', \$s); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "SIMILAR", "AND", "TRUE"),
+            keywords("SELECT * FROM t WHERE name SIMILAR TO 'x' AND ok = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("Regex", "true"),
+            keywords("x = Regex.compile!('true'); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("var", "RegExp", "bool", "true"),
+            keywords("var r = RegExp(r'true'); bool y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("regex", "bool", "true"),
+            keywords("std::regex r(\"true\"); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSRegularExpression", "nil", "BOOL", "YES"),
+            keywords("NSRegularExpression *r = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertTrue(
+            !keywords("import re; m = re.search(r'true', s); y = True", SyntaxLanguage.PYTHON)
+                .contains("re")
+        )
+        assertTrue(
+            !keywords("std::regex r(\"true\"); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+                .contains("std")
+        )
+    }
+
 }
