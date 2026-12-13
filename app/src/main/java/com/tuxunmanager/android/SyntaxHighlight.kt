@@ -480,7 +480,11 @@ private val PYTHON_BUILTINS = setOf(
     "delattr", "eval", "exec", "globals", "help", "locals",
     "memoryview", "property", "staticmethod", "breakpoint",
     "Any", "Callable", "Dict", "FrozenSet", "List", "Optional",
-    "Set", "Tuple", "Union"
+    "Set", "Tuple", "Union",
+    // v0.1.243 typing generic names
+    "Generic", "TypeVar", "ParamSpec", "TypeVarTuple", "Protocol",
+    "TypedDict", "Annotated", "Literal", "Final", "ClassVar",
+    "Self", "Never", "NoReturn"
 ,
     // v0.1.238 built-in functions
     "aiter", "anext", "ascii"
@@ -1320,7 +1324,7 @@ private val TYPESCRIPT_KEYWORDS = JAVASCRIPT_KEYWORDS + setOf(
     "string", "number", "any", "unknown", "never", "undefined",
     "module", "override", "accessor", "asserts", "satisfies",
     "constructor", "is", "symbol", "bigint", "object", "unique",
-    "intrinsic", "boolean",
+    "intrinsic", "boolean", "out",
     "Omit", "Partial", "Pick", "Readonly", "Record", "Required"
 )
 
@@ -1909,6 +1913,8 @@ private val OBJECTIVE_C_KEYWORDS = setOf(
     "in", "out", "inout", "byref", "bycopy", "oneway",
     "nil", "YES", "NO", "NULL", "NSString",
     "nullable", "nonnull", "null_unspecified", "__kindof",
+    "__covariant", "__contravariant",
+    "_Nullable", "_Nonnull", "_Null_unspecified",
     "BOOL", "NSInteger", "NSUInteger", "CGFloat",
     "NSArray", "NSDictionary", "NSSet", "NSNumber",
     "NSData", "NSObject", "NSURL", "NSDate", "NSError"
@@ -10473,6 +10479,7 @@ private val SWIFT_KEYWORDS = setOf(
     "where", "while", "as", "Any", "false", "is", "nil",
     "self", "Self", "super", "throws", "true", "try",
     "actor", "async", "await", "some", "any", "nonisolated",
+    "each",
     "final", "lazy", "weak", "unowned", "override",
     "required", "convenience", "dynamic", "indirect",
     "mutating", "nonmutating", "optional", "get", "set",
@@ -11769,6 +11776,7 @@ private val CSHARP_KEYWORDS = setOf(
     "var", "async", "await", "get", "set", "value",
     "record", "init", "required", "file", "scoped", "partial",
     "yield", "where", "dynamic", "nameof", "global",
+    "unmanaged", "notnull", "allows",
     "Action", "Boolean", "Byte", "Char", "DateTime",
     "Decimal", "Dictionary", "Double", "Exception", "Func",
     "Guid", "HashSet", "IEnumerable", "Int32", "Int64",

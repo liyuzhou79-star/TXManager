@@ -40091,4 +40091,297 @@ class SyntaxLanguageTest {
         )
     }
 
+
+    @Test
+    fun generic243ConstraintWords() {
+        // v0.1.243 generic audit: five tables were
+        // missing their constraint / variance words
+        // while their sibling contextual words dyed.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        // TypeScript variance: out joins in.
+        assertEquals(
+            listOf("interface", "out", "interface", "in"),
+            keywords(
+                "interface Src<out T> { } " +
+                    "interface Sink<in T> { }",
+                SyntaxLanguage.TYPESCRIPT
+            )
+        )
+        // Plain JavaScript keeps out plain.
+        assertEquals(
+            listOf("const"),
+            keywords(
+                "const out = 1;",
+                SyntaxLanguage.JAVASCRIPT
+            )
+        )
+        assertEquals(
+            listOf("const", "const"),
+            keywords(
+                "const output = 1; const outing = 2;",
+                SyntaxLanguage.TYPESCRIPT
+            )
+        )
+        // C# where constraints.
+        assertEquals(
+            listOf(
+                "class", "where", "unmanaged",
+                "class", "where", "notnull",
+                "class", "where", "allows", "ref", "struct"
+            ),
+            keywords(
+                "class A<T> where T : unmanaged { } " +
+                    "class B<T> where T : notnull { } " +
+                    "class C<T> where T : allows ref struct { }",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertEquals(
+            listOf("int"),
+            keywords(
+                "int unmanagedx = 1;",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        // Swift parameter packs.
+        assertEquals(
+            listOf("func", "each", "repeat", "each", "print"),
+            keywords(
+                "func f<each T>(x: repeat each T) { print(x) }",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("let"),
+            keywords("let eachx = 1", SyntaxLanguage.SWIFT)
+        )
+        // Objective-C lightweight generics variance
+        // and clang nullability spellings.
+        assertEquals(
+            listOf(
+                "@interface", "__covariant", "NSObject", "@end",
+                "@interface", "__contravariant", "NSObject",
+                "@end"
+            ),
+            keywords(
+                "@interface Src<__covariant T> : NSObject @end\n" +
+                    "@interface Sink<__contravariant T> : " +
+                    "NSObject @end",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        assertEquals(
+            listOf(
+                "NSString", "_Nullable",
+                "NSString", "_Nonnull",
+                "NSString", "_Null_unspecified"
+            ),
+            keywords(
+                "NSString * _Nullable s; " +
+                    "NSString * _Nonnull t; " +
+                    "NSString * _Null_unspecified u;",
+                SyntaxLanguage.OBJECTIVE_C
+            )
+        )
+        // Python typing generic names, on the same
+        // footing as Optional / Union / Callable.
+        assertEquals(
+            listOf("class", "Generic", "pass"),
+            keywords(
+                "class Box(Generic[T]): pass",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertEquals(
+            listOf("TypeVar"),
+            keywords("T = TypeVar('T')", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf(
+                "ParamSpec", "TypeVarTuple", "Protocol",
+                "TypedDict", "Annotated", "Literal", "Final",
+                "ClassVar", "Self", "Never", "NoReturn"
+            ),
+            keywords(
+                "a: ParamSpec; b: TypeVarTuple; c: Protocol; " +
+                    "d: TypedDict; e: Annotated; f: Literal; " +
+                    "g: Final; h: ClassVar; i: Self; " +
+                    "j: Never; k: NoReturn",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        assertTrue(
+            "Genericx" !in keywords(
+                "x = Genericx",
+                SyntaxLanguage.PYTHON
+            )
+        )
+    }
+
+    @Test
+    fun generic243Forms() {
+        // v0.1.243 generic audit: angle brackets
+        // never swallow code in any language — the
+        // scanners read words, so nested closers,
+        // glued comparisons and unclosed brackets
+        // leave the following keywords dyed. The
+        // soft words Scala using and Haskell forall
+        // stay plain on the v0.1.233 ruling.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(
+                "val", "Map", "String", "List", "Int",
+                "TODO", "val"
+            ),
+            keywords(
+                "val m: Map<String, List<Int>> = TODO()\n" +
+                    "val ok = a < b && c > d",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("class", "out", "class", "in", "class",
+                "where", "Any"),
+            keywords(
+                "class Src<out T> class Sink<in T> " +
+                    "class Box<T> where T : Any",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+        assertEquals(
+            listOf("Map", "String", "List", "Integer",
+                "boolean"),
+            keywords(
+                "Map<String, List<Integer>> m; " +
+                    "boolean ok = a < b;",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf("class", "extends", "List", "extends",
+                "Number", "List", "super", "Integer"),
+            keywords(
+                "class Box<T extends Comparable<T>> { } " +
+                    "List<? extends Number> a; " +
+                    "List<? super Integer> b;",
+                SyntaxLanguage.JAVA
+            )
+        )
+        assertEquals(
+            listOf("template", "typename", "return", "bool"),
+            keywords(
+                "template <typename T> T f(T x) " +
+                    "{ return x; } bool ok = a<b>(c);",
+                SyntaxLanguage.CPLUSPLUS
+            )
+        )
+        assertEquals(
+            listOf("fn", "'a", "'a", "'a", "let", "String"),
+            keywords(
+                "fn f<'a, T: Clone>(x: &'a T) -> &'a T { x }\n" +
+                    "let v = foo::<String>();",
+                SyntaxLanguage.RUST
+            )
+        )
+        assertEquals(
+            listOf("struct", "var", "func", "where", "print"),
+            keywords(
+                "struct Box<T: Equatable> { var v: T }\n" +
+                    "func f<T>(x: T) where T: Equatable " +
+                    "{ print(x) }",
+                SyntaxLanguage.SWIFT
+            )
+        )
+        assertEquals(
+            listOf("class", "where", "class", "new"),
+            keywords(
+                "class Box<T> where T : class, new() { }",
+                SyntaxLanguage.CSHARP
+            )
+        )
+        assertEquals(
+            listOf("def"),
+            keywords(
+                "def f[T](x: T)(using Ordering[T]): T = x",
+                SyntaxLanguage.SCALA
+            )
+        )
+        assertTrue(
+            "forall" !in keywords(
+                "f :: forall a. Ord a => a -> a",
+                SyntaxLanguage.HASKELL
+            )
+        )
+        assertEquals(
+            listOf("function", "extends", "string", "return",
+                "type", "keyof"),
+            keywords(
+                "function f<T extends string>(x: T): T " +
+                    "{ return x; } type K = keyof Foo;",
+                SyntaxLanguage.TYPESCRIPT
+            )
+        )
+        assertEquals(
+            listOf("func", "any", "return", "func",
+                "comparable", "bool", "return", "true"),
+            keywords(
+                "func F[T any](x T) T { return x }\n" +
+                    "func G[T comparable](a, b T) bool " +
+                    "{ return true }",
+                SyntaxLanguage.GO
+            )
+        )
+        assertEquals(
+            listOf("class", "extends", "num", "class",
+                "extends", "Number"),
+            keywords(
+                "class Box<T extends num> { T v; }",
+                SyntaxLanguage.DART
+            ) + keywords(
+                "class Box<T extends Number> { T v }",
+                SyntaxLanguage.GROOVY
+            )
+        )
+        assertEquals(
+            listOf("def", "list", "int", "dict", "str",
+                "int", "None", "return", "None"),
+            keywords(
+                "def f(x: list[int]) -> dict[str, int] " +
+                    "| None: return None",
+                SyntaxLanguage.PYTHON
+            )
+        )
+        // Deep nesting neither crashes nor swallows
+        // the code after it.
+        val deep = "val x: " + "List<".repeat(200) +
+            "String" + ">".repeat(200) +
+            " = TODO()\nval ok = true"
+        val deepWords = keywords(deep, SyntaxLanguage.KOTLIN)
+        assertEquals(200, deepWords.count { it == "List" })
+        assertEquals(
+            listOf("String", "TODO", "val", "true"),
+            deepWords.takeLast(4)
+        )
+        // An unclosed bracket leaves the next line
+        // dyed as usual.
+        assertEquals(
+            listOf("val", "List", "String", "TODO", "val",
+                "true"),
+            keywords(
+                "val x: List<String = TODO()\nval y = true",
+                SyntaxLanguage.KOTLIN
+            )
+        )
+    }
+
 }
