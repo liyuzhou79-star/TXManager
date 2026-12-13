@@ -401,3 +401,180 @@ internal val ELIXIR_CAST_WORDS = ELIXIR_MEM_WORDS + setOf(
 internal val SQL_CAST_FUNCTIONS = setOf(
     "CONVERT", "TRY_CAST", "TRY_CONVERT"
 )
+
+/** Kotlin assert itself beside check and require, the kotlin.test family, MockK and Turbine awaitItem. (v0.1.263 test audit). */
+internal val KOTLIN_TEST_WORDS = KOTLIN_CAST_WORDS + setOf(
+    "assert", "assertEquals", "assertNotEquals", "assertTrue",
+    "assertFalse", "assertNull", "assertNotNull", "assertFails",
+    "assertFailsWith", "assertContentEquals", "assertIs", "assertIsNot",
+    "assertSame", "assertNotSame", "fail", "Assertions", "mockk", "every",
+    "verify", "coEvery", "coVerify", "runTest", "awaitItem",
+    "cancelAndIgnoreRemainingEvents"
+)
+
+/** JUnit Assertions family, Mockito mock and verify beside when, AssertJ assertThat. (v0.1.263 test audit). */
+internal val JAVA_TEST_WORDS = JAVA_CAST_WORDS + setOf(
+    "Assertions", "assertEquals", "assertNotEquals", "assertTrue",
+    "assertFalse", "assertNull", "assertNotNull", "assertSame",
+    "assertNotSame", "assertArrayEquals", "assertIterableEquals",
+    "assertLinesMatch", "assertThrows", "assertDoesNotThrow", "assertAll",
+    "assertTimeout", "assertTimeoutPreemptively", "fail", "mock", "verify",
+    "spy", "doReturn", "doThrow", "doNothing", "thenReturn", "thenThrow",
+    "assertThat", "assertThatThrownBy", "assertThatCode"
+)
+
+/** C assert macro beside static_assert. (v0.1.263 test audit). */
+internal val C_TEST_WORDS = C_CAST_WORDS + setOf(
+    "assert"
+)
+
+/** C++ assert, gtest and gmock macros, Catch2 and doctest macros. (v0.1.263 test audit). */
+internal val CPLUSPLUS_TEST_WORDS = CPLUSPLUS_CAST_WORDS + setOf(
+    "assert", "TEST", "TEST_F", "TEST_P", "TYPED_TEST", "EXPECT_EQ",
+    "EXPECT_NE", "EXPECT_LT", "EXPECT_LE", "EXPECT_GT", "EXPECT_GE",
+    "EXPECT_TRUE", "EXPECT_FALSE", "EXPECT_FLOAT_EQ", "EXPECT_DOUBLE_EQ",
+    "EXPECT_NEAR", "EXPECT_THROW", "EXPECT_NO_THROW", "EXPECT_ANY_THROW",
+    "EXPECT_CALL", "ASSERT_EQ", "ASSERT_NE", "ASSERT_LT", "ASSERT_LE",
+    "ASSERT_GT", "ASSERT_GE", "ASSERT_TRUE", "ASSERT_FALSE",
+    "ASSERT_FLOAT_EQ", "ASSERT_DOUBLE_EQ", "ASSERT_NEAR", "ASSERT_THROW",
+    "ASSERT_NO_THROW", "ASSERT_ANY_THROW", "FAIL", "SUCCEED", "TEST_CASE",
+    "SECTION", "REQUIRE", "CHECK", "REQUIRE_FALSE", "CHECK_FALSE",
+    "REQUIRE_THROWS", "CHECK_THROWS", "REQUIRE_NOTHROW", "CHECK_NOTHROW",
+    "REQUIRE_EQ", "CHECK_EQ", "REQUIRE_NE", "CHECK_NE", "CHECK_MESSAGE",
+    "REQUIRE_MESSAGE", "ON_CALL"
+)
+
+/** NSAssert family and the XCTest assertion family beside NSString. (v0.1.263 test audit). */
+internal val OBJECTIVE_C_TEST_WORDS = OBJECTIVE_C_CAST_WORDS + setOf(
+    "NSAssert", "NSCAssert", "NSParameterAssert", "NSCParameterAssert",
+    "XCTAssert", "XCTAssertEqual", "XCTAssertEqualObjects",
+    "XCTAssertNotEqual", "XCTAssertNotEqualObjects", "XCTAssertTrue",
+    "XCTAssertFalse", "XCTAssertNil", "XCTAssertNotNil", "XCTAssertThrows",
+    "XCTAssertThrowsSpecific", "XCTAssertNoThrow", "XCTFail", "XCTestCase"
+)
+
+/** testing.T methods and the testify assert and require heads; Example and Benchmark are name prefixes and stay plain. (v0.1.263 test audit). */
+internal val GO_TEST_WORDS = GO_CAST_WORDS + setOf(
+    "Error", "Errorf", "Fatal", "Fatalf", "Fail", "FailNow", "Failed",
+    "Skip", "Skipf", "SkipNow", "Log", "Logf", "Run", "Helper", "Parallel",
+    "Cleanup", "Setenv", "TempDir", "assert", "require", "Equal",
+    "NotEqual", "NoError"
+)
+
+/** pytest raises and fixture family and the unittest assertion family beside assert; module names stay plain. (v0.1.263 test audit). */
+internal val PYTHON_TEST_WORDS = PYTHON_CAST_WORDS + setOf(
+    "raises", "approx", "fixture", "mark", "parametrize", "assertEqual",
+    "assertNotEqual", "assertTrue", "assertFalse", "assertIs",
+    "assertIsNot", "assertIsNone", "assertIsNotNone", "assertIn",
+    "assertNotIn", "assertIsInstance", "assertNotIsInstance",
+    "assertAlmostEqual", "assertNotAlmostEqual", "assertGreater",
+    "assertGreaterEqual", "assertLess", "assertLessEqual", "assertRaises",
+    "assertRaisesRegex", "assertWarns", "assertLogs", "assertRegex",
+    "assertNotRegex", "assertCountEqual", "assertListEqual",
+    "assertDictEqual", "assertSetEqual", "assertTupleEqual", "fail",
+    "subTest", "setUp", "tearDown", "setUpClass", "tearDownClass",
+    "TestCase", "MagicMock", "Mock", "patch"
+)
+
+/** console, the Jest and Vitest DSL and matchers, Node assert and Chai should; TypeScript inherits. (v0.1.263 test audit). */
+internal val JAVASCRIPT_TEST_WORDS = JAVASCRIPT_CAST_WORDS + setOf(
+    "console", "describe", "it", "test", "expect", "beforeEach",
+    "afterEach", "beforeAll", "afterAll", "jest", "vi", "mock", "spyOn",
+    "should", "assert", "strictEqual", "deepStrictEqual", "notStrictEqual",
+    "toBe", "toEqual", "toStrictEqual", "toBeNull", "toBeUndefined",
+    "toBeDefined", "toBeTruthy", "toBeFalsy", "toContain", "toThrow",
+    "toHaveBeenCalled", "toHaveBeenCalledWith", "toMatch", "toHaveLength"
+)
+
+/** Debug and Trace Assert, xUnit Fact and Theory, NUnit and MSTest attributes and assertion families; the attribute brackets stay plain. (v0.1.263 test audit). */
+internal val CSHARP_TEST_WORDS = CSHARP_CAST_WORDS + setOf(
+    "Debug", "Trace", "Assert", "Fact", "Theory", "InlineData",
+    "MemberData", "ClassData", "Equal", "NotEqual", "True", "False",
+    "Null", "NotNull", "Same", "NotSame", "Throws", "ThrowsAsync",
+    "Contains", "DoesNotContain", "Empty", "NotEmpty", "InRange", "IsType",
+    "That", "Test", "TestCase", "TestFixture", "SetUp", "TearDown",
+    "OneTimeSetUp", "OneTimeTearDown", "TestClass", "TestMethod",
+    "TestInitialize", "TestCleanup", "ClassInitialize", "ClassCleanup",
+    "AreEqual", "AreNotEqual", "IsTrue", "IsFalse", "IsNull", "IsNotNull",
+    "AreSame", "Fail", "Inconclusive"
+)
+
+/** XCTest assertion family beside assert and precondition; the @Test and #expect forms already dye whole. (v0.1.263 test audit). */
+internal val SWIFT_TEST_WORDS = SWIFT_CAST_WORDS + setOf(
+    "XCTAssert", "XCTAssertEqual", "XCTAssertNotEqual", "XCTAssertTrue",
+    "XCTAssertFalse", "XCTAssertNil", "XCTAssertNotNil",
+    "XCTAssertThrowsError", "XCTAssertNoThrow", "XCTFail", "XCTestCase",
+    "XCTUnwrap"
+)
+
+/** PHP assert, the PHPUnit assertion family and Pest expect and test; stored lower case, matching is case-insensitive. (v0.1.263 test audit). */
+internal val PHP_TEST_WORDS = PHP_CAST_WORDS + setOf(
+    "assert", "assertequals", "assertnotequals", "asserttrue",
+    "assertfalse", "assertnull", "assertnotnull", "assertcount",
+    "assertsame", "assertnotsame", "assertcontains",
+    "assertstringcontainsstring", "expectexception", "expect", "test",
+    "testcase", "setup", "teardown"
+)
+
+/** Minitest assertion and refute families and the RSpec DSL beside raise. (v0.1.263 test audit). */
+internal val RUBY_TEST_WORDS = RUBY_CAST_WORDS + setOf(
+    "assert", "assert_equal", "assert_not_equal", "assert_nil",
+    "assert_not_nil", "assert_raises", "assert_includes", "assert_match",
+    "assert_empty", "assert_kind_of", "assert_instance_of",
+    "assert_respond_to", "assert_same", "assert_operator",
+    "assert_predicate", "assert_output", "assert_throws",
+    "assert_in_delta", "assert_in_epsilon", "refute", "refute_equal",
+    "refute_nil", "refute_includes", "refute_match", "refute_empty",
+    "describe", "it", "expect", "let", "before", "after", "context",
+    "subject", "setup", "teardown"
+)
+
+/** busted DSL and the luassert spy, stub and mock beside assert and pcall. (v0.1.263 test audit). */
+internal val LUA_TEST_WORDS = LUA_CAST_WORDS + setOf(
+    "describe", "it", "before_each", "after_each", "setup", "teardown",
+    "spy", "stub", "mock", "pending"
+)
+
+/** package:test DSL and matchers beside assert. (v0.1.263 test audit). */
+internal val DART_TEST_WORDS = DART_CAST_WORDS + setOf(
+    "test", "group", "expect", "expectLater", "setUp", "tearDown",
+    "setUpAll", "tearDownAll", "equals", "isNull", "isNotNull", "isTrue",
+    "isFalse", "throwsA", "throwsException", "completion", "contains",
+    "isA", "isEmpty", "isNotEmpty", "hasLength"
+)
+
+/** ScalaTest suites, DSL and shouldBe beside assert and require. (v0.1.263 test audit). */
+internal val SCALA_TEST_WORDS = SCALA_CAST_WORDS + setOf(
+    "assertThrows", "assertDoesNotThrow", "intercept", "assertResult",
+    "FunSuite", "AnyFunSuite", "AnyFlatSpec", "AnyWordSpec", "AnyFreeSpec",
+    "AnyFunSpec", "describe", "it", "test", "shouldBe", "shouldEqual",
+    "shouldThrow", "before", "after", "BeforeAndAfter", "Matchers",
+    "Assertions"
+)
+
+/** Spock Specification, block labels and Mock, Stub and Spy beside assert. (v0.1.263 test audit). */
+internal val GROOVY_TEST_WORDS = GROOVY_CAST_WORDS + setOf(
+    "Specification", "given", "when", "then", "expect", "cleanup", "where",
+    "setup", "Mock", "Stub", "Spy"
+)
+
+/** Hspec DSL, QuickCheck property and forAll, and Control.Exception assert beside read and show. (v0.1.263 test audit). */
+internal val HASKELL_TEST_WORDS = HASKELL_CAST_WORDS + setOf(
+    "describe", "it", "shouldBe", "shouldReturn", "shouldThrow",
+    "shouldSatisfy", "shouldNotBe", "property", "forAll", "quickCheck",
+    "verboseCheck", "assert", "hspec", "expectFailure", "before", "after",
+    "around"
+)
+
+/** ExUnit assert and refute family and DSL beside make_ref; module heads dye like Map and Enum. (v0.1.263 test audit). */
+internal val ELIXIR_TEST_WORDS = ELIXIR_CAST_WORDS + setOf(
+    "ExUnit", "assert", "refute", "assert_raise", "assert_receive",
+    "assert_received", "refute_receive", "refute_received",
+    "assert_in_delta", "describe", "test", "setup", "setup_all", "doctest",
+    "on_exit"
+)
+
+/** SQL ASSERT beside RAISE and CHECK, dyed like the functions. (v0.1.263 test audit). */
+internal val SQL_TEST_FUNCTIONS = SQL_CAST_FUNCTIONS + setOf(
+    "ASSERT"
+)

@@ -7010,15 +7010,16 @@ class SyntaxLanguageTest {
     @Test
     fun rubyComments() {
         // A line comment dyes whole gray; a keyword or a quote
-        // inside it is not real code. ('let' is not a Ruby
-        // keyword, so the line after the comment dyes nothing.)
+        // inside it is not real code. (Since v0.1.263 'let' is
+        // an RSpec word and dyes, so the line after the comment
+        // dyes exactly that one word.)
         val text = "# def class \"s\"\nlet a = 1"
         val spans = highlightRuby(text)
         assertTrue(spans.any {
             it.kind == PythonSpanKind.Comment &&
                 text.substring(it.start, it.end) == "# def class \"s\""
         })
-        assertEquals(0, spans.count { it.kind == PythonSpanKind.Keyword })
+        assertEquals(1, spans.count { it.kind == PythonSpanKind.Keyword })
         assertTrue(spans.none { it.kind == PythonSpanKind.String })
         // A '#' inside a string is not a comment.
         val inString = "s = \"echo #\"; t = 'hash # here'"
@@ -44971,9 +44972,12 @@ class SyntaxLanguageTest {
             listOf("/true/"),
             strings("println /true/; def y = true", SyntaxLanguage.GROOVY)
         )
-        assertTrue(
-            !keywords("if (x) { f(); } /true/.test(s); const y = true;", SyntaxLanguage.JAVASCRIPT)
-                .contains("test")
+        // Block-after-regex still reads as division (known
+        // limit), so the regex body's true dyes; since
+        // v0.1.263 the Jest word test dyes too.
+        assertEquals(
+            listOf("if", "true", "test", "const", "true"),
+            keywords("if (x) { f(); } /true/.test(s); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
     }
 
@@ -45735,6 +45739,411 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("val", "new", "WeakHashMap", "val", "true"),
             keywords("val a = new WeakHashMap(); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun assert263KotlinJavaCCpp() {
+        // v0.1.263 test audit: Kotlin, Java, C and C++ assertion words dye; annotations keep their colours.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("assert", "check", "require", "error", "val", "true"),
+            keywords("assert(x); check(x); require(x); error(msg); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("assertEquals", "assertTrue", "assertFalse", "assertNull", "assertNotNull", "assertFailsWith", "assertFails", "expect", "val", "true"),
+            keywords("assertEquals(a, b); assertTrue(x); assertFalse(x); assertNull(x); assertNotNull(x); assertFailsWith<E> { f() }; assertFails { f() }; expect(a) { b }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("@Test", "fun", "@BeforeTest", "fun", "@AfterTest", "fun", "val", "true"),
+            keywords("@Test fun t() {}; @BeforeTest fun s() {}; @AfterTest fun e() {}; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "mockk", "every", "verify", "coEvery", "coVerify", "val", "true"),
+            keywords("val m = mockk<Foo>(); every { m.f() } returns 1; verify { m.f() }; coEvery { m.g() }; coVerify { m.g() }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("flow", "awaitItem", "cancelAndIgnoreRemainingEvents", "runTest", "val", "true"),
+            keywords("flow.test { awaitItem(); cancelAndIgnoreRemainingEvents() }; runTest { }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("assert", "boolean", "true"),
+            keywords("assert x > 0 : msg; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("@Test", "void", "@BeforeEach", "void", "@AfterEach", "void", "@BeforeAll", "static", "void", "@ParameterizedTest", "void", "boolean", "true"),
+            keywords("@Test void t() {} @BeforeEach void s() {} @AfterEach void e() {} @BeforeAll static void a() {} @ParameterizedTest void p() {} boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Assertions", "assertEquals", "Assertions", "assertTrue", "Assertions", "assertThrows", "class", "assertAll", "fail", "boolean", "true"),
+            keywords("Assertions.assertEquals(a, b); Assertions.assertTrue(x); Assertions.assertThrows(E.class, () -> f()); assertAll(() -> f()); fail(msg); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("mock", "class", "when", "thenReturn", "verify", "spy", "doReturn", "when", "boolean", "true"),
+            keywords("Foo m = mock(Foo.class); when(m.f()).thenReturn(1); verify(m).f(); spy(x); doReturn(1).when(m).g(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("assertThat", "assertThatThrownBy", "boolean", "true"),
+            keywords("assertThat(x).isEqualTo(y); assertThatThrownBy(() -> f()); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("assert", "static_assert", "sizeof", "int", "_Static_assert", "int"),
+            keywords("assert(x > 0); static_assert(sizeof(int) == 4, msg); _Static_assert(1, msg); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("assert", "static_assert", "true", "bool", "true"),
+            keywords("assert(x); static_assert(true, msg); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("TEST", "EXPECT_EQ", "ASSERT_TRUE", "EXPECT_TRUE", "ASSERT_EQ", "EXPECT_NE", "EXPECT_LT", "FAIL", "bool", "true"),
+            keywords("TEST(Suite, Name) { EXPECT_EQ(a, b); ASSERT_TRUE(x); EXPECT_TRUE(x); ASSERT_EQ(a, b); EXPECT_NE(a, b); EXPECT_LT(a, b); FAIL(); } bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("TEST_F", "EXPECT_FLOAT_EQ", "ASSERT_THROW", "EXPECT_NO_THROW", "SUCCEED", "bool", "true"),
+            keywords("TEST_F(Fixture, Name) { EXPECT_FLOAT_EQ(a, b); ASSERT_THROW(f(), E); EXPECT_NO_THROW(f()); SUCCEED(); } bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("TEST_CASE", "REQUIRE", "CHECK", "SECTION", "REQUIRE_FALSE", "CHECK_THROWS", "bool", "true"),
+            keywords("TEST_CASE(name) { REQUIRE(x == 1); CHECK(x == 2); SECTION(s) { REQUIRE_FALSE(x); CHECK_THROWS(f()); } } bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("TEST_CASE", "CHECK_EQ", "REQUIRE_EQ", "CHECK_MESSAGE", "bool", "true"),
+            keywords("TEST_CASE(name) { CHECK_EQ(a, b); REQUIRE_EQ(a, b); CHECK_MESSAGE(x, msg); } bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("EXPECT_CALL", "ON_CALL", "bool", "true"),
+            keywords("EXPECT_CALL(m, f()); ON_CALL(m, f()); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("assert", "assertContentEquals", "assertIs", "assertIsNot", "fail", "val", "true"),
+            keywords("assert(x) { msg }; assertContentEquals(a, b); assertIs<Foo>(x); assertIsNot<Foo>(x); fail(msg); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("fail", "assertArrayEquals", "assertIterableEquals", "assertLinesMatch", "assertTimeout", "boolean", "true"),
+            keywords("fail(msg); assertArrayEquals(a, b); assertIterableEquals(a, b); assertLinesMatch(a, b); assertTimeout(d, () -> f()); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+    }
+
+    @Test
+    fun assert263ObjcGoPyJs() {
+        // v0.1.263 test audit: Objective-C, Go, Python and JS/TS assertion words dye; module names and Go name prefixes stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSAssert", "NSCAssert", "NSParameterAssert", "BOOL", "YES"),
+            keywords("NSAssert(x, msg); NSCAssert(x, msg); NSParameterAssert(x); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("XCTAssert", "XCTAssertEqual", "XCTAssertTrue", "XCTAssertNil", "XCTAssertThrows", "XCTFail", "BOOL", "YES"),
+            keywords("XCTAssert(x); XCTAssertEqual(a, b); XCTAssertTrue(x); XCTAssertNil(x); XCTAssertThrows(f()); XCTFail(msg); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("@interface", "XCTestCase", "@end", "BOOL", "YES"),
+            keywords("@interface T : XCTestCase @end BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("XCTAssertFalse", "XCTAssertNotNil", "XCTAssertEqualObjects", "BOOL", "YES"),
+            keywords("XCTAssertFalse(x); XCTAssertNotNil(x); XCTAssertEqualObjects(a, b); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("func", "Error", "Fatal", "Run", "Helper", "Skip", "Log", "var", "true"),
+            keywords("func TestX(t *testing.T) { t.Error(msg); t.Fatal(msg); t.Run(name, f); t.Helper(); t.Skip(msg); t.Log(msg); var y = true }", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("assert", "Equal", "require", "NoError", "assert", "var", "true"),
+            keywords("assert.Equal(t, a, b); require.NoError(t, err); assert.True(t, x); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("func", "func", "func", "var", "true"),
+            keywords("func ExampleFoo() {} func BenchmarkFoo(b *testing.B) {} func FuzzFoo(f *testing.F) {} var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Errorf", "Fatalf", "FailNow", "Skipf", "Logf", "Parallel", "Cleanup", "Setenv", "var", "true"),
+            keywords("t.Errorf(msg); t.Fatalf(msg); t.FailNow(); t.Skipf(msg); t.Logf(msg); t.Parallel(); t.Cleanup(f); t.Setenv(k, v); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("assert", "True"),
+            keywords("assert x > 0, msg; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "raises", "approx", "fixture", "def", "pass", "mark", "parametrize", "def", "pass", "True"),
+            keywords("import pytest; pytest.raises(E); pytest.approx(1.0); @pytest.fixture def f(): pass; @pytest.mark.parametrize(a, b) def g(): pass; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("assertEqual", "assertTrue", "assertRaises", "assertIsNone", "fail", "True"),
+            keywords("self.assertEqual(a, b); self.assertTrue(x); self.assertRaises(E, f); self.assertIsNone(x); self.fail(msg); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class", "TestCase", "def", "setUp", "pass", "def", "tearDown", "pass", "True"),
+            keywords("class T(unittest.TestCase): def setUp(self): pass; def tearDown(self): pass; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import doctest; doctest.testmod(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("MagicMock", "patch", "Mock", "True"),
+            keywords("m = MagicMock(); patch(target); Mock(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("assertNotEqual", "assertIn", "assertIs", "assertAlmostEqual", "assertWarns", "subTest", "True"),
+            keywords("self.assertNotEqual(a, b); self.assertIn(a, b); self.assertIs(a, b); self.assertAlmostEqual(a, b); self.assertWarns(W, f); self.subTest(x); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("console", "assert", "console", "const", "true"),
+            keywords("console.assert(x, msg); console.log(x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("describe", "it", "expect", "toBe", "test", "beforeEach", "afterEach", "beforeAll", "afterAll", "const", "true"),
+            keywords("describe(name, () => { it(name, () => { expect(x).toBe(1); }); test(name, () => {}); beforeEach(() => {}); afterEach(() => {}); beforeAll(() => {}); afterAll(() => {}); }); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("jest", "mock", "jest", "jest", "spyOn", "vi", "mock", "const", "true"),
+            keywords("jest.mock(mod); jest.fn(); jest.spyOn(obj, m); vi.mock(mod); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("assert", "assert", "assert", "strictEqual", "assert", "const", "true"),
+            keywords("assert(x); assert.equal(a, b); assert.strictEqual(a, b); assert.throws(f); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("expect", "should", "should", "const", "true"),
+            keywords("expect(x).to.equal(1); x.should.equal(1); should.exist(x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("describe", "it", "expect", "toBe", "const", "boolean", "true"),
+            keywords("describe(name, () => { it(name, () => { expect(x).toBe(1); }); }); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("expect", "toEqual", "expect", "toBeNull", "jest", "spyOn", "jest", "vi", "const", "true"),
+            keywords("expect(x).toEqual(1); expect(x).not.toBeNull(); jest.spyOn(o, m); jest.clearAllMocks(); vi.fn(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+    }
+
+    @Test
+    fun assert263CsSwiftPhpRuby() {
+        // v0.1.263 test audit: C#, Swift, PHP and Ruby assertion words dye; attribute brackets stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Debug", "Assert", "Trace", "Assert", "Debug", "Fail", "bool", "true"),
+            keywords("Debug.Assert(x); Trace.Assert(x); Debug.Fail(msg); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Fact", "void", "Theory", "InlineData", "void", "int", "Assert", "Equal", "Assert", "True", "Assert", "Throws", "bool", "true"),
+            keywords("[Fact] void T() {} [Theory] [InlineData(1)] void P(int x) {} Assert.Equal(a, b); Assert.True(x); Assert.Throws<E>(f); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("TestFixture", "class", "Test", "void", "SetUp", "void", "Assert", "That", "bool", "true"),
+            keywords("[TestFixture] class T { [Test] void M() {} [SetUp] void S() {} Assert.That(x, Is.EqualTo(1)); } bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("TestClass", "class", "TestMethod", "void", "TestInitialize", "void", "Assert", "AreEqual", "Assert", "IsTrue", "bool", "true"),
+            keywords("[TestClass] class T { [TestMethod] void M() {} [TestInitialize] void S() {} Assert.AreEqual(a, b); Assert.IsTrue(x); } bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("void", "class", "bool", "true"),
+            keywords("[Obsolete] void T() {} [Serializable] class C {} bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("assert", "assertionFailure", "precondition", "preconditionFailure", "fatalError", "let", "true"),
+            keywords("assert(x); assertionFailure(msg); precondition(x); preconditionFailure(msg); fatalError(msg); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("XCTAssert", "XCTAssertEqual", "XCTAssertTrue", "XCTAssertNil", "XCTFail", "class", "XCTestCase", "let", "true"),
+            keywords("XCTAssert(x); XCTAssertEqual(a, b); XCTAssertTrue(x); XCTAssertNil(x); XCTFail(msg); class T: XCTestCase {}; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("@Test", "func", "#expect", "#require", "nil", "let", "true"),
+            keywords("@Test func t() { #expect(x == 1); #require(y != nil) }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("XCTAssertFalse", "XCTAssertNotNil", "XCTAssertThrowsError", "XCTUnwrap", "let", "true"),
+            keywords("XCTAssertFalse(x); XCTAssertNotNil(x); XCTAssertThrowsError(f()); XCTUnwrap(x); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("<?php", "assert", "\$x", "\$y", "true"),
+            keywords("<?php assert(\$x > 0); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$this", "assertEquals", "\$a", "\$b", "\$this", "assertTrue", "\$x", "\$this", "assertNull", "\$x", "\$this", "expectException", "class", "\$y", "true"),
+            keywords("<?php \$this->assertEquals(\$a, \$b); \$this->assertTrue(\$x); \$this->assertNull(\$x); \$this->expectException(E::class); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "test", "function", "expect", "\$x", "function", "\$y", "true"),
+            keywords("<?php test(name, function () { expect(\$x)->toBe(1); }); it(name, function () {}); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "class", "extends", "TestCase", "protected", "function", "setUp", "void", "protected", "function", "tearDown", "void", "\$y", "true"),
+            keywords("<?php class T extends TestCase { protected function setUp(): void {} protected function tearDown(): void {} } \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("assert_equal", "assert_nil", "assert_raises", "refute", "assert", "true"),
+            keywords("assert_equal a, b; assert_nil x; assert_raises(E) { f }; refute x; assert x; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("describe", "do", "it", "do", "expect", "end", "let", ":a", "before", "setup", "context", "do", "subject", "end", "end", "true"),
+            keywords("describe Foo do it name do expect(x).to eq(1) end; let(:a) { 1 }; before { setup }; context name do subject { x } end end; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("raise", "true"),
+            keywords("raise Error, msg; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("assert_includes", "assert_match", "assert_empty", "refute_equal", "assert_kind_of", "true"),
+            keywords("assert_includes a, b; assert_match re, s; assert_empty a; refute_equal a, b; assert_kind_of Foo, x; y = true", SyntaxLanguage.RUBY)
+        )
+    }
+
+    @Test
+    fun assert263LuaDartScalaGroovy() {
+        // v0.1.263 test audit: Lua, Dart, Scala and Groovy assertion words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("assert", "error", "pcall", "xpcall", "local", "true"),
+            keywords("assert(x, msg); error(msg); pcall(f); xpcall(f, h); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("describe", "function", "it", "function", "assert", "end", "before_each", "function", "end", "end", "local", "true"),
+            keywords("describe(name, function() it(name, function() assert.are.equal(1, x) end) before_each(function() end) end); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("spy", "stub", "mock", "local", "true"),
+            keywords("spy.on(t, m); stub(t, m); mock(t); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("assert", "var", "true"),
+            keywords("assert(x > 0); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("test", "expect", "equals", "group", "setUp", "tearDown", "setUpAll", "var", "true"),
+            keywords("test(name, () { expect(x, equals(1)); }); group(name, () {}); setUp(() {}); tearDown(() {}); setUpAll(() {}); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("expect", "isNull", "expect", "throwsA", "isA", "expect", "contains", "var", "true"),
+            keywords("expect(x, isNull); expect(f, throwsA(isA<E>())); expect(x, contains(1)); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("expect", "isTrue", "expect", "isFalse", "expect", "isNotNull", "expectLater", "completion", "tearDownAll", "var", "true"),
+            keywords("expect(x, isTrue); expect(x, isFalse); expect(x, isNotNull); expectLater(f, completion); tearDownAll(() {}); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("assert", "assume", "require", "assertThrows", "intercept", "val", "true"),
+            keywords("assert(x); assume(x); require(x); assertThrows[E] { f }; intercept[E] { f }; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("class", "extends", "AnyFunSuite", "test", "assert", "class", "extends", "AnyFlatSpec", "val", "true"),
+            keywords("class T extends AnyFunSuite { test(name) { assert(x == 1) } }; class U extends AnyFlatSpec {}; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("shouldBe", "describe", "it", "val", "true"),
+            keywords("x shouldBe 1; x should be (1); describe(name) { it(name) {} }; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("class", "extends", "AnyWordSpec", "class", "extends", "AnyFreeSpec", "assertResult", "val", "true"),
+            keywords("class T extends AnyWordSpec {}; class U extends AnyFreeSpec {}; assertResult(1) { x }; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("assert", "def", "true"),
+            keywords("assert x == 1; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("class", "extends", "Specification", "def", "given", "def", "when", "then", "expect", "cleanup", "where", "def", "true"),
+            keywords("class T extends Specification { def m() { given: def a = 1; when: f(); then: x == 1; expect: y == 2; cleanup: g(); where: a << [1] } }; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("@Test", "void", "@BeforeEach", "void", "def", "Mock", "def", "Stub", "def", "true"),
+            keywords("@Test void t() {} @BeforeEach void s() {} def m = Mock(Foo); def s2 = Stub(Foo); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "Spy", "def", "Mock", "def", "true"),
+            keywords("def s = Spy(Foo); def m = Mock(); def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun assert263HsExSqlShell() {
+        // v0.1.263 test audit: Haskell, Elixir, SQL and Shell assertion words dye; Rust macros and attributes keep their colours.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("describe", "do", "it", "shouldBe", "shouldReturn", "True"),
+            keywords("describe name \$ do it name \$ x `shouldBe` 1; shouldReturn m 1; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("property", "forAll", "quickCheck", "True"),
+            keywords("property \$ forAll gen \$ \\x -> x == x; quickCheck prop; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("assert", "True"),
+            keywords("assert x y; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("shouldSatisfy", "shouldThrow", "expectFailure", "True"),
+            keywords("x `shouldSatisfy` p; shouldThrow m e; expectFailure prop; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("defmodule", "do", "use", "ExUnit", "describe", "do", "test", "do", "assert", "refute", "assert_raise", "fn", "end", "end", "end", "setup", "do", ":ok", "end", "end", "true"),
+            keywords("defmodule T do use ExUnit.Case; describe name do test name do assert x == 1; refute y; assert_raise E, fn -> f() end end end; setup do :ok end end; y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("doctest", "assert_receive", "assert_received", "true"),
+            keywords("doctest Foo; assert_receive msg; assert_received msg; y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("assert_in_delta", "setup_all", "do", ":ok", "end", "true"),
+            keywords("assert_in_delta a, b, d; setup_all do :ok end; y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("ASSERT", "RAISE", "SELECT", "TRUE", "FROM"),
+            keywords("ASSERT x > 0; RAISE NOTICE msg; SELECT TRUE FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("CREATE", "TABLE", "INT", "CHECK", "SELECT", "TRUE", "FROM"),
+            keywords("CREATE TABLE t (x INT CHECK (x > 0)); SELECT TRUE FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("assert", "select", "true", "from"),
+            keywords("assert x > 0; select true from t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("test", "[", "[[", "]]"),
+            keywords("test -f file; [ -f file ]; [[ -f file ]]; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("set", "trap"),
+            keywords("set -e; trap cleanup ERR; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("@test", "["),
+            keywords("@test name { run cmd; [ status -eq 0 ]; }; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("assert!", "assert_eq!", "assert_ne!", "debug_assert!", "debug_assert_eq!", "let", "true"),
+            keywords("assert!(x); assert_eq!(a, b); assert_ne!(a, b); debug_assert!(x); debug_assert_eq!(a, b); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("panic!", "todo!", "unimplemented!", "unreachable!", "let", "true"),
+            keywords("panic!(msg); todo!(); unimplemented!(); unreachable!(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("#[test]", "fn", "#[cfg(test)]", "mod", "#[should_panic]", "fn", "let", "true"),
+            keywords("#[test] fn t() {} #[cfg(test)] mod tests {} #[should_panic] fn p() {} let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("int3", "ud2", "ret"),
+            keywords("int3\nud2\nret", SyntaxLanguage.ASSEMBLY)
         )
     }
 
