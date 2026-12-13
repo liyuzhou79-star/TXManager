@@ -12,8 +12,8 @@ android {
         applicationId = "com.tuxunmanager.android"
         minSdk = 29
         targetSdk = 35
-        versionCode = 244
-        versionName = "0.1.243"
+        versionCode = 245
+        versionName = "0.1.244"
         // Only the two languages the app ships.
         resConfigs("en", "zh")
     }

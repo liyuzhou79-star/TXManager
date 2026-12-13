@@ -6413,10 +6413,11 @@ private val JSON_KEYWORDS = setOf("true", "false", "null")
  * dyed as keywords, whole words only. Numbers stay the default
  * color — the colors are provisional, copied from the Python
  * set, until a screenshot of MT opening a .json file says
- * otherwise. JSON has NO comments: a '//' is ordinary text
- * here, so a word after one that looks like a keyword is dyed
- * as ordinary code — a known small flaw, to be revisited once
- * MT's own JSON coloring is seen. Strings reuse the C/C++
+ * otherwise. Plain JSON has no comments, but .jsonc maps
+ * here too (v0.1.230), so '//' line comments and block
+ * comments dye gray whole and nothing inside them dyes
+ * (v0.1.244); a '//' inside a string stays in the string.
+ * Strings reuse the C/C++
  * scanner: a JSON string never spans lines, and a backslash
  * skips the next character, so an escaped quote never ends it
  * early.
@@ -6428,6 +6429,15 @@ fun highlightJson(text: String): List<PythonSpan> {
     while (i < n) {
         val c = text[i]
         when {
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                i = scanJavaBlockComment(text, i, out)
+            }
             c == '"' -> {
                 i = scanCPlusPlusString(text, i, out)
             }
@@ -6562,10 +6572,11 @@ private fun scanXmlProcessingInstruction(
  * Scan one <!...> markup declaration starting at the '<' at
  * [ltAt] — a DOCTYPE or anything else that is not a comment or
  * a CDATA section: to the first '>', or to the end of the file
- * when it never closes. One Keyword span. A DOCTYPE with an
- * internal subset [...] that holds another '>' ends early —
- * a known small flaw, those are vanishingly rare in files
- * opened here. Returns the offset just past the declaration.
+ * when it never closes. One Keyword span. A DOCTYPE internal
+ * subset in brackets may hold whole declarations and quoted
+ * '>' characters; those do not end it (v0.1.244). Any other
+ * declaration still ends at the first '>'. Returns the offset
+ * just past the declaration.
  */
 private fun scanXmlMarkup(
     text: String,
@@ -6573,9 +6584,23 @@ private fun scanXmlMarkup(
     out: MutableList<PythonSpan>
 ): Int {
     val n = text.length
+    val isDoctype = text.regionMatches(
+        ltAt, "<!DOCTYPE", 0, 9, ignoreCase = true
+    )
+    var subsetDepth = 0
+    var quote = '\u0000'
     var j = ltAt + 2
     while (j < n) {
-        if (text[j] == '>') {
+        val c = text[j]
+        if (isDoctype && quote != '\u0000') {
+            if (c == quote) quote = '\u0000'
+        } else if (isDoctype && (c == '"' || c == '\'')) {
+            quote = c
+        } else if (isDoctype && c == '[') {
+            subsetDepth++
+        } else if (isDoctype && c == ']' && subsetDepth > 0) {
+            subsetDepth--
+        } else if (c == '>' && subsetDepth == 0) {
             j++
             out.add(PythonSpan(ltAt, j, PythonSpanKind.Keyword))
             return j
@@ -6751,7 +6776,10 @@ private fun scanHtmlRawText(text: String, from: Int, name: String): Int {
  * up; an attribute value may have no quotes at all and runs to
  * the next whitespace or '>'; and after a <script> or <style>
  * open tag closes, its contents are skipped as plain text
- * until the matching closing tag. A '<' that does not start a
+ * until the matching closing tag; title and textarea are
+ * RCDATA, so their contents are skipped the same way and a
+ * tag-looking word inside never dyes (v0.1.244). A '<' that
+ * does not start a
  * tag, a comment or a markup declaration is ordinary text.
  * CDATA and processing instructions are not split out the way
  * XML does — HTML has no CDATA in body text and no real
@@ -6800,20 +6828,22 @@ fun highlightHtml(text: String): List<PythonSpan> {
             inTag && c == '>' -> {
                 inTag = false
                 i++
-                if (tagName.equals("script", ignoreCase = true)) {
-                    i = scanHtmlRawText(text, i, "script")
-                } else if (tagName.equals("style", ignoreCase = true)) {
-                    i = scanHtmlRawText(text, i, "style")
+                val rawName = tagName.lowercase()
+                if (rawName == "script" || rawName == "style" ||
+                    rawName == "title" || rawName == "textarea"
+                ) {
+                    i = scanHtmlRawText(text, i, rawName)
                 }
                 tagName = ""
             }
             inTag && c == '/' && i + 1 < n && text[i + 1] == '>' -> {
                 inTag = false
                 i += 2
-                if (tagName.equals("script", ignoreCase = true)) {
-                    i = scanHtmlRawText(text, i, "script")
-                } else if (tagName.equals("style", ignoreCase = true)) {
-                    i = scanHtmlRawText(text, i, "style")
+                val rawName = tagName.lowercase()
+                if (rawName == "script" || rawName == "style" ||
+                    rawName == "title" || rawName == "textarea"
+                ) {
+                    i = scanHtmlRawText(text, i, rawName)
                 }
                 tagName = ""
             }
@@ -6984,7 +7014,10 @@ private fun isPropertyColon(text: String, colonAt: Int): Boolean {
  * number is the tail of a dimension or an An+B step, never a
  * selector (v0.1.234): the n of nth-child(2n+1) and the px of
  * a top-level SCSS variable value stay plain, while h1 and
- * .box1 still dye whole.
+ * .box1 still dye whole. The .scss / .less forms map here
+ * too (v0.1.230), so a '//' line comment dyes gray whole
+ * (v0.1.244); the custom property name inside var and after
+ * an @property rule dyes like its definition does.
  */
 fun highlightCss(text: String): List<PythonSpan> {
     val out = ArrayList<PythonSpan>()
@@ -6993,12 +7026,19 @@ fun highlightCss(text: String): List<PythonSpan> {
     val blockStack = ArrayList<Boolean>()
     var inAtPrelude = false
     var inValue = false
+    var atPropertyName = false
     while (i < n) {
         val c = text[i]
         val inDecl = blockStack.lastOrNull() ?: false
         when {
             c == '/' && i + 1 < n && text[i + 1] == '*' -> {
                 i = scanJavaBlockComment(text, i, out)
+            }
+            c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                var j = i
+                while (j < n && text[j] != '\n') j++
+                out.add(PythonSpan(i, j, PythonSpanKind.Comment))
+                i = j
             }
             c == '"' || c == '\'' -> {
                 val next = scanCssString(text, i, out)
@@ -7018,6 +7058,7 @@ fun highlightCss(text: String): List<PythonSpan> {
                 blockStack.add(true)
                 inAtPrelude = false
                 inValue = false
+                atPropertyName = false
                 i++
             }
             c == '}' -> {
@@ -7026,11 +7067,13 @@ fun highlightCss(text: String): List<PythonSpan> {
                 }
                 inAtPrelude = false
                 inValue = false
+                atPropertyName = false
                 i++
             }
             c == ';' -> {
                 inAtPrelude = false
                 inValue = false
+                atPropertyName = false
                 i++
             }
             inValue -> {
@@ -7044,6 +7087,32 @@ fun highlightCss(text: String): List<PythonSpan> {
                     isIdentStartAt(text, i) || c == '_' || c == '-' -> {
                         var j = i
                         while (j < n && isCssNameChar(text, j)) j++
+                        // var reference: the custom property
+                        // name dyes like its definition.
+                        if (j - i == 3 && j < n && text[j] == '(' &&
+                            text.regionMatches(
+                                i, "var", 0, 3, ignoreCase = true
+                            )
+                        ) {
+                            var k = j + 1
+                            while (k < n && text[k].isWhitespace()) k++
+                            if (k + 1 < n && text[k] == '-' &&
+                                text[k + 1] == '-'
+                            ) {
+                                var nameEnd = k
+                                while (nameEnd < n &&
+                                    isCssNameChar(text, nameEnd)
+                                ) nameEnd++
+                                out.add(
+                                    PythonSpan(
+                                        k, nameEnd,
+                                        PythonSpanKind.Keyword
+                                    )
+                                )
+                                i = nameEnd
+                                continue
+                            }
+                        }
                         val scanned = tryScanCssUrl(text, i, j, out)
                         if (scanned < 0) {
                             i = -scanned
@@ -7061,6 +7130,9 @@ fun highlightCss(text: String): List<PythonSpan> {
                 while (j < n && isCssNameChar(text, j)) j++
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 inAtPrelude = true
+                atPropertyName = text.regionMatches(
+                    i + 1, "property", 0, 8, ignoreCase = true
+                ) && j - i == 9
                 i = j
             }
             c == '.' && i + 1 < n && isCssNameStart(text, i + 1) && !inAtPrelude -> {
@@ -7105,6 +7177,16 @@ fun highlightCss(text: String): List<PythonSpan> {
                 } else if (scanned != j) {
                     i = scanned
                 } else if (inAtPrelude) {
+                    // The name an @property rule registers
+                    // dyes like a definition.
+                    if (atPropertyName && j - i > 2 &&
+                        text[i] == '-' && text[i + 1] == '-'
+                    ) {
+                        out.add(
+                            PythonSpan(i, j, PythonSpanKind.Keyword)
+                        )
+                    }
+                    atPropertyName = false
                     i = j
                 } else if (inDecl) {
                     var k = j
@@ -7237,6 +7319,7 @@ private fun scanYamlFlow(
 ): Int {
     var d = depth
     var i = from
+    var suppressLiteral = false
     while (i < lineEnd) {
         val c = text[i]
         when {
@@ -7283,14 +7366,29 @@ private fun scanYamlFlow(
                     // key, but only when the ':' is followed by
                     // a blank, a comma, a closer or the end of
                     // the line — '{a:1}' is one scalar.
+                    val word = text.substring(i, j)
                     if (j < lineEnd && text[j] == ':' &&
                         (j + 1 >= lineEnd || text[j + 1] == ' ' ||
                             text[j + 1] == '\t' || text[j + 1] == ',' ||
                             text[j + 1] == '}' || text[j + 1] == ']')
                     ) {
                         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
-                    } else if (isYamlLiteral(text.substring(i, j))) {
-                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                        suppressLiteral = false
+                    } else if (word.startsWith("!")) {
+                        // A tag: the scalar after it is not a
+                        // plain literal unless the tag says
+                        // bool or null (v0.1.244).
+                        suppressLiteral = word != "!!bool" &&
+                            word != "!!null"
+                    } else if (word.startsWith("&")) {
+                        // An anchor keeps the literal.
+                    } else {
+                        if (!suppressLiteral && isYamlLiteral(word)) {
+                            out.add(
+                                PythonSpan(i, j, PythonSpanKind.Keyword)
+                            )
+                        }
+                        suppressLiteral = false
                     }
                     i = j
                 }
@@ -7314,7 +7412,8 @@ private fun scanYamlValue(
     lineEnd: Int,
     indent: Int,
     depth: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    suppressLiteral: Boolean = false
 ): Pair<Int, Int> {
     var i = from
     while (i < lineEnd && (text[i] == ' ' || text[i] == '\t')) i++
@@ -7359,11 +7458,18 @@ private fun scanYamlValue(
         return Pair(scanYamlFlow(text, i, lineEnd, depth, out), -1)
     }
     // Anchor / alias / tag: skip the token, then the real
-    // value follows.
+    // value follows. A tag other than !!bool / !!null makes
+    // the scalar a non-literal: !!str true is a string, not
+    // a boolean (v0.1.244). An anchor keeps the literal.
     if (text[i] == '&' || text[i] == '*' || text[i] == '!') {
         var k = i + 1
         while (k < lineEnd && !text[k].isWhitespace() && text[k] != '#') k++
-        return scanYamlValue(text, k, lineEnd, indent, depth, out)
+        val token = text.substring(i, k)
+        val suppress = suppressLiteral || (text[i] == '!' &&
+            token != "!!bool" && token != "!!null")
+        return scanYamlValue(
+            text, k, lineEnd, indent, depth, out, suppress
+        )
     }
     // Plain scalar value: one word. It is a literal only when
     // nothing but blanks or a comment follows it — 'true false'
@@ -7372,7 +7478,7 @@ private fun scanYamlValue(
     while (j < lineEnd && !text[j].isWhitespace() && text[j] != '#') j++
     var k = j
     while (k < lineEnd && (text[k] == ' ' || text[k] == '\t')) k++
-    if ((k >= lineEnd || text[k] == '#') &&
+    if (!suppressLiteral && (k >= lineEnd || text[k] == '#') &&
         isYamlLiteral(text.substring(i, j))
     ) {
         out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
@@ -8329,11 +8435,34 @@ fun highlightToml(text: String): List<PythonSpan> {
         if (atStatementStart) {
             if (stack.isEmpty() && c == '[') {
                 var j = i + 1
-                if (j < n && text[j] == '[') j++
-                while (j < n && text[j] != '\n' && text[j] != ']') j++
+                var double = false
+                if (j < n && text[j] == '[') {
+                    double = true
+                    j++
+                }
+                // A quoted segment may hold ']' itself:
+                // ["a]b"] is one header (v0.1.244).
+                var quote = '\u0000'
+                while (j < n && text[j] != '\n') {
+                    val ch = text[j]
+                    if (quote == '"') {
+                        if (ch == '\\') {
+                            j++
+                        } else if (ch == '"') {
+                            quote = '\u0000'
+                        }
+                    } else if (quote == '\'') {
+                        if (ch == '\'') quote = '\u0000'
+                    } else if (ch == '"' || ch == '\'') {
+                        quote = ch
+                    } else if (ch == ']') {
+                        break
+                    }
+                    j++
+                }
                 if (j < n && text[j] == ']') {
                     j++
-                    if (j < n && text[j] == ']') j++
+                    if (double && j < n && text[j] == ']') j++
                 }
                 out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                 atStatementStart = false
@@ -8496,7 +8625,11 @@ private fun iniHasContinuationAhead(
  * trimmed. A line indented deeper than the option line
  * above it is a continuation of that value, not a new
  * key — even when it carries '=' or looks like a
- * header. true / false dye Keyword only when the whole
+ * header. An escaped separator in a key (the .properties
+ * key\=name form) is part of the key, and a value line
+ * ending in a backslash continues onto the next line
+ * whatever its indent (v0.1.244). true / false dye Keyword
+ * only when the whole
  * value is exactly that word, any case (configparser
  * getboolean is case-insensitive; unlike TOML, True
  * and TRUE are legal here) and no continuation
@@ -8509,6 +8642,7 @@ fun highlightIni(text: String): List<PythonSpan> {
     var lineStart = 0
     var hasOption = false
     var optionIndent = 0
+    var backslashContinuation = false
     while (lineStart < n) {
         val lineEnd = text.indexOf('\n', lineStart).let { if (it < 0) n else it }
         var contentEnd = lineEnd
@@ -8516,12 +8650,26 @@ fun highlightIni(text: String): List<PythonSpan> {
         var first = lineStart
         while (first < contentEnd && (text[first] == ' ' || text[first] == '\t')) first++
         val indent = first - lineStart
+        // A trailing odd run of backslashes continues the
+        // value onto the next line (.properties form).
+        var trailingSlashes = 0
+        var slashAt = contentEnd - 1
+        while (slashAt >= lineStart && text[slashAt] == '\\') {
+            trailingSlashes++
+            slashAt--
+        }
+        val continues = trailingSlashes % 2 == 1
         if (first < contentEnd) {
             val c = text[first]
-            if (c == ';' || c == '#' || c == '!') {
+            if (backslashContinuation) {
+                scanIniValueStrings(text, first, contentEnd, out)
+                backslashContinuation = continues
+            } else if (c == ';' || c == '#' || c == '!') {
                 out.add(PythonSpan(first, contentEnd, PythonSpanKind.Comment))
+                backslashContinuation = false
             } else if (hasOption && indent > optionIndent) {
                 scanIniValueStrings(text, first, contentEnd, out)
+                backslashContinuation = continues
             } else {
                 optionIndent = indent
                 var handled = false
@@ -8530,12 +8678,30 @@ fun highlightIni(text: String): List<PythonSpan> {
                     if (close >= first) {
                         out.add(PythonSpan(first, close + 1, PythonSpanKind.Keyword))
                         hasOption = false
+                        backslashContinuation = false
                         handled = true
                     }
                 }
                 if (!handled) {
                     var d = first
-                    while (d < contentEnd && text[d] != '=' && text[d] != ':') d++
+                    while (d < contentEnd) {
+                        if (text[d] == '=' || text[d] == ':') {
+                            // An odd run of backslashes before
+                            // it escapes the separator: it is
+                            // part of the key, not the split.
+                            var slashes = 0
+                            var back = d - 1
+                            while (back >= first &&
+                                text[back] == '\\'
+                            ) {
+                                slashes++
+                                back--
+                            }
+                            if (slashes % 2 == 0) break
+                        }
+                        d++
+                    }
+                    backslashContinuation = continues
                     if (d < contentEnd) {
                         var keyEnd = d
                         while (keyEnd > first &&
@@ -8564,6 +8730,8 @@ fun highlightIni(text: String): List<PythonSpan> {
                     }
                 }
             }
+        } else {
+            backslashContinuation = false
         }
         if (lineEnd >= n) break
         lineStart = lineEnd + 1
@@ -9165,7 +9333,26 @@ fun highlightMarkdown(text: String): List<PythonSpan> {
                 val markerEnd = markdownListMarkerEnd(text, first, contentEnd)
                 if (markerEnd > first) {
                     out.add(PythonSpan(first, markerEnd, PythonSpanKind.Keyword))
-                    scanInline(markerEnd, contentEnd)
+                    var inlineFrom = markerEnd
+                    // A task checkbox right after the marker
+                    // dyes with it (v0.1.244).
+                    var k = markerEnd
+                    while (k < contentEnd &&
+                        (text[k] == ' ' || text[k] == '\t')
+                    ) k++
+                    if (k + 2 < contentEnd && text[k] == '[' &&
+                        (text[k + 1] == 'x' || text[k + 1] == 'X' ||
+                            text[k + 1] == ' ') &&
+                        text[k + 2] == ']' &&
+                        (k + 3 >= contentEnd || text[k + 3] == ' ' ||
+                            text[k + 3] == '\t')
+                    ) {
+                        out.add(
+                            PythonSpan(k, k + 3, PythonSpanKind.Keyword)
+                        )
+                        inlineFrom = k + 3
+                    }
+                    scanInline(inlineFrom, contentEnd)
                 } else {
                     scanInline(first, contentEnd)
                 }
@@ -9234,12 +9421,15 @@ private fun isDiffMetaLine(text: String, lineStart: Int): Boolean {
  * moves the scan inside the hunk.
  *
  * Inside a hunk: a line starting with '+' dyes String whole, a
- * line starting with '-' dyes Removed whole, a line starting
- * with a backslash ('\' followed by ' No newline at end of
- * file') dyes Comment whole, a context line (leading space) and
- * an empty line stay plain, and a new '@@' header dyes Keyword
- * whole. A new 'diff --git' line dyes Keyword whole and moves
- * the scan back outside the hunk.
+ * line starting with '-' dyes Removed whole, the backslash
+ * 'No newline at end of file' marker dyes Comment whole, a
+ * context line (leading space) and an empty line stay plain,
+ * and a new '@@' header dyes Keyword whole. A new
+ * 'diff --git' line dyes Keyword whole and moves the scan
+ * back outside the hunk; so does a bare line with no hunk
+ * prefix, and a '---' / '+++' / '@@' triple — the next file
+ * of a plain unified diff with no 'diff --git' line
+ * (v0.1.244).
  *
  * The state is the whole point: content lines can start with
  * the same markers as headers — a removed '-- x' shows up as
@@ -9263,24 +9453,54 @@ fun highlightDiff(text: String): List<PythonSpan> {
         if (contentEnd > lineStart && text[contentEnd - 1] == '\r') contentEnd--
         if (lineStart < contentEnd) {
             val c = text[lineStart]
+            // A '---' / '+++' / '@@' triple inside a hunk is
+            // the next file header, not removed / added lines.
+            var tripleHeader = false
+            if (inHunk && text.startsWith("---", lineStart) &&
+                isDiffFileHeader(text, lineStart, contentEnd) &&
+                lineEnd < n
+            ) {
+                val nextStart = lineEnd + 1
+                val nextEnd = text.indexOf('\n', nextStart)
+                    .let { if (it < 0) n else it }
+                var nextContent = nextEnd
+                if (nextContent > nextStart &&
+                    text[nextContent - 1] == '\r'
+                ) nextContent--
+                if (text.startsWith("+++", nextStart) &&
+                    isDiffFileHeader(text, nextStart, nextContent) &&
+                    nextEnd < n &&
+                    text.startsWith("@@", nextEnd + 1)
+                ) {
+                    tripleHeader = true
+                }
+            }
             if (text.startsWith("diff --", lineStart)) {
                 out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Keyword))
                 inHunk = false
             } else if (text.startsWith("@@", lineStart)) {
                 out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Keyword))
                 inHunk = true
-            } else if (c == '\\') {
+            } else if (text.startsWith("\\ No newline", lineStart)) {
                 out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Comment))
-            } else if (inHunk) {
+            } else if (tripleHeader) {
+                out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Keyword))
+                inHunk = false
+            } else if (inHunk && (c == '+' || c == '-' || c == ' ')) {
                 if (c == '+') {
                     out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.String))
                 } else if (c == '-') {
                     out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Removed))
                 }
-            } else if (isDiffFileHeader(text, lineStart, contentEnd)) {
-                out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Keyword))
-            } else if (isDiffMetaLine(text, lineStart)) {
-                out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Comment))
+            } else {
+                // A bare line has no hunk prefix, so the hunk
+                // is over; read it as an outside line.
+                inHunk = false
+                if (isDiffFileHeader(text, lineStart, contentEnd)) {
+                    out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Keyword))
+                } else if (isDiffMetaLine(text, lineStart)) {
+                    out.add(PythonSpan(lineStart, contentEnd, PythonSpanKind.Comment))
+                }
             }
         }
         if (lineEnd >= n) break

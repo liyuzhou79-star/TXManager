@@ -1373,18 +1373,26 @@ class SyntaxLanguageTest {
     }
 
     @Test
-    fun jsonDoubleSlashIsNotAComment() {
-        // JSON has no comments: a '//' dyes nothing as a
-        // comment, and there is no Comment span at all.
+    fun jsonCommentsDyeGray() {
+        // v0.1.244: .jsonc maps here, so '//' and block
+        // comments dye gray whole and nothing inside dyes.
         val text = "// true"
         val spans = spansForLanguage(text, SyntaxLanguage.JSON)
-        assertTrue(spans.none { it.kind == PythonSpanKind.Comment })
-        // Known small flaw: the word after '//' that looks like
-        // a keyword is still dyed as ordinary code.
+        assertEquals(1, spans.size)
+        assertEquals(PythonSpanKind.Comment, spans[0].kind)
+        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+        val block = "/* false */ {\"a\": true}"
+        val blockSpans = spansForLanguage(block, SyntaxLanguage.JSON)
         assertTrue(
-            spans.any {
+            blockSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    block.substring(it.start, it.end) == "/* false */"
+            }
+        )
+        assertTrue(
+            blockSpans.none {
                 it.kind == PythonSpanKind.Keyword &&
-                    text.substring(it.start, it.end) == "true"
+                    block.substring(it.start, it.end) == "false"
             }
         )
         // A '//' inside a string is part of the string.
@@ -2213,10 +2221,23 @@ class SyntaxLanguageTest {
         assertEquals(3, unclosedSpans.size)
         assertEquals(PythonSpanKind.Comment, unclosedSpans[2].kind)
         assertEquals(unclosed.length, unclosedSpans[2].end)
-        // CSS has no // line comment: nothing here is a comment.
+        // v0.1.244: .scss / .less map here, so a '//' line
+        // comment dyes gray to the end of the line.
         val slashes = "div { // color: red; }"
         val slashSpans = spansForLanguage(slashes, SyntaxLanguage.CSS)
-        assertTrue(slashSpans.none { it.kind == PythonSpanKind.Comment })
+        assertTrue(
+            slashSpans.any {
+                it.kind == PythonSpanKind.Comment &&
+                    slashes.substring(it.start, it.end) ==
+                        "// color: red; }"
+            }
+        )
+        assertTrue(
+            slashSpans.none {
+                it.kind == PythonSpanKind.Keyword &&
+                    slashes.substring(it.start, it.end) == "color"
+            }
+        )
         // The string in an @import is green.
         val import = "@import \"x.css\";"
         val importSpans = spansForLanguage(import, SyntaxLanguage.CSS)
@@ -40381,6 +40402,273 @@ class SyntaxLanguageTest {
                 "val x: List<String = TODO()\nval y = true",
                 SyntaxLanguage.KOTLIN
             )
+        )
+    }
+
+    @Test
+    fun struct244Keys() {
+        // v0.1.244 structured-format key audit: nine
+        // places where a key was cut, a value swallowed
+        // code, or a comment leaked dye.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        // JSONC comments gray, string slashes stay green.
+        assertEquals(
+            listOf("true"),
+            keywords(
+                "// \"key\": false\n{\"a\": true}",
+                SyntaxLanguage.JSON
+            )
+        )
+        assertEquals(
+            listOf("true"),
+            keywords(
+                "{\"url\": \"http://x\", \"b\": true}",
+                SyntaxLanguage.JSON
+            )
+        )
+        // YAML tagged scalars are not literals; bool tags
+        // and anchors keep them.
+        assertEquals(
+            listOf("a", "b", "true", "c", "true", "d", "e", "true"),
+            keywords(
+                "a: !!str true\nb: !!bool true\n" +
+                    "c: &x true\nd: !tag false\ne: true",
+                SyntaxLanguage.YAML
+            )
+        )
+        assertEquals(
+            listOf("a", "b", "true"),
+            keywords(
+                "flow: {a: !!str true, b: true}",
+                SyntaxLanguage.YAML
+            ).drop(1)
+        )
+        // TOML quoted table headers hold brackets whole.
+        assertEquals(
+            listOf("[\"a]b\"]", "x"),
+            keywords(
+                "[\"a]b\"]\nx = 1",
+                SyntaxLanguage.TOML
+            )
+        )
+        assertEquals(
+            listOf("[[\"a]]b\"]]", "x"),
+            keywords(
+                "[[\"a]]b\"]]\nx = 1",
+                SyntaxLanguage.TOML
+            )
+        )
+        // INI escaped separators stay in the key and a
+        // backslash continuation is not a new key.
+        assertEquals(
+            listOf("key\\=name", "other"),
+            keywords(
+                "key\\=name = v\nother = 1",
+                SyntaxLanguage.INI
+            )
+        )
+        assertEquals(
+            listOf("key", "after"),
+            keywords(
+                "key = a \\\nfoo = bar\nafter = 1",
+                SyntaxLanguage.INI
+            )
+        )
+        // XML DOCTYPE internal subset dyes whole.
+        val doctype = "<!DOCTYPE root [ <!ENTITY x \"a>b\"> ]>"
+        val doctypeSpans = spansForLanguage(
+            doctype + "\n<root/>", SyntaxLanguage.XML
+        )
+        assertTrue(
+            doctypeSpans.any {
+                it.kind == PythonSpanKind.Keyword &&
+                    doctype.startsWith(
+                        doctype.substring(it.start, it.end)
+                    ) && it.end == doctype.length
+            }
+        )
+        // HTML title / textarea contents are not tags.
+        assertEquals(
+            listOf("<title", "</title", "<p", "</p"),
+            keywords(
+                "<title>a <b> c</title><p>x</p>",
+                SyntaxLanguage.HTML
+            )
+        )
+        assertEquals(
+            listOf("<textarea", "</textarea", "<p", "</p"),
+            keywords(
+                "<textarea><div>hi</div></textarea><p>x</p>",
+                SyntaxLanguage.HTML
+            )
+        )
+        // CSS var references and @property names dye like
+        // definitions; line comments gray.
+        assertEquals(
+            listOf(".a", "color", "--x", "--y", "--x"),
+            keywords(
+                ".a { color: var(--x); --y: var(--x, red); }",
+                SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf("@property", "--x", "syntax", "inherits"),
+            keywords(
+                "@property --x { syntax: \"<color>\"; " +
+                    "inherits: false; }",
+                SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf(".a", "color"),
+            keywords(
+                "// note color\n.a { color: red; }",
+                SyntaxLanguage.CSS
+            )
+        )
+        // Markdown task checkboxes dye with the marker;
+        // a bracket in prose does not.
+        assertEquals(
+            listOf("-", "[x]", "-", "[ ]", "1.", "[X]"),
+            keywords(
+                "- [x] done\n- [ ] todo\n1. [X] first",
+                SyntaxLanguage.MARKDOWN
+            )
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("see [x] here", SyntaxLanguage.MARKDOWN)
+        )
+        // Diff: the second plain-unified file header is a
+        // header, and a stray backslash line stays plain.
+        val diff = "--- a/one\n+++ b/one\n@@ -1 +1 @@\n" +
+            "-a\n+b\n--- a/two\n+++ b/two\n@@ -1 +1 @@\n-c\n+d"
+        val diffKinds = spansForLanguage(diff, SyntaxLanguage.DIFF)
+            .map {
+                diff.substring(it.start, it.end) to it.kind
+            }
+        assertTrue(
+            diffKinds.contains(
+                "--- a/two" to PythonSpanKind.Keyword
+            )
+        )
+        assertTrue(
+            diffKinds.contains(
+                "+++ b/two" to PythonSpanKind.Keyword
+            )
+        )
+        assertTrue(
+            diffKinds.contains("-c" to PythonSpanKind.Removed)
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords(
+                "\\ not a marker", SyntaxLanguage.DIFF
+            )
+        )
+    }
+
+    @Test
+    fun struct244Forms() {
+        // The ordinary key forms of every structured
+        // format still dye, and the plain-by-policy
+        // words stay plain word by word.
+        fun keywords(
+            text: String,
+            lang: SyntaxLanguage
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("true", "null"),
+            keywords(
+                "{\"a\": {\"b\": [true, null]}}",
+                SyntaxLanguage.JSON
+            )
+        )
+        assertEquals(
+            listOf("defaults", "adapter", "dev", "<<", "db"),
+            keywords(
+                "defaults: &def\n  adapter: pg\ndev:\n" +
+                    "  <<: *def\n  db: devdb",
+                SyntaxLanguage.YAML
+            )
+        )
+        assertEquals(
+            listOf("\"quoted key\"", "flow", "a", "b", "true"),
+            keywords(
+                "\"quoted key\": 1\nflow: {a: 1, b: true}",
+                SyntaxLanguage.YAML
+            )
+        )
+        assertEquals(
+            listOf("[server.tls]", "enabled", "true", "a", "b"),
+            keywords(
+                "[server.tls]\nenabled = true\na.b = 1979-05-27",
+                SyntaxLanguage.TOML
+            )
+        )
+        assertEquals(
+            listOf("[section]", "key", "other", "true"),
+            keywords(
+                "[section]\nkey = value\nother: true",
+                SyntaxLanguage.INI
+            )
+        )
+        assertEquals(
+            listOf("<ns:tag", "xmlns:ns", "ns:attr", "</ns:tag"),
+            keywords(
+                "<ns:tag xmlns:ns=\"urn:x\" ns:attr=\"1\">t</ns:tag>",
+                SyntaxLanguage.XML
+            )
+        )
+        assertEquals(
+            listOf(
+                "<!DOCTYPE html>", "<input", "type", "checked"
+            ),
+            keywords(
+                "<!DOCTYPE html>\n<input type=checkbox checked>",
+                SyntaxLanguage.HTML
+            )
+        )
+        assertEquals(
+            listOf("#main", ".item", ":hover", "::before",
+                "content", "!important"),
+            keywords(
+                "#main .item:hover::before { " +
+                    "content: \"x\" !important; }",
+                SyntaxLanguage.CSS
+            )
+        )
+        assertEquals(
+            listOf("# Title", "-"),
+            keywords(
+                "# Title\n- [link](https://example.com)",
+                SyntaxLanguage.MARKDOWN
+            )
+        )
+        assertEquals(
+            listOf("export", "echo"),
+            keywords(
+                "export A=1\necho \$A",
+                SyntaxLanguage.SHELL
+            )
+        )
+        assertEquals(
+            listOf("section", ".text", "_start", "mov", "eax"),
+            keywords(
+                "section .text\n_start:\n    mov eax, 1",
+                SyntaxLanguage.ASSEMBLY
+            )
+        )
+        assertEquals(
+            emptyList<String>(),
+            keywords("len = 5", SyntaxLanguage.ASSEMBLY)
         )
     }
 
