@@ -552,12 +552,16 @@ private val PYTHON_BUILTINS = setOf(
     "__all__", "__name__"
 )
 
-/** A word that can sit right against a quote as a string prefix. */
+/** A word that can sit right against a quote as a string prefix.
+ * The t prefix is the t-string of Python 3.14 (v0.1.258): its
+ * interpolation syntax is the f-string one, so the two share
+ * the hole scanner. */
 private fun isStringPrefix(word: String): Boolean {
     if (word.length !in 1..2) return false
     for (c in word) {
         if (c != 'r' && c != 'R' && c != 'b' && c != 'B' &&
-            c != 'f' && c != 'F' && c != 'u' && c != 'U'
+            c != 'f' && c != 'F' && c != 'u' && c != 'U' &&
+            c != 't' && c != 'T'
         ) return false
     }
     return true
@@ -568,13 +572,21 @@ private fun isStringPrefix(word: String): Boolean {
  * at [spanStart], which is [quoteAt] unless a prefix like r / b / f
  * sits right before it). Returns the offset just past the string.
  * A string is never an error: unclosed runs to the end of the line
- * (single quotes) or the end of the file (triple quotes).
+ * (single quotes) or the end of the file (triple quotes). When
+ * [interp] is true — an f-string or a t-string (v0.1.258) — a
+ * brace opens a replacement field and the whole hole is skipped
+ * by [skipPythonHole], so a nested string with the same quote
+ * inside the hole never ends the outer string early; a doubled
+ * brace is literal text. [out] is null when the caller only
+ * wants to skip past the string, for example inside a hole.
  */
 private fun scanString(
     text: String,
     quoteAt: Int,
     spanStart: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?,
+    interp: Boolean,
+    nest: Int
 ): Int {
     val n = text.length
     val quote = text[quoteAt]
@@ -593,16 +605,24 @@ private fun scanString(
                 j += 2
                 continue
             }
+            if (interp && text[j] == '{') {
+                if (j + 1 < n && text[j + 1] == '{') {
+                    j += 2
+                } else {
+                    j = skipPythonHole(text, j, nest + 1)
+                }
+                continue
+            }
             if (text[j] == quote && j + 2 < n &&
                 text[j + 1] == quote && text[j + 2] == quote
             ) {
                 j += 3
-                out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+                out?.add(PythonSpan(spanStart, j, PythonSpanKind.String))
                 return j
             }
             j++
         }
-        out.add(PythonSpan(spanStart, n, PythonSpanKind.String))
+        out?.add(PythonSpan(spanStart, n, PythonSpanKind.String))
         return n
     }
     var j = quoteAt + 1
@@ -611,9 +631,17 @@ private fun scanString(
             j += 2
             continue
         }
+        if (interp && text[j] == '{') {
+            if (j + 1 < n && text[j + 1] == '{') {
+                j += 2
+            } else {
+                j = skipPythonHole(text, j, nest + 1)
+            }
+            continue
+        }
         if (text[j] == quote) {
             j++
-            out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+            out?.add(PythonSpan(spanStart, j, PythonSpanKind.String))
             return j
         }
         j++
@@ -621,7 +649,62 @@ private fun scanString(
     // A backslash as the last character of the file steps
     // j one past the end; the span clamps back (v0.1.245).
     if (j > n) j = n
-    out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+    out?.add(PythonSpan(spanStart, j, PythonSpanKind.String))
+    return j
+}
+
+/**
+ * Skip one f-string / t-string replacement field starting at
+ * the brace at [braceAt] (v0.1.258): braces nest — a dict
+ * display or a nested replacement field in the format spec
+ * stays inside — and a string or a comment inside is skipped
+ * whole, so a quote or a brace inside one never ends the
+ * outer string early. The whole string stays one span.
+ * [nest] is the interpolation depth: past 64 levels the hole
+ * stops recursing into nested strings and only counts
+ * braces, the same cap as the other hole scanners
+ * (v0.1.240). Returns the offset just past the closing
+ * brace, or the end of the file when it never closes.
+ */
+private fun skipPythonHole(text: String, braceAt: Int, nest: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = braceAt + 1
+    while (j < n && depth > 0) {
+        val c = text[j]
+        when {
+            c == '#' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            (c == '"' || c == '\'') && nest <= 64 ->
+                j = scanString(text, j, j, null, false, nest)
+            (isIdentStartAt(text, j) || c == '_') && nest <= 64 -> {
+                var k = j
+                while (k < n && (isIdentPartAt(text, k) || text[k] == '_')) k++
+                val word = text.substring(j, k)
+                if (isStringPrefix(word) && k < n &&
+                    (text[k] == '"' || text[k] == '\'')
+                ) {
+                    val inner = word.any {
+                        it == 'f' || it == 'F' || it == 't' || it == 'T'
+                    }
+                    j = scanString(text, k, j, null, inner, nest)
+                } else {
+                    j = k
+                }
+            }
+            c == '\\' -> j += 2
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+            }
+            else -> j++
+        }
+    }
     return j
 }
 
@@ -630,7 +713,8 @@ private fun scanString(
  * comments, then identifiers (keyword / built-in, whole words only).
  * A '#' inside a string is not a comment; an escaped quote does not
  * end a string; triple-quoted strings run across lines; f-strings
- * stay one green span, braces and all. Numbers, decorators, self /
+ * and t-strings stay one green span, holes and all (v0.1.258).
+ * Numbers, decorators, self /
  * cls and anything else stay the default color — this version does
  * not dye them (the screenshot has no standalone number to copy
  * the color from, and guessing is not allowed).
@@ -649,7 +733,7 @@ fun highlightPython(text: String): List<PythonSpan> {
                 i = j
             }
             c == '"' || c == '\'' -> {
-                i = scanString(text, i, i, out)
+                i = scanString(text, i, i, out, false, 0)
             }
             isIdentStartAt(text, i) || c == '_' -> {
                 var j = i
@@ -658,7 +742,10 @@ fun highlightPython(text: String): List<PythonSpan> {
                 if (isStringPrefix(word) && j < n &&
                     (text[j] == '"' || text[j] == '\'')
                 ) {
-                    i = scanString(text, j, i, out)
+                    val interp = word.any {
+                        it == 'f' || it == 'F' || it == 't' || it == 'T'
+                    }
+                    i = scanString(text, j, i, out, interp, 0)
                 } else if (word in PYTHON_KEYWORDS || word in PYTHON_BUILTINS) {
                     out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
                     i = j
@@ -729,6 +816,7 @@ private val KOTLIN_KEYWORDS = setOf(
 private fun scanKotlinString(
     text: String,
     quoteAt: Int,
+    spanStart: Int,
     out: MutableList<PythonSpan>?,
     nest: Int
 ): Int {
@@ -742,7 +830,7 @@ private fun scanKotlinString(
                 text[j + 1] == '"' && text[j + 2] == '"'
             ) {
                 j += 3
-                out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+                out?.add(PythonSpan(spanStart, j, PythonSpanKind.String))
                 return j
             }
             if (text[j] == '$' && j + 1 < n && text[j + 1] == '{') {
@@ -751,7 +839,7 @@ private fun scanKotlinString(
             }
             j++
         }
-        out?.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
+        out?.add(PythonSpan(spanStart, n, PythonSpanKind.String))
         return n
     }
     var j = quoteAt + 1
@@ -766,13 +854,13 @@ private fun scanKotlinString(
         }
         if (text[j] == '"') {
             j++
-            out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            out?.add(PythonSpan(spanStart, j, PythonSpanKind.String))
             return j
         }
         j++
     }
     if (j > n) j = n
-    out?.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+    out?.add(PythonSpan(spanStart, j, PythonSpanKind.String))
     return j
 }
 
@@ -799,7 +887,21 @@ private fun skipKotlinHole(text: String, braceAt: Int, nest: Int): Int {
     while (j < n && depth > 0) {
         val c = text[j]
         when {
-            c == '"' && nest <= 64 -> j = scanKotlinString(text, j, null, nest)
+            c == '"' && nest <= 64 ->
+                j = scanKotlinString(text, j, j, null, nest)
+            c == '$' && nest <= 64 -> {
+                // A multi-dollar string nested in the hole
+                // (v0.1.258): a run of dollars glued to a
+                // quote opens it, anything else is walked
+                // past one char at a time.
+                var k = j
+                while (k < n && text[k] == '$') k++
+                j = if (k - j >= 2 && k < n && text[k] == '"') {
+                    scanKotlinString(text, k, j, null, nest)
+                } else {
+                    j + 1
+                }
+            }
             c == '\'' -> j = scanKotlinChar(text, j, null)
             c == '/' && j + 1 < n && text[j + 1] == '/' -> {
                 while (j < n && text[j] != '\n') j++
@@ -907,7 +1009,21 @@ fun highlightKotlin(text: String): List<PythonSpan> {
                 i = scanKotlinBlockComment(text, i, out)
             }
             c == '"' -> {
-                i = scanKotlinString(text, i, out, 0)
+                i = scanKotlinString(text, i, i, out, 0)
+            }
+            c == '$' -> {
+                // A multi-dollar string prefix (v0.1.258):
+                // two or more dollars glued to a quote make
+                // the dollars part of the string span, the
+                // way the f prefix dyes in Python; a lone
+                // dollar in code is just walked past.
+                var k = i
+                while (k < n && text[k] == '$') k++
+                i = if (k - i >= 2 && k < n && text[k] == '"') {
+                    scanKotlinString(text, k, i, out, 0)
+                } else {
+                    i + 1
+                }
             }
             c == '\'' -> {
                 i = scanKotlinChar(text, i, out)
@@ -7923,30 +8039,79 @@ private fun isShellAssignment(word: String): Boolean {
  * Returns the offset just past the string. A string is never an
  * error: unclosed runs to the end of the file — shell quotes can
  * span lines, so a newline never ends one. Double quotes take
- * backslash escapes; single quotes take none. A '$' inside stays
- * inside the one span.
+ * backslash escapes and expansions; single quotes take neither.
+ * The whole thing is one string span.
  */
 private fun scanShellQuoted(
     text: String,
     quoteAt: Int,
     out: MutableList<PythonSpan>
 ): Int {
+    val end = skipShellQuoted(text, quoteAt, 0)
+    out.add(PythonSpan(quoteAt, end, PythonSpanKind.String))
+    return end
+}
+
+/**
+ * Skip one backquoted command starting at the backquote at
+ * [backquoteAt] without adding a span: a backslash escapes
+ * the next character, and an unclosed one runs to the end
+ * of the file. Returns the offset just past it.
+ */
+private fun skipShellBackquote(text: String, backquoteAt: Int): Int {
     val n = text.length
-    val quote = text[quoteAt]
-    var j = quoteAt + 1
+    var j = backquoteAt + 1
     while (j < n) {
-        if (quote == '"' && text[j] == '\\') {
+        if (text[j] == '\\') {
             j += 2
             continue
         }
-        if (text[j] == quote) {
-            j++
-            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
-            return j
+        if (text[j] == '`') return j + 1
+        j++
+    }
+    return n
+}
+
+/**
+ * Skip one double-quoted run starting at the quote at
+ * [quoteAt] without adding a span (v0.1.258): a backslash
+ * escapes the next character, a command or parameter
+ * expansion is skipped whole by [skipShellBalanced] and a
+ * backquoted command by [skipShellBackquote], so a quote
+ * inside an expansion never ends the outer string early.
+ * [nest] is the expansion depth: past 64 levels expansions
+ * stop recursing and only the quote ends the run, the same
+ * cap as the other hole scanners (v0.1.240). Returns the
+ * offset just past the closing quote, or the end of the
+ * file when it never closes.
+ */
+private fun skipShellDoubleQuoted(
+    text: String,
+    quoteAt: Int,
+    nest: Int
+): Int {
+    val n = text.length
+    var j = quoteAt + 1
+    while (j < n) {
+        val c = text[j]
+        if (c == '\\') {
+            j += 2
+            continue
+        }
+        if (c == '"') return j + 1
+        if (nest <= 64 && c == '$' && j + 1 < n &&
+            (text[j + 1] == '(' || text[j + 1] == '{')
+        ) {
+            val close = if (text[j + 1] == '(') ')' else '}'
+            j = skipShellBalanced(text, j + 1, text[j + 1], close, nest + 1)
+            continue
+        }
+        if (c == '`') {
+            j = skipShellBackquote(text, j)
+            continue
         }
         j++
     }
-    out.add(PythonSpan(quoteAt, n, PythonSpanKind.String))
     return n
 }
 
@@ -7961,22 +8126,9 @@ private fun scanShellBackquote(
     backquoteAt: Int,
     out: MutableList<PythonSpan>
 ): Int {
-    val n = text.length
-    var j = backquoteAt + 1
-    while (j < n) {
-        if (text[j] == '\\') {
-            j += 2
-            continue
-        }
-        if (text[j] == '`') {
-            j++
-            out.add(PythonSpan(backquoteAt, j, PythonSpanKind.String))
-            return j
-        }
-        j++
-    }
-    out.add(PythonSpan(backquoteAt, n, PythonSpanKind.String))
-    return n
+    val end = skipShellBackquote(text, backquoteAt)
+    out.add(PythonSpan(backquoteAt, end, PythonSpanKind.String))
+    return end
 }
 
 /**
@@ -7985,17 +8137,59 @@ private fun scanShellBackquote(
  * as a bracket. Returns the offset just past the closing quote,
  * or the end of the file when it never closes.
  */
-private fun skipShellQuoted(text: String, quoteAt: Int): Int {
+private fun skipShellQuoted(
+    text: String,
+    quoteAt: Int,
+    nest: Int
+): Int {
     val n = text.length
     val quote = text[quoteAt]
+    if (quote == '"') return skipShellDoubleQuoted(text, quoteAt, nest)
+    if (quote == '`') return skipShellBackquote(text, quoteAt)
     var j = quoteAt + 1
     while (j < n) {
-        if (quote != '\'' && text[j] == '\\') {
-            j += 2
-            continue
-        }
         if (text[j] == quote) return j + 1
         j++
+    }
+    return n
+}
+
+/**
+ * Skip one balanced bracketed run starting at the opening
+ * bracket at [openAt] without adding a span: brackets nest,
+ * quotes inside are skipped whole by [skipShellQuoted] so a
+ * bracket inside a string does not count, and a backslash
+ * outside quotes escapes the next character. Returns the
+ * offset just past the closing bracket, or the end of the
+ * file when it never closes.
+ */
+private fun skipShellBalanced(
+    text: String,
+    openAt: Int,
+    open: Char,
+    close: Char,
+    nest: Int
+): Int {
+    val n = text.length
+    var depth = 0
+    var j = openAt
+    while (j < n) {
+        val c = text[j]
+        when {
+            c == '"' || c == '\'' || c == '`' ->
+                j = skipShellQuoted(text, j, nest)
+            c == '\\' -> j += 2
+            c == open -> {
+                depth++
+                j++
+            }
+            c == close -> {
+                depth--
+                j++
+                if (depth == 0) return j
+            }
+            else -> j++
+        }
     }
     return n
 }
@@ -8017,31 +8211,9 @@ private fun scanShellBalanced(
     close: Char,
     out: MutableList<PythonSpan>
 ): Int {
-    val n = text.length
-    var depth = 0
-    var j = openAt
-    while (j < n) {
-        val c = text[j]
-        when {
-            c == '"' || c == '\'' || c == '`' -> j = skipShellQuoted(text, j)
-            c == '\\' -> j += 2
-            c == open -> {
-                depth++
-                j++
-            }
-            c == close -> {
-                depth--
-                j++
-                if (depth == 0) {
-                    out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
-                    return j
-                }
-            }
-            else -> j++
-        }
-    }
-    out.add(PythonSpan(spanStart, n, PythonSpanKind.String))
-    return n
+    val end = skipShellBalanced(text, openAt, open, close, 0)
+    out.add(PythonSpan(spanStart, end, PythonSpanKind.String))
+    return end
 }
 
 /**
@@ -10779,13 +10951,19 @@ private fun phpOpenTagEnd(text: String, at: Int): Int {
  * Scan one PHP double-quoted string starting at [start]: a
  * backslash escapes the next char, and the string may span
  * lines — a bare newline inside is just a newline, unlike Go.
- * An unclosed string runs to the end of the file. Returns the
- * offset just past the string.
+ * The complex interpolation forms — a brace glued to a dollar
+ * on either side — open a hole that is skipped whole by
+ * [skipPhpHole] (v0.1.258), so a double-quoted key or call
+ * argument inside the hole never ends the string early; the
+ * simple dollar-name form needs no hole. An unclosed string
+ * runs to the end of the file. Returns the offset just past
+ * the string. [out] is null when the caller only wants to
+ * skip past the string, for example inside a hole.
  */
 private fun scanPhpDoubleString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     var j = start + 1
@@ -10795,15 +10973,63 @@ private fun scanPhpDoubleString(
             j += if (j + 1 < n) 2 else 1
             continue
         }
+        if (c == '{' && j + 1 < n && text[j + 1] == '$') {
+            j = skipPhpHole(text, j)
+            continue
+        }
+        if (c == '$' && j + 1 < n && text[j + 1] == '{') {
+            j = skipPhpHole(text, j + 1)
+            continue
+        }
         if (c == '"') {
             j++
-            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            out?.add(PythonSpan(start, j, PythonSpanKind.String))
             return j
         }
         j++
     }
-    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    out?.add(PythonSpan(start, n, PythonSpanKind.String))
     return n
+}
+
+/**
+ * Skip one PHP interpolation hole starting at the brace at
+ * [braceAt] (v0.1.258): braces nest, and a string or a
+ * comment inside is skipped whole, so a quote or a brace
+ * inside one never ends the outer string early. No span is
+ * added here: the outer string span covers the hole whole.
+ * Returns the offset just past the closing brace, or the
+ * end of the file when it never closes.
+ */
+private fun skipPhpHole(text: String, braceAt: Int): Int {
+    val n = text.length
+    var depth = 1
+    var j = braceAt + 1
+    while (j < n && depth > 0) {
+        val c = text[j]
+        when {
+            c == '"' -> j = scanPhpDoubleString(text, j, null)
+            c == '\'' -> j = scanPhpSingleString(text, j, null)
+            c == '/' && j + 1 < n && text[j + 1] == '*' ->
+                j = scanPhpBlockComment(text, j, null)
+            c == '/' && j + 1 < n && text[j + 1] == '/' -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '#' && !(j + 1 < n && text[j + 1] == '[') -> {
+                while (j < n && text[j] != '\n') j++
+            }
+            c == '{' -> {
+                depth++
+                j++
+            }
+            c == '}' -> {
+                depth--
+                j++
+            }
+            else -> j++
+        }
+    }
+    return j
 }
 
 /**
@@ -10818,7 +11044,7 @@ private fun scanPhpDoubleString(
 private fun scanPhpSingleString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     var j = start + 1
@@ -10832,12 +11058,12 @@ private fun scanPhpSingleString(
         }
         if (c == '\'') {
             j++
-            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            out?.add(PythonSpan(start, j, PythonSpanKind.String))
             return j
         }
         j++
     }
-    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    out?.add(PythonSpan(start, n, PythonSpanKind.String))
     return n
 }
 
@@ -10851,19 +11077,19 @@ private fun scanPhpSingleString(
 private fun scanPhpBlockComment(
     text: String,
     slashAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     var j = slashAt + 2
     while (j < n) {
         if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
             j += 2
-            out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
+            out?.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
             return j
         }
         j++
     }
-    out.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
+    out?.add(PythonSpan(slashAt, n, PythonSpanKind.Comment))
     return n
 }
 
@@ -11118,8 +11344,61 @@ private fun scanSwiftInterpolation(text: String, openAt: Int, nest: Int): Int {
                 if (depth == 0) return j
             }
             c == '"' && nest <= 64 -> j = scanSwiftNestedString(text, j, nest)
+            c == '#' && nest <= 64 -> {
+                // A raw string or an extended regex inside
+                // the hole (v0.1.258) is skipped whole, so
+                // a quote inside one never ends the outer
+                // string early; a bare hash is walked past.
+                val next = scanSwiftRawString(text, j, null)
+                j = when {
+                    next != j -> next
+                    text.startsWith("#/", j) ->
+                        skipSwiftExtendedRegex(text, j)
+                    else -> j + 1
+                }
+            }
+            c == '/' && slashStartsLiteral(text, j, setOf("return")) ->
+                j = skipSlashLiteral(text, j, false)
             else -> j++
         }
+    }
+    return n
+}
+
+/**
+ * Skip one extended regex literal starting at the hash at
+ * [start] (v0.1.258): hashes, a slash, the pattern, then a
+ * slash and the same number of hashes. A backslash escapes
+ * the next character. No span is added — a regex inside an
+ * interpolation hole stays inside the outer string span,
+ * and a regex in plain code is not dyed either. Returns
+ * the offset just past the literal, or the end of the
+ * file when it never closes.
+ */
+private fun skipSwiftExtendedRegex(text: String, start: Int): Int {
+    val n = text.length
+    var hashes = 0
+    var j = start
+    while (j < n && text[j] == '#') {
+        hashes++
+        j++
+    }
+    j++
+    while (j < n) {
+        if (text[j] == '\\') {
+            j += 2
+            continue
+        }
+        if (text[j] == '/') {
+            var seen = 0
+            var m = j + 1
+            while (seen < hashes && m < n && text[m] == '#') {
+                seen++
+                m++
+            }
+            if (seen == hashes) return m
+        }
+        j++
     }
     return n
 }
@@ -11316,7 +11595,7 @@ private fun scanSwiftBlockComment(
 private fun scanSwiftRawString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?
 ): Int {
     val n = text.length
     var hashes = 0
@@ -11331,7 +11610,7 @@ private fun scanSwiftRawString(
     while (j < n) {
         val c = text[j]
         if (!multiline && (c == '\n' || c == '\r')) {
-            out.add(PythonSpan(start, j, PythonSpanKind.String))
+            out?.add(PythonSpan(start, j, PythonSpanKind.String))
             return j
         }
         if (c == '\\') {
@@ -11362,7 +11641,7 @@ private fun scanSwiftRawString(
                 m++
             }
             if (seen == hashes) {
-                out.add(PythonSpan(start, m, PythonSpanKind.String))
+                out?.add(PythonSpan(start, m, PythonSpanKind.String))
                 return m
             }
             j = k
@@ -11370,7 +11649,7 @@ private fun scanSwiftRawString(
         }
         j++
     }
-    out.add(PythonSpan(start, n, PythonSpanKind.String))
+    out?.add(PythonSpan(start, n, PythonSpanKind.String))
     return n
 }
 
@@ -11562,6 +11841,18 @@ private fun scanRubyInterpolation(text: String, openAt: Int, nest: Int): Int {
             c == '"' && nest <= 64 -> j = scanRubyNestedString(text, j, nest)
             c == '\'' -> j = scanRubyNestedSingleString(text, j)
             c == '`' && nest <= 64 -> j = scanRubyNestedBacktick(text, j, nest)
+            c == '/' && slashStartsLiteral(text, j, RUBY_REGEX_WORDS) ->
+                j = skipRubyRegex(text, j)
+            c == '%' -> {
+                // A percent literal inside the hole
+                // (v0.1.258) is skipped whole, so a quote
+                // or a brace inside one never ends the
+                // outer string early; a modulo percent is
+                // walked past one char at a time.
+                val sink = ArrayList<PythonSpan>()
+                val next = scanRubyPercentLiteral(text, j, sink)
+                j = if (next == j) j + 1 else next
+            }
             else -> j++
         }
     }
@@ -13363,6 +13654,11 @@ private fun skipGroovyHole(text: String, openAt: Int, nest: Int): Int {
                 val next = scanGroovyStringAt(text, j, null, nest)
                 j = if (next == j) j + 1 else next
             }
+            nest <= 64 && c == '$' && j + 1 < n && text[j + 1] == '/' ->
+                j = scanGroovyDollarSlashyString(text, j, null, nest)
+            nest <= 64 && c == '/' &&
+                slashStartsLiteral(text, j, GROOVY_SLASHY_WORDS) ->
+                j = scanGroovySlashyString(text, j, null, nest)
             c == '{' -> {
                 depth++
                 j++
@@ -13551,7 +13847,8 @@ private fun scanGroovyStringAt(
 private fun scanGroovySlashyString(
     text: String,
     slashAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = slashAt + 1
@@ -13562,12 +13859,12 @@ private fun scanGroovySlashyString(
             continue
         }
         if (c == '$' && j + 1 < n && text[j + 1] == '{') {
-            j = skipGroovyHole(text, j + 1, 1)
+            j = skipGroovyHole(text, j + 1, nest + 1)
             continue
         }
         if (c == '/') {
             j++
-            out.add(PythonSpan(slashAt, j, PythonSpanKind.String))
+            out?.add(PythonSpan(slashAt, j, PythonSpanKind.String))
             return j
         }
         j++
@@ -13576,7 +13873,7 @@ private fun scanGroovySlashyString(
     // as a string like the dollar-slashy form, instead of
     // returning slashAt + 1 and letting every later slash
     // rescan the same tail.
-    out.add(PythonSpan(slashAt, n, PythonSpanKind.String))
+    out?.add(PythonSpan(slashAt, n, PythonSpanKind.String))
     return n
 }
 
@@ -13592,7 +13889,8 @@ private fun scanGroovySlashyString(
 private fun scanGroovyDollarSlashyString(
     text: String,
     dollarAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     if (dollarAt + 1 >= n || text[dollarAt + 1] != '/') return dollarAt
@@ -13600,11 +13898,11 @@ private fun scanGroovyDollarSlashyString(
     while (j < n) {
         if (text[j] == '/' && j + 1 < n && text[j + 1] == '$') {
             j += 2
-            out.add(PythonSpan(dollarAt, j, PythonSpanKind.String))
+            out?.add(PythonSpan(dollarAt, j, PythonSpanKind.String))
             return j
         }
         if (text[j] == '$' && j + 1 < n && text[j + 1] == '{') {
-            j = skipGroovyHole(text, j + 1, 1)
+            j = skipGroovyHole(text, j + 1, nest + 1)
             continue
         }
         if (text[j] == '$' && j + 1 < n && text[j + 1] == '$') {
@@ -13613,7 +13911,7 @@ private fun scanGroovyDollarSlashyString(
         }
         j++
     }
-    out.add(PythonSpan(dollarAt, n, PythonSpanKind.String))
+    out?.add(PythonSpan(dollarAt, n, PythonSpanKind.String))
     return n
 }
 
@@ -13643,11 +13941,11 @@ fun highlightGroovy(text: String): List<PythonSpan> {
                 i = if (next == i) i + 1 else next
             }
             c == '$' && i + 1 < n && text[i + 1] == '/' -> {
-                i = scanGroovyDollarSlashyString(text, i, out)
+                i = scanGroovyDollarSlashyString(text, i, out, 0)
             }
             c == '/' &&
                 slashStartsLiteral(text, i, GROOVY_SLASHY_WORDS) -> {
-                i = scanGroovySlashyString(text, i, out)
+                i = scanGroovySlashyString(text, i, out, 0)
             }
             c == '@' -> {
                 if (i + 1 < n && (isIdentStartAt(text, i + 1) || text[i + 1] == '_')) {
@@ -13792,7 +14090,7 @@ private fun scanScalaBlockComment(
  * as the scanner cares) or invalid code — either way the
  * string scanner just walks past it.
  */
-private fun skipScalaHole(text: String, openAt: Int): Int {
+private fun skipScalaHole(text: String, openAt: Int, nest: Int): Int {
     val n = text.length
     var depth = 1
     var j = openAt + 1
@@ -13805,13 +14103,36 @@ private fun skipScalaHole(text: String, openAt: Int): Int {
             c == '/' && j + 1 < n && text[j + 1] == '*' -> {
                 j = scanScalaBlockComment(text, j, null)
             }
-            c == '"' -> {
-                val next = scanScalaStringAt(text, j, j, null)
+            c == '"' && nest <= 64 -> {
+                val next = scanScalaStringAt(text, j, j, null, nest)
                 j = if (next == j) j + 1 else next
             }
             c == '\'' -> {
                 val next = scanScalaChar(text, j, null)
                 j = if (next == j) j + 1 else next
+            }
+            c == '`' -> {
+                // A backtick-quoted identifier inside the
+                // hole (v0.1.258) may hold a quote, so it
+                // is skipped whole like in plain code.
+                var k = j + 1
+                while (k < n && text[k] != '`' && text[k] != '\n') k++
+                j = if (k < n && text[k] == '`') k + 1 else k
+            }
+            (isIdentStartAt(text, j) || c == '_') && nest <= 64 -> {
+                // An interpolator prefix glued to a quote
+                // inside the hole (v0.1.258) — s, f, raw or
+                // a custom name — opens a nested
+                // interpolated string, skipped whole so a
+                // quote in its own hole never ends the
+                // outer string early.
+                var k = j
+                while (k < n && isScalaIdentifierChar(text, k)) k++
+                j = if (k < n && text[k] == '"') {
+                    scanScalaStringAt(text, j, k, null, nest)
+                } else {
+                    k
+                }
             }
             c == '{' -> {
                 depth++
@@ -13925,7 +14246,8 @@ private fun scanScalaQuotedString(
     prefixStart: Int,
     quoteAt: Int,
     interp: Boolean,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = quoteAt + 1
@@ -13945,7 +14267,7 @@ private fun scanScalaQuotedString(
             return j
         }
         if (c == '$' && interp && j + 1 < n && text[j + 1] == '{') {
-            j = skipScalaHole(text, j + 1)
+            j = skipScalaHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -13975,7 +14297,8 @@ private fun scanScalaTripleString(
     prefixStart: Int,
     quoteAt: Int,
     interp: Boolean,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     var j = quoteAt + 3
@@ -13997,7 +14320,7 @@ private fun scanScalaTripleString(
             continue
         }
         if (c == '$' && interp && j + 1 < n && text[j + 1] == '{') {
-            j = skipScalaHole(text, j + 1)
+            j = skipScalaHole(text, j + 1, nest + 1)
             continue
         }
         j++
@@ -14023,7 +14346,8 @@ private fun scanScalaStringAt(
     text: String,
     prefixStart: Int,
     quoteAt: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    nest: Int
 ): Int {
     val n = text.length
     if (text[quoteAt] != '"') {
@@ -14031,9 +14355,13 @@ private fun scanScalaStringAt(
     }
     val interp = prefixStart != quoteAt
     if (quoteAt + 2 < n && text[quoteAt + 1] == '"' && text[quoteAt + 2] == '"') {
-        return scanScalaTripleString(text, prefixStart, quoteAt, interp, out)
+        return scanScalaTripleString(
+            text, prefixStart, quoteAt, interp, out, nest
+        )
     }
-    return scanScalaQuotedString(text, prefixStart, quoteAt, interp, out)
+    return scanScalaQuotedString(
+        text, prefixStart, quoteAt, interp, out, nest
+    )
 }
 
 /**
@@ -14077,7 +14405,7 @@ fun highlightScala(text: String): List<PythonSpan> {
                 i = scanScalaBlockComment(text, i, out)
             }
             c == '"' -> {
-                val next = scanScalaStringAt(text, i, i, out)
+                val next = scanScalaStringAt(text, i, i, out, 0)
                 i = if (next == i) i + 1 else next
             }
             c == '\'' -> {
@@ -14104,7 +14432,7 @@ fun highlightScala(text: String): List<PythonSpan> {
                 var j = i
                 while (j < n && isScalaIdentifierChar(text, j)) j++
                 if (j < n && text[j] == '"') {
-                    val next = scanScalaStringAt(text, i, j, out)
+                    val next = scanScalaStringAt(text, i, j, out, 0)
                     i = if (next == j) j + 1 else next
                 } else {
                     val word = text.substring(i, j)

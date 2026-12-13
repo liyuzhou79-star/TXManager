@@ -44494,4 +44494,213 @@ class SyntaxLanguageTest {
             ).contains("as")
         )
     }
+
+    @Test
+    fun interp258Python() {
+        // v0.1.258 interpolation audit: the f-string hole
+        // was not skipped, so a nested string with the
+        // same quote cut the outer string in two, and the
+        // t-string prefix stayed plain.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("f\"{d[\"key\"]} tail\""),
+            strings("s = f\"{d[\"key\"]} tail\"\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("s = f\"{d[\"key\"]} tail\"\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("t\"hi {name} end\""),
+            strings("s = t\"hi {name} end\"\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("f\"outer {f\"inner {x}\"} end\""),
+            strings("s = f\"outer {f\"inner {x}\"} end\"\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("f\"\"\"a {f(\"}\"\"\")} b\"\"\""),
+            strings("s = f\"\"\"a {f(\"}\"\"\")} b\"\"\"\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("s = f\"\"\"a {f(\"}\"\"\")} b\"\"\"\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("f\"hi {name} {x!r:>10} {{lit}} {y=}\""),
+            strings("s = f\"hi {name} {x!r:>10} {{lit}} {y=}\"\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"a {x} {{y}} b\""),
+            strings("s = \"a {x} {{y}} b\"\nz = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun interp258PhpShell() {
+        // v0.1.258 interpolation audit: the PHP complex
+        // form and the shell double-quoted expansion were
+        // not skipped, so a quote inside the hole cut the
+        // string in two.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("\"a {\$a[\"x\"]} b\""),
+            strings("<?php \$s = \"a {\$a[\"x\"]} b\"; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$s", "\$y", "true"),
+            keywords("<?php \$s = \"a {\$a[\"x\"]} b\"; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"a \${\$a[\"x\"]} b\""),
+            strings("<?php \$s = \"a \${\$a[\"x\"]} b\"; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"\$(echo \"hi\")\""),
+            strings("s=\"\$(echo \"hi\")\"\necho done", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("s=\"\$(echo \"hi\")\"\necho done", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"\${var:-\"default\"}\""),
+            strings("s=\"\${var:-\"default\"}\"\necho done", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"`echo \"hi\"`\""),
+            strings("s=\"`echo \"hi\"`\"\necho done", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("'a \$name \$(x) b'"),
+            strings("s='a \$name \$(x) b'\necho done", SyntaxLanguage.SHELL)
+        )
+    }
+
+    @Test
+    fun interp258SwiftGroovy() {
+        // v0.1.258 interpolation audit: a raw string or a
+        // regex inside a Swift hole, and a slashy string
+        // inside a Groovy hole, swallowed the code after
+        // the string.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("\"a \\(#\"b \" c\"#) d\""),
+            strings("let s = \"a \\(#\"b \" c\"#) d\"\nlet y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let s = \"a \\(#\"b \" c\"#) d\"\nlet y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"a \\(x.contains(/\"/)) b\""),
+            strings("let s = \"a \\(x.contains(/\"/)) b\"\nlet y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("#\"a \\#(x) b\"#"),
+            strings("let s = #\"a \\#(x) b\"#\nlet y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"a \${/\"/} b\""),
+            strings("def s = \"a \${/\"/} b\"\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "def", "true"),
+            keywords("def s = \"a \${/\"/} b\"\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"a \${\$/b\"/\$} c\""),
+            strings("def s = \"a \${\$/b\"/\$} c\"\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"hi \$name and \${x + 1} end\""),
+            strings("def s = \"hi \$name and \${x + 1} end\"\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun interp258ScalaRubyKotlin() {
+        // v0.1.258 interpolation audit: a nested Scala
+        // interpolator prefix and a backtick name inside
+        // the hole, a Ruby regex or percent literal inside
+        // the hole, and the Kotlin multi-dollar prefix.
+        fun spansOf(
+            text: String,
+            lang: SyntaxLanguage,
+            kind: PythonSpanKind
+        ): List<String> = spansForLanguage(text, lang)
+            .filter { it.kind == kind }
+            .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.String)
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansOf(text, lang, PythonSpanKind.Keyword)
+        assertEquals(
+            listOf("s\"a \${s\"b \${foo(\"}\")} c\"} d\""),
+            strings("val s = s\"a \${s\"b \${foo(\"}\")} c\"} d\"\nval y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords("val s = s\"a \${s\"b \${foo(\"}\")} c\"} d\"\nval y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("s\"a \${`x\"y`} b\""),
+            strings("val s = s\"a \${`x\"y`} b\"\nval y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"a #{/\"/} b\""),
+            strings("s = \"a #{/\"/} b\"\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("s = \"a #{/\"/} b\"\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"a #{%w[\"]} b\""),
+            strings("s = \"a #{%w[\"]} b\"\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("%W[a #{x} b]"),
+            strings("s = %W[a #{x} b]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\$\$\"\"\"price \$9 name \$\${name} end\"\"\""),
+            strings("val s = \$\$\"\"\"price \$9 name \$\${name} end\"\"\"\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords("val s = \$\$\"\"\"price \$9 name \$\${name} end\"\"\"\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+    }
+
 }
