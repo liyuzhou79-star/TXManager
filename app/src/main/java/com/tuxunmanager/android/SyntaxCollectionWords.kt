@@ -1006,3 +1006,136 @@ internal val HASKELL_NET_WORDS = HASKELL_IO_WORDS + setOf(
 internal val ELIXIR_NET_WORDS = ELIXIR_IO_WORDS + setOf(
     "HTTPoison", "Finch"
 )
+
+/** Json and encodeToString, Gson, ObjectMapper and JSONObject beside OkHttpClient; annotation heads dye bare too. (v0.1.268 serialization and JSON audit). */
+internal val KOTLIN_SER_WORDS = KOTLIN_NET_WORDS + setOf(
+    "Serializable", "SerialName", "Transient", "Json",
+    "JsonObject", "JsonArray", "JsonElement", "JsonPrimitive",
+    "encodeToString", "decodeFromString", "parseToJsonElement", "buildJsonObject",
+    "buildJsonArray", "Gson", "toJson", "fromJson",
+    "ObjectMapper", "writeValueAsString", "readValue", "JSONObject",
+    "JSONArray", "Moshi"
+)
+
+/** ObjectMapper and writeValueAsString, Gson, JSONObject and Serializable beside HttpClient. (v0.1.268 serialization and JSON audit). */
+internal val JAVA_SER_WORDS = JAVA_NET_WORDS + setOf(
+    "Serializable", "serialVersionUID", "Gson", "toJson",
+    "fromJson", "ObjectMapper", "writeValueAsString", "readValue",
+    "readTree", "JsonNode", "JsonProperty", "JsonIgnore",
+    "JsonCreator", "JsonValue", "JSONObject", "JSONArray"
+)
+
+/** JSON and stringify, structuredClone, TextEncoder and Buffer beside fetch; parse stays plain. (v0.1.268 serialization and JSON audit). */
+internal val JAVASCRIPT_SER_WORDS = JAVASCRIPT_NET_WORDS + setOf(
+    "JSON", "stringify", "structuredClone", "TextEncoder",
+    "TextDecoder", "atob", "btoa", "Buffer"
+)
+
+/** json and dumps, pickle, yaml and base64 heads beside requests; dump and load stay plain. (v0.1.268 serialization and JSON audit). */
+internal val PYTHON_SER_WORDS = PYTHON_NET_WORDS + setOf(
+    "json", "dumps", "loads", "pickle",
+    "yaml", "safe_load", "safe_dump", "base64",
+    "b64encode", "b64decode", "dataclasses", "asdict",
+    "dataclass", "marshal", "tomllib"
+)
+
+/** Marshal and Unmarshal family, Encoder and Decoder beside ListenAndServe; package names stay plain. (v0.1.268 serialization and JSON audit). */
+internal val GO_SER_WORDS = GO_NET_WORDS + setOf(
+    "Marshal", "Unmarshal", "MarshalIndent", "NewEncoder",
+    "NewDecoder", "Encoder", "Decoder"
+)
+
+/** Serialize and Deserialize, serde and serde_json beside TcpStream; attribute forms already dye. (v0.1.268 serialization and JSON audit). */
+internal val RUST_SER_WORDS = RUST_NET_WORDS + setOf(
+    "Serialize", "Deserialize", "serde", "serde_json",
+    "to_vec", "from_slice", "from_reader", "to_writer"
+)
+
+/** cJSON family and jansson json_loads beside socket. (v0.1.268 serialization and JSON audit). */
+internal val C_SER_WORDS = C_NET_WORDS + setOf(
+    "cJSON", "cJSON_Parse", "cJSON_Print", "cJSON_Delete",
+    "cJSON_CreateObject", "cJSON_CreateArray", "cJSON_AddItemToObject", "json_t",
+    "json_loads", "json_dumps"
+)
+
+/** nlohmann json type and rapidjson beside socket; Document and Writer stay plain. (v0.1.268 serialization and JSON audit). */
+internal val CPLUSPLUS_SER_WORDS = CPLUSPLUS_NET_WORDS + setOf(
+    "json", "nlohmann", "rapidjson", "cJSON",
+    "cJSON_Parse", "cJSON_Print", "cJSON_Delete"
+)
+
+/** NSJSONSerialization family and keyed archiver beside NSURLSession. (v0.1.268 serialization and JSON audit). */
+internal val OBJECTIVE_C_SER_WORDS = OBJECTIVE_C_NET_WORDS + setOf(
+    "NSJSONSerialization", "dataWithJSONObject", "JSONObjectWithData", "isValidJSONObject",
+    "NSKeyedArchiver", "NSKeyedUnarchiver"
+)
+
+/** Codable family, JSONEncoder and CodingKeys beside URLSession; encode and decode stay plain. (v0.1.268 serialization and JSON audit). */
+internal val SWIFT_SER_WORDS = SWIFT_NET_WORDS + setOf(
+    "Codable", "Encodable", "Decodable", "JSONEncoder",
+    "JSONDecoder", "CodingKeys", "CodingKey", "PropertyListEncoder",
+    "PropertyListDecoder"
+)
+
+/** JsonSerializer, JsonConvert and XmlSerializer beside HttpClient; Serialize and Deserialize stay plain. (v0.1.268 serialization and JSON audit). */
+internal val CSHARP_SER_WORDS = CSHARP_NET_WORDS + setOf(
+    "JsonSerializer", "JsonPropertyName", "JsonIgnore", "JsonConvert",
+    "SerializeObject", "DeserializeObject", "XmlSerializer", "JsonNode",
+    "JsonDocument", "JsonElement", "JsonSerializerOptions", "Serializable"
+)
+
+/** serialize and base64_encode family beside curl_init; stored lower case, matching is case-insensitive. (v0.1.268 serialization and JSON audit). */
+internal val PHP_SER_WORDS = PHP_NET_WORDS + setOf(
+    "serialize", "unserialize", "base64_encode", "base64_decode",
+    "json_last_error", "json_last_error_msg", "json_pretty_print"
+)
+
+/** JSON, Marshal, YAML and Base64 heads beside Net; generate and dump stay plain. (v0.1.268 serialization and JSON audit). */
+internal val RUBY_SER_WORDS = RUBY_NET_WORDS + setOf(
+    "JSON", "Marshal", "YAML", "Base64",
+    "pretty_generate", "safe_load", "encode64", "decode64",
+    "strict_encode64", "strict_decode64"
+)
+
+/** cjson and dkjson heads beside socket; pack and unpack stay plain. (v0.1.268 serialization and JSON audit). */
+internal val LUA_SER_WORDS = LUA_NET_WORDS + setOf(
+    "cjson", "dkjson"
+)
+
+/** jsonEncode, fromJson and toJson beside HttpClient; annotation form already dyes. (v0.1.268 serialization and JSON audit). */
+internal val DART_SER_WORDS = DART_NET_WORDS + setOf(
+    "jsonEncode", "jsonDecode", "JsonSerializable", "JsonKey",
+    "fromJson", "toJson", "utf8", "base64Encode",
+    "base64Decode"
+)
+
+/** ujson, asJson and deriveEncoder beside Socket; write and read stay plain. (v0.1.268 serialization and JSON audit). */
+internal val SCALA_SER_WORDS = SCALA_NET_WORDS + setOf(
+    "ujson", "asJson", "noSpaces", "deriveEncoder",
+    "deriveDecoder", "Json"
+)
+
+/** JsonSlurper, JsonOutput and XmlSlurper beside HTTPBuilder. (v0.1.268 serialization and JSON audit). */
+internal val GROOVY_SER_WORDS = GROOVY_NET_WORDS + setOf(
+    "JsonSlurper", "JsonBuilder", "JsonOutput", "XmlSlurper",
+    "XmlParser", "toJson", "prettyPrint", "parseText"
+)
+
+/** aeson encode and decode, ToJSON and deriveJSON beside simpleHTTP. (v0.1.268 serialization and JSON audit). */
+internal val HASKELL_SER_WORDS = HASKELL_NET_WORDS + setOf(
+    "encode", "decode", "eitherDecode", "ToJSON",
+    "FromJSON", "deriveJSON", "encodeFile", "decodeFileStrict"
+)
+
+/** Jason and Poison heads, term_to_binary and Base beside HTTPoison; encode bang stays plain. (v0.1.268 serialization and JSON audit). */
+internal val ELIXIR_SER_WORDS = ELIXIR_NET_WORDS + setOf(
+    "Jason", "Poison", "term_to_binary", "binary_to_term",
+    "Base", "encode64", "decode64"
+)
+
+/** SQL JSON and XML functions beside EXTRACT; the arrow operators stay plain. (v0.1.268 serialization and JSON audit). */
+internal val SQL_SER_FUNCTIONS = SQL_TIME_FUNCTIONS + setOf(
+    "JSON_EXTRACT", "JSON_OBJECT", "JSON_ARRAY", "JSON_VALUE",
+    "JSON_QUERY", "TO_JSON", "JSON_PARSE", "JSON_SERIALIZE",
+    "XMLPARSE", "XMLSERIALIZE"
+)

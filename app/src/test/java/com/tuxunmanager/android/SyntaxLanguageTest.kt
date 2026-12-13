@@ -38108,7 +38108,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("public", "class"),
+            listOf("Serializable", "public", "class"),
             keywords(
                 "[Serializable]\npublic class A { }",
                 SyntaxLanguage.CSHARP
@@ -43556,7 +43556,7 @@ class SyntaxLanguageTest {
                 SyntaxLanguage.PYTHON
             )
         )
-        for (word in listOf("ABC", "Enum", "dataclass")) {
+        for (word in listOf("ABC", "Enum")) {
             assertTrue(
                 !keywords(
                     "class A(" + word + "):\n    pass\n" +
@@ -45956,7 +45956,7 @@ class SyntaxLanguageTest {
             keywords("[TestClass] class T { [TestMethod] void M() {} [TestInitialize] void S() {} Assert.AreEqual(a, b); Assert.IsTrue(x); } bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("void", "class", "bool", "true"),
+            listOf("void", "Serializable", "class", "bool", "true"),
             keywords("[Obsolete] void T() {} [Serializable] class C {} bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
@@ -47537,4 +47537,405 @@ class SyntaxLanguageTest {
         )
     }
 
+
+    @Test
+    fun ser268KotlinJavaJsPy() {
+        // v0.1.268 serialization and JSON audit: Kotlin, Java and JS/TS/Python serialization words dye; generic encode and parse stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("@Serializable", "data", "class", "@SerialName", "val", "String", "@Transient", "val", "String", "val", "true"),
+            keywords("@Serializable data class User(@SerialName(n) val name: String, @Transient val cache: String); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Json", "encodeToString", "val", "Json", "decodeFromString", "val", "Json", "parseToJsonElement", "val", "buildJsonObject", "val", "true"),
+            keywords("val s = Json.encodeToString(user); val u = Json.decodeFromString<User>(s); val e = Json.parseToJsonElement(s); val o = buildJsonObject { }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Gson", "val", "toJson", "val", "fromJson", "class", "val", "ObjectMapper", "val", "writeValueAsString", "val", "readValue", "class", "val", "true"),
+            keywords("val g = Gson(); val s = g.toJson(user); val u = g.fromJson(s, User::class.java); val m = ObjectMapper(); val s2 = m.writeValueAsString(user); val u2 = m.readValue(s2, User::class.java); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "JSONObject", "val", "JSONArray", "val", "val", "true"),
+            keywords("val o = JSONObject(s); val a = JSONArray(s); val name = o.getString(k); o.put(k, v); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Moshi", "val", "class", "val", "toJson", "val", "true"),
+            keywords("val moshi = Moshi.Builder().build(); val adapter = moshi.adapter(User::class.java); val s = adapter.toJson(user); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("ObjectMapper", "new", "ObjectMapper", "String", "writeValueAsString", "readValue", "class", "boolean", "true"),
+            keywords("ObjectMapper mapper = new ObjectMapper(); String s = mapper.writeValueAsString(user); User u = mapper.readValue(s, User.class); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("class", "@JsonProperty", "String", "@JsonIgnore", "String", "@JsonCreator", "boolean", "true"),
+            keywords("class User { @JsonProperty(n) String name; @JsonIgnore String cache; @JsonCreator User() {} } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Gson", "new", "Gson", "String", "toJson", "fromJson", "class", "JSONObject", "new", "JSONObject", "JSONArray", "new", "JSONArray", "boolean", "true"),
+            keywords("Gson gson = new Gson(); String s = gson.toJson(user); User u = gson.fromJson(s, User.class); JSONObject o = new JSONObject(s); JSONArray a = new JSONArray(s); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("class", "implements", "Serializable", "private", "static", "final", "long", "serialVersionUID", "transient", "String", "boolean", "true"),
+            keywords("class User implements Serializable { private static final long serialVersionUID = 1L; transient String cache; } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "JSON", "stringify", "const", "JSON", "const", "structuredClone", "const", "true"),
+            keywords("const s = JSON.stringify(user); const u = JSON.parse(s); const c = structuredClone(user); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "TextEncoder", "const", "new", "TextDecoder", "const", "btoa", "const", "atob", "const", "true"),
+            keywords("const bytes = new TextEncoder().encode(s); const text = new TextDecoder().decode(bytes); const b = btoa(s); const raw = atob(b); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "Buffer", "from", "const", "toString", "const", "true"),
+            keywords("const b = Buffer.from(s, enc); const s2 = b.toString(enc); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "string", "JSON", "stringify", "const", "JSON", "const", "boolean", "true"),
+            keywords("const s: string = JSON.stringify(user); const u: User = JSON.parse(s); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("import", "json", "json", "dumps", "json", "loads", "json", "json", "True"),
+            keywords("import json; s = json.dumps(user); u = json.loads(s); json.dump(user, f); u2 = json.load(f); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "pickle", "pickle", "dumps", "pickle", "loads", "import", "yaml", "yaml", "safe_load", "yaml", "True"),
+            keywords("import pickle; b = pickle.dumps(user); u = pickle.loads(b); import yaml; d = yaml.safe_load(s); t = yaml.dump(d); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "base64", "base64", "b64encode", "base64", "b64decode", "from", "dataclasses", "import", "asdict", "dataclass", "asdict", "True"),
+            keywords("import base64; b = base64.b64encode(raw); raw2 = base64.b64decode(b); from dataclasses import asdict, dataclass; d = asdict(user); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "val", "true"),
+            keywords("val encode = decode; val parse = serialize; val json = gson; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Json", "val", "Json", "encodeToString", "@Serializable", "class", "data", "class", "val", "String", "val", "true"),
+            keywords("val f = Json.Default; val s = Json.encodeToString(serializer, user); @Serializable(with = Ser::class) data class U(val x: String); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("JsonNode", "readTree", "String", "writeValueAsString", "boolean", "true"),
+            keywords("JsonNode node = mapper.readTree(s); String pretty = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(user); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "JSON", "const", "JSON", "stringify", "const", "true"),
+            keywords("const revived = JSON.parse(s, reviver); const out = JSON.stringify(user, replacer, space); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("import", "marshal", "marshal", "dumps", "marshal", "loads", "import", "tomllib", "tomllib", "loads", "True"),
+            keywords("import marshal; b = marshal.dumps(user); u = marshal.loads(b); import tomllib; d = tomllib.loads(s); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("val", "Serializable", "SerialName", "val", "Transient", "true"),
+            keywords("val Serializable = SerialName; val Transient = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("json", "pickle", "True"),
+            keywords("encode = decode; serialize = parse; json = pickle; y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun ser268GoRustCCpp() {
+        // v0.1.268 serialization and JSON audit: Go, Rust, C and C++ serialization words dye; package names and struct tags stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Marshal", "Unmarshal", "MarshalIndent", "var", "true"),
+            keywords("data, err := json.Marshal(user); err = json.Unmarshal(data, &u); pretty, err := json.MarshalIndent(user, prefix, indent); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("type", "struct", "string", "string", "var", "true"),
+            keywords("type User struct { Name string `json:\"name\"` ; Cache string `json:\"-\"` }; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Marshal", "Unmarshal", "NewEncoder", "Marshal", "var", "true"),
+            keywords("data, err := xml.Marshal(user); err = xml.Unmarshal(data, &u); enc := gob.NewEncoder(w); err = enc.Encode(user); out, err := yaml.Marshal(user); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("#[derive(Serialize, Deserialize)]", "struct", "#[serde(rename = \"name\")]", "String", "#[serde(skip)]", "String", "let", "true"),
+            keywords("#[derive(Serialize, Deserialize)] struct User { #[serde(rename = \"name\")] name: String, #[serde(skip)] cache: String } let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "serde_json", "to_string", "let", "serde_json", "from_str", "let", "serde_json", "json!", "let", "true"),
+            keywords("let s = serde_json::to_string(&user).unwrap(); let u: User = serde_json::from_str(&s).unwrap(); let v = serde_json::json!({}); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("cJSON", "cJSON_Parse", "char", "cJSON_Print", "cJSON_Delete", "int"),
+            keywords("cJSON *root = cJSON_Parse(s); char *out = cJSON_Print(root); cJSON_Delete(root); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("json", "json", "string", "auto", "bool", "true"),
+            keywords("json j = json::parse(s); std::string out = j.dump(); auto u = j.get<User>(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("bool", "true"),
+            keywords("Document doc; doc.Parse(s); StringBuffer buffer; Writer writer(buffer); doc.Accept(writer); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NewEncoder", "NewDecoder", "var", "true"),
+            keywords("enc := json.NewEncoder(w); err := enc.Encode(user); dec := json.NewDecoder(r); err = dec.Decode(&u); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("type", "struct", "string", "func", "var", "true"),
+            keywords("type U struct { Name string `json:\"name,omitempty\" xml:\"name\"` }; func f() { var y = true }", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "serde_json", "to_vec", "let", "serde_json", "from_slice", "let", "to_string", "let", "true"),
+            keywords("let bytes = serde_json::to_vec(&user).unwrap(); let u: User = serde_json::from_slice(&bytes).unwrap(); let s = toml::to_string(&user).unwrap(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("json_t", "json_loads", "char", "json_dumps", "int"),
+            keywords("json_t *root = json_loads(s, flags, err); char *out = json_dumps(root, flags); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("auto", "nlohmann", "json", "string", "bool", "true"),
+            keywords("auto j = nlohmann::json::parse(s); std::string out = j.dump(indent); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("var", "Marshal", "Unmarshal", "var", "var", "true"),
+            keywords("var Marshal = Unmarshal; var encode = decode; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "let", "parse", "let", "true"),
+            keywords("let encode = decode; let serialize = parse; let y = true;", SyntaxLanguage.RUST)
+        )
+    }
+
+    @Test
+    fun ser268ObjcSwiftCsPhp() {
+        // v0.1.268 serialization and JSON audit: Objective-C, Swift, C# and PHP serialization words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSData", "NSJSONSerialization", "dataWithJSONObject", "nil", "id", "NSJSONSerialization", "JSONObjectWithData", "nil", "BOOL", "YES"),
+            keywords("NSData *data = [NSJSONSerialization dataWithJSONObject:dict options:0 error:nil]; id obj = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("struct", "Codable", "var", "String", "enum", "CodingKeys", "String", "CodingKey", "case", "let", "true"),
+            keywords("struct User: Codable { var name: String; enum CodingKeys: String, CodingKey { case name } } let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "try", "JSONEncoder", "let", "try", "JSONDecoder", "self", "let", "true"),
+            keywords("let data = try JSONEncoder().encode(user); let u = try JSONDecoder().decode(User.self, from: data); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "JsonSerializer", "var", "JsonSerializer", "bool", "true"),
+            keywords("var s = JsonSerializer.Serialize(user); var u = JsonSerializer.Deserialize<User>(s); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("class", "JsonPropertyName", "public", "string", "get", "set", "JsonIgnore", "public", "string", "get", "set", "var", "JsonConvert", "SerializeObject", "var", "JsonConvert", "DeserializeObject", "bool", "true"),
+            keywords("class User { [JsonPropertyName(n)] public string Name { get; set; } [JsonIgnore] public string Cache { get; set; } } var s = JsonConvert.SerializeObject(user); var u = JsonConvert.DeserializeObject<User>(s); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "XmlSerializer", "typeof", "var", "bool", "true"),
+            keywords("var ser = new XmlSerializer(typeof(User)); ser.Serialize(writer, user); var u = ser.Deserialize(reader); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$s", "json_encode", "\$user", "\$u", "json_decode", "\$s", "true", "\$y", "true"),
+            keywords("<?php \$s = json_encode(\$user); \$u = json_decode(\$s, true); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$s", "serialize", "\$user", "\$u", "unserialize", "\$s", "\$b", "base64_encode", "\$raw", "\$raw2", "base64_decode", "\$b", "\$y", "true"),
+            keywords("<?php \$s = serialize(\$user); \$u = unserialize(\$s); \$b = base64_encode(\$raw); \$raw2 = base64_decode(\$b); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("BOOL", "NSJSONSerialization", "isValidJSONObject", "BOOL", "YES"),
+            keywords("BOOL ok = [NSJSONSerialization isValidJSONObject:dict]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("struct", "Encodable", "Decodable", "var", "String", "let", "JSONEncoder", "let", "true"),
+            keywords("struct U: Encodable, Decodable { var name: String } let enc = JSONEncoder(); enc.outputFormatting = .prettyPrinted; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "JsonNode", "Parse", "var", "JsonDocument", "Parse", "var", "new", "JsonSerializerOptions", "bool", "true"),
+            keywords("var node = JsonNode.Parse(s); var doc = JsonDocument.Parse(s); var opts = new JsonSerializerOptions(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$s", "json_encode", "\$user", "JSON_PRETTY_PRINT", "\$err", "json_last_error", "\$y", "true"),
+            keywords("<?php \$s = json_encode(\$user, JSON_PRETTY_PRINT); \$err = json_last_error(); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("var", "var", "bool", "true"),
+            keywords("var encode = decode; var serialize = parse; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+    }
+
+    @Test
+    fun ser268RubyLuaDartScala() {
+        // v0.1.268 serialization and JSON audit: Ruby, Lua, Dart and Scala serialization words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("JSON", "JSON", "JSON", "true"),
+            keywords("s = JSON.generate(user); u = JSON.parse(s); s2 = JSON.dump(user); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Marshal", "Marshal", "load", "YAML", "load", "YAML", "Base64", "encode64", "Base64", "decode64", "true"),
+            keywords("b = Marshal.dump(user); u = Marshal.load(b); d = YAML.load(s); t = YAML.dump(d); e = Base64.encode64(raw); r = Base64.decode64(e); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "cjson", "require", "local", "cjson", "local", "cjson", "local", "true"),
+            keywords("local cjson = require('cjson'); local s = cjson.encode(user); local u = cjson.decode(s); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "require", "local", "local", "string", "local", "string", "local", "true"),
+            keywords("local json = require('dkjson'); local s = json.encode(user); local packed = string.pack(fmt, value); local v = string.unpack(fmt, packed); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "jsonEncode", "var", "jsonDecode", "var", "true"),
+            keywords("var s = jsonEncode(user); var u = jsonDecode(s); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("@JsonSerializable", "class", "fromJson", "Map", "String", "dynamic", "Map", "String", "dynamic", "toJson", "var", "true"),
+            keywords("@JsonSerializable() class User { User.fromJson(Map<String, dynamic> json) {} Map<String, dynamic> toJson() => {}; } var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "ujson", "val", "true"),
+            keywords("val s = write(user); val u = read[User](s); val v = ujson.read(s); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "asJson", "val", "noSpaces", "val", "val", "true"),
+            keywords("val json = user.asJson; val s = json.noSpaces; val u = decode[User](s); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("JSON", "pretty_generate", "YAML", "safe_load", "Base64", "strict_encode64", "true"),
+            keywords("s = JSON.pretty_generate(user); d = YAML.safe_load(s); e = Base64.strict_encode64(raw); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "local", "cjson", "local", "true"),
+            keywords("local encode = decode; local json = cjson; local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "utf8", "var", "utf8", "var", "base64Encode", "var", "true"),
+            keywords("var bytes = utf8.encode(s); var text = utf8.decode(bytes); var b = base64Encode(bytes); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords("val parsed = scala.util.parsing.json.JSON.parseFull(s); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun ser268GroovyHsExSqlShell() {
+        // v0.1.268 serialization and JSON audit: Groovy, Haskell, Elixir and SQL serialization words dye; shell jq and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "new", "JsonSlurper", "def", "parseText", "def", "JsonOutput", "toJson", "def", "new", "JsonBuilder", "def", "true"),
+            keywords("def slurper = new JsonSlurper(); def u = slurper.parseText(s); def out = JsonOutput.toJson(user); def builder = new JsonBuilder(user); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "XmlSlurper", "parseText", "def", "new", "XmlParser", "parseText", "def", "true"),
+            keywords("def root = new XmlSlurper().parseText(s); def root2 = new XmlParser().parseText(s); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("encode", "decode", "eitherDecode", "True"),
+            keywords("a = encode user; b = decode s; c = eitherDecode s; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("instance", "ToJSON", "instance", "FromJSON", "deriveJSON", "True"),
+            keywords("instance ToJSON User; instance FromJSON User; x = \$(deriveJSON defaultOptions ''User); z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Jason", "Jason", ":ok", "Jason", "true"),
+            keywords("s = Jason.encode!(user); u = Jason.decode!(s); {:ok, s2} = Jason.encode(user); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf(":erlang", "term_to_binary", ":erlang", "binary_to_term", "Base", "encode64", "Base", "true"),
+            keywords("b = :erlang.term_to_binary(user); u = :erlang.binary_to_term(b); e = Base.encode64(raw); r = Base.decode64!(e); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "JSON_EXTRACT", "JSON_OBJECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT JSON_EXTRACT(doc, path), JSON_OBJECT(k, v), doc -> k, doc ->> k FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "CAST", "AS", "JSON", "XMLPARSE", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CAST(s AS JSON), XMLPARSE(DOCUMENT s) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("echo", "jq", "echo", "base64"),
+            keywords("echo data | jq .name; echo data | base64; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("data", "flag", "true"),
+            keywords("data: !!binary aGVsbG8=\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("point", "x", "y", "flag", "true"),
+            keywords("point = { x = 1, y = 2 }\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<user", "name", "<flag", "</flag", "</user"),
+            keywords("<user name='x'><flag>true</flag></user>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("a", "content"),
+            keywords("a { content: 'json'; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<script", "type", "</script"),
+            keywords("<script type='application/json'>{\"flag\": true}</script>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("data", "flag", "true"),
+            keywords("data=json\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("```json\n{\"flag\": true}\n```", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+json_encode true\n-false line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("syscall"),
+            keywords("syscall; ret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("def", "JsonOutput", "prettyPrint", "def", "true"),
+            keywords("def pretty = JsonOutput.prettyPrint(s); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("encodeFile", "decodeFileStrict", "True"),
+            keywords("a = encodeFile path user; b = decodeFileStrict path; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Poison", "Poison", "true"),
+            keywords("s = Poison.encode!(user); u = Poison.decode!(s); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "JSON_ARRAY", "JSON_VALUE", "TO_JSON", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT JSON_ARRAY(a, b), JSON_VALUE(doc, path), TO_JSON(user) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("jq", "base64"),
+            keywords("jq --version; base64 --help; y=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: json\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = 'json'\nflag = true", SyntaxLanguage.TOML)
+        )
+    }
 }
