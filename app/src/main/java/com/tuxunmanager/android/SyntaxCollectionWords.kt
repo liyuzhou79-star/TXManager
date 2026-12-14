@@ -2707,3 +2707,123 @@ internal val CSS_OPT_WORDS = setOf(
     "none", "initial", "inherit", "unset",
     "revert", "revert-layer"
 )
+
+/** sequence and yield, asSequence and Iterator beside orEmpty. (v0.1.283 functional audit). */
+internal val KOTLIN_FN_WORDS = KOTLIN_OPT_WORDS + setOf(
+    "sequence", "yield", "yieldAll", "asSequence",
+    "iterator", "Iterator", "asIterable", "generateSequence",
+    "emptySequence", "withIndex", "associateBy", "MutableIterator",
+    "ListIterator", "hasNext", "next", "listIterator"
+)
+
+/** Iterator and hasNext, Collectors and IntStream beside ofNullable; sum stays plain. (v0.1.283 functional audit). */
+internal val JAVA_FN_WORDS = JAVA_OPT_WORDS + setOf(
+    "Iterator", "iterator", "hasNext", "next",
+    "Collectors", "IntStream", "LongStream", "DoubleStream",
+    "Spliterator", "spliterator", "forEachRemaining", "reduce",
+    "groupingBy", "joining", "toMap", "toSet",
+    "counting", "summingInt", "range"
+)
+
+/** iterator and next beside getContext; done and value stay plain. (v0.1.283 functional audit). */
+internal val JAVASCRIPT_FN_WORDS = JAVASCRIPT_GFX_WORDS + setOf(
+    "iterator", "next", "asyncIterator"
+)
+
+/** Iterator and Iterable, IteratorResult beside NonNullable. (v0.1.283 functional audit). */
+internal val TYPESCRIPT_FN_WORDS = TYPESCRIPT_OPT_WORDS + setOf(
+    "Iterator", "Iterable", "IteratorResult", "AsyncIterator",
+    "AsyncIterable"
+)
+
+/** chain and islice, groupby and accumulate beside Image; module names stay plain. (v0.1.283 functional audit). */
+internal val PYTHON_FN_WORDS = PYTHON_GFX_WORDS + setOf(
+    "chain", "islice", "groupby", "accumulate",
+    "permutations", "combinations", "product", "cycle",
+    "repeat", "partial", "reduce"
+)
+
+/** iter_mut and enumerate, zip and chain beside unwrap; empty stays plain. (v0.1.283 functional audit). */
+internal val RUST_FN_WORDS = RUST_OPT_WORDS + setOf(
+    "iter_mut", "enumerate", "zip", "chain",
+    "take", "skip", "count", "sum",
+    "any", "all", "find", "flat_map",
+    "rev", "cloned", "copied", "Iterator",
+    "next", "peekable", "step_by", "partition",
+    "min", "max", "position", "nth",
+    "last", "once", "repeat"
+)
+
+/** flatMap and foldRight, zipWithIndex and LazyList beside getOrElse; view stays plain. (v0.1.283 functional audit). */
+internal val SCALA_FN_WORDS = SCALA_OPT_WORDS + setOf(
+    "flatMap", "foldRight", "zipWithIndex", "iterator",
+    "Iterator", "sortBy", "LazyList", "continually",
+    "unfold"
+)
+
+/** cycle and unfoldr, scanl1 and zip3 beside fromMaybe. (v0.1.283 functional audit). */
+internal val HASKELL_FN_WORDS = HASKELL_OPT_WORDS + setOf(
+    "cycle", "unfoldr", "scanl1", "zip3",
+    "intersperse", "intercalate"
+)
+
+/** inject and each_with_index, flat_map and Enumerator beside presence. (v0.1.283 functional audit). */
+internal val RUBY_FN_WORDS = RUBY_OPT_WORDS + setOf(
+    "inject", "each_with_index", "each_with_object", "flat_map",
+    "group_by", "any", "all", "find",
+    "collect", "each_slice", "each_cons", "lazy",
+    "to_enum", "Enumerator", "sum", "min_by",
+    "max_by"
+)
+
+/** compactMap and flatMap, forEach and enumerated beside success. (v0.1.283 functional audit). */
+internal val SWIFT_FN_WORDS = SWIFT_OPT_WORDS + setOf(
+    "compactMap", "flatMap", "forEach", "reversed",
+    "enumerated", "dropFirst", "makeIterator", "next",
+    "AnySequence"
+)
+
+/** iterator and Iterator, whereType and followedBy beside Canvas. (v0.1.283 functional audit). */
+internal val DART_FN_WORDS = DART_GFX_WORDS + setOf(
+    "iterator", "Iterator", "whereType", "followedBy",
+    "cast"
+)
+
+/** Aggregate and IEnumerator, MoveNext and SelectMany beside Nullable. (v0.1.283 functional audit). */
+internal val CSHARP_FN_WORDS = CSHARP_OPT_WORDS + setOf(
+    "Aggregate", "IEnumerator", "GetEnumerator", "MoveNext",
+    "SelectMany", "Enumerable", "Range", "Zip",
+    "GetAsyncEnumerator", "MoveNextAsync", "Cast", "OfType"
+)
+
+/** iterator_to_array and array_walk, iterator and traversable beside imagecreate; stored lowercase. (v0.1.283 functional audit). */
+internal val PHP_FN_WORDS = PHP_GFX_WORDS + setOf(
+    "iterator_to_array", "array_walk", "array_column", "iterator",
+    "traversable", "iteratoraggregate", "arrayiterator"
+)
+
+/** Stream and each, with_index and flat_map beside apply. (v0.1.283 functional audit). */
+internal val ELIXIR_FN_WORDS = ELIXIR_REFL_WORDS + setOf(
+    "Stream", "each", "zip", "with_index",
+    "flat_map", "into", "iterate", "cycle",
+    "repeatedly", "unfold", "frequencies"
+)
+
+/** eachWithIndex and any, every and sum beside metaClass. (v0.1.283 functional audit). */
+internal val GROOVY_FN_WORDS = GROOVY_REFL_WORDS + setOf(
+    "eachWithIndex", "any", "every", "sum"
+)
+
+/** cbegin and cend, advance and distance beside optional. (v0.1.283 functional audit). */
+internal val CPLUSPLUS_FN_WORDS = CPLUSPLUS_OPT_WORDS + setOf(
+    "cbegin", "cend", "rbegin", "rend",
+    "advance", "distance", "for_each", "copy",
+    "views", "iterator", "const_iterator", "back_inserter",
+    "make_move_iterator", "ranges"
+)
+
+/** enumerateObjectsUsingBlock and NSEnumerator beside Nil. (v0.1.283 functional audit). */
+internal val OBJECTIVE_C_FN_WORDS = OBJECTIVE_C_OPT_WORDS + setOf(
+    "enumerateObjectsUsingBlock", "enumerateKeysAndObjectsUsingBlock", "NSEnumerator", "objectEnumerator",
+    "nextObject", "reverseObjectEnumerator"
+)

@@ -49790,7 +49790,7 @@ class SyntaxLanguageTest {
             keywords("db = SQLite3::Database.new(path); rows = db.execute(q); db.transaction { db.execute(q) }; y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
-            listOf(":users", "true", "true"),
+            listOf(":users", "true", "all", "true"),
             keywords("DB = Sequel.connect(url); users = DB[:users].where(active: true).all; y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
@@ -50468,7 +50468,7 @@ class SyntaxLanguageTest {
             keywords("const p = new Proxy(obj, handler); const d = Object.getOwnPropertyDescriptor(obj, key); Object.defineProperty(obj, key, desc); Object.freeze(obj); Object.seal(obj); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "Symbol", "const", "Symbol", "for", "const", "Object", "getPrototypeOf", "Object", "setPrototypeOf", "const", "Object", "keys", "const", "true"),
+            listOf("const", "Symbol", "iterator", "const", "Symbol", "for", "const", "Object", "getPrototypeOf", "Object", "setPrototypeOf", "const", "Object", "keys", "const", "true"),
             keywords("const s = Symbol.iterator; const t = Symbol.for(name); const pr = Object.getPrototypeOf(obj); Object.setPrototypeOf(obj, proto); const ks = Object.keys(obj); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -52421,6 +52421,466 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("mov \$0x10, %eax\nadd \$1, %ebx\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun fn283KotlinJavaJsPy() {
+        // v0.1.283 functional audit: Kotlin sequence and yield, Java Iterator and Collectors, JS iterator and next, Python itertools family dye; done and value and module names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "sequence", "yield", "yieldAll", "val", "asSequence", "map", "filter", "true", "val", "iterator", "val", "Iterable", "Int", "val", "Iterator", "Int", "val", "asIterable", "val", "generateSequence", "val", "sequenceOf", "val", "emptySequence", "Int", "val", "true"),
+            keywords("val s = sequence { yield(1); yieldAll(xs) }; val a = xs.asSequence().map { it }.filter { true }; val i = xs.iterator(); val b: Iterable<Int> = xs; val c: Iterator<Int> = i; val d = xs.asIterable(); val e = generateSequence(1) { it }; val f = sequenceOf(1,2); val g = emptySequence<Int>(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val s = sequence { yield(1); yieldAll(xs) }; val a = xs.asSequence().map { it }.filter { true }; val i = xs.iterator(); val b: Iterable<Int> = xs; val c: Iterator<Int> = i; val d = xs.asIterable(); val e = generateSequence(1) { it }; val f = sequenceOf(1,2); val g = emptySequence<Int>(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "map", "filter", "true", "fold", "val", "reduce", "val", "flatMap", "val", "forEach", "println", "val", "zip", "val", "withIndex", "val", "take", "drop", "val", "sorted", "val", "reversed", "val", "sum", "val", "any", "true", "val", "all", "true", "val", "count", "val", "groupBy", "val", "associateBy", "val", "chunked", "val", "windowed", "val", "distinct", "val", "true"),
+            keywords("val a = xs.map { it }.filter { true }.fold(0) { acc, v -> acc }; val b = xs.reduce { acc, v -> acc }; val c = xs.flatMap { it }; val d = xs.forEach { println(it) }; val e = xs.zip(ys); val f = xs.withIndex(); val g = xs.take(2).drop(1); val h = xs.sorted(); val i = xs.reversed(); val j = xs.sum(); val k = xs.any { true }; val l = xs.all { true }; val m = xs.count(); val n = xs.groupBy { it }; val o = xs.associateBy { it }; val p = xs.chunked(2); val q = xs.windowed(2); val r = xs.distinct(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = xs.map { it }.filter { true }.fold(0) { acc, v -> acc }; val b = xs.reduce { acc, v -> acc }; val c = xs.flatMap { it }; val d = xs.forEach { println(it) }; val e = xs.zip(ys); val f = xs.withIndex(); val g = xs.take(2).drop(1); val h = xs.sorted(); val i = xs.reversed(); val j = xs.sum(); val k = xs.any { true }; val l = xs.all { true }; val m = xs.count(); val n = xs.groupBy { it }; val o = xs.associateBy { it }; val p = xs.chunked(2); val q = xs.windowed(2); val r = xs.distinct(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Sequence", "Int", "val", "MutableIterator", "Int", "val", "ListIterator", "Int", "val", "hasNext", "val", "next", "val", "listIterator", "val", "asSequence", "val", "true"),
+            keywords("val a: Sequence<Int> = s; val b: MutableIterator<Int> = i; val c: ListIterator<Int> = l; val d = i.hasNext(); val e = i.next(); val f = xs.listIterator(); val g = xs.asSequence().constrainOnce(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Sequence<Int> = s; val b: MutableIterator<Int> = i; val c: ListIterator<Int> = l; val d = i.hasNext(); val e = i.next(); val f = xs.listIterator(); val g = xs.asSequence().constrainOnce(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Iterator", "String", "iterator", "Iterable", "String", "boolean", "hasNext", "String", "next", "var", "stream", "map", "filter", "true", "collect", "Collectors", "toList", "var", "Stream", "var", "IntStream", "range", "boolean", "true"),
+            keywords("Iterator<String> it = xs.iterator(); Iterable<String> ib = xs; boolean h = it.hasNext(); String n = it.next(); var s = xs.stream().map(x -> x).filter(x -> true).collect(Collectors.toList()); var t = Stream.of(1,2); var u = IntStream.range(0,3); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Iterator<String> it = xs.iterator(); Iterable<String> ib = xs; boolean h = it.hasNext(); String n = it.next(); var s = xs.stream().map(x -> x).filter(x -> true).collect(Collectors.toList()); var t = Stream.of(1,2); var u = IntStream.range(0,3); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("var", "stream", "reduce", "Integer", "var", "stream", "sorted", "distinct", "limit", "skip", "count", "forEach", "System", "println", "var", "Collectors", "groupingBy", "var", "Collectors", "joining", "boolean", "true"),
+            keywords("var a = xs.stream().reduce(0, Integer::sum); var b = xs.stream().sorted().distinct().limit(2).skip(1).count(); xs.forEach(System.out::println); var c = Collectors.groupingBy(x -> x); var d = Collectors.joining(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = xs.stream().reduce(0, Integer::sum); var b = xs.stream().sorted().distinct().limit(2).skip(1).count(); xs.forEach(System.out::println); var c = Collectors.groupingBy(x -> x); var d = Collectors.joining(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Spliterator", "String", "spliterator", "forEachRemaining", "var", "LongStream", "range", "var", "DoubleStream", "var", "stream", "collect", "Collectors", "toMap", "var", "Collectors", "toSet", "var", "Collectors", "counting", "var", "Collectors", "summingInt", "boolean", "true"),
+            keywords("Spliterator<String> sp = xs.spliterator(); it.forEachRemaining(x -> x); var a = LongStream.range(0,3); var b = DoubleStream.of(1.0); var c = xs.stream().collect(Collectors.toMap(k -> k, v -> v)); var d = Collectors.toSet(); var e = Collectors.counting(); var f = Collectors.summingInt(x -> 1); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Spliterator<String> sp = xs.spliterator(); it.forEachRemaining(x -> x); var a = LongStream.range(0,3); var b = DoubleStream.of(1.0); var c = xs.stream().collect(Collectors.toMap(k -> k, v -> v)); var d = Collectors.toSet(); var e = Collectors.counting(); var f = Collectors.summingInt(x -> 1); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "it", "Symbol", "iterator", "let", "it", "next", "let", "let", "let", "Object", "entries", "let", "Object", "keys", "let", "Object", "values", "let", "Array", "from", "let", "Array", "of", "let", "map", "filter", "true", "reduce", "forEach", "let", "find", "true", "let", "some", "true", "let", "every", "true", "let", "flatMap", "const", "true"),
+            keywords("let it = xs[Symbol.iterator](); let r = it.next(); let d = r.done; let v = r.value; let e = Object.entries(o); let k = Object.keys(o); let vals = Object.values(o); let a = Array.from(xs); let b = Array.of(1,2); let c = xs.map(x => x).filter(x => true).reduce((a,b) => a, 0); xs.forEach(x => x); let f = xs.find(x => true); let g = xs.some(x => true); let h = xs.every(x => true); let i = xs.flatMap(x => x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let it = xs[Symbol.iterator](); let r = it.next(); let d = r.done; let v = r.value; let e = Object.entries(o); let k = Object.keys(o); let vals = Object.values(o); let a = Array.from(xs); let b = Array.of(1,2); let c = xs.map(x => x).filter(x => true).reduce((a,b) => a, 0); xs.forEach(x => x); let f = xs.find(x => true); let g = xs.some(x => true); let h = xs.every(x => true); let i = xs.flatMap(x => x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Symbol", "asyncIterator", "let", "Object", "const", "true"),
+            keywords("let a = xs[Symbol.asyncIterator](); let b = Object.hasOwn(o, 'x'); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("'x'"),
+            strings("let a = xs[Symbol.asyncIterator](); let b = Object.hasOwn(o, 'x'); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "it", "Iterator", "number", "Symbol", "iterator", "let", "Iterable", "number", "let", "IteratorResult", "number", "it", "next", "let", "Object", "entries", "let", "Array", "from", "const", "boolean", "true"),
+            keywords("let it: Iterator<number> = xs[Symbol.iterator](); let ib: Iterable<number> = xs; let r: IteratorResult<number> = it.next(); let e = Object.entries(o); let a = Array.from(xs); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let it: Iterator<number> = xs[Symbol.iterator](); let ib: Iterable<number> = xs; let r: IteratorResult<number> = it.next(); let e = Object.entries(o); let a = Array.from(xs); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("iter", "next", "enumerate", "zip", "range", "map", "str", "filter", "None", "sorted", "reversed", "all", "any", "sum", "len", "list", "tuple", "set", "dict", "min", "max", "True"),
+            keywords("a = iter(xs); b = next(a); c = enumerate(xs); d = zip(xs, ys); e = range(3); f = map(str, xs); g = filter(None, xs); h = sorted(xs); i = reversed(xs); j = all(xs); k = any(xs); l = sum(xs); m = len(xs); n = list(xs); o = tuple(xs); p = set(xs); q = dict(xs); r = min(xs); s = max(xs); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = iter(xs); b = next(a); c = enumerate(xs); d = zip(xs, ys); e = range(3); f = map(str, xs); g = filter(None, xs); h = sorted(xs); i = reversed(xs); j = all(xs); k = any(xs); l = sum(xs); m = len(xs); n = list(xs); o = tuple(xs); p = set(xs); q = dict(xs); r = min(xs); s = max(xs); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "chain", "islice", "groupby", "reduce", "True"),
+            keywords("import itertools; a = itertools.chain(xs, ys); b = itertools.islice(xs, 2); c = itertools.groupby(xs); d = functools.reduce(f, xs); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import itertools; a = itertools.chain(xs, ys); b = itertools.islice(xs, 2); c = itertools.groupby(xs); d = functools.reduce(f, xs); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("accumulate", "product", "permutations", "combinations", "repeat", "count", "cycle", "partial", "True"),
+            keywords("a = itertools.accumulate(xs); b = itertools.product(xs, ys); c = itertools.permutations(xs); d = itertools.combinations(xs, 2); e = itertools.repeat(1); f = itertools.count(); g = itertools.cycle(xs); h = functools.partial(f, 1); i = operator.itemgetter(0); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = itertools.accumulate(xs); b = itertools.product(xs, ys); c = itertools.permutations(xs); d = itertools.combinations(xs, 2); e = itertools.repeat(1); f = itertools.count(); g = itertools.cycle(xs); h = functools.partial(f, 1); i = operator.itemgetter(0); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun fn283RustScalaHsRuby() {
+        // v0.1.283 functional audit: Rust iter_mut and chain, Scala flatMap and foldRight, Haskell cycle and unfoldr, Ruby inject and each_with_index dye; view and empty stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "iter", "map", "filter", "true", "collect", "Vec", "let", "into_iter", "let", "iter_mut", "let", "iter", "fold", "let", "iter", "enumerate", "let", "iter", "zip", "iter", "let", "iter", "chain", "iter", "let", "iter", "take", "skip", "let", "iter", "count", "let", "iter", "sum", "i32", "let", "iter", "any", "true", "let", "iter", "all", "true", "let", "iter", "find", "true", "let", "iter", "flat_map", "let", "iter", "rev", "let", "iter", "cloned", "let", "iter", "copied", "let", "iter", "collect", "Vec", "let", "Iterator", "next", "mut", "let", "true"),
+            keywords("let a = xs.iter().map(|x| x).filter(|x| true).collect::<Vec<_>>(); let b = xs.into_iter(); let c = xs.iter_mut(); let d = xs.iter().fold(0, |acc, x| acc); let e = xs.iter().enumerate(); let f = xs.iter().zip(ys.iter()); let g = xs.iter().chain(ys.iter()); let h = xs.iter().take(2).skip(1); let i = xs.iter().count(); let j = xs.iter().sum::<i32>(); let k = xs.iter().any(|x| true); let l = xs.iter().all(|x| true); let m = xs.iter().find(|x| true); let n = xs.iter().flat_map(|x| x); let o = xs.iter().rev(); let p = xs.iter().cloned(); let q = xs.iter().copied(); let r = xs.iter().collect::<Vec<_>>(); let s = Iterator::next(&mut it); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = xs.iter().map(|x| x).filter(|x| true).collect::<Vec<_>>(); let b = xs.into_iter(); let c = xs.iter_mut(); let d = xs.iter().fold(0, |acc, x| acc); let e = xs.iter().enumerate(); let f = xs.iter().zip(ys.iter()); let g = xs.iter().chain(ys.iter()); let h = xs.iter().take(2).skip(1); let i = xs.iter().count(); let j = xs.iter().sum::<i32>(); let k = xs.iter().any(|x| true); let l = xs.iter().all(|x| true); let m = xs.iter().find(|x| true); let n = xs.iter().flat_map(|x| x); let o = xs.iter().rev(); let p = xs.iter().cloned(); let q = xs.iter().copied(); let r = xs.iter().collect::<Vec<_>>(); let s = Iterator::next(&mut it); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "Box", "dyn", "Iterator", "i32", "let", "iter", "peekable", "let", "iter", "step_by", "let", "iter", "partition", "Vec", "true", "let", "iter", "min", "let", "iter", "max", "let", "iter", "position", "true", "let", "iter", "nth", "let", "iter", "last", "let", "iter", "once", "let", "iter", "repeat", "let", "iter", "i32", "let", "true"),
+            keywords("let a: Box<dyn Iterator<Item = i32>> = b; let c = xs.iter().peekable(); let d = xs.iter().step_by(2); let e = xs.iter().partition::<Vec<_>, _>(|x| true); let f = xs.iter().min(); let g = xs.iter().max(); let h = xs.iter().position(|x| true); let i = xs.iter().nth(2); let j = xs.iter().last(); let k = std::iter::once(1); let l = std::iter::repeat(1); let m = std::iter::empty::<i32>(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Box<dyn Iterator<Item = i32>> = b; let c = xs.iter().peekable(); let d = xs.iter().step_by(2); let e = xs.iter().partition::<Vec<_>, _>(|x| true); let f = xs.iter().min(); let g = xs.iter().max(); let h = xs.iter().position(|x| true); let i = xs.iter().nth(2); let j = xs.iter().last(); let k = std::iter::once(1); let l = std::iter::repeat(1); let m = std::iter::empty::<i32>(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("val", "map", "filter", "true", "flatMap", "val", "foldLeft", "val", "foldRight", "val", "reduce", "val", "zipWithIndex", "val", "zip", "val", "foreach", "println", "val", "iterator", "val", "Iterator", "Int", "iterator", "val", "Iterable", "Int", "val", "groupBy", "val", "sortBy", "val", "take", "drop", "val", "true"),
+            keywords("val a = xs.map(x => x).filter(x => true).flatMap(x => x); val b = xs.foldLeft(0)((acc, x) => acc); val c = xs.foldRight(0)((x, acc) => acc); val d = xs.reduce((a, b) => a); val e = xs.zipWithIndex; val f = xs.zip(ys); val g = xs.foreach(println); val h = xs.iterator; val i: Iterator[Int] = xs.iterator; val j: Iterable[Int] = xs; val k = xs.groupBy(x => x); val l = xs.sortBy(x => x); val m = xs.take(2).drop(1); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = xs.map(x => x).filter(x => true).flatMap(x => x); val b = xs.foldLeft(0)((acc, x) => acc); val c = xs.foldRight(0)((x, acc) => acc); val d = xs.reduce((a, b) => a); val e = xs.zipWithIndex; val f = xs.zip(ys); val g = xs.foreach(println); val h = xs.iterator; val i: Iterator[Int] = xs.iterator; val j: Iterable[Int] = xs; val k = xs.groupBy(x => x); val l = xs.sortBy(x => x); val m = xs.take(2).drop(1); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "LazyList", "val", "Iterator", "continually", "val", "Iterator", "unfold", "None", "val", "map", "val", "true"),
+            keywords("val a = LazyList.from(1); val b = Iterator.continually(1); val c = Iterator.unfold(0)(x => None); val d = xs.view.map(x => x); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = LazyList.from(1); val b = Iterator.continually(1); val c = Iterator.unfold(0)(x => None); val d = xs.view.map(x => x); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("map", "filter", "foldl", "foldr", "zip", "zipWith", "scanl", "scanr", "takeWhile", "dropWhile", "take", "drop", "reverse", "sum", "product", "concat", "concatMap", "any", "all", "iterate", "repeat", "cycle", "replicate", "True"),
+            keywords("a = map f xs\nb = filter p xs\nc = foldl f 0 xs\nd = foldr f 0 xs\ne = zip xs ys\nf = zipWith g xs ys\ng = scanl f 0 xs\nh = scanr f 0 xs\ni = takeWhile p xs\nj = dropWhile p xs\nk = take 2 xs\nl = drop 1 xs\nm = reverse xs\nn = sum xs\no = product xs\np = concat xs\nq = concatMap f xs\nr = any p xs\ns = all p xs\nt = iterate f x\nu = repeat x\nv = cycle xs\nw = replicate 3 x\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = map f xs\nb = filter p xs\nc = foldl f 0 xs\nd = foldr f 0 xs\ne = zip xs ys\nf = zipWith g xs ys\ng = scanl f 0 xs\nh = scanr f 0 xs\ni = takeWhile p xs\nj = dropWhile p xs\nk = take 2 xs\nl = drop 1 xs\nm = reverse xs\nn = sum xs\no = product xs\np = concat xs\nq = concatMap f xs\nr = any p xs\ns = all p xs\nt = iterate f x\nu = repeat x\nv = cycle xs\nw = replicate 3 x\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("unfoldr", "foldl1", "scanl1", "zip3", "unzip", "intersperse", "intercalate", "True"),
+            keywords("a = unfoldr f x\nb = foldl1 f xs\nc = scanl1 f xs\nd = zip3 xs ys zs\ne = unzip xs\nf = intersperse x xs\ng = intercalate xs ys\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = unfoldr f x\nb = foldl1 f xs\nc = scanl1 f xs\nd = zip3 xs ys zs\ne = unzip xs\nf = intersperse x xs\ng = intercalate xs ys\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("each", "map", "select", "true", "reject", "true", "inject", "reduce", "each_with_index", "each_with_object", "flat_map", "sort_by", "group_by", "zip", "to_a", "count", "any", "true", "p", "all", "true", "find", "true", "collect", "true"),
+            keywords("a = xs.each { |x| x }\nb = xs.map { |x| x }\nc = xs.select { |x| true }\nd = xs.reject { |x| true }\ne = xs.inject(0) { |acc, x| acc }\nf = xs.reduce(:+)\ng = xs.each_with_index { |x, i| x }\nh = xs.each_with_object([]) { |x, acc| acc }\ni = xs.flat_map { |x| x }\nj = xs.sort_by { |x| x }\nk = xs.group_by { |x| x }\nl = xs.zip(ys)\nm = xs.to_a\nn = xs.count\no = xs.any? { true }\np = xs.all? { true }\nq = xs.find { true }\nr = xs.collect { |x| x }\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = xs.each { |x| x }\nb = xs.map { |x| x }\nc = xs.select { |x| true }\nd = xs.reject { |x| true }\ne = xs.inject(0) { |acc, x| acc }\nf = xs.reduce(:+)\ng = xs.each_with_index { |x, i| x }\nh = xs.each_with_object([]) { |x, acc| acc }\ni = xs.flat_map { |x| x }\nj = xs.sort_by { |x| x }\nk = xs.group_by { |x| x }\nl = xs.zip(ys)\nm = xs.to_a\nn = xs.count\no = xs.any? { true }\np = xs.all? { true }\nq = xs.find { true }\nr = xs.collect { |x| x }\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("each_slice", "each_cons", "lazy", "map", "to_enum", "Enumerator", "new", "sum", "min_by", "max_by", "true"),
+            keywords("a = xs.each_slice(2) { |s| s }\nb = xs.each_cons(2) { |s| s }\nc = xs.lazy.map { |x| x }\nd = xs.to_enum\ne = Enumerator.new { |y| y }\nf = xs.sum\ng = xs.min_by { |x| x }\nh = xs.max_by { |x| x }\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = xs.each_slice(2) { |s| s }\nb = xs.each_cons(2) { |s| s }\nc = xs.lazy.map { |x| x }\nd = xs.to_enum\ne = Enumerator.new { |y| y }\nf = xs.sum\ng = xs.min_by { |x| x }\nh = xs.max_by { |x| x }\ny = true", SyntaxLanguage.RUBY)
+        )
+    }
+
+    @Test
+    fun fn283SwiftDartCsPhp() {
+        // v0.1.283 functional audit: Swift compactMap and forEach, Dart iterator and whereType, C# Aggregate and IEnumerator, PHP iterator_to_array and Iterator dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "map", "filter", "in", "true", "reduce", "let", "compactMap", "let", "flatMap", "forEach", "print", "let", "sorted", "let", "reversed", "let", "zip", "let", "enumerated", "let", "contains", "let", "first", "where", "in", "true", "let", "dropFirst", "let", "prefix", "let", "lazy", "map", "let", "true"),
+            keywords("let a = xs.map { \$0 }.filter { _ in true }.reduce(0, +); let b = xs.compactMap { \$0 }; let c = xs.flatMap { \$0 }; xs.forEach { print(\$0) }; let d = xs.sorted(); let e = xs.reversed(); let f = zip(xs, ys); let g = xs.enumerated(); let h = xs.contains(1); let i = xs.first(where: { _ in true }); let j = xs.dropFirst(); let k = xs.prefix(2); let l = xs.lazy.map { \$0 }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = xs.map { \$0 }.filter { _ in true }.reduce(0, +); let b = xs.compactMap { \$0 }; let c = xs.flatMap { \$0 }; xs.forEach { print(\$0) }; let d = xs.sorted(); let e = xs.reversed(); let f = zip(xs, ys); let g = xs.enumerated(); let h = xs.contains(1); let i = xs.first(where: { _ in true }); let j = xs.dropFirst(); let k = xs.prefix(2); let l = xs.lazy.map { \$0 }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "makeIterator", "var", "makeIterator", "let", "next", "let", "AnySequence", "Int", "let", "true"),
+            keywords("let a = xs.makeIterator(); var it = xs.makeIterator(); let b = it.next(); let c: AnySequence<Int> = s; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = xs.makeIterator(); var it = xs.makeIterator(); let b = it.next(); let c: AnySequence<Int> = s; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "map", "where", "true", "fold", "var", "reduce", "var", "expand", "forEach", "print", "var", "toList", "var", "iterator", "Iterator", "int", "iterator", "Iterable", "int", "var", "whereType", "int", "var", "take", "skip", "var", "any", "true", "var", "every", "true", "var", "firstWhere", "true", "var", "true"),
+            keywords("var a = xs.map((x) => x).where((x) => true).fold(0, (acc, x) => acc); var b = xs.reduce((a, b) => a); var c = xs.expand((x) => x); xs.forEach(print); var d = xs.toList(); var e = xs.iterator; Iterator<int> it = xs.iterator; Iterable<int> ib = xs; var f = xs.whereType<int>(); var g = xs.take(2).skip(1); var h = xs.any((x) => true); var i = xs.every((x) => true); var j = xs.firstWhere((x) => true); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = xs.map((x) => x).where((x) => true).fold(0, (acc, x) => acc); var b = xs.reduce((a, b) => a); var c = xs.expand((x) => x); xs.forEach(print); var d = xs.toList(); var e = xs.iterator; Iterator<int> it = xs.iterator; Iterable<int> ib = xs; var f = xs.whereType<int>(); var g = xs.take(2).skip(1); var h = xs.any((x) => true); var i = xs.every((x) => true); var j = xs.firstWhere((x) => true); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "followedBy", "var", "cast", "int", "var", "toSet", "var", "true"),
+            keywords("var a = xs.followedBy(ys); var b = xs.cast<int>(); var c = xs.toSet(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = xs.followedBy(ys); var b = xs.cast<int>(); var c = xs.toSet(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Select", "Where", "true", "Aggregate", "var", "OrderBy", "GroupBy", "ToList", "IEnumerable", "int", "IEnumerator", "int", "GetEnumerator", "bool", "MoveNext", "var", "ToArray", "var", "Count", "var", "Any", "true", "var", "All", "true", "var", "FirstOrDefault", "var", "SelectMany", "var", "Enumerable", "Range", "var", "Zip", "var", "Distinct", "Take", "Skip", "bool", "true"),
+            keywords("var a = xs.Select(x => x).Where(x => true).Aggregate(0, (acc, x) => acc); var b = xs.OrderBy(x => x).GroupBy(x => x).ToList(); IEnumerable<int> ib = xs; IEnumerator<int> en = xs.GetEnumerator(); bool m = en.MoveNext(); var c = xs.ToArray(); var d = xs.Count(); var e = xs.Any(x => true); var f = xs.All(x => true); var g = xs.FirstOrDefault(); var h = xs.SelectMany(x => x); var i = Enumerable.Range(0, 3); var j = xs.Zip(ys); var k = xs.Distinct().Take(2).Skip(1); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = xs.Select(x => x).Where(x => true).Aggregate(0, (acc, x) => acc); var b = xs.OrderBy(x => x).GroupBy(x => x).ToList(); IEnumerable<int> ib = xs; IEnumerator<int> en = xs.GetEnumerator(); bool m = en.MoveNext(); var c = xs.ToArray(); var d = xs.Count(); var e = xs.Any(x => true); var f = xs.All(x => true); var g = xs.FirstOrDefault(); var h = xs.SelectMany(x => x); var i = Enumerable.Range(0, 3); var j = xs.Zip(ys); var k = xs.Distinct().Take(2).Skip(1); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("IAsyncEnumerable", "int", "var", "GetAsyncEnumerator", "bool", "await", "MoveNextAsync", "var", "Cast", "int", "OfType", "int", "bool", "true"),
+            keywords("IAsyncEnumerable<int> a = xs; var b = xs.GetAsyncEnumerator(); bool c = await b.MoveNextAsync(); var d = xs.Cast<int>().OfType<int>(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("IAsyncEnumerable<int> a = xs; var b = xs.GetAsyncEnumerator(); bool c = await b.MoveNextAsync(); var d = xs.Cast<int>().OfType<int>(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "array_map", "\$f", "\$xs", "\$b", "array_filter", "\$xs", "\$c", "array_reduce", "\$xs", "\$f", "\$d", "iterator_to_array", "\$it", "\$e", "array_walk", "\$xs", "\$f", "\$f2", "array_column", "\$xs", "\$g", "array_keys", "\$xs", "\$h", "array_values", "\$xs", "\$i", "sort", "\$xs", "\$j", "usort", "\$xs", "\$f", "\$k", "count", "\$xs", "\$l", "in_array", "\$xs", "\$m", "array_merge", "\$xs", "\$ys", "\$n", "range", "\$y", "true"),
+            keywords("<?php \$a = array_map(\$f, \$xs); \$b = array_filter(\$xs); \$c = array_reduce(\$xs, \$f, 0); \$d = iterator_to_array(\$it); \$e = array_walk(\$xs, \$f); \$f2 = array_column(\$xs, 'id'); \$g = array_keys(\$xs); \$h = array_values(\$xs); \$i = sort(\$xs); \$j = usort(\$xs, \$f); \$k = count(\$xs); \$l = in_array(1, \$xs); \$m = array_merge(\$xs, \$ys); \$n = range(1, 3); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("'id'"),
+            strings("<?php \$a = array_map(\$f, \$xs); \$b = array_filter(\$xs); \$c = array_reduce(\$xs, \$f, 0); \$d = iterator_to_array(\$it); \$e = array_walk(\$xs, \$f); \$f2 = array_column(\$xs, 'id'); \$g = array_keys(\$xs); \$h = array_values(\$xs); \$i = sort(\$xs); \$j = usort(\$xs, \$f); \$k = count(\$xs); \$l = in_array(1, \$xs); \$m = array_merge(\$xs, \$ys); \$n = range(1, 3); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "function", "yield", "\$a", "\$xs", "instanceof", "Iterator", "\$b", "\$xs", "instanceof", "Traversable", "\$c", "\$xs", "instanceof", "IteratorAggregate", "\$d", "new", "ArrayIterator", "\$xs", "\$y", "true"),
+            keywords("<?php function gen() { yield 1; } \$a = \$xs instanceof Iterator; \$b = \$xs instanceof Traversable; \$c = \$xs instanceof IteratorAggregate; \$d = new ArrayIterator(\$xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php function gen() { yield 1; } \$a = \$xs instanceof Iterator; \$b = \$xs instanceof Traversable; \$c = \$xs instanceof IteratorAggregate; \$d = new ArrayIterator(\$xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun fn283ElixirGroovyCppObjcConfirm() {
+        // v0.1.283 functional audit: Elixir Stream, Groovy eachWithIndex, C++ cbegin and advance, ObjC enumerateObjectsUsingBlock dye; Go range, Lua pairs, SQL cursor, shell seq and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Enum", "map", "fn", "end", "Enum", "filter", "fn", "true", "end", "Enum", "reduce", "fn", "end", "Stream", "map", "fn", "end", "Enum", "each", "fn", "end", "Enum", "zip", "Enum", "with_index", "Enum", "sort", "Enum", "take", "Enum", "drop", "Enum", "count", "Enum", "any?", "Enum", "all?", "Enum", "flat_map", "fn", "end", "Enum", "group_by", "fn", "end", "Enum", "into", "Stream", "iterate", "fn", "end", "true"),
+            keywords("a = Enum.map(xs, fn x -> x end)\nb = Enum.filter(xs, fn x -> true end)\nc = Enum.reduce(xs, 0, fn x, acc -> acc end)\nd = Stream.map(xs, fn x -> x end)\ne = Enum.each(xs, fn x -> x end)\nf = Enum.zip(xs, ys)\ng = Enum.with_index(xs)\nh = Enum.sort(xs)\ni = Enum.take(xs, 2)\nj = Enum.drop(xs, 1)\nk = Enum.count(xs)\nl = Enum.any?(xs)\nm = Enum.all?(xs)\nn = Enum.flat_map(xs, fn x -> x end)\no = Enum.group_by(xs, fn x -> x end)\np = Enum.into(xs, [])\nq = Stream.iterate(0, fn x -> x end)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Enum.map(xs, fn x -> x end)\nb = Enum.filter(xs, fn x -> true end)\nc = Enum.reduce(xs, 0, fn x, acc -> acc end)\nd = Stream.map(xs, fn x -> x end)\ne = Enum.each(xs, fn x -> x end)\nf = Enum.zip(xs, ys)\ng = Enum.with_index(xs)\nh = Enum.sort(xs)\ni = Enum.take(xs, 2)\nj = Enum.drop(xs, 1)\nk = Enum.count(xs)\nl = Enum.any?(xs)\nm = Enum.all?(xs)\nn = Enum.flat_map(xs, fn x -> x end)\no = Enum.group_by(xs, fn x -> x end)\np = Enum.into(xs, [])\nq = Stream.iterate(0, fn x -> x end)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Stream", "cycle", "Stream", "repeatedly", "fn", "end", "Stream", "unfold", "fn", "end", "Enum", "chunk_every", "Enum", "frequencies", "true"),
+            keywords("a = Stream.cycle(xs)\nb = Stream.repeatedly(fn -> 1 end)\nc = Stream.unfold(0, fn x -> {x, x} end)\nd = Enum.chunk_every(xs, 2)\ne = Enum.frequencies(xs)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Stream.cycle(xs)\nb = Stream.repeatedly(fn -> 1 end)\nc = Stream.unfold(0, fn x -> {x, x} end)\nd = Enum.chunk_every(xs, 2)\ne = Enum.frequencies(xs)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("def", "collect", "def", "findAll", "true", "def", "inject", "each", "println", "def", "eachWithIndex", "def", "find", "true", "def", "any", "true", "def", "every", "true", "def", "groupBy", "def", "sort", "def", "unique", "def", "flatten", "def", "true"),
+            keywords("def a = xs.collect { it }; def b = xs.findAll { true }; def c = xs.inject(0) { acc, x -> acc }; xs.each { println it }; def d = xs.eachWithIndex { x, i -> x }; def e = xs.find { true }; def f = xs.any { true }; def g = xs.every { true }; def h = xs.groupBy { it }; def i = xs.sort(); def j = xs.unique(); def k = xs.flatten(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = xs.collect { it }; def b = xs.findAll { true }; def c = xs.inject(0) { acc, x -> acc }; xs.each { println it }; def d = xs.eachWithIndex { x, i -> x }; def e = xs.find { true }; def f = xs.any { true }; def g = xs.every { true }; def h = xs.groupBy { it }; def i = xs.sort(); def j = xs.unique(); def k = xs.flatten(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "collectEntries", "def", "sum", "def", "min", "def", "max", "def", "true"),
+            keywords("def a = xs.collectEntries { [it, it] }; def b = xs.sum(); def c = xs.min(); def d = xs.max(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = xs.collectEntries { [it, it] }; def b = xs.sum(); def c = xs.min(); def d = xs.max(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("auto", "begin", "auto", "end", "auto", "cbegin", "auto", "cend", "auto", "rbegin", "auto", "rend", "advance", "auto", "distance", "sort", "transform", "accumulate", "find", "count", "for_each", "copy", "auto", "views", "bool", "true"),
+            keywords("auto b = xs.begin(); auto e = xs.end(); auto cb = xs.cbegin(); auto ce = xs.cend(); auto rb = xs.rbegin(); auto re = xs.rend(); std::advance(it, 2); auto d = std::distance(b, e); std::sort(b, e); std::transform(b, e, out, f); std::accumulate(b, e, 0); std::find(b, e, 1); std::count(b, e, 1); std::for_each(b, e, f); std::copy(b, e, out); auto v = std::views::filter(xs, p); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("auto b = xs.begin(); auto e = xs.end(); auto cb = xs.cbegin(); auto ce = xs.cend(); auto rb = xs.rbegin(); auto re = xs.rend(); std::advance(it, 2); auto d = std::distance(b, e); std::sort(b, e); std::transform(b, e, out, f); std::accumulate(b, e, 0); std::find(b, e, 1); std::count(b, e, 1); std::for_each(b, e, f); std::copy(b, e, out); auto v = std::views::filter(xs, p); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("vector", "int", "iterator", "begin", "vector", "int", "const_iterator", "cbegin", "auto", "back_inserter", "auto", "make_move_iterator", "auto", "ranges", "sort", "bool", "true"),
+            keywords("std::vector<int>::iterator it = xs.begin(); std::vector<int>::const_iterator cit = xs.cbegin(); auto b = std::back_inserter(ys); auto m = std::make_move_iterator(it); auto r = std::ranges::sort(xs); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::vector<int>::iterator it = xs.begin(); std::vector<int>::const_iterator cit = xs.cbegin(); auto b = std::back_inserter(ys); auto m = std::make_move_iterator(it); auto r = std::ranges::sort(xs); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("enumerateObjectsUsingBlock", "id", "NSUInteger", "BOOL", "enumerateKeysAndObjectsUsingBlock", "id", "id", "BOOL", "for", "id", "in", "BOOL", "YES"),
+            keywords("[xs enumerateObjectsUsingBlock:^(id obj, NSUInteger idx, BOOL *stop) {}]; [d enumerateKeysAndObjectsUsingBlock:^(id k, id v, BOOL *stop) {}]; for (id obj in xs) {} BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("[xs enumerateObjectsUsingBlock:^(id obj, NSUInteger idx, BOOL *stop) {}]; [d enumerateKeysAndObjectsUsingBlock:^(id k, id v, BOOL *stop) {}]; for (id obj in xs) {} BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSEnumerator", "objectEnumerator", "id", "nextObject", "NSEnumerator", "reverseObjectEnumerator", "BOOL", "YES"),
+            keywords("NSEnumerator *e = [xs objectEnumerator]; id o = [e nextObject]; NSEnumerator *r = [xs reverseObjectEnumerator]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSEnumerator *e = [xs objectEnumerator]; id o = [e nextObject]; NSEnumerator *r = [xs reverseObjectEnumerator]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("for", "range", "println", "for", "range", "var", "true"),
+            keywords("for i, v := range xs { println(i, v) }\nfor range 3 { }\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("for i, v := range xs { println(i, v) }\nfor range 3 { }\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("int", "int", "bool", "true"),
+            keywords("int *b = begin(xs); int *e = end(xs); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int *b = begin(xs); int *e = end(xs); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("for", "in", "pairs", "do", "print", "end", "for", "in", "ipairs", "do", "print", "end", "local", "next", "local", "true"),
+            keywords("for k, v in pairs(t) do print(k) end\nfor i, v in ipairs(xs) do print(i) end\nlocal n = next(t)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("for k, v in pairs(t) do print(k) end\nfor i, v in ipairs(xs) do print(i) end\nlocal n = next(t)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("DECLARE", "CURSOR", "FOR", "SELECT", "FETCH", "FROM", "SELECT", "TRUE"),
+            keywords("DECLARE c CURSOR FOR SELECT 1; FETCH NEXT FROM c; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("DECLARE c CURSOR FOR SELECT 1; FETCH NEXT FROM c; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("for", "in", "do", "echo", "done"),
+            keywords("for i in \$(seq 1 3); do echo \$i; done\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$(seq 1 3)", "\$i"),
+            strings("for i in \$(seq 1 3); do echo \$i; done\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "display"),
+            keywords("a { display: flex; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { display: flex; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a: [1, 2]\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a: [1, 2]\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a = [1, 2]\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = [1, 2]\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"a\": [1, 2], \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"flag\""),
+            strings("{\"a\": [1, 2], \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<a", "<b", "</b", "</a"),
+            keywords("<a><b>true</b></a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<a><b>true</b></a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<ul", "<li", "</li", "</ul"),
+            keywords("<ul><li>true</li></ul>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<ul><li>true</li></ul>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("-", "-"),
+            keywords("- item\n- true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("- item\n- true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("mov", "eax", "ret"),
+            keywords("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a=1\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a=1\nflag=true", SyntaxLanguage.INI)
         )
     }
 }
