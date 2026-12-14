@@ -2412,3 +2412,113 @@ internal val ELIXIR_LOG_WORDS = ELIXIR_DB_WORDS + setOf(
     "Logger", "info", "warning", "error",
     "debug"
 )
+
+/** KClass and javaClass, getDeclaredMethod and Proxy beside Log; package names stay plain. (v0.1.278 reflection audit). */
+internal val KOTLIN_REFL_WORDS = KOTLIN_LOG_WORDS + setOf(
+    "Class", "KClass", "javaClass", "forName",
+    "getDeclaredMethod", "getDeclaredField", "getDeclaredConstructor", "getMethod",
+    "getField", "getConstructor", "invoke", "Method",
+    "Field", "Constructor", "Proxy", "newProxyInstance",
+    "members", "declaredMembers", "primaryConstructor", "annotations",
+    "memberProperties", "memberFunctions"
+)
+
+/** forName and getDeclaredMethod, invoke and Proxy beside Log. (v0.1.278 reflection audit). */
+internal val JAVA_REFL_WORDS = JAVA_LOG_WORDS + setOf(
+    "forName", "getClass", "getDeclaredMethod", "getDeclaredField",
+    "getDeclaredConstructor", "getMethod", "getField", "getConstructor",
+    "invoke", "newInstance", "Method", "Field",
+    "Constructor", "Proxy", "newProxyInstance", "isInstance"
+)
+
+/** Reflect and Proxy, ownKeys and freeze beside console; TypeScript inherits. (v0.1.278 reflection audit). */
+internal val JAVASCRIPT_REFL_WORDS = JAVASCRIPT_LOG_WORDS + setOf(
+    "Reflect", "Proxy", "has", "apply",
+    "construct", "ownKeys", "getOwnPropertyDescriptor", "defineProperty",
+    "defineProperties", "freeze", "seal", "isFrozen",
+    "isSealed", "preventExtensions", "getPrototypeOf", "setPrototypeOf",
+    "getOwnPropertyNames", "getOwnPropertySymbols"
+)
+
+/** signature and getmembers, ismodule beside getLogger; module and dunder forms stay plain. (v0.1.278 reflection audit). */
+internal val PYTHON_REFL_WORDS = PYTHON_LOG_WORDS + setOf(
+    "signature", "getmembers", "ismodule", "isclass",
+    "isfunction", "ismethod", "getsource", "getfullargspec"
+)
+
+/** ValueOf and TypeOf, Kind and Call beside slog; package name and New stay plain. (v0.1.278 reflection audit). */
+internal val GO_REFL_WORDS = GO_LOG_WORDS + setOf(
+    "ValueOf", "TypeOf", "Kind", "Method",
+    "Field", "Call", "Elem", "NumField",
+    "NumMethod", "CanSet", "MethodByName", "FieldByName"
+)
+
+/** TypeId and Any, type_name beside Connection; is stays plain. (v0.1.278 reflection audit). */
+internal val RUST_REFL_WORDS = RUST_DB_WORDS + setOf(
+    "TypeId", "Any", "type_name", "downcast_ref",
+    "downcast"
+)
+
+/** type_info beside spdlog and typeid. (v0.1.278 reflection audit). */
+internal val CPLUSPLUS_REFL_WORDS = CPLUSPLUS_LOG_WORDS + setOf(
+    "type_info"
+)
+
+/** NSClassFromString and respondsToSelector, performSelector beside NSLog. (v0.1.278 reflection audit). */
+internal val OBJECTIVE_C_REFL_WORDS = OBJECTIVE_C_LOG_WORDS + setOf(
+    "NSClassFromString", "NSSelectorFromString", "respondsToSelector", "performSelector",
+    "performSelectorOnMainThread", "NSStringFromClass", "NSStringFromSelector", "class_getInstanceMethod"
+)
+
+/** Mirror and children, subjectType beside Logger; type form stays plain. (v0.1.278 reflection audit). */
+internal val SWIFT_REFL_WORDS = SWIFT_LOG_WORDS + setOf(
+    "Mirror", "children", "displayStyle", "subjectType",
+    "superclassMirror", "NSClassFromString", "NSSelectorFromString", "responds"
+)
+
+/** GetType and Activator, MethodInfo and Assembly beside LogInformation. (v0.1.278 reflection audit). */
+internal val CSHARP_REFL_WORDS = CSHARP_LOG_WORDS + setOf(
+    "GetType", "GetMethod", "GetProperty", "GetField",
+    "GetConstructor", "GetMethods", "GetProperties", "GetFields",
+    "Activator", "CreateInstance", "MethodInfo", "PropertyInfo",
+    "FieldInfo", "ConstructorInfo", "Assembly", "GetExecutingAssembly",
+    "Invoke", "MemberInfo", "BindingFlags"
+)
+
+/** ReflectionClass and get_class, method_exists beside error_log; stored lowercase. (v0.1.278 reflection audit). */
+internal val PHP_REFL_WORDS = PHP_LOG_WORDS + setOf(
+    "reflectionclass", "reflectionmethod", "reflectionproperty", "reflectionfunction",
+    "reflectionobject", "reflectionparameter", "get_class", "get_parent_class",
+    "method_exists", "property_exists", "call_user_func", "call_user_func_array",
+    "class_exists", "function_exists"
+)
+
+/** send and public_send, method_missing and const_get beside Logger. (v0.1.278 reflection audit). */
+internal val RUBY_REFL_WORDS = RUBY_LOG_WORDS + setOf(
+    "send", "public_send", "respond_to", "methods",
+    "instance_variables", "method_missing", "const_get", "const_defined",
+    "instance_variable_get", "instance_variable_set", "define_singleton_method", "singleton_methods",
+    "class_eval", "instance_eval"
+)
+
+/** runtimeType and noSuchMethod beside debugPrint; mirrors forms stay plain. (v0.1.278 reflection audit). */
+internal val DART_REFL_WORDS = DART_LOG_WORDS + setOf(
+    "runtimeType", "noSuchMethod", "Invocation"
+)
+
+/** metaClass and GroovyObject, invokeMethod beside Sql. (v0.1.278 reflection audit). */
+internal val GROOVY_REFL_WORDS = GROOVY_DB_WORDS + setOf(
+    "metaClass", "GroovyObject", "invokeMethod", "getMetaClass",
+    "setMetaClass", "ExpandoMetaClass", "Class", "forName"
+)
+
+/** Typeable and typeOf beside trace; cast and Template Haskell forms stay plain. (v0.1.278 reflection audit). */
+internal val HASKELL_REFL_WORDS = HASKELL_LOG_WORDS + setOf(
+    "Typeable", "typeOf", "typeRep"
+)
+
+/** apply and eval_string, Macro and Code beside Logger; expand stays plain. (v0.1.278 reflection audit). */
+internal val ELIXIR_REFL_WORDS = ELIXIR_LOG_WORDS + setOf(
+    "apply", "eval_string", "eval_quoted", "function_exported",
+    "Macro", "Code"
+)

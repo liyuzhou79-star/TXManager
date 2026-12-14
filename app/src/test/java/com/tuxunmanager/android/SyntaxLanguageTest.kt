@@ -8670,7 +8670,7 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("default"))
         assertTrue(!words.contains("format"))
         assertTrue(!words.contains("imported"))
-        assertTrue(!words.contains("Class"))
+        assertTrue(words.contains("Class")) // dyes since v0.1.278 reflection audit
         assertTrue(!words.contains("Def"))
         assertTrue(!words.contains("VOID"))
     }
@@ -50412,6 +50412,266 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             keywords("+log true\n-debug line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun refl278KotlinJavaJsPy() {
+        // v0.1.278 reflection audit: Kotlin and Java KClass and getDeclaredMethod, JS/TS Reflect and Proxy and Python inspect words dye; module names and dunder forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "class", "val", "javaClass", "val", "Class", "forName", "val", "true"),
+            keywords("val k = Foo::class; val j = foo.javaClass; val c = Class.forName(name); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "getDeclaredMethod", "val", "getDeclaredField", "val", "getMethod", "val", "getField", "val", "getDeclaredConstructor", "val", "invoke", "val", "true"),
+            keywords("val m = cls.getDeclaredMethod(name); val f = cls.getDeclaredField(name); val g = cls.getMethod(name); val h = cls.getField(name); val ct = cls.getDeclaredConstructor(); val r = m.invoke(obj); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Method", "val", "Field", "val", "Constructor", "val", "KClass", "val", "Proxy", "newProxyInstance", "val", "true"),
+            keywords("val m: Method = x; val f: Field = x; val c: Constructor = x; val k: KClass = x; val p = Proxy.newProxyInstance(loader, ifaces, handler); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "members", "val", "declaredMembers", "val", "primaryConstructor", "val", "annotations", "val", "memberProperties", "val", "true"),
+            keywords("val ms = k.members; val dm = k.declaredMembers; val pc = k.primaryConstructor; val an = k.annotations; val q = kotlin.reflect.full.memberProperties; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Class", "Class", "forName", "Class", "getClass", "Method", "getDeclaredMethod", "Field", "getDeclaredField", "boolean", "true"),
+            keywords("Class cls = Class.forName(name); Class c2 = foo.getClass(); Method m = cls.getDeclaredMethod(name); Field f = cls.getDeclaredField(name); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Method", "getMethod", "Field", "getField", "Constructor", "getDeclaredConstructor", "Object", "invoke", "Object", "newInstance", "boolean", "true"),
+            keywords("Method m = cls.getMethod(name); Field f = cls.getField(name); Constructor ct = cls.getDeclaredConstructor(); Object r = m.invoke(obj); Object o = ct.newInstance(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Object", "Proxy", "newProxyInstance", "boolean", "isInstance", "Object", "cast", "boolean", "true"),
+            keywords("Object p = Proxy.newProxyInstance(loader, ifaces, handler); boolean b = cls.isInstance(obj); Object c = cls.cast(obj); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "Reflect", "get", "Reflect", "set", "const", "Reflect", "has", "const", "Reflect", "apply", "const", "Reflect", "construct", "const", "Reflect", "ownKeys", "const", "true"),
+            keywords("const v = Reflect.get(obj, key); Reflect.set(obj, key, v); const h = Reflect.has(obj, key); const r = Reflect.apply(fn, obj, args); const o = Reflect.construct(fn, args); const ks = Reflect.ownKeys(obj); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "Proxy", "const", "Object", "getOwnPropertyDescriptor", "Object", "defineProperty", "Object", "freeze", "Object", "seal", "const", "true"),
+            keywords("const p = new Proxy(obj, handler); const d = Object.getOwnPropertyDescriptor(obj, key); Object.defineProperty(obj, key, desc); Object.freeze(obj); Object.seal(obj); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "Symbol", "const", "Symbol", "for", "const", "Object", "getPrototypeOf", "Object", "setPrototypeOf", "const", "Object", "keys", "const", "true"),
+            keywords("const s = Symbol.iterator; const t = Symbol.for(name); const pr = Object.getPrototypeOf(obj); Object.setPrototypeOf(obj, proto); const ks = Object.keys(obj); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "Proxy", "const", "Reflect", "get", "const", "boolean", "true"),
+            keywords("const p = new Proxy(obj, handler); const v = Reflect.get(obj, key); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("getattr", "setattr", "hasattr", "delattr", "True"),
+            keywords("v = getattr(obj, name); setattr(obj, name, v); h = hasattr(obj, name); delattr(obj, name); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("globals", "locals", "vars", "dir", "type", "isinstance", "True"),
+            keywords("g = globals(); l = locals(); v = vars(obj); d = dir(obj); t = type(obj); b = isinstance(obj, cls); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("signature", "getmembers", "ismodule", "isclass", "isfunction", "True"),
+            keywords("s = inspect.signature(fn); ms = inspect.getmembers(obj); b = inspect.ismodule(obj); c = inspect.isclass(obj); f = inspect.isfunction(fn); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("__name__", "True"),
+            keywords("c = obj.__class__; d = obj.__dict__; n = obj.__name__; y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun refl278GoRustCppObjcSwift() {
+        // v0.1.278 reflection audit: Go ValueOf, Rust TypeId, C++ type_info, Objective-C NSClassFromString and Swift Mirror words dye; Swift type form stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("ValueOf", "TypeOf", "Kind", "var", "true"),
+            keywords("v := reflect.ValueOf(x); t := reflect.TypeOf(x); k := v.Kind(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Method", "Field", "Call", "Elem", "NumField", "CanSet", "var", "true"),
+            keywords("m := v.Method(i); f := v.Field(i); r := m.Call(args); e := v.Elem(); n := v.NumField(); s := v.CanSet(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("unsafe", "Pointer", "var", "true"),
+            keywords("p := unsafe.Pointer(x); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "TypeId", "let", "dyn", "Any", "let", "type_name", "let", "true"),
+            keywords("let id = TypeId::of::<T>(); let a: &dyn Any = &x; let n = type_name::<T>(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "let", "downcast_ref", "let", "true"),
+            keywords("let b = a.is::<T>(); let d = a.downcast_ref::<T>(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("int"),
+            keywords("int z = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("auto", "typeid", "const", "type_info", "typeid", "auto", "dynamic_cast", "function", "int", "int", "bool", "true"),
+            keywords("auto& t = typeid(x); const std::type_info& ti = typeid(x); auto p = dynamic_cast<Base*>(ptr); std::function<int(int)> fn; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("Class", "NSClassFromString", "SEL", "NSSelectorFromString", "BOOL", "respondsToSelector", "id", "performSelector", "BOOL", "YES"),
+            keywords("Class cls = NSClassFromString(name); SEL sel = NSSelectorFromString(name); BOOL b = [obj respondsToSelector:sel]; id r = [obj performSelector:sel]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSString", "NSStringFromClass", "NSString", "NSStringFromSelector", "class_getInstanceMethod", "BOOL", "YES"),
+            keywords("NSString *s = NSStringFromClass(cls); NSString *t = NSStringFromSelector(sel); Method m = class_getInstanceMethod(cls, sel); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "Mirror", "let", "children", "let", "displayStyle", "let", "subjectType", "let", "true"),
+            keywords("let m = Mirror(reflecting: obj); let c = m.children; let d = m.displayStyle; let s = m.subjectType; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "let", "NSClassFromString", "let", "NSSelectorFromString", "let", "responds", "let", "true"),
+            keywords("let t = type(of: obj); let cls = NSClassFromString(name); let sel = NSSelectorFromString(name); let b = obj.responds(to: sel); let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun refl278CsPhpRubyLuaDart() {
+        // v0.1.278 reflection audit: C# Activator, PHP ReflectionClass, Ruby send, Lua metatable family and Dart runtimeType words dye; Dart mirrors forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Type", "Type", "GetType", "Type", "GetType", "MethodInfo", "GetMethod", "PropertyInfo", "GetProperty", "FieldInfo", "GetField", "bool", "true"),
+            keywords("Type t = Type.GetType(name); Type t2 = obj.GetType(); MethodInfo m = t.GetMethod(name); PropertyInfo p = t.GetProperty(name); FieldInfo f = t.GetField(name); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("object", "Activator", "CreateInstance", "Assembly", "Assembly", "GetExecutingAssembly", "ConstructorInfo", "GetConstructor", "object", "Invoke", "bool", "true"),
+            keywords("object o = Activator.CreateInstance(t); Assembly a = Assembly.GetExecutingAssembly(); ConstructorInfo c = t.GetConstructor(types); object r = m.Invoke(obj, args); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$r", "new", "ReflectionClass", "\$name", "\$m", "new", "ReflectionMethod", "\$cls", "\$name", "\$p", "new", "ReflectionProperty", "\$cls", "\$name", "\$f", "new", "ReflectionFunction", "\$name", "\$y", "true"),
+            keywords("<?php \$r = new ReflectionClass(\$name); \$m = new ReflectionMethod(\$cls, \$name); \$p = new ReflectionProperty(\$cls, \$name); \$f = new ReflectionFunction(\$name); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$c", "get_class", "\$obj", "\$p", "get_parent_class", "\$obj", "\$b", "method_exists", "\$obj", "\$name", "\$d", "property_exists", "\$obj", "\$name", "\$r", "call_user_func", "\$fn", "\$arg", "\$y", "true"),
+            keywords("<?php \$c = get_class(\$obj); \$p = get_parent_class(\$obj); \$b = method_exists(\$obj, \$name); \$d = property_exists(\$obj, \$name); \$r = call_user_func(\$fn, \$arg); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("send", "public_send", "respond_to", "methods", "instance_variables", "true"),
+            keywords("r = obj.send(name, arg); r2 = obj.public_send(name); b = obj.respond_to?(name); ms = obj.methods; iv = obj.instance_variables; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("define_method", "def", "method_missing", "end", "Object", "const_get", "instance_variable_get", "true"),
+            keywords("define_method(name) { value }; def method_missing(name); end; c = Object.const_get(name); v = obj.instance_variable_get(name); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "getmetatable", "setmetatable", "local", "rawget", "rawset", "local", "rawequal", "local", "debug", "getinfo", "local", "true"),
+            keywords("local m = getmetatable(obj); setmetatable(obj, mt); local v = rawget(obj, key); rawset(obj, key, v); local b = rawequal(a, b); local i = debug.getinfo(1); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "runtimeType", "var", "true"),
+            keywords("var t = obj.runtimeType; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("class", "noSuchMethod", "Invocation", "null", "var", "true"),
+            keywords("class Foo { noSuchMethod(Invocation i) => null; } var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("import", "var", "var", "var", "true"),
+            keywords("import 'dart:mirrors'; var m = reflect(obj); var cm = reflectClass(Foo); var y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun refl278GroovyHsExConfirmOnly() {
+        // v0.1.278 reflection audit: Groovy metaClass, Haskell Typeable and Elixir apply words dye; Scala reflection forms, SQL, shell, CSS, HTML tags and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "val", "val", "true"),
+            keywords("val cls = Class.forName(name); val m = cls.getDeclaredMethod(name); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords("val t = scala.reflect.runtime.universe.typeOf[Foo]; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "metaClass", "def", "Class", "forName", "def", "true"),
+            keywords("def mc = obj.metaClass; def c = Class.forName(name); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("class", "implements", "GroovyObject", "def", "invokeMethod", "String", "def", "true"),
+            keywords("class Foo implements GroovyObject { def invokeMethod(String name, args) { } } def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("import", "Typeable", "typeOf", "True"),
+            keywords("import Data.Typeable; x = typeOf value; y = cast value; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("x = \$(mkName name); z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("apply", "Code", "eval_string", "true"),
+            keywords("r = apply(mod, fun, args); v = Code.eval_string(code); b = function_exported?(mod, fun, arity); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("__MODULE__", "__ENV__", "Macro", "true"),
+            keywords("m = __MODULE__; e = __ENV__; x = Macro.expand(ast, env); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "SELECT", "TRUE"),
+            keywords("SELECT * FROM INFORMATION_SCHEMA.TABLES; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("declare", "typeset", "compgen"),
+            keywords("declare -F; typeset -f; compgen -A function; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", ":hover", "color"),
+            keywords("a:hover { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<div", "class", "onclick", "</div"),
+            keywords("<div class=\"box\" onclick=\"g()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<s", "</s"),
+            keywords("<s>reflect</s>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: reflect\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = \"reflect\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"reflect\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name=reflect\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("reflect proxy\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+reflect true\n-proxy line", SyntaxLanguage.DIFF)
         )
         assertEquals(
             listOf("ret"),
