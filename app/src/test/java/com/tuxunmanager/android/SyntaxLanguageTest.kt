@@ -38875,8 +38875,8 @@ class SyntaxLanguageTest {
         // Already covered before this round, still dyed:
         // Go predeclared, Rust macro form, shell command
         // position. Java / C# IO member calls dye since
-        // the v0.1.266 file and IO audit; System and out
-        // stay plain.
+        // the v0.1.272 process audit; System dyes, out
+        // stays plain.
         dyed(
             "package p\nfunc f() { println(len(x)); " +
                 "y := make([]int, 0); panic(\"x\") }",
@@ -38886,11 +38886,11 @@ class SyntaxLanguageTest {
         )
         plain(
             "System.out.println(x);",
-            SyntaxLanguage.JAVA, "System", "out"
+            SyntaxLanguage.JAVA, "out"
         )
         dyed(
             "System.out.println(x);",
-            SyntaxLanguage.JAVA, "println"
+            SyntaxLanguage.JAVA, "System", "println"
         )
         dyed(
             "Console.WriteLine(x);",
@@ -44498,7 +44498,7 @@ class SyntaxLanguageTest {
         )
         assertEquals(
             listOf(
-                "from", "import", "import", "as", "True"
+                "from", "import", "import", "os", "as", "True"
             ),
             keywords(
                 "from . import sibling\n" +
@@ -45503,7 +45503,7 @@ class SyntaxLanguageTest {
             keywords("WeakReference<Foo> a; SoftReference<Foo> b; PhantomReference<Foo> c; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("gc", "gc", "boolean", "true"),
+            listOf("System", "gc", "Runtime", "getRuntime", "gc", "boolean", "true"),
             keywords("System.gc(); Runtime.getRuntime().gc(); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -46168,7 +46168,7 @@ class SyntaxLanguageTest {
             keywords("val a: LocalDate = LocalDate.now(); val b: LocalDateTime = LocalDateTime.now(); val c: Instant = Instant.now(); val d: ZonedDateTime = ZonedDateTime.now(); val e: Duration = Duration.ofDays(1); val f: Period = Period.ofDays(1); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("val", "Duration", "seconds", "val", "Duration", "val", "currentTimeMillis", "val", "nanoTime", "val", "Date", "val", "Calendar", "val", "true"),
+            listOf("val", "Duration", "seconds", "val", "Duration", "val", "System", "currentTimeMillis", "val", "System", "nanoTime", "val", "Date", "val", "Calendar", "val", "true"),
             keywords("val a: Duration = 5.seconds; val b = Duration.parse(s); val c = System.currentTimeMillis(); val d = System.nanoTime(); val e = Date(); val f = Calendar.getInstance(); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -46188,7 +46188,7 @@ class SyntaxLanguageTest {
             keywords("LocalDate a = LocalDate.now(); LocalDateTime b = LocalDateTime.now(); Instant c = Instant.now(); ZonedDateTime d = ZonedDateTime.now(); Duration e = Duration.ofDays(1); Period f = Period.ofDays(1); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("long", "currentTimeMillis", "long", "nanoTime", "Date", "new", "Date", "Calendar", "Calendar", "LocalTime", "LocalTime", "OffsetDateTime", "OffsetDateTime", "ZoneId", "ZoneId", "DateTimeFormatter", "DateTimeFormatter", "ChronoUnit", "ChronoUnit", "boolean", "true"),
+            listOf("long", "System", "currentTimeMillis", "long", "System", "nanoTime", "Date", "new", "Date", "Calendar", "Calendar", "LocalTime", "LocalTime", "OffsetDateTime", "OffsetDateTime", "ZoneId", "ZoneId", "DateTimeFormatter", "DateTimeFormatter", "ChronoUnit", "ChronoUnit", "boolean", "true"),
             keywords("long a = System.currentTimeMillis(); long b = System.nanoTime(); Date c = new Date(); Calendar d = Calendar.getInstance(); LocalTime e = LocalTime.now(); OffsetDateTime f = OffsetDateTime.now(); ZoneId g = ZoneId.of(s); DateTimeFormatter h = DateTimeFormatter.ofPattern(s); ChronoUnit i = ChronoUnit.DAYS; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -46804,7 +46804,7 @@ class SyntaxLanguageTest {
             keywords("BufferedReader a = new BufferedReader(new FileReader(f)); InputStream b = new FileInputStream(f); OutputStream c = new FileOutputStream(f); PrintWriter d = new PrintWriter(c); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("try", "BufferedReader", "Files", "newBufferedReader", "String", "readLine", "println", "println", "Scanner", "new", "Scanner", "boolean", "true"),
+            listOf("try", "BufferedReader", "Files", "newBufferedReader", "String", "readLine", "System", "println", "System", "println", "Scanner", "new", "Scanner", "System", "boolean", "true"),
             keywords("try (BufferedReader r = Files.newBufferedReader(p)) { String line = r.readLine(); } System.out.println(s); System.err.println(s); Scanner sc = new Scanner(System.in); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -46844,7 +46844,7 @@ class SyntaxLanguageTest {
             keywords("val a = File(path).exists(); val b = Files.exists(p); val c = Path(path); val d = f.bufferedWriter(); f.appendText(s); val e = f.readBytes(); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("PrintStream", "byte", "Files", "readAllBytes", "Files", "writeString", "boolean", "Files", "boolean", "true"),
+            listOf("PrintStream", "System", "byte", "Files", "readAllBytes", "Files", "writeString", "boolean", "Files", "boolean", "true"),
             keywords("PrintStream a = System.out; byte[] b = Files.readAllBytes(p); Files.writeString(p, s); boolean c = Files.exists(p); boolean y = true;", SyntaxLanguage.JAVA)
         )
     }
@@ -46897,7 +46897,7 @@ class SyntaxLanguageTest {
             keywords("from pathlib import Path; p = Path(path); text = p.read_text(); p.write_text(s); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
-            listOf("import", "stdin", "readline", "stdout", "stderr", "input", "True"),
+            listOf("import", "sys", "sys", "stdin", "readline", "sys", "stdout", "sys", "stderr", "input", "True"),
             keywords("import sys; line = sys.stdin.readline(); sys.stdout.write(s); sys.stderr.write(s); name = input(prompt); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
@@ -48732,6 +48732,227 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("movsb", "rep", "stosb", "ret"),
             keywords("movsb\nrep stosb\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun proc272KotlinJavaJsPy() {
+        // v0.1.272 process and system audit: Kotlin, Java and JS/TS/Python process words dye; env, run and call stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "ProcessBuilder", "val", "Runtime", "getRuntime", "exec", "val", "System", "getenv", "val", "System", "getProperty", "val", "System", "exit", "val", "exitProcess", "val", "true"),
+            keywords("val a = ProcessBuilder(cmd).start(); val b = Runtime.getRuntime().exec(cmd); val c = System.getenv(k); val d = System.getProperty(k); val e = System.exit(n); val f = exitProcess(n); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Thread", "val", "System", "currentTimeMillis", "val", "Files", "readString", "val", "true"),
+            keywords("val a = Thread(r); val b = System.currentTimeMillis(); val c = Files.readString(p); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("ProcessBuilder", "new", "ProcessBuilder", "Process", "Runtime", "getRuntime", "exec", "String", "System", "getenv", "String", "System", "getProperty", "System", "exit", "Thread", "new", "Thread", "boolean", "true"),
+            keywords("ProcessBuilder a = new ProcessBuilder(cmd); Process b = Runtime.getRuntime().exec(cmd); String c = System.getenv(k); String d = System.getProperty(k); System.exit(n); Thread e = new Thread(r); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "process", "const", "process", "argv", "const", "process", "cwd", "process", "exit", "const", "true"),
+            keywords("const a = process.env.HOME; const b = process.argv; const c = process.cwd(); process.exit(n); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "require", "const", "exec", "const", "spawn", "const", "fork", "const", "exec", "const", "spawn", "const", "true"),
+            keywords("const cp = require(\"child_process\"); const a = cp.exec(cmd); const b = cp.spawn(cmd); const c = cp.fork(m); const d = exec(cmd); const e = spawn(cmd); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "os", "require", "const", "os", "platform", "const", "os", "arch", "const", "os", "homedir", "const", "os", "tmpdir", "const", "os", "hostname", "const", "os", "cpus", "const", "Buffer", "from", "const", "true"),
+            keywords("const os = require(\"os\"); const a = os.platform(); const b = os.arch(); const c = os.homedir(); const d = os.tmpdir(); const e = os.hostname(); const f = os.cpus(); const g = Buffer.from(s); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "string", "process", "cwd", "const", "string", "process", "argv", "const", "boolean", "true"),
+            keywords("const a: string = process.cwd(); const b: string[] = process.argv; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("os", "environ", "os", "getenv", "os", "getcwd", "os", "chdir", "os", "system", "True"),
+            keywords("a = os.environ; b = os.getenv(k); c = os.getcwd(); os.chdir(p); os.system(cmd); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("sys", "argv", "sys", "exit", "sys", "platform", "sys", "True"),
+            keywords("a = sys.argv; sys.exit(n); b = sys.platform; c = sys.version; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("subprocess", "subprocess", "Popen", "subprocess", "check_output", "subprocess", "signal", "signal", "signal", "SIGINT", "os", "getpid", "os", "kill", "True"),
+            keywords("a = subprocess.run(cmd); b = subprocess.Popen(cmd); c = subprocess.check_output(cmd); d = subprocess.call(cmd); e = signal.signal(signal.SIGINT, h); f = os.getpid(); os.kill(pid, sig); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun proc272GoRustCCpp() {
+        // v0.1.272 process and system audit: Go, Rust, C and C++ process words dye; package names, args and var stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Getenv", "Args", "Exit", "Getwd", "var", "true"),
+            keywords("a := os.Getenv(k); b := os.Args; os.Exit(n); c, d := os.Getwd(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Command", "GOOS", "GOARCH", "NumCPU", "Notify", "Getpid", "var", "true"),
+            keywords("a := exec.Command(name); b := runtime.GOOS; c := runtime.GOARCH; d := runtime.NumCPU(); e := signal.Notify(ch); f := os.Getpid(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "Command", "exit", "let", "true"),
+            keywords("let a = std::env::args(); let b = std::env::var(k); let c = std::process::Command::new(name); std::process::exit(n); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "spawn", "let", "current_dir", "let", "let", "true"),
+            keywords("let a = std::thread::spawn(f); let b = std::env::current_dir(); let c = std::process::id(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("char", "getenv", "int", "setenv", "int", "system", "int", "execl", "int", "execv", "int", "execvp", "int"),
+            keywords("char *a = getenv(k); int b = setenv(k, v, n); int c = system(cmd); int d = execl(p, a, z); int e = execv(p, argv); int f = execvp(p, argv); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("pid_t", "fork", "pid_t", "waitpid", "pid_t", "getpid", "int", "kill", "signal", "SIGINT", "int", "sigaction", "SIGTERM", "void", "exit", "int"),
+            keywords("pid_t a = fork(); pid_t b = waitpid(pid, st, n); pid_t c = getpid(); int d = kill(pid, sig); sighandler_t e = signal(SIGINT, h); int f = sigaction(SIGTERM, act, old); void g = exit(n); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("auto", "getenv", "auto", "filesystem", "current_path", "auto", "system", "exit", "bool", "true"),
+            keywords("auto a = std::getenv(k); auto b = std::filesystem::current_path(); auto c = std::system(cmd); std::exit(n); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+    }
+
+    @Test
+    fun proc272ObjcSwiftCsPhp() {
+        // v0.1.272 process and system audit: Objective-C, Swift, C# and PHP process words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSProcessInfo", "NSProcessInfo", "processInfo", "NSString", "operatingSystemVersionString", "NSTask", "NSTask", "alloc", "init", "NSFileManager", "NSFileManager", "char", "getenv", "exit", "BOOL", "YES"),
+            keywords("NSProcessInfo *a = [NSProcessInfo processInfo]; NSString *b = [a operatingSystemVersionString]; NSTask *c = [[NSTask alloc] init]; NSFileManager *d = [NSFileManager defaultManager]; char *e = getenv(k); exit(n); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "ProcessInfo", "processInfo", "let", "Process", "let", "FileManager", "default", "let", "getenv", "exit", "let", "true"),
+            keywords("let a = ProcessInfo.processInfo; let b = Process(); let c = FileManager.default; let d = getenv(k); exit(n); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Environment", "GetEnvironmentVariable", "Environment", "Exit", "var", "Environment", "CurrentDirectory", "var", "Process", "Start", "var", "Directory", "GetCurrentDirectory", "bool", "true"),
+            keywords("var a = Environment.GetEnvironmentVariable(k); Environment.Exit(n); var b = Environment.CurrentDirectory; var c = Process.Start(name); var d = Directory.GetCurrentDirectory(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "getenv", "putenv", "\$b", "exec", "\$c", "shell_exec", "\$d", "system", "passthru", "\$e", "proc_open", "\$y", "true"),
+            keywords("<?php \$a = getenv(k); putenv(s); \$b = exec(cmd); \$c = shell_exec(cmd); \$d = system(cmd); passthru(cmd); \$e = proc_open(cmd, d, p); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "php_uname", "\$b", "\$_SERVER", "\$c", "\$_ENV", "\$d", "getmypid", "exit", "\$y", "true"),
+            keywords("<?php \$a = php_uname(); \$b = \$_SERVER; \$c = \$_ENV; \$d = getmypid(); exit(n); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun proc272RubyLuaDartScala() {
+        // v0.1.272 process and system audit: Ruby, Lua, Dart and Scala process words dye; arg, run, start and env stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("ENV", "ARGV", "system", "exec", "spawn", "Process", "pid", "Process", "fork", "Dir", "pwd", "true"),
+            keywords("a = ENV; b = ARGV; c = system(cmd); exec(cmd); d = spawn(cmd); e = Process.pid; f = Process.fork; g = Dir.pwd; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "os", "getenv", "local", "os", "execute", "os", "exit", "local", "local", "os", "time", "local", "true"),
+            keywords("local a = os.getenv(k); local b = os.execute(cmd); os.exit(n); local c = arg; local d = os.time(); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "Platform", "environment", "var", "Platform", "operatingSystem", "var", "Process", "var", "Process", "exit", "var", "true"),
+            keywords("var a = Platform.environment; var b = Platform.operatingSystem; var c = Process.run(name, args); var d = Process.start(name, args); exit(n); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "sys", "val", "sys", "props", "val", "System", "getenv", "val", "new", "ProcessBuilder", "val", "true"),
+            keywords("val a = sys.env; val b = sys.props; val c = System.getenv(k); val d = new ProcessBuilder(cmd); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun proc272GroovyHsExSqlShell() {
+        // v0.1.272 process and system audit: Groovy, Haskell, Elixir process words dye; SQL, shell special variables, CSS content and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "System", "getenv", "def", "new", "ProcessBuilder", "def", "execute", "def", "true"),
+            keywords("def a = System.getenv(k); def b = new ProcessBuilder(cmd); def c = cmd.execute(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("getEnv", "getArgs", "callProcess", "readProcess", "exitSuccess", "exitFailure", "True"),
+            keywords("a = getEnv k; b = getArgs; c = callProcess name args; d = readProcess name args inp; e = exitSuccess; f = exitFailure; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("getEnv", "callProcess", "exitSuccess", "True"),
+            keywords("a = System.Environment.getEnv k; b = System.Process.callProcess name args; c = System.Exit.exitSuccess; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("System", "get_env", "System", "argv", "System", "halt", "Port", ":os", "Node", "self", "true"),
+            keywords("a = System.get_env(k); b = System.argv(); System.halt(n); c = Port.open(opts); d = :os.cmd(cmd); e = Node.self(); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "exit", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT process, exit FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("export", "source", "alias", "jobs", "fg", "bg", "kill", "wait", "trap", "echo"),
+            keywords("export A=b; source f.sh; alias ll=ls; jobs; fg; bg; kill %1; wait; trap cleanup EXIT; echo done; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo", "echo", "echo", "echo"),
+            keywords("echo \$\$; echo \$!; echo \$?; echo done; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("a=\$(echo \$(date)); b=`hostname`; echo \$a; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "content", "b", "color"),
+            keywords("a { content: \"process\"; } b { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>process exit</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<s", "</s"),
+            keywords("<s>process</s>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: process\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = \"process\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"process\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name=process\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("process exit\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+process true\n-exit line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("syscall", "ret"),
+            keywords("syscall\nret", SyntaxLanguage.ASSEMBLY)
         )
     }
 }

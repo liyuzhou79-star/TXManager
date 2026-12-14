@@ -1669,3 +1669,135 @@ internal val SQL_STR_FUNCTIONS = SQL_MATH_FUNCTIONS + setOf(
     "CHARINDEX", "POSITION", "LPAD", "RPAD",
     "INITCAP"
 )
+
+/** ProcessBuilder and System.getenv, exitProcess beside trim; Files already dyes. (v0.1.272 process and system audit). */
+internal val KOTLIN_PROC_WORDS = KOTLIN_STR_WORDS + setOf(
+    "ProcessBuilder", "Process", "Runtime", "getRuntime",
+    "exec", "System", "getenv", "getProperty",
+    "exit", "exitProcess", "Thread"
+)
+
+/** ProcessBuilder and Runtime exec, System.getenv beside trim; Thread already dyes. (v0.1.272 process and system audit). */
+internal val JAVA_PROC_WORDS = JAVA_STR_WORDS + setOf(
+    "ProcessBuilder", "Process", "Runtime", "getRuntime",
+    "exec", "System", "getenv", "getProperty",
+    "exit"
+)
+
+/** argv and cwd, spawn and os.platform beside trim; the process head already dyes, env stays plain, TypeScript inherits. (v0.1.272 process and system audit). */
+internal val JAVASCRIPT_PROC_WORDS = JAVASCRIPT_STR_WORDS + setOf(
+    "argv", "cwd", "exit", "exec",
+    "spawn", "fork", "execSync", "spawnSync",
+    "execFile", "os", "platform", "arch",
+    "homedir", "tmpdir", "hostname", "cpus",
+    "totalmem", "freemem"
+)
+
+/** os environ and sys.argv, subprocess Popen beside strip; run and call stay plain. (v0.1.272 process and system audit). */
+internal val PYTHON_PROC_WORDS = PYTHON_STR_WORDS + setOf(
+    "os", "sys", "environ", "getenv",
+    "getcwd", "chdir", "system", "argv",
+    "exit", "platform", "subprocess", "Popen",
+    "check_output", "check_call", "getoutput", "signal",
+    "SIGINT", "SIGTERM", "getpid", "kill"
+)
+
+/** Getenv and Command, GOOS and NumCPU beside Contains; package names stay plain. (v0.1.272 process and system audit). */
+internal val GO_PROC_WORDS = GO_STR_WORDS + setOf(
+    "Getenv", "Setenv", "LookupEnv", "Environ",
+    "Args", "Exit", "Getwd", "Chdir",
+    "Command", "GOOS", "GOARCH", "NumCPU",
+    "Notify", "Getpid", "Executable", "Hostname"
+)
+
+/** Command and current_dir, spawn beside trim; module segments, args and var stay plain. (v0.1.272 process and system audit). */
+internal val RUST_PROC_WORDS = RUST_STR_WORDS + setOf(
+    "Command", "exit", "current_dir", "set_current_dir",
+    "spawn", "current_exe", "temp_dir"
+)
+
+/** getenv and fork, waitpid and sigaction beside strstr; signal and exit already dye. (v0.1.272 process and system audit). */
+internal val C_PROC_WORDS = C_STR_WORDS + setOf(
+    "getenv", "setenv", "unsetenv", "system",
+    "execl", "execv", "execvp", "execlp",
+    "execve", "fork", "waitpid", "wait",
+    "getpid", "getppid", "kill", "sigaction",
+    "SIGINT", "SIGTERM", "SIGKILL", "pid_t"
+)
+
+/** getenv and current_path beside substr; filesystem already dyes, std stays plain. (v0.1.272 process and system audit). */
+internal val CPLUSPLUS_PROC_WORDS = CPLUSPLUS_STR_WORDS + setOf(
+    "getenv", "system", "exit", "current_path",
+    "temp_directory_path", "is_directory", "is_regular_file", "directory_iterator",
+    "recursive_directory_iterator"
+)
+
+/** NSProcessInfo and NSTask beside NSMutableString; NSFileManager already dyes. (v0.1.272 process and system audit). */
+internal val OBJECTIVE_C_PROC_WORDS = OBJECTIVE_C_STR_WORDS + setOf(
+    "NSProcessInfo", "processInfo", "operatingSystemVersionString", "NSTask",
+    "getenv", "exit", "processIdentifier"
+)
+
+/** ProcessInfo and Process beside Substring; FileManager already dyes. (v0.1.272 process and system audit). */
+internal val SWIFT_PROC_WORDS = SWIFT_STR_WORDS + setOf(
+    "ProcessInfo", "processInfo", "Process", "getenv",
+    "exit", "operatingSystemVersion"
+)
+
+/** Environment and Process.Start beside Trim; Directory already dyes. (v0.1.272 process and system audit). */
+internal val CSHARP_PROC_WORDS = CSHARP_STR_WORDS + setOf(
+    "Environment", "GetEnvironmentVariable", "SetEnvironmentVariable", "Exit",
+    "CurrentDirectory", "Process", "Start", "GetCurrentDirectory",
+    "MachineName", "OSVersion", "ProcessorCount"
+)
+
+/** getenv and shell_exec, proc_open beside mb_strlen; the superglobals and exit already dye, stored lower-case. (v0.1.272 process and system audit). */
+internal val PHP_PROC_WORDS = PHP_STR_WORDS + setOf(
+    "getenv", "putenv", "exec", "shell_exec",
+    "system", "passthru", "proc_open", "proc_close",
+    "php_uname", "getmypid"
+)
+
+/** ENV and ARGV, Process pid beside strip; system, exec, spawn, fork and Dir already dye. (v0.1.272 process and system audit). */
+internal val RUBY_PROC_WORDS = RUBY_STR_WORDS + setOf(
+    "ENV", "ARGV", "Process", "pid",
+    "pwd"
+)
+
+/** os getenv and execute beside format; the os head already dyes, arg stays plain. (v0.1.272 process and system audit). */
+internal val LUA_PROC_WORDS = LUA_STR_WORDS + setOf(
+    "getenv", "execute", "exit"
+)
+
+/** Platform environment and Process beside trim; run and start stay plain. (v0.1.272 process and system audit). */
+internal val DART_PROC_WORDS = DART_STR_WORDS + setOf(
+    "Platform", "environment", "operatingSystem", "operatingSystemVersion",
+    "Process", "exit", "resolvedExecutable", "numberOfProcessors",
+    "localHostname"
+)
+
+/** sys props and System.getenv beside trim; env stays plain. (v0.1.272 process and system audit). */
+internal val SCALA_PROC_WORDS = SCALA_STR_WORDS + setOf(
+    "sys", "props", "System", "getenv",
+    "getProperty", "ProcessBuilder", "Process", "exit"
+)
+
+/** System.getenv and execute beside trim; the GString form already dyes whole. (v0.1.272 process and system audit). */
+internal val GROOVY_PROC_WORDS = GROOVY_STR_WORDS + setOf(
+    "System", "getenv", "getProperty", "ProcessBuilder",
+    "Process", "execute", "exit"
+)
+
+/** getEnv and callProcess, exitSuccess beside Text; module segments stay plain. (v0.1.272 process and system audit). */
+internal val HASKELL_PROC_WORDS = HASKELL_STR_WORDS + setOf(
+    "getEnv", "setEnv", "lookupEnv", "getArgs",
+    "callProcess", "readProcess", "createProcess", "exitSuccess",
+    "exitFailure", "exitWith", "getExecutablePath", "getCurrentDirectory",
+    "setCurrentDirectory"
+)
+
+/** System get_env and halt, Port and Node beside trim; the os atom and self already dye, open and cmd stay plain. (v0.1.272 process and system audit). */
+internal val ELIXIR_PROC_WORDS = ELIXIR_STR_WORDS + setOf(
+    "System", "get_env", "put_env", "argv",
+    "halt", "Port", "Node"
+)
