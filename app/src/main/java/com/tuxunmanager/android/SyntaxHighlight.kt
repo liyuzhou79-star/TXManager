@@ -10200,6 +10200,12 @@ private fun scanSqlString(
  * like Java, SQL block comments do NOT nest, so the first
  * closing mark ends it, and an unclosed comment runs to the
  * end of the file. Returns the offset just past the comment.
+ * The MySQL conditional form and the MariaDB form (v0.1.280
+ * comment audit) are executable code, not a plain comment:
+ * the whole span still dyes Comment gray, but a closing mark
+ * inside a string or a nested block comment inside one does
+ * not end it early and swallow the code after it, so strings
+ * and nested blocks are skipped while the end is searched.
  */
 private fun scanSqlBlockComment(
     text: String,
@@ -10207,12 +10213,54 @@ private fun scanSqlBlockComment(
     out: MutableList<PythonSpan>
 ): Int {
     val n = text.length
+    val conditional = slashAt + 2 < n &&
+        (text[slashAt + 2] == '!' ||
+            (text[slashAt + 2] == 'M' &&
+                slashAt + 3 < n && text[slashAt + 3] == '!'))
+    var depth = 1
     var j = slashAt + 2
     while (j < n) {
-        if (text[j] == '*' && j + 1 < n && text[j + 1] == '/') {
+        val c = text[j]
+        if (conditional && depth == 1 &&
+            (c == '\'' || c == '"' || c == '`')
+        ) {
+            j++
+            while (j < n) {
+                if (c != '`' && text[j] == '\\' &&
+                    j + 1 < n
+                ) {
+                    j += 2
+                    continue
+                }
+                if (text[j] == c) {
+                    if (j + 1 < n && text[j + 1] == c) {
+                        j += 2
+                        continue
+                    }
+                    j++
+                    break
+                }
+                j++
+            }
+            continue
+        }
+        if (conditional && c == '/' && j + 1 < n &&
+            text[j + 1] == '*'
+        ) {
+            depth++
             j += 2
-            out.add(PythonSpan(slashAt, j, PythonSpanKind.Comment))
-            return j
+            continue
+        }
+        if (c == '*' && j + 1 < n && text[j + 1] == '/') {
+            depth--
+            j += 2
+            if (depth == 0) {
+                out.add(
+                    PythonSpan(slashAt, j, PythonSpanKind.Comment)
+                )
+                return j
+            }
+            continue
         }
         j++
     }

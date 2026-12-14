@@ -50967,4 +50967,504 @@ class SyntaxLanguageTest {
             keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
         )
     }
+
+    @Test
+    fun doc280KotlinJavaJsPyGo() {
+        // v0.1.280 comment audit: KDoc, Javadoc, JSDoc, triple-slash reference, Python type and noqa comments, Go directives and TODO markers stay gray whole and code after them dyes.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "true"),
+            keywords("/** doc @param x the value @return result @throws E bad */\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "true"),
+            keywords("/** outer /* inner */ still @param x */\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "true"),
+            keywords("// TODO fix FIXME XXX HACK\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "TODO", "true", "val", "true"),
+            keywords("val TODO = true // TODO\nval z = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("boolean", "true"),
+            keywords("/** doc @param x v @return r @throws E bad @see Foo */\nboolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("boolean", "true"),
+            keywords("// TODO FIXME\nboolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "true"),
+            keywords("/** @param {string} x @returns {boolean} r @type {number} */\nconst y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "boolean", "true"),
+            keywords("/// <reference path=\"a.d.ts\" />\nconst y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("const", "boolean", "true"),
+            keywords("/** @param x @returns r */\nconst y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("\"\"\"doc True return\"\"\"\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("x = 1  # type: int\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True", "True"),
+            keywords("x = 1  # noqa: F401\ny = True  # type: ignore[assignment]\nz = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("# TODO FIXME\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("//go:generate stringer -type=Pill\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("//go:build linux\n\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("// See [fmt.Println] and [true].\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords("val s = \"// TODO true\"\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("func", "var", "true"),
+            keywords("//go:noinline\nfunc f() {}\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("/* doc true */ var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("@Deprecated", "val", "true"),
+            keywords("@Deprecated(\"true\")\nval y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("boolean", "true"),
+            keywords("/** <p>true</p> {@code true} */\nboolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("# -*- coding: utf-8 -*-\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("const", "true"),
+            keywords("const y = true;\n//# sourceMappingURL=x.map", SyntaxLanguage.JAVASCRIPT)
+        )
+    }
+
+    @Test
+    fun doc280RustCCppObjcSwiftCs() {
+        // v0.1.280 comment audit: Rust doc and SAFETY, Doxygen, pragma once, Swift Parameter and MARK, C# XML doc stay gray and region directives stay plain, code after dyes.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "true"),
+            keywords("/// doc true\n//! inner true\nlet y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("#[doc = \"hi true\"]", "let", "true"),
+            keywords("#[doc = \"hi true\"]\nlet y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords("// SAFETY: true because x\nlet y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords("/* outer /* inner */ still true */\nlet y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("int"),
+            keywords("/** @brief hi @param x v \\brief b \\param y v */\nint y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int"),
+            keywords("/// doc true\n//! doc true\nint y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("#pragma", "bool", "true"),
+            keywords("#pragma once\nbool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("bool", "true"),
+            keywords("/// @brief hi\n/** @param x v */\nbool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("BOOL", "YES"),
+            keywords("/// doc\n// MARK: - Section\n// TODO: fix\nBOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords("/// doc\n/// - Parameter x: value\n/// - Returns: result\nlet y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords("// MARK: - Section\n// TODO: fix\nlet y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords("/* outer /* inner */ still true */\nlet y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("bool", "true"),
+            keywords("/// <summary>hi true</summary>\n/// <param name=\"x\">v</param>\nbool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("bool", "true"),
+            keywords("#region Foo\nbool y = true;\n#endregion", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords("/// ```\n/// let x = true;\n/// ```\nlet y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("bool", "true", "bool", "true"),
+            keywords("#region\nbool y = true;\n#endregion Foo\nbool z = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("if", "bool", "true", "else", "bool", "false", "bool", "true"),
+            keywords("#define DEBUG\n#if DEBUG\nbool y = true;\n#else\nbool z = false;\n#endif\n#pragma warning disable\n#region Foo\nbool a = true;\n#endregion\n#nullable enable\n#line 10\n#error bad\n#warning hi", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("bool", "true"),
+            keywords("  #region Foo\nbool y = true;\n  #endregion", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("bool", "true", "bool", "true"),
+            keywords("bool y = true; #region Foo\nbool z = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("bool", "true"),
+            keywords("/// <see cref=\"Foo\"/> true\nbool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("#available", "let", "true"),
+            keywords("#available(iOS 15, *)\nlet y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("#![doc = \"hi true\"]", "let", "true"),
+            keywords("#![doc = \"hi true\"]\nlet y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("int"),
+            keywords("/* outer /* inner */ int y = 1;", SyntaxLanguage.C)
+        )
+    }
+
+    @Test
+    fun doc280PhpRubyLuaDartScalaGroovyHsEx() {
+        // v0.1.280 comment audit: PHPDoc, Ruby begin and magic and YARD, EmmyLua, Dart doc links, Scaladoc, Haddock and pragma, Elixir doc and spec forms stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("<?php", "\$y", "true"),
+            keywords("<?php /** @param int \$x @return bool @var string \$s */ \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "declare", "\$y", "true"),
+            keywords("<?php declare(strict_types=1); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("=begin\ndoc true\n=end\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("# frozen_string_literal: true\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("# @param x [String] v\n# @return [Boolean] r\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "true"),
+            keywords("---@param x string\n---@class Foo\n---@return boolean\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "true"),
+            keywords("--[[ doc true ]]\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "true"),
+            keywords("--[==[ doc ]] still true ]==]\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("/// doc [identifier] and [true]\nvar y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "true"),
+            keywords("/** @param x v @return r */\nval y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "true"),
+            keywords("/* outer /* inner */ still true */\nval y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "true"),
+            keywords("/** @param x v @return r */\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("-- | doc True\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("{- | doc True -}\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("{-# LANGUAGE OverloadedStrings #-}\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("{- outer {- inner -} still True -}\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("@doc", "def", "do", "true"),
+            keywords("@doc \"\"\"\ndoc true\n\"\"\"\ndef f, do: true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("@moduledoc", "defmodule", "do", "end"),
+            keywords("@moduledoc \"\"\"\ndoc true\n\"\"\"\ndefmodule M do\nend", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("@spec", "true"),
+            keywords("@spec f(integer) :: boolean\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("{-# OPTIONS_GHC -Wall #-}\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("@doc", "false", "def", "do", "true"),
+            keywords("@doc false\ndef f, do: true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("local", "true"),
+            keywords("--- @type string\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("/// [Foo.bar] doc\nvar y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("begin", "true", "end", "true"),
+            keywords("  =begin\ndoc true\n  =end\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("y = true\n__END__\ndoc true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$y", "true", "\$z", "true"),
+            keywords("<?php \$y = true; # doc true\n\$z = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$y", "true", "?>"),
+            keywords("<?php \$y = true; ?>\nhtml true", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("#include \"x.h\"\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("@doc", "def", "do", "true"),
+            keywords("@doc ~S\"\"\"\ndoc true\n\"\"\"\ndef f, do: true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("local", "true"),
+            keywords("#!/usr/bin/lua\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("/* outer /* inner */ still true */\nvar y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("/* outer /* inner */ still true */\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("<?php", "\$y", "true"),
+            keywords("<?php /* outer /* inner */ \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun doc280SqlShellCssHtmlXmlStructured() {
+        // v0.1.280 comment audit: SQL conditional comments stay gray whole including a string or nested block inside, shell heredoc comment, CSS keep comment, HTML conditional, XML CDATA and structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("-- doc TRUE\nSELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("/* doc TRUE */ SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("/*!40101 SET @OLD=@@SQL_MODE */; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SELECT /*! STRAIGHT_JOIN */ TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("#!/bin/bash\n# doc true\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf(":"),
+            keywords(": <<'EOF'\ndoc true\nEOF\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("/* doc */ a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("/*! license */ a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<!-- doc true --><p>true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<!--[if IE]><p>old</p><![endif]--><p>true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<a", "</a"),
+            keywords("<!-- doc true --><a>true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<a", "</a"),
+            keywords("<a><![CDATA[true <b>]]></a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("flag", "true"),
+            keywords("# doc\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("flag", "true"),
+            keywords("# doc\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("flag", "true"),
+            keywords("# doc\n; doc\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("<!-- doc true -->\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("[//]: # (doc true)\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("# doc true\n+flag true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("; doc\n# doc\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("/*!50001 CREATE VIEW v AS SELECT TRUE */; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("/*M!100100 SELECT TRUE */; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("/*!40101 SET a=1 /* inner */ , b=TRUE */; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("/*!40101 SET a='*/' */; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT"),
+            keywords("SELECT 1--1, TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE", "FALSE"),
+            keywords("SELECT TRUE # doc\n, FALSE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf(":", "echo"),
+            keywords(": <<'EOF'\ndoc true\nEOF\necho hi; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("cat", "echo"),
+            keywords("cat <<EOF\ntrue \$x\nEOF\necho hi", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("--- a/f", "+++ b/f", "@@ -1 +1 @@"),
+            keywords("--- a/f\n+++ b/f\n@@ -1 +1 @@\n-old true\n+new true\n context true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("[foo]: https://example.com \"title\"\n\n[foo] true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("[//]: # \"doc true\"\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("flag", "true"),
+            keywords("---\nflag: true\n...", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("[section]", "flag", "true"),
+            keywords("[section]\nflag = true # doc", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }\n/*# sourceMappingURL=x.map */", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<!--[if IE]><!--><p>modern</p><!--<![endif]-->", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<?xml version=\"1.0\"?>", "<a", "</a"),
+            keywords("<?xml version=\"1.0\"?><a>true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("/* outer /* inner */ SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+    }
 }
