@@ -8668,7 +8668,7 @@ class SyntaxLanguageTest {
             .map { text.substring(it.start, it.end) }.toSet()
         assertTrue(words.contains("def"))
         assertTrue(!words.contains("default"))
-        assertTrue(!words.contains("format"))
+        assertTrue(words.contains("format")) // dyes since v0.1.284 formatting audit
         assertTrue(!words.contains("imported"))
         assertTrue(words.contains("Class")) // dyes since v0.1.278 reflection audit
         assertTrue(!words.contains("Def"))
@@ -9131,7 +9131,7 @@ class SyntaxLanguageTest {
             .map { text.substring(it.start, it.end) }.toSet()
         assertTrue(words.contains("def"))
         assertTrue(!words.contains("default"))
-        assertTrue(!words.contains("format"))
+        assertTrue(words.contains("format")) // dyes since v0.1.284 formatting audit
         assertTrue(!words.contains("imported"))
         assertTrue(!words.contains("Class"))
         assertTrue(!words.contains("Def"))
@@ -10072,8 +10072,10 @@ class SyntaxLanguageTest {
     fun elixirWholeWordOnly() {
         val text = "endless = 1\ninform = 2\nformat = 3\nDef = 4\nModule = 5\nCASE = 6"
         val spans = highlightElixir(text)
-        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
-        for (word in listOf("endless", "inform", "format", "Def", "Module", "CASE")) {
+        // format dyes since v0.1.284 formatting audit; the rest stay plain
+        assertTrue(spans.filter { it.kind == PythonSpanKind.Keyword }
+            .map { text.substring(it.start, it.end) } == listOf("format"))
+        for (word in listOf("endless", "inform", "Def", "Module", "CASE")) {
             assertTrue(spans.none {
                 text.substring(it.start, it.end) == word
             })
@@ -46201,7 +46203,7 @@ class SyntaxLanguageTest {
             keywords("LocalDate a = LocalDate.now(); LocalDateTime b = LocalDateTime.now(); Instant c = Instant.now(); ZonedDateTime d = ZonedDateTime.now(); Duration e = Duration.ofDays(1); Period f = Period.ofDays(1); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("long", "System", "currentTimeMillis", "long", "System", "nanoTime", "Date", "new", "Date", "Calendar", "Calendar", "LocalTime", "LocalTime", "OffsetDateTime", "OffsetDateTime", "ZoneId", "ZoneId", "DateTimeFormatter", "DateTimeFormatter", "ChronoUnit", "ChronoUnit", "boolean", "true"),
+            listOf("long", "System", "currentTimeMillis", "long", "System", "nanoTime", "Date", "new", "Date", "Calendar", "Calendar", "LocalTime", "LocalTime", "OffsetDateTime", "OffsetDateTime", "ZoneId", "ZoneId", "DateTimeFormatter", "DateTimeFormatter", "ofPattern", "ChronoUnit", "ChronoUnit", "boolean", "true"),
             keywords("long a = System.currentTimeMillis(); long b = System.nanoTime(); Date c = new Date(); Calendar d = Calendar.getInstance(); LocalTime e = LocalTime.now(); OffsetDateTime f = OffsetDateTime.now(); ZoneId g = ZoneId.of(s); DateTimeFormatter h = DateTimeFormatter.ofPattern(s); ChronoUnit i = ChronoUnit.DAYS; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -46213,7 +46215,7 @@ class SyntaxLanguageTest {
             keywords("const a = new Date(); const b = Date.now(); const c = Date.parse(s); const d = Date.UTC(2024, 0, 1); const e = performance.now(); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "Temporal", "const", "Temporal", "PlainDate", "from", "const", "new", "Intl", "DateTimeFormat", "const", "Intl", "const", "true"),
+            listOf("const", "Temporal", "const", "Temporal", "PlainDate", "from", "const", "new", "Intl", "DateTimeFormat", "const", "Intl", "NumberFormat", "const", "true"),
             keywords("const a = Temporal.Now.instant(); const b = Temporal.PlainDate.from(s); const c = new Intl.DateTimeFormat(locale); const d = Intl.NumberFormat(locale); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -48376,7 +48378,7 @@ class SyntaxLanguageTest {
             keywords("<?php \$a = sin(x); \$b = cos(x); \$c = sqrt(x); \$d = pow(x, y); \$e = abs(x); \$f = floor(x); \$g = ceil(x); \$h = round(x); \$i = M_PI; \$j = M_E; \$y = true;", SyntaxLanguage.PHP)
         )
         assertEquals(
-            listOf("<?php", "\$a", "intdiv", "\$b", "\$c", "log", "\$d", "exp", "\$e", "min", "\$f", "max", "\$g", "asin", "\$y", "true"),
+            listOf("<?php", "\$a", "intdiv", "\$b", "number_format", "\$c", "log", "\$d", "exp", "\$e", "min", "\$f", "max", "\$g", "asin", "\$y", "true"),
             keywords("<?php \$a = intdiv(p, q); \$b = number_format(x); \$c = log(x); \$d = exp(x); \$e = min(x, y); \$f = max(x, y); \$g = asin(x); \$y = true;", SyntaxLanguage.PHP)
         )
     }
@@ -52881,6 +52883,490 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("a=1\nflag=true", SyntaxLanguage.INI)
+        )
+    }
+
+    @Test
+    fun fmt284CJavaJsGo() {
+        // v0.1.284 formatting audit: C vsprintf and dprintf, Java Formatter and MessageFormat, JS toFixed and toLocaleString, Go Sprint and Appendf dye; Kotlin and Python and Rust format forms confirm, fmt and format label stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("printf", "sprintf", "snprintf", "fprintf", "stderr", "scanf", "sscanf", "vsprintf", "vprintf", "vsnprintf", "vfprintf", "stderr", "bool", "true"),
+            keywords("printf(\"%d %.2f %s\\n\", n, x, s); sprintf(buf, \"%05d\", n); snprintf(buf, 8, \"%x\", n); fprintf(stderr, \"%c\", c); scanf(\"%d\", &n); sscanf(s, \"%f\", &x); vsprintf(buf, fmt, ap); vprintf(fmt, ap); vsnprintf(buf, 8, fmt, ap); vfprintf(stderr, fmt, ap); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s\\n\"", "\"%05d\"", "\"%x\"", "\"%c\"", "\"%d\"", "\"%f\""),
+            strings("printf(\"%d %.2f %s\\n\", n, x, s); sprintf(buf, \"%05d\", n); snprintf(buf, 8, \"%x\", n); fprintf(stderr, \"%c\", c); scanf(\"%d\", &n); sscanf(s, \"%f\", &x); vsprintf(buf, fmt, ap); vprintf(fmt, ap); vsnprintf(buf, 8, fmt, ap); vfprintf(stderr, fmt, ap); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("fscanf", "vscanf", "vfscanf", "vsscanf", "asprintf", "dprintf", "bool", "true"),
+            keywords("fscanf(fp, \"%d\", &n); vscanf(fmt, ap); vfscanf(fp, fmt, ap); vsscanf(s, fmt, ap); asprintf(&p, \"%d\", n); dprintf(fd, \"%d\", n); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("\"%d\"", "\"%d\"", "\"%d\""),
+            strings("fscanf(fp, \"%d\", &n); vscanf(fmt, ap); vfscanf(fp, fmt, ap); vsscanf(s, fmt, ap); asprintf(&p, \"%d\", n); dprintf(fd, \"%d\", n); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("String", "String", "format", "String", "String", "format", "Formatter", "new", "Formatter", "format", "System", "printf", "PrintStream", "System", "printf", "String", "formatted", "boolean", "true"),
+            keywords("String a = String.format(\"%d %.2f %s\", n, x, s); String b = String.format(Locale.US, \"%05d\", n); Formatter f = new Formatter(); f.format(\"%d\", n); System.out.printf(\"%d %.2f%n\", n, x); PrintStream p = System.out; p.printf(\"%s\", s); String c = \"%d\".formatted(n); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s\"", "\"%05d\"", "\"%d\"", "\"%d %.2f%n\"", "\"%s\"", "\"%d\""),
+            strings("String a = String.format(\"%d %.2f %s\", n, x, s); String b = String.format(Locale.US, \"%05d\", n); Formatter f = new Formatter(); f.format(\"%d\", n); System.out.printf(\"%d %.2f%n\", n, x); PrintStream p = System.out; p.printf(\"%s\", s); String c = \"%d\".formatted(n); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("MessageFormat", "new", "MessageFormat", "String", "MessageFormat", "format", "NumberFormat", "NumberFormat", "DecimalFormat", "new", "DecimalFormat", "DateTimeFormatter", "DateTimeFormatter", "ofPattern", "String", "format", "boolean", "true"),
+            keywords("MessageFormat mf = new MessageFormat(\"{0}\"); String a = MessageFormat.format(\"{0} {1}\", n, s); NumberFormat nf = NumberFormat.getInstance(); DecimalFormat df = new DecimalFormat(\"#.00\"); DateTimeFormatter dtf = DateTimeFormatter.ofPattern(\"yyyy\"); String b = nf.format(x); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"{0}\"", "\"{0} {1}\"", "\"#.00\"", "\"yyyy\""),
+            strings("MessageFormat mf = new MessageFormat(\"{0}\"); String a = MessageFormat.format(\"{0} {1}\", n, s); NumberFormat nf = NumberFormat.getInstance(); DecimalFormat df = new DecimalFormat(\"#.00\"); DateTimeFormatter dtf = DateTimeFormatter.ofPattern(\"yyyy\"); String b = nf.format(x); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "toFixed", "let", "toPrecision", "let", "toExponential", "let", "toLocaleString", "let", "toLocaleDateString", "let", "toLocaleTimeString", "let", "toString", "let", "const", "true"),
+            keywords("let a = x.toFixed(2); let b = x.toPrecision(3); let c = x.toExponential(2); let d = n.toLocaleString(\"en-US\"); let e = d.toLocaleDateString(); let f = d.toLocaleTimeString(); let g = x.toString(16); let h = `v=\${x.toFixed(2)}`; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"en-US\"", "`v=\${x.toFixed(2)}`"),
+            strings("let a = x.toFixed(2); let b = x.toPrecision(3); let c = x.toExponential(2); let d = n.toLocaleString(\"en-US\"); let e = d.toLocaleDateString(); let f = d.toLocaleTimeString(); let g = x.toString(16); let h = `v=\${x.toFixed(2)}`; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "new", "Intl", "NumberFormat", "let", "new", "Intl", "DateTimeFormat", "let", "padStart", "let", "padEnd", "let", "toLocaleString", "const", "true"),
+            keywords("let a = new Intl.NumberFormat(\"en-US\").format(n); let b = new Intl.DateTimeFormat().format(d); let c = s.padStart(8, \"0\"); let d2 = s.padEnd(8); let e = n.toLocaleString(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"en-US\"", "\"0\""),
+            strings("let a = new Intl.NumberFormat(\"en-US\").format(n); let b = new Intl.DateTimeFormat().format(d); let c = s.padStart(8, \"0\"); let d2 = s.padEnd(8); let e = n.toLocaleString(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "string", "toFixed", "let", "string", "toPrecision", "let", "string", "toExponential", "let", "string", "toLocaleString", "const", "boolean", "true"),
+            keywords("let a: string = x.toFixed(2); let b: string = x.toPrecision(3); let c: string = x.toExponential(2); let d: string = n.toLocaleString(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: string = x.toFixed(2); let b: string = x.toPrecision(3); let c: string = x.toExponential(2); let d: string = n.toLocaleString(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("Sprintf", "Printf", "Fprintf", "Stderr", "Errorf", "Print", "Println", "var", "true"),
+            keywords("a := fmt.Sprintf(\"%d %.2f %s %v\", n, x, s, v)\nfmt.Printf(\"%05d\\n\", n)\nfmt.Fprintf(os.Stderr, \"%d\", n)\nerr := fmt.Errorf(\"bad %w\", e)\nfmt.Print(n)\nfmt.Println(n)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s %v\"", "\"%05d\\n\"", "\"%d\"", "\"bad %w\""),
+            strings("a := fmt.Sprintf(\"%d %.2f %s %v\", n, x, s, v)\nfmt.Printf(\"%05d\\n\", n)\nfmt.Fprintf(os.Stderr, \"%d\", n)\nerr := fmt.Errorf(\"bad %w\", e)\nfmt.Print(n)\nfmt.Println(n)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Sprint", "Sprintln", "Fprint", "Fprintln", "Appendf", "Scanf", "Sscanf", "Fscanf", "var", "true"),
+            keywords("a := fmt.Sprint(n)\nb := fmt.Sprintln(n)\nfmt.Fprint(w, n)\nfmt.Fprintln(w, n)\nc := fmt.Appendf(buf, \"%d\", n)\nfmt.Scanf(\"%d\", &n)\nfmt.Sscanf(s, \"%d\", &n)\nfmt.Fscanf(r, \"%d\", &n)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("\"%d\"", "\"%d\"", "\"%d\"", "\"%d\""),
+            strings("a := fmt.Sprint(n)\nb := fmt.Sprintln(n)\nfmt.Fprint(w, n)\nfmt.Fprintln(w, n)\nc := fmt.Appendf(buf, \"%d\", n)\nfmt.Scanf(\"%d\", &n)\nfmt.Sscanf(s, \"%d\", &n)\nfmt.Fscanf(r, \"%d\", &n)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("val", "String", "format", "val", "format", "val", "format", "val", "String", "format", "val", "true"),
+            keywords("val a = String.format(\"%d %.2f %s\", n, x, s); val b = \"%05d\".format(n); val c = \"%.2f\".format(x); val d = String.format(Locale.US, \"%d\", n); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s\"", "\"%05d\"", "\"%.2f\"", "\"%d\""),
+            strings("val a = String.format(\"%d %.2f %s\", n, x, s); val b = \"%05d\".format(n); val c = \"%.2f\".format(x); val d = String.format(Locale.US, \"%d\", n); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "format", "val", "StringBuilder", "val", "true"),
+            keywords("val a = \"%d\".format(n); val b = StringBuilder().append(n); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"%d\""),
+            strings("val a = \"%d\".format(n); val b = StringBuilder().append(n); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("format", "format_map", "format", "str", "format", "True"),
+            keywords("a = \"{} {:.2f} {0} {name}\".format(n, x, name=s)\nb = \"{name:>8}\".format_map(d)\nc = f\"{x:.2f} {n:05d} {s!r:>10}\"\nd = \"%d %.2f %s\" % (n, x, s)\ne = format(x, \".2f\")\nf = str.format(\"{}\", n)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"{} {:.2f} {0} {name}\"", "\"{name:>8}\"", "f\"{x:.2f} {n:05d} {s!r:>10}\"", "\"%d %.2f %s\"", "\".2f\"", "\"{}\""),
+            strings("a = \"{} {:.2f} {0} {name}\".format(n, x, name=s)\nb = \"{name:>8}\".format_map(d)\nc = f\"{x:.2f} {n:05d} {s!r:>10}\"\nd = \"%d %.2f %s\" % (n, x, s)\ne = format(x, \".2f\")\nf = str.format(\"{}\", n)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("format", "format_map", "True"),
+            keywords("a = \"{:>{width}}\".format(s, width=8)\nb = f\"{x=:.2f}\"\nc = format_map\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"{:>{width}}\"", "f\"{x=:.2f}\""),
+            strings("a = \"{:>{width}}\".format(s, width=8)\nb = f\"{x=:.2f}\"\nc = format_map\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "format!", "write!", "writeln!", "print!", "println!", "eprint!", "eprintln!", "panic!", "let", "format_args!", "let", "true"),
+            keywords("let a = format!(\"{} {:.2} {:05} {:?}\", n, x, n, s); write!(w, \"{}\", n); writeln!(w, \"{}\", n); print!(\"{} \", n); println!(\"{} {:.2}\", n, x); eprint!(\"{} \", n); eprintln!(\"err {}\", n); panic!(\"bad {}\", n); let b = format_args!(\"{} {}\", n, x); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("\"{} {:.2} {:05} {:?}\"", "\"{}\"", "\"{}\"", "\"{} \"", "\"{} {:.2}\"", "\"{} \"", "\"err {}\"", "\"bad {}\"", "\"{} {}\""),
+            strings("let a = format!(\"{} {:.2} {:05} {:?}\", n, x, n, s); write!(w, \"{}\", n); writeln!(w, \"{}\", n); print!(\"{} \", n); println!(\"{} {:.2}\", n, x); eprint!(\"{} \", n); eprintln!(\"err {}\", n); panic!(\"bad {}\", n); let b = format_args!(\"{} {}\", n, x); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "write!", "let", "true"),
+            keywords("let a = std::fmt::format(args); write!(w, \"{}\", n); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("\"{}\""),
+            strings("let a = std::fmt::format(args); write!(w, \"{}\", n); let y = true;", SyntaxLanguage.RUST)
+        )
+    }
+
+    @Test
+    fun fmt284CppSwiftCsPhp() {
+        // v0.1.284 formatting audit: C++ setw and fixed and std format, Swift localizedStringWithFormat, C# FormattableString and CultureInfo, PHP vsprintf and number_format dye; std and format label stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("printf", "sprintf", "snprintf", "fprintf", "scanf", "sscanf", "cout", "setw", "setprecision", "fixed", "scientific", "hex", "dec", "left", "right", "setfill", "boolalpha", "showpoint", "uppercase", "oct", "auto", "format", "auto", "vformat", "print", "println", "bool", "true"),
+            keywords("printf(\"%d %.2f\\n\", n, x); sprintf(buf, \"%d\", n); snprintf(buf, 8, \"%d\", n); fprintf(stderr, \"%d\", n); scanf(\"%d\", &n); sscanf(s, \"%d\", &n); std::cout << std::setw(8) << std::setprecision(2) << std::fixed << std::scientific << std::hex << std::dec << std::left << std::right << std::setfill(48) << std::boolalpha << std::showpoint << std::uppercase << std::oct << x; auto s = std::format(\"{} {:.2f}\", n, x); auto t = std::vformat(fmt, args); std::print(\"{} {}\", n, x); std::println(\"{} {}\", n, x); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("\"%d %.2f\\n\"", "\"%d\"", "\"%d\"", "\"%d\"", "\"%d\"", "\"%d\"", "\"{} {:.2f}\"", "\"{} {}\"", "\"{} {}\""),
+            strings("printf(\"%d %.2f\\n\", n, x); sprintf(buf, \"%d\", n); snprintf(buf, 8, \"%d\", n); fprintf(stderr, \"%d\", n); scanf(\"%d\", &n); sscanf(s, \"%d\", &n); std::cout << std::setw(8) << std::setprecision(2) << std::fixed << std::scientific << std::hex << std::dec << std::left << std::right << std::setfill(48) << std::boolalpha << std::showpoint << std::uppercase << std::oct << x; auto s = std::format(\"{} {:.2f}\", n, x); auto t = std::vformat(fmt, args); std::print(\"{} {}\", n, x); std::println(\"{} {}\", n, x); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("vsprintf", "vprintf", "vsnprintf", "vfprintf", "format_to", "auto", "to_chars", "cout", "setw", "setprecision", "fixed", "scientific", "hex", "dec", "oct", "left", "right", "internal", "setfill", "boolalpha", "noboolalpha", "showpoint", "noshowpoint", "showpos", "noshowpos", "showbase", "noshowbase", "uppercase", "nouppercase", "skipws", "noskipws", "unitbuf", "nounitbuf", "endl", "flush", "ends", "ws", "bool", "true"),
+            keywords("vsprintf(buf, fmt, ap); vprintf(fmt, ap); vsnprintf(buf, 8, fmt, ap); vfprintf(stderr, fmt, ap); std::format_to(out, \"{}\", n); auto r = std::to_chars(buf, buf + 8, n); std::cout << std::setw(8) << std::setprecision(2) << std::fixed << std::scientific << std::hex << std::dec << std::oct << std::left << std::right << std::internal << std::setfill(48) << std::boolalpha << std::noboolalpha << std::showpoint << std::noshowpoint << std::showpos << std::noshowpos << std::showbase << std::noshowbase << std::uppercase << std::nouppercase << std::skipws << std::noskipws << std::unitbuf << std::nounitbuf << std::endl << std::flush << std::ends << std::ws << x; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("\"{}\""),
+            strings("vsprintf(buf, fmt, ap); vprintf(fmt, ap); vsnprintf(buf, 8, fmt, ap); vfprintf(stderr, fmt, ap); std::format_to(out, \"{}\", n); auto r = std::to_chars(buf, buf + 8, n); std::cout << std::setw(8) << std::setprecision(2) << std::fixed << std::scientific << std::hex << std::dec << std::oct << std::left << std::right << std::internal << std::setfill(48) << std::boolalpha << std::noboolalpha << std::showpoint << std::noshowpoint << std::showpos << std::noshowpos << std::showbase << std::noshowbase << std::uppercase << std::nouppercase << std::skipws << std::noskipws << std::unitbuf << std::nounitbuf << std::endl << std::flush << std::ends << std::ws << x; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("let", "String", "let", "String", "localizedStringWithFormat", "let", "String", "print", "let", "true"),
+            keywords("let a = String(format: \"%d %.2f %@\", n, x, s); let b = String.localizedStringWithFormat(\"%d\", n); let c = String(describing: n); print(n); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %@\"", "\"%d\""),
+            strings("let a = String(format: \"%d %.2f %@\", n, x, s); let b = String.localizedStringWithFormat(\"%d\", n); let c = String(describing: n); print(n); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "NumberFormatter", "let", "DateFormatter", "let", "MeasurementFormatter", "let", "ByteCountFormatter", "let", "String", "let", "true"),
+            keywords("let a = NumberFormatter(); let b = DateFormatter(); let c = MeasurementFormatter(); let d = ByteCountFormatter(); let e = String(format: \"%d\", arguments: args); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"%d\""),
+            strings("let a = NumberFormatter(); let b = DateFormatter(); let c = MeasurementFormatter(); let d = ByteCountFormatter(); let e = String(format: \"%d\", arguments: args); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "String", "Format", "var", "string", "Format", "var", "ToString", "var", "ToString", "FormattableString", "var", "FormattableString", "Invariant", "bool", "true"),
+            keywords("var a = String.Format(\"{0} {1:F2} {2}\", n, x, s); var b = string.Format(\"{0:D5}\", n); var c = x.ToString(\"F2\"); var d = n.ToString(\"D5\"); FormattableString f = \$\"{n} {x:F2}\"; var e = FormattableString.Invariant(\$\"{x:F2}\"); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"{0} {1:F2} {2}\"", "\"{0:D5}\"", "\"F2\"", "\"D5\"", "\$\"{n} {x:F2}\"", "\$\"{x:F2}\""),
+            strings("var a = String.Format(\"{0} {1:F2} {2}\", n, x, s); var b = string.Format(\"{0:D5}\", n); var c = x.ToString(\"F2\"); var d = n.ToString(\"D5\"); FormattableString f = \$\"{n} {x:F2}\"; var e = FormattableString.Invariant(\$\"{x:F2}\"); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "CultureInfo", "InvariantCulture", "var", "StringBuilder", "AppendFormat", "Console", "WriteLine", "var", "ToString", "CultureInfo", "InvariantCulture", "bool", "true"),
+            keywords("var a = CultureInfo.InvariantCulture; var b = StringBuilder().AppendFormat(\"{0}\", n); Console.WriteLine(\"{0}\", n); var c = x.ToString(\"F2\", CultureInfo.InvariantCulture); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"{0}\"", "\"{0}\"", "\"F2\""),
+            strings("var a = CultureInfo.InvariantCulture; var b = StringBuilder().AppendFormat(\"{0}\", n); Console.WriteLine(\"{0}\", n); var c = x.ToString(\"F2\", CultureInfo.InvariantCulture); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "sprintf", "\$n", "\$x", "\$s", "printf", "\$n", "\$b", "vsprintf", "\$args", "\$c", "number_format", "\$x", "\$d", "money_format", "\$x", "\$e", "fprintf", "STDERR", "\$n", "\$y", "true"),
+            keywords("<?php \$a = sprintf('%d %.2f %s', \$n, \$x, \$s); printf('%05d', \$n); \$b = vsprintf('%d %s', \$args); \$c = number_format(\$x, 2); \$d = money_format('%i', \$x); \$e = fprintf(STDERR, '%d', \$n); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("'%d %.2f %s'", "'%05d'", "'%d %s'", "'%i'", "'%d'"),
+            strings("<?php \$a = sprintf('%d %.2f %s', \$n, \$x, \$s); printf('%05d', \$n); \$b = vsprintf('%d %s', \$args); \$c = number_format(\$x, 2); \$d = money_format('%i', \$x); \$e = fprintf(STDERR, '%d', \$n); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "vprintf", "\$args", "\$a", "sprintf", "\$n", "\$y", "true"),
+            keywords("<?php vprintf('%d %s', \$args); \$a = sprintf('%d', \$n); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("'%d %s'", "'%d'"),
+            strings("<?php vprintf('%d %s', \$args); \$a = sprintf('%d', \$n); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun fmt284RubyDartScalaGroovy() {
+        // v0.1.284 formatting audit: Ruby format, Dart toStringAsFixed, Scala format and formatted, Groovy sprintf dye; Kernel and NumberFormat stay plain, Lua string.format confirms.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("sprintf", "format", "puts", "true"),
+            keywords("a = sprintf(\"%d %.2f %s\", n, x, s)\nb = format(\"%05d\", n)\nc = \"%d %.2f\" % [n, x]\nd = \"%<name>s\" % {name: s}\nputs n\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s\"", "\"%05d\"", "\"%d %.2f\"", "\"%<name>s\""),
+            strings("a = sprintf(\"%d %.2f %s\", n, x, s)\nb = format(\"%05d\", n)\nc = \"%d %.2f\" % [n, x]\nd = \"%<name>s\" % {name: s}\nputs n\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("format", "sprintf", "printf", "true"),
+            keywords("a = Kernel.format(\"%d\", n)\nb = Kernel.sprintf(\"%d\", n)\nprintf \"%d\", n\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"%d\"", "\"%d\"", "\"%d\""),
+            strings("a = Kernel.format(\"%d\", n)\nb = Kernel.sprintf(\"%d\", n)\nprintf \"%d\", n\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "toStringAsFixed", "var", "toStringAsPrecision", "var", "toStringAsExponential", "var", "toString", "var", "toRadixString", "print", "var", "true"),
+            keywords("var a = x.toStringAsFixed(2); var b = x.toStringAsPrecision(3); var c = x.toStringAsExponential(2); var d = n.toString(); var e = n.toRadixString(16); print(a); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = x.toStringAsFixed(2); var b = x.toStringAsPrecision(3); var c = x.toStringAsExponential(2); var d = n.toString(); var e = n.toRadixString(16); print(a); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "var", "toStringAsFixed", "var", "true"),
+            keywords("var a = NumberFormat.decimalPattern().format(n); var b = x.toStringAsFixed(2); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = NumberFormat.decimalPattern().format(n); var b = x.toStringAsFixed(2); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "val", "format", "val", "formatted", "val", "println", "val", "true"),
+            keywords("val a = f\"\$n%d \$x%.2f \$s%s\"; val b = \"%d %.2f\".format(n, x); val c = \"%05d\".formatted(n); val d = s\"value \$n\"; println(a); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("f\"\$n%d \$x%.2f \$s%s\"", "\"%d %.2f\"", "\"%05d\"", "s\"value \$n\""),
+            strings("val a = f\"\$n%d \$x%.2f \$s%s\"; val b = \"%d %.2f\".format(n, x); val c = \"%05d\".formatted(n); val d = s\"value \$n\"; println(a); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "String", "format", "val", "val", "true"),
+            keywords("val a = String.format(\"%d\", n); val b = f\"\$x%.2f\"; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"%d\"", "f\"\$x%.2f\""),
+            strings("val a = String.format(\"%d\", n); val b = f\"\$x%.2f\"; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "sprintf", "def", "String", "format", "println", "def", "true"),
+            keywords("def a = sprintf(\"%d %.2f %s\", n, x, s); def b = String.format(\"%05d\", n); println a; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s\"", "\"%05d\""),
+            strings("def a = sprintf(\"%d %.2f %s\", n, x, s); def b = String.format(\"%05d\", n); println a; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("printf", "def", "sprintf", "def", "true"),
+            keywords("printf \"%d\", n; def a = sprintf(\"%d\", n); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"%d\"", "\"%d\""),
+            strings("printf \"%d\", n; def a = sprintf(\"%d\", n); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("local", "string", "format", "local", "string", "format", "print", "local", "true"),
+            keywords("local a = string.format(\"%d %.2f %s\", n, x, s)\nlocal b = string.format(\"%05d\", n)\nprint(a)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s\"", "\"%05d\""),
+            strings("local a = string.format(\"%d %.2f %s\", n, x, s)\nlocal b = string.format(\"%05d\", n)\nprint(a)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "string", "format", "local", "true"),
+            keywords("local a = string.format(\"%d\", n)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("\"%d\""),
+            strings("local a = string.format(\"%d\", n)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+    }
+
+    @Test
+    fun fmt284ElixirHsObjcSqlConfirm() {
+        // v0.1.284 formatting audit: Elixir format, Haskell hPrintf, ObjC initWithFormat and NSNumberFormatter, SQL FORMAT and TO_CHAR dye; shell printf and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(":io_lib", "format", "inspect", "IO", "inspect", ":io", "format", "Integer", "to_string", "Float", "to_string", "true"),
+            keywords("a = :io_lib.format(\"~w ~.2f ~s\", [n, x, s])\nb = inspect(x)\nc = IO.inspect(x)\nd = :io.format(\"~p~n\", [x])\ne = Integer.to_string(n, 16)\nf = Float.to_string(x)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("\"~w ~.2f ~s\"", "\"~p~n\""),
+            strings("a = :io_lib.format(\"~w ~.2f ~s\", [n, x, s])\nb = inspect(x)\nc = IO.inspect(x)\nd = :io.format(\"~p~n\", [x])\ne = Integer.to_string(n, 16)\nf = Float.to_string(x)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("IO", "puts", ":io_lib", "format", "true"),
+            keywords("a = IO.puts(x)\nb = :io_lib.format(\"~w\", [n])\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("\"~w\""),
+            strings("a = IO.puts(x)\nb = :io_lib.format(\"~w\", [n])\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("printf", "Text", "printf", "show", "print", "True"),
+            keywords("a = printf \"%d %.2f %s\" n x s\nb = Text.Printf.printf \"%05d\" n\nc = show n\nd = print n\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s\"", "\"%05d\""),
+            strings("a = printf \"%d %.2f %s\" n x s\nb = Text.Printf.printf \"%05d\" n\nc = show n\nd = print n\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("hPrintf", "printf", "True"),
+            keywords("a = hPrintf h \"%d\" n\nb = printf \"%d\" n\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("\"%d\"", "\"%d\""),
+            strings("a = hPrintf h \"%d\" n\nb = printf \"%d\" n\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("NSString", "NSString", "stringWithFormat", "NSLog", "NSString", "NSString", "alloc", "initWithFormat", "BOOL", "YES"),
+            keywords("NSString *a = [NSString stringWithFormat:@\"%d %.2f %@\", n, x, s]; NSLog(@\"value %d %@\", n, s); NSString *b = [[NSString alloc] initWithFormat:@\"%05d\", n]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %@\"", "\"value %d %@\"", "\"%05d\""),
+            strings("NSString *a = [NSString stringWithFormat:@\"%d %.2f %@\", n, x, s]; NSLog(@\"value %d %@\", n, s); NSString *b = [[NSString alloc] initWithFormat:@\"%05d\", n]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSString", "NSString", "localizedStringWithFormat", "NSNumberFormatter", "NSNumberFormatter", "alloc", "init", "NSDateFormatter", "NSDateFormatter", "alloc", "init", "BOOL", "YES"),
+            keywords("NSString *a = [NSString localizedStringWithFormat:@\"%d\", n]; NSNumberFormatter *f = [[NSNumberFormatter alloc] init]; NSDateFormatter *d = [[NSDateFormatter alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"%d\""),
+            strings("NSString *a = [NSString localizedStringWithFormat:@\"%d\", n]; NSNumberFormatter *f = [[NSNumberFormatter alloc] init]; NSDateFormatter *d = [[NSDateFormatter alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "FORMAT", "TO_CHAR", "FORMATMESSAGE", "TRUE"),
+            keywords("SELECT FORMAT(1234.5, 2), TO_CHAR(n, 'FM999'), FORMATMESSAGE('%d', n), TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("'FM999'", "'%d'"),
+            strings("SELECT FORMAT(1234.5, 2), TO_CHAR(n, 'FM999'), FORMATMESSAGE('%d', n), TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "format", "to_char", "FormatMessage", "TRUE"),
+            keywords("SELECT format(1.5, 2), to_char(n, 'FM9'), FormatMessage('%d', n), TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("'FM9'", "'%d'"),
+            strings("SELECT format(1.5, 2), to_char(n, 'FM9'), FormatMessage('%d', n), TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf", "printf", "echo"),
+            keywords("printf \"%d %.2f %s\\n\" \"\$n\" \"\$x\" \"\$s\"\nprintf -v out \"%05d\" \"\$n\"\necho \"\$out\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"%d %.2f %s\\n\"", "\"\$n\"", "\"\$x\"", "\"\$s\"", "\"%05d\"", "\"\$n\"", "\"\$out\""),
+            strings("printf \"%d %.2f %s\\n\" \"\$n\" \"\$x\" \"\$s\"\nprintf -v out \"%05d\" \"\$n\"\necho \"\$out\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"%d\" \"\$n\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"%d\"", "\"\$n\""),
+            strings("printf \"%d\" \"\$n\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "content", "width"),
+            keywords("a { content: counter(item); width: calc(100% - 8px); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { content: counter(item); width: calc(100% - 8px); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a: \"%d %.2f\"\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("\"%d %.2f\""),
+            strings("a: \"%d %.2f\"\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a = \"%d %.2f\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"%d %.2f\""),
+            strings("a = \"%d %.2f\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"a\": \"%d %.2f\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"%d %.2f\"", "\"flag\""),
+            strings("{\"a\": \"%d %.2f\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<a", "format", "</a"),
+            keywords("<a format=\"%d\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"%d\""),
+            strings("<a format=\"%d\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>%d %.2f true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>%d %.2f true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("`printf(\"%d\", n)` true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("`printf(\"%d\", n)`"),
+            strings("`printf(\"%d\", n)` true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+printf(\"%d\", n); val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("+printf(\"%d\", n); val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a=%d\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a=%d\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("mov", "eax", "ret"),
+            keywords("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("printf(\"%d\", n); true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("printf(\"%d\", n); true", SyntaxLanguage.PLAIN)
         )
     }
 }

@@ -2827,3 +2827,99 @@ internal val OBJECTIVE_C_FN_WORDS = OBJECTIVE_C_OPT_WORDS + setOf(
     "enumerateObjectsUsingBlock", "enumerateKeysAndObjectsUsingBlock", "NSEnumerator", "objectEnumerator",
     "nextObject", "reverseObjectEnumerator"
 )
+
+/** vsprintf and vprintf, asprintf and dprintf beside printf. (v0.1.284 formatting audit). */
+internal val C_FMT_WORDS = C_GFX_WORDS + setOf(
+    "vsprintf", "vprintf", "vsnprintf", "vfprintf",
+    "vscanf", "vfscanf", "vsscanf", "asprintf",
+    "dprintf"
+)
+
+/** setw and setprecision, fixed and format beside cbegin; std stays plain. (v0.1.284 formatting audit). */
+internal val CPLUSPLUS_FMT_WORDS = CPLUSPLUS_FN_WORDS + setOf(
+    "sscanf", "vsprintf", "vprintf", "vsnprintf",
+    "vfprintf", "format", "vformat", "format_to",
+    "print", "println", "to_chars", "setw",
+    "setprecision", "setfill", "fixed", "scientific",
+    "hex", "dec", "oct", "left",
+    "right", "internal", "boolalpha", "noboolalpha",
+    "showpoint", "noshowpoint", "showpos", "noshowpos",
+    "showbase", "noshowbase", "uppercase", "nouppercase",
+    "skipws", "noskipws", "unitbuf", "nounitbuf",
+    "flush", "ends", "ws"
+)
+
+/** Formatter and formatted, MessageFormat beside Iterator. (v0.1.284 formatting audit). */
+internal val JAVA_FMT_WORDS = JAVA_FN_WORDS + setOf(
+    "Formatter", "formatted", "MessageFormat", "NumberFormat",
+    "DecimalFormat", "ofPattern"
+)
+
+/** toFixed and toPrecision, toLocaleString beside iterator; format stays plain. (v0.1.284 formatting audit). */
+internal val JAVASCRIPT_FMT_WORDS = JAVASCRIPT_FN_WORDS + setOf(
+    "toFixed", "toPrecision", "toExponential", "toLocaleString",
+    "toLocaleDateString", "toLocaleTimeString", "NumberFormat"
+)
+
+/** Sprint and Appendf, Scanf beside Sprintf; fmt stays plain. (v0.1.284 formatting audit). */
+internal val GO_FMT_WORDS = GO_GFX_WORDS + setOf(
+    "Sprint", "Sprintln", "Fprint", "Appendf",
+    "Scanf", "Sscanf", "Fscanf"
+)
+
+/** localizedStringWithFormat and NumberFormatter beside compactMap; format label stays plain. (v0.1.284 formatting audit). */
+internal val SWIFT_FMT_WORDS = SWIFT_FN_WORDS + setOf(
+    "localizedStringWithFormat", "NumberFormatter", "MeasurementFormatter", "ByteCountFormatter"
+)
+
+/** FormattableString and CultureInfo, AppendFormat beside Aggregate. (v0.1.284 formatting audit). */
+internal val CSHARP_FMT_WORDS = CSHARP_FN_WORDS + setOf(
+    "FormattableString", "Invariant", "CultureInfo", "InvariantCulture",
+    "AppendFormat"
+)
+
+/** vsprintf and number_format, fprintf beside sprintf; stored lowercase. (v0.1.284 formatting audit). */
+internal val PHP_FMT_WORDS = PHP_FN_WORDS + setOf(
+    "vsprintf", "vprintf", "number_format", "money_format",
+    "fprintf"
+)
+
+/** format beside inject; Kernel stays plain. (v0.1.284 formatting audit). */
+internal val RUBY_FMT_WORDS = RUBY_FN_WORDS + setOf(
+    "format"
+)
+
+/** format beside Stream. (v0.1.284 formatting audit). */
+internal val ELIXIR_FMT_WORDS = ELIXIR_FN_WORDS + setOf(
+    "format"
+)
+
+/** toStringAsFixed and toRadixString beside iterator; NumberFormat stays plain. (v0.1.284 formatting audit). */
+internal val DART_FMT_WORDS = DART_FN_WORDS + setOf(
+    "toStringAsFixed", "toStringAsPrecision", "toStringAsExponential", "toRadixString"
+)
+
+/** format and formatted beside flatMap. (v0.1.284 formatting audit). */
+internal val SCALA_FMT_WORDS = SCALA_FN_WORDS + setOf(
+    "format", "formatted"
+)
+
+/** hPrintf beside cycle; Printf module stays plain. (v0.1.284 formatting audit). */
+internal val HASKELL_FMT_WORDS = HASKELL_FN_WORDS + setOf(
+    "hPrintf"
+)
+
+/** sprintf and format beside eachWithIndex. (v0.1.284 formatting audit). */
+internal val GROOVY_FMT_WORDS = GROOVY_FN_WORDS + setOf(
+    "sprintf", "format"
+)
+
+/** initWithFormat and NSNumberFormatter beside enumerateObjectsUsingBlock. (v0.1.284 formatting audit). */
+internal val OBJECTIVE_C_FMT_WORDS = OBJECTIVE_C_FN_WORDS + setOf(
+    "initWithFormat", "localizedStringWithFormat", "NSNumberFormatter"
+)
+
+/** FORMAT and TO_CHAR, FORMATMESSAGE beside ISNULL. (v0.1.284 formatting audit). */
+internal val SQL_FMT_FUNCTIONS = SQL_OPT_FUNCTIONS + setOf(
+    "FORMAT", "TO_CHAR", "FORMATMESSAGE"
+)
