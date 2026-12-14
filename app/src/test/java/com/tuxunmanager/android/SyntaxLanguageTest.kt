@@ -9761,7 +9761,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("Greeter"))
         assertTrue(!words.contains("Helper"))
         assertTrue(!words.contains("Logger"))
-        assertTrue(!words.contains("GenServer"))
+        // GenServer dyes since v0.1.274 (event audit).
+        assertTrue(words.contains("GenServer"))
         // String dyes since v0.1.261 (cast audit module head).
         assertTrue(!words.contains("RuntimeError"))
         assertTrue(!words.contains("hello"))
@@ -42887,12 +42888,12 @@ class SyntaxLanguageTest {
                 SyntaxLanguage.RUBY
             )
         )
-        // Lua coroutine head; its fields stay plain.
+        // Lua coroutine head and fields dye since v0.1.274.
         assertEquals(
             listOf(
-                "local", "coroutine", "function",
-                "coroutine", "return", "true", "end",
-                "local", "coroutine"
+                "local", "coroutine", "create", "function",
+                "coroutine", "yield", "return", "true", "end",
+                "local", "coroutine", "resume"
             ),
             keywords(
                 "local co = coroutine.create(function() " +
@@ -43002,10 +43003,10 @@ class SyntaxLanguageTest {
                 SyntaxLanguage.SHELL
             )
         )
-        // Plain by ruling, word by word: Elixir module
-        // names, the PHP Fiber class name, C++ std names.
+        // Elixir Task and async dye since v0.1.274; PHP Fiber
+        // class name and C++ std names stay plain.
         assertEquals(
-            listOf("fn", "true", "end"),
+            listOf("Task", "async", "fn", "true", "end", "Task"),
             keywords(
                 "task = Task.async(fn -> true end)\n" +
                     "y = Task.await(task)",
@@ -43014,7 +43015,7 @@ class SyntaxLanguageTest {
         )
         assertEquals(
             listOf(
-                "defmodule", "do", "use", "def", "do",
+                "defmodule", "do", "use", "GenServer", "def", "do",
                 ":ok", "end", "true"
             ),
             keywords(
@@ -43037,7 +43038,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("auto", "return", "true", "bool", "true"),
+            listOf("auto", "async", "async", "return", "true", "bool", "true"),
             keywords(
                 "auto f = std::async(std::launch::async, " +
                     "[] { return true; });\nbool y = true;",
@@ -46911,7 +46912,7 @@ class SyntaxLanguageTest {
             keywords("const fs = require('fs'); const data = fs.readFileSync(path, 'utf8'); fs.writeFileSync(path, data); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("console", "log", "console", "console", "process", "stdout", "process", "stderr", "process", "stdin", "const", "true"),
+            listOf("console", "log", "console", "console", "process", "stdout", "process", "stderr", "process", "stdin", "on", "const", "true"),
             keywords("console.log(s); console.error(s); console.warn(s); process.stdout.write(s); process.stderr.write(s); process.stdin.on('data', fn); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -49205,7 +49206,7 @@ class SyntaxLanguageTest {
             keywords("val a = xs.take(n); val b = xs.drop(n); val c = xs.zip(ys); val d = xs.head; val e = xs.tail; val y = true", SyntaxLanguage.SCALA)
         )
         assertEquals(
-            listOf("table", "move", "local", "table", "local", "true"),
+            listOf("table", "move", "local", "table", "create", "local", "true"),
             keywords("table.move(xs, a, b, c); local a = table.create(n); local y = true", SyntaxLanguage.LUA)
         )
     }
@@ -49300,6 +49301,303 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("SELECT", "CARDINALITY", "ARRAY_LENGTH", "JSON_ARRAYAGG", "FROM", "WHERE", "TRUE"),
             keywords("SELECT CARDINALITY(xs), ARRAY_LENGTH(xs, n), JSON_ARRAYAGG(x) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+    }
+
+    @Test
+    fun event274KotlinJavaJsPy() {
+        // v0.1.274 event and callback audit: Kotlin, Java and JS/TS/Python event words dye; signal, module names and register stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Flow", "Int", "flowOf", "val", "SharedFlow", "Int", "MutableSharedFlow", "val", "StateFlow", "Int", "MutableStateFlow", "val", "true"),
+            keywords("val a: Flow<Int> = flowOf(v); val b: SharedFlow<Int> = MutableSharedFlow(); val c: StateFlow<Int> = MutableStateFlow(v); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("flow", "collect", "flow", "emit", "observe", "val", "true"),
+            keywords("flow.collect { v -> g(v) }; flow.emit(v); liveData.observe(owner) { g(it) }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "callbackFlow", "trySend", "val", "Channel", "Int", "setOnClickListener", "val", "true"),
+            keywords("val a = callbackFlow { trySend(v) }; val b = Channel<Int>(); view.setOnClickListener { g() }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("class", "OnClickListener", "override", "fun", "onClick", "suspend", "fun", "val", "true"),
+            keywords("class A : View.OnClickListener { override fun onClick(v: View) {} }; suspend fun f() {}; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("class", "implements", "OnClickListener", "public", "void", "onClick", "boolean", "true"),
+            keywords("class A implements View.OnClickListener { public void onClick(View v) {} } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("observe", "collect", "emit", "boolean", "true"),
+            keywords("liveData.observe(owner, obs); flow.collect(c); emitter.emit(v); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("addEventListener", "removeEventListener", "dispatchEvent", "const", "true"),
+            keywords("el.addEventListener(t, h); el.removeEventListener(t, h); el.dispatchEvent(e); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "CustomEvent", "const", "new", "EventTarget", "const", "new", "Event", "const", "true"),
+            keywords("const a = new CustomEvent(t); const b = new EventTarget(); const c = new Event(t); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("on", "off", "once", "emit", "const", "true"),
+            keywords("emitter.on(t, h); emitter.off(t, h); emitter.once(t, h); emitter.emit(t, v); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("then", "catch", "finally", "const", "new", "AbortController", "const", "const", "true"),
+            keywords("promise.then(f).catch(g).finally(h); const a = new AbortController(); const b = a.signal; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "MutationObserver", "const", "new", "IntersectionObserver", "const", "new", "ResizeObserver", "const", "new", "AbortSignal", "const", "true"),
+            keywords("const a = new MutationObserver(h); const b = new IntersectionObserver(h); const c = new ResizeObserver(h); const d = new AbortSignal(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("addEventListener", "const", "EventTarget", "const", "boolean", "true"),
+            keywords("el.addEventListener(t, h); const a: EventTarget = x; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("import", "Event", "Queue", "True"),
+            keywords("import asyncio; threading.Event(); queue.Queue(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("signal", "signal", "finalize", "True"),
+            keywords("signal.signal(sig, h); atexit.register(f); weakref.finalize(o, f); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("val", "MutableSharedFlow", "Int", "val", "flowOf", "setOnClickListener", "val", "true"),
+            keywords("val a = MutableSharedFlow<Int>(); val b = flowOf(v); view.setOnClickListener(h); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("on", "off", "once", "emit", "then", "const", "const", "true"),
+            keywords("emitter.on(t, h).off(t, h).once(t, h).emit(t); promise.then(f); const s = controller.signal; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import asyncio, threading, atexit, weakref; atexit.register(f); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun event274GoRustCCpp() {
+        // v0.1.274 event and callback audit: Go, Rust, C and C++ event words dye; package names and std stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("make", "chan", "int", "select", "case", "var", "true"),
+            keywords("ch := make(chan int); select { case v := <-ch: g(v) }; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("WithCancel", "WithTimeout", "var", "true"),
+            keywords("ctx, cancel := context.WithCancel(parent); ctx2, cancel2 := context.WithTimeout(parent, d); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "WaitGroup", "var", "Mutex", "var", "Once", "Add", "Done", "Wait", "Lock", "Unlock", "var", "true"),
+            keywords("var wg sync.WaitGroup; var mu sync.Mutex; var once sync.Once; wg.Add(n); wg.Done(); wg.Wait(); mu.Lock(); mu.Unlock(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("After", "NewTicker", "NewTimer", "var", "true"),
+            keywords("ch := time.After(d); ticker := time.NewTicker(d); timer := time.NewTimer(d); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "mpsc", "channel", "let", "Arc", "Mutex", "let", "true"),
+            keywords("let (tx, rx) = mpsc::channel(); let a = Arc::new(Mutex::new(v)); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("impl", "Future", "for", "type", "i32", "fn", "poll", "self", "Pin", "mut", "Self", "mut", "Context", "Poll", "i32", "Poll", "Pending", "let", "true"),
+            keywords("impl Future for A { type Output = i32; fn poll(self: Pin<&mut Self>, cx: &mut Context) -> Poll<i32> { Poll::Pending } } let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "Waker", "waker", "wake", "impl", "for", "fn", "drop", "mut", "self", "let", "true"),
+            keywords("let w: Waker = cx.waker().clone(); w.wake(); impl Drop for A { fn drop(&mut self) {} } let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("signal", "sigaction", "void", "int", "int"),
+            keywords("signal(sig, h); sigaction(sig, act, old); void (*cb)(int) = h; cb(v); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("function", "void", "int", "auto", "bind", "bool", "true"),
+            keywords("std::function<void(int)> f = h; auto g = std::bind(h, v); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("thread", "mutex", "condition_variable", "notify_one", "notify_all", "wait", "bool", "true"),
+            keywords("std::thread t(h); std::mutex mu; std::condition_variable cv; cv.notify_one(); cv.notify_all(); cv.wait(lock); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("future", "int", "promise", "int", "auto", "async", "set_value", "bool", "true"),
+            keywords("std::future<int> a; std::promise<int> p; auto b = std::async(h); a.get(); p.set_value(v); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("var", "Ticker", "var", "Timer", "var", "true"),
+            keywords("var a *time.Ticker; var b *time.Timer; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "Poll", "Pending", "let", "Poll", "Ready", "let", "true"),
+            keywords("let a = Poll::Pending; let b = Poll::Ready(v); let y = true", SyntaxLanguage.RUST)
+        )
+    }
+
+    @Test
+    fun event274ObjcSwiftCsPhp() {
+        // v0.1.274 event and callback audit: Objective-C, Swift, C# and PHP event words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSNotificationCenter", "NSNotificationCenter", "defaultCenter", "addObserver", "nil", "postNotificationName", "nil", "removeObserver", "BOOL", "YES"),
+            keywords("NSNotificationCenter *c = [NSNotificationCenter defaultCenter]; [c addObserver:o selector:s name:n object:nil]; [c postNotificationName:n object:nil]; [c removeObserver:o]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "NotificationCenter", "default", "addObserver", "nil", "let", "true"),
+            keywords("let c = NotificationCenter.default; c.addObserver(o, selector: s, name: n, object: nil); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "PassthroughSubject", "Int", "Never", "let", "CurrentValueSubject", "Int", "Never", "send", "let", "true"),
+            keywords("let a = PassthroughSubject<Int, Never>(); let b = CurrentValueSubject<Int, Never>(v); a.send(v); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("DispatchQueue", "async", "DispatchQueue", "asyncAfter", "let", "true"),
+            keywords("DispatchQueue.main.async { g() }; DispatchQueue.main.asyncAfter(deadline: t) { g() }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("public", "event", "EventHandler", "public", "delegate", "void", "int", "bool", "true"),
+            keywords("public event EventHandler Changed; public delegate void Handler(int v); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "EventArgs", "bool", "true"),
+            keywords("var a = new EventArgs(); button.Click += h; button.Click -= h; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "Task", "WhenAll", "var", "Task", "WhenAny", "CancellationToken", "bool", "true"),
+            keywords("var a = Task.WhenAll(xs); var b = Task.WhenAny(xs); CancellationToken token = cts.Token; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "register_shutdown_function", "set_error_handler", "set_exception_handler", "\$y", "true"),
+            keywords("<?php register_shutdown_function(f); set_error_handler(h); set_exception_handler(h); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("let", "Publisher", "removeObserver", "let", "true"),
+            keywords("let a: Publisher = x; c.removeObserver(o); let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun event274RubyLuaDartScala() {
+        // v0.1.274 event and callback audit: Ruby, Lua, Dart and Scala event words dye; the stream property stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("at_exit", "Signal", "trap", "Queue", "new", "Thread", "new", "true"),
+            keywords("at_exit { g }; Signal.trap(sig) { g }; q = Queue.new; t = Thread.new { g }; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "coroutine", "create", "coroutine", "resume", "coroutine", "yield", "coroutine", "wrap", "local", "true"),
+            keywords("local co = coroutine.create(f); coroutine.resume(co); coroutine.yield(v); coroutine.wrap(f); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("Stream", "int", "var", "StreamController", "int", "add", "listen", "var", "true"),
+            keywords("Stream<int> a = controller.stream; var c = StreamController<int>(); c.add(v); a.listen(h); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("then", "catchError", "whenComplete", "var", "Timer", "runZoned", "var", "true"),
+            keywords("future.then(f).catchError(g).whenComplete(h); var t = Timer(d, f); runZoned(g); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Future", "Int", "Future", "val", "Promise", "Int", "val", "Observable", "val", "true"),
+            keywords("val a: Future[Int] = Future { v }; val p = Promise[Int](); val o = Observable(xs); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "val", "Actor", "val", "true"),
+            keywords("val a = ActorRef(xs); val b: Actor = x; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("var", "var", "Zone", "var", "true"),
+            keywords("var a = controller.stream; var z = Zone.current; var y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun event274GroovyHsExSqlShell() {
+        // v0.1.274 event and callback audit: Groovy, Haskell, Elixir event words dye; SQL triggers, shell trap, CSS pseudo classes, HTML event attributes and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "new", "Promise", "def", "Observable", "def", "true"),
+            keywords("def a = new Promise(); def o = Observable.from(xs); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("newMVar", "takeMVar", "putMVar", "newChan", "writeChan", "readChan", "True"),
+            keywords("a <- newMVar v; b <- takeMVar a; putMVar a v; c <- newChan; writeChan c v; d <- readChan c; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("forkIO", "async", "wait", "newTVarIO", "atomically", "True"),
+            keywords("forkIO action; a <- async action; wait a; b <- newTVarIO v; atomically action; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("defmodule", "do", "use", "GenServer", "def", "handle_call", "do", ":reply", "def", "handle_cast", "do", ":noreply", "def", "handle_info", "do", ":noreply", "end", "true"),
+            keywords("defmodule S do use GenServer; def handle_call(req, from, state), do: {:reply, v, state}; def handle_cast(req, state), do: {:noreply, state}; def handle_info(msg, state), do: {:noreply, state} end; y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("send", "receive", "do", "end", "Process", "monitor", "Task", "async", "true"),
+            keywords("send(pid, msg); receive do msg -> g(msg) end; ref = Process.monitor(pid); task = Task.async(f); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("CREATE", "TRIGGER", "AFTER", "INSERT", "ON", "FOR", "EACH", "ROW", "FUNCTION", "NOTIFY", "LISTEN", "SELECT", "TRUE"),
+            keywords("CREATE TRIGGER trg AFTER INSERT ON t FOR EACH ROW EXECUTE FUNCTION f(); NOTIFY chan; LISTEN chan; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("trap", "wait", "jobs", "sleep", "echo"),
+            keywords("trap cleanup EXIT; wait \$pid; jobs; sleep 1 & echo done; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", ":hover", "color", "a", ":focus", "transition", "animation"),
+            keywords("a:hover { color: red; } a:focus { transition: all 1s; animation: spin 1s; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<button", "onclick", "onload", "</button"),
+            keywords("<button onclick=\"g()\" onload=\"h()\">x</button>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<s", "</s"),
+            keywords("<s>event</s>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: event\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = \"event\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"event\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name=event\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("event callback\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+event true\n-callback line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
         )
     }
 }

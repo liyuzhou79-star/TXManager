@@ -1959,3 +1959,118 @@ internal val ELIXIR_COLLM_WORDS = ELIXIR_PROC_WORDS + setOf(
 internal val SQL_COLLM_FUNCTIONS = SQL_STR_FUNCTIONS + setOf(
     "STRING_AGG", "CARDINALITY", "ARRAY_LENGTH", "JSON_ARRAYAGG"
 )
+
+/** SharedFlow and callbackFlow, observe and OnClickListener beside Flow; collect and emit already dye. (v0.1.274 event and callback audit). */
+internal val KOTLIN_EVENT_WORDS = KOTLIN_COLLM_WORDS + setOf(
+    "SharedFlow", "StateFlow", "MutableSharedFlow", "MutableStateFlow",
+    "flowOf", "observe", "callbackFlow", "trySend",
+    "setOnClickListener", "OnClickListener", "onClick"
+)
+
+/** observe and emit, OnClickListener beside collect. (v0.1.274 event and callback audit). */
+internal val JAVA_EVENT_WORDS = JAVA_COLLM_WORDS + setOf(
+    "observe", "emit", "setOnClickListener", "OnClickListener",
+    "onClick"
+)
+
+/** addEventListener and CustomEvent, AbortController and MutationObserver beside catch; signal stays plain, TypeScript inherits. (v0.1.274 event and callback audit). */
+internal val JAVASCRIPT_EVENT_WORDS = JAVASCRIPT_COLLM_WORDS + setOf(
+    "addEventListener", "removeEventListener", "dispatchEvent", "CustomEvent",
+    "EventTarget", "Event", "on", "off",
+    "once", "emit", "then", "AbortController",
+    "AbortSignal", "MutationObserver", "IntersectionObserver", "ResizeObserver"
+)
+
+/** Event and Queue, finalize beside signal; module names and register stay plain. (v0.1.274 event and callback audit). */
+internal val PYTHON_EVENT_WORDS = PYTHON_COLLM_WORDS + setOf(
+    "Event", "Queue", "finalize"
+)
+
+/** WithCancel and WaitGroup, Mutex and Once beside After; package names stay plain. (v0.1.274 event and callback audit). */
+internal val GO_EVENT_WORDS = GO_COLLM_WORDS + setOf(
+    "WithCancel", "WithTimeout", "WaitGroup", "Mutex",
+    "Once", "Add", "Done", "Wait",
+    "Lock", "Unlock", "Ticker", "Timer"
+)
+
+/** mpsc channel and Poll, Waker and wake beside Future; Arc and Mutex already dye. (v0.1.274 event and callback audit). */
+internal val RUST_EVENT_WORDS = RUST_COLLM_WORDS + setOf(
+    "mpsc", "channel", "poll", "Poll",
+    "Context", "Waker", "waker", "wake",
+    "Pending", "Ready"
+)
+
+/** function and thread, condition_variable and future beside bind; std stays plain. (v0.1.274 event and callback audit). */
+internal val CPLUSPLUS_EVENT_WORDS = CPLUSPLUS_COLLM_WORDS + setOf(
+    "function", "thread", "mutex", "condition_variable",
+    "notify_one", "notify_all", "wait", "future",
+    "promise", "async", "set_value"
+)
+
+/** NSNotificationCenter and addObserver, postNotificationName beside NSArray. (v0.1.274 event and callback audit). */
+internal val OBJECTIVE_C_EVENT_WORDS = OBJECTIVE_C_COLLM_WORDS + setOf(
+    "NSNotificationCenter", "defaultCenter", "addObserver", "postNotificationName",
+    "removeObserver"
+)
+
+/** NotificationCenter and PassthroughSubject, DispatchQueue and asyncAfter beside async. (v0.1.274 event and callback audit). */
+internal val SWIFT_EVENT_WORDS = SWIFT_COLLM_WORDS + setOf(
+    "NotificationCenter", "addObserver", "removeObserver", "PassthroughSubject",
+    "CurrentValueSubject", "Publisher", "send", "DispatchQueue",
+    "asyncAfter"
+)
+
+/** EventHandler and EventArgs, WhenAll and CancellationToken beside event and Task. (v0.1.274 event and callback audit). */
+internal val CSHARP_EVENT_WORDS = CSHARP_COLLM_WORDS + setOf(
+    "EventHandler", "EventArgs", "WhenAll", "WhenAny",
+    "CancellationToken"
+)
+
+/** register_shutdown_function and set_error_handler beside array_map; stored lower-case. (v0.1.274 event and callback audit). */
+internal val PHP_EVENT_WORDS = PHP_COLLM_WORDS + setOf(
+    "register_shutdown_function", "set_error_handler", "set_exception_handler"
+)
+
+/** Signal trap beside at_exit and Queue. (v0.1.274 event and callback audit). */
+internal val RUBY_EVENT_WORDS = RUBY_COLLM_WORDS + setOf(
+    "Signal", "trap"
+)
+
+/** coroutine create and resume, yield and wrap beside the coroutine head. (v0.1.274 event and callback audit). */
+internal val LUA_EVENT_WORDS = LUA_COLLM_WORDS + setOf(
+    "create", "resume", "yield", "wrap"
+)
+
+/** listen and catchError, runZoned beside Stream and Timer; the stream property stays plain. (v0.1.274 event and callback audit). */
+internal val DART_EVENT_WORDS = DART_COLLM_WORDS + setOf(
+    "listen", "then", "catchError", "whenComplete",
+    "Zone", "runZoned"
+)
+
+/** Observable and Actor beside Future and Promise. (v0.1.274 event and callback audit). */
+internal val SCALA_EVENT_WORDS = SCALA_COLLM_WORDS + setOf(
+    "Observable", "Actor"
+)
+
+/** Promise and Observable beside collect. (v0.1.274 event and callback audit). */
+internal val GROOVY_EVENT_WORDS = GROOVY_COLLM_WORDS + setOf(
+    "Promise", "Observable"
+)
+
+/** newChan and async, TVar and STM beside forkIO and atomically. (v0.1.274 event and callback audit). */
+internal val HASKELL_EVENT_WORDS = HASKELL_COLLM_WORDS + setOf(
+    "newChan", "writeChan", "readChan", "async",
+    "wait", "newTVarIO", "TVar", "STM",
+    "Chan", "MVar"
+)
+
+/** GenServer and handle_call, Process monitor beside send and receive. (v0.1.274 event and callback audit). */
+internal val ELIXIR_EVENT_WORDS = ELIXIR_COLLM_WORDS + setOf(
+    "GenServer", "handle_call", "handle_cast", "handle_info",
+    "Process", "monitor", "Task", "async"
+)
+
+/** NOTIFY and LISTEN beside TRIGGER. (v0.1.274 event and callback audit). */
+internal val SQL_EVENT_FUNCTIONS = SQL_COLLM_FUNCTIONS + setOf(
+    "NOTIFY", "LISTEN"
+)
