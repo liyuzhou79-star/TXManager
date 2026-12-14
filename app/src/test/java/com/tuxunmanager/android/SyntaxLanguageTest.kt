@@ -8063,7 +8063,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("name"))
         // print dyes since v0.1.238 (dart:core).
         assertTrue(words.contains("print"))
-        assertTrue(!words.contains("pi"))
+        // pi dyes since v0.1.270 (dart:math constant).
+        assertTrue(words.contains("pi"))
     }
 
     @Test
@@ -44037,7 +44038,7 @@ class SyntaxLanguageTest {
                 .map { text.substring(it.start, it.end) }
         assertEquals(
             listOf(
-                "local", "const", "local", "close", "io",
+                "local", "max", "const", "local", "close", "io",
                 "open", "local", "true"
             ),
             keywords(
@@ -44048,7 +44049,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("local", "const", "local", "true"),
+            listOf("local", "max", "const", "local", "true"),
             keywords(
                 "local max < const > = 10\n" +
                     "local y = true",
@@ -44860,7 +44861,7 @@ class SyntaxLanguageTest {
             keywords("local t = table.pack(1, true)\nlocal y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
-            listOf("local", "string", "local", "math", "local", "true"),
+            listOf("local", "string", "local", "math", "floor", "local", "true"),
             keywords("local a = string.format(x)\nlocal b = math.floor(1)\nlocal y = true", SyntaxLanguage.LUA)
         )
         assertTrue(
@@ -45903,7 +45904,7 @@ class SyntaxLanguageTest {
             keywords("self.assertNotEqual(a, b); self.assertIn(a, b); self.assertIs(a, b); self.assertAlmostEqual(a, b); self.assertWarns(W, f); self.subTest(x); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
-            listOf("console", "assert", "console", "const", "true"),
+            listOf("console", "assert", "console", "log", "const", "true"),
             keywords("console.assert(x, msg); console.log(x); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -46904,7 +46905,7 @@ class SyntaxLanguageTest {
             keywords("const fs = require('fs'); const data = fs.readFileSync(path, 'utf8'); fs.writeFileSync(path, data); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("console", "console", "console", "process", "stdout", "process", "stderr", "process", "stdin", "const", "true"),
+            listOf("console", "log", "console", "console", "process", "stdout", "process", "stderr", "process", "stdin", "const", "true"),
             keywords("console.log(s); console.error(s); console.warn(s); process.stdout.write(s); process.stderr.write(s); process.stdin.on('data', fn); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -46912,7 +46913,7 @@ class SyntaxLanguageTest {
             keywords("import { readFile, writeFile, createReadStream, createWriteStream } from 'fs'; const a = await readFile(path); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("import", "as", "fs", "from", "const", "string", "fs", "readFileSync", "console", "const", "boolean", "true"),
+            listOf("import", "as", "fs", "from", "const", "string", "fs", "readFileSync", "console", "log", "const", "boolean", "true"),
             keywords("import * as fs from 'fs'; const data: string = fs.readFileSync(path, 'utf8'); console.log(data); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
@@ -48237,6 +48238,255 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("openssl", "sha512sum", "echo"),
             keywords("openssl enc -aes-256-gcm; sha512sum file; echo done", SyntaxLanguage.SHELL)
+        )
+    }
+
+    @Test
+    fun math270KotlinJavaJsPy() {
+        // v0.1.270 math function audit: Kotlin, Java and JS/TS/Python math words dye; single-letter E and e stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "sin", "val", "cos", "val", "tan", "val", "sqrt", "val", "abs", "val", "floor", "val", "ceil", "val", "round", "val", "ln", "val", "log10", "val", "exp", "val", "true"),
+            keywords("val a = sin(x); val b = cos(x); val c = tan(x); val d = sqrt(x); val e = abs(x); val f = floor(x); val g = ceil(x); val h = round(x); val i = ln(x); val j = log10(x); val k = exp(x); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Math", "PI", "val", "Math", "val", "StrictMath", "sin", "val", "BigDecimal", "val", "BigInteger", "val", "val", "PI", "val", "val", "asin", "val", "atan2", "val", "hypot", "val", "pow", "val", "pow", "val", "true"),
+            keywords("val a = Math.PI; val b = Math.E; val c = StrictMath.sin(x); val d = BigDecimal(s); val e = BigInteger(s); val f = Random.nextInt(); val g = PI; val h = E; val i = asin(x); val j = atan2(y, x); val k = hypot(x, y); val l = pow(x, y); val m = x.pow(y); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("double", "Math", "sin", "double", "Math", "cos", "double", "Math", "sqrt", "double", "Math", "pow", "double", "Math", "abs", "double", "Math", "floor", "double", "Math", "ceil", "double", "Math", "round", "double", "Math", "PI", "double", "Math", "boolean", "true"),
+            keywords("double a = Math.sin(x); double b = Math.cos(x); double c = Math.sqrt(x); double d = Math.pow(x, y); double e = Math.abs(x); double f = Math.floor(x); double g = Math.ceil(x); double h = Math.round(x); double i = Math.PI; double j = Math.E; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("double", "StrictMath", "sin", "BigDecimal", "new", "BigDecimal", "BigInteger", "new", "BigInteger", "new", "double", "Math", "log", "double", "Math", "log10", "double", "Math", "exp", "double", "Math", "max", "double", "Math", "min", "boolean", "true"),
+            keywords("double a = StrictMath.sin(x); BigDecimal b = new BigDecimal(s); BigInteger c = new BigInteger(s); Random r = new Random(); double d = Math.log(x); double e = Math.log10(x); double f = Math.exp(x); double g = Math.max(x, y); double h = Math.min(x, y); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "Math", "sin", "const", "Math", "cos", "const", "Math", "sqrt", "const", "Math", "pow", "const", "Math", "abs", "const", "Math", "floor", "const", "Math", "ceil", "const", "Math", "round", "const", "Math", "PI", "const", "Math", "const", "true"),
+            keywords("const a = Math.sin(x); const b = Math.cos(x); const c = Math.sqrt(x); const d = Math.pow(x, y); const e = Math.abs(x); const f = Math.floor(x); const g = Math.ceil(x); const h = Math.round(x); const i = Math.PI; const j = Math.E; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "Number", "MAX_SAFE_INTEGER", "const", "Number", "MIN_SAFE_INTEGER", "const", "Number", "MAX_VALUE", "const", "Number", "EPSILON", "const", "parseInt", "const", "BigInt", "const", "Math", "log", "const", "Math", "exp", "const", "Math", "max", "const", "Math", "const", "true"),
+            keywords("const a = Number.MAX_SAFE_INTEGER; const b = Number.MIN_SAFE_INTEGER; const c = Number.MAX_VALUE; const d = Number.EPSILON; const e = parseInt(s); const f = BigInt(s); const g = Math.log(x); const h = Math.exp(x); const i = Math.max(x, y); const j = Math.random(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "number", "Math", "sin", "const", "number", "Math", "PI", "const", "bigint", "BigInt", "const", "boolean", "true"),
+            keywords("const a: number = Math.sin(x); const b: number = Math.PI; const c: bigint = BigInt(s); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("import", "math", "math", "sin", "math", "cos", "math", "sqrt", "math", "floor", "math", "ceil", "math", "pi", "math", "math", "tau", "math", "inf", "math", "nan", "True"),
+            keywords("import math; a = math.sin(x); b = math.cos(x); c = math.sqrt(x); d = math.floor(x); e = math.ceil(x); f = math.pi; g = math.e; h = math.tau; i = math.inf; j = math.nan; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "cmath", "cmath", "sqrt", "import", "decimal", "decimal", "Decimal", "import", "fractions", "fractions", "Fraction", "import", "statistics", "statistics", "mean", "abs", "min", "max", "sum", "round", "pow", "True"),
+            keywords("import cmath; a = cmath.sqrt(x); import decimal; b = decimal.Decimal(s); import fractions; c = fractions.Fraction(p, q); import statistics; d = statistics.mean(xs); e = abs(x); f = min(xs); g = max(xs); h = sum(xs); i = round(x); j = pow(x, y); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun math270GoRustCCpp() {
+        // v0.1.270 math function audit: Go, Rust, C and C++ math words dye; package names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Sin", "Cos", "Sqrt", "Pow", "Abs", "Floor", "Ceil", "Round", "Pi", "var", "true"),
+            keywords("a := math.Sin(x); b := math.Cos(x); c := math.Sqrt(x); d := math.Pow(x, y); e := math.Abs(x); f := math.Floor(x); g := math.Ceil(x); h := math.Round(x); i := math.Pi; j := math.E; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("NewInt", "NewFloat", "Log", "Exp", "Max", "Inf", "NaN", "var", "true"),
+            keywords("a := big.NewInt(n); b := big.NewFloat(x); c := rand.Intn(n); d := math.Log(x); e := math.Exp(x); f := math.Max(x, y); g := math.Inf(n); h := math.NaN(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "sin", "let", "cos", "let", "sqrt", "let", "powi", "let", "powf", "let", "f64", "consts", "PI", "let", "f64", "consts", "let", "f64", "sin", "let", "true"),
+            keywords("let a = x.sin(); let b = x.cos(); let c = x.sqrt(); let d = x.powi(n); let e = x.powf(y); let f = std::f64::consts::PI; let g = std::f64::consts::E; let h = f64::sin(x); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "abs", "let", "floor", "let", "ceil", "let", "round", "let", "ln", "let", "log10", "let", "exp", "let", "sin", "let", "true"),
+            keywords("let a = x.abs(); let b = x.floor(); let c = x.ceil(); let d = x.round(); let e = x.ln(); let f = x.log10(); let g = x.exp(); let h = num_traits::Float::sin(x); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("double", "sin", "double", "cos", "double", "sqrt", "double", "pow", "double", "fabs", "double", "floor", "double", "ceil", "double", "round", "double", "M_PI", "double", "M_E", "int"),
+            keywords("double a = sin(x); double b = cos(x); double c = sqrt(x); double d = pow(x, y); double e = fabs(x); double f = floor(x); double g = ceil(x); double h = round(x); double i = M_PI; double j = M_E; int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("double", "log", "double", "log10", "double", "exp", "double", "asin", "double", "atan2", "double", "hypot", "double", "csin", "int"),
+            keywords("double a = log(x); double b = log10(x); double c = exp(x); double d = asin(x); double e = atan2(y, x); double f = hypot(x, y); double complex g = csin(z); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("double", "sin", "double", "cos", "double", "sqrt", "double", "pow", "double", "fabs", "double", "numbers", "pi", "double", "numbers", "double", "M_PI", "bool", "true"),
+            keywords("double a = std::sin(x); double b = std::cos(x); double c = std::sqrt(x); double d = std::pow(x, y); double e = std::fabs(x); double f = std::numbers::pi; double g = std::numbers::e; double h = M_PI; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "complex", "double", "double", "abs", "double", "floor", "double", "ceil", "double", "log", "double", "exp", "bool", "true"),
+            keywords("auto a = std::complex<double>(r, i); double b = std::abs(z); double c = std::floor(x); double d = std::ceil(x); double e = std::log(x); double f = std::exp(x); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+    }
+
+    @Test
+    fun math270ObjcSwiftCsPhp() {
+        // v0.1.270 math function audit: Objective-C, Swift, C# and PHP math words dye; simd and number_format stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("double", "sin", "double", "cos", "double", "sqrt", "double", "pow", "double", "fabs", "double", "M_PI", "NSDecimalNumber", "NSDecimalNumber", "BOOL", "YES"),
+            keywords("double a = sin(x); double b = cos(x); double c = sqrt(x); double d = pow(x, y); double e = fabs(x); double f = M_PI; NSDecimalNumber *g = [NSDecimalNumber decimalNumberWithString:s]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("double", "floor", "double", "ceil", "double", "round", "double", "log", "double", "exp", "BOOL", "YES"),
+            keywords("double a = floor(x); double b = ceil(x); double c = round(x); double d = log(x); double e = exp(x); simd_double2 v = simd_make_double2(x, y); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "sin", "let", "cos", "let", "sqrt", "let", "pow", "let", "abs", "let", "floor", "let", "ceil", "let", "round", "let", "Double", "pi", "let", "true"),
+            keywords("let a = sin(x); let b = cos(x); let c = sqrt(x); let d = pow(x, y); let e = abs(x); let f = floor(x); let g = ceil(x); let h = round(x); let i = Double.pi; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "NSDecimalNumber", "let", "let", "log", "let", "exp", "let", "min", "let", "max", "let", "true"),
+            keywords("let a = Foundation.NSDecimalNumber(string: s); let b = simd_double2(x, y); let c = log(x); let d = exp(x); let e = min(x, y); let f = max(x, y); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Math", "Sin", "var", "Math", "Cos", "var", "Math", "Sqrt", "var", "Math", "Pow", "var", "Math", "Abs", "var", "Math", "Floor", "var", "Math", "Ceiling", "var", "Math", "Round", "var", "Math", "PI", "var", "Math", "bool", "true"),
+            keywords("var a = Math.Sin(x); var b = Math.Cos(x); var c = Math.Sqrt(x); var d = Math.Pow(x, y); var e = Math.Abs(x); var f = Math.Floor(x); var g = Math.Ceiling(x); var h = Math.Round(x); var i = Math.PI; var j = Math.E; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "MathF", "Sin", "var", "MathF", "PI", "var", "BigInteger", "Parse", "decimal", "var", "Math", "Log", "var", "Math", "Exp", "var", "Math", "Max", "bool", "true"),
+            keywords("var a = MathF.Sin(x); var b = MathF.PI; var c = BigInteger.Parse(s); decimal d = 1.5m; var e = Math.Log(x); var f = Math.Exp(x); var g = Math.Max(x, y); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "sin", "\$b", "cos", "\$c", "sqrt", "\$d", "pow", "\$e", "abs", "\$f", "floor", "\$g", "ceil", "\$h", "round", "\$i", "M_PI", "\$j", "M_E", "\$y", "true"),
+            keywords("<?php \$a = sin(x); \$b = cos(x); \$c = sqrt(x); \$d = pow(x, y); \$e = abs(x); \$f = floor(x); \$g = ceil(x); \$h = round(x); \$i = M_PI; \$j = M_E; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "intdiv", "\$b", "\$c", "log", "\$d", "exp", "\$e", "min", "\$f", "max", "\$g", "asin", "\$y", "true"),
+            keywords("<?php \$a = intdiv(p, q); \$b = number_format(x); \$c = log(x); \$d = exp(x); \$e = min(x, y); \$f = max(x, y); \$g = asin(x); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun math270RubyLuaDartScala() {
+        // v0.1.270 math function audit: Ruby, Lua, Dart and Scala math words dye; method forms and random stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Math", "sin", "Math", "cos", "Math", "sqrt", "Math", "PI", "Math", "Integer", "sqrt", "BigDecimal", "Math", "log", "Math", "exp", "true"),
+            keywords("a = Math.sin(x); b = Math.cos(x); c = Math.sqrt(x); d = Math::PI; e = Math::E; f = Integer.sqrt(n); g = BigDecimal(s); h = Math.log(x); i = Math.exp(x); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Math", "atan2", "true"),
+            keywords("a = x.abs; b = x.floor; c = x.ceil; d = x.round; e = [x, y].min; f = [x, y].max; g = Math.atan2(y, x); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "math", "sin", "local", "math", "cos", "local", "math", "sqrt", "local", "math", "pi", "local", "math", "huge", "local", "math", "maxinteger", "local", "math", "mininteger", "local", "math", "floor", "local", "math", "ceil", "local", "true"),
+            keywords("local a = math.sin(x); local b = math.cos(x); local c = math.sqrt(x); local d = math.pi; local e = math.huge; local f = math.maxinteger; local g = math.mininteger; local h = math.floor(x); local i = math.ceil(x); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "math", "abs", "local", "math", "log", "local", "math", "exp", "local", "math", "max", "local", "math", "min", "local", "math", "local", "true"),
+            keywords("local a = math.abs(x); local b = math.log(x); local c = math.exp(x); local d = math.max(x, y); local e = math.min(x, y); local f = math.random(n); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "sin", "var", "cos", "var", "sqrt", "var", "pow", "var", "pi", "var", "var", "log", "var", "exp", "var", "Random", "var", "true"),
+            keywords("var a = sin(x); var b = cos(x); var c = sqrt(x); var d = pow(x, y); var e = pi; var f = e; var g = log(x); var h = exp(x); var r = Random(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "var", "var", "min", "var", "max", "var", "asin", "var", "atan2", "var", "true"),
+            keywords("var a = x.abs(); var b = x.floor(); var c = x.ceil(); var d = x.round(); var e = min(x, y); var f = max(x, y); var g = asin(x); var h = atan2(y, x); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "sin", "val", "sin", "val", "Math", "sin", "val", "Pi", "val", "BigDecimal", "val", "BigInt", "val", "sqrt", "val", "pow", "val", "true"),
+            keywords("val a = scala.math.sin(x); val b = math.sin(x); val c = Math.sin(x); val d = scala.math.Pi; val e = BigDecimal(s); val f = BigInt(s); val g = sqrt(x); val h = pow(x, y); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun math270GroovyHsExSqlShell() {
+        // v0.1.270 math function audit: Groovy, Haskell, Elixir and SQL math words dye; shell arithmetic, CSS calc and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "Math", "sin", "def", "Math", "PI", "def", "BigDecimal", "def", "BigInteger", "def", "Math", "sqrt", "def", "Math", "pow", "def", "true"),
+            keywords("def a = Math.sin(x); def b = Math.PI; def c = BigDecimal.valueOf(x); def d = BigInteger.valueOf(n); def e = Math.sqrt(x); def f = Math.pow(x, y); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("sin", "cos", "sqrt", "pi", "exp", "log", "abs", "floor", "ceiling", "round", "True"),
+            keywords("a = sin x; b = cos x; c = sqrt x; d = pi; e = exp x; f = log x; g = abs x; h = floor x; i = ceiling x; j = round x; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Complex", "Ratio", "tan", "asin", "atan2", "True"),
+            keywords("a = Data.Complex.magnitude z; b = Ratio.numerator r; c = x % y; d = tan x; e = asin x; f = atan2 y x; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf(":math", "sin", ":math", "cos", ":math", "sqrt", ":math", "pi", "Float", "round", "Float", "floor", "Float", "ceil", "Integer", "pow", "true"),
+            keywords("a = :math.sin(x); b = :math.cos(x); c = :math.sqrt(x); d = :math.pi(); e = Float.round(x); f = Float.floor(x); g = Float.ceil(x); h = Integer.pow(p, q); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf(":math", "pow", ":math", "log", ":math", "exp", "abs", "min", "max", "round", "true"),
+            keywords("a = :math.pow(x, y); b = :math.log(x); c = :math.exp(x); d = abs(x); e = min(x, y); f = max(x, y); g = round(x); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "SIN", "COS", "SQRT", "POWER", "ABS", "ROUND", "FLOOR", "CEILING", "PI", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT SIN(x), COS(x), SQRT(x), POWER(x, y), ABS(x), ROUND(x), FLOOR(x), CEILING(x), PI(), RAND() FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TAN", "ASIN", "ATAN2", "LOG", "LOG10", "EXP", "MOD", "SIGN", "TRUNCATE", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT TAN(x), ASIN(x), ATAN2(y, x), LOG(x), LOG10(x), EXP(x), MOD(x, y), SIGN(x), TRUNCATE(x, n) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("x=\$((a + b)); y=\$((a * b)); echo done; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo", "bc", "awk", "echo"),
+            keywords("echo scale=2 | bc; awk BEGIN; echo done", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "width", "height", "max-width", "transform"),
+            keywords("a { width: calc(100% - 10px); height: min(50vh, 200px); max-width: clamp(1rem, 2vw, 3rem); transform: rotate(sin(45deg)); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>sin pi</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<math", "<mi", "</mi", "</math"),
+            keywords("<math><mi>sin</mi></math>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("pi", "flag", "true"),
+            keywords("pi: 3.14\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("pi", "flag", "true"),
+            keywords("pi = 3.14\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"pi\": 3.14, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("pi", "flag", "true"),
+            keywords("pi=3.14\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("\$sin(x) + pi\$\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+sin true\n-false line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("fsqrt", "ret"),
+            keywords("fsin\nfcos\nfsqrt\nret", SyntaxLanguage.ASSEMBLY)
         )
     }
 }

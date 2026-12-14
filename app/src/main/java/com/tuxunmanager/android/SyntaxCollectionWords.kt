@@ -1296,3 +1296,222 @@ internal val ELIXIR_CRYPTO_WORDS = ELIXIR_SER_WORDS + setOf(
 internal val SQL_CRYPTO_FUNCTIONS = SQL_SER_FUNCTIONS + setOf(
     "MD5", "SHA1", "SHA2"
 )
+
+/** Math and StrictMath, sin and sqrt, BigDecimal beside MessageDigest; Random and E stay plain. (v0.1.270 math function audit). */
+internal val KOTLIN_MATH_WORDS = KOTLIN_CRYPTO_WORDS + setOf(
+    "Math", "StrictMath", "BigDecimal", "BigInteger",
+    "PI", "sin", "cos", "tan",
+    "asin", "acos", "atan", "atan2",
+    "sinh", "cosh", "tanh", "sqrt",
+    "cbrt", "hypot", "abs", "floor",
+    "ceil", "round", "truncate", "sign",
+    "ln", "log", "log2", "log10",
+    "exp", "expm1", "pow", "minOf",
+    "maxOf"
+)
+
+/** Math and StrictMath, sin and sqrt, BigDecimal beside MessageDigest; Random and E stay plain. (v0.1.270 math function audit). */
+internal val JAVA_MATH_WORDS = JAVA_CRYPTO_WORDS + setOf(
+    "Math", "StrictMath", "BigDecimal", "BigInteger",
+    "PI", "sin", "cos", "tan",
+    "asin", "acos", "atan", "atan2",
+    "sinh", "cosh", "tanh", "sqrt",
+    "cbrt", "pow", "abs", "floor",
+    "ceil", "round", "rint", "signum",
+    "log", "log10", "exp", "hypot",
+    "max", "min"
+)
+
+/** Math head, sin and sqrt, MAX_SAFE_INTEGER beside crypto; random and E stay plain. (v0.1.270 math function audit). */
+internal val JAVASCRIPT_MATH_WORDS = JAVASCRIPT_CRYPTO_WORDS + setOf(
+    "Math", "PI", "MAX_SAFE_INTEGER", "MIN_SAFE_INTEGER",
+    "MAX_VALUE", "MIN_VALUE", "EPSILON", "POSITIVE_INFINITY",
+    "NEGATIVE_INFINITY", "sin", "cos", "tan",
+    "asin", "acos", "atan", "atan2",
+    "sinh", "cosh", "tanh", "sqrt",
+    "cbrt", "pow", "abs", "floor",
+    "ceil", "round", "trunc", "sign",
+    "log", "log2", "log10", "exp",
+    "hypot", "max", "min"
+)
+
+/** math, cmath and statistics heads, sin and pi, Decimal and Fraction beside hashlib; e stays plain. (v0.1.270 math function audit). */
+internal val PYTHON_MATH_WORDS = PYTHON_CRYPTO_WORDS + setOf(
+    "math", "cmath", "decimal", "fractions",
+    "statistics", "Decimal", "Fraction", "pi",
+    "tau", "inf", "nan", "sin",
+    "cos", "tan", "asin", "acos",
+    "atan", "atan2", "sqrt", "floor",
+    "ceil", "trunc", "fabs", "log",
+    "log2", "log10", "exp", "hypot",
+    "gcd", "lcm", "factorial", "isqrt",
+    "degrees", "radians", "mean", "median",
+    "stdev", "pstdev", "variance"
+)
+
+/** Sin and Sqrt, Pi and NewInt beside Sum256; package names and E stay plain. (v0.1.270 math function audit). */
+internal val GO_MATH_WORDS = GO_CRYPTO_WORDS + setOf(
+    "Sin", "Cos", "Tan", "Asin",
+    "Acos", "Atan", "Atan2", "Sinh",
+    "Cosh", "Tanh", "Sqrt", "Cbrt",
+    "Pow", "Abs", "Floor", "Ceil",
+    "Round", "Trunc", "Exp", "Log2",
+    "Log10", "Hypot", "Max", "Min",
+    "Pi", "Inf", "NaN", "NewInt",
+    "NewFloat", "NewRat"
+)
+
+/** sin and sqrt method forms, powi and consts PI beside Sha256; std and E stay plain. (v0.1.270 math function audit). */
+internal val RUST_MATH_WORDS = RUST_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sinh",
+    "cosh", "tanh", "sqrt", "cbrt",
+    "powi", "powf", "abs", "floor",
+    "ceil", "round", "trunc", "signum",
+    "ln", "log2", "log10", "exp",
+    "hypot", "consts", "PI", "TAU"
+)
+
+/** sin and sqrt, fabs and M_PI, csin beside EVP_sha256. (v0.1.270 math function audit). */
+internal val C_MATH_WORDS = C_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sinh",
+    "cosh", "tanh", "sqrt", "cbrt",
+    "pow", "fabs", "floor", "ceil",
+    "round", "trunc", "log", "log2",
+    "log10", "exp", "hypot", "fmod",
+    "remainder", "M_PI", "M_E", "M_PI_2",
+    "M_SQRT2", "INFINITY", "NAN", "csin",
+    "ccos", "ctan", "csqrt", "cexp",
+    "clog", "cpow", "cabs", "carg",
+    "creal", "cimag", "conj"
+)
+
+/** std sin and sqrt, numbers pi and complex beside EVP_sha256; std and e stay plain. (v0.1.270 math function audit). */
+internal val CPLUSPLUS_MATH_WORDS = CPLUSPLUS_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sinh",
+    "cosh", "tanh", "sqrt", "cbrt",
+    "pow", "fabs", "abs", "floor",
+    "ceil", "round", "trunc", "log",
+    "log2", "log10", "exp", "hypot",
+    "fmod", "remainder", "numbers", "pi",
+    "complex", "M_PI", "M_E", "INFINITY",
+    "NAN"
+)
+
+/** sin and sqrt, M_PI and NSDecimalNumber beside CC_SHA256; simd forms stay plain. (v0.1.270 math function audit). */
+internal val OBJECTIVE_C_MATH_WORDS = OBJECTIVE_C_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sinh",
+    "cosh", "tanh", "sqrt", "cbrt",
+    "pow", "fabs", "floor", "ceil",
+    "round", "trunc", "log", "log2",
+    "log10", "exp", "hypot", "fmod",
+    "M_PI", "M_E", "NSDecimalNumber"
+)
+
+/** sin and sqrt, Double pi and NSDecimalNumber beside SHA256; simd forms stay plain. (v0.1.270 math function audit). */
+internal val SWIFT_MATH_WORDS = SWIFT_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sqrt",
+    "pow", "floor", "ceil", "round",
+    "log", "log2", "log10", "exp",
+    "hypot", "pi", "NSDecimalNumber"
+)
+
+/** Math and MathF, Sin and Sqrt, BigInteger beside SHA256; E stays plain. (v0.1.270 math function audit). */
+internal val CSHARP_MATH_WORDS = CSHARP_CRYPTO_WORDS + setOf(
+    "Math", "MathF", "BigInteger", "PI",
+    "Sin", "Cos", "Tan", "Asin",
+    "Acos", "Atan", "Atan2", "Sinh",
+    "Cosh", "Tanh", "Sqrt", "Cbrt",
+    "Pow", "Abs", "Floor", "Ceiling",
+    "Round", "Truncate", "Sign", "Log",
+    "Log2", "Log10", "Exp", "Max",
+    "Min"
+)
+
+/** sin and sqrt, intdiv and M_PI beside hash_hmac; stored lower case, matching is case-insensitive, number_format stays plain. (v0.1.270 math function audit). */
+internal val PHP_MATH_WORDS = PHP_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sinh",
+    "cosh", "tanh", "sqrt", "pow",
+    "abs", "floor", "ceil", "round",
+    "log", "log10", "exp", "hypot",
+    "intdiv", "fmod", "max", "min",
+    "pi", "m_pi", "m_e"
+)
+
+/** Math head, sin and sqrt, PI and BigDecimal beside Digest; E and method forms stay plain. (v0.1.270 math function audit). */
+internal val RUBY_MATH_WORDS = RUBY_CRYPTO_WORDS + setOf(
+    "Math", "PI", "BigDecimal", "sin",
+    "cos", "tan", "asin", "acos",
+    "atan", "atan2", "sinh", "cosh",
+    "tanh", "sqrt", "log", "log2",
+    "log10", "exp", "hypot"
+)
+
+/** sin and sqrt, pi and huge beside md5; random stays plain. (v0.1.270 math function audit). */
+internal val LUA_MATH_WORDS = LUA_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "sqrt", "abs",
+    "floor", "ceil", "log", "exp",
+    "pi", "huge", "maxinteger", "mininteger",
+    "max", "min", "fmod"
+)
+
+/** sin and sqrt, pi and pow beside sha256; e and method forms stay plain. (v0.1.270 math function audit). */
+internal val DART_MATH_WORDS = DART_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sqrt",
+    "pow", "log", "exp", "pi",
+    "min", "max"
+)
+
+/** Math head, sin and sqrt, Pi beside MessageDigest; package segments stay plain. (v0.1.270 math function audit). */
+internal val SCALA_MATH_WORDS = SCALA_CRYPTO_WORDS + setOf(
+    "Math", "Pi", "PI", "sin",
+    "cos", "tan", "asin", "acos",
+    "atan", "atan2", "sinh", "cosh",
+    "tanh", "sqrt", "cbrt", "pow",
+    "abs", "floor", "ceil", "round",
+    "log", "log10", "exp", "hypot",
+    "max", "min"
+)
+
+/** Math head, sin and sqrt, PI beside Cipher. (v0.1.270 math function audit). */
+internal val GROOVY_MATH_WORDS = GROOVY_CRYPTO_WORDS + setOf(
+    "Math", "PI", "sin", "cos",
+    "tan", "asin", "acos", "atan",
+    "atan2", "sqrt", "pow", "abs",
+    "floor", "ceil", "round", "log",
+    "log10", "exp", "hypot", "max",
+    "min"
+)
+
+/** sin and sqrt, pi and Complex, Ratio beside hashWith. (v0.1.270 math function audit). */
+internal val HASKELL_MATH_WORDS = HASKELL_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sinh",
+    "cosh", "tanh", "sqrt", "exp",
+    "log", "logBase", "pi", "abs",
+    "signum", "Complex", "Ratio"
+)
+
+/** sin and sqrt, pi and pow beside strong_rand_bytes; the atom form already dyes. (v0.1.270 math function audit). */
+internal val ELIXIR_MATH_WORDS = ELIXIR_CRYPTO_WORDS + setOf(
+    "sin", "cos", "tan", "asin",
+    "acos", "atan", "atan2", "sqrt",
+    "pow", "log", "exp", "pi"
+)
+
+/** SQL math functions beside MD5; RAND stays plain. (v0.1.270 math function audit). */
+internal val SQL_MATH_FUNCTIONS = SQL_CRYPTO_FUNCTIONS + setOf(
+    "SIN", "COS", "TAN", "ASIN",
+    "ACOS", "ATAN", "ATAN2", "SINH",
+    "COSH", "TANH", "SQRT", "POWER",
+    "FLOOR", "CEILING", "CEIL", "PI",
+    "LOG", "LOG2", "LOG10", "EXP",
+    "MOD"
+)
