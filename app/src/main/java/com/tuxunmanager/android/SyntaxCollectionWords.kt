@@ -2193,3 +2193,126 @@ internal val ELIXIR_DB_WORDS = ELIXIR_EVENT_WORDS + setOf(
 internal val SQL_DB_FUNCTIONS = SQL_EVENT_FUNCTIONS + setOf(
     "ROW_NUMBER", "RANK", "DENSE_RANK", "DUPLICATE"
 )
+
+/** remember and mutableStateOf, Column and Scaffold beside SQLiteDatabase; annotations already dye. (v0.1.276 UI and framework audit). */
+internal val KOTLIN_UI_WORDS = KOTLIN_DB_WORDS + setOf(
+    "remember", "mutableStateOf", "mutableIntStateOf", "mutableLongStateOf",
+    "mutableFloatStateOf", "mutableDoubleStateOf", "derivedStateOf", "LaunchedEffect",
+    "DisposableEffect", "SideEffect", "rememberCoroutineScope", "rememberSaveable",
+    "onDispose", "Column", "Row", "Box",
+    "Text", "Button", "Scaffold", "Modifier",
+    "MaterialTheme", "Surface", "Card", "Icon",
+    "Spacer", "LazyColumn", "LazyRow", "TextField",
+    "OutlinedTextField", "TopAppBar", "IconButton", "TextButton",
+    "AlertDialog", "CircularProgressIndicator", "LinearProgressIndicator", "ComponentActivity",
+    "AppCompatActivity", "Activity", "Fragment", "View",
+    "TextView", "RecyclerView", "Intent", "Bundle",
+    "Context", "Toast", "setContent", "setContentView",
+    "findViewById", "startActivity", "onCreate"
+)
+
+/** Activity and Fragment, TextView and findViewById beside SQLiteDatabase. (v0.1.276 UI and framework audit). */
+internal val JAVA_UI_WORDS = JAVA_DB_WORDS + setOf(
+    "Activity", "AppCompatActivity", "Fragment", "View",
+    "ViewGroup", "TextView", "Button", "RecyclerView",
+    "ImageView", "EditText", "CheckBox", "RadioButton",
+    "Spinner", "LinearLayout", "FrameLayout", "RelativeLayout",
+    "ConstraintLayout", "ScrollView", "Intent", "Bundle",
+    "Context", "Toast", "AlertDialog", "LayoutInflater",
+    "setContentView", "findViewById", "startActivity", "onCreate",
+    "onCreateView", "onViewCreated"
+)
+
+/** useState and useEffect, document and querySelector beside indexedDB; TypeScript inherits, window and Vue forms stay plain. (v0.1.276 UI and framework audit). */
+internal val JAVASCRIPT_UI_WORDS = JAVASCRIPT_DB_WORDS + setOf(
+    "useState", "useEffect", "useRef", "useMemo",
+    "useCallback", "useContext", "useReducer", "useLayoutEffect",
+    "useTransition", "useId", "document", "querySelector",
+    "querySelectorAll", "getElementById", "getElementsByClassName", "createElement",
+    "appendChild", "removeChild"
+)
+
+/** Tk and Label, Button and mainloop beside connect; module names stay plain. (v0.1.276 UI and framework audit). */
+internal val PYTHON_UI_WORDS = PYTHON_DB_WORDS + setOf(
+    "Tk", "Toplevel", "Frame", "Label",
+    "Button", "Entry", "Canvas", "Menu",
+    "Scrollbar", "Listbox", "Text", "Checkbutton",
+    "Radiobutton", "StringVar", "IntVar", "BooleanVar",
+    "DoubleVar", "mainloop", "pack", "grid"
+)
+
+/** HWND and CreateWindowEx, MessageBox beside the sqlite3 words; GTK forms stay plain. (v0.1.276 UI and framework audit). */
+internal val C_UI_WORDS = C_DB_WORDS + setOf(
+    "HWND", "HINSTANCE", "WPARAM", "LPARAM",
+    "LRESULT", "UINT", "CALLBACK", "CreateWindow",
+    "CreateWindowEx", "MessageBox", "DefWindowProc", "RegisterClass",
+    "RegisterClassEx", "ShowWindow", "UpdateWindow", "GetMessage",
+    "TranslateMessage", "DispatchMessage", "PostQuitMessage"
+)
+
+/** QWidget and QApplication, QPushButton and SIGNAL beside the sqlite3 words; std stays plain. (v0.1.276 UI and framework audit). */
+internal val CPLUSPLUS_UI_WORDS = CPLUSPLUS_DB_WORDS + setOf(
+    "QWidget", "QApplication", "QMainWindow", "QPushButton",
+    "QLabel", "QLineEdit", "QTextEdit", "QVBoxLayout",
+    "QHBoxLayout", "QGridLayout", "QDialog", "QMessageBox",
+    "QCheckBox", "QComboBox", "QListWidget", "QTableWidget",
+    "SIGNAL", "SLOT", "emit", "HWND",
+    "CreateWindow", "CreateWindowEx", "MessageBox", "DefWindowProc",
+    "ShowWindow", "DispatchMessage"
+)
+
+/** UIViewController and UILabel, viewDidLoad beside NSManagedObject; AppKit forms stay plain. (v0.1.276 UI and framework audit). */
+internal val OBJECTIVE_C_UI_WORDS = OBJECTIVE_C_DB_WORDS + setOf(
+    "UIViewController", "UIView", "UILabel", "UIButton",
+    "UITableView", "UICollectionView", "UITextField", "UIImageView",
+    "UIScrollView", "UIStackView", "UIWindow", "UIApplication",
+    "viewDidLoad", "viewWillAppear", "viewDidAppear", "addSubview",
+    "presentViewController"
+)
+
+/** View and VStack, Text and Button beside NSManagedObjectContext; annotations already dye, body stays plain. (v0.1.276 UI and framework audit). */
+internal val SWIFT_UI_WORDS = SWIFT_DB_WORDS + setOf(
+    "View", "VStack", "HStack", "ZStack",
+    "Text", "Button", "Image", "List",
+    "NavigationStack", "NavigationView", "ScrollView", "TextField",
+    "Toggle", "Picker", "Spacer", "Divider",
+    "State", "Binding", "StateObject", "ObservedObject",
+    "EnvironmentObject", "Published", "Environment", "FocusState",
+    "UIViewController", "UIView", "UILabel", "UIButton",
+    "viewDidLoad", "addSubview"
+)
+
+/** Form and TextBox, InitializeComponent and StackPanel beside SqlConnection; MAUI and Blazor forms stay plain. (v0.1.276 UI and framework audit). */
+internal val CSHARP_UI_WORDS = CSHARP_DB_WORDS + setOf(
+    "Form", "Button", "TextBox", "Label",
+    "Panel", "CheckBox", "RadioButton", "ComboBox",
+    "ListBox", "PictureBox", "MenuStrip", "ToolStrip",
+    "StatusStrip", "InitializeComponent", "MessageBox", "Application",
+    "Control", "UserControl", "Window", "Grid",
+    "StackPanel", "TextBlock", "Canvas", "Border",
+    "DockPanel", "WrapPanel"
+)
+
+/** Widget and StatelessWidget, MaterialApp and Scaffold beside openDatabase. (v0.1.276 UI and framework audit). */
+internal val DART_UI_WORDS = DART_DB_WORDS + setOf(
+    "Widget", "StatelessWidget", "StatefulWidget", "State",
+    "BuildContext", "MaterialApp", "Scaffold", "AppBar",
+    "Text", "Container", "Column", "Row",
+    "Center", "Padding", "SizedBox", "ListView",
+    "GridView", "Icon", "Image", "TextField",
+    "ElevatedButton", "TextButton", "IconButton", "FloatingActionButton",
+    "Drawer", "Card", "ListTile", "ThemeData",
+    "Colors", "EdgeInsets", "BoxDecoration", "Navigator",
+    "build", "setState", "initState", "dispose",
+    "didChangeDependencies", "runApp", "showDialog", "createState"
+)
+
+/** Stage and Scene, VBox and BorderPane beside Connection. (v0.1.276 UI and framework audit). */
+internal val SCALA_UI_WORDS = SCALA_DB_WORDS + setOf(
+    "Stage", "Scene", "PrimaryStage", "JFXApp",
+    "JFXApp3", "Button", "Label", "TextField",
+    "TextArea", "CheckBox", "ComboBox", "ListView",
+    "TableView", "VBox", "HBox", "BorderPane",
+    "StackPane", "GridPane", "AnchorPane", "FlowPane",
+    "TilePane", "ScrollPane", "TabPane"
+)

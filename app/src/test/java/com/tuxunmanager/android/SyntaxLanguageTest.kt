@@ -40319,7 +40319,7 @@ class SyntaxLanguageTest {
         )
         assertEquals(
             listOf("class", "out", "class", "in", "class",
-                "where", "Any"),
+                "Box", "where", "Any"),
             keywords(
                 "class Src<out T> class Sink<in T> " +
                     "class Box<T> where T : Any",
@@ -47325,7 +47325,7 @@ class SyntaxLanguageTest {
             keywords("NSURL *url = [NSURL URLWithString:s]; NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("const", "navigator", "const", "const", "const", "true"),
+            listOf("const", "navigator", "const", "const", "document", "const", "true"),
             keywords("const a = navigator.onLine; const b = location.href; const c = document.cookie; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -49324,11 +49324,11 @@ class SyntaxLanguageTest {
             keywords("val a = callbackFlow { trySend(v) }; val b = Channel<Int>(); view.setOnClickListener { g() }; val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("class", "OnClickListener", "override", "fun", "onClick", "suspend", "fun", "val", "true"),
+            listOf("class", "View", "OnClickListener", "override", "fun", "onClick", "View", "suspend", "fun", "val", "true"),
             keywords("class A : View.OnClickListener { override fun onClick(v: View) {} }; suspend fun f() {}; val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("class", "implements", "OnClickListener", "public", "void", "onClick", "boolean", "true"),
+            listOf("class", "implements", "View", "OnClickListener", "public", "void", "onClick", "View", "boolean", "true"),
             keywords("class A implements View.OnClickListener { public void onClick(View v) {} } boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -49907,6 +49907,298 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             keywords("+database true\n-query line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun ui276KotlinJavaJsPy() {
+        // v0.1.276 UI and framework audit: Kotlin Compose and Android View, Java View, JS/TS React hooks and document, Python tkinter words dye; annotations already dye, window and Vue forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("@Composable", "fun", "var", "by", "remember", "mutableStateOf", "val", "remember", "mutableIntStateOf", "val", "by", "derivedStateOf", "LaunchedEffect", "DisposableEffect", "Unit", "onDispose", "SideEffect", "val", "true"),
+            keywords("@Composable fun App() { var n by remember { mutableStateOf(0) }; val m = remember { mutableIntStateOf(1) }; val d by derivedStateOf { n + 1 }; LaunchedEffect(n) { }; DisposableEffect(Unit) { onDispose { } }; SideEffect { }; val y = true }", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("@Composable", "fun", "MaterialTheme", "Scaffold", "TopAppBar", "Text", "Column", "Modifier", "Row", "Box", "Text", "Button", "onClick", "Text", "Spacer", "Card", "Surface", "Icon", "null", "LazyColumn", "LazyRow", "TextField", "OutlinedTextField", "val", "true"),
+            keywords("@Composable fun App() { MaterialTheme { Scaffold(topBar = { TopAppBar(title = { Text(t) }) }) { p -> Column(Modifier.padding(p)) { Row { Box { Text(a) }; Button(onClick = f) { Text(b) } }; Spacer(modifier); Card { Surface { Icon(icon, null) } }; LazyColumn { }; LazyRow { }; TextField(v, f); OutlinedTextField(v, f) } } }; val y = true }", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("class", "ComponentActivity", "override", "fun", "onCreate", "Bundle", "setContent", "val", "true"),
+            keywords("class MainActivity : ComponentActivity() { override fun onCreate(s: Bundle?) { setContent { App() } } }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("class", "AppCompatActivity", "override", "fun", "onCreate", "Bundle", "setContentView", "val", "findViewById", "TextView", "val", "Button", "findViewById", "val", "RecyclerView", "findViewById", "startActivity", "Intent", "this", "class", "class", "Fragment", "val", "View", "val", "true"),
+            keywords("class MainActivity : AppCompatActivity() { override fun onCreate(s: Bundle?) { setContentView(R.layout.main); val tv = findViewById<TextView>(R.id.title); val btn: Button = findViewById(R.id.ok); val rv: RecyclerView = findViewById(R.id.list); startActivity(Intent(this, Next::class.java)) } }; class MyFragment : Fragment() { }; val v: View = tv; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("class", "extends", "AppCompatActivity", "void", "onCreate", "Bundle", "setContentView", "TextView", "findViewById", "Button", "findViewById", "RecyclerView", "findViewById", "startActivity", "new", "Intent", "this", "class", "boolean", "true"),
+            keywords("class MainActivity extends AppCompatActivity { void onCreate(Bundle s) { setContentView(R.layout.main); TextView tv = findViewById(R.id.title); Button btn = findViewById(R.id.ok); RecyclerView rv = findViewById(R.id.list); startActivity(new Intent(this, Next.class)); } } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("class", "extends", "Fragment", "View", "onCreateView", "LayoutInflater", "ViewGroup", "Bundle", "LinearLayout", "new", "LinearLayout", "FrameLayout", "new", "FrameLayout", "ImageView", "new", "ImageView", "EditText", "new", "EditText", "CheckBox", "new", "CheckBox", "Spinner", "new", "Spinner", "Toast", "Toast", "AlertDialog", "new", "AlertDialog", "return", "boolean", "true"),
+            keywords("class MyFragment extends Fragment { View onCreateView(LayoutInflater inf, ViewGroup parent, Bundle s) { LinearLayout root = new LinearLayout(ctx); FrameLayout f = new FrameLayout(ctx); ImageView img = new ImageView(ctx); EditText et = new EditText(ctx); CheckBox cb = new CheckBox(ctx); Spinner sp = new Spinner(ctx); Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show(); AlertDialog.Builder b = new AlertDialog.Builder(ctx); return root; } } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Activity", "Context", "View", "boolean", "true"),
+            keywords("Activity a; Context ctx; View v; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("function", "const", "useState", "const", "useRef", "null", "useEffect", "const", "useMemo", "const", "useCallback", "const", "useContext", "const", "useReducer", "return", "null", "const", "true"),
+            keywords("function App() { const [n, setN] = useState(0); const ref = useRef(null); useEffect(() => { }, []); const memo = useMemo(() => n + 1, [n]); const cb = useCallback(() => setN(n + 1), [n]); const theme = useContext(ThemeCtx); const [s, dispatch] = useReducer(reducer, init); return null; } const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "document", "querySelector", "const", "document", "querySelectorAll", "const", "document", "getElementById", "const", "document", "createElement", "appendChild", "document", "appendChild", "const", "true"),
+            keywords("const el = document.querySelector(sel); const all = document.querySelectorAll(sel); const byId = document.getElementById(id); const div = document.createElement(tag); div.appendChild(el); document.body.appendChild(div); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "addEventListener", "const", "const", "true"),
+            keywords("const w = window.innerWidth; window.addEventListener(ev, f); const loc = window.location.href; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "const", "const", "const", "true"),
+            keywords("const count = ref(0); const state = reactive(obj); const doubled = computed(() => count.value * 2); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "const", "true"),
+            keywords("const el = <div className={cls} onClick={f}>{label}</div>; const app = <App title={t} />; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "useState", "number", "useEffect", "const", "document", "querySelector", "const", "boolean", "true"),
+            keywords("const [n, setN] = useState<number>(0); useEffect(() => { }, []); const el = document.querySelector(sel); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("Tk", "title", "Frame", "Label", "Button", "Entry", "Canvas", "pack", "grid", "mainloop", "True"),
+            keywords("root = Tk(); root.title(t); frame = Frame(root); label = Label(frame, text=msg); button = Button(frame, text=ok, command=f); entry = Entry(frame); canvas = Canvas(root, width=200); label.pack(); button.grid(row=0, column=1); entry.place(x=10, y=20); root.mainloop(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("StringVar", "count", "IntVar", "BooleanVar", "DoubleVar", "Toplevel", "Menu", "Scrollbar", "items", "Listbox", "Text", "Checkbutton", "Radiobutton", "True"),
+            keywords("name = StringVar(); count = IntVar(); flag = BooleanVar(); ratio = DoubleVar(); top = Toplevel(root); menu = Menu(root); bar = Scrollbar(root); items = Listbox(root); text = Text(root); check = Checkbutton(root); radio = Radiobutton(root); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("sys", "argv", "exec", "True"),
+            keywords("app = QApplication(sys.argv); window = QMainWindow(); button = QPushButton(label); window.show(); app.exec(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("class", "def", "return", "Label", "True"),
+            keywords("class MyApp(App): def build(self): return Label(text=msg); MyApp().run(); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun ui276CCppObjcSwift() {
+        // v0.1.276 UI and framework audit: C Win32, C++ Qt and Win32, Objective-C UIKit and Swift SwiftUI and UIKit words dye; GTK and AppKit forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("HWND", "CreateWindowEx", "NULL", "NULL", "NULL", "ShowWindow", "UpdateWindow", "MessageBox", "int"),
+            keywords("HWND hwnd = CreateWindowEx(0, cls, title, WS_OVERLAPPEDWINDOW, x, y, w, h, NULL, NULL, hInstance, NULL); ShowWindow(hwnd, cmd); UpdateWindow(hwnd); MessageBox(hwnd, msg, title, MB_OK); int z = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("LRESULT", "CALLBACK", "HWND", "UINT", "WPARAM", "LPARAM", "return", "DefWindowProc", "HINSTANCE", "int"),
+            keywords("LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) { return DefWindowProc(hwnd, msg, wp, lp); } HINSTANCE hInstance; int z = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int"),
+            keywords("GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL); GtkWidget *button = gtk_button_new_with_label(label); gtk_widget_show(window); gtk_main(); int z = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("QApplication", "QWidget", "QMainWindow", "QPushButton", "QLabel", "QLineEdit", "QTextEdit", "QVBoxLayout", "QHBoxLayout", "connect", "SIGNAL", "SLOT", "bool", "true"),
+            keywords("QApplication app(argc, argv); QWidget window; QMainWindow main; QPushButton button(label); QLabel label(msg); QLineEdit edit; QTextEdit text; QVBoxLayout layout; QHBoxLayout row; QObject::connect(&button, SIGNAL(clicked()), &app, SLOT(quit())); window.show(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("HWND", "CreateWindow", "NULL", "NULL", "NULL", "MessageBox", "bool", "true"),
+            keywords("HWND hwnd = CreateWindow(cls, title, style, x, y, w, h, NULL, NULL, hInstance, NULL); MessageBox(hwnd, msg, title, MB_OK); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "bool", "true"),
+            keywords("Gtk::Window window; Gtk::Button button(label); auto app = Gtk::Application::create(id); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("@interface", "UIViewController", "@end", "@implementation", "void", "viewDidLoad", "super", "viewDidLoad", "UIView", "UIView", "alloc", "init", "UILabel", "UILabel", "alloc", "init", "UIButton", "UIButton", "self", "addSubview", "@end", "BOOL", "YES"),
+            keywords("@interface MyController : UIViewController @end @implementation MyController - (void)viewDidLoad { [super viewDidLoad]; UIView *box = [[UIView alloc] init]; UILabel *label = [[UILabel alloc] init]; UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem]; [self.view addSubview:box]; } @end BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("UITableView", "UICollectionView", "UITextField", "UIImageView", "UIScrollView", "void", "viewWillAppear", "BOOL", "super", "viewWillAppear", "BOOL", "YES"),
+            keywords("UITableView *table; UICollectionView *grid; UITextField *field; UIImageView *image; UIScrollView *scroll; - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; } BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("BOOL", "YES"),
+            keywords("NSWindow *window; NSView *view; NSButton *button; NSTextField *field; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("struct", "View", "@State", "private", "var", "count", "@Binding", "var", "String", "@StateObject", "var", "@ObservedObject", "var", "@EnvironmentObject", "var", "@Published", "var", "false", "var", "some", "View", "VStack", "HStack", "Text", "Button", "count", "ZStack", "Image", "Spacer", "Divider", "let", "true"),
+            keywords("struct ContentView: View { @State private var count = 0; @Binding var name: String; @StateObject var model = Model(); @ObservedObject var store: Store; @EnvironmentObject var theme: Theme; @Published var flag = false; var body: some View { VStack { HStack { Text(title); Button(label) { count += 1 } }; ZStack { Image(name) }; Spacer(); Divider() } }; let y = true }", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("struct", "View", "var", "some", "View", "NavigationStack", "ScrollView", "List", "TextField", "Toggle", "Picker", "Text", "let", "true"),
+            keywords("struct AppView: View { var body: some View { NavigationStack { ScrollView { List { TextField(prompt, text: \$name); Toggle(label, isOn: \$flag); Picker(label, selection: \$choice) { Text(opt) } } } } }; let y = true }", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("class", "UIViewController", "override", "func", "viewDidLoad", "super", "viewDidLoad", "let", "UILabel", "let", "UIButton", "addSubview", "let", "true"),
+            keywords("class MyController: UIViewController { override func viewDidLoad() { super.viewDidLoad(); let label = UILabel(); let button = UIButton(type: .system); view.addSubview(label) } }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("class", "NSObject", "var", "let", "let", "let", "true"),
+            keywords("class AppDelegate: NSObject { var window: NSWindow?; let view = NSView(); let button = NSButton() }; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun ui276CsDartScala() {
+        // v0.1.276 UI and framework audit: C# WinForms and WPF, Dart Flutter and Scala JavaFX words dye; MAUI and Blazor forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("class", "Form", "private", "Button", "private", "TextBox", "private", "Label", "private", "Panel", "public", "InitializeComponent", "void", "object", "EventArgs", "MessageBox", "bool", "true"),
+            keywords("class MainForm : Form { private Button okButton; private TextBox nameBox; private Label titleLabel; private Panel panel; public MainForm() { InitializeComponent(); } void OnClick(object sender, EventArgs e) { MessageBox.Show(msg); } } bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("class", "Window", "private", "Grid", "private", "StackPanel", "private", "TextBlock", "private", "UserControl", "public", "InitializeComponent", "bool", "true"),
+            keywords("class MainWindow : Window { private Grid grid; private StackPanel panel; private TextBlock title; private UserControl control; public MainWindow() { InitializeComponent(); } } bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("class", "public", "new", "new", "Label", "bool", "true"),
+            keywords("class MainPage : ContentPage { public MainPage() { Content = new VerticalStackLayout { Children = { new Label { Text = msg } } }; } } bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("bool", "true"),
+            keywords("@page \"/counter\" <h1>Counter</h1> <button @onclick=\"Increment\">Click</button> bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("void", "runApp", "const", "class", "extends", "StatelessWidget", "Widget", "build", "BuildContext", "return", "MaterialApp", "Scaffold", "AppBar", "Text", "Center", "Column", "Text", "Container", "Row", "Icon", "SizedBox", "FloatingActionButton", "Icon", "var", "true"),
+            keywords("void main() { runApp(const MyApp()); } class MyApp extends StatelessWidget { Widget build(BuildContext context) { return MaterialApp(home: Scaffold(appBar: AppBar(title: Text(title)), body: Center(child: Column(children: [Text(msg), Container(child: Row(children: [Icon(icon), SizedBox(width: 8)]))])), floatingActionButton: FloatingActionButton(onPressed: f, child: Icon(icon)))); } } var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("class", "extends", "StatefulWidget", "State", "createState", "class", "extends", "State", "void", "initState", "super", "initState", "void", "dispose", "super", "dispose", "void", "didChangeDependencies", "super", "didChangeDependencies", "Widget", "build", "BuildContext", "return", "ListView", "ListTile", "Text", "Card", "Padding", "EdgeInsets", "Text", "TextField", "ElevatedButton", "setState", "Text", "TextButton", "Text", "IconButton", "Icon", "var", "true"),
+            keywords("class Counter extends StatefulWidget { State createState() => _CounterState(); } class _CounterState extends State { void initState() { super.initState(); } void dispose() { super.dispose(); } void didChangeDependencies() { super.didChangeDependencies(); } Widget build(BuildContext context) { return ListView(children: [ListTile(title: Text(msg)), Card(child: Padding(padding: EdgeInsets.all(8), child: Text(msg))), TextField(), ElevatedButton(onPressed: () { setState(() { count++; }); }, child: Text(label)), TextButton(onPressed: f, child: Text(label)), IconButton(icon: Icon(icon), onPressed: f)]); } } var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("final", "ThemeData", "Colors", "final", "BoxDecoration", "Colors", "Navigator", "showDialog", "final", "GridView", "final", "Image", "final", "Drawer", "ListView", "var", "true"),
+            keywords("final theme = ThemeData(primarySwatch: Colors.blue); final deco = BoxDecoration(color: Colors.red); Navigator.push(context, route); showDialog(context: context, builder: f); final grid = GridView.count(crossAxisCount: 2); final img = Image.network(url); final drawer = Drawer(child: ListView()); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("object", "extends", "JFXApp3", "def", "Unit", "new", "PrimaryStage", "new", "Scene", "new", "VBox", "Seq", "new", "Label", "new", "Button", "new", "TextField", "val", "true"),
+            keywords("object Main extends JFXApp3 { def start(): Unit = { stage = new PrimaryStage { title = msg; scene = new Scene { root = new VBox { children = Seq(new Label(msg), new Button(label), new TextField()) } } } } }; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Stage", "val", "new", "Scene", "val", "new", "BorderPane", "val", "new", "StackPane", "val", "new", "HBox", "val", "true"),
+            keywords("val stage: Stage = primaryStage; val scene = new Scene(root); val pane = new BorderPane(); val stack = new StackPane(); val box = new HBox(); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun ui276ConfirmOnly() {
+        // v0.1.276 UI and framework audit: Go, Rust, PHP, Ruby, Lua, Groovy, Haskell and Elixir UI forms, SQL, shell, CSS media and keyframes, HTML tags and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "true"),
+            keywords("a := app.New(); w := a.NewWindow(title); w.SetContent(widget.NewLabel(msg)); w.ShowAndRun(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "new", "var", "true"),
+            keywords("var ops []op.Ops; w := new(app.Window); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "true"),
+            keywords("egui::CentralPanel::default().show(ctx, |ui| { ui.label(msg); }); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "slint!", "let", "true"),
+            keywords("let app = iced::application(title, update, view); slint::slint! { component App inherits Window { } } let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "true"),
+            keywords("let event_loop = EventLoop::new(); let window = WindowBuilder::new().build(&event_loop); event_loop.run(f); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("<?php", "echo", "\$title", "echo", "\$html", "\$y", "true"),
+            keywords("<?php echo \"<div class=box>\" . \$title . \"</div>\"; echo \$html; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("new", "new", "true"),
+            keywords("root = TkRoot.new { title msg }; label = TkLabel.new(root) { text msg; pack }; Tk.mainloop; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("function", "load", "end", "function", "end", "function", "print", "end", "local", "true"),
+            keywords("function love.load() end function love.update(dt) end function love.draw() love.graphics.print(msg, x, y) end local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("def", "new", "def", "true", "def", "true"),
+            keywords("def swing = new SwingBuilder(); def frame = swing.frame(title: msg) { panel { label(text: msg); button(text: label) } }; frame.visible = true; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("import", "do", "Nothing", "True"),
+            keywords("import GI.Gtk; main = do app <- applicationNew Nothing []; window <- applicationWindowNew app; widgetShowAll window; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("app = App drawCursor chooseEvent startEvent; main = defaultMain app; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("defmodule", "do", "use", "def", "do", ":ok", "end", "def", "do", ":noreply", "end", "def", "do", "end", "end", "true"),
+            keywords("defmodule CounterLive do use Phoenix.LiveView; def mount(params, session, socket) do {:ok, socket} end; def handle_event(ev, params, socket) do {:noreply, socket} end; def render(assigns) do ~H\"<div>hi</div>\" end end; y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("defmodule", "do", "use", "def", "do", ":ok", "end", "end", "true"),
+            keywords("defmodule MyScene do use Scenic.Scene; def init(scene, params, opts) do {:ok, scene} end end; y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("echo hi; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", ":hover", "color", "@media", "a", "color", "@keyframes", "from", "opacity", "to", "opacity"),
+            keywords("a:hover { color: red; } @media (max-width: 600px) { a { color: blue; } } @keyframes fade { from { opacity: 0; } to { opacity: 1; } }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<div", "class", "onclick", "</div", "<script", "</script", "<style", "</style"),
+            keywords("<div class=\"box\" onclick=\"g()\">x</div><script>const n = useState(0);</script><style>a:hover { color: red; }</style>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<s", "</s"),
+            keywords("<s>window</s>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: window\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = \"window\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"window\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name=window\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("window button\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+window true\n-button line", SyntaxLanguage.DIFF)
         )
         assertEquals(
             listOf("ret"),
