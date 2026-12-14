@@ -2628,3 +2628,82 @@ internal val DART_GFX_WORDS = DART_REFL_WORDS + setOf(
     "drawRect", "drawCircle", "drawPath", "drawLine",
     "fromLTWH"
 )
+
+/** orEmpty and isNullOrEmpty beside Canvas; let stays plain. (v0.1.281 null-safety audit). */
+internal val KOTLIN_OPT_WORDS = KOTLIN_GFX_WORDS + setOf(
+    "orEmpty", "isNullOrEmpty", "isNullOrBlank"
+)
+
+/** ofNullable and orElse, Objects and requireNonNull beside Canvas; of and empty stay plain. (v0.1.281 null-safety audit). */
+internal val JAVA_OPT_WORDS = JAVA_GFX_WORDS + setOf(
+    "ofNullable", "orElse", "orElseGet", "orElseThrow",
+    "isPresent", "isEmpty", "ifPresent", "ifPresentOrElse",
+    "Objects", "requireNonNull", "nonNull", "isNull"
+)
+
+/** NonNullable and Awaited, ReturnType and Parameters beside ReadonlyArray. (v0.1.281 null-safety audit). */
+internal val TYPESCRIPT_OPT_WORDS = TYPESCRIPT_COLLECTION_WORDS + setOf(
+    "NonNullable", "Exclude", "Extract", "Awaited",
+    "ReturnType", "Parameters", "ConstructorParameters", "InstanceType",
+    "Uppercase", "Lowercase", "Capitalize", "Uncapitalize",
+    "ThisType", "NoInfer"
+)
+
+/** unwrap and expect, is_some and unwrap_or beside TypeId. (v0.1.281 null-safety audit). */
+internal val RUST_OPT_WORDS = RUST_REFL_WORDS + setOf(
+    "unwrap", "expect", "is_some", "is_none",
+    "unwrap_or", "unwrap_or_else", "ok_or", "is_ok",
+    "is_err"
+)
+
+/** getOrElse and orElse, isDefined and Null beside Stage. (v0.1.281 null-safety audit). */
+internal val SCALA_OPT_WORDS = SCALA_UI_WORDS + setOf(
+    "getOrElse", "orElse", "isDefined", "isEmpty",
+    "Null"
+)
+
+/** fromMaybe and isJust, catMaybes and mapMaybe beside Typeable. (v0.1.281 null-safety audit). */
+internal val HASKELL_OPT_WORDS = HASKELL_REFL_WORDS + setOf(
+    "fromMaybe", "isJust", "isNothing", "catMaybes",
+    "mapMaybe", "listToMaybe", "maybeToList"
+)
+
+/** success and failure, none beside CGContext. (v0.1.281 null-safety audit). */
+internal val SWIFT_OPT_WORDS = SWIFT_GFX_WORDS + setOf(
+    "success", "failure", "none"
+)
+
+/** Nullable and HasValue, GetValueOrDefault and DBNull beside Graphics; Value stays plain. (v0.1.281 null-safety audit). */
+internal val CSHARP_OPT_WORDS = CSHARP_GFX_WORDS + setOf(
+    "Nullable", "HasValue", "GetValueOrDefault", "DBNull"
+)
+
+/** optional and nullopt, expected and has_value beside glBegin; value stays plain. (v0.1.281 null-safety audit). */
+internal val CPLUSPLUS_OPT_WORDS = CPLUSPLUS_GFX_WORDS + setOf(
+    "optional", "nullopt", "expected", "unexpected",
+    "variant", "any", "monostate", "has_value",
+    "value_or", "holds_alternative", "get_if"
+)
+
+/** Nil and NSNull beside CGContextRef; null stays plain. (v0.1.281 null-safety audit). */
+internal val OBJECTIVE_C_OPT_WORDS = OBJECTIVE_C_GFX_WORDS + setOf(
+    "Nil", "NSNull"
+)
+
+/** presence and blank, NilClass and dig beside send; itself stays plain. (v0.1.281 null-safety audit). */
+internal val RUBY_OPT_WORDS = RUBY_REFL_WORDS + setOf(
+    "presence", "blank", "present", "empty",
+    "NilClass", "dig"
+)
+
+/** ISNULL and NVL, DECODE and NULLS beside ROW_NUMBER. (v0.1.281 null-safety audit). */
+internal val SQL_OPT_FUNCTIONS = SQL_DB_FUNCTIONS + setOf(
+    "ISNULL", "NVL", "NVL2", "DECODE",
+    "NULLS"
+)
+
+/** CSS-wide keywords in declaration values; ordinary values stay plain. (v0.1.281 null-safety audit). */
+internal val CSS_OPT_WORDS = setOf(
+    "none", "initial", "inherit", "unset",
+    "revert", "revert-layer"
+)

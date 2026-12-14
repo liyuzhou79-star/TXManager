@@ -10849,7 +10849,12 @@ class SyntaxLanguageTest {
             "required = 33\ntry = 34\ncatch = 35\nthrow = 36\n" +
             "bool = 37\ntrue = 38\nfalse = 39"
         val spans = highlightObjectiveC(text)
-        assertTrue(spans.none { it.kind == PythonSpanKind.Keyword })
+        // Nil dyes since v0.1.281; the rest stay plain.
+        assertEquals(
+            listOf("Nil"),
+            spans.filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        )
     }
 
     @Test
@@ -39758,7 +39763,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("@interface", "@end", "id", "nil", "id", "NULL", "id"),
+            listOf("@interface", "@end", "id", "nil", "id", "NULL", "id", "Nil"),
             keywords(
                 "@interface M\n@end\nid a = nil; id b = NULL; " +
                     "id c = Nil;",
@@ -43370,12 +43375,11 @@ class SyntaxLanguageTest {
             ),
             keywords("setjmp longjmp perror signal raise", SyntaxLanguage.C)
         )
-        // Method-name and module-name limits stay plain
-        // per word: Rust unwrap and expect, Elixir
-        // module names.
+        // Rust unwrap and expect dye since v0.1.281;
+        // Elixir module names stay plain per word.
         for (word in listOf("unwrap", "expect")) {
             assertTrue(
-                !keywords(
+                keywords(
                     "fn f() { let a = opt." + word + "(); }",
                     SyntaxLanguage.RUST
                 ).contains(word)
@@ -45268,7 +45272,7 @@ class SyntaxLanguageTest {
             keywords("let a = String::from(s); let b: i64 = n.into(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("let", "i32", "parse", "let", "true"),
+            listOf("let", "i32", "parse", "unwrap", "let", "true"),
             keywords("let a: i32 = s.parse().unwrap(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -45409,7 +45413,7 @@ class SyntaxLanguageTest {
 
     @Test
     fun mem262CCppObjc() {
-        // v0.1.262 memory audit: C, C++ and Objective-C memory words dye; pointer forms keep their colours, Nil and C new stay plain.
+        // v0.1.262 memory audit: C, C++ and Objective-C memory words dye; pointer forms keep their colours, C new stays plain.
         fun keywords(text: String, lang: SyntaxLanguage) =
             spansForLanguage(text, lang)
                 .filter { it.kind == PythonSpanKind.Keyword }
@@ -45451,7 +45455,7 @@ class SyntaxLanguageTest {
             keywords("id a = [[Foo alloc] init]; [a release]; [a retain]; [a autorelease]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("id", "nil", "Class", "void", "NULL", "BOOL", "YES"),
+            listOf("id", "nil", "Class", "Nil", "void", "NULL", "BOOL", "YES"),
             keywords("id a = nil; Class b = Nil; void *p = NULL; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
@@ -46258,7 +46262,7 @@ class SyntaxLanguageTest {
             keywords("use std::time::{Duration, Instant, SystemTime}; let a = Duration::from_secs(1); let b = Instant::now(); let c = SystemTime::now(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("let", "NaiveDate", "NaiveDate", "let", "DateTime", "Utc", "Utc", "let", "Local", "let", "NaiveDateTime", "let", "NaiveTime", "let", "true"),
+            listOf("let", "NaiveDate", "NaiveDate", "unwrap", "let", "DateTime", "Utc", "Utc", "let", "Local", "let", "NaiveDateTime", "let", "NaiveTime", "let", "true"),
             keywords("let a: NaiveDate = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap(); let b: DateTime<Utc> = Utc::now(); let c = Local::now(); let d: NaiveDateTime = x; let e: NaiveTime = y2; let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -46874,15 +46878,15 @@ class SyntaxLanguageTest {
             keywords("BOOL ok = [s writeToFile:path atomically:YES encoding:enc error:nil]; NSFileHandle *h = [NSFileHandle fileHandleForReadingAtPath:path]; NSLog(fmt, s); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("let", "read_to_string", "let", "File", "let", "BufReader", "let", "true"),
+            listOf("let", "read_to_string", "unwrap", "let", "File", "unwrap", "let", "BufReader", "let", "true"),
             keywords("let s = std::fs::read_to_string(path).unwrap(); let f = File::open(path).unwrap(); let r = BufReader::new(f); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("println!", "eprintln!", "print!", "let", "mut", "String", "stdin", "read_line", "mut", "let", "true"),
+            listOf("println!", "eprintln!", "print!", "let", "mut", "String", "stdin", "read_line", "mut", "unwrap", "let", "true"),
             keywords("println!(\"{}\", s); eprintln!(\"{}\", s); print!(\"{}\", s); let mut line = String::new(); std::io::stdin().read_line(&mut line).unwrap(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("use", "Read", "Write", "BufRead", "BufWriter", "let", "BufWriter", "let", "true"),
+            listOf("use", "Read", "Write", "BufRead", "BufWriter", "let", "BufWriter", "unwrap", "unwrap", "let", "true"),
             keywords("use std::io::{Read, Write, BufRead, BufWriter}; let w = BufWriter::new(f); fs::write(path, data).unwrap(); fs::read(path).unwrap(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -46934,7 +46938,7 @@ class SyntaxLanguageTest {
             keywords("var file = read; var write = open; var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("let", "mut", "Vec", "read_to_end", "mut", "write_all", "let", "stdout", "let", "stderr", "let", "true"),
+            listOf("let", "mut", "Vec", "read_to_end", "mut", "unwrap", "write_all", "unwrap", "let", "stdout", "let", "stderr", "let", "true"),
             keywords("let mut buf = Vec::new(); f.read_to_end(&mut buf).unwrap(); w.write_all(data).unwrap(); let out = io::stdout(); let err = io::stderr(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -47311,11 +47315,11 @@ class SyntaxLanguageTest {
             keywords("conn, err := net.Dial(network, addr); ln, err := net.Listen(network, addr); u, err := url.Parse(s); var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("let", "TcpStream", "let", "TcpListener", "let", "UdpSocket", "let", "true"),
+            listOf("let", "TcpStream", "unwrap", "let", "TcpListener", "unwrap", "let", "UdpSocket", "unwrap", "let", "true"),
             keywords("let stream = TcpStream::connect(addr).unwrap(); let listener = TcpListener::bind(addr).unwrap(); let sock = UdpSocket::bind(addr).unwrap(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("let", "reqwest", "let", "await", "let", "let", "true"),
+            listOf("let", "reqwest", "let", "await", "unwrap", "let", "let", "true"),
             keywords("let client = reqwest::Client::new(); let resp = client.get(url).send().await.unwrap(); let server = hyper::Server::bind(addr); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -47673,7 +47677,7 @@ class SyntaxLanguageTest {
             keywords("#[derive(Serialize, Deserialize)] struct User { #[serde(rename = \"name\")] name: String, #[serde(skip)] cache: String } let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("let", "serde_json", "to_string", "let", "serde_json", "from_str", "let", "serde_json", "json!", "let", "true"),
+            listOf("let", "serde_json", "to_string", "unwrap", "let", "serde_json", "from_str", "unwrap", "let", "serde_json", "json!", "let", "true"),
             keywords("let s = serde_json::to_string(&user).unwrap(); let u: User = serde_json::from_str(&s).unwrap(); let v = serde_json::json!({}); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -47697,7 +47701,7 @@ class SyntaxLanguageTest {
             keywords("type U struct { Name string `json:\"name,omitempty\" xml:\"name\"` }; func f() { var y = true }", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("let", "serde_json", "to_vec", "let", "serde_json", "from_slice", "let", "to_string", "let", "true"),
+            listOf("let", "serde_json", "to_vec", "unwrap", "let", "serde_json", "from_slice", "unwrap", "let", "to_string", "unwrap", "let", "true"),
             keywords("let bytes = serde_json::to_vec(&user).unwrap(); let u: User = serde_json::from_slice(&bytes).unwrap(); let s = toml::to_string(&user).unwrap(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -49778,7 +49782,7 @@ class SyntaxLanguageTest {
                 .filter { it.kind == PythonSpanKind.Keyword }
                 .map { text.substring(it.start, it.end) }
         assertEquals(
-            listOf("class", "ApplicationRecord", "has_many", ":posts", "validates", ":name", "true", "end", "true", "true"),
+            listOf("class", "ApplicationRecord", "has_many", ":posts", "validates", ":name", "presence", "true", "end", "true", "true"),
             keywords("class User < ApplicationRecord; has_many :posts; validates :name, presence: true; end; users = User.where(active: true); y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
@@ -51465,6 +51469,330 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("SELECT", "TRUE"),
             keywords("/* outer /* inner */ SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+    }
+
+    @Test
+    fun opt281KotlinJavaTsRust() {
+        // v0.1.281 null-safety audit: orEmpty and isNullOrEmpty, ofNullable and orElse and Objects, NonNullable and Awaited and ReturnType, unwrap and is_some dye; of and empty stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "Option", "i32", "Some", "let", "Option", "i32", "None", "let", "Result", "i32", "String", "Ok", "let", "Result", "i32", "String", "Err", "let", "true"),
+            keywords("let a: Option<i32> = Some(1); let b: Option<i32> = None; let c: Result<i32, String> = Ok(2); let d: Result<i32, String> = Err(e); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "unwrap", "let", "expect", "let", "is_some", "let", "is_none", "let", "unwrap_or", "let", "map", "let", "true"),
+            keywords("let a = x.unwrap(); let b = x.expect(m); let c = x.is_some(); let d = x.is_none(); let e = x.unwrap_or(0); let f = x.map(g); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("Optional", "String", "Optional", "Optional", "String", "Optional", "ofNullable", "Optional", "String", "Optional", "boolean", "true"),
+            keywords("Optional<String> a = Optional.of(s); Optional<String> b = Optional.ofNullable(s); Optional<String> c = Optional.empty(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("String", "orElse", "String", "orElseGet", "String", "orElseThrow", "boolean", "isPresent", "boolean", "isEmpty", "ifPresent", "boolean", "true"),
+            keywords("String a = o.orElse(d); String b = o.orElseGet(f); String c = o.orElseThrow(); boolean d = o.isPresent(); boolean e = o.isEmpty(); o.ifPresent(f); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Object", "Objects", "requireNonNull", "boolean", "Objects", "nonNull", "boolean", "Objects", "isNull", "Object", "null", "boolean", "true"),
+            keywords("Object a = Objects.requireNonNull(x); boolean b = Objects.nonNull(x); boolean c = Objects.isNull(x); Object d = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("val", "String", "null", "val", "Nothing", "null", "lateinit", "var", "String", "val", "true"),
+            keywords("val a: String? = null; val b: Nothing? = null; lateinit var c: String; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "requireNotNull", "val", "checkNotNull", "val", "orEmpty", "val", "isNullOrEmpty", "val", "isNullOrBlank", "val", "true"),
+            keywords("val a = requireNotNull(x); val b = checkNotNull(x); val c = s.orEmpty(); val d = s.isNullOrEmpty(); val e = s.isNullOrBlank(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "Unit", "val", "true"),
+            keywords("val a = x?.length ?: 0; val b = x!!; val c: Unit = f(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("type", "NonNullable", "type", "Partial", "type", "Required", "type", "Readonly", "const", "boolean", "true"),
+            keywords("type A = NonNullable<T>; type B = Partial<T>; type C = Required<T>; type D = Readonly<T>; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("type", "Pick", "type", "Omit", "type", "Record", "type", "Exclude", "type", "Extract", "const", "boolean", "true"),
+            keywords("type A = Pick<T, K>; type B = Omit<T, K>; type C = Record<K, V>; type D = Exclude<T, U>; type E = Extract<T, U>; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("type", "Awaited", "type", "ReturnType", "type", "Parameters", "type", "ConstructorParameters", "type", "InstanceType", "const", "boolean", "true"),
+            keywords("type A = Awaited<T>; type B = ReturnType<F>; type C = Parameters<F>; type D = ConstructorParameters<F>; type E = InstanceType<F>; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "string", "null", "null", "let", "undefined", "undefined", "let", "never", "let", "unknown", "let", "any", "let", "void", "const", "boolean", "true"),
+            keywords("let a: string | null = null; let b: undefined = undefined; let c: never = f(); let d: unknown = x; let e: any = x; let f2: void = g(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("type", "Uppercase", "type", "Lowercase", "type", "Capitalize", "type", "Uncapitalize", "type", "ThisType", "type", "NoInfer", "const", "boolean", "true"),
+            keywords("type A = Uppercase<T>; type B = Lowercase<T>; type C = Capitalize<T>; type D = Uncapitalize<T>; type E = ThisType<T>; type F = NoInfer<T>; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("ifPresentOrElse", "Object", "Object", "stream", "boolean", "true"),
+            keywords("o.ifPresentOrElse(f, g); Object a = o.or(f); Object b = o.stream(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "unwrap_or_else", "let", "ok_or", "let", "is_ok", "let", "is_err", "let", "as_ref", "let", "true"),
+            keywords("let a = x.unwrap_or_else(f); let b = x.ok_or(e); let c = x.is_ok(); let d = x.is_err(); let e = x.as_ref(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("val", "val", "isNullOrEmpty", "val", "orEmpty", "val", "true"),
+            keywords("val a = x?.let { it }; val b = s.isNullOrEmpty(); val c = list.orEmpty(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+    }
+
+    @Test
+    fun opt281ScalaHsSwiftCs() {
+        // v0.1.281 null-safety audit: getOrElse and isDefined and Null, fromMaybe and isJust and catMaybes, success and failure and none, Nullable and HasValue and DBNull dye; Value stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Option", "Int", "Some", "val", "Option", "Int", "None", "val", "Either", "String", "Int", "Left", "val", "Either", "String", "Int", "Right", "val", "true"),
+            keywords("val a: Option[Int] = Some(1); val b: Option[Int] = None; val c: Either[String, Int] = Left(e); val d: Either[String, Int] = Right(2); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Try", "Int", "Success", "val", "Try", "Int", "Failure", "val", "getOrElse", "val", "orElse", "val", "isDefined", "val", "isEmpty", "val", "true"),
+            keywords("val a: Try[Int] = Success(1); val b: Try[Int] = Failure(e); val c = x.getOrElse(0); val d = x.orElse(y); val e = x.isDefined; val f = x.isEmpty; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Nothing", "val", "Null", "null", "val", "Unit", "val", "Any", "val", "true"),
+            keywords("val a: Nothing = ???; val b: Null = null; val c: Unit = (); val d: Any = x; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Maybe", "Int", "Just", "Nothing", "Either", "String", "Int", "Left", "Right", "True"),
+            keywords("a :: Maybe Int\na = Just 1\nb = Nothing\nc :: Either String Int\nc = Left e\nd = Right 2\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("fromMaybe", "isJust", "isNothing", "maybe", "catMaybes", "mapMaybe", "True"),
+            keywords("a = fromMaybe 0 x\nb = isJust x\nc = isNothing x\nd = maybe 0 f x\ne = catMaybes xs\nf2 = mapMaybe g xs\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("let", "Optional", "Int", "some", "let", "Int", "nil", "let", "Result", "Int", "success", "let", "Result", "Int", "failure", "let", "true"),
+            keywords("let a: Optional<Int> = .some(1); let b: Int? = nil; let c: Result<Int, E> = .success(2); let d: Result<Int, E> = .failure(e); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "Never", "let", "Void", "let", "let", "true"),
+            keywords("let a: Never = f(); let b: Void = g(); let c = x ?? 0; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("Nullable", "int", "null", "bool", "HasValue", "int", "bool", "true"),
+            keywords("Nullable<int> a = null; bool b = a.HasValue; int c = a.Value; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("string", "null", "var", "var", "bool", "true"),
+            keywords("string? a = null; var b = x ?? d; var c = x?.Length; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "DBNull", "var", "new", "NullReferenceException", "var", "new", "ArgumentNullException", "bool", "true"),
+            keywords("var a = DBNull.Value; var b = new NullReferenceException(); var c = new ArgumentNullException(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("int", "GetValueOrDefault", "bool", "HasValue", "var", "DBNull", "bool", "true"),
+            keywords("int a = n.GetValueOrDefault(); bool b = n.HasValue; var c = DBNull.Value; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "val", "val", "true"),
+            keywords("val a = x.fold(0)(f); val b = x.toOption; val c = x.toRight(e); val d = x.toLeft(e); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("listToMaybe", "maybeToList", "either", "True"),
+            keywords("a = listToMaybe xs\nb = maybeToList x\nc = either f g x\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("let", "Optional", "Int", "none", "let", "map", "let", "true"),
+            keywords("let a: Optional<Int> = .none; let b = x.map(f); let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun opt281CppObjcRubySqlCss() {
+        // v0.1.281 null-safety audit: optional and nullopt and has_value, Nil and NSNull, presence and blank and NilClass and dig, ISNULL and NVL and NULLS, CSS none and inherit and unset dye; value and null and itself and ordinary CSS values stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("nil", "nil", "presence", "blank", "present", "empty", "true"),
+            keywords("a = nil\nb = x.nil?\nc = x.presence\nd = x.blank?\ne = x.present?\nf = x.empty?\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("NilClass", "fetch", ":k", "dig", ":a", ":b", "true"),
+            keywords("a = NilClass\nb = x&.foo\nc = h.fetch(:k, 0)\nd = h.dig(:a, :b)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("SELECT", "NULL", "COALESCE", "NULLIF", "ISNULL", "IFNULL", "NVL", "TRUE"),
+            keywords("SELECT NULL, COALESCE(a, 0), NULLIF(a, b), ISNULL(a, 0), IFNULL(a, 0), NVL(a, 0), TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "NVL2", "DECODE", "FROM", "WHERE", "IS", "NULL", "AND", "IS", "NOT", "NULL", "AND", "IS", "DISTINCT", "FROM", "SELECT", "TRUE"),
+            keywords("SELECT NVL2(a, b, c), DECODE(a, b, c) FROM t WHERE a IS NULL AND b IS NOT NULL AND c IS DISTINCT FROM d; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("a", "display", "none", "color", "initial", "background", "inherit", "margin", "unset", "padding", "revert"),
+            keywords("a { display: none; color: initial; background: inherit; margin: unset; padding: revert; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "display", "revert-layer", "width", "font-weight", "color"),
+            keywords("a { display: revert-layer; width: auto; font-weight: normal; color: transparent; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("optional", "int", "nullopt", "expected", "int", "unexpected", "bool", "true"),
+            keywords("std::optional<int> a = std::nullopt; std::expected<int, E> b = std::unexpected(e); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("bool", "has_value", "int", "value_or", "int", "auto", "nullptr", "bool", "true"),
+            keywords("bool a = o.has_value(); int b = o.value_or(0); int c = o.value(); auto *d = nullptr; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("variant", "int", "string", "any", "monostate", "bool", "true"),
+            keywords("std::variant<int, std::string> a; std::any b; std::monostate c; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("id", "nil", "Class", "Nil", "void", "NULL", "NSNull", "NSNull", "BOOL", "YES"),
+            keywords("id a = nil; Class b = Nil; void *c = NULL; NSNull *d = [NSNull null]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSString", "_Nullable", "NSString", "_Nonnull", "BOOL", "YES"),
+            keywords("NSString * _Nullable a; NSString * _Nonnull b; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("a", "color", "display", "position", "font-weight"),
+            keywords("a { color: red; display: block; position: absolute; font-weight: bold; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("freeze", "frozen", "true"),
+            keywords("a = x.itself\nb = x.freeze\nc = x.frozen?\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "ORDER", "BY", "NULLS", "NULLS", "SELECT", "TRUE"),
+            keywords("SELECT a FROM t ORDER BY a NULLS FIRST, b NULLS LAST; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("bool", "holds_alternative", "int", "auto", "get_if", "int", "bool", "true"),
+            keywords("bool a = std::holds_alternative<int>(v); auto *b = std::get_if<int>(&v); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+    }
+
+    @Test
+    fun opt281ConfirmOnly() {
+        // v0.1.281 null-safety audit: Python typing, Dart late and required, Go nil and error, Elixir and Lua nil, PHP isset and empty, C NULL and nullptr, Groovy and shell and structured null forms stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "null", "let", "undefined", "let", "let", "NaN", "let", "Infinity", "const", "true"),
+            keywords("let a = null; let b = undefined; let c = x?.y ?? 0; let d = NaN; let e = Infinity; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("Optional", "int", "None", "Union", "int", "str", "Any", "Never", "NoReturn", "True"),
+            keywords("a: Optional[int] = None\nb: Union[int, str] = x\nc: Any = x\nd: Never = f()\ne: NoReturn = g()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("Final", "Literal", "Annotated", "int", "cast", "int", "True"),
+            keywords("a: Final = 1\nb: Literal[1] = 1\nc: Annotated[int, m] = 1\nd = cast(int, x)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("int", "null", "late", "String", "Never", "Null", "null", "void", "var", "true"),
+            keywords("int? a = null; late String b; Never c = f(); Null d = null; void g() {} var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("class", "required", "this", "final", "int", "var", "true"),
+            keywords("class A { A({required this.x}); final int x; } var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "int", "nil", "var", "error", "nil", "var", "true"),
+            keywords("var a *int = nil; var e error = nil; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("if", "var", "Errorf", "var", "true"),
+            keywords("if errors.Is(err, target) { }; var e = fmt.Errorf(m, err); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("nil", "is_nil", ":ok", ":error", "true"),
+            keywords("a = nil\nb = is_nil(x)\nc = {:ok, 1}\nd = {:error, e}\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("local", "nil", "local", "type", "local", "true"),
+            keywords("local a = nil; local b = type(a); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "null", "\$b", "isset", "\$x", "\$c", "empty", "\$x", "unset", "\$x", "\$d", "is_null", "\$x", "\$y", "true"),
+            keywords("<?php \$a = null; \$b = isset(\$x); \$c = empty(\$x); unset(\$x); \$d = is_null(\$x); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "function", "int", "\$x", "string", "return", "null", "\$y", "true"),
+            keywords("<?php function f(?int \$x): ?string { return null; } \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("int", "NULL", "int", "nullptr", "_Bool"),
+            keywords("int *a = NULL; int *b = nullptr; _Bool y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("def", "null", "def", "def", "def", "true"),
+            keywords("def a = null; def b = x ?: d; def c = x?.foo; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("unset", "if", "[", "then", "echo", "fi"),
+            keywords("unset x\nif [ -z \"\$x\" ]; then echo hi; fi\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "null", "b", "c", "Null", "d", "NULL", "flag", "true"),
+            keywords("a: null\nb: ~\nc: Null\nd: NULL\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("flag", "true", "name"),
+            keywords("flag = true\nname = \"null\"", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("null", "true"),
+            keywords("{\"a\": null, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<a", "xsi:nil", "</a"),
+            keywords("<a xsi:nil=\"true\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "hidden", "</p"),
+            keywords("<p hidden>true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("flag", "true", "name"),
+            keywords("flag=true\nname=null", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("flag true null None nil", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+flag true null", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("<?php", "function", "mixed", "\$x", "never", "function", "void", "\$y", "true"),
+            keywords("<?php function f(mixed \$x): never { } function g(): void { } \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("dynamic", "Object", "Object", "var", "true"),
+            keywords("dynamic a; Object b; Object? c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("Self", "int", "True"),
+            keywords("a: Self = x\nb: TypeAlias = int\nc = reveal_type(x)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "true"),
+            keywords("var a = errors.New(m); var b = errors.As(err, &t); var y = true", SyntaxLanguage.GO)
         )
     }
 }
