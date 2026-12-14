@@ -47285,7 +47285,7 @@ class SyntaxLanguageTest {
             keywords("import urllib.request; data = urllib.request.urlopen(url).read(); req = urllib.request.Request(url); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
-            listOf("import", "HTTPSConnection", "import", "socket", "socket", "socket", "True"),
+            listOf("import", "HTTPSConnection", "import", "socket", "socket", "socket", "connect", "True"),
             keywords("import http.client; conn = http.client.HTTPSConnection(host); conn.request(method, path); import socket; sock = socket.socket(); sock.connect(addr); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
@@ -49594,6 +49594,319 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             keywords("+event true\n-callback line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun db275KotlinJavaJsPy() {
+        // v0.1.275 database audit: Kotlin, Java and JS/TS/Python database words dye; annotations already dye, module names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("@Entity", "data", "class", "@PrimaryKey", "val", "Int", "@Dao", "interface", "@Query", "fun", "all", "List", "@Insert", "fun", "@Update", "fun", "@Delete", "fun", "val", "true"),
+            keywords("@Entity data class User(@PrimaryKey val id: Int); @Dao interface UserDao { @Query(q) fun all(): List<User>; @Insert fun add(u: User); @Update fun upd(u: User); @Delete fun del(u: User) }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "SQLiteDatabase", "writableDatabase", "val", "Cursor", "rawQuery", "null", "val", "ContentValues", "null", "val", "true"),
+            keywords("val db: SQLiteDatabase = helper.writableDatabase; val c: Cursor = db.rawQuery(q, null); val v = ContentValues(); db.insert(t, null, v); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Connection", "DriverManager", "getConnection", "val", "PreparedStatement", "prepareStatement", "val", "ResultSet", "executeQuery", "val", "true"),
+            keywords("val conn: Connection = DriverManager.getConnection(url); val ps: PreparedStatement = conn.prepareStatement(q); val rs: ResultSet = ps.executeQuery(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("object", "val", "val", "true"),
+            keywords("object Users : Table() { val id = integer(n) }; transaction { Users.selectAll() }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("@Entity", "class", "@PrimaryKey", "int", "@Dao", "interface", "@Query", "List", "@Insert", "void", "boolean", "true"),
+            keywords("@Entity class User { @PrimaryKey int id; } @Dao interface UserDao { @Query(q) List<User> all(); @Insert void add(User u); } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("SQLiteDatabase", "getWritableDatabase", "Cursor", "rawQuery", "null", "ContentValues", "new", "ContentValues", "boolean", "true"),
+            keywords("SQLiteDatabase db = helper.getWritableDatabase(); Cursor c = db.rawQuery(q, null); ContentValues v = new ContentValues(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Connection", "DriverManager", "getConnection", "PreparedStatement", "prepareStatement", "ResultSet", "executeQuery", "boolean", "true"),
+            keywords("Connection conn = DriverManager.getConnection(url); PreparedStatement ps = conn.prepareStatement(q); ResultSet rs = ps.executeQuery(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "indexedDB", "const", "const", "const", "true"),
+            keywords("const req = indexedDB.open(name, v); const db = req.result; const tx = db.transaction(store, mode); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "IDBDatabase", "let", "IDBTransaction", "let", "IDBObjectStore", "const", "true"),
+            keywords("let a: IDBDatabase = x; let b: IDBTransaction = y; let c: IDBObjectStore = z; const w = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("localStorage", "setItem", "sessionStorage", "getItem", "localStorage", "removeItem", "const", "true"),
+            keywords("localStorage.setItem(k, v); sessionStorage.getItem(k); localStorage.removeItem(k); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "const", "const", "true"),
+            keywords("const db = new Database(file); db.prepare(q).run(v); const rows = db.prepare(q).all(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "await", "await", "const", "true"),
+            keywords("const users = await prisma.user.findMany(); await prisma.user.create({ data }); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "IDBDatabase", "localStorage", "setItem", "const", "boolean", "true"),
+            keywords("const db: IDBDatabase = x; localStorage.setItem(k, v); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("connect", "cursor", "execute", "executemany", "commit", "True"),
+            keywords("conn = sqlite3.connect(path); cur = conn.cursor(); cur.execute(q); cur.executemany(q, rows); conn.commit(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("engine = create_engine(url); session = Session(engine); stmt = select(User); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("connect", "cursor", "execute", "True"),
+            keywords("conn = psycopg.connect(dsn); cur = conn.cursor(); cur.execute(q); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun db275GoRustCCpp() {
+        // v0.1.275 database audit: Go, Rust, C and C++ database words dye; package and module names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Open", "Query", "Exec", "Prepare", "var", "true"),
+            keywords("db, err := sql.Open(driver, dsn); rows, err := db.Query(q); res, err := db.Exec(q); stmt, err := db.Prepare(q); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "DB", "var", "Rows", "var", "Row", "Scan", "var", "true"),
+            keywords("var db *sql.DB; var rows *sql.Rows; var row *sql.Row; row.Scan(&id); rows.Next(); rows.Close(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Open", "Open", "Create", "var", "true"),
+            keywords("db, err := gorm.Open(sqlite.Open(path)); db.Create(&user); db.First(&user, id); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "Connection", "let", "mut", "prepare", "let", "query_map", "let", "true"),
+            keywords("let conn = Connection::open(path)?; let mut stmt = conn.prepare(q)?; let rows = stmt.query_map([], f)?; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "await", "let", "await", "let", "true"),
+            keywords("let pool = SqlitePool::connect(url).await?; let rows = sqlx::query(q).fetch_all(&pool).await?; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "mut", "let", "true"),
+            keywords("let conn = PgConnection::establish(url)?; diesel::insert_into(users).values(&u).execute(&mut conn)?; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("sqlite3", "sqlite3_open", "sqlite3_prepare_v2", "NULL", "sqlite3_step", "sqlite3_column_int", "sqlite3_finalize", "sqlite3_close", "int"),
+            keywords("sqlite3 *db; sqlite3_open(path, &db); sqlite3_prepare_v2(db, q, -1, &stmt, NULL); sqlite3_step(stmt); sqlite3_column_int(stmt, 0); sqlite3_finalize(stmt); sqlite3_close(db); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("NULL", "NULL", "int"),
+            keywords("MYSQL *m = mysql_init(NULL); mysql_real_connect(m, h, u, p, db, port, NULL, 0); mysql_query(m, q); PGconn *pg = PQconnectdb(dsn); PQexec(pg, q); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("sqlite3", "sqlite3_open", "sqlite3_prepare_v2", "NULL", "sqlite3_step", "bool", "true"),
+            keywords("sqlite3 *db; sqlite3_open(path, &db); sqlite3_prepare_v2(db, q, -1, &stmt, NULL); sqlite3_step(stmt); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+    }
+
+    @Test
+    fun db275ObjcSwiftCsPhp() {
+        // v0.1.275 database audit: Objective-C, Swift, C# and PHP database words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSManagedObjectContext", "NSFetchRequest", "NSFetchRequest", "fetchRequestWithEntityName", "NSManagedObject", "NSEntityDescription", "insertNewObjectForEntityForName", "BOOL", "YES"),
+            keywords("NSManagedObjectContext *ctx = container.viewContext; NSFetchRequest *req = [NSFetchRequest fetchRequestWithEntityName:name]; NSManagedObject *obj = [NSEntityDescription insertNewObjectForEntityForName:name inManagedObjectContext:ctx]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("BOOL", "YES"),
+            keywords("FMDatabase *db = [FMDatabase databaseWithPath:path]; [db open]; FMResultSet *rs = [db executeQuery:q]; sqlite3 *raw; sqlite3_open(path, &raw); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("@Model", "final", "class", "var", "String", "@Query", "var", "let", "true"),
+            keywords("@Model final class User { var name: String }; @Query var users: [User]; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "NSManagedObjectContext", "let", "NSFetchRequest", "let", "true"),
+            keywords("let ctx: NSManagedObjectContext = container.viewContext; let req = NSFetchRequest<User>(entityName: name); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "new", "SqlConnection", "var", "new", "SqlCommand", "SqlDataReader", "ExecuteReader", "bool", "true"),
+            keywords("var conn = new SqlConnection(cs); var cmd = new SqlCommand(q, conn); SqlDataReader reader = cmd.ExecuteReader(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("class", "DbContext", "public", "DbSet", "get", "set", "var", "ToList", "bool", "true"),
+            keywords("class AppDbContext : DbContext { public DbSet<User> Users { get; set; } } var users = db.Users.ToList(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "SQLiteConnection", "var", "CreateCommand", "bool", "true"),
+            keywords("var conn = new SQLiteConnection(cs); conn.Open(); var cmd = conn.CreateCommand(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$pdo", "new", "PDO", "\$stmt", "\$pdo", "prepare", "\$stmt", "execute", "\$rows", "\$stmt", "fetchAll", "\$y", "true"),
+            keywords("<?php \$pdo = new PDO(dsn, user, pass); \$stmt = \$pdo->prepare(q); \$stmt->execute(params); \$rows = \$stmt->fetchAll(); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$db", "new", "mysqli", "\$res", "\$db", "query", "\$row", "\$res", "fetch_assoc", "\$y", "true"),
+            keywords("<?php \$db = new mysqli(host, user, pass, name); \$res = \$db->query(q); \$row = \$res->fetch_assoc(); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$stmt", "\$pdo", "prepare", "\$stmt", "bindValue", "\$row", "\$stmt", "fetch", "\$y", "true"),
+            keywords("<?php \$stmt = \$pdo->prepare(q); \$stmt->bindValue(k, v); \$row = \$stmt->fetch(); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun db275RubyDartScalaGroovy() {
+        // v0.1.275 database audit: Ruby, Lua, Dart, Scala and Groovy database words dye; confirm-only forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("class", "ApplicationRecord", "has_many", ":posts", "validates", ":name", "true", "end", "true", "true"),
+            keywords("class User < ApplicationRecord; has_many :posts; validates :name, presence: true; end; users = User.where(active: true); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("SQLite3", "new", "execute", "transaction", "execute", "true"),
+            keywords("db = SQLite3::Database.new(path); rows = db.execute(q); db.transaction { db.execute(q) }; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf(":users", "true", "true"),
+            keywords("DB = Sequel.connect(url); users = DB[:users].where(active: true).all; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "local", "local", "execute", "local", "true"),
+            keywords("local env = luasql.sqlite3(); local conn = env:connect(path); local cur = conn:execute(q); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "open", "for", "in", "do", "print", "end", "close", "local", "true"),
+            keywords("local db = sqlite3.open(path); for row in db:nrows(q) do print(row.id) end; db:close(); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("final", "await", "openDatabase", "final", "await", "await", "values", "var", "true"),
+            keywords("final db = await openDatabase(path); final rows = await db.query(table); await db.insert(table, values); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("class", "extends", "final", "await", "get", "var", "true"),
+            keywords("class AppDatabase extends _\$AppDatabase { } final users = await db.select(db.users).get(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("final", "await", "var", "get", "var", "true"),
+            keywords("final box = await Hive.openBox(name); box.put(k, v); var value = box.get(k); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "filter", "val", "true"),
+            keywords("val db = Database.forConfig(path); val users = TableQuery[Users]; val q = users.filter(_.active); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Connection", "DriverManager", "getConnection", "val", "PreparedStatement", "prepareStatement", "val", "true"),
+            keywords("val conn: Connection = DriverManager.getConnection(url); val ps: PreparedStatement = conn.prepareStatement(q); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "Sql", "newInstance", "eachRow", "println", "execute", "def", "true"),
+            keywords("def sql = Sql.newInstance(url, user, pass, driver); sql.eachRow(q) { row -> println row.name }; sql.execute(q); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("Connection", "DriverManager", "getConnection", "PreparedStatement", "boolean", "true"),
+            keywords("Connection conn = DriverManager.getConnection(url); PreparedStatement ps = conn.prepareStatement(q); boolean y = true;", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun db275HsExSqlShell() {
+        // v0.1.275 database audit: Haskell and Elixir database words dye; SQL window words, shell database commands, CSS pseudo classes, HTML event attributes and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("query_", "execute", "True"),
+            keywords("conn <- open path; rows <- query_ conn q; execute conn q params; close conn; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("import", "Database", "SQLite", "import", "Database", "True"),
+            keywords("import Database.SQLite.Simple; import Database.Persist.Sqlite; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("defmodule", "do", "use", "Ecto", "Schema", "schema", "do", ":name", ":string", "end", "end", "Repo", "true"),
+            keywords("defmodule User do use Ecto.Schema; schema t do field :name, :string end end; users = Repo.all(User); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("import", "Ecto", "in", "where:", "Repo", "true"),
+            keywords("import Ecto.Query; q = from u in User, where: u.active; users = Repo.all(q); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("CREATE", "TABLE", "INT", "PRIMARY", "KEY", "CREATE", "INDEX", "ON", "CREATE", "VIEW", "AS", "SELECT", "FROM", "SELECT", "TRUE"),
+            keywords("CREATE TABLE users (id INT PRIMARY KEY); CREATE INDEX idx ON users (name); CREATE VIEW v AS SELECT id FROM users; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "COUNT", "FROM", "JOIN", "ON", "WHERE", "GROUP", "BY", "HAVING", "COUNT", "ORDER", "BY", "LIMIT", "OFFSET"),
+            keywords("SELECT a.id, COUNT(*) FROM a JOIN b ON a.id = b.a_id WHERE a.active GROUP BY a.id HAVING COUNT(*) > 1 ORDER BY a.id LIMIT 10 OFFSET 5;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "ROW_NUMBER", "OVER", "PARTITION", "BY", "ORDER", "BY", "DESC", "RANK", "OVER", "ORDER", "BY", "FROM"),
+            keywords("SELECT ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC), RANK() OVER (ORDER BY salary) FROM emp;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("WITH", "RECURSIVE", "AS", "SELECT", "UNION", "ALL", "SELECT", "FROM", "SELECT", "FROM"),
+            keywords("WITH RECURSIVE cte AS (SELECT 1 UNION ALL SELECT n + 1 FROM cte) SELECT * FROM cte;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("INSERT", "INTO", "VALUES", "ON", "CONFLICT", "DO", "UPDATE", "SET", "EXCLUDED", "INSERT", "INTO", "VALUES", "ON", "DUPLICATE", "KEY", "UPDATE"),
+            keywords("INSERT INTO t (id, name) VALUES (1, n) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name; INSERT INTO t (id) VALUES (1) ON DUPLICATE KEY UPDATE name = v;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("sqlite3", "mysql", "psql"),
+            keywords("sqlite3 db.sqlite q; mysql -u root -e q; psql -c q; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", ":hover", "color"),
+            keywords("a:hover { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<button", "onclick", "</button"),
+            keywords("<button onclick=\"g()\">x</button>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<s", "</s"),
+            keywords("<s>database</s>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: database\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = \"database\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"database\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name=database\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("database query\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+database true\n-query line", SyntaxLanguage.DIFF)
         )
         assertEquals(
             listOf("ret"),

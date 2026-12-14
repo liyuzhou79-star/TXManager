@@ -2074,3 +2074,122 @@ internal val ELIXIR_EVENT_WORDS = ELIXIR_COLLM_WORDS + setOf(
 internal val SQL_EVENT_FUNCTIONS = SQL_COLLM_FUNCTIONS + setOf(
     "NOTIFY", "LISTEN"
 )
+
+/** SQLiteDatabase and Cursor, Connection and PreparedStatement beside SharedFlow; annotations already dye. (v0.1.275 database audit). */
+internal val KOTLIN_DB_WORDS = KOTLIN_EVENT_WORDS + setOf(
+    "SQLiteDatabase", "Cursor", "ContentValues", "RoomDatabase",
+    "Connection", "PreparedStatement", "ResultSet", "DriverManager",
+    "getConnection", "prepareStatement", "executeQuery", "rawQuery",
+    "getWritableDatabase", "writableDatabase"
+)
+
+/** SQLiteDatabase and Cursor, Connection and PreparedStatement beside observe; annotations already dye. (v0.1.275 database audit). */
+internal val JAVA_DB_WORDS = JAVA_EVENT_WORDS + setOf(
+    "SQLiteDatabase", "Cursor", "ContentValues", "RoomDatabase",
+    "Connection", "PreparedStatement", "ResultSet", "DriverManager",
+    "getConnection", "prepareStatement", "executeQuery", "rawQuery",
+    "getWritableDatabase"
+)
+
+/** indexedDB and IDBDatabase, localStorage and setItem beside addEventListener; TypeScript inherits. (v0.1.275 database audit). */
+internal val JAVASCRIPT_DB_WORDS = JAVASCRIPT_EVENT_WORDS + setOf(
+    "indexedDB", "IDBDatabase", "IDBTransaction", "IDBObjectStore",
+    "IDBRequest", "localStorage", "sessionStorage", "setItem",
+    "getItem", "removeItem"
+)
+
+/** connect and cursor, execute and commit beside Event; module names stay plain. (v0.1.275 database audit). */
+internal val PYTHON_DB_WORDS = PYTHON_EVENT_WORDS + setOf(
+    "connect", "cursor", "execute", "executemany",
+    "commit", "fetchone", "fetchall"
+)
+
+/** DB and Rows, Query and Exec beside WithCancel; package names stay plain. (v0.1.275 database audit). */
+internal val GO_DB_WORDS = GO_EVENT_WORDS + setOf(
+    "DB", "Rows", "Row", "Query",
+    "QueryRow", "Exec", "Prepare", "Scan"
+)
+
+/** Connection and Statement, prepare and query_map beside channel; module names stay plain. (v0.1.275 database audit). */
+internal val RUST_DB_WORDS = RUST_EVENT_WORDS + setOf(
+    "Connection", "Statement", "prepare", "query_map",
+    "query_row", "execute_batch"
+)
+
+/** sqlite3_open and sqlite3_step, sqlite3_column_int beside the collection words. (v0.1.275 database audit). */
+internal val C_DB_WORDS = C_COLLM_WORDS + setOf(
+    "sqlite3", "sqlite3_open", "sqlite3_prepare_v2", "sqlite3_step",
+    "sqlite3_column_int", "sqlite3_column_text", "sqlite3_bind_int", "sqlite3_bind_text",
+    "sqlite3_exec", "sqlite3_finalize", "sqlite3_close"
+)
+
+/** sqlite3_open and sqlite3_step, sqlite3_column_int beside function; std stays plain. (v0.1.275 database audit). */
+internal val CPLUSPLUS_DB_WORDS = CPLUSPLUS_EVENT_WORDS + setOf(
+    "sqlite3", "sqlite3_open", "sqlite3_prepare_v2", "sqlite3_step",
+    "sqlite3_column_int", "sqlite3_column_text", "sqlite3_bind_int", "sqlite3_bind_text",
+    "sqlite3_exec", "sqlite3_finalize", "sqlite3_close"
+)
+
+/** NSManagedObject and NSFetchRequest, NSEntityDescription beside NSNotificationCenter. (v0.1.275 database audit). */
+internal val OBJECTIVE_C_DB_WORDS = OBJECTIVE_C_EVENT_WORDS + setOf(
+    "NSManagedObject", "NSManagedObjectContext", "NSFetchRequest", "NSEntityDescription",
+    "fetchRequestWithEntityName", "insertNewObjectForEntityForName"
+)
+
+/** NSManagedObjectContext and NSFetchRequest, ModelContext beside NotificationCenter; annotations already dye. (v0.1.275 database audit). */
+internal val SWIFT_DB_WORDS = SWIFT_EVENT_WORDS + setOf(
+    "NSManagedObject", "NSManagedObjectContext", "NSFetchRequest", "ModelContext",
+    "FetchDescriptor"
+)
+
+/** SqlConnection and SqlCommand, DbContext and DbSet beside EventHandler. (v0.1.275 database audit). */
+internal val CSHARP_DB_WORDS = CSHARP_EVENT_WORDS + setOf(
+    "SqlConnection", "SqlCommand", "SqlDataReader", "DbContext",
+    "DbSet", "SQLiteConnection", "ExecuteReader", "CreateCommand"
+)
+
+/** PDO and mysqli, prepare and fetchAll beside register_shutdown_function; stored lower-case. (v0.1.275 database audit). */
+internal val PHP_DB_WORDS = PHP_EVENT_WORDS + setOf(
+    "pdo", "pdostatement", "mysqli", "prepare",
+    "execute", "fetch", "fetchall", "fetch_assoc",
+    "bindvalue", "query"
+)
+
+/** ApplicationRecord and has_many, SQLite3 and transaction beside Signal. (v0.1.275 database audit). */
+internal val RUBY_DB_WORDS = RUBY_EVENT_WORDS + setOf(
+    "ApplicationRecord", "has_many", "has_one", "belongs_to",
+    "validates", "SQLite3", "execute", "transaction"
+)
+
+/** openDatabase and Database, rawQuery beside listen; query and insert stay plain. (v0.1.275 database audit). */
+internal val DART_DB_WORDS = DART_EVENT_WORDS + setOf(
+    "openDatabase", "Database", "rawQuery", "rawInsert"
+)
+
+/** Connection and PreparedStatement, executeQuery beside Observable. (v0.1.275 database audit). */
+internal val SCALA_DB_WORDS = SCALA_EVENT_WORDS + setOf(
+    "Connection", "PreparedStatement", "ResultSet", "DriverManager",
+    "getConnection", "prepareStatement", "executeQuery"
+)
+
+/** Sql and eachRow, Connection and PreparedStatement beside Promise; execute already dyes. (v0.1.275 database audit). */
+internal val GROOVY_DB_WORDS = GROOVY_EVENT_WORDS + setOf(
+    "Sql", "newInstance", "eachRow", "Connection",
+    "PreparedStatement", "DriverManager", "getConnection"
+)
+
+/** Database and SQLite, query_ and execute beside newChan; open and close stay plain. (v0.1.275 database audit). */
+internal val HASKELL_DB_WORDS = HASKELL_EVENT_WORDS + setOf(
+    "Database", "SQLite", "query_", "query",
+    "execute", "execute_"
+)
+
+/** Ecto and Repo, Schema and schema beside GenServer. (v0.1.275 database audit). */
+internal val ELIXIR_DB_WORDS = ELIXIR_EVENT_WORDS + setOf(
+    "Ecto", "Repo", "Schema", "schema"
+)
+
+/** ROW_NUMBER and RANK, DUPLICATE beside NOTIFY. (v0.1.275 database audit). */
+internal val SQL_DB_FUNCTIONS = SQL_EVENT_FUNCTIONS + setOf(
+    "ROW_NUMBER", "RANK", "DENSE_RANK", "DUPLICATE"
+)
