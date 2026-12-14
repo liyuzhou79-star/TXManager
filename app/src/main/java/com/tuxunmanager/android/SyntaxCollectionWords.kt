@@ -2316,3 +2316,99 @@ internal val SCALA_UI_WORDS = SCALA_DB_WORDS + setOf(
     "StackPane", "GridPane", "AnchorPane", "FlowPane",
     "TilePane", "ScrollPane", "TabPane"
 )
+
+/** Log and Timber, LoggerFactory and getLogger beside remember; single-letter methods stay plain. (v0.1.277 logging audit). */
+internal val KOTLIN_LOG_WORDS = KOTLIN_UI_WORDS + setOf(
+    "Log", "Timber", "LoggerFactory", "getLogger",
+    "Logger", "info", "debug", "warn",
+    "trace", "warning", "severe", "fine"
+)
+
+/** Log and LoggerFactory, getLogger and info beside Activity; LogManager stays plain. (v0.1.277 logging audit). */
+internal val JAVA_LOG_WORDS = JAVA_UI_WORDS + setOf(
+    "Log", "Timber", "LoggerFactory", "getLogger",
+    "Logger", "info", "debug", "warn",
+    "trace", "warning", "severe", "fine"
+)
+
+/** info and warn, table and timeEnd beside console; TypeScript inherits, winston and pino forms stay plain. (v0.1.277 logging audit). */
+internal val JAVASCRIPT_LOG_WORDS = JAVASCRIPT_UI_WORDS + setOf(
+    "info", "warn", "error", "debug",
+    "trace", "table", "time", "timeEnd",
+    "count", "group", "groupEnd"
+)
+
+/** getLogger and basicConfig, critical and exception beside Tk; module names stay plain. (v0.1.277 logging audit). */
+internal val PYTHON_LOG_WORDS = PYTHON_UI_WORDS + setOf(
+    "getLogger", "basicConfig", "debug", "info",
+    "warning", "error", "critical", "exception",
+    "set_trace", "warn"
+)
+
+/** Panic and slog, Info and Warn beside Query; New stays plain. (v0.1.277 logging audit). */
+internal val GO_LOG_WORDS = GO_DB_WORDS + setOf(
+    "Panic", "Panicf", "Print", "slog",
+    "Info", "Warn", "Debug"
+)
+
+/** syslog and openlog, closelog beside printf; level constants stay plain. (v0.1.277 logging audit). */
+internal val C_LOG_WORDS = C_UI_WORDS + setOf(
+    "syslog", "openlog", "closelog"
+)
+
+/** spdlog and info, warn and critical beside QWidget; glog forms stay plain. (v0.1.277 logging audit). */
+internal val CPLUSPLUS_LOG_WORDS = CPLUSPLUS_UI_WORDS + setOf(
+    "spdlog", "info", "warn", "error",
+    "debug", "trace", "critical"
+)
+
+/** os_log and os_log_error beside NSLog. (v0.1.277 logging audit). */
+internal val OBJECTIVE_C_LOG_WORDS = OBJECTIVE_C_UI_WORDS + setOf(
+    "os_log", "os_log_info", "os_log_debug", "os_log_error",
+    "os_log_fault"
+)
+
+/** dump and NSLog, Logger and os_log beside VStack; labels stay plain. (v0.1.277 logging audit). */
+internal val SWIFT_LOG_WORDS = SWIFT_UI_WORDS + setOf(
+    "dump", "NSLog", "Logger", "info",
+    "debug", "error", "warning", "os_log"
+)
+
+/** LogInformation and ILogger beside Form; Serilog forms stay plain. (v0.1.277 logging audit). */
+internal val CSHARP_LOG_WORDS = CSHARP_UI_WORDS + setOf(
+    "LogInformation", "LogWarning", "LogError", "LogDebug",
+    "LogTrace", "LogCritical", "ILogger"
+)
+
+/** error_log and var_export, trigger_error beside PDO; Monolog forms stay plain. (v0.1.277 logging audit). */
+internal val PHP_LOG_WORDS = PHP_DB_WORDS + setOf(
+    "error_log", "var_export", "trigger_error"
+)
+
+/** Logger and pp, info and debug beside ApplicationRecord; Rails forms stay plain. (v0.1.277 logging audit). */
+internal val RUBY_LOG_WORDS = RUBY_DB_WORDS + setOf(
+    "Logger", "info", "error", "debug",
+    "pp"
+)
+
+/** traceback and getinfo beside coroutine words. (v0.1.277 logging audit). */
+internal val LUA_LOG_WORDS = LUA_EVENT_WORDS + setOf(
+    "traceback", "getinfo"
+)
+
+/** debugPrint beside print; Logger forms stay plain. (v0.1.277 logging audit). */
+internal val DART_LOG_WORDS = DART_UI_WORDS + setOf(
+    "debugPrint"
+)
+
+/** trace and traceShow, Debug and Trace beside query_. (v0.1.277 logging audit). */
+internal val HASKELL_LOG_WORDS = HASKELL_DB_WORDS + setOf(
+    "trace", "traceShow", "traceM", "traceId",
+    "Debug", "Trace"
+)
+
+/** Logger and warning, info and debug beside Ecto; dbg stays plain. (v0.1.277 logging audit). */
+internal val ELIXIR_LOG_WORDS = ELIXIR_DB_WORDS + setOf(
+    "Logger", "info", "warning", "error",
+    "debug"
+)

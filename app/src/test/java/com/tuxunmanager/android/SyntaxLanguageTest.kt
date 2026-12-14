@@ -9760,7 +9760,8 @@ class SyntaxLanguageTest {
         // Module names and ordinary identifiers stay plain.
         assertTrue(!words.contains("Greeter"))
         assertTrue(!words.contains("Helper"))
-        assertTrue(!words.contains("Logger"))
+        // Logger dyes since v0.1.277 (logging audit).
+        assertTrue(words.contains("Logger"))
         // GenServer dyes since v0.1.274 (event audit).
         assertTrue(words.contains("GenServer"))
         // String dyes since v0.1.261 (cast audit module head).
@@ -46215,7 +46216,7 @@ class SyntaxLanguageTest {
             keywords("const a = new Intl.RelativeTimeFormat(locale); const b = performance.timeOrigin; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "const", "const", "true"),
+            listOf("const", "time", "const", "const", "true"),
             keywords("const date = time; const now = today(); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -46912,7 +46913,7 @@ class SyntaxLanguageTest {
             keywords("const fs = require('fs'); const data = fs.readFileSync(path, 'utf8'); fs.writeFileSync(path, data); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("console", "log", "console", "console", "process", "stdout", "process", "stderr", "process", "stdin", "on", "const", "true"),
+            listOf("console", "log", "console", "error", "console", "warn", "process", "stdout", "process", "stderr", "process", "stdin", "on", "const", "true"),
             keywords("console.log(s); console.error(s); console.warn(s); process.stdout.write(s); process.stderr.write(s); process.stdin.on('data', fn); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -49962,7 +49963,7 @@ class SyntaxLanguageTest {
             keywords("const w = window.innerWidth; window.addEventListener(ev, f); const loc = window.location.href; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "const", "const", "const", "true"),
+            listOf("const", "count", "const", "const", "count", "const", "true"),
             keywords("const count = ref(0); const state = reactive(obj); const doubled = computed(() => count.value * 2); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -50199,6 +50200,218 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             keywords("+window true\n-button line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun log277KotlinJavaJsPy() {
+        // v0.1.277 logging audit: Kotlin and Java Log, Timber and LoggerFactory, JS/TS console family and Python logging words dye; single-letter methods, LogManager, winston, pino and module names stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Log", "Log", "Log", "Log", "Log", "Log", "println", "val", "true"),
+            keywords("Log.d(tag, msg); Log.e(tag, msg); Log.w(tag, msg); Log.i(tag, msg); Log.v(tag, msg); Log.wtf(tag, msg); println(msg); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Timber", "Timber", "Timber", "val", "LoggerFactory", "getLogger", "info", "debug", "warn", "error", "val", "true"),
+            keywords("Timber.d(msg); Timber.e(err, msg); Timber.tag(tag).d(msg); val logger = LoggerFactory.getLogger(cls); logger.info(msg); logger.debug(msg); logger.warn(msg); logger.error(msg); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "log", "Logger", "getLogger", "log", "info", "log", "warning", "log", "severe", "val", "true"),
+            keywords("val log = Logger.getLogger(name); log.info(msg); log.warning(msg); log.severe(msg); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Log", "Log", "Log", "Log", "Log", "Log", "System", "println", "boolean", "true"),
+            keywords("Log.d(tag, msg); Log.e(tag, msg); Log.w(tag, msg); Log.i(tag, msg); Log.v(tag, msg); Log.wtf(tag, msg); System.out.println(msg); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Logger", "LoggerFactory", "getLogger", "info", "debug", "warn", "trace", "boolean", "true"),
+            keywords("Logger logger = LoggerFactory.getLogger(cls); logger.info(msg); logger.debug(msg); logger.warn(msg); logger.error(msg); logger.trace(msg); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Logger", "log", "Logger", "getLogger", "log", "info", "log", "warning", "log", "severe", "log", "fine", "boolean", "true"),
+            keywords("java.util.logging.Logger log = java.util.logging.Logger.getLogger(name); log.info(msg); log.warning(msg); log.severe(msg); log.fine(msg); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Logger", "log", "getLogger", "log", "info", "boolean", "true"),
+            keywords("org.apache.logging.log4j.Logger log = LogManager.getLogger(cls); log.info(msg); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("console", "log", "console", "info", "console", "warn", "console", "error", "console", "debug", "console", "trace", "console", "table", "console", "time", "console", "timeEnd", "console", "count", "console", "group", "console", "groupEnd", "const", "true"),
+            keywords("console.log(msg); console.info(msg); console.warn(msg); console.error(msg); console.debug(msg); console.trace(msg); console.table(rows); console.time(label); console.timeEnd(label); console.count(label); console.group(label); console.groupEnd(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("debugger", "const", "info", "const", "log", "log", "info", "const", "true"),
+            keywords("debugger; const logger = winston.createLogger(opts); logger.info(msg); const log = pino(); log.info(msg); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("console", "log", "console", "error", "debugger", "const", "boolean", "true"),
+            keywords("console.log(msg); console.error(msg); debugger; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("getLogger", "basicConfig", "debug", "info", "warning", "error", "critical", "exception", "print", "True"),
+            keywords("logger = logging.getLogger(name); logging.basicConfig(level=logging.DEBUG); logger.debug(msg); logger.info(msg); logger.warning(msg); logger.error(msg); logger.critical(msg); logger.exception(msg); print(msg); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "set_trace", "breakpoint", "warn", "True"),
+            keywords("import pdb; pdb.set_trace(); breakpoint(); warnings.warn(msg); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun log277GoCCppObjcSwift() {
+        // v0.1.277 logging audit: Go Panic and slog, C syslog, C++ spdlog, Objective-C os_log and Swift Logger words dye; glog forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Println", "Printf", "Fatal", "Fatalf", "Panic", "Panicf", "Println", "var", "true"),
+            keywords("log.Println(msg); log.Printf(fmt, arg); log.Fatal(msg); log.Fatalf(fmt, arg); log.Panic(msg); log.Panicf(fmt, arg); fmt.Println(msg); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("slog", "Info", "slog", "Error", "slog", "Debug", "slog", "Warn", "slog", "Info", "var", "true"),
+            keywords("slog.Info(msg); slog.Error(msg); slog.Debug(msg); slog.Warn(msg); logger := slog.New(handler); logger.Info(msg); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("printf", "fprintf", "stderr", "syslog", "openlog", "closelog", "assert", "int"),
+            keywords("printf(fmt, arg); fprintf(stderr, fmt); syslog(LOG_INFO, fmt); openlog(ident, 0, LOG_USER); closelog(); assert(x); int z = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("printf", "cout", "spdlog", "info", "spdlog", "warn", "spdlog", "error", "spdlog", "debug", "auto", "spdlog", "bool", "true"),
+            keywords("printf(fmt); std::cout << msg; spdlog::info(msg); spdlog::warn(msg); spdlog::error(msg); spdlog::debug(msg); auto logger = spdlog::get(name); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("CHECK", "bool", "true"),
+            keywords("LOG(INFO) << msg; LOG(WARNING) << msg; CHECK(x); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSLog", "os_log", "log", "BOOL", "YES"),
+            keywords("NSLog(msg); os_log(log, msg); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("print", "debugPrint", "dump", "NSLog", "let", "Logger", "info", "debug", "error", "os_log", "let", "true"),
+            keywords("print(msg); debugPrint(msg); dump(value); NSLog(msg); let logger = Logger(subsystem: sub, category: cat); logger.info(msg); logger.debug(msg); logger.error(msg); os_log(msg); let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun log277CsPhpRubyLuaDart() {
+        // v0.1.277 logging audit: C# LogInformation, PHP error_log, Ruby Logger, Lua debug family and Dart debugPrint words dye; Serilog, Monolog, Rails and Dart Logger forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Console", "WriteLine", "Debug", "WriteLine", "Trace", "WriteLine", "bool", "true"),
+            keywords("Console.WriteLine(msg); Debug.WriteLine(msg); Trace.WriteLine(msg); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("LogInformation", "LogWarning", "LogError", "LogDebug", "ILogger", "Log", "bool", "true"),
+            keywords("logger.LogInformation(msg); logger.LogWarning(msg); logger.LogError(msg); logger.LogDebug(msg); ILogger log; Log.Information(msg); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "error_log", "var_dump", "print_r", "var_export", "trigger_error", "\$log", "\$y", "true"),
+            keywords("<?php error_log(msg); var_dump(value); print_r(value); var_export(value); trigger_error(msg); \$log->info(msg); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("Logger", "new", "STDOUT", "info", "warn", "error", "debug", "puts", "p", "pp", "info", "true"),
+            keywords("logger = Logger.new(STDOUT); logger.info(msg); logger.warn(msg); logger.error(msg); logger.debug(msg); puts msg; p value; pp value; Rails.logger.info(msg); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("print", "io", "write", "local", "debug", "traceback", "local", "debug", "getinfo", "local", "true"),
+            keywords("print(msg); io.write(msg); local t = debug.traceback(); local info = debug.getinfo(1); local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("print", "debugPrint", "log", "var", "var", "true"),
+            keywords("print(msg); debugPrint(msg); log(msg, name: tag); var logger = Logger(); logger.i(msg); var y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun log277HsExConfirmOnly() {
+        // v0.1.277 logging audit: Haskell trace and Elixir Logger words dye; Rust macros, Scala and Groovy logging forms, SQL, shell, CSS, HTML tags and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("println!", "eprintln!", "dbg!", "let", "true"),
+            keywords("println!(msg); eprintln!(msg); dbg!(value); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("info!", "warn!", "error!", "debug!", "trace!", "info!", "let", "true"),
+            keywords("info!(msg); warn!(msg); error!(msg); debug!(msg); trace!(msg); env_logger::init(); tracing::info!(msg); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("println", "val", "val", "true"),
+            keywords("println(msg); val logger = LoggerFactory.getLogger(cls); logger.info(msg); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("println", "log", "log", "log", "log", "def", "true"),
+            keywords("println msg; log.info(msg); log.debug(msg); log.warn(msg); log.error(msg); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("do", "putStrLn", "trace", "return", "traceShow", "True"),
+            keywords("main = do putStrLn msg; x <- trace msg (return value); y = traceShow value z; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("import", "Debug", "Trace", "traceM", "True"),
+            keywords("import Debug.Trace; main = traceM msg; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Logger", "info", "Logger", "warning", "Logger", "error", "Logger", "debug", "IO", "inspect", "true"),
+            keywords("Logger.info(msg); Logger.warning(msg); Logger.error(msg); Logger.debug(msg); IO.inspect(value); dbg(value); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("RAISE", "SELECT", "TRUE"),
+            keywords("RAISE NOTICE msg; PRINT msg; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("echo", "printf", "set", "logger"),
+            keywords("echo hi; printf fmt; set -x; logger msg; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", ":hover", "color"),
+            keywords("a:hover { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<div", "class", "onclick", "</div", "<script", "</script"),
+            keywords("<div class=\"box\" onclick=\"g()\">x</div><script>console.log(msg);</script>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<s", "</s"),
+            keywords("<s>log</s>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: log\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = \"log\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"log\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name=log\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("log debug\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+log true\n-debug line", SyntaxLanguage.DIFF)
         )
         assertEquals(
             listOf("ret"),
