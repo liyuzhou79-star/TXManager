@@ -507,7 +507,7 @@ private val PYTHON_KEYWORDS = setOf(
  * input in the screenshot). Only the common ones — a missing name
  * just stays black, it never dyes wrong.
  */
-private val PYTHON_BUILTINS = PYTHON_FN_WORDS + setOf(
+private val PYTHON_BUILTINS = PYTHON_ORD_WORDS + setOf(
     "abs", "all", "any", "bin", "bool", "bytes", "chr", "dict", "dir",
     "divmod", "enumerate", "filter", "float", "format", "frozenset",
     "getattr", "hasattr", "hash", "hex", "id", "input", "int",
@@ -765,7 +765,7 @@ fun highlightPython(text: String): List<PythonSpan> {
  * on the Scala / Dart built-ins precedent. A user type name
  * stays black — there is no capital-letter rule. */
 private val KOTLIN_KEYWORDS = KOTLIN_COLLECTION_WORDS +
-    KOTLIN_REGEX_WORDS + KOTLIN_FN_WORDS + setOf(
+    KOTLIN_REGEX_WORDS + KOTLIN_ORD_WORDS + setOf(
     "as", "break", "class", "continue", "do", "else", "false", "for",
     "fun", "if", "in", "interface", "is", "null", "object", "package",
     "return", "super", "this", "throw", "true", "try", "typealias",
@@ -1063,7 +1063,7 @@ fun highlightKotlin(text: String): List<PythonSpan> {
  * Map, the wrapper classes and friends, v0.1.237) on the
  * Groovy built-ins precedent. A user type name stays black. */
 private val JAVA_KEYWORDS = JAVA_COLLECTION_WORDS +
-    JAVA_REGEX_WORDS + JAVA_FMT_WORDS + setOf(
+    JAVA_REGEX_WORDS + JAVA_ORD_WORDS + setOf(
     "abstract", "assert", "boolean", "break", "byte", "case",
     "catch", "char", "class", "const", "continue", "default", "do",
     "double", "else", "enum", "extends", "final", "finally",
@@ -1675,7 +1675,7 @@ fun highlightTypeScript(text: String): List<PythonSpan> {
  * std container names stay out: bare string / vector are
  * ordinary identifiers too often. */
 private val CPLUSPLUS_KEYWORDS = CPLUSPLUS_COLLECTION_WORDS +
-    CPLUSPLUS_REGEX_WORDS + CPLUSPLUS_FMT_WORDS + setOf(
+    CPLUSPLUS_REGEX_WORDS + CPLUSPLUS_ORD_WORDS + setOf(
     "auto", "break", "case", "char", "const", "continue",
     "default", "do", "double", "else", "enum", "extern",
     "float", "for", "goto", "if", "inline", "int", "long",
@@ -2063,7 +2063,7 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
  * dye with them (v0.1.237); POSIX names (ssize_t, off_t,
  * pid_t) stay out.
  */
-private val C_KEYWORDS = C_FMT_WORDS + setOf(
+private val C_KEYWORDS = C_ORD_WORDS + setOf(
     "auto", "break", "case", "char", "const", "continue",
     "default", "do", "double", "else", "enum", "extern",
     "float", "for", "goto", "if", "inline", "int", "long",
@@ -2205,7 +2205,7 @@ private val OBJECTIVE_C_DIRECTIVES = setOf(
  * identifiers and stay out of this table.
  */
 private val OBJECTIVE_C_KEYWORDS = OBJECTIVE_C_REGEX_WORDS +
-    OBJECTIVE_C_FMT_WORDS + setOf(
+    OBJECTIVE_C_ORD_WORDS + setOf(
     "auto", "break", "case", "char", "const", "continue",
     "default", "do", "double", "else", "enum", "extern",
     "float", "for", "goto", "if", "inline", "int", "long",
@@ -10540,7 +10540,7 @@ private val RUST_TYPES = setOf(
 
 /** Rust keywords and type names in one lookup set. */
 private val RUST_WORDS = RUST_KEYWORDS + RUST_TYPES +
-    RUST_FN_WORDS
+    RUST_ORD_WORDS
 
 /**
  * Whether the character at [at] can sit inside a Rust identifier: letters, digits,
@@ -10943,7 +10943,7 @@ private val GO_BUILTINS = setOf(
 
 /** Go keywords, type names and builtins in one lookup set. */
 private val GO_WORDS = GO_KEYWORDS + GO_TYPES + GO_BUILTINS +
-    GO_FMT_WORDS
+    GO_ORD_WORDS
 
 /**
  * Whether the character at [at] can sit inside a Go identifier: letters, digits,
@@ -11142,7 +11142,7 @@ fun highlightGo(text: String): List<PythonSpan> {
  * constants, but they dye with the keywords the way SQL dyed
  * its TRUE / FALSE.
  */
-private val PHP_KEYWORDS = PHP_REGEX_WORDS + PHP_FMT_WORDS + setOf(
+private val PHP_KEYWORDS = PHP_REGEX_WORDS + PHP_ORD_WORDS + setOf(
     "echo", "print", "function", "class", "interface",
     "trait", "extends", "implements", "public", "private",
     "protected", "static", "final", "abstract", "const",
@@ -11540,7 +11540,7 @@ fun highlightPhp(text: String): List<PythonSpan> {
  * friends, v0.1.237) on the Scala / Dart built-ins
  * precedent. A user type name stays black.
  */
-private val SWIFT_KEYWORDS = SWIFT_REGEX_WORDS + SWIFT_FMT_WORDS + setOf(
+private val SWIFT_KEYWORDS = SWIFT_REGEX_WORDS + SWIFT_ORD_WORDS + setOf(
     "associatedtype", "class", "deinit", "enum", "extension",
     "fileprivate", "func", "import", "init", "inout",
     "internal", "let", "open", "operator", "private",
@@ -12074,7 +12074,7 @@ private val RUBY_KEYWORDS = setOf(
  * may define its own 'puts', but the stock ones dye teal.
  */
 private val RUBY_BUILTINS = RUBY_REGEX_TYPE_WORDS +
-    RUBY_FMT_WORDS + setOf(
+    RUBY_ORD_WORDS + setOf(
     "require", "require_relative", "include", "extend",
     "attr_reader", "attr_writer", "attr_accessor",
     "puts", "print", "p", "raise", "lambda", "proc",
@@ -13081,7 +13081,7 @@ fun highlightLua(text: String): List<PythonSpan> {
  * black, it never dyes wrong.
  */
 private val CSHARP_KEYWORDS = CSHARP_COLLECTION_WORDS +
-    CSHARP_REGEX_WORDS + CSHARP_FMT_WORDS + setOf(
+    CSHARP_REGEX_WORDS + CSHARP_ORD_WORDS + setOf(
     "abstract", "as", "base", "bool", "break", "byte",
     "case", "catch", "char", "checked", "class", "const",
     "continue", "decimal", "default", "delegate", "do",
@@ -13568,7 +13568,7 @@ fun highlightCSharp(text: String): List<PythonSpan> {
  * and stays black. A missing name just stays black, it never
  * dyes wrong.
  */
-private val DART_KEYWORDS = DART_REGEX_WORDS + DART_FMT_WORDS + setOf(
+private val DART_KEYWORDS = DART_REGEX_WORDS + DART_ORD_WORDS + setOf(
     "abstract", "as", "assert", "async", "await",
     "base", "break", "case", "catch", "class",
     "const", "continue", "covariant", "default",
@@ -13926,7 +13926,7 @@ fun highlightDart(text: String): List<PythonSpan> {
  * just stays black, it never dyes wrong.
  */
 private val GROOVY_KEYWORDS = GROOVY_REGEX_WORDS +
-    GROOVY_FMT_WORDS + setOf(
+    GROOVY_ORD_WORDS + setOf(
     "abstract", "as", "assert", "boolean", "break",
     "byte", "case", "catch", "char", "class",
     "const", "continue", "def", "default", "do",
@@ -14366,7 +14366,7 @@ fun highlightGroovy(text: String): List<PythonSpan> {
  * stays black, it never dyes wrong.
  */
 private val SCALA_KEYWORDS = SCALA_REGEX_WORDS +
-    SCALA_FMT_WORDS + setOf(
+    SCALA_ORD_WORDS + setOf(
     "abstract", "case", "catch", "class", "def",
     "do", "else", "enum", "export", "extends",
     "false", "final", "finally", "for", "given",
@@ -14840,7 +14840,7 @@ fun highlightScala(text: String): List<PythonSpan> {
  * The guard otherwise Prelude function joined the
  * built-in functions in v0.1.247.
  */
-private val HASKELL_KEYWORDS = HASKELL_FMT_WORDS + setOf(
+private val HASKELL_KEYWORDS = HASKELL_ORD_WORDS + setOf(
     "case", "class", "data", "default", "deriving",
     "do", "else", "foreign", "if", "import",
     "in", "infix", "infixl", "infixr", "instance",
@@ -15207,7 +15207,7 @@ fun highlightHaskell(text: String): List<PythonSpan> {
  * precedent as Ruby's `require`, a method name that dyes.
  */
 private val ELIXIR_KEYWORDS = ELIXIR_COLLECTION_WORDS +
-    ELIXIR_REGEX_WORDS + ELIXIR_FMT_WORDS + setOf(
+    ELIXIR_REGEX_WORDS + ELIXIR_ORD_WORDS + setOf(
     "after", "and", "catch", "do", "else", "end", "false", "fn",
     "in", "nil", "not", "or", "rescue", "true", "when",
     "__MODULE__", "__DIR__", "__ENV__", "__CALLER__",

@@ -40344,7 +40344,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("class", "extends", "List", "extends",
+            listOf("class", "extends", "Comparable", "List", "extends",
                 "Number", "List", "super", "Integer"),
             keywords(
                 "class Box<T extends Comparable<T>> { } " +
@@ -40386,7 +40386,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("def"),
+            listOf("def", "Ordering"),
             keywords(
                 "def f[T](x: T)(using Ordering[T]): T = x",
                 SyntaxLanguage.SCALA
@@ -46304,7 +46304,7 @@ class SyntaxLanguageTest {
             keywords("auto a = std::chrono::steady_clock::now(); auto b = std::chrono::system_clock::now(); std::chrono::duration<int> c; std::chrono::time_point<std::chrono::system_clock> d; std::chrono::seconds e(5); std::chrono::milliseconds f(5); bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
         assertEquals(
-            listOf("auto", "auto", "auto", "auto", "auto", "auto", "bool", "true"),
+            listOf("auto", "auto", "auto", "auto", "min", "auto", "auto", "bool", "true"),
             keywords("auto a = 1s; auto b = 1ms; auto c = 1h; auto d = 1min; auto e = 1us; auto f = 1ns; bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
         assertEquals(
@@ -48395,7 +48395,7 @@ class SyntaxLanguageTest {
             keywords("a = Math.sin(x); b = Math.cos(x); c = Math.sqrt(x); d = Math::PI; e = Math::E; f = Integer.sqrt(n); g = BigDecimal(s); h = Math.log(x); i = Math.exp(x); y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
-            listOf("Math", "atan2", "true"),
+            listOf("min", "max", "Math", "atan2", "true"),
             keywords("a = x.abs; b = x.floor; c = x.ceil; d = x.round; e = [x, y].min; f = [x, y].max; g = Math.atan2(y, x); y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
@@ -53367,6 +53367,458 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("printf(\"%d\", n); true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun ord285KotlinJavaPythonRust() {
+        // v0.1.285 ordering audit: Kotlin Comparable and sortedDescending, Java Comparator and reverse, Python cmp_to_key, Rust sort_unstable and binary_search dye; functools and sort package forms stay plain, JS sort and localeCompare confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("class", "Comparable", "override", "fun", "compareTo", "val", "sorted", "val", "sortedBy", "val", "sortedDescending", "val", "sortedByDescending", "val", "reversed", "val", "shuffled", "val", "binarySearch", "val", "compareBy", "val", "minOf", "val", "maxOf", "val", "coerceIn", "val", "val", "val", "minOrNull", "val", "maxByOrNull", "val", "true"),
+            keywords("class A : Comparable<A> { override fun compareTo(o: A) = 0 }; val a = xs.sorted(); val b = xs.sortedBy { it }; val c = xs.sortedDescending(); val d = xs.sortedByDescending { it }; val e = xs.reversed(); val f = xs.shuffled(); val g = xs.binarySearch(3); val h = compareBy<A> { it }; val i = minOf(1, 2); val j = maxOf(1, 2); val k = 5.coerceIn(1, 3); val l = xs.min(); val m = xs.max(); val n = xs.minOrNull(); val o = xs.maxByOrNull { it }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("class A : Comparable<A> { override fun compareTo(o: A) = 0 }; val a = xs.sorted(); val b = xs.sortedBy { it }; val c = xs.sortedDescending(); val d = xs.sortedByDescending { it }; val e = xs.reversed(); val f = xs.shuffled(); val g = xs.binarySearch(3); val h = compareBy<A> { it }; val i = minOf(1, 2); val j = maxOf(1, 2); val k = 5.coerceIn(1, 3); val l = xs.min(); val m = xs.max(); val n = xs.minOrNull(); val o = xs.maxByOrNull { it }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "minBy", "val", "maxBy", "val", "minWith", "val", "maxWith", "val", "maxOrNull", "val", "compareByDescending", "val", "coerceAtLeast", "val", "coerceAtMost", "val", "shuffle", "val", "true"),
+            keywords("val a = xs.minBy { it }; val b = xs.maxBy { it }; val c = xs.minWith(cmp); val d = xs.maxWith(cmp); val e = xs.maxOrNull(); val f = compareByDescending<A> { it }; val g = 5.coerceAtLeast(1); val h = 5.coerceAtMost(3); val i = xs.shuffle(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = xs.minBy { it }; val b = xs.maxBy { it }; val c = xs.minWith(cmp); val d = xs.maxWith(cmp); val e = xs.maxOrNull(); val f = compareByDescending<A> { it }; val g = 5.coerceAtLeast(1); val h = 5.coerceAtMost(3); val i = xs.shuffle(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("class", "implements", "Comparable", "public", "int", "compareTo", "return", "Comparator", "Comparator", "comparing", "int", "compare", "Collections", "sort", "Collections", "reverse", "Collections", "shuffle", "Collections", "binarySearch", "Arrays", "sort", "Arrays", "binarySearch", "sort", "boolean", "true"),
+            keywords("class A implements Comparable<A> { public int compareTo(A o) { return 0; } } Comparator<A> c = Comparator.comparing(A::x); int d = c.compare(a, b); Collections.sort(xs); Collections.reverse(xs); Collections.shuffle(xs); Collections.binarySearch(xs, k); Arrays.sort(arr); Arrays.binarySearch(arr, k); xs.sort(c); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("class A implements Comparable<A> { public int compareTo(A o) { return 0; } } Comparator<A> c = Comparator.comparing(A::x); int d = c.compare(a, b); Collections.sort(xs); Collections.reverse(xs); Collections.shuffle(xs); Collections.binarySearch(xs, k); Arrays.sort(arr); Arrays.binarySearch(arr, k); xs.sort(c); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Comparator", "Comparator", "naturalOrder", "Comparator", "Comparator", "reverseOrder", "Comparator", "Comparator", "nullsFirst", "Collections", "max", "Collections", "min", "boolean", "true"),
+            keywords("Comparator<A> a = Comparator.naturalOrder(); Comparator<A> b = Comparator.reverseOrder(); Comparator<A> c = Comparator.nullsFirst(cmp); Collections.max(xs); Collections.min(xs); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Comparator<A> a = Comparator.naturalOrder(); Comparator<A> b = Comparator.reverseOrder(); Comparator<A> c = Comparator.nullsFirst(cmp); Collections.max(xs); Collections.min(xs); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("sorted", "sorted", "reverse", "True", "sort", "reverse", "import", "cmp_to_key", "min", "max", "True"),
+            keywords("a = sorted(xs)\nb = sorted(xs, reverse=True)\nxs.sort()\nxs.reverse()\nimport functools\nk = functools.cmp_to_key(cmp)\nc = min(xs)\nd = max(xs)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = sorted(xs)\nb = sorted(xs, reverse=True)\nxs.sort()\nxs.reverse()\nimport functools\nk = functools.cmp_to_key(cmp)\nc = min(xs)\nd = max(xs)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("reversed", "list", "reversed", "True"),
+            keywords("a = reversed(xs)\nb = list(reversed(xs))\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = reversed(xs)\nb = list(reversed(xs))\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "Ordering", "cmp", "let", "partial_cmp", "sort", "sort_by", "cmp", "sort_unstable", "sort_unstable_by", "cmp", "reverse", "let", "binary_search", "let", "iter", "min", "let", "iter", "max", "let", "clamp", "let", "cmp", "min", "let", "cmp", "max", "struct", "impl", "Ord", "for", "impl", "PartialOrd", "for", "let", "true"),
+            keywords("let a: Ordering = x.cmp(&y); let b = x.partial_cmp(&y); xs.sort(); xs.sort_by(|a, b| a.cmp(b)); xs.sort_unstable(); xs.sort_unstable_by(|a, b| b.cmp(a)); xs.reverse(); let c = xs.binary_search(&3); let d = xs.iter().min(); let e = xs.iter().max(); let f = n.clamp(1, 3); let g = std::cmp::min(1, 2); let h = std::cmp::max(1, 2); struct S; impl Ord for S {} impl PartialOrd for S {} let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Ordering = x.cmp(&y); let b = x.partial_cmp(&y); xs.sort(); xs.sort_by(|a, b| a.cmp(b)); xs.sort_unstable(); xs.sort_unstable_by(|a, b| b.cmp(a)); xs.reverse(); let c = xs.binary_search(&3); let d = xs.iter().min(); let e = xs.iter().max(); let f = n.clamp(1, 3); let g = std::cmp::min(1, 2); let h = std::cmp::max(1, 2); struct S; impl Ord for S {} impl PartialOrd for S {} let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("sort_by_key", "sort_unstable_by_key", "let", "total_cmp", "let", "is_sorted", "let", "true"),
+            keywords("xs.sort_by_key(|x| x.k); xs.sort_unstable_by_key(|x| x.k); let a = x.total_cmp(&y); let b = xs.is_sorted(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("xs.sort_by_key(|x| x.k); xs.sort_unstable_by_key(|x| x.k); let a = x.total_cmp(&y); let b = xs.is_sorted(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "sort", "let", "reverse", "let", "localeCompare", "let", "Math", "min", "let", "Math", "max", "const", "true"),
+            keywords("let a = xs.sort(); let b = xs.reverse(); let c = s.localeCompare(t); let d = Math.min(1, 2); let e = Math.max(1, 2); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = xs.sort(); let b = xs.reverse(); let c = s.localeCompare(t); let d = Math.min(1, 2); let e = Math.max(1, 2); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "number", "sort", "let", "string", "reverse", "let", "number", "localeCompare", "const", "boolean", "true"),
+            keywords("let a: number[] = xs.sort(); let b: string[] = xs.reverse(); let c: number = s.localeCompare(t); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: number[] = xs.sort(); let b: string[] = xs.reverse(); let c: number = s.localeCompare(t); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun ord285ScalaHsRubySwiftCs() {
+        // v0.1.285 ordering audit: Scala Ordering and sortWith, Haskell sortBy and comparing, Ruby reverse and shuffle, Swift Comparable and shuffled, C# IComparable and BinarySearch dye; spaceship operator stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "sorted", "val", "sortBy", "val", "sortWith", "val", "Ordering", "Int", "class", "extends", "Ordered", "def", "compare", "val", "reverse", "val", "min", "val", "max", "val", "true"),
+            keywords("val a = xs.sorted; val b = xs.sortBy(_.x); val c = xs.sortWith(_ < _); val d = Ordering[Int]; class A extends Ordered[A] { def compare(o: A) = 0 }; val e = xs.reverse; val f = xs.min; val g = xs.max; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = xs.sorted; val b = xs.sortBy(_.x); val c = xs.sortWith(_ < _); val d = Ordering[Int]; class A extends Ordered[A] { def compare(o: A) = 0 }; val e = xs.reverse; val f = xs.min; val g = xs.max; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "reverseIterator", "val", "Ordering", "Int", "val", "true"),
+            keywords("val a = xs.reverseIterator; val b = Ordering.by[A, Int](_.x); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = xs.reverseIterator; val b = Ordering.by[A, Int](_.x); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("sort", "sortBy", "compare", "sortOn", "fst", "compare", "comparing", "fst", "minimum", "maximum", "reverse", "True"),
+            keywords("a = sort xs\nb = sortBy compare xs\nc = sortOn fst xs\nd = compare x y\ne = comparing fst x y\nf = minimum xs\ng = maximum xs\nh = reverse xs\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = sort xs\nb = sortBy compare xs\nc = sortOn fst xs\nd = compare x y\ne = comparing fst x y\nf = minimum xs\ng = maximum xs\nh = reverse xs\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("min", "max", "Ordering", "True"),
+            keywords("a = min x y\nb = max x y\nc = Ordering\nd = LT\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = min x y\nb = max x y\nc = Ordering\nd = LT\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("sort", "sort_by", "reverse", "min", "max", "shuffle", "true"),
+            keywords("a = xs.sort\nb = xs.sort_by { |x| x }\nc = xs.reverse\nd = (x <=> y)\ne = xs.min\nf = xs.max\ng = xs.shuffle\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = xs.sort\nb = xs.sort_by { |x| x }\nc = xs.reverse\nd = (x <=> y)\ne = xs.min\nf = xs.max\ng = xs.shuffle\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("min_by", "max_by", "sort", "reverse", "shuffle", "true"),
+            keywords("a = xs.min_by { |x| x }\nb = xs.max_by { |x| x }\nc = xs.sort!\nd = xs.reverse!\ne = xs.shuffle!\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = xs.min_by { |x| x }\nb = xs.max_by { |x| x }\nc = xs.sort!\nd = xs.reverse!\ne = xs.shuffle!\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("struct", "Comparable", "static", "func", "Bool", "true", "let", "sorted", "var", "sort", "let", "reversed", "let", "shuffled", "let", "min", "let", "max", "let", "true"),
+            keywords("struct A: Comparable { static func < (a: A, b: A) -> Bool { true } }; let a = xs.sorted(); var b = xs; b.sort(); let c = xs.reversed(); let d = xs.shuffled(); let e = xs.min(); let f = xs.max(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("struct A: Comparable { static func < (a: A, b: A) -> Bool { true } }; let a = xs.sorted(); var b = xs; b.sort(); let c = xs.reversed(); let d = xs.shuffled(); let e = xs.min(); let f = xs.max(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "sorted", "let", "min", "let", "max", "var", "shuffle", "reverse", "let", "true"),
+            keywords("let a = xs.sorted(by: >); let b = min(1, 2); let c = max(1, 2); var d = xs; d.shuffle(); d.reverse(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = xs.sorted(by: >); let b = min(1, 2); let c = max(1, 2); var d = xs; d.shuffle(); d.reverse(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("class", "IComparable", "public", "int", "CompareTo", "return", "IComparer", "int", "Compare", "Sort", "Reverse", "int", "BinarySearch", "Array", "Sort", "Array", "Reverse", "bool", "true"),
+            keywords("class A : IComparable<A> { public int CompareTo(A o) { return 0; } } IComparer<A> c; int d = c.Compare(a, b); xs.Sort(); xs.Reverse(); int e = xs.BinarySearch(k); Array.Sort(arr); Array.Reverse(arr); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("class A : IComparable<A> { public int CompareTo(A o) { return 0; } } IComparer<A> c; int d = c.Compare(a, b); xs.Sort(); xs.Reverse(); int e = xs.BinarySearch(k); Array.Sort(arr); Array.Reverse(arr); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Comparer", "StringComparer", "Sort", "bool", "true"),
+            keywords("Comparer<A> a; StringComparer b; xs.Sort(cmp); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Comparer<A> a; StringComparer b; xs.Sort(cmp); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+    }
+
+    @Test
+    fun ord285PhpElixirDartGroovyGo() {
+        // v0.1.285 ordering audit: PHP uasort and natsort, Elixir sort_by and reverse, Dart Comparable and reversed, Groovy toSorted, Go Slice and Search dye; sort package and Lua table.sort confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("<?php", "sort", "\$xs", "rsort", "\$xs", "asort", "\$m", "arsort", "\$m", "ksort", "\$m", "krsort", "\$m", "usort", "\$xs", "\$cmp", "uasort", "\$m", "\$cmp", "uksort", "\$m", "\$cmp", "shuffle", "\$xs", "\$a", "min", "\$xs", "\$b", "max", "\$xs", "\$y", "true"),
+            keywords("<?php sort(\$xs); rsort(\$xs); asort(\$m); arsort(\$m); ksort(\$m); krsort(\$m); usort(\$xs, \$cmp); uasort(\$m, \$cmp); uksort(\$m, \$cmp); shuffle(\$xs); \$a = min(\$xs); \$b = max(\$xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php sort(\$xs); rsort(\$xs); asort(\$m); arsort(\$m); ksort(\$m); krsort(\$m); usort(\$xs, \$cmp); uasort(\$m, \$cmp); uksort(\$m, \$cmp); shuffle(\$xs); \$a = min(\$xs); \$b = max(\$xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "natsort", "\$xs", "natcasesort", "\$xs", "array_multisort", "\$xs", "\$y", "true"),
+            keywords("<?php natsort(\$xs); natcasesort(\$xs); array_multisort(\$xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php natsort(\$xs); natcasesort(\$xs); array_multisort(\$xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("Enum", "sort", "Enum", "sort_by", "Enum", "reverse", "Enum", "min", "Enum", "max", "Enum", "shuffle", "true"),
+            keywords("a = Enum.sort(xs)\nb = Enum.sort_by(xs, & &1.x)\nc = Enum.reverse(xs)\nd = Enum.min(xs)\ne = Enum.max(xs)\nf = Enum.shuffle(xs)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Enum.sort(xs)\nb = Enum.sort_by(xs, & &1.x)\nc = Enum.reverse(xs)\nd = Enum.min(xs)\ne = Enum.max(xs)\nf = Enum.shuffle(xs)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Enum", "sort", ":desc", "Enum", "min_by", "Enum", "max_by", "true"),
+            keywords("a = Enum.sort(xs, :desc)\nb = Enum.min_by(xs, & &1.x)\nc = Enum.max_by(xs, & &1.x)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Enum.sort(xs, :desc)\nb = Enum.min_by(xs, & &1.x)\nc = Enum.max_by(xs, & &1.x)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("class", "implements", "Comparable", "int", "compareTo", "sort", "shuffle", "var", "reversed", "var", "true"),
+            keywords("class A implements Comparable<A> { int compareTo(A o) => 0; } xs.sort(); xs.shuffle(); var a = xs.reversed; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("class A implements Comparable<A> { int compareTo(A o) => 0; } xs.sort(); xs.shuffle(); var a = xs.reversed; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Comparable", "compare", "var", "true"),
+            keywords("var a = Comparable.compare(1, 2); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Comparable.compare(1, 2); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("def", "sort", "def", "reverse", "def", "min", "def", "max", "def", "true"),
+            keywords("def a = xs.sort(); def b = xs.reverse(); def c = xs.min(); def d = xs.max(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = xs.sort(); def b = xs.reverse(); def c = xs.min(); def d = xs.max(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "toSorted", "def", "shuffled", "def", "true"),
+            keywords("def a = xs.toSorted(); def b = xs.shuffled(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = xs.toSorted(); def b = xs.shuffled(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("Sort", "Slice", "func", "int", "bool", "return", "Search", "len", "func", "int", "bool", "return", "Reverse", "Ints", "Strings", "var", "true"),
+            keywords("sort.Sort(data)\nsort.Slice(xs, func(i, j int) bool { return xs[i] < xs[j] })\ni := sort.Search(len(xs), func(i int) bool { return xs[i] >= k })\nsort.Reverse(data)\nsort.Ints(xs)\nsort.Strings(ss)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("sort.Sort(data)\nsort.Slice(xs, func(i, j int) bool { return xs[i] < xs[j] })\ni := sort.Search(len(xs), func(i int) bool { return xs[i] >= k })\nsort.Reverse(data)\nsort.Ints(xs)\nsort.Strings(ss)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("SliceStable", "SliceIsSorted", "Stable", "IsSorted", "SearchInts", "SearchStrings", "Float64s", "var", "true"),
+            keywords("sort.SliceStable(xs, less)\nok := sort.SliceIsSorted(xs, less)\nsort.Stable(data)\nok2 := sort.IsSorted(data)\ni := sort.SearchInts(xs, k)\nj := sort.SearchStrings(ss, s)\nsort.Float64s(fs)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("sort.SliceStable(xs, less)\nok := sort.SliceIsSorted(xs, less)\nsort.Stable(data)\nok2 := sort.IsSorted(data)\ni := sort.SearchInts(xs, k)\nj := sort.SearchStrings(ss, s)\nsort.Float64s(fs)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("table", "sort", "table", "sort", "function", "return", "end", "local", "math", "min", "local", "math", "max", "local", "true"),
+            keywords("table.sort(xs)\ntable.sort(xs, function(a, b) return a < b end)\nlocal a = math.min(1, 2)\nlocal b = math.max(1, 2)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("table.sort(xs)\ntable.sort(xs, function(a, b) return a < b end)\nlocal a = math.min(1, 2)\nlocal b = math.max(1, 2)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+    }
+
+    @Test
+    fun ord285CCppObjcSqlConfirm() {
+        // v0.1.285 ordering audit: C qsort_r, C++ stable_sort and lower_bound and clamp, ObjC sortedArrayUsingComparator and compare dye; SQL ORDER BY, shell sort and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("qsort", "sizeof", "int", "void", "bsearch", "sizeof", "int", "bool", "true"),
+            keywords("qsort(xs, n, sizeof(int), cmp); void *p = bsearch(&k, xs, n, sizeof(int), cmp); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("qsort(xs, n, sizeof(int), cmp); void *p = bsearch(&k, xs, n, sizeof(int), cmp); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("qsort_r", "bool", "true"),
+            keywords("qsort_r(xs, n, 4, cmp, arg); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("qsort_r(xs, n, 4, cmp, arg); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("sort", "begin", "end", "stable_sort", "begin", "end", "partial_sort", "begin", "begin", "end", "nth_element", "begin", "begin", "end", "bool", "binary_search", "begin", "end", "auto", "lower_bound", "begin", "end", "auto", "upper_bound", "begin", "end", "reverse", "begin", "end", "shuffle", "begin", "end", "int", "min", "int", "max", "int", "clamp", "bool", "true"),
+            keywords("std::sort(xs.begin(), xs.end()); std::stable_sort(xs.begin(), xs.end()); std::partial_sort(xs.begin(), xs.begin() + 2, xs.end()); std::nth_element(xs.begin(), xs.begin() + 2, xs.end()); bool a = std::binary_search(xs.begin(), xs.end(), k); auto b = std::lower_bound(xs.begin(), xs.end(), k); auto c = std::upper_bound(xs.begin(), xs.end(), k); std::reverse(xs.begin(), xs.end()); std::shuffle(xs.begin(), xs.end(), rng); int d = std::min(1, 2); int e = std::max(1, 2); int f = std::clamp(n, 1, 3); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::sort(xs.begin(), xs.end()); std::stable_sort(xs.begin(), xs.end()); std::partial_sort(xs.begin(), xs.begin() + 2, xs.end()); std::nth_element(xs.begin(), xs.begin() + 2, xs.end()); bool a = std::binary_search(xs.begin(), xs.end(), k); auto b = std::lower_bound(xs.begin(), xs.end(), k); auto c = std::upper_bound(xs.begin(), xs.end(), k); std::reverse(xs.begin(), xs.end()); std::shuffle(xs.begin(), xs.end(), rng); int d = std::min(1, 2); int e = std::max(1, 2); int f = std::clamp(n, 1, 3); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("bool", "is_sorted", "begin", "end", "auto", "min_element", "begin", "end", "auto", "max_element", "begin", "end", "auto", "minmax", "bool", "true"),
+            keywords("bool a = std::is_sorted(xs.begin(), xs.end()); auto b = std::min_element(xs.begin(), xs.end()); auto c = std::max_element(xs.begin(), xs.end()); auto d = std::minmax(1, 2); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("bool a = std::is_sorted(xs.begin(), xs.end()); auto b = std::min_element(xs.begin(), xs.end()); auto c = std::max_element(xs.begin(), xs.end()); auto d = std::minmax(1, 2); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSArray", "sortedArrayUsingComparator", "NSComparisonResult", "id", "id", "return", "compare", "NSMutableArray", "mutableCopy", "sortUsingComparator", "NSComparisonResult", "compare", "BOOL", "YES"),
+            keywords("NSArray *a = [xs sortedArrayUsingComparator:^NSComparisonResult(id x, id y) { return [x compare:y]; }]; NSMutableArray *b = [xs mutableCopy]; [b sortUsingComparator:cmp]; NSComparisonResult r = [s compare:t]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSArray *a = [xs sortedArrayUsingComparator:^NSComparisonResult(id x, id y) { return [x compare:y]; }]; NSMutableArray *b = [xs mutableCopy]; [b sortUsingComparator:cmp]; NSComparisonResult r = [s compare:t]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSArray", "sortedArrayUsingSelector", "@selector", "compare", "sortUsingSelector", "@selector", "compare", "BOOL", "YES"),
+            keywords("NSArray *a = [xs sortedArrayUsingSelector:@selector(compare:)]; [b sortUsingSelector:@selector(compare:)]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSArray *a = [xs sortedArrayUsingSelector:@selector(compare:)]; [b sortUsingSelector:@selector(compare:)]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "ORDER", "BY", "ASC", "DESC"),
+            keywords("SELECT name FROM t ORDER BY name ASC, age DESC;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t ORDER BY name ASC, age DESC;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("sort", "sort", "sort"),
+            keywords("sort file.txt | sort -r\nsort -n numbers.txt\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("sort file.txt | sort -r\nsort -n numbers.txt\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "order", "z-index"),
+            keywords("a { order: 2; z-index: 1; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { order: 2; z-index: 1; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a: sorted\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a: sorted\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a = \"sorted\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"sorted\""),
+            strings("a = \"sorted\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"a\": \"sorted\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"sorted\"", "\"flag\""),
+            strings("{\"a\": \"sorted\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<a", "sort", "</a"),
+            keywords("<a sort=\"asc\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"asc\""),
+            strings("<a sort=\"asc\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>sorted true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>sorted true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("`xs.sort()` true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("`xs.sort()`"),
+            strings("`xs.sort()` true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+xs.sort(); val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("+xs.sort(); val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a=sorted\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a=sorted\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("mov", "eax", "ret"),
+            keywords("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("xs.sort(); true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("xs.sort(); true", SyntaxLanguage.PLAIN)
         )
     }
 }

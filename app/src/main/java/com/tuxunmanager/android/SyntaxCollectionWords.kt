@@ -2923,3 +2923,110 @@ internal val OBJECTIVE_C_FMT_WORDS = OBJECTIVE_C_FN_WORDS + setOf(
 internal val SQL_FMT_FUNCTIONS = SQL_OPT_FUNCTIONS + setOf(
     "FORMAT", "TO_CHAR", "FORMATMESSAGE"
 )
+
+/** Comparable and compareTo, sortedDescending and binarySearch beside sorted. (v0.1.285 ordering audit). */
+internal val KOTLIN_ORD_WORDS = KOTLIN_FN_WORDS + setOf(
+    "Comparable", "compareTo", "compareBy", "compareByDescending",
+    "sortedDescending", "sortedByDescending", "shuffled", "shuffle",
+    "binarySearch", "coerceIn", "coerceAtLeast", "coerceAtMost",
+    "minBy", "maxBy", "minWith", "maxWith",
+    "minOrNull", "maxOrNull", "minByOrNull", "maxByOrNull"
+)
+
+/** Comparable and Comparator, reverse and shuffle beside Collections. (v0.1.285 ordering audit). */
+internal val JAVA_ORD_WORDS = JAVA_FMT_WORDS + setOf(
+    "Comparable", "Comparator", "compareTo", "compare",
+    "comparing", "reverse", "shuffle", "naturalOrder",
+    "reverseOrder", "nullsFirst", "nullsLast"
+)
+
+/** cmp_to_key beside sorted; functools stays plain. (v0.1.285 ordering audit). */
+internal val PYTHON_ORD_WORDS = PYTHON_FN_WORDS + setOf(
+    "cmp_to_key"
+)
+
+/** Ord and cmp, sort_unstable and binary_search beside sort. (v0.1.285 ordering audit). */
+internal val RUST_ORD_WORDS = RUST_FN_WORDS + setOf(
+    "Ord", "PartialOrd", "Ordering", "cmp",
+    "partial_cmp", "total_cmp", "sort_by", "sort_by_key",
+    "sort_unstable", "sort_unstable_by", "sort_unstable_by_key", "reverse",
+    "binary_search", "clamp", "is_sorted"
+)
+
+/** Ordering and Ordered, sortWith and reverse beside sorted. (v0.1.285 ordering audit). */
+internal val SCALA_ORD_WORDS = SCALA_FMT_WORDS + setOf(
+    "Ordering", "Ordered", "compare", "sortWith",
+    "reverse", "reverseIterator"
+)
+
+/** Ord and compare, sortBy and sortOn beside sort. (v0.1.285 ordering audit). */
+internal val HASKELL_ORD_WORDS = HASKELL_FMT_WORDS + setOf(
+    "Ord", "compare", "comparing", "sortBy",
+    "sortOn", "min", "max"
+)
+
+/** reverse and shuffle, min and max beside sort. (v0.1.285 ordering audit). */
+internal val RUBY_ORD_WORDS = RUBY_FMT_WORDS + setOf(
+    "reverse", "min", "max", "shuffle"
+)
+
+/** Comparable and sort, shuffled and reverse beside sorted. (v0.1.285 ordering audit). */
+internal val SWIFT_ORD_WORDS = SWIFT_FMT_WORDS + setOf(
+    "Comparable", "sort", "shuffled", "shuffle",
+    "reverse"
+)
+
+/** IComparable and IComparer, Reverse and BinarySearch beside Sort. (v0.1.285 ordering audit). */
+internal val CSHARP_ORD_WORDS = CSHARP_FMT_WORDS + setOf(
+    "IComparable", "IComparer", "Comparer", "StringComparer",
+    "CompareTo", "Compare", "Reverse", "BinarySearch"
+)
+
+/** uasort and uksort, natsort beside sort; stored lowercase. (v0.1.285 ordering audit). */
+internal val PHP_ORD_WORDS = PHP_FMT_WORDS + setOf(
+    "uasort", "uksort", "natsort", "natcasesort",
+    "array_multisort"
+)
+
+/** sort_by and reverse, shuffle beside Enum sort. (v0.1.285 ordering audit). */
+internal val ELIXIR_ORD_WORDS = ELIXIR_FMT_WORDS + setOf(
+    "sort_by", "reverse", "shuffle", "min_by",
+    "max_by"
+)
+
+/** Comparable and compareTo, shuffle and reversed beside sort. (v0.1.285 ordering audit). */
+internal val DART_ORD_WORDS = DART_FMT_WORDS + setOf(
+    "Comparable", "compareTo", "compare", "shuffle",
+    "reversed"
+)
+
+/** reverse and toSorted, shuffled beside sort. (v0.1.285 ordering audit). */
+internal val GROOVY_ORD_WORDS = GROOVY_FMT_WORDS + setOf(
+    "reverse", "toSorted", "shuffled"
+)
+
+/** Slice and Search, Ints and Stable beside Sort; sort package stays plain. (v0.1.285 ordering audit). */
+internal val GO_ORD_WORDS = GO_FMT_WORDS + setOf(
+    "Slice", "SliceStable", "SliceIsSorted", "Search",
+    "SearchInts", "SearchStrings", "Ints", "Strings",
+    "Float64s", "Stable", "IsSorted"
+)
+
+/** qsort_r beside qsort. (v0.1.285 ordering audit). */
+internal val C_ORD_WORDS = C_FMT_WORDS + setOf(
+    "qsort_r"
+)
+
+/** stable_sort and lower_bound, clamp and min beside sort; std stays plain. (v0.1.285 ordering audit). */
+internal val CPLUSPLUS_ORD_WORDS = CPLUSPLUS_FMT_WORDS + setOf(
+    "stable_sort", "partial_sort", "nth_element", "binary_search",
+    "lower_bound", "upper_bound", "reverse", "shuffle",
+    "min", "max", "clamp", "is_sorted",
+    "min_element", "max_element", "minmax"
+)
+
+/** sortedArrayUsingComparator and compare beside NSArray. (v0.1.285 ordering audit). */
+internal val OBJECTIVE_C_ORD_WORDS = OBJECTIVE_C_FMT_WORDS + setOf(
+    "NSComparisonResult", "sortedArrayUsingComparator", "sortedArrayUsingSelector", "sortUsingComparator",
+    "sortUsingSelector", "compare"
+)
