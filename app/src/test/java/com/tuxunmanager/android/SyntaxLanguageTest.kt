@@ -48015,7 +48015,7 @@ class SyntaxLanguageTest {
             keywords("import hashlib; a = hashlib.sha224(data); b = hashlib.sha384(data); c = hashlib.scrypt(pw, salt=salt); d = secrets.randbelow(n); e = secrets.randbits(n); f = hash(data); g = random.random(); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
-            listOf("const", "const", "const", "const", "const", "true"),
+            listOf("const", "const", "const", "const", "random", "const", "true"),
             keywords("const a = hash(data); const b = encrypt(data); const c = decrypt(data); const d = random(); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
     }
@@ -48064,7 +48064,7 @@ class SyntaxLanguageTest {
             keywords("a := sha512.Sum384(data); b := sha256.Sum224(data); c := cipher.NewCBCEncrypter(block, iv); d := cipher.NewCTR(block, iv); e, err := io.ReadAll(r); var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("let", "Sha512", "let", "Sha1", "let", "sha2", "Sha256", "let", "OsRng", "let", "StdRng", "let", "Digest", "let", "true"),
+            listOf("let", "Sha512", "let", "Sha1", "let", "sha2", "Sha256", "let", "OsRng", "let", "StdRng", "seed_from_u64", "let", "Digest", "let", "true"),
             keywords("let a = Sha512::new(); let b = Sha1::digest(data); let c = sha2::Sha256::new(); let d = OsRng; let e = StdRng::seed_from_u64(n); let f: Digest = x; let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -48142,11 +48142,11 @@ class SyntaxLanguageTest {
             keywords("h = Digest::SHA256.hexdigest(data); m = Digest::MD5.hexdigest(data); s = Digest::SHA1.hexdigest(data); y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
-            listOf("OpenSSL", "Cipher", "new", "OpenSSL", "HMAC", "hexdigest", "SecureRandom", "SecureRandom", "true"),
+            listOf("OpenSSL", "Cipher", "new", "OpenSSL", "HMAC", "hexdigest", "SecureRandom", "hex", "SecureRandom", "uuid", "true"),
             keywords("c = OpenSSL::Cipher.new(name); h = OpenSSL::HMAC.hexdigest(alg, key, data); t = SecureRandom.hex(n); u = SecureRandom.uuid; b = BCrypt::Password.create(pw); y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
-            listOf("local", "md5", "require", "local", "md5", "local", "sha2", "require", "local", "sha2", "local", "math", "local", "true"),
+            listOf("local", "md5", "require", "local", "md5", "local", "sha2", "require", "local", "sha2", "local", "math", "random", "local", "true"),
             keywords("local md5 = require('md5'); local h = md5.sum(data); local sha2 = require('sha2'); local s = sha2.sha256(data); local r = math.random(n); local y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
@@ -48268,7 +48268,7 @@ class SyntaxLanguageTest {
             keywords("val a = sin(x); val b = cos(x); val c = tan(x); val d = sqrt(x); val e = abs(x); val f = floor(x); val g = ceil(x); val h = round(x); val i = ln(x); val j = log10(x); val k = exp(x); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("val", "Math", "PI", "val", "Math", "val", "StrictMath", "sin", "val", "BigDecimal", "val", "BigInteger", "val", "val", "PI", "val", "val", "asin", "val", "atan2", "val", "hypot", "val", "pow", "val", "pow", "val", "true"),
+            listOf("val", "Math", "PI", "val", "Math", "val", "StrictMath", "sin", "val", "BigDecimal", "val", "BigInteger", "val", "Random", "nextInt", "val", "PI", "val", "val", "asin", "val", "atan2", "val", "hypot", "val", "pow", "val", "pow", "val", "true"),
             keywords("val a = Math.PI; val b = Math.E; val c = StrictMath.sin(x); val d = BigDecimal(s); val e = BigInteger(s); val f = Random.nextInt(); val g = PI; val h = E; val i = asin(x); val j = atan2(y, x); val k = hypot(x, y); val l = pow(x, y); val m = x.pow(y); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -48276,7 +48276,7 @@ class SyntaxLanguageTest {
             keywords("double a = Math.sin(x); double b = Math.cos(x); double c = Math.sqrt(x); double d = Math.pow(x, y); double e = Math.abs(x); double f = Math.floor(x); double g = Math.ceil(x); double h = Math.round(x); double i = Math.PI; double j = Math.E; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("double", "StrictMath", "sin", "BigDecimal", "new", "BigDecimal", "BigInteger", "new", "BigInteger", "new", "double", "Math", "log", "double", "Math", "log10", "double", "Math", "exp", "double", "Math", "max", "double", "Math", "min", "boolean", "true"),
+            listOf("double", "StrictMath", "sin", "BigDecimal", "new", "BigDecimal", "BigInteger", "new", "BigInteger", "Random", "new", "Random", "double", "Math", "log", "double", "Math", "log10", "double", "Math", "exp", "double", "Math", "max", "double", "Math", "min", "boolean", "true"),
             keywords("double a = StrictMath.sin(x); BigDecimal b = new BigDecimal(s); BigInteger c = new BigInteger(s); Random r = new Random(); double d = Math.log(x); double e = Math.log10(x); double f = Math.exp(x); double g = Math.max(x, y); double h = Math.min(x, y); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -48284,7 +48284,7 @@ class SyntaxLanguageTest {
             keywords("const a = Math.sin(x); const b = Math.cos(x); const c = Math.sqrt(x); const d = Math.pow(x, y); const e = Math.abs(x); const f = Math.floor(x); const g = Math.ceil(x); const h = Math.round(x); const i = Math.PI; const j = Math.E; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "Number", "MAX_SAFE_INTEGER", "const", "Number", "MIN_SAFE_INTEGER", "const", "Number", "MAX_VALUE", "const", "Number", "EPSILON", "const", "parseInt", "const", "BigInt", "const", "Math", "log", "const", "Math", "exp", "const", "Math", "max", "const", "Math", "const", "true"),
+            listOf("const", "Number", "MAX_SAFE_INTEGER", "const", "Number", "MIN_SAFE_INTEGER", "const", "Number", "MAX_VALUE", "const", "Number", "EPSILON", "const", "parseInt", "const", "BigInt", "const", "Math", "log", "const", "Math", "exp", "const", "Math", "max", "const", "Math", "random", "const", "true"),
             keywords("const a = Number.MAX_SAFE_INTEGER; const b = Number.MIN_SAFE_INTEGER; const c = Number.MAX_VALUE; const d = Number.EPSILON; const e = parseInt(s); const f = BigInt(s); const g = Math.log(x); const h = Math.exp(x); const i = Math.max(x, y); const j = Math.random(); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -48313,7 +48313,7 @@ class SyntaxLanguageTest {
             keywords("a := math.Sin(x); b := math.Cos(x); c := math.Sqrt(x); d := math.Pow(x, y); e := math.Abs(x); f := math.Floor(x); g := math.Ceil(x); h := math.Round(x); i := math.Pi; j := math.E; var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("NewInt", "NewFloat", "Log", "Exp", "Max", "Inf", "NaN", "var", "true"),
+            listOf("NewInt", "NewFloat", "Intn", "Log", "Exp", "Max", "Inf", "NaN", "var", "true"),
             keywords("a := big.NewInt(n); b := big.NewFloat(x); c := rand.Intn(n); d := math.Log(x); e := math.Exp(x); f := math.Max(x, y); g := math.Inf(n); h := math.NaN(); var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
@@ -48403,7 +48403,7 @@ class SyntaxLanguageTest {
             keywords("local a = math.sin(x); local b = math.cos(x); local c = math.sqrt(x); local d = math.pi; local e = math.huge; local f = math.maxinteger; local g = math.mininteger; local h = math.floor(x); local i = math.ceil(x); local y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
-            listOf("local", "math", "abs", "local", "math", "log", "local", "math", "exp", "local", "math", "max", "local", "math", "min", "local", "math", "local", "true"),
+            listOf("local", "math", "abs", "local", "math", "log", "local", "math", "exp", "local", "math", "max", "local", "math", "min", "local", "math", "random", "local", "true"),
             keywords("local a = math.abs(x); local b = math.log(x); local c = math.exp(x); local d = math.max(x, y); local e = math.min(x, y); local f = math.random(n); local y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
@@ -48448,7 +48448,7 @@ class SyntaxLanguageTest {
             keywords("a = :math.pow(x, y); b = :math.log(x); c = :math.exp(x); d = abs(x); e = min(x, y); f = max(x, y); g = round(x); y = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
-            listOf("SELECT", "SIN", "COS", "SQRT", "POWER", "ABS", "ROUND", "FLOOR", "CEILING", "PI", "FROM", "WHERE", "TRUE"),
+            listOf("SELECT", "SIN", "COS", "SQRT", "POWER", "ABS", "ROUND", "FLOOR", "CEILING", "PI", "RAND", "FROM", "WHERE", "TRUE"),
             keywords("SELECT SIN(x), COS(x), SQRT(x), POWER(x, y), ABS(x), ROUND(x), FLOOR(x), CEILING(x), PI(), RAND() FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
         )
         assertEquals(
@@ -53819,6 +53819,490 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("xs.sort(); true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun rnd286KotlinJavaPythonJs() {
+        // v0.1.286 random audit: Kotlin Random and nextInt, Java ThreadLocalRandom and UUID, Python randint and uuid4, JS Math.random dye; modules and Default stay plain, TS confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Random", "val", "nextInt", "val", "nextDouble", "val", "nextFloat", "val", "nextBoolean", "val", "nextLong", "val", "random", "val", "randomOrNull", "val", "shuffled", "val", "UUID", "randomUUID", "val", "Random", "nextInt", "val", "true"),
+            keywords("val r = Random(42); val a = r.nextInt(10); val b = r.nextDouble(); val c = r.nextFloat(); val d = r.nextBoolean(); val e = r.nextLong(); val f = xs.random(); val g = xs.randomOrNull(); val h = xs.shuffled(); val i = UUID.randomUUID(); val j = Random.Default.nextInt(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val r = Random(42); val a = r.nextInt(10); val b = r.nextDouble(); val c = r.nextFloat(); val d = r.nextBoolean(); val e = r.nextLong(); val f = xs.random(); val g = xs.randomOrNull(); val h = xs.shuffled(); val i = UUID.randomUUID(); val j = Random.Default.nextInt(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "nextBytes", "val", "nextBits", "val", "random", "val", "Random", "nextInt", "val", "true"),
+            keywords("val a = r.nextBytes(8); val b = r.nextBits(8); val c = xs.random(r); val d = Random.nextInt(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = r.nextBytes(8); val b = r.nextBits(8); val c = xs.random(r); val d = Random.nextInt(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Random", "new", "Random", "int", "nextInt", "double", "nextDouble", "boolean", "nextBoolean", "SecureRandom", "new", "SecureRandom", "ThreadLocalRandom", "ThreadLocalRandom", "UUID", "UUID", "randomUUID", "double", "Math", "random", "Collections", "shuffle", "boolean", "true"),
+            keywords("Random r = new Random(42); int a = r.nextInt(10); double b = r.nextDouble(); boolean c = r.nextBoolean(); SecureRandom s = new SecureRandom(); ThreadLocalRandom t = ThreadLocalRandom.current(); UUID u = UUID.randomUUID(); double d = Math.random(); Collections.shuffle(xs); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Random r = new Random(42); int a = r.nextInt(10); double b = r.nextDouble(); boolean c = r.nextBoolean(); SecureRandom s = new SecureRandom(); ThreadLocalRandom t = ThreadLocalRandom.current(); UUID u = UUID.randomUUID(); double d = Math.random(); Collections.shuffle(xs); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("float", "nextFloat", "long", "nextLong", "double", "nextGaussian", "SplittableRandom", "new", "SplittableRandom", "UUID", "UUID", "UUID", "UUID", "nameUUIDFromBytes", "boolean", "true"),
+            keywords("float a = r.nextFloat(); long b = r.nextLong(); double c = r.nextGaussian(); SplittableRandom s = new SplittableRandom(); UUID u = UUID.fromString(t); UUID v = UUID.nameUUIDFromBytes(bs); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("float a = r.nextFloat(); long b = r.nextLong(); double c = r.nextGaussian(); SplittableRandom s = new SplittableRandom(); UUID u = UUID.fromString(t); UUID v = UUID.nameUUIDFromBytes(bs); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("import", "import", "randint", "randrange", "choice", "choices", "shuffle", "seed", "uniform", "sample", "uuid4", "uuid1", "UUID", "int", "True"),
+            keywords("import random\nimport uuid\na = random.random()\nb = random.randint(1, 6)\nc = random.randrange(10)\nd = random.choice(xs)\ne = random.choices(xs, k=2)\nrandom.shuffle(xs)\nrandom.seed(42)\nf = random.uniform(0, 1)\ng = random.sample(xs, 2)\nh = uuid.uuid4()\ni = uuid.uuid1()\nj = uuid.UUID(int=1)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import random\nimport uuid\na = random.random()\nb = random.randint(1, 6)\nc = random.randrange(10)\nd = random.choice(xs)\ne = random.choices(xs, k=2)\nrandom.shuffle(xs)\nrandom.seed(42)\nf = random.uniform(0, 1)\ng = random.sample(xs, 2)\nh = uuid.uuid4()\ni = uuid.uuid1()\nj = uuid.UUID(int=1)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("getrandbits", "randbytes", "gauss", "uuid3", "uuid5", "Random", "SystemRandom", "True"),
+            keywords("a = random.getrandbits(8)\nb = random.randbytes(8)\nc = random.gauss(0, 1)\nd = uuid.uuid3(ns, name)\ne = uuid.uuid5(ns, name)\nf = random.Random(42)\ng = random.SystemRandom()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = random.getrandbits(8)\nb = random.randbytes(8)\nc = random.gauss(0, 1)\nd = uuid.uuid3(ns, name)\ne = uuid.uuid5(ns, name)\nf = random.Random(42)\ng = random.SystemRandom()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "Math", "random", "let", "crypto", "randomUUID", "let", "crypto", "getRandomValues", "const", "true"),
+            keywords("let a = Math.random(); let b = crypto.randomUUID(); let c = crypto.getRandomValues(arr); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Math.random(); let b = crypto.randomUUID(); let c = crypto.getRandomValues(arr); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Math", "floor", "Math", "random", "const", "true"),
+            keywords("let a = Math.floor(Math.random() * 6); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Math.floor(Math.random() * 6); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "number", "Math", "random", "let", "string", "crypto", "randomUUID", "const", "boolean", "true"),
+            keywords("let a: number = Math.random(); let b: string = crypto.randomUUID(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: number = Math.random(); let b: string = crypto.randomUUID(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun rnd286RustGoSwiftDartScala() {
+        // v0.1.286 random audit: Rust gen_range and new_v4, Go Intn and Shuffle, Swift random and UUID, Dart nextInt, Scala Random and shuffle dye; rand package and secure stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "mut", "rand", "thread_rng", "let", "gen_range", "let", "gen", "f64", "let", "choose", "mut", "shuffle", "mut", "let", "Uuid", "new_v4", "let", "StdRng", "seed_from_u64", "let", "true"),
+            keywords("let mut rng = rand::thread_rng(); let a = rng.gen_range(1..7); let b = rng.gen::<f64>(); let c = xs.choose(&mut rng); xs.shuffle(&mut rng); let d = Uuid::new_v4(); let e = StdRng::seed_from_u64(42); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let mut rng = rand::thread_rng(); let a = rng.gen_range(1..7); let b = rng.gen::<f64>(); let c = xs.choose(&mut rng); xs.shuffle(&mut rng); let d = Uuid::new_v4(); let e = StdRng::seed_from_u64(42); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "gen_bool", "let", "gen_ratio", "let", "choose_multiple", "mut", "let", "SmallRng", "from_entropy", "let", "mut", "let", "true"),
+            keywords("let a = rng.gen_bool(0.5); let b = rng.gen_ratio(1, 3); let c = xs.choose_multiple(&mut rng, 2); let d = SmallRng::from_entropy(); let e = rng.fill(&mut bs); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = rng.gen_bool(0.5); let b = rng.gen_ratio(1, 3); let c = xs.choose_multiple(&mut rng, 2); let d = SmallRng::from_entropy(); let e = rng.fill(&mut bs); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("Intn", "Float64", "Shuffle", "len", "Int", "Perm", "NewSource", "var", "true"),
+            keywords("a := rand.Intn(10)\nb := rand.Float64()\nrand.Shuffle(len(xs), swap)\nc := rand.Int()\nd := rand.Perm(5)\nr := rand.New(rand.NewSource(42))\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a := rand.Intn(10)\nb := rand.Float64()\nrand.Shuffle(len(xs), swap)\nc := rand.Int()\nd := rand.Perm(5)\nr := rand.New(rand.NewSource(42))\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Int31", "Int63", "Uint32", "Float32", "ExpFloat64", "NormFloat64", "Seed", "var", "true"),
+            keywords("a := rand.Int31()\nb := rand.Int63()\nc := rand.Uint32()\nd := rand.Float32()\ne := rand.ExpFloat64()\nf := rand.NormFloat64()\nrand.Seed(42)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a := rand.Int31()\nb := rand.Int63()\nc := rand.Uint32()\nd := rand.Float32()\ne := rand.ExpFloat64()\nf := rand.NormFloat64()\nrand.Seed(42)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "Int", "random", "in", "let", "Double", "random", "in", "let", "Bool", "random", "let", "randomElement", "let", "shuffled", "let", "UUID", "let", "uuidString", "var", "shuffle", "let", "true"),
+            keywords("let a = Int.random(in: 1...6); let b = Double.random(in: 0...1); let c = Bool.random(); let d = xs.randomElement(); let e = xs.shuffled(); let f = UUID(); let g = f.uuidString; var h = xs; h.shuffle(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Int.random(in: 1...6); let b = Double.random(in: 0...1); let c = Bool.random(); let d = xs.randomElement(); let e = xs.shuffled(); let f = UUID(); let g = f.uuidString; var h = xs; h.shuffle(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "SystemRandomNumberGenerator", "let", "Int", "random", "in", "let", "arc4random", "let", "arc4random_uniform", "let", "true"),
+            keywords("var g = SystemRandomNumberGenerator(); let a = Int.random(in: 1...6, using: &g); let b = arc4random(); let c = arc4random_uniform(6); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var g = SystemRandomNumberGenerator(); let a = Int.random(in: 1...6, using: &g); let b = arc4random(); let c = arc4random_uniform(6); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Random", "var", "nextInt", "var", "nextDouble", "var", "nextBool", "shuffle", "var", "true"),
+            keywords("var r = Random(42); var a = r.nextInt(10); var b = r.nextDouble(); var c = r.nextBool(); xs.shuffle(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var r = Random(42); var a = r.nextInt(10); var b = r.nextDouble(); var c = r.nextBool(); xs.shuffle(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Random", "var", "nextInt", "var", "true"),
+            keywords("var r = Random.secure(); var a = r.nextInt(10); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var r = Random.secure(); var a = r.nextInt(10); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "new", "Random", "val", "nextInt", "val", "nextDouble", "val", "Random", "shuffle", "val", "UUID", "randomUUID", "val", "alphanumeric", "val", "true"),
+            keywords("val r = new Random(42); val a = r.nextInt(10); val b = r.nextDouble(); val c = Random.shuffle(xs); val d = UUID.randomUUID(); val e = r.alphanumeric; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val r = new Random(42); val a = r.nextInt(10); val b = r.nextDouble(); val c = Random.shuffle(xs); val d = UUID.randomUUID(); val e = r.alphanumeric; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "nextBoolean", "val", "nextFloat", "val", "nextLong", "val", "nextGaussian", "val", "between", "val", "true"),
+            keywords("val a = r.nextBoolean(); val b = r.nextFloat(); val c = r.nextLong(); val d = r.nextGaussian(); val e = r.between(1, 7); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = r.nextBoolean(); val b = r.nextFloat(); val c = r.nextLong(); val d = r.nextGaussian(); val e = r.between(1, 7); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun rnd286HsRubyCsPhpLua() {
+        // v0.1.286 random audit: Haskell randomRIO and StdGen, Ruby sample and uuid, C# Random and NewGuid, PHP mt_rand and uniqid, Lua math.random dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("randomRIO", "randomIO", "newStdGen", "mkStdGen", "getStdGen", "randomR", "True"),
+            keywords("a = randomRIO (1, 6)\nb = randomIO\nc = newStdGen\nd = mkStdGen 42\ne = getStdGen\nf = randomR (1, 6) g\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = randomRIO (1, 6)\nb = randomIO\nc = newStdGen\nd = mkStdGen 42\ne = getStdGen\nf = randomR (1, 6) g\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("uniformR", "randoms", "split", "StdGen", "True"),
+            keywords("a = uniformR (1, 6) g\nb = randoms g\nc = split g\nd = StdGen\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = uniformR (1, 6) g\nb = randoms g\nc = split g\nd = StdGen\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("rand", "sample", "shuffle", "SecureRandom", "uuid", "SecureRandom", "hex", "Random", "new", "srand", "true"),
+            keywords("a = rand(6)\nb = xs.sample\nc = xs.shuffle\nd = SecureRandom.uuid\ne = SecureRandom.hex(8)\nf = Random.new(42)\ng = srand(42)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = rand(6)\nb = xs.sample\nc = xs.shuffle\nd = SecureRandom.uuid\ne = SecureRandom.hex(8)\nf = Random.new(42)\ng = srand(42)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("SecureRandom", "random_number", "SecureRandom", "base64", "sample", "Random", "rand", "true"),
+            keywords("a = SecureRandom.random_number(6)\nb = SecureRandom.base64(8)\nc = xs.sample(2)\nd = Random.rand(6)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = SecureRandom.random_number(6)\nb = SecureRandom.base64(8)\nc = xs.sample(2)\nd = Random.rand(6)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "new", "Random", "int", "Next", "double", "NextDouble", "var", "Guid", "NewGuid", "var", "Guid", "NewGuid", "ToString", "RandomNumberGenerator", "int", "Random", "Shared", "Next", "bool", "true"),
+            keywords("var r = new Random(42); int a = r.Next(10); double b = r.NextDouble(); var g = Guid.NewGuid(); var s = Guid.NewGuid().ToString(); RandomNumberGenerator.Fill(bytes); int c = Random.Shared.Next(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var r = new Random(42); int a = r.Next(10); double b = r.NextDouble(); var g = Guid.NewGuid(); var s = Guid.NewGuid().ToString(); RandomNumberGenerator.Fill(bytes); int c = Random.Shared.Next(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("long", "NextInt64", "float", "NextSingle", "NextBytes", "int", "RandomNumberGenerator", "GetInt32", "bool", "true"),
+            keywords("long a = r.NextInt64(); float b = r.NextSingle(); r.NextBytes(bs); int c = RandomNumberGenerator.GetInt32(6); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("long a = r.NextInt64(); float b = r.NextSingle(); r.NextBytes(bs); int c = RandomNumberGenerator.GetInt32(6); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "rand", "\$b", "mt_rand", "\$c", "random_int", "\$d", "random_bytes", "\$e", "uniqid", "mt_srand", "srand", "shuffle", "\$xs", "\$f", "array_rand", "\$xs", "\$y", "true"),
+            keywords("<?php \$a = rand(1, 6); \$b = mt_rand(1, 6); \$c = random_int(1, 6); \$d = random_bytes(8); \$e = uniqid(); mt_srand(42); srand(42); shuffle(\$xs); \$f = array_rand(\$xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = rand(1, 6); \$b = mt_rand(1, 6); \$c = random_int(1, 6); \$d = random_bytes(8); \$e = uniqid(); mt_srand(42); srand(42); shuffle(\$xs); \$f = array_rand(\$xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "lcg_value", "\$b", "mt_getrandmax", "\$c", "getrandmax", "\$d", "uniqid", "true", "\$y", "true"),
+            keywords("<?php \$a = lcg_value(); \$b = mt_getrandmax(); \$c = getrandmax(); \$d = uniqid('pre', true); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("'pre'"),
+            strings("<?php \$a = lcg_value(); \$b = mt_getrandmax(); \$c = getrandmax(); \$d = uniqid('pre', true); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "math", "random", "local", "math", "random", "math", "randomseed", "local", "true"),
+            keywords("local a = math.random(6)\nlocal b = math.random()\nmath.randomseed(42)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = math.random(6)\nlocal b = math.random()\nmath.randomseed(42)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "math", "random", "local", "true"),
+            keywords("local a = math.random(1, 6)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = math.random(1, 6)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+    }
+
+    @Test
+    fun rnd286ElixirGroovyCCppObjcSqlConfirm() {
+        // v0.1.286 random audit: Elixir uniform and random, Groovy Random and UUID, C rand and RAND_MAX, C++ mt19937 and distributions, ObjC arc4random and NSUUID, SQL RAND and NEWID dye; shell RANDOM and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf(":rand", "uniform", "Enum", "random", "Enum", "shuffle", ":rand", "seed", ":exsss", "true"),
+            keywords("a = :rand.uniform(6)\nb = Enum.random(xs)\nc = Enum.shuffle(xs)\nd = :rand.seed(:exsss, {1, 2, 3})\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = :rand.uniform(6)\nb = Enum.random(xs)\nc = Enum.shuffle(xs)\nd = :rand.seed(:exsss, {1, 2, 3})\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf(":rand", "uniform", ":rand", "normal", "true"),
+            keywords("a = :rand.uniform()\nb = :rand.normal()\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = :rand.uniform()\nb = :rand.normal()\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("def", "new", "Random", "def", "nextInt", "def", "shuffled", "def", "UUID", "randomUUID", "def", "Math", "random", "def", "true"),
+            keywords("def r = new Random(42); def a = r.nextInt(10); def b = xs.shuffled(); def c = UUID.randomUUID(); def d = Math.random(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def r = new Random(42); def a = r.nextInt(10); def b = xs.shuffled(); def c = UUID.randomUUID(); def d = Math.random(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "SecureRandom", "def", "nextDouble", "def", "true"),
+            keywords("def a = new SecureRandom(); def b = r.nextDouble(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new SecureRandom(); def b = r.nextDouble(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("srand", "int", "rand", "long", "random", "srandom", "int", "RAND_MAX", "bool", "true"),
+            keywords("srand(42); int a = rand() % 6; long b = random(); srandom(42); int c = RAND_MAX; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("srand(42); int a = rand() % 6; long b = random(); srandom(42); int c = RAND_MAX; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("uint32_t", "arc4random", "uint32_t", "arc4random_uniform", "bool", "true"),
+            keywords("uint32_t a = arc4random(); uint32_t b = arc4random_uniform(6); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("uint32_t a = arc4random(); uint32_t b = arc4random_uniform(6); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("mt19937", "random_device", "uniform_int_distribution", "int", "uniform_real_distribution", "double", "int", "shuffle", "begin", "end", "default_random_engine", "bool", "true"),
+            keywords("std::mt19937 rng(42); std::random_device rd; std::uniform_int_distribution<int> dist(1, 6); std::uniform_real_distribution<double> rd2(0, 1); int a = dist(rng); std::shuffle(xs.begin(), xs.end(), rng); std::default_random_engine eng; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::mt19937 rng(42); std::random_device rd; std::uniform_int_distribution<int> dist(1, 6); std::uniform_real_distribution<double> rd2(0, 1); int a = dist(rng); std::shuffle(xs.begin(), xs.end(), rng); std::default_random_engine eng; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("seed_seq", "minstd_rand", "ranlux24", "ranlux48", "knuth_b", "bernoulli_distribution", "normal_distribution", "double", "binomial_distribution", "int", "poisson_distribution", "int", "exponential_distribution", "double", "double", "generate_canonical", "double", "bool", "true"),
+            keywords("std::seed_seq seq{1, 2}; std::minstd_rand e1; std::ranlux24 e2; std::ranlux48 e3; std::knuth_b e4; std::bernoulli_distribution bd; std::normal_distribution<double> nd; std::binomial_distribution<int> bid; std::poisson_distribution<int> pd; std::exponential_distribution<double> ed; double a = std::generate_canonical<double, 10>(rng); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::seed_seq seq{1, 2}; std::minstd_rand e1; std::ranlux24 e2; std::ranlux48 e3; std::knuth_b e4; std::bernoulli_distribution bd; std::normal_distribution<double> nd; std::binomial_distribution<int> bid; std::poisson_distribution<int> pd; std::exponential_distribution<double> ed; double a = std::generate_canonical<double, 10>(rng); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("arc4random", "arc4random_uniform", "NSUUID", "NSUUID", "UUID", "NSString", "UUIDString", "BOOL", "YES"),
+            keywords("uint32_t a = arc4random(); uint32_t b = arc4random_uniform(6); NSUUID *u = [NSUUID UUID]; NSString *s = [u UUIDString]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("uint32_t a = arc4random(); uint32_t b = arc4random_uniform(6); NSUUID *u = [NSUUID UUID]; NSString *s = [u UUIDString]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSUUID", "NSUUID", "alloc", "initWithUUIDString", "BOOL", "YES"),
+            keywords("NSUUID *u = [[NSUUID alloc] initWithUUIDString:s]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSUUID *u = [[NSUUID alloc] initWithUUIDString:s]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "RAND", "UUID", "NEWID", "RANDOM", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT RAND(), UUID(), NEWID(), RANDOM() FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT RAND(), UUID(), NEWID(), RANDOM() FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "NEWSEQUENTIALID", "UUID_SHORT", "RAND", "FROM"),
+            keywords("SELECT NEWSEQUENTIALID(), UUID_SHORT(), RAND(42) FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT NEWSEQUENTIALID(), UUID_SHORT(), RAND(42) FROM t;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("a=\$RANDOM\nb=\$(shuf -i 1-6 -n 1)\nc=\$(uuidgen)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$RANDOM", "\$(shuf -i 1-6 -n 1)", "\$(uuidgen)"),
+            strings("a=\$RANDOM\nb=\$(shuf -i 1-6 -n 1)\nc=\$(uuidgen)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("echo \$RANDOM\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$RANDOM"),
+            strings("echo \$RANDOM\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "order", "z-index"),
+            keywords("a { order: 2; z-index: 1; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { order: 2; z-index: 1; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a: random\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a: random\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a = \"random\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"random\""),
+            strings("a = \"random\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"a\": \"random\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"random\"", "\"flag\""),
+            strings("{\"a\": \"random\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<a", "id", "</a"),
+            keywords("<a id=\"uuid\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"uuid\""),
+            strings("<a id=\"uuid\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>random true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>random true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("`Math.random()` true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("`Math.random()`"),
+            strings("`Math.random()` true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+let a = Math.random(); const y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("+let a = Math.random(); const y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("a", "flag", "true"),
+            keywords("a=random\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a=random\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("mov", "eax", "ret"),
+            keywords("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Math.random(); true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Math.random(); true", SyntaxLanguage.PLAIN)
         )
     }
 }

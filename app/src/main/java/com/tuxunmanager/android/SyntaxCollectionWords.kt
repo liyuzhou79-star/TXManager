@@ -3030,3 +3030,132 @@ internal val OBJECTIVE_C_ORD_WORDS = OBJECTIVE_C_FMT_WORDS + setOf(
     "NSComparisonResult", "sortedArrayUsingComparator", "sortedArrayUsingSelector", "sortUsingComparator",
     "sortUsingSelector", "compare"
 )
+
+/** Random and UUID, nextInt and randomOrNull beside shuffled. (v0.1.286 random audit). */
+internal val KOTLIN_RND_WORDS = KOTLIN_ORD_WORDS + setOf(
+    "Random", "UUID", "nextInt", "nextDouble",
+    "nextFloat", "nextBoolean", "nextLong", "nextBytes",
+    "nextBits", "random", "randomOrNull", "randomUUID"
+)
+
+/** Random and ThreadLocalRandom, UUID and nextInt beside SecureRandom. (v0.1.286 random audit). */
+internal val JAVA_RND_WORDS = JAVA_ORD_WORDS + setOf(
+    "Random", "ThreadLocalRandom", "UUID", "randomUUID",
+    "nextInt", "nextDouble", "nextBoolean", "nextFloat",
+    "nextLong", "nextGaussian", "SplittableRandom", "nameUUIDFromBytes", "random"
+)
+
+/** randint and choice, uuid4 and UUID beside sorted; random and uuid modules stay plain. (v0.1.286 random audit). */
+internal val PYTHON_RND_WORDS = PYTHON_ORD_WORDS + setOf(
+    "randint", "randrange", "choice", "choices",
+    "shuffle", "seed", "uniform", "sample",
+    "uuid4", "uuid1", "uuid3", "uuid5",
+    "UUID", "getrandbits", "randbytes", "gauss",
+    "Random", "SystemRandom"
+)
+
+/** Math.random beside crypto randomUUID; TypeScript inherits. (v0.1.286 random audit). */
+internal val JAVASCRIPT_RND_WORDS = JAVASCRIPT_FMT_WORDS + setOf(
+    "random"
+)
+
+/** gen_range and choose, Uuid new_v4 beside thread_rng. (v0.1.286 random audit). */
+internal val RUST_RND_WORDS = RUST_ORD_WORDS + setOf(
+    "gen_range", "choose", "shuffle", "Uuid",
+    "new_v4", "gen_bool", "gen_ratio", "choose_multiple",
+    "from_entropy", "seed_from_u64"
+)
+
+/** Intn and Shuffle, Perm and Seed beside Sort; rand package stays plain. (v0.1.286 random audit). */
+internal val GO_RND_WORDS = GO_ORD_WORDS + setOf(
+    "Intn", "Float64", "Shuffle", "Int",
+    "Perm", "NewSource", "Int31",
+    "Int63", "Uint32", "Float32", "ExpFloat64",
+    "NormFloat64", "Seed"
+)
+
+/** random and randomElement, UUID beside shuffled. (v0.1.286 random audit). */
+internal val SWIFT_RND_WORDS = SWIFT_ORD_WORDS + setOf(
+    "random", "randomElement", "UUID", "uuidString",
+    "SystemRandomNumberGenerator", "arc4random", "arc4random_uniform"
+)
+
+/** nextInt and nextBool beside Random. (v0.1.286 random audit). */
+internal val DART_RND_WORDS = DART_ORD_WORDS + setOf(
+    "nextInt", "nextDouble", "nextBool"
+)
+
+/** Random and shuffle, UUID and alphanumeric beside sorted. (v0.1.286 random audit). */
+internal val SCALA_RND_WORDS = SCALA_ORD_WORDS + setOf(
+    "Random", "UUID", "randomUUID", "nextInt",
+    "nextDouble", "shuffle", "alphanumeric", "nextBoolean",
+    "nextFloat", "nextLong", "nextGaussian", "between"
+)
+
+/** randomRIO and newStdGen, StdGen beside sort. (v0.1.286 random audit). */
+internal val HASKELL_RND_WORDS = HASKELL_ORD_WORDS + setOf(
+    "randomRIO", "randomIO", "newStdGen", "mkStdGen",
+    "getStdGen", "randomR", "uniformR", "randoms",
+    "split", "StdGen"
+)
+
+/** sample and uuid, Random beside rand and SecureRandom. (v0.1.286 random audit). */
+internal val RUBY_RND_WORDS = RUBY_ORD_WORDS + setOf(
+    "sample", "uuid", "hex", "base64",
+    "random_number", "Random"
+)
+
+/** Random and NewGuid, Next beside Guid. (v0.1.286 random audit). */
+internal val CSHARP_RND_WORDS = CSHARP_ORD_WORDS + setOf(
+    "Random", "NewGuid", "Next", "NextDouble",
+    "Shared", "NextInt64", "NextSingle", "NextBytes",
+    "GetInt32"
+)
+
+/** rand and mt_rand, uniqid beside random_int; stored lowercase. (v0.1.286 random audit). */
+internal val PHP_RND_WORDS = PHP_ORD_WORDS + setOf(
+    "rand", "mt_rand", "uniqid", "mt_srand",
+    "srand", "array_rand", "lcg_value", "mt_getrandmax",
+    "getrandmax"
+)
+
+/** math.random and randomseed beside math. (v0.1.286 random audit). */
+internal val LUA_RND_WORDS = LUA_LOG_WORDS + setOf(
+    "random", "randomseed"
+)
+
+/** uniform and random, seed beside Enum shuffle. (v0.1.286 random audit). */
+internal val ELIXIR_RND_WORDS = ELIXIR_ORD_WORDS + setOf(
+    "uniform", "random", "seed", "normal"
+)
+
+/** Random and UUID, nextInt and random beside SecureRandom. (v0.1.286 random audit). */
+internal val GROOVY_RND_WORDS = GROOVY_ORD_WORDS + setOf(
+    "Random", "UUID", "randomUUID", "nextInt",
+    "nextDouble", "random"
+)
+
+/** rand and srand, RAND_MAX and arc4random beside qsort. (v0.1.286 random audit). */
+internal val C_RND_WORDS = C_ORD_WORDS + setOf(
+    "rand", "srand", "random", "srandom",
+    "RAND_MAX", "arc4random", "arc4random_uniform"
+)
+
+/** mt19937 and random_device, distributions beside shuffle; std stays plain. (v0.1.286 random audit). */
+internal val CPLUSPLUS_RND_WORDS = CPLUSPLUS_ORD_WORDS + setOf(
+    "mt19937", "random_device", "uniform_int_distribution", "uniform_real_distribution",
+    "default_random_engine", "seed_seq", "minstd_rand", "ranlux24",
+    "ranlux48", "knuth_b", "bernoulli_distribution", "normal_distribution",
+    "binomial_distribution", "poisson_distribution", "exponential_distribution", "generate_canonical"
+)
+
+/** arc4random and NSUUID, UUIDString beside NSArray. (v0.1.286 random audit). */
+internal val OBJECTIVE_C_RND_WORDS = OBJECTIVE_C_ORD_WORDS + setOf(
+    "arc4random", "arc4random_uniform", "NSUUID", "UUID",
+    "UUIDString", "initWithUUIDString"
+)
+
+/** RAND and NEWID beside UUID and RANDOM. (v0.1.286 random audit). */
+internal val SQL_RND_FUNCTIONS = SQL_FMT_FUNCTIONS + setOf(
+    "RAND", "NEWID", "NEWSEQUENTIALID", "UUID_SHORT"
+)
