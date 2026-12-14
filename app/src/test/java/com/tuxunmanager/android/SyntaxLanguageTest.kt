@@ -44906,7 +44906,8 @@ class SyntaxLanguageTest {
             keywords("let xs = vec![1, true];\nlet y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("int", "true"),
+            // Point dyes since v0.1.279 (image.Point).
+            listOf("Point", "int", "true"),
             keywords("xs := []Point{{1, 2}, {3, 4}}\nys := [][]int{{1}, {2}}\ny := true", SyntaxLanguage.GO)
         )
         assertEquals(
@@ -50672,6 +50673,294 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             keywords("+reflect true\n-proxy line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun gfx279KotlinJavaJsPy() {
+        // v0.1.279 graphics audit: Kotlin and Java Canvas and drawRect, JS/TS getContext and fillRect and Python Image and ImageDraw words dye; matplotlib, pygame and cv2 forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Canvas", "val", "Paint", "val", "Path", "val", "Rect", "val", "RectF", "val", "true"),
+            keywords("val c: Canvas = x; val p = Paint(); val path = Path(); val r = Rect(); val rf = RectF(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "BitmapFactory", "decodeFile", "val", "Bitmap", "drawRect", "drawCircle", "val", "true"),
+            keywords("val b = BitmapFactory.decodeFile(name); val bmp: Bitmap = x; c.drawRect(r, p); c.drawCircle(x, y, radius, p); val z = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("drawText", "drawLine", "drawBitmap", "drawPath", "val", "true"),
+            keywords("c.drawText(text, x, y, p); c.drawLine(a, b, c2, d, p); c.drawBitmap(bmp, x, y, p); c.drawPath(path, p); val z = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Color", "val", "Color", "val", "Color", "parseColor", "val", "true"),
+            keywords("val col = Color.RED; val col2 = Color.rgb(r, g, b); val col3 = Color.parseColor(name); val z = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Canvas", "drawRect", "drawCircle", "val", "val", "true"),
+            keywords("Canvas(modifier) { drawRect(color); drawCircle(color) }; val s: DrawScope = x; val z = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Canvas", "Paint", "new", "Paint", "Path", "new", "Path", "Rect", "new", "Rect", "RectF", "new", "RectF", "boolean", "true"),
+            keywords("Canvas c = x; Paint p = new Paint(); Path path = new Path(); Rect r = new Rect(); RectF rf = new RectF(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Bitmap", "BitmapFactory", "decodeFile", "drawRect", "drawCircle", "drawText", "boolean", "true"),
+            keywords("Bitmap bmp = BitmapFactory.decodeFile(name); c.drawRect(r, p); c.drawCircle(x, y, radius, p); c.drawText(text, x, y, p); boolean z = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("int", "Color", "int", "Color", "int", "Color", "parseColor", "drawLine", "drawBitmap", "boolean", "true"),
+            keywords("int col = Color.RED; int col2 = Color.rgb(r, g, b); int col3 = Color.parseColor(name); c.drawLine(a, b, c2, d, p); c.drawBitmap(bmp, x, y, p); boolean z = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "getContext", "fillRect", "arc", "beginPath", "const", "true"),
+            keywords("const ctx = canvas.getContext(kind); ctx.fillRect(x, y, w, h); ctx.arc(x, y, r, a, b); ctx.beginPath(); const z = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("moveTo", "lineTo", "stroke", "fill", "clearRect", "closePath", "const", "true"),
+            keywords("ctx.moveTo(x, y); ctx.lineTo(x, y); ctx.stroke(); ctx.fill(); ctx.clearRect(x, y, w, h); ctx.closePath(); const z = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "getContext", "clearColor", "drawArrays", "count", "const", "new", "CanvasRenderingContext2D", "const", "true"),
+            keywords("const gl = canvas.getContext(kind); gl.clearColor(r, g, b, a); gl.drawArrays(mode, first, count); const c2 = new CanvasRenderingContext2D(); const z = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "Image", "const", "new", "Audio", "const", "document", "createElement", "requestAnimationFrame", "const", "off", "new", "OffscreenCanvas", "const", "true"),
+            keywords("const img = new Image(); const aud = new Audio(src); const vid = document.createElement(tag); requestAnimationFrame(tick); const off = new OffscreenCanvas(w, h); const z = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "WebGLRenderingContext", "fillText", "drawImage", "const", "true"),
+            keywords("const wgl = new WebGLRenderingContext(); ctx.fillText(text, x, y); ctx.drawImage(img, x, y); const z = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "CanvasRenderingContext2D", "fillRect", "requestAnimationFrame", "const", "boolean", "true"),
+            keywords("const ctx: CanvasRenderingContext2D = x; ctx.fillRect(x, y, w, h); requestAnimationFrame(tick); const z: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("Image", "open", "ImageDraw", "True"),
+            keywords("img = Image.open(name); d = ImageDraw.Draw(img); d.rectangle(box); img.save(name); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("plt.plot(xs, ys); plt.show(); fig = pyplot.figure(); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("pygame.init(); screen = pygame.display.set_mode(size); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("img = cv2.imread(name); cv2.imshow(win, img); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun gfx279GoCCppObjcSwift() {
+        // v0.1.279 graphics audit: Go NewRGBA, C and C++ glBegin and SDL_Init, Objective-C CGContextRef and Swift CGPath words dye; gg, cairo and stb forms stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NewRGBA", "RGBA", "Draw", "var", "true"),
+            keywords("img := image.NewRGBA(rect); col := color.RGBA{}; draw.Draw(img, rect, src, pt, draw.Src); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "true"),
+            keywords("dc := gg.NewContext(w, h); dc.DrawCircle(x, y, r); dc.Fill(); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "true"),
+            keywords("let img = image::open(name); let buf = ImageBuffer::new(w, h); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "true"),
+            keywords("let instance = wgpu::Instance::new(desc); let px = Pixels::new(w, h, surface); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("glBegin", "glVertex2f", "glVertex3f", "glEnd", "glClear", "int"),
+            keywords("glBegin(mode); glVertex2f(x, y); glVertex3f(x, y, z); glEnd(); glClear(mask); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("glClearColor", "glDrawArrays", "glViewport", "int"),
+            keywords("glClearColor(r, g, b, a); glDrawArrays(mode, first, count); glViewport(x, y, w, h); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("SDL_Init", "SDL_Window", "SDL_CreateWindow", "SDL_Renderer", "SDL_CreateRenderer", "int"),
+            keywords("SDL_Init(flags); SDL_Window *win = SDL_CreateWindow(title, x, y, w, h, flags); SDL_Renderer *ren = SDL_CreateRenderer(win, idx, flags); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("unsigned", "char", "int"),
+            keywords("cairo_t *cr = cairo_create(surface); cairo_set_source_rgb(cr, r, g, b); cairo_fill(cr); unsigned char *data = stbi_load(name, w, h, comp, req); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("glBegin", "glVertex3f", "glEnd", "glDrawArrays", "count", "SDL_Init", "bool", "true"),
+            keywords("glBegin(mode); glVertex3f(x, y, z); glEnd(); glDrawArrays(mode, first, count); SDL_Init(flags); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "bool", "true"),
+            keywords("cairo_t *cr = cairo_create(surface); auto *data = stbi_load(name, w, h, comp, req); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("CGContextRef", "UIGraphicsGetCurrentContext", "CGContextSetFillColorWithColor", "CGContextFillRect", "BOOL", "YES"),
+            keywords("CGContextRef ctx = UIGraphicsGetCurrentContext(); CGContextSetFillColorWithColor(ctx, col); CGContextFillRect(ctx, rect); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("CGPathRef", "CGPathCreateMutable", "UIImage", "UIImage", "imageNamed", "NSImage", "BOOL", "YES"),
+            keywords("CGPathRef path = CGPathCreateMutable(); UIImage *img = [UIImage imageNamed:name]; NSImage *nimg = x; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("id", "MTLDevice", "MTLCreateSystemDefaultDevice", "AVPlayer", "AVPlayer", "playerWithURL", "BOOL", "YES"),
+            keywords("id<MTLDevice> dev = MTLCreateSystemDefaultDevice(); AVPlayer *player = [AVPlayer playerWithURL:url]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "CGContext", "let", "CGPath", "nil", "let", "UIImage", "let", "true"),
+            keywords("let ctx: CGContext = x; let path = CGPath(rect: rect, transform: nil); let img = UIImage(named: name); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "MTLDevice", "let", "AVPlayer", "let", "NSImage", "let", "true"),
+            keywords("let dev: MTLDevice = x; let player = AVPlayer(url: url); let nimg: NSImage = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun gfx279CsPhpDart() {
+        // v0.1.279 graphics audit: C# Graphics and SKCanvas, PHP imagecreate and Imagick and Dart Canvas and CustomPaint words dye; MediaPlayer form stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Graphics", "Graphics", "FromImage", "Bitmap", "new", "Bitmap", "Pen", "new", "Pen", "Brush", "Brushes", "bool", "true"),
+            keywords("Graphics g = Graphics.FromImage(bmp); Bitmap bmp = new Bitmap(w, h); Pen pen = new Pen(col); Brush brush = Brushes.Red; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("DrawRectangle", "FillEllipse", "DrawString", "bool", "true"),
+            keywords("g.DrawRectangle(pen, rect); g.FillEllipse(brush, rect); g.DrawString(text, font, brush, pt); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("SKCanvas", "SKPaint", "new", "SKPaint", "DrawRect", "new", "bool", "true"),
+            keywords("SKCanvas canvas = x; SKPaint paint = new SKPaint(); canvas.DrawRect(rect, paint); MediaPlayer mp = new MediaPlayer(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$img", "imagecreate", "\$w", "\$h", "\$col", "imagecolorallocate", "\$img", "\$r", "\$g", "\$b", "imagepng", "\$img", "\$name", "imagestring", "\$img", "\$font", "\$x", "\$y", "\$text", "\$col", "\$z", "true"),
+            keywords("<?php \$img = imagecreate(\$w, \$h); \$col = imagecolorallocate(\$img, \$r, \$g, \$b); imagepng(\$img, \$name); imagestring(\$img, \$font, \$x, \$y, \$text, \$col); \$z = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$im", "new", "Imagick", "\$name", "\$im", "resizeImage", "\$w", "\$h", "\$filter", "\$blur", "\$z", "true"),
+            keywords("<?php \$im = new Imagick(\$name); \$im->resizeImage(\$w, \$h, \$filter, \$blur); \$z = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("img = MiniMagick::Image.open(name); img.resize(size); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("new", "true"),
+            keywords("png = ChunkyPNG::Image.new(w, h); png.save(name); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("function", "end", "local", "true"),
+            keywords("function love.draw() love.graphics.rectangle(mode, x, y, w, h) end local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "Canvas", "var", "Paint", "var", "Path", "var", "Rect", "fromLTWH", "var", "true"),
+            keywords("var c = Canvas(recorder); var p = Paint(); var path = Path(); var r = Rect.fromLTWH(x, y, w, h); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Color", "drawRect", "drawCircle", "var", "true"),
+            keywords("var col = Color(value); c.drawRect(r, p); c.drawCircle(center, radius, p); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "CustomPaint", "class", "extends", "CustomPainter", "var", "Image", "var", "true"),
+            keywords("var w = CustomPaint(painter: painter); class P extends CustomPainter { } var img = Image.network(url); var y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun gfx279ConfirmOnly() {
+        // v0.1.279 graphics audit: Scala and Groovy java.awt forms, Haskell JuicyPixels, Elixir mogrify, SQL, shell convert and ffmpeg, CSS colour functions, HTML canvas tags and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "val", "new", "val", "true"),
+            keywords("val g: Graphics = x; val img = new BufferedImage(w, h, kind); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("def", "as", "def", "new", "def", "true"),
+            keywords("def g = x as Graphics; def img = new BufferedImage(w, h, kind); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("img <- readImage name; x = JuicyPixels; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("play window bg fps world draw step update; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("img = Mogrify.open(name); img = mogrify(img); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("convert", "ffmpeg"),
+            keywords("convert in.png out.jpg; ffmpeg -i in.mp4 out.gif; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color", "background", "border-color"),
+            keywords("a { color: rgb(1, 2, 3); background: hsl(1, 2%, 3%); border-color: oklch(1 2 3); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "background", "background", "color"),
+            keywords("a { background: linear-gradient(red, blue); background: radial-gradient(red, blue); color: color-mix(in srgb, red, blue); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "filter", "transform", "a", ":hover", "color"),
+            keywords("a { filter: blur(2px); transform: rotate(1deg) scale(2); } a:hover { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<canvas", "id", "</canvas", "<svg", "<circle", "r", "</svg", "<video", "src", "</video", "<audio", "src", "</audio"),
+            keywords("<canvas id=\"c\"></canvas><svg><circle r=\"1\"/></svg><video src=\"v\"></video><audio src=\"a\"></audio>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<svg", "<rect", "width", "<circle", "r", "</svg"),
+            keywords("<svg><rect width=\"1\"/><circle r=\"1\"/></svg>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: canvas\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = \"canvas\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"canvas\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name=canvas\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("canvas image\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+canvas true\n-image line", SyntaxLanguage.DIFF)
         )
         assertEquals(
             listOf("ret"),

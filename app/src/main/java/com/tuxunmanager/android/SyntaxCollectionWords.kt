@@ -2522,3 +2522,109 @@ internal val ELIXIR_REFL_WORDS = ELIXIR_LOG_WORDS + setOf(
     "apply", "eval_string", "eval_quoted", "function_exported",
     "Macro", "Code"
 )
+
+/** Canvas and Paint, BitmapFactory and drawRect beside KClass; DrawScope stays plain. (v0.1.279 graphics audit). */
+internal val KOTLIN_GFX_WORDS = KOTLIN_REFL_WORDS + setOf(
+    "Canvas", "Paint", "Rect", "RectF",
+    "Bitmap", "BitmapFactory", "Color", "drawRect",
+    "drawCircle", "drawText", "drawLine", "drawBitmap",
+    "drawPath", "drawOval", "drawArc", "parseColor",
+    "decodeFile", "decodeResource", "decodeStream"
+)
+
+/** Canvas and Paint, BitmapFactory and drawRect beside forName. (v0.1.279 graphics audit). */
+internal val JAVA_GFX_WORDS = JAVA_REFL_WORDS + setOf(
+    "Canvas", "Paint", "Rect", "RectF",
+    "Bitmap", "BitmapFactory", "Color", "drawRect",
+    "drawCircle", "drawText", "drawLine", "drawBitmap",
+    "drawPath", "drawOval", "drawArc", "parseColor",
+    "decodeFile", "decodeResource", "decodeStream"
+)
+
+/** getContext and fillRect, Image and requestAnimationFrame beside Reflect; TypeScript inherits. (v0.1.279 graphics audit). */
+internal val JAVASCRIPT_GFX_WORDS = JAVASCRIPT_REFL_WORDS + setOf(
+    "CanvasRenderingContext2D", "WebGLRenderingContext", "OffscreenCanvas", "HTMLCanvasElement",
+    "HTMLVideoElement", "HTMLAudioElement", "Image", "Audio",
+    "getContext", "fillRect", "strokeRect", "clearRect",
+    "beginPath", "closePath", "moveTo", "lineTo",
+    "arc", "stroke", "fill", "fillText",
+    "drawImage", "clearColor", "drawArrays", "requestAnimationFrame",
+    "createLinearGradient", "measureText"
+)
+
+/** Image and ImageDraw beside signature; matplotlib and pygame forms stay plain. (v0.1.279 graphics audit). */
+internal val PYTHON_GFX_WORDS = PYTHON_REFL_WORDS + setOf(
+    "Image", "ImageDraw", "ImageFont", "ImageFilter",
+    "ImageOps"
+)
+
+/** NewRGBA and RGBA, Point and Draw beside ValueOf; package names and gg forms stay plain. (v0.1.279 graphics audit). */
+internal val GO_GFX_WORDS = GO_REFL_WORDS + setOf(
+    "NewRGBA", "NewNRGBA", "NewGray", "NewPaletted",
+    "RGBA", "NRGBA", "RGBA64", "Gray",
+    "Paletted", "Point", "Rectangle", "Draw",
+    "RGBAModel", "GrayModel", "Bounds"
+)
+
+/** glBegin and glDrawArrays, SDL_Init beside syslog; cairo and stb forms stay plain. (v0.1.279 graphics audit). */
+internal val C_GFX_WORDS = C_LOG_WORDS + setOf(
+    "glBegin", "glEnd", "glVertex2f", "glVertex3f",
+    "glVertex2i", "glClear", "glClearColor", "glDrawArrays",
+    "glDrawElements", "glViewport", "glColor3f", "glColor4f",
+    "glMatrixMode", "glLoadIdentity", "glGenBuffers", "glBindBuffer",
+    "glEnable", "glDisable", "SDL_Init", "SDL_Quit",
+    "SDL_CreateWindow", "SDL_CreateRenderer", "SDL_Window", "SDL_Renderer",
+    "SDL_Surface", "SDL_Texture", "SDL_Event", "SDL_PollEvent",
+    "SDL_RenderClear", "SDL_RenderPresent", "SDL_Delay"
+)
+
+/** glBegin and glDrawArrays, SDL_Init beside type_info; cairo and stb forms stay plain. (v0.1.279 graphics audit). */
+internal val CPLUSPLUS_GFX_WORDS = CPLUSPLUS_REFL_WORDS + setOf(
+    "glBegin", "glEnd", "glVertex2f", "glVertex3f",
+    "glVertex2i", "glClear", "glClearColor", "glDrawArrays",
+    "glDrawElements", "glViewport", "glColor3f", "glColor4f",
+    "glMatrixMode", "glLoadIdentity", "glGenBuffers", "glBindBuffer",
+    "glEnable", "glDisable", "SDL_Init", "SDL_Quit",
+    "SDL_CreateWindow", "SDL_CreateRenderer", "SDL_Window", "SDL_Renderer",
+    "SDL_Surface", "SDL_Texture", "SDL_Event", "SDL_PollEvent",
+    "SDL_RenderClear", "SDL_RenderPresent", "SDL_Delay"
+)
+
+/** CGContextRef and UIImage, MTLDevice and AVPlayer beside NSClassFromString. (v0.1.279 graphics audit). */
+internal val OBJECTIVE_C_GFX_WORDS = OBJECTIVE_C_REFL_WORDS + setOf(
+    "CGContext", "CGContextRef", "CGPath", "CGPathRef",
+    "CGContextFillRect", "CGContextSetFillColorWithColor", "CGPathCreateMutable", "UIGraphicsGetCurrentContext",
+    "UIImage", "NSImage", "MTLDevice", "MTLCreateSystemDefaultDevice",
+    "AVPlayer", "AVAudioPlayer", "imageNamed", "playerWithURL"
+)
+
+/** CGContext and CGPath, UIImage and AVPlayer beside Mirror. (v0.1.279 graphics audit). */
+internal val SWIFT_GFX_WORDS = SWIFT_REFL_WORDS + setOf(
+    "CGContext", "CGPath", "UIImage", "NSImage",
+    "MTLDevice", "AVPlayer", "AVAudioPlayer"
+)
+
+/** Graphics and Bitmap, SKCanvas and SKPaint beside GetType; MediaPlayer stays plain. (v0.1.279 graphics audit). */
+internal val CSHARP_GFX_WORDS = CSHARP_REFL_WORDS + setOf(
+    "Graphics", "Bitmap", "Pen", "Brush",
+    "Brushes", "FromImage", "DrawRectangle", "FillRectangle",
+    "DrawLine", "FillEllipse", "DrawString", "SKCanvas",
+    "SKPaint", "SKBitmap", "SKColor", "SKPath",
+    "SKRect", "DrawRect", "DrawCircle"
+)
+
+/** imagecreate and imagepng, imagick beside reflectionclass; stored lowercase. (v0.1.279 graphics audit). */
+internal val PHP_GFX_WORDS = PHP_REFL_WORDS + setOf(
+    "imagecreate", "imagecreatetruecolor", "imagepng", "imagejpeg",
+    "imagegif", "imagestring", "imagecolorallocate", "imagefilledrectangle",
+    "imagedestroy", "imagick", "imagickdraw", "resizeimage",
+    "writeimage", "cropimage", "thumbnailimage"
+)
+
+/** Canvas and Paint, CustomPaint and Color beside runtimeType. (v0.1.279 graphics audit). */
+internal val DART_GFX_WORDS = DART_REFL_WORDS + setOf(
+    "Canvas", "Paint", "Path", "Rect",
+    "RRect", "Color", "CustomPaint", "CustomPainter",
+    "drawRect", "drawCircle", "drawPath", "drawLine",
+    "fromLTWH"
+)
