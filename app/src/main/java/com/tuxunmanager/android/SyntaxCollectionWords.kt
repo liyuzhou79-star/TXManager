@@ -1801,3 +1801,161 @@ internal val ELIXIR_PROC_WORDS = ELIXIR_STR_WORDS + setOf(
     "System", "get_env", "put_env", "argv",
     "halt", "Port", "Node"
 )
+
+/** map and filter, groupBy and chunked beside contains; add and remove stay plain. (v0.1.273 collection method audit). */
+internal val KOTLIN_COLLM_WORDS = KOTLIN_PROC_WORDS + setOf(
+    "map", "filter", "fold", "reduce",
+    "forEach", "any", "all", "none",
+    "find", "first", "last", "groupBy",
+    "sortedBy", "distinct", "flatten", "flatMap",
+    "zip", "chunked", "windowed", "sorted",
+    "reversed", "sum", "count", "take",
+    "drop", "partition", "associate", "zipWithNext",
+    "keys", "values"
+)
+
+/** stream and collect, binarySearch beside Arrays; add and remove stay plain. (v0.1.273 collection method audit). */
+internal val JAVA_COLLM_WORDS = JAVA_PROC_WORDS + setOf(
+    "stream", "filter", "map", "collect",
+    "toList", "sort", "binarySearch", "forEach",
+    "distinct", "limit", "skip", "sorted",
+    "count", "anyMatch", "allMatch", "findFirst"
+)
+
+/** map and filter, Object keys and isArray beside includes; at stays plain, TypeScript inherits. (v0.1.273 collection method audit). */
+internal val JAVASCRIPT_COLLM_WORDS = JAVASCRIPT_PROC_WORDS + setOf(
+    "map", "filter", "reduce", "forEach",
+    "find", "findIndex", "some", "every",
+    "flat", "flatMap", "sort", "reverse",
+    "splice", "concat", "join", "keys",
+    "values", "entries", "fromEntries", "isArray",
+    "push", "pop", "shift", "unshift"
+)
+
+/** append and setdefault, union beside sorted; map and filter already dye. (v0.1.273 collection method audit). */
+internal val PYTHON_COLLM_WORDS = PYTHON_PROC_WORDS + setOf(
+    "append", "extend", "insert", "remove",
+    "pop", "sort", "reverse", "get",
+    "keys", "values", "items", "update",
+    "setdefault", "union", "intersection", "difference",
+    "clear", "copy"
+)
+
+/** slices Sort and Clone, maps Keys beside Contains; package names stay plain. (v0.1.273 collection method audit). */
+internal val GO_COLLM_WORDS = GO_PROC_WORDS + setOf(
+    "Sort", "Clone", "Keys", "Values",
+    "Delete", "Insert", "BinarySearch", "Reverse",
+    "Compact", "Concat"
+)
+
+/** iter and collect, entry and or_insert beside contains; get and len stay plain. (v0.1.273 collection method audit). */
+internal val RUST_COLLM_WORDS = RUST_PROC_WORDS + setOf(
+    "iter", "into_iter", "map", "filter",
+    "fold", "collect", "sort", "dedup",
+    "push", "pop", "insert", "remove",
+    "entry", "or_insert", "contains_key", "retain",
+    "swap_remove", "clear", "is_empty"
+)
+
+/** qsort and bsearch beside getenv. (v0.1.273 collection method audit). */
+internal val C_COLLM_WORDS = C_PROC_WORDS + setOf(
+    "qsort", "bsearch"
+)
+
+/** sort and accumulate, push_back beside find; std and size stay plain. (v0.1.273 collection method audit). */
+internal val CPLUSPLUS_COLLM_WORDS = CPLUSPLUS_PROC_WORDS + setOf(
+    "sort", "count", "accumulate", "transform",
+    "push_back", "pop_back", "emplace_back", "insert",
+    "erase", "begin", "end", "clear",
+    "push_front", "pop_front"
+)
+
+/** NSMutableArray and addObject, allKeys beside NSArray; array, dictionary and count stay plain. (v0.1.273 collection method audit). */
+internal val OBJECTIVE_C_COLLM_WORDS = OBJECTIVE_C_PROC_WORDS + setOf(
+    "NSMutableArray", "NSMutableDictionary", "arrayWithObjects", "addObject",
+    "removeObject", "allKeys", "allValues", "setObject",
+    "forKey", "objectForKey", "firstObject", "lastObject"
+)
+
+/** map and sorted, keys and first beside contains; length stays plain. (v0.1.273 collection method audit). */
+internal val SWIFT_COLLM_WORDS = SWIFT_PROC_WORDS + setOf(
+    "map", "filter", "reduce", "sorted",
+    "first", "last", "keys", "values",
+    "append", "remove", "count", "insert",
+    "isEmpty"
+)
+
+/** Select and Where, ToList and Array.Sort beside Contains. (v0.1.273 collection method audit). */
+internal val CSHARP_COLLM_WORDS = CSHARP_PROC_WORDS + setOf(
+    "Select", "Where", "OrderBy", "GroupBy",
+    "ToList", "ToDictionary", "FirstOrDefault", "Any",
+    "All", "Count", "Sum", "Average",
+    "Add", "Remove", "Sort", "Array",
+    "ToArray", "Distinct", "Take", "Skip",
+    "First", "Last"
+)
+
+/** array_slice and shuffle, krsort beside array_map; stored lower-case. (v0.1.273 collection method audit). */
+internal val PHP_COLLM_WORDS = PHP_PROC_WORDS + setOf(
+    "array_slice", "array_unique", "array_reverse", "krsort",
+    "shuffle", "array_chunk", "array_combine", "array_fill",
+    "range", "array_search", "array_splice"
+)
+
+/** map and sort_by, fetch and merge beside include; length stays plain. (v0.1.273 collection method audit). */
+internal val RUBY_COLLM_WORDS = RUBY_PROC_WORDS + setOf(
+    "map", "select", "reject", "reduce",
+    "each", "sort", "sort_by", "uniq",
+    "flatten", "compact", "zip", "keys",
+    "values", "fetch", "merge", "push",
+    "pop", "shift", "unshift", "count"
+)
+
+/** table insert and concat, unpack beside pairs; the table head already dyes. (v0.1.273 collection method audit). */
+internal val LUA_COLLM_WORDS = LUA_PROC_WORDS + setOf(
+    "insert", "remove", "sort", "concat",
+    "pack", "unpack", "move"
+)
+
+/** map and where, firstWhere and entries beside contains. (v0.1.273 collection method audit). */
+internal val DART_COLLM_WORDS = DART_PROC_WORDS + setOf(
+    "map", "where", "fold", "reduce",
+    "forEach", "any", "every", "firstWhere",
+    "sort", "add", "remove", "keys",
+    "values", "entries", "toList", "toSet",
+    "expand", "take", "skip"
+)
+
+/** map and foldLeft, groupBy and distinct beside contains. (v0.1.273 collection method audit). */
+internal val SCALA_COLLM_WORDS = SCALA_PROC_WORDS + setOf(
+    "map", "filter", "foldLeft", "reduce",
+    "groupBy", "sorted", "distinct", "flatten",
+    "foreach", "take", "drop", "zip",
+    "head", "tail"
+)
+
+/** collect and findAll, inject and groupBy beside execute. (v0.1.273 collection method audit). */
+internal val GROOVY_COLLM_WORDS = GROOVY_PROC_WORDS + setOf(
+    "collect", "findAll", "inject", "each",
+    "sort", "unique", "find", "collectEntries",
+    "groupBy", "flatten"
+)
+
+/** sort and group, nub and keys beside map; module segments stay plain. (v0.1.273 collection method audit). */
+internal val HASKELL_COLLM_WORDS = HASKELL_PROC_WORDS + setOf(
+    "sort", "group", "nub", "keys"
+)
+
+/** Enum map and group_by, Map fetch beside the Enum head; the question mark dyes with the stem. (v0.1.273 collection method audit). */
+internal val ELIXIR_COLLM_WORDS = ELIXIR_PROC_WORDS + setOf(
+    "map", "filter", "reduce", "sort",
+    "uniq", "group_by", "find", "any?",
+    "all?", "keys", "values", "merge",
+    "fetch", "flatten", "count", "member?",
+    "take", "drop", "chunk_every"
+)
+
+/** STRING_AGG and CARDINALITY, JSON_ARRAYAGG beside ARRAY_AGG. (v0.1.273 collection method audit). */
+internal val SQL_COLLM_FUNCTIONS = SQL_STR_FUNCTIONS + setOf(
+    "STRING_AGG", "CARDINALITY", "ARRAY_LENGTH", "JSON_ARRAYAGG"
+)

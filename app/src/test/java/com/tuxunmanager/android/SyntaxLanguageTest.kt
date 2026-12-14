@@ -6564,8 +6564,9 @@ class SyntaxLanguageTest {
     fun swiftOptionalPunctuation() {
         val text = "var name: String?\nlet unwrapped = forced!\nlet count = forced?.count ?? 0"
         val spans = highlightSwift(text)
-        // var / String / let / let since v0.1.237.
-        assertEquals(4, spans.count { it.kind == PythonSpanKind.Keyword })
+        // var / String / let / let since v0.1.237;
+        // count twice since v0.1.273.
+        assertEquals(6, spans.count { it.kind == PythonSpanKind.Keyword })
         assertTrue(spans.none {
             text.substring(it.start, it.end) == "?"
         })
@@ -8346,7 +8347,8 @@ class SyntaxLanguageTest {
         val text = "var f = (x) => x + 1;\nvar g = a?.b;\nvar h = c ?? d;\n" +
             "var i = list..add(1);\nvar j = [...list];"
         val spans = highlightDart(text)
-        assertEquals(5, spans.count { it.kind == PythonSpanKind.Keyword })
+        // five var plus add since v0.1.273.
+        assertEquals(6, spans.count { it.kind == PythonSpanKind.Keyword })
         for (op in listOf("=>", "?.", "??", "..", "...")) {
             assertTrue(spans.none {
                 text.substring(it.start, it.end) == op
@@ -9296,7 +9298,8 @@ class SyntaxLanguageTest {
         assertTrue(!words.contains("Eq"))
         assertTrue(!words.contains("qualified"))
         assertTrue(!words.contains("as"))
-        assertTrue(!words.contains("sort"))
+        // sort dyes since v0.1.273 (Data.List).
+        assertTrue(words.contains("sort"))
         // putStrLn dyes since v0.1.238 (Prelude).
         assertTrue(words.contains("putStrLn"))
         // foreign / default / infix are reserved words too.
@@ -37774,7 +37777,9 @@ class SyntaxLanguageTest {
         val py = keywords(
             "matcher cases values", SyntaxLanguage.PYTHON
         )
-        assertTrue(py.isEmpty())
+        // values dyes since v0.1.273 (dict method);
+        // matcher and cases stay plain.
+        assertEquals(listOf("values"), py)
         val scala = keywords(
             "givenx enumx export1", SyntaxLanguage.SCALA
         )
@@ -38133,7 +38138,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("@State", "private", "var"),
+            listOf("@State", "private", "var", "count"),
             keywords(
                 "@State private var count = 0",
                 SyntaxLanguage.SWIFT
@@ -42876,7 +42881,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("Queue", "new", "true", "true"),
+            listOf("Queue", "new", "push", "true", "true"),
             keywords(
                 "q = Queue.new\nq.push(true)\ny = true",
                 SyntaxLanguage.RUBY
@@ -43852,7 +43857,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("println", "val", "true"),
+            listOf("forEach", "println", "val", "true"),
             keywords(
                 "list.forEach { println(it) }\nval y = true",
                 SyntaxLanguage.KOTLIN
@@ -44135,7 +44140,7 @@ class SyntaxLanguageTest {
         // Swift wrappers and weak still dye.
         assertEquals(
             listOf(
-                "struct", "@State", "private", "var",
+                "struct", "@State", "private", "var", "count",
                 "var", "true"
             ),
             keywords(
@@ -44853,19 +44858,20 @@ class SyntaxLanguageTest {
             keywords("const xs: ReadonlyArray<number> = [1];\nconst y = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
-            listOf("Map", "MapSet", "Enum", "true"),
+            listOf("Map", "MapSet", "Enum", "map", "true"),
             keywords("m = Map.new()\nl = MapSet.new()\nn = Enum.map(xs, f)\ny = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
-            listOf("local", "table", "true", "local", "true"),
+            listOf("local", "table", "pack", "true", "local", "true"),
             keywords("local t = table.pack(1, true)\nlocal y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
             listOf("local", "string", "format", "local", "math", "floor", "local", "true"),
             keywords("local a = string.format(x)\nlocal b = math.floor(1)\nlocal y = true", SyntaxLanguage.LUA)
         )
+        // pack dyes since v0.1.273 (table.pack).
         assertTrue(
-            !keywords("local t = table.pack(1, true)\nlocal y = true", SyntaxLanguage.LUA)
+            keywords("local t = table.pack(1, true)\nlocal y = true", SyntaxLanguage.LUA)
                 .contains("pack")
         )
     }
@@ -47270,7 +47276,7 @@ class SyntaxLanguageTest {
             keywords("const resp: Response = await fetch(url); const ws: WebSocket = new WebSocket(url); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
-            listOf("import", "requests", "requests", "requests", "requests", "True"),
+            listOf("import", "requests", "requests", "get", "requests", "requests", "True"),
             keywords("import requests; r = requests.get(url); r2 = requests.post(url, data=payload); s = requests.Session(); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
@@ -47282,7 +47288,7 @@ class SyntaxLanguageTest {
             keywords("import http.client; conn = http.client.HTTPSConnection(host); conn.request(method, path); import socket; sock = socket.socket(); sock.connect(addr); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
-            listOf("import", "httpx", "httpx", "import", "aiohttp", "aiohttp", "ClientSession", "True"),
+            listOf("import", "httpx", "httpx", "get", "import", "aiohttp", "aiohttp", "ClientSession", "True"),
             keywords("import httpx; r = httpx.get(url); import aiohttp; session = aiohttp.ClientSession(); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
@@ -47790,7 +47796,7 @@ class SyntaxLanguageTest {
             keywords("local cjson = require('cjson'); local s = cjson.encode(user); local u = cjson.decode(s); local y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
-            listOf("local", "require", "local", "local", "string", "local", "string", "local", "true"),
+            listOf("local", "require", "local", "local", "string", "pack", "local", "string", "unpack", "local", "true"),
             keywords("local json = require('dkjson'); local s = json.encode(user); local packed = string.pack(fmt, value); local v = string.unpack(fmt, packed); local y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
@@ -48596,7 +48602,7 @@ class SyntaxLanguageTest {
             keywords("let a = s.trimmingCharacters(in: cs); let b = s.split(separator: c); let c = s.replacingOccurrences(of: x, with: y); let d = s.uppercased(); let e = s.lowercased(); let f = s.hasPrefix(x); let g = s.hasSuffix(x); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("let", "Substring", "prefix", "let", "contains", "let", "String", "let", "let", "true"),
+            listOf("let", "Substring", "prefix", "let", "contains", "let", "String", "let", "count", "let", "true"),
             keywords("let a: Substring = s.prefix(n); let b = s.contains(x); let c = String(format: f, x); let d = s.count; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -48953,6 +48959,347 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf("syscall", "ret"),
             keywords("syscall\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
+
+    @Test
+    fun collm273KotlinJavaJsPy() {
+        // v0.1.273 collection method audit: Kotlin, Java and JS/TS/Python collection method words dye; add, remove and at stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "map", "val", "filter", "val", "fold", "val", "reduce", "forEach", "val", "any", "val", "all", "val", "none", "val", "true"),
+            keywords("val a = xs.map(f); val b = xs.filter(p); val c = xs.fold(z, g); val d = xs.reduce(g); xs.forEach(h); val e = xs.any(p); val f = xs.all(p); val g = xs.none(p); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "find", "val", "first", "val", "last", "val", "groupBy", "val", "sortedBy", "val", "distinct", "val", "flatten", "val", "flatMap", "val", "true"),
+            keywords("val a = xs.find(p); val b = xs.first(); val c = xs.last(); val d = xs.groupBy(k); val e = xs.sortedBy(k); val f = xs.distinct(); val g = xs.flatten(); val h = xs.flatMap(f); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "zip", "val", "chunked", "val", "windowed", "val", "sorted", "val", "reversed", "val", "sum", "val", "count", "val", "contains", "val", "true"),
+            keywords("val a = xs.zip(ys); val b = xs.chunked(n); val c = xs.windowed(n); val d = xs.sorted(); val e = xs.reversed(); val f = xs.sum(); val g = xs.count(); val h = xs.contains(v); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("var", "stream", "var", "stream", "filter", "map", "collect", "var", "stream", "toList", "boolean", "true"),
+            keywords("var a = xs.stream(); var b = xs.stream().filter(p).map(f).collect(c); var d = xs.stream().toList(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Arrays", "sort", "int", "Arrays", "binarySearch", "Collections", "sort", "forEach", "contains", "boolean", "true"),
+            keywords("Arrays.sort(xs); int a = Arrays.binarySearch(xs, v); Collections.sort(xs); xs.forEach(h); xs.add(v); xs.remove(v); xs.contains(v); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("const", "map", "const", "filter", "const", "reduce", "forEach", "const", "find", "const", "findIndex", "const", "some", "const", "every", "const", "true"),
+            keywords("const a = xs.map(f); const b = xs.filter(p); const c = xs.reduce(g, z); xs.forEach(h); const d = xs.find(p); const e = xs.findIndex(p); const f = xs.some(p); const g = xs.every(p); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "includes", "const", "flat", "const", "flatMap", "sort", "reverse", "const", "slice", "splice", "const", "concat", "const", "join", "const", "true"),
+            keywords("const a = xs.includes(v); const b = xs.flat(); const c = xs.flatMap(f); xs.sort(); xs.reverse(); const d = xs.slice(i); xs.splice(i, n); const e = xs.concat(ys); const f = xs.join(s); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "Object", "keys", "const", "Object", "values", "const", "Object", "entries", "const", "Object", "fromEntries", "const", "Array", "from", "const", "Array", "isArray", "const", "Array", "of", "const", "true"),
+            keywords("const a = Object.keys(o); const b = Object.values(o); const c = Object.entries(o); const d = Object.fromEntries(xs); const e = Array.from(xs); const f = Array.isArray(xs); const g = Array.of(a); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "number", "map", "const", "Object", "keys", "const", "boolean", "true"),
+            keywords("const a: number[] = xs.map(f); const b = Object.keys(o); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("append", "extend", "insert", "remove", "pop", "sort", "reverse", "index", "count", "True"),
+            keywords("xs.append(v); xs.extend(ys); xs.insert(i, v); xs.remove(v); a = xs.pop(); xs.sort(); xs.reverse(); b = xs.index(v); c = xs.count(v); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("get", "keys", "values", "items", "update", "setdefault", "True"),
+            keywords("a = d.get(k); b = d.keys(); c = d.values(); e = d.items(); d.update(o); f = d.setdefault(k, v); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("union", "intersection", "difference", "sorted", "reversed", "enumerate", "zip", "True"),
+            keywords("a = s.union(t); b = s.intersection(t); c = s.difference(t); d = sorted(xs); e = reversed(xs); f = enumerate(xs); g = zip(xs, ys); y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("val", "take", "val", "drop", "val", "partition", "val", "associate", "val", "zipWithNext", "val", "get", "val", "keys", "val", "values", "val", "true"),
+            keywords("val a = xs.take(n); val b = xs.drop(n); val c = xs.partition(p); val d = xs.associate(f); val e = xs.zipWithNext(); xs.add(v); xs.remove(v); val f = m.get(k); val g = m.keys; val h = m.values; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("var", "stream", "distinct", "limit", "skip", "sorted", "count", "var", "stream", "anyMatch", "var", "stream", "allMatch", "var", "stream", "findFirst", "boolean", "true"),
+            keywords("var a = xs.stream().distinct().limit(n).skip(n).sorted().count(); var b = xs.stream().anyMatch(p); var c = xs.stream().allMatch(p); var d = xs.stream().findFirst(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("push", "const", "pop", "const", "shift", "unshift", "const", "indexOf", "const", "const", "true"),
+            keywords("xs.push(v); const a = xs.pop(); const b = xs.shift(); xs.unshift(v); const c = xs.indexOf(v); const d = xs.at(i); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("clear", "copy", "clear", "copy", "map", "filter", "any", "all", "True"),
+            keywords("xs.clear(); a = xs.copy(); d.clear(); b = d.copy(); c = map(f, xs); d2 = filter(p, xs); e = any(xs); f = all(xs); y = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun collm273GoRustCCpp() {
+        // v0.1.273 collection method audit: Go, Rust, C and C++ collection method words dye; package names, get, len and size stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("append", "copy", "delete", "clear", "min", "max", "var", "true"),
+            keywords("a := append(xs, v); b := copy(xs, ys); delete(m, k); clear(m); c := min(a, b); d := max(a, b); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Sort", "Contains", "Clone", "Keys", "Values", "var", "true"),
+            keywords("slices.Sort(xs); a := slices.Contains(xs, v); b := slices.Clone(xs); c := maps.Keys(m); d := maps.Values(m); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "iter", "let", "into_iter", "let", "iter", "map", "filter", "fold", "let", "iter", "collect", "let", "true"),
+            keywords("let a = xs.iter(); let b = xs.into_iter(); let c = xs.iter().map(f).filter(p).fold(z, g); let d = xs.iter().collect(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("sort", "dedup", "let", "contains", "push", "let", "pop", "insert", "let", "remove", "let", "true"),
+            keywords("xs.sort(); xs.dedup(); let a = xs.contains(v); xs.push(v); let b = xs.pop(); xs.insert(i, v); let c = xs.remove(i); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "entry", "or_insert", "let", "insert", "let", "contains_key", "let", "true"),
+            keywords("let a = m.entry(k).or_insert(v); let b = m.get(k); m.insert(k, v); let c = m.contains_key(k); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("qsort", "void", "bsearch", "int"),
+            keywords("qsort(xs, n, sz, cmp); void *a = bsearch(k, xs, n, sz, cmp); int y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("sort", "begin", "end", "auto", "find", "begin", "end", "auto", "count", "begin", "end", "auto", "accumulate", "begin", "end", "transform", "begin", "end", "begin", "bool", "true"),
+            keywords("std::sort(xs.begin(), xs.end()); auto a = std::find(xs.begin(), xs.end(), v); auto b = std::count(xs.begin(), xs.end(), v); auto c = std::accumulate(xs.begin(), xs.end(), z); std::transform(xs.begin(), xs.end(), ys.begin(), f); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("push_back", "pop_back", "emplace_back", "insert", "erase", "auto", "find", "bool", "true"),
+            keywords("xs.push_back(v); xs.pop_back(); xs.emplace_back(v); m.insert(p); m.erase(k); auto a = m.find(k); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("Delete", "Insert", "Index", "BinarySearch", "Reverse", "Compact", "Concat", "var", "true"),
+            keywords("a := slices.Delete(xs, i, j); b := slices.Insert(xs, i, v); c := slices.Index(xs, v); d, e := slices.BinarySearch(xs, v); slices.Reverse(xs); f := slices.Compact(xs); g := slices.Concat(xs, ys); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Clone", "Copy", "Delete", "Equal", "var", "true"),
+            keywords("a := maps.Clone(m); maps.Copy(dst, src); maps.Delete(m, k); b := maps.Equal(m, o); var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("retain", "let", "swap_remove", "clear", "let", "is_empty", "let", "let", "true"),
+            keywords("xs.retain(p); let a = xs.swap_remove(i); xs.clear(); let b = xs.is_empty(); let c = xs.len(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("auto", "begin", "auto", "end", "auto", "clear", "push_front", "pop_front", "bool", "true"),
+            keywords("auto a = xs.begin(); auto b = xs.end(); auto c = xs.size(); xs.clear(); xs.push_front(v); xs.pop_front(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+    }
+
+    @Test
+    fun collm273ObjcSwiftCsPhp() {
+        // v0.1.273 collection method audit: Objective-C, Swift, C# and PHP collection method words dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSArray", "NSArray", "arrayWithObjects", "nil", "NSMutableArray", "NSMutableArray", "addObject", "removeObject", "NSDictionary", "NSDictionary", "NSArray", "allKeys", "NSArray", "allValues", "BOOL", "YES"),
+            keywords("NSArray *a = [NSArray arrayWithObjects:x, nil]; NSMutableArray *b = [NSMutableArray array]; [b addObject:v]; [b removeObject:v]; NSDictionary *c = [NSDictionary dictionary]; NSArray *d = [c allKeys]; NSArray *e = [c allValues]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("let", "map", "let", "filter", "let", "reduce", "let", "sorted", "let", "contains", "let", "first", "let", "last", "let", "true"),
+            keywords("let a = xs.map(f); let b = xs.filter(p); let c = xs.reduce(z, g); let d = xs.sorted(); let e = xs.contains(v); let f = xs.first; let g = xs.last; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "keys", "let", "values", "append", "remove", "let", "count", "let", "true"),
+            keywords("let a = d.keys; let b = d.values; xs.append(v); xs.remove(at: i); let c = xs.count; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Select", "var", "Where", "var", "OrderBy", "var", "GroupBy", "var", "ToList", "var", "ToDictionary", "bool", "true"),
+            keywords("var a = xs.Select(f); var b = xs.Where(p); var c = xs.OrderBy(k); var d = xs.GroupBy(k); var e = xs.ToList(); var f = xs.ToDictionary(k); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "FirstOrDefault", "var", "Any", "var", "All", "var", "Count", "var", "Sum", "var", "Average", "bool", "true"),
+            keywords("var a = xs.FirstOrDefault(); var b = xs.Any(p); var c = xs.All(p); var d = xs.Count(); var e = xs.Sum(); var f = xs.Average(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Add", "Remove", "Sort", "Array", "Sort", "bool", "true"),
+            keywords("xs.Add(v); xs.Remove(v); xs.Sort(); Array.Sort(xs); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "array_map", "\$b", "array_filter", "\$c", "array_reduce", "sort", "rsort", "usort", "\$y", "true"),
+            keywords("<?php \$a = array_map(f, xs); \$b = array_filter(xs, p); \$c = array_reduce(xs, g, z); sort(xs); rsort(xs); usort(xs, cmp); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "in_array", "\$b", "array_keys", "\$c", "array_values", "\$d", "array_merge", "\$e", "count", "\$y", "true"),
+            keywords("<?php \$a = in_array(v, xs); \$b = array_keys(m); \$c = array_values(m); \$d = array_merge(xs, ys); \$e = count(xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "array_push", "\$a", "array_pop", "\$b", "array_shift", "array_unshift", "\$c", "array_slice", "\$d", "array_unique", "\$e", "array_reverse", "\$f", "array_sum", "\$y", "true"),
+            keywords("<?php array_push(xs, v); \$a = array_pop(xs); \$b = array_shift(xs); array_unshift(xs, v); \$c = array_slice(xs, i); \$d = array_unique(xs); \$e = array_reverse(xs); \$f = array_sum(xs); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "asort", "ksort", "arsort", "krsort", "shuffle", "\$a", "array_chunk", "\$b", "array_combine", "\$c", "array_fill", "\$d", "range", "\$e", "array_search", "\$f", "array_splice", "\$y", "true"),
+            keywords("<?php asort(xs); ksort(xs); arsort(xs); krsort(xs); shuffle(xs); \$a = array_chunk(xs, n); \$b = array_combine(ks, vs); \$c = array_fill(i, n, v); \$d = range(a, b); \$e = array_search(v, xs); \$f = array_splice(xs, i); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("NSMutableDictionary", "NSMutableDictionary", "setObject", "forKey", "id", "objectForKey", "NSUInteger", "id", "firstObject", "id", "lastObject", "BOOL", "YES"),
+            keywords("NSMutableDictionary *a = [NSMutableDictionary dictionary]; [a setObject:v forKey:k]; id b = [a objectForKey:k]; NSUInteger c = [a count]; id d = [xs firstObject]; id e = [xs lastObject]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("var", "Contains", "var", "ToArray", "var", "Distinct", "var", "Take", "var", "Skip", "var", "First", "var", "Last", "bool", "true"),
+            keywords("var a = xs.Contains(v); var b = xs.ToArray(); var c = xs.Distinct(); var d = xs.Take(n); var e = xs.Skip(n); var f = xs.First(); var g = xs.Last(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("insert", "let", "isEmpty", "let", "map", "filter", "let", "true"),
+            keywords("xs.insert(v, at: i); let a = xs.isEmpty; let b = xs.map(f).filter(p); let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun collm273RubyLuaDartScala() {
+        // v0.1.273 collection method audit: Ruby, Lua, Dart and Scala collection method words dye; length stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("map", "select", "reject", "reduce", "each", "true"),
+            keywords("a = xs.map { |x| x }; b = xs.select { |x| x }; c = xs.reject { |x| x }; d = xs.reduce(z) { |s, x| s }; xs.each { |x| x }; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("sort", "sort_by", "uniq", "flatten", "compact", "zip", "true"),
+            keywords("a = xs.sort; b = xs.sort_by { |x| x }; c = xs.uniq; d = xs.flatten; e = xs.compact; f = xs.zip(ys); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("keys", "values", "fetch", "merge", "true"),
+            keywords("a = h.keys; b = h.values; c = h.fetch(k); d = h.merge(o); y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("table", "insert", "table", "remove", "table", "sort", "local", "table", "concat", "local", "table", "pack", "local", "table", "unpack", "for", "in", "pairs", "do", "end", "for", "in", "ipairs", "do", "end", "local", "local", "true"),
+            keywords("table.insert(xs, v); table.remove(xs, i); table.sort(xs); local a = table.concat(xs, s); local b = table.pack(a); local c = table.unpack(xs); for k, v in pairs(m) do end; for i, v in ipairs(xs) do end; local n = #xs; local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("var", "map", "var", "where", "var", "fold", "var", "reduce", "forEach", "var", "any", "var", "every", "var", "true"),
+            keywords("var a = xs.map(f); var b = xs.where(p); var c = xs.fold(z, g); var d = xs.reduce(g); xs.forEach(h); var e = xs.any(p); var f = xs.every(p); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "firstWhere", "sort", "add", "remove", "var", "contains", "var", "keys", "var", "values", "var", "entries", "var", "true"),
+            keywords("var a = xs.firstWhere(p); xs.sort(); xs.add(v); xs.remove(v); var b = xs.contains(v); var c = m.keys; var d = m.values; var e = m.entries; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "map", "val", "filter", "val", "foldLeft", "val", "reduce", "val", "groupBy", "val", "true"),
+            keywords("val a = xs.map(f); val b = xs.filter(p); val c = xs.foldLeft(z)(g); val d = xs.reduce(g); val e = xs.groupBy(k); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "sorted", "val", "distinct", "val", "flatten", "val", "foreach", "val", "contains", "val", "true"),
+            keywords("val a = xs.sorted; val b = xs.distinct; val c = xs.flatten; val d = xs.foreach(h); val e = xs.contains(v); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("push", "pop", "shift", "unshift", "include", "count", "true"),
+            keywords("xs.push(v); a = xs.pop; b = xs.shift; xs.unshift(v); c = xs.include?(v); d = xs.length; e = xs.count; y = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "toList", "var", "toSet", "var", "expand", "var", "take", "var", "skip", "var", "true"),
+            keywords("var a = xs.toList(); var b = xs.toSet(); var c = xs.expand(f); var d = xs.take(n); var e = xs.skip(n); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "take", "val", "drop", "val", "zip", "val", "head", "val", "tail", "val", "true"),
+            keywords("val a = xs.take(n); val b = xs.drop(n); val c = xs.zip(ys); val d = xs.head; val e = xs.tail; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("table", "move", "local", "table", "local", "true"),
+            keywords("table.move(xs, a, b, c); local a = table.create(n); local y = true", SyntaxLanguage.LUA)
+        )
+    }
+
+    @Test
+    fun collm273GroovyHsExSqlShell() {
+        // v0.1.273 collection method audit: Groovy, Haskell, Elixir collection method words dye; SQL aggregates, shell array expansion, CSS content and the structured formats stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "collect", "def", "findAll", "def", "inject", "each", "def", "sort", "def", "unique", "def", "true"),
+            keywords("def a = xs.collect(f); def b = xs.findAll(p); def c = xs.inject(z, g); xs.each(h); def d = xs.sort(); def e = xs.unique(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("map", "filter", "foldl", "foldr", "sort", "group", "nub", "True"),
+            keywords("a = map f xs; b = filter p xs; c = foldl g z xs; d = foldr g z xs; e = sort xs; f = group xs; g = nub xs; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("zip", "unzip", "sort", "keys", "lookup", "True"),
+            keywords("a = zip xs ys; b = unzip xs; c = Data.List.sort xs; d = Data.Map.keys m; e = lookup k m; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Enum", "map", "Enum", "filter", "Enum", "reduce", "Enum", "sort", "Enum", "uniq", "Enum", "group_by", "true"),
+            keywords("a = Enum.map(xs, f); b = Enum.filter(xs, p); c = Enum.reduce(xs, z, g); d = Enum.sort(xs); e = Enum.uniq(xs); f = Enum.group_by(xs, k); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Enum", "find", "Enum", "any?", "Enum", "all?", "Map", "keys", "Map", "values", "Map", "merge", "Map", "fetch", "List", "flatten", "true"),
+            keywords("a = Enum.find(xs, p); b = Enum.any?(xs, p); c = Enum.all?(xs, p); d = Map.keys(m); e = Map.values(m); f = Map.merge(m, o); g = Map.fetch(m, k); h = List.flatten(xs); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "ARRAY_AGG", "STRING_AGG", "GROUP_CONCAT", "JSON_ARRAY", "FROM", "WHERE", "TRUE", "SELECT", "FROM", "UNNEST"),
+            keywords("SELECT ARRAY_AGG(x), STRING_AGG(x, s), GROUP_CONCAT(x), JSON_ARRAY(x) FROM t WHERE flag = TRUE; SELECT * FROM UNNEST(xs);", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("echo", "echo", "echo"),
+            keywords("arr=(a b c); echo \${arr[@]}; echo \${#arr[@]}; echo done; z=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "content", "b", "color"),
+            keywords("a { content: \"map\"; } b { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>map filter</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<s", "</s"),
+            keywords("<s>map</s>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name: map\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name = \"map\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"name\": \"map\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("name", "flag", "true"),
+            keywords("name=map\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("map filter\n\nflag true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+map true\n-filter line", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("ret"),
+            keywords("fsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("def", "find", "def", "collectEntries", "def", "groupBy", "def", "flatten", "def", "true"),
+            keywords("def a = xs.find(p); def b = xs.collectEntries(f); def c = xs.groupBy(k); def d = xs.flatten(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("head", "tail", "take", "drop", "length", "reverse", "concat", "elem", "True"),
+            keywords("a = head xs; b = tail xs; c = take n xs; d = drop n xs; e = length xs; f = reverse xs; g = concat xs; h = elem v xs; z = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Enum", "count", "Enum", "member?", "Enum", "take", "Enum", "drop", "Enum", "chunk_every", "true"),
+            keywords("a = Enum.count(xs); b = Enum.member?(xs, v); c = Enum.take(xs, n); d = Enum.drop(xs, n); e = Enum.chunk_every(xs, n); y = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("SELECT", "CARDINALITY", "ARRAY_LENGTH", "JSON_ARRAYAGG", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CARDINALITY(xs), ARRAY_LENGTH(xs, n), JSON_ARRAYAGG(x) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
         )
     }
 }
