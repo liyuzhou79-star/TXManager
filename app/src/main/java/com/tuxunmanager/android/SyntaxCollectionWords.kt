@@ -1515,3 +1515,157 @@ internal val SQL_MATH_FUNCTIONS = SQL_CRYPTO_FUNCTIONS + setOf(
     "LOG", "LOG2", "LOG10", "EXP",
     "MOD"
 )
+
+/** trim and split, StringBuilder and joinToString beside sin; repeat already dyes. (v0.1.271 string function audit). */
+internal val KOTLIN_STR_WORDS = KOTLIN_MATH_WORDS + setOf(
+    "StringBuilder", "StringBuffer", "trim", "split",
+    "replace", "substring", "uppercase", "lowercase",
+    "contains", "startsWith", "endsWith", "format",
+    "joinToString", "padStart", "padEnd", "lines",
+    "trimIndent", "trimMargin", "buildString", "removePrefix",
+    "removeSuffix", "indexOf", "lastIndexOf"
+)
+
+/** trim and split, StringBuilder and String.format beside Math; String already dyes. (v0.1.271 string function audit). */
+internal val JAVA_STR_WORDS = JAVA_MATH_WORDS + setOf(
+    "StringBuilder", "StringBuffer", "trim", "split",
+    "replace", "substring", "toUpperCase", "toLowerCase",
+    "contains", "startsWith", "endsWith", "format",
+    "join", "repeat", "isBlank", "indexOf",
+    "lastIndexOf", "strip"
+)
+
+/** trim and split, replaceAll and fromCharCode beside Math; at stays plain, TypeScript inherits. (v0.1.271 string function audit). */
+internal val JAVASCRIPT_STR_WORDS = JAVASCRIPT_MATH_WORDS + setOf(
+    "trim", "split", "replace", "replaceAll",
+    "slice", "substring", "includes", "startsWith",
+    "endsWith", "padStart", "padEnd", "repeat",
+    "fromCharCode", "fromCodePoint", "normalize", "localeCompare",
+    "toUpperCase", "toLowerCase", "trimStart", "trimEnd",
+    "charAt", "charCodeAt", "indexOf", "lastIndexOf"
+)
+
+/** strip and split, removeprefix and zfill beside math; format and len already dye. (v0.1.271 string function audit). */
+internal val PYTHON_STR_WORDS = PYTHON_MATH_WORDS + setOf(
+    "strip", "split", "rsplit", "splitlines",
+    "join", "replace", "format_map", "upper",
+    "lower", "title", "capitalize", "startswith",
+    "endswith", "find", "index", "count",
+    "zfill", "center", "ljust", "rjust",
+    "partition", "removeprefix", "removesuffix", "swapcase",
+    "casefold"
+)
+
+/** Contains and TrimSpace beside Sin; the strings package name and Builder stay plain. (v0.1.271 string function audit). */
+internal val GO_STR_WORDS = GO_MATH_WORDS + setOf(
+    "Contains", "Split", "Join", "ReplaceAll",
+    "Replace", "TrimSpace", "Trim", "ToUpper",
+    "ToLower", "HasPrefix", "HasSuffix", "Repeat",
+    "Index", "LastIndex"
+)
+
+/** trim and to_uppercase, push_str and chars beside sin; len and bytes stay plain. (v0.1.271 string function audit). */
+internal val RUST_STR_WORDS = RUST_MATH_WORDS + setOf(
+    "trim", "trim_start", "trim_end", "split",
+    "replace", "to_uppercase", "to_lowercase", "contains",
+    "starts_with", "ends_with", "push_str", "chars",
+    "split_whitespace"
+)
+
+/** strstr and strtok beside sin; strlen and strcpy already dye. (v0.1.271 string function audit). */
+internal val C_STR_WORDS = C_MATH_WORDS + setOf(
+    "strstr", "strchr", "strrchr", "strtok",
+    "strnlen", "strncpy", "strncat", "strcasecmp"
+)
+
+/** substr and c_str, string_view beside sin; length and size stay plain. (v0.1.271 string function audit). */
+internal val CPLUSPLUS_STR_WORDS = CPLUSPLUS_MATH_WORDS + setOf(
+    "substr", "find", "rfind", "append",
+    "replace", "c_str", "string_view", "starts_with",
+    "ends_with"
+)
+
+/** stringByAppendingString and NSMutableString beside sin; NSString already dyes. (v0.1.271 string function audit). */
+internal val OBJECTIVE_C_STR_WORDS = OBJECTIVE_C_MATH_WORDS + setOf(
+    "NSMutableString", "stringByAppendingString", "uppercaseString", "lowercaseString",
+    "componentsSeparatedByString", "hasPrefix", "hasSuffix", "containsString",
+    "stringWithFormat", "substringFromIndex", "substringToIndex", "rangeOfString",
+    "stringByReplacingOccurrencesOfString"
+)
+
+/** trimmingCharacters and Substring beside sin; String and prefix already dye. (v0.1.271 string function audit). */
+internal val SWIFT_STR_WORDS = SWIFT_MATH_WORDS + setOf(
+    "Substring", "trimmingCharacters", "split", "replacingOccurrences",
+    "uppercased", "lowercased", "hasPrefix", "hasSuffix",
+    "contains"
+)
+
+/** Trim and Split, StringBuilder and IsNullOrEmpty beside Math; Contains already dyes. (v0.1.271 string function audit). */
+internal val CSHARP_STR_WORDS = CSHARP_MATH_WORDS + setOf(
+    "Trim", "Split", "Replace", "Substring",
+    "ToUpper", "ToLower", "Format", "Join",
+    "StringBuilder", "IsNullOrEmpty", "IsNullOrWhiteSpace", "StartsWith",
+    "EndsWith", "IndexOf", "TrimStart", "TrimEnd",
+    "PadLeft", "PadRight"
+)
+
+/** mb_strlen and str_contains beside sin; strlen and trim already dye, stored lower-case. (v0.1.271 string function audit). */
+internal val PHP_STR_WORDS = PHP_MATH_WORDS + setOf(
+    "mb_strlen", "mb_substr", "mb_strtolower", "mb_strtoupper",
+    "mb_strpos", "str_contains", "str_starts_with", "str_ends_with"
+)
+
+/** strip and gsub, upcase beside Math; include and freeze already dye, length stays plain. (v0.1.271 string function audit). */
+internal val RUBY_STR_WORDS = RUBY_MATH_WORDS + setOf(
+    "strip", "split", "gsub", "sub",
+    "upcase", "downcase", "start_with", "end_with"
+)
+
+/** string format and gsub, utf8 codepoint beside sin; the string and utf8 heads already dye, len stays plain. (v0.1.271 string function audit). */
+internal val LUA_STR_WORDS = LUA_MATH_WORDS + setOf(
+    "format", "find", "sub", "gsub",
+    "upper", "lower", "rep", "reverse",
+    "byte", "codepoint"
+)
+
+/** trim and StringBuffer, padLeft beside sin; contains already dyes, length stays plain. (v0.1.271 string function audit). */
+internal val DART_STR_WORDS = DART_MATH_WORDS + setOf(
+    "StringBuffer", "trim", "split", "replaceAll",
+    "substring", "toUpperCase", "toLowerCase", "padLeft",
+    "padRight", "startsWith", "endsWith", "indexOf"
+)
+
+/** trim and stripMargin beside Math; package segments stay plain. (v0.1.271 string function audit). */
+internal val SCALA_STR_WORDS = SCALA_MATH_WORDS + setOf(
+    "trim", "split", "replace", "toUpperCase",
+    "toLowerCase", "contains", "startsWith", "endsWith",
+    "stripMargin", "substring", "indexOf"
+)
+
+/** trim and padLeft, center beside Math; the GString form already dyes whole. (v0.1.271 string function audit). */
+internal val GROOVY_STR_WORDS = GROOVY_MATH_WORDS + setOf(
+    "trim", "split", "replace", "toUpperCase",
+    "toLowerCase", "contains", "startsWith", "endsWith",
+    "padLeft", "padRight", "center", "substring",
+    "indexOf"
+)
+
+/** Text pack and printf beside sin; words and show already dye, module segments stay plain. (v0.1.271 string function audit). */
+internal val HASKELL_STR_WORDS = HASKELL_MATH_WORDS + setOf(
+    "Text", "pack", "unpack", "strip",
+    "splitOn", "replace", "toUpper", "toLower",
+    "isPrefixOf", "isSuffixOf", "printf"
+)
+
+/** String trim and upcase beside sin; the String head and length already dye. (v0.1.271 string function audit). */
+internal val ELIXIR_STR_WORDS = ELIXIR_MATH_WORDS + setOf(
+    "trim", "split", "replace", "upcase",
+    "downcase", "contains", "starts_with", "ends_with",
+    "slice", "pad_leading", "pad_trailing"
+)
+
+/** CHARINDEX and LPAD beside SIN; CONCAT and TRIM already dye. (v0.1.271 string function audit). */
+internal val SQL_STR_FUNCTIONS = SQL_MATH_FUNCTIONS + setOf(
+    "CHARINDEX", "POSITION", "LPAD", "RPAD",
+    "INITCAP"
+)
