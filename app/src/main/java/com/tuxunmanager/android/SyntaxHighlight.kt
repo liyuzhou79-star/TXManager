@@ -1152,7 +1152,9 @@ private fun scanJavaString(
 private fun scanJavaChar(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    spanStart: Int = quoteAt,
+    suffix: Boolean = false
 ): Int {
     val n = text.length
     var j = quoteAt + 1
@@ -1163,7 +1165,14 @@ private fun scanJavaChar(
         }
         if (text[j] == '\'') {
             j++
-            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            // A C++ user-defined literal suffix glued to the
+            // closing quote is part of the literal and dyes
+            // with it (v0.1.282 affix audit).
+            if (suffix) {
+                while (j < n && (isIdentPartAt(text, j) ||
+                    text[j] == '_')) j++
+            }
+            out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
             return j
         }
         j++
@@ -1724,7 +1733,8 @@ private val CPLUSPLUS_DIRECTIVES = setOf(
 private fun scanCPlusPlusString(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    suffix: Boolean = false
 ): Int {
     val n = text.length
     var j = quoteAt + 1
@@ -1735,6 +1745,13 @@ private fun scanCPlusPlusString(
         }
         if (text[j] == '"') {
             j++
+            // A C++ user-defined literal suffix glued to the
+            // closing quote is part of the literal and dyes
+            // with it (v0.1.282 affix audit).
+            if (suffix) {
+                while (j < n && (isIdentPartAt(text, j) ||
+                    text[j] == '_')) j++
+            }
             out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
             return j
         }
@@ -1878,7 +1895,8 @@ private fun scanCPlusPlusRawString(
     text: String,
     start: Int,
     quoteAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    suffix: Boolean = false
 ): Int {
     val n = text.length
     var j = quoteAt + 1
@@ -1908,6 +1926,12 @@ private fun scanCPlusPlusRawString(
             break
         }
         at = text.indexOf(delim, at + 1)
+    }
+    // A user-defined literal suffix glued to the closing
+    // quote dyes with the raw string (v0.1.282 affix audit).
+    if (suffix && end < n) {
+        while (end < n && (isIdentPartAt(text, end) ||
+            text[end] == '_')) end++
     }
     out.add(PythonSpan(start, end, PythonSpanKind.String))
     return end
@@ -1976,7 +2000,7 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
                 i = scanJavaBlockComment(text, i, out)
             }
             c == '"' -> {
-                i = scanCPlusPlusString(text, i, out)
+                i = scanCPlusPlusString(text, i, out, true)
             }
             c == '\'' && i > 0 && text[i - 1].isDigit() &&
                 i + 1 < n && text[i + 1].isDigit() -> {
@@ -1985,7 +2009,7 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
                 i++
             }
             c == '\'' -> {
-                i = scanJavaChar(text, i, out)
+                i = scanJavaChar(text, i, out, suffix = true)
             }
             c == '#' -> {
                 var j = i - 1
@@ -2011,7 +2035,9 @@ fun highlightCPlusPlus(text: String): List<PythonSpan> {
                         word == "UR" || word == "LR") &&
                     j < n && text[j] == '"'
                 ) {
-                    val next = scanCPlusPlusRawString(text, i, j, out)
+                    val next = scanCPlusPlusRawString(
+                        text, i, j, out, true
+                    )
                     i = if (next == i) j else next
                 } else {
                     if (word in CPLUSPLUS_KEYWORDS) {
@@ -2397,7 +2423,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
                 }
             }
             c == '"' -> {
-                i = scanCPlusPlusString(text, i, out)
+                i = scanCPlusPlusString(text, i, out, cpp)
             }
             c == '\'' && i > 0 && text[i - 1].isDigit() &&
                 i + 1 < n && text[i + 1].isDigit() -> {
@@ -2406,7 +2432,7 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
                 i++
             }
             c == '\'' -> {
-                i = scanJavaChar(text, i, out)
+                i = scanJavaChar(text, i, out, suffix = cpp)
             }
             c == '#' -> {
                 var j = i - 1
@@ -2436,7 +2462,9 @@ fun highlightObjectiveC(text: String, cpp: Boolean = false): List<PythonSpan> {
                         word == "LR") &&
                     j < n && text[j] == '"'
                 ) {
-                    val next = scanCPlusPlusRawString(text, i, j, out)
+                    val next = scanCPlusPlusRawString(
+                        text, i, j, out, true
+                    )
                     // The raw string body is not code: jump
                     // past it whole (v0.1.245: the i = j
                     // below used to overwrite this and the
@@ -8326,6 +8354,14 @@ private fun scanShellVariable(
         c == '[' -> return scanShellBalanced(
             text, dollarAt + 1, dollarAt, '[', ']', out
         )
+        c == '"' -> {
+            // Locale translation quoting dyes whole with
+            // its dollar, the ANSI-C form precedent
+            // (v0.1.282 affix audit).
+            val end = skipShellDoubleQuoted(text, dollarAt + 1, 0)
+            out.add(PythonSpan(dollarAt, end, PythonSpanKind.String))
+            return end
+        }
         c == '\'' -> {
             // ANSI-C quoting (v0.1.231): unlike a plain
             // single-quoted string, backslash escapes here,
@@ -10315,6 +10351,49 @@ private fun scanSqlQuotedIdentifier(text: String, openAt: Int): Int {
 }
 
 /**
+ * Scan one Oracle q-quoted string whose prefix starts at
+ * [spanStart] and whose opening quote sits at [quoteAt]
+ * (v0.1.282 affix audit): q'[…]' with a bracket pair, or
+ * q'!…!' with any other single delimiter char closing
+ * itself, then a closing quote. A quote inside is just
+ * text, so it never ends the string early and swallows
+ * the code after it. Returns the offset just past the
+ * string, or [spanStart] unchanged when no delimiter
+ * follows the quote, so the caller falls back to ordinary
+ * code. An unclosed q string runs to the end of the file.
+ */
+private fun scanSqlQQuote(
+    text: String,
+    spanStart: Int,
+    quoteAt: Int,
+    out: MutableList<PythonSpan>
+): Int {
+    val n = text.length
+    if (quoteAt + 1 >= n) return spanStart
+    val open = text[quoteAt + 1]
+    if (open.isLetterOrDigit() || open == ' ' ||
+        open == '\t' || open == '\n' || open == '\r'
+    ) return spanStart
+    val close = when (open) {
+        '[' -> ']'
+        '{' -> '}'
+        '<' -> '>'
+        else -> if (open == '(') ')' else open
+    }
+    var j = quoteAt + 2
+    while (j + 1 < n) {
+        if (text[j] == close && text[j + 1] == '\'') {
+            val end = j + 2
+            out.add(PythonSpan(spanStart, end, PythonSpanKind.String))
+            return end
+        }
+        j++
+    }
+    out.add(PythonSpan(spanStart, n, PythonSpanKind.String))
+    return n
+}
+
+/**
  * Scan one PostgreSQL dollar-quoted string starting at
  * the '$' at [dollarAt] (v0.1.231): a tag between dollars
  * opens it and the same tag closes it — $$…$$, $body$…$body$
@@ -10385,10 +10464,26 @@ fun highlightSql(text: String): List<PythonSpan> {
                 var j = i
                 while (j < n && isSqlIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
-                if ((word == "E" || word == "e") &&
+                val upper = word.uppercase()
+                if (upper == "E" && j < n && text[j] == '\'') {
+                    i = scanSqlString(text, j, out, i, true)
+                } else if ((upper == "N" || upper == "B" ||
+                        upper == "X" || word.startsWith("_")) &&
                     j < n && text[j] == '\''
                 ) {
-                    i = scanSqlString(text, j, out, i, true)
+                    // National / bit / hex / charset-introducer
+                    // prefixes dye with the string, the E form
+                    // precedent (v0.1.282 affix audit).
+                    i = scanSqlString(text, j, out, i)
+                } else if (upper == "U" && j + 1 < n &&
+                    text[j] == '&' && text[j + 1] == '\''
+                ) {
+                    i = scanSqlString(text, j + 1, out, i)
+                } else if ((upper == "Q" || upper == "NQ") &&
+                    j < n && text[j] == '\''
+                ) {
+                    val next = scanSqlQQuote(text, i, j, out)
+                    i = if (next == i) j else next
                 } else {
                     // v0.1.255 variable audit: a word glued
                     // to an at sign, a dollar or a single
@@ -10698,7 +10793,8 @@ private fun scanRustAttribute(
 private fun scanRustCharOrLifetime(
     text: String,
     quoteAt: Int,
-    out: MutableList<PythonSpan>
+    out: MutableList<PythonSpan>,
+    spanStart: Int = quoteAt
 ): Int {
     val n = text.length
     if (quoteAt + 1 < n && text[quoteAt + 1] == '\\') {
@@ -10709,7 +10805,7 @@ private fun scanRustCharOrLifetime(
         if (j > n) j = n
         while (j < n && text[j] != '\n' && text[j] != '\'') j++
         if (j < n && text[j] == '\'') j++
-        out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+        out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
         return j
     }
     if (quoteAt + 1 < n && isIdentWordStartAt(text, quoteAt + 1)) {
@@ -10717,11 +10813,22 @@ private fun scanRustCharOrLifetime(
         while (j < n && isRustIdentifierChar(text, j)) j++
         if (j < n && text[j] == '\'') {
             j++
-            out.add(PythonSpan(quoteAt, j, PythonSpanKind.String))
+            out.add(PythonSpan(spanStart, j, PythonSpanKind.String))
             return j
         }
         out.add(PythonSpan(quoteAt, j, PythonSpanKind.Keyword))
         return j
+    }
+    if (spanStart < quoteAt && quoteAt + 2 < n &&
+        text[quoteAt + 2] == '\'' && text[quoteAt + 1] != '\n'
+    ) {
+        // A byte char with a punctuation body: the b form
+        // is always a char literal, never a lifetime
+        // (v0.1.282 affix audit).
+        out.add(
+            PythonSpan(spanStart, quoteAt + 3, PythonSpanKind.String)
+        )
+        return quoteAt + 3
     }
     return quoteAt + 1
 }
@@ -10771,6 +10878,11 @@ fun highlightRust(text: String): List<PythonSpan> {
                 var j = i + 2
                 while (j < n && isRustIdentifierChar(text, j)) j++
                 i = j
+            }
+            c == 'b' && i + 1 < n && text[i + 1] == '\'' -> {
+                // A byte char dyes whole with its b, the byte
+                // string precedent (v0.1.282 affix audit).
+                i = scanRustCharOrLifetime(text, i + 1, out, i)
             }
             c == '\'' -> {
                 i = scanRustCharOrLifetime(text, i, out)
@@ -11106,7 +11218,8 @@ private fun scanPhpDoubleString(
     text: String,
     start: Int,
     out: MutableList<PythonSpan>?,
-    nest: Int
+    nest: Int,
+    spanStart: Int = start
 ): Int {
     val n = text.length
     var j = start + 1
@@ -11126,12 +11239,12 @@ private fun scanPhpDoubleString(
         }
         if (c == '"') {
             j++
-            out?.add(PythonSpan(start, j, PythonSpanKind.String))
+            out?.add(PythonSpan(spanStart, j, PythonSpanKind.String))
             return j
         }
         j++
     }
-    out?.add(PythonSpan(start, n, PythonSpanKind.String))
+    out?.add(PythonSpan(spanStart, n, PythonSpanKind.String))
     return n
 }
 
@@ -11193,7 +11306,8 @@ private fun skipPhpHole(text: String, braceAt: Int, nest: Int): Int {
 private fun scanPhpSingleString(
     text: String,
     start: Int,
-    out: MutableList<PythonSpan>?
+    out: MutableList<PythonSpan>?,
+    spanStart: Int = start
 ): Int {
     val n = text.length
     var j = start + 1
@@ -11207,12 +11321,12 @@ private fun scanPhpSingleString(
         }
         if (c == '\'') {
             j++
-            out?.add(PythonSpan(start, j, PythonSpanKind.String))
+            out?.add(PythonSpan(spanStart, j, PythonSpanKind.String))
             return j
         }
         j++
     }
-    out?.add(PythonSpan(start, n, PythonSpanKind.String))
+    out?.add(PythonSpan(spanStart, n, PythonSpanKind.String))
     return n
 }
 
@@ -11392,10 +11506,22 @@ fun highlightPhp(text: String): List<PythonSpan> {
                 var j = i
                 while (j < n && isPhpIdentifierChar(text, j)) j++
                 val word = text.substring(i, j)
-                if (word.lowercase() in PHP_KEYWORDS) {
-                    out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                if ((word == "b" || word == "B") && j < n &&
+                    (text[j] == '"' || text[j] == '\'')
+                ) {
+                    // A binary string prefix dyes with the
+                    // string (v0.1.282 affix audit).
+                    i = if (text[j] == '"') {
+                        scanPhpDoubleString(text, j, out, 0, i)
+                    } else {
+                        scanPhpSingleString(text, j, out, i)
+                    }
+                } else {
+                    if (word.lowercase() in PHP_KEYWORDS) {
+                        out.add(PythonSpan(i, j, PythonSpanKind.Keyword))
+                    }
+                    i = j
                 }
-                i = j
             }
             else -> i++
         }
@@ -15025,6 +15151,35 @@ fun highlightHaskell(text: String): List<PythonSpan> {
             c == '\'' -> {
                 val next = scanHaskellChar(text, i, out)
                 i = if (next == i) i + 1 else next
+            }
+            c == '[' -> {
+                // A quasiquote dyes whole as a string, so a
+                // quote inside never dyes on its own
+                // (v0.1.282 affix audit); with no closing
+                // mark it is ordinary code and stays plain.
+                var j = i + 1
+                while (j < n && (isHaskellIdentifierChar(text, j) ||
+                    text[j] == '.')) j++
+                // Only the named form is a quasiquote: the
+                // bare quote and typed quote forms dye the
+                // code inside, the standing ruling.
+                if (j > i + 1 && j < n && text[j] == '|' &&
+                    (j + 1 >= n || text[j + 1] != '|')
+                ) {
+                    val closer = "|]"
+                    val at = text.indexOf(closer, j + 1)
+                    if (at >= 0) {
+                        val end = at + closer.length
+                        out.add(
+                            PythonSpan(i, end, PythonSpanKind.String)
+                        )
+                        i = end
+                    } else {
+                        i++
+                    }
+                } else {
+                    i++
+                }
             }
             isHaskellIdentifierStart(text, i) -> {
                 var j = i

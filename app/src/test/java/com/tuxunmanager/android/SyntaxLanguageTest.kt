@@ -51795,4 +51795,632 @@ class SyntaxLanguageTest {
             keywords("var a = errors.New(m); var b = errors.As(err, &t); var y = true", SyntaxLanguage.GO)
         )
     }
+
+    @Test
+    fun aff282SqlPrefixes() {
+        // v0.1.282 affix audit: q-quote and nq forms dye whole and swallow nothing, N and B and X and U& and charset prefixes dye with the string, E and dollar forms stay whole.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SELECT N'abc', E'a\\'b', B'0101', X'1F', U&'\\0041', TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("N'abc'", "E'a\\'b'", "B'0101'", "X'1F'", "U&'\\0041'"),
+            strings("SELECT N'abc', E'a\\'b', B'0101', X'1F', U&'\\0041', TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SELECT q'[a'b]', q'!x!y!', TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("q'[a'b]'", "q'!x!y!'"),
+            strings("SELECT q'[a'b]', q'!x!y!', TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SELECT \$\$a'b\$\$, \$tag\$x\$\$y\$tag\$, TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("\$\$a'b\$\$", "\$tag\$x\$\$y\$tag\$"),
+            strings("SELECT \$\$a'b\$\$, \$tag\$x\$\$y\$tag\$, TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "DATE", "TIMESTAMP", "TRUE"),
+            keywords("SELECT Q'{a'b}', nq'[x'y]', _utf8'abc', DATE '2026-01-01', TIMESTAMP '2026-01-01 10:00', TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("Q'{a'b}'", "nq'[x'y]'", "_utf8'abc'", "'2026-01-01'", "'2026-01-01 10:00'"),
+            strings("SELECT Q'{a'b}', nq'[x'y]', _utf8'abc', DATE '2026-01-01', TIMESTAMP '2026-01-01 10:00', TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SELECT n'abc', e'a\\'b', b'01', x'1F', u&'\\0041' UESCAPE '!', TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("n'abc'", "e'a\\'b'", "b'01'", "x'1F'", "u&'\\0041'", "'!'"),
+            strings("SELECT n'abc', e'a\\'b', b'01', x'1F', u&'\\0041' UESCAPE '!', TRUE;", SyntaxLanguage.SQL)
+        )
+    }
+
+    @Test
+    fun aff282RustShellPhp() {
+        // v0.1.282 affix audit: byte char dyes with its b, shell dollar quotes dye whole, PHP binary prefix dyes with the string; heredoc and sigil-like forms stay whole.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "let", "let", "let", "let", "let", "true"),
+            keywords("let a = b\"hi\"; let b = br#\"x\"y\"#; let c = c\"hi\"; let d = cr#\"p\"q\"#; let e = b'x'; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("b\"hi\"", "br#\"x\"y\"#", "c\"hi\"", "cr#\"p\"q\"#", "b'x'"),
+            strings("let a = b\"hi\"; let b = br#\"x\"y\"#; let c = c\"hi\"; let d = cr#\"p\"q\"#; let e = b'x'; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "let", "let", "let", "true"),
+            keywords("let a = 1u8; let b = 1.0f32; let c = 1usize; let d = 1_000i64; let e = 0xFFu32; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 1u8; let b = 1.0f32; let c = 1usize; let d = 1_000i64; let e = 0xFFu32; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$b", "\$c", "\$y", "true"),
+            keywords("<?php \$a = b\"hi\"; \$b = B'hi'; \$c = 'hi'; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("b\"hi\"", "B'hi'", "'hi'"),
+            strings("<?php \$a = b\"hi\"; \$b = B'hi'; \$c = 'hi'; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$b", "\$y", "true"),
+            keywords("<?php \$a = <<<EOT\nhi \$x\nEOT;\n\$b = <<<'NOW'\nraw\nNOW;\n\$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<<<EOT\nhi \$x\nEOT", "<<<'NOW'\nraw\nNOW"),
+            strings("<?php \$a = <<<EOT\nhi \$x\nEOT;\n\$b = <<<'NOW'\nraw\nNOW;\n\$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("a=\$'hi\\n'\nb=\$\"hi\"\nc='hi'\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$'hi\\n'", "\$\"hi\"", "'hi'"),
+            strings("a=\$'hi\\n'\nb=\$\"hi\"\nc='hi'\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("a=\$\"hi \$x\"\nb=\$'a\\'b'\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$\"hi \$x\"", "\$'a\\'b'"),
+            strings("a=\$\"hi \$x\"\nb=\$'a\\'b'\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "let", "let", "let", "true"),
+            keywords("let a = r\"hi\"; let b = r#\"x\"y\"#; let c = b'x'; let d = 'x'; let e = br\"hi\"; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("r\"hi\"", "r#\"x\"y\"#", "b'x'", "'x'", "br\"hi\""),
+            strings("let a = r\"hi\"; let b = r#\"x\"y\"#; let c = b'x'; let d = 'x'; let e = br\"hi\"; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$b", "\$y", "true"),
+            keywords("<?php \$a = b'hi'; \$b = \"hi \$x\"; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("b'hi'", "\"hi \$x\""),
+            strings("<?php \$a = b'hi'; \$b = \"hi \$x\"; \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun aff282HaskellCpp() {
+        // v0.1.282 affix audit: quasiquotes dye whole as strings, C++ user-defined suffixes dye with the literal; C-family prefix letters stay plain by the standing ruling.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("char", "char", "_Bool"),
+            keywords("char *a = u8\"hi\"; wchar_t *b = L\"hi\"; char16_t *c = u\"hi\"; char32_t *d = U\"hi\"; char e = u8'x'; wchar_t f = L'y'; char32_t g = U'z'; _Bool y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("\"hi\"", "\"hi\"", "\"hi\"", "\"hi\"", "'x'", "'y'", "'z'"),
+            strings("char *a = u8\"hi\"; wchar_t *b = L\"hi\"; char16_t *c = u\"hi\"; char32_t *d = U\"hi\"; char e = u8'x'; wchar_t f = L'y'; char32_t g = U'z'; _Bool y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("auto", "auto", "auto", "auto", "auto", "auto", "auto", "bool", "true"),
+            keywords("auto a = u8\"hi\"; auto b = L\"hi\"; auto c = u\"hi\"; auto d = U\"hi\"; auto e = u8'x'; auto f = L'y'; auto g = U'z'; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("\"hi\"", "\"hi\"", "\"hi\"", "\"hi\"", "'x'", "'y'", "'z'"),
+            strings("auto a = u8\"hi\"; auto b = L\"hi\"; auto c = u\"hi\"; auto d = U\"hi\"; auto e = u8'x'; auto f = L'y'; auto g = U'z'; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "auto", "auto", "bool", "true"),
+            keywords("auto a = R\"(x\"y)\"; auto b = R\"delim(p)q)delim\"; auto c = u8R\"(z)\"; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("R\"(x\"y)\"", "R\"delim(p)q)delim\"", "u8R\"(z)\""),
+            strings("auto a = R\"(x\"y)\"; auto b = R\"delim(p)q)delim\"; auto c = u8R\"(z)\"; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "auto", "auto", "auto", "bool", "true"),
+            keywords("auto a = 1.0_km; auto b = \"abc\"s; auto c = 42i; auto d = 1_000; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("\"abc\"s"),
+            strings("auto a = 1.0_km; auto b = \"abc\"s; auto c = 42i; auto d = 1_000; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = [q|hi|]\nb = 'x'\nc = \"hi\"\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("[q|hi|]", "'x'", "\"hi\""),
+            strings("a = [q|hi|]\nb = 'x'\nc = \"hi\"\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = '\\''\nb = '\\n'\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("'\\''", "'\\n'"),
+            strings("a = '\\''\nb = '\\n'\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("NSString", "char", "BOOL", "YES"),
+            keywords("NSString *a = @\"hi\"; char b = 'x'; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"hi\"", "'x'"),
+            strings("NSString *a = @\"hi\"; char b = 'x'; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("auto", "auto", "auto", "auto", "auto", "bool", "true"),
+            keywords("auto a = \"abc\"sv; auto b = 'x'_c; auto c = R\"(p)\"_raw; auto d = 1.5f; auto e = 42ull; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("\"abc\"sv", "'x'_c", "R\"(p)\"_raw"),
+            strings("auto a = \"abc\"sv; auto b = 'x'_c; auto c = R\"(p)\"_raw; auto d = 1.5f; auto e = 42ull; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("long", "unsigned", "float", "_Bool"),
+            keywords("long a = 42L; unsigned b = 42u; float c = 1.5f; _Bool y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("long a = 42L; unsigned b = 42u; float c = 1.5f; _Bool y = 1;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("id", "id", "id", "id", "YES", "id", "BOOL", "YES"),
+            keywords("id a = @\"hi\"; id b = @'x'; id c = @42; id d = @YES; id e = @[ @1 ]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"hi\"", "'x'"),
+            strings("id a = @\"hi\"; id b = @'x'; id c = @42; id d = @YES; id e = @[ @1 ]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = [sql| SELECT 'x' |]\nb = [1, 2]\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("[sql| SELECT 'x' |]"),
+            strings("a = [sql| SELECT 'x' |]\nb = [1, 2]\nz = True", SyntaxLanguage.HASKELL)
+        )
+    }
+
+    @Test
+    fun aff282ConfirmOnly() {
+        // v0.1.282 affix audit: Python, Kotlin, Java, JS, TS, Go, Swift, Dart, Scala, C#, Ruby, Lua, Groovy, Elixir affixes and number suffixes, CSS url and hex, YAML tags, TOML dates, INI, XML CDATA, HTML entities, Markdown fences, Diff and assembly forms stay as before.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("True"),
+            keywords("a = rb'x' ; b = fr\"y\" ; c = br'z' ; d = rf\"w\" ; e = b'q' ; f = f\"v{u}\" ; g = u's' ; h = RB't' ; i = Fr\"m\" ; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("rb'x'", "fr\"y\"", "br'z'", "rf\"w\"", "b'q'", "f\"v{u}\"", "u's'", "RB't'", "Fr\"m\""),
+            strings("a = rb'x' ; b = fr\"y\" ; c = br'z' ; d = rf\"w\" ; e = b'q' ; f = f\"v{u}\" ; g = u's' ; h = RB't' ; i = Fr\"m\" ; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = rb'''x''' ; b = f\"\"\"v{u}\"\"\" ; c = r'''p\\'q''' ; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("rb'''x'''", "f\"\"\"v{u}\"\"\"", "r'''p\\'q'''"),
+            strings("a = rb'''x''' ; b = f\"\"\"v{u}\"\"\" ; c = r'''p\\'q''' ; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = b'\\'' ; b = rb'\\'' ; c = 'x' ; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("b'\\''", "rb'\\''", "'x'"),
+            strings("a = b'\\'' ; b = rb'\\'' ; c = 'x' ; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "val", "val", "val", "val", "val", "true"),
+            keywords("val a = 1L; val b = 1f; val c = 1u; val d = 1uL; val e = 1.0; val f = 1_000; val g = 0xFF; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = 1L; val b = 1f; val c = 1u; val d = 1uL; val e = 1.0; val f = 1_000; val g = 0xFF; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("long", "float", "double", "int", "boolean", "true"),
+            keywords("long a = 1L; float b = 1f; double c = 1d; int d = 1_000; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("long a = 1L; float b = 1f; double c = 1d; int d = 1_000; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "const", "true"),
+            keywords("let a = 10n; let b = 1_000_000; let c = 0xFFn; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 10n; let b = 1_000_000; let c = 0xFFn; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "bigint", "let", "const", "boolean", "true"),
+            keywords("let a: bigint = 10n; let b = 1_000; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: bigint = 10n; let b = 1_000; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "var", "var", "true"),
+            keywords("var a = 'x'; var b = '\\n'; var c = `raw\\ntext`; var d = \"hi\"; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("'x'", "'\\n'", "`raw\\ntext`", "\"hi\""),
+            strings("var a = 'x'; var b = '\\n'; var c = `raw\\ntext`; var d = \"hi\"; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "let", "true"),
+            keywords("let a = #\"hi\"#; let b = #\"x\\#(v)y\"#; let c = \"hi\"; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("#\"hi\"#", "#\"x\\#(v)y\"#", "\"hi\""),
+            strings("let a = #\"hi\"#; let b = #\"x\\#(v)y\"#; let c = \"hi\"; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "var", "true"),
+            keywords("var a = r'hi\\n'; var b = r\"x\"; var c = 'hi'; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("r'hi\\n'", "r\"x\"", "'hi'"),
+            strings("var a = r'hi\\n'; var b = r\"x\"; var c = 'hi'; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "val", "val", "true"),
+            keywords("val a = s\"hi \$x\"; val b = f\"hi \$x%.2f\"; val c = raw\"hi\\n\"; val d = \"hi\"; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("s\"hi \$x\"", "f\"hi \$x%.2f\"", "raw\"hi\\n\"", "\"hi\""),
+            strings("val a = s\"hi \$x\"; val b = f\"hi \$x%.2f\"; val c = raw\"hi\\n\"; val d = \"hi\"; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "var", "bool", "true"),
+            keywords("var a = \$\"hi {x}\"; var b = @\"hi\\n\"; var c = \$@\"hi {x}\"; var d = @\$\"hi {x}\"; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\$\"hi {x}\"", "@\"hi\\n\"", "\$@\"hi {x}\"", "@\$\"hi {x}\""),
+            strings("var a = \$\"hi {x}\"; var b = @\"hi\\n\"; var c = \$@\"hi {x}\"; var d = @\$\"hi {x}\"; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "var", "bool", "true"),
+            keywords("var a = \"\"\"hi \"x\"\"\"; var b = \$\"\"\"hi {x}\"\"\"; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"\"\"hi \"x\"\"\"", "\$\"\"\"hi {x}\"\"\""),
+            strings("var a = \"\"\"hi \"x\"\"\"; var b = \$\"\"\"hi {x}\"\"\"; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("%i[x y]", ":sym", ":\"sym\"", "true"),
+            keywords("a = %w[x y]\nb = %i[x y]\nc = %q(hi)\nd = %Q[hi]\ne = %r{ab}i\nf = :sym\ng = :\"sym\"\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("%w[x y]", "%q(hi)", "%Q[hi]"),
+            strings("a = %w[x y]\nb = %i[x y]\nc = %q(hi)\nd = %Q[hi]\ne = %r{ab}i\nf = :sym\ng = :\"sym\"\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("%s{sym}", "true"),
+            keywords("a = %w(x (y) z)\nb = %s{sym}\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("%w(x (y) z)"),
+            strings("a = %w(x (y) z)\nb = %s{sym}\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "local", "local", "local", "true"),
+            keywords("local a = [[hi]]; local b = [==[x]]y]==]; local c = 'hi'; local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("[[hi]]", "[==[x]]y]==]", "'hi'"),
+            strings("local a = [[hi]]; local b = [==[x]]y]==]; local c = 'hi'; local y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("def", "def", "def", "def", "true"),
+            keywords("def a = \"hi \${x}\"; def b = /slashy/; def c = 'hi'; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"hi \${x}\"", "/slashy/", "'hi'"),
+            strings("def a = \"hi \${x}\"; def b = /slashy/; def c = 'hi'; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = ~s(hi)\nb = ~w[x y]a\nc = ~r/ab/i\nd = \"hi\"\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("~s(hi)", "~w[x y]a", "~r/ab/i", "\"hi\""),
+            strings("a = ~s(hi)\nb = ~w[x y]a\nc = ~r/ab/i\nd = \"hi\"\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("a", "background", "color", "border-color", "display", "none"),
+            keywords("a { background: url(x.png); color: #fff; border-color: #FF0000; display: none; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("x.png"),
+            strings("a { background: url(x.png); color: #fff; border-color: #FF0000; display: none; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "background", "color"),
+            keywords("a { background: url(\"x y.png\"); color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("\"x y.png\""),
+            strings("a { background: url(\"x y.png\"); color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "b", "c", "flag", "true"),
+            keywords("a: !!str 123\nb: &anchor val\nc: *anchor\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a: !!str 123\nb: &anchor val\nc: *anchor\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("d", "e", "flag", "true"),
+            keywords("d = 2026-12-14T10:30:00Z\ne = 2026-12-14\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("d = 2026-12-14T10:30:00Z\ne = 2026-12-14\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("a", "b", "flag", "true"),
+            keywords("a=hi\\nthere\nb=\"quoted\"\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("\"quoted\""),
+            strings("a=hi\\nthere\nb=\"quoted\"\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("<a", "</a", "<b", "</b"),
+            keywords("<a><![CDATA[x < y]]></a><b>true</b>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<![CDATA[x < y]]>"),
+            strings("<a><![CDATA[x < y]]></a><b>true</b>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>&amp; &lt; &#65; true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>&amp; &lt; &#65; true</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("```kotlin\nval y = true\n```\ntext true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("val y = true"),
+            strings("```kotlin\nval y = true\n```\ntext true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("mov", "eax", "mov", "ebx", "ret"),
+            keywords("mov \$1, %eax\nmov 0x10, %ebx\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$1, %eax\nmov 0x10, %ebx\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"a\": \"hi\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"hi\"", "\"flag\""),
+            strings("{\"a\": \"hi\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "true"),
+            keywords("val a = foo\"hi \$x\"; val b = json\"\"\"{\"k\":1}\"\"\"; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("foo\"hi \$x\"", "json\"\"\"{\"k\":1}\"\"\""),
+            strings("val a = foo\"hi \$x\"; val b = json\"\"\"{\"k\":1}\"\"\"; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "let", "true"),
+            keywords("let a = ##\"hi\"##; let b = #\"\"\"hi\"\"\"#; let c = \"hi \\(x)\"; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("##\"hi\"##", "#\"\"\"hi\"\"\"#", "\"hi \\(x)\""),
+            strings("let a = ##\"hi\"##; let b = #\"\"\"hi\"\"\"#; let c = \"hi \\(x)\"; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "var", "bool", "true"),
+            keywords("var a = \$\$\"\"\"hi {{x}}\"\"\"; var b = \$\"hi {x}\"; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\$\$\"\"\"hi {{x}}\"\"\"", "\$\"hi {x}\""),
+            strings("var a = \$\$\"\"\"hi {{x}}\"\"\"; var b = \$\"hi {x}\"; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = ~S(hi)\nb = ~W[x y]\nc = ~s\"\"\"\nhi\n\"\"\"\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("~S(hi)", "~W[x y]", "~s\"\"\"\nhi\n\"\"\""),
+            strings("a = ~S(hi)\nb = ~W[x y]\nc = ~s\"\"\"\nhi\n\"\"\"\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("%I[x y]", "true"),
+            keywords("a = %W[x #{v}]\nb = %I[x y]\nc = %q!hi!\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("%W[x #{v}]", "%q!hi!"),
+            strings("a = %W[x #{v}]\nb = %I[x y]\nc = %q!hi!\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "true"),
+            keywords("val a = \"\"\"hi \"x\"\"\"; val b = 'x'; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"\"\"hi \"x\"\"\"", "'x'"),
+            strings("val a = \"\"\"hi \"x\"\"\"; val b = 'x'; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("let", "let", "const", "true"),
+            keywords("let a = `hi \${x}`; let b = /ab+c/gi; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("`hi \${x}`"),
+            strings("let a = `hi \${x}`; let b = /ab+c/gi; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = [=[x]=]; --[==[ comment ]==]\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("[=[x]=]"),
+            strings("local a = [=[x]=]; --[==[ comment ]==]\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("def", "def", "def", "true"),
+            keywords("def a = \$/dollar \${x}/\$; def b = '''triple'''; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\$/dollar \${x}/\$", "'''triple'''"),
+            strings("def a = \$/dollar \${x}/\$; def b = '''triple'''; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "true"),
+            keywords("var a = r'''hi\\n'''; var b = '''triple'''; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("r'''hi\\n'''", "'''triple'''"),
+            strings("var a = r'''hi\\n'''; var b = '''triple'''; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("a", "b", "c", "flag", "true"),
+            keywords("a = 'literal\\n'\nb = '''multi'''\nc = \"\"\"multi\"\"\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("'literal\\n'", "'''multi'''", "\"\"\"multi\"\"\""),
+            strings("a = 'literal\\n'\nb = '''multi'''\nc = \"\"\"multi\"\"\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("a", "b", "flag", "true"),
+            keywords("a: !!int \"42\"\nb: !custom val\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("\"42\""),
+            strings("a: !!int \"42\"\nb: !custom val\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("a", "color", "background", "width"),
+            keywords("a { color: #abcd; background: #aabbccdd; width: 10px; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: #abcd; background: #aabbccdd; width: 10px; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "true"),
+            keywords("var a = 1_000; var b = 0xFF; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 1_000; var b = 0xFF; var y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 'x' 'y' ; b = f'{v}' 'z' ; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("'x'", "'y'", "f'{v}'", "'z'"),
+            strings("a = 'x' 'y' ; b = f'{v}' 'z' ; y = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("String", "boolean", "true"),
+            keywords("String a = \"\"\"\n hi\n \"\"\"; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"\"\"\n hi\n \"\"\""),
+            strings("String a = \"\"\"\n hi\n \"\"\"; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("~~~python\nx = True\n~~~\ntext", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("x = True"),
+            strings("~~~python\nx = True\n~~~\ntext", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("<p", "title", "</p"),
+            keywords("<p title=\"&amp;\">x</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"&amp;\""),
+            strings("<p title=\"&amp;\">x</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("mov", "eax", "add", "ebx", "ret"),
+            keywords("mov \$0x10, %eax\nadd \$1, %ebx\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$0x10, %eax\nadd \$1, %ebx\nret", SyntaxLanguage.ASSEMBLY)
+        )
+    }
 }
