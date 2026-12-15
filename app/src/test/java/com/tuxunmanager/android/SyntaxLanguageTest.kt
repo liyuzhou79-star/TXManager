@@ -46981,11 +46981,11 @@ class SyntaxLanguageTest {
             keywords("FileStream a; MemoryStream b; BinaryReader c; BinaryWriter d; DirectoryInfo e; FileInfo g; Path.Combine(a2, b2); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("let", "FileManager", "default", "let", "try", "Data", "contentsOf", "let", "try", "String", "contentsOf", "let", "true"),
+            listOf("let", "FileManager", "default", "let", "try", "Data", "contentsOf", "let", "try", "String", "contentsOf", "utf8", "let", "true"),
             keywords("let fm = FileManager.default; let data = try Data(contentsOf: url); let text = try String(contentsOf: url, encoding: .utf8); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("print", "debugPrint", "let", "readLine", "try", "true", "let", "true"),
+            listOf("print", "debugPrint", "let", "readLine", "try", "true", "utf8", "let", "true"),
             keywords("print(s); debugPrint(s); let line = readLine(); try text.write(to: url, atomically: true, encoding: .utf8); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -47602,7 +47602,7 @@ class SyntaxLanguageTest {
             keywords("const s = JSON.stringify(user); const u = JSON.parse(s); const c = structuredClone(user); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "new", "TextEncoder", "const", "new", "TextDecoder", "const", "btoa", "const", "atob", "const", "true"),
+            listOf("const", "new", "TextEncoder", "encode", "const", "new", "TextDecoder", "decode", "const", "btoa", "const", "atob", "const", "true"),
             keywords("const bytes = new TextEncoder().encode(s); const text = new TextDecoder().decode(bytes); const b = btoa(s); const raw = atob(b); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -47626,7 +47626,7 @@ class SyntaxLanguageTest {
             keywords("import base64; b = base64.b64encode(raw); raw2 = base64.b64decode(b); from dataclasses import asdict, dataclass; d = asdict(user); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
-            listOf("val", "val", "val", "val", "true"),
+            listOf("val", "encode", "decode", "val", "val", "val", "true"),
             keywords("val encode = decode; val parse = serialize; val json = gson; val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -47650,7 +47650,7 @@ class SyntaxLanguageTest {
             keywords("val Serializable = SerialName; val Transient = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("json", "pickle", "True"),
+            listOf("encode", "decode", "json", "pickle", "True"),
             keywords("encode = decode; serialize = parse; json = pickle; y = True", SyntaxLanguage.PYTHON)
         )
     }
@@ -47671,7 +47671,7 @@ class SyntaxLanguageTest {
             keywords("type User struct { Name string `json:\"name\"` ; Cache string `json:\"-\"` }; var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("Marshal", "Unmarshal", "NewEncoder", "Marshal", "var", "true"),
+            listOf("Marshal", "Unmarshal", "NewEncoder", "Encode", "Marshal", "var", "true"),
             keywords("data, err := xml.Marshal(user); err = xml.Unmarshal(data, &u); enc := gob.NewEncoder(w); err = enc.Encode(user); out, err := yaml.Marshal(user); var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
@@ -47695,7 +47695,7 @@ class SyntaxLanguageTest {
             keywords("Document doc; doc.Parse(s); StringBuffer buffer; Writer writer(buffer); doc.Accept(writer); bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
         assertEquals(
-            listOf("NewEncoder", "NewDecoder", "var", "true"),
+            listOf("NewEncoder", "Encode", "NewDecoder", "Decode", "var", "true"),
             keywords("enc := json.NewEncoder(w); err := enc.Encode(user); dec := json.NewDecoder(r); err = dec.Decode(&u); var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
@@ -47719,7 +47719,7 @@ class SyntaxLanguageTest {
             keywords("var Marshal = Unmarshal; var encode = decode; var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("let", "let", "parse", "let", "true"),
+            listOf("let", "encode", "decode", "let", "parse", "let", "true"),
             keywords("let encode = decode; let serialize = parse; let y = true;", SyntaxLanguage.RUST)
         )
     }
@@ -47821,7 +47821,7 @@ class SyntaxLanguageTest {
             keywords("val s = write(user); val u = read[User](s); val v = ujson.read(s); val y = true", SyntaxLanguage.SCALA)
         )
         assertEquals(
-            listOf("val", "asJson", "val", "noSpaces", "val", "val", "true"),
+            listOf("val", "asJson", "val", "noSpaces", "val", "decode", "val", "true"),
             keywords("val json = user.asJson; val s = json.noSpaces; val u = decode[User](s); val y = true", SyntaxLanguage.SCALA)
         )
         assertEquals(
@@ -47833,7 +47833,7 @@ class SyntaxLanguageTest {
             keywords("local encode = decode; local json = cjson; local y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
-            listOf("var", "utf8", "var", "utf8", "var", "base64Encode", "var", "true"),
+            listOf("var", "utf8", "encode", "var", "utf8", "decode", "var", "base64Encode", "var", "true"),
             keywords("var bytes = utf8.encode(s); var text = utf8.decode(bytes); var b = base64Encode(bytes); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
@@ -48101,7 +48101,7 @@ class SyntaxLanguageTest {
             keywords("var h = SHA256.Create(); var d = SHA256.HashData(data); var m = MD5.Create(); var mac = new HMACSHA256(key); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("var", "Aes", "var", "RandomNumberGenerator", "var", "RandomNumberGenerator", "var", "new", "Rfc2898DeriveBytes", "bool", "true"),
+            listOf("var", "Aes", "var", "RandomNumberGenerator", "var", "RandomNumberGenerator", "GetBytes", "var", "new", "Rfc2898DeriveBytes", "bool", "true"),
             keywords("var aes = Aes.Create(); var rng = RandomNumberGenerator.Create(); var bytes = RandomNumberGenerator.GetBytes(n); var kdf = new Rfc2898DeriveBytes(pw, salt, n); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
@@ -50137,7 +50137,7 @@ class SyntaxLanguageTest {
             keywords("<?php echo \"<div class=box>\" . \$title . \"</div>\"; echo \$html; \$y = true;", SyntaxLanguage.PHP)
         )
         assertEquals(
-            listOf("new", "new", "true"),
+            listOf("new", "new", "pack", "true"),
             keywords("root = TkRoot.new { title msg }; label = TkLabel.new(root) { text msg; pack }; Tk.mainloop; y = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
@@ -50605,7 +50605,7 @@ class SyntaxLanguageTest {
                 .filter { it.kind == PythonSpanKind.Keyword }
                 .map { text.substring(it.start, it.end) }
         assertEquals(
-            listOf("val", "val", "val", "true"),
+            listOf("val", "forName", "val", "val", "true"),
             keywords("val cls = Class.forName(name); val m = cls.getDeclaredMethod(name); val y = true", SyntaxLanguage.SCALA)
         )
         assertEquals(
@@ -54334,7 +54334,7 @@ class SyntaxLanguageTest {
             strings("val a = f.parentFile; val b = f.absoluteFile; val c = f.canonicalFile; val d = p.fileName; val e = p.parent; val f2 = p.toAbsolutePath(); val g = p.normalize(); val h = p.relativize(other); val i = p.name; val j = p.extension; val k = Paths.get(dir, name); val l = File.createTempFile(pre, suf); val m = createTempDirectory(); val n = createTempFile(); val o = f.toPath().toUri(); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("Path", "Paths", "boolean", "Files", "URI", "URI", "URL", "new", "URL", "String", "URLEncoder", "String", "URLDecoder", "Path", "getFileName", "Path", "getParent", "Path", "abs", "toAbsolutePath", "Path", "normalize", "Path", "resolve", "File", "new", "File", "boolean", "true"),
+            listOf("Path", "Paths", "boolean", "Files", "URI", "URI", "URL", "new", "URL", "String", "URLEncoder", "String", "URLDecoder", "decode", "Path", "getFileName", "Path", "getParent", "Path", "abs", "toAbsolutePath", "Path", "normalize", "Path", "resolve", "File", "new", "File", "boolean", "true"),
             keywords("Path p = Paths.get(\"a\", \"b.txt\"); boolean e = Files.exists(p); URI u = URI.create(spec); URL url = new URL(spec); String enc = URLEncoder.encode(s, cs); String dec = URLDecoder.decode(s, cs); Path fn = p.getFileName(); Path par = p.getParent(); Path abs = p.toAbsolutePath(); Path norm = p.normalize(); Path res = p.resolve(other); File f = new File(dir, name); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -54787,6 +54787,490 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("File Path URL true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun enc288KotlinJavaPythonJs() {
+        // v0.1.288 encoding audit: Kotlin Base64 and Charsets, Java StandardCharsets and HexFormat, Python urlsafe_b64encode and hexlify, JS encode dye; binascii module stays plain, TS confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Base64", "encodeToString", "val", "Base64", "decode", "val", "Base64", "encode", "val", "encodeToByteArray", "Charsets", "UTF_8", "val", "decodeToString", "val", "Charsets", "UTF_16", "val", "Charsets", "US_ASCII", "val", "toHexString", "val", "hexToByteArray", "val", "HexFormat", "val", "true"),
+            keywords("val a = Base64.encodeToString(bytes); val b = Base64.decode(text); val c = Base64.encode(bytes); val d = s.encodeToByteArray(Charsets.UTF_8); val e = bytes.decodeToString(); val f = Charsets.UTF_16; val g = Charsets.US_ASCII; val h = bytes.toHexString(); val i = text.hexToByteArray(); val j = HexFormat.Default; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Base64.encodeToString(bytes); val b = Base64.decode(text); val c = Base64.encode(bytes); val d = s.encodeToByteArray(Charsets.UTF_8); val e = bytes.decodeToString(); val f = Charsets.UTF_16; val g = Charsets.US_ASCII; val h = bytes.toHexString(); val i = text.hexToByteArray(); val j = HexFormat.Default; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Base64", "UrlSafe", "encode", "val", "Base64", "Mime", "decode", "val", "Charsets", "ISO_8859_1", "val", "toByteArray", "Charsets", "UTF_8", "val", "String", "Charsets", "UTF_8", "val", "toHexString", "HexFormat", "val", "true"),
+            keywords("val a = Base64.UrlSafe.encode(bytes); val b = Base64.Mime.decode(text); val c = Charsets.ISO_8859_1; val d = s.toByteArray(Charsets.UTF_8); val e = String(bytes, Charsets.UTF_8); val f = bytes.toHexString(HexFormat.UpperCase); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Base64.UrlSafe.encode(bytes); val b = Base64.Mime.decode(text); val c = Charsets.ISO_8859_1; val d = s.toByteArray(Charsets.UTF_8); val e = String(bytes, Charsets.UTF_8); val f = bytes.toHexString(HexFormat.UpperCase); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("String", "Base64", "getEncoder", "encodeToString", "byte", "Base64", "getDecoder", "decode", "String", "Base64", "getUrlEncoder", "encodeToString", "String", "Base64", "getMimeEncoder", "encodeToString", "Charset", "StandardCharsets", "UTF_8", "Charset", "Charset", "forName", "HexFormat", "HexFormat", "String", "formatHex", "byte", "parseHex", "boolean", "true"),
+            keywords("String a = Base64.getEncoder().encodeToString(bytes); byte[] b = Base64.getDecoder().decode(text); String c = Base64.getUrlEncoder().encodeToString(bytes); String d = Base64.getMimeEncoder().encodeToString(bytes); Charset e = StandardCharsets.UTF_8; Charset f = Charset.forName(name); HexFormat g = HexFormat.of(); String h = g.formatHex(bytes); byte[] i = g.parseHex(text); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("String a = Base64.getEncoder().encodeToString(bytes); byte[] b = Base64.getDecoder().decode(text); String c = Base64.getUrlEncoder().encodeToString(bytes); String d = Base64.getMimeEncoder().encodeToString(bytes); Charset e = StandardCharsets.UTF_8; Charset f = Charset.forName(name); HexFormat g = HexFormat.of(); String h = g.formatHex(bytes); byte[] i = g.parseHex(text); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("byte", "Base64", "getMimeDecoder", "decode", "byte", "Base64", "getUrlDecoder", "decode", "Charset", "StandardCharsets", "US_ASCII", "Charset", "StandardCharsets", "ISO_8859_1", "Charset", "Charset", "defaultCharset", "HexFormat", "HexFormat", "boolean", "true"),
+            keywords("byte[] a = Base64.getMimeDecoder().decode(text); byte[] b = Base64.getUrlDecoder().decode(text); Charset c = StandardCharsets.US_ASCII; Charset d = StandardCharsets.ISO_8859_1; Charset e = Charset.defaultCharset(); HexFormat f = HexFormat.ofDelimiter(colon); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("byte[] a = Base64.getMimeDecoder().decode(text); byte[] b = Base64.getUrlDecoder().decode(text); Charset c = StandardCharsets.US_ASCII; Charset d = StandardCharsets.ISO_8859_1; Charset e = Charset.defaultCharset(); HexFormat f = HexFormat.ofDelimiter(colon); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("import", "base64", "import", "import", "codecs", "base64", "b64encode", "base64", "b64decode", "base64", "urlsafe_b64encode", "base64", "urlsafe_b64decode", "hexlify", "unhexlify", "codecs", "encode", "encode", "decode", "True"),
+            keywords("import base64\nimport binascii\nimport codecs\na = base64.b64encode(data)\nb = base64.b64decode(text)\nc = base64.urlsafe_b64encode(data)\nd = base64.urlsafe_b64decode(text)\ne = binascii.hexlify(data)\nf = binascii.unhexlify(text)\ng = codecs.encode(data, 'hex')\nh = text.encode('utf-8')\ni = data.decode('utf-8')\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("'hex'", "'utf-8'", "'utf-8'"),
+            strings("import base64\nimport binascii\nimport codecs\na = base64.b64encode(data)\nb = base64.b64decode(text)\nc = base64.urlsafe_b64encode(data)\nd = base64.urlsafe_b64decode(text)\ne = binascii.hexlify(data)\nf = binascii.unhexlify(text)\ng = codecs.encode(data, 'hex')\nh = text.encode('utf-8')\ni = data.decode('utf-8')\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("base64", "b32encode", "base64", "b32decode", "base64", "b16encode", "base64", "b16decode", "base64", "a85encode", "base64", "a85decode", "base64", "standard_b64encode", "a2b_base64", "b2a_base64", "True"),
+            keywords("a = base64.b32encode(data)\nb = base64.b32decode(text)\nc = base64.b16encode(data)\nd = base64.b16decode(text)\ne = base64.a85encode(data)\nf = base64.a85decode(text)\ng = base64.standard_b64encode(data)\nh = binascii.a2b_base64(text)\ni = binascii.b2a_base64(data)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = base64.b32encode(data)\nb = base64.b32decode(text)\nc = base64.b16encode(data)\nd = base64.b16decode(text)\ne = base64.a85encode(data)\nf = base64.a85decode(text)\ng = base64.standard_b64encode(data)\nh = binascii.a2b_base64(text)\ni = binascii.b2a_base64(data)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "btoa", "let", "atob", "let", "new", "TextEncoder", "let", "encode", "let", "new", "TextDecoder", "let", "decode", "let", "Buffer", "from", "let", "toString", "let", "encodeURIComponent", "const", "true"),
+            keywords("let a = btoa(text); let b = atob(text); let enc = new TextEncoder(); let bytes = enc.encode(text); let dec = new TextDecoder(); let s = dec.decode(bytes); let buf = Buffer.from(text, 'base64'); let c = buf.toString('base64'); let d = encodeURIComponent(text); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("'base64'", "'base64'"),
+            strings("let a = btoa(text); let b = atob(text); let enc = new TextEncoder(); let bytes = enc.encode(text); let dec = new TextDecoder(); let s = dec.decode(bytes); let buf = Buffer.from(text, 'base64'); let c = buf.toString('base64'); let d = encodeURIComponent(text); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Buffer", "from", "let", "toString", "let", "toString", "let", "new", "TextDecoder", "let", "TextEncoder", "encode", "const", "true"),
+            keywords("let a = Buffer.from(text, 'hex'); let b = buf.toString('hex'); let c = buf.toString('utf8'); let d = new TextDecoder('utf-8'); let e = TextEncoder.prototype.encode; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("'hex'", "'hex'", "'utf8'", "'utf-8'"),
+            strings("let a = Buffer.from(text, 'hex'); let b = buf.toString('hex'); let c = buf.toString('utf8'); let d = new TextDecoder('utf-8'); let e = TextEncoder.prototype.encode; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "string", "btoa", "let", "TextEncoder", "new", "TextEncoder", "let", "Buffer", "Buffer", "from", "const", "boolean", "true"),
+            keywords("let a: string = btoa(text); let enc: TextEncoder = new TextEncoder(); let buf: Buffer = Buffer.from(text); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: string = btoa(text); let enc: TextEncoder = new TextEncoder(); let buf: Buffer = Buffer.from(text); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun enc288RustGoSwiftDartScala() {
+        // v0.1.288 encoding audit: Rust STANDARD and from_utf8, Go StdEncoding and EncodeToString, Swift base64EncodedString, Dart ascii and latin1, Scala Base64 and forName dye; base64 and hex packages stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "STANDARD", "encode", "let", "STANDARD", "decode", "let", "encode", "let", "decode", "let", "String", "from_utf8", "let", "as_bytes", "let", "String", "from_utf8_lossy", "let", "true"),
+            keywords("let a = base64::engine::general_purpose::STANDARD.encode(data); let b = STANDARD.decode(text); let c = hex::encode(data); let d = hex::decode(text); let e = String::from_utf8(bytes); let f = text.as_bytes(); let g = String::from_utf8_lossy(bytes); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = base64::engine::general_purpose::STANDARD.encode(data); let b = STANDARD.decode(text); let c = hex::encode(data); let d = hex::decode(text); let e = String::from_utf8(bytes); let f = text.as_bytes(); let g = String::from_utf8_lossy(bytes); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "STANDARD_NO_PAD", "encode", "let", "URL_SAFE", "decode", "let", "str", "from_utf8", "let", "encode_hex", "String", "let", "true"),
+            keywords("let a = general_purpose::STANDARD_NO_PAD.encode(data); let b = general_purpose::URL_SAFE.decode(text); let c = std::str::from_utf8(bytes); let d = data.encode_hex::<String>(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = general_purpose::STANDARD_NO_PAD.encode(data); let b = general_purpose::URL_SAFE.decode(text); let c = std::str::from_utf8(bytes); let d = data.encode_hex::<String>(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("StdEncoding", "EncodeToString", "StdEncoding", "DecodeString", "RawURLEncoding", "EncodeToString", "URLEncoding", "EncodeToString", "EncodeToString", "DecodeString", "Dump", "var", "true"),
+            keywords("a := base64.StdEncoding.EncodeToString(data)\nb, err := base64.StdEncoding.DecodeString(text)\nc := base64.RawURLEncoding.EncodeToString(data)\nd := base64.URLEncoding.EncodeToString(data)\ne := hex.EncodeToString(data)\nf, err := hex.DecodeString(text)\ng := hex.Dump(data)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a := base64.StdEncoding.EncodeToString(data)\nb, err := base64.StdEncoding.DecodeString(text)\nc := base64.RawURLEncoding.EncodeToString(data)\nd := base64.URLEncoding.EncodeToString(data)\ne := hex.EncodeToString(data)\nf, err := hex.DecodeString(text)\ng := hex.Dump(data)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("RawStdEncoding", "EncodeToString", "StdEncoding", "WithPadding", "EncodedLen", "DecodedLen", "Decode", "Encode", "var", "true"),
+            keywords("a := base64.RawStdEncoding.EncodeToString(data)\nb := base64.StdEncoding.WithPadding(pad)\nc := hex.EncodedLen(n)\nd := hex.DecodedLen(n)\ne, err := hex.Decode(dst, src)\nf := hex.Encode(dst, src)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a := base64.RawStdEncoding.EncodeToString(data)\nb := base64.StdEncoding.WithPadding(pad)\nc := hex.EncodedLen(n)\nd := hex.DecodedLen(n)\ne, err := hex.Decode(dst, src)\nf := hex.Encode(dst, src)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "base64EncodedString", "let", "Data", "base64Encoded", "let", "utf8", "let", "String", "utf8", "let", "base64EncodedData", "let", "true"),
+            keywords("let a = data.base64EncodedString(); let b = Data(base64Encoded: text); let c = text.data(using: .utf8); let d = String(data: data, encoding: .utf8); let e = data.base64EncodedData(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = data.base64EncodedString(); let b = Data(base64Encoded: text); let c = text.data(using: .utf8); let d = String(data: data, encoding: .utf8); let e = data.base64EncodedData(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "Array", "utf8", "let", "String", "as", "UTF8", "self", "let", "addingPercentEncoding", "set", "let", "Data", "utf8", "let", "true"),
+            keywords("let a = Array(text.utf8); let b = String(decoding: bytes, as: UTF8.self); let c = text.addingPercentEncoding(withAllowedCharacters: set); let d = Data(text.utf8); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Array(text.utf8); let b = String(decoding: bytes, as: UTF8.self); let c = text.addingPercentEncoding(withAllowedCharacters: set); let d = Data(text.utf8); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "base64Encode", "var", "base64Decode", "var", "utf8", "encode", "var", "utf8", "decode", "var", "ascii", "encode", "var", "latin1", "decode", "var", "base64Url", "encode", "var", "true"),
+            keywords("var a = base64Encode(bytes); var b = base64Decode(text); var c = utf8.encode(text); var d = utf8.decode(bytes); var e = ascii.encode(text); var f = latin1.decode(bytes); var g = base64Url.encode(bytes); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = base64Encode(bytes); var b = base64Decode(text); var c = utf8.encode(text); var d = utf8.decode(bytes); var e = ascii.encode(text); var f = latin1.decode(bytes); var g = base64Url.encode(bytes); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "base64", "decode", "var", "base64", "encode", "var", "utf8", "var", "utf8", "var", "Encoding", "getByName", "var", "true"),
+            keywords("var a = base64.decode(text); var b = base64.encode(bytes); var c = utf8.decoder; var d = utf8.encoder; var e = Encoding.getByName(name); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = base64.decode(text); var b = base64.encode(bytes); var c = utf8.decoder; var d = utf8.encoder; var e = Encoding.getByName(name); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Base64", "getEncoder", "encodeToString", "val", "Base64", "getDecoder", "decode", "val", "StandardCharsets", "UTF_8", "val", "Charset", "forName", "val", "true"),
+            keywords("val a = Base64.getEncoder.encodeToString(bytes); val b = Base64.getDecoder.decode(text); val c = StandardCharsets.UTF_8; val d = Charset.forName(name); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Base64.getEncoder.encodeToString(bytes); val b = Base64.getDecoder.decode(text); val c = StandardCharsets.UTF_8; val d = Charset.forName(name); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Base64", "getUrlEncoder", "encodeToString", "val", "StandardCharsets", "US_ASCII", "val", "getBytes", "StandardCharsets", "UTF_8", "val", "true"),
+            keywords("val a = Base64.getUrlEncoder.encodeToString(bytes); val b = StandardCharsets.US_ASCII; val c = text.getBytes(StandardCharsets.UTF_8); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Base64.getUrlEncoder.encodeToString(bytes); val b = StandardCharsets.US_ASCII; val c = text.getBytes(StandardCharsets.UTF_8); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun enc288HsRubyCsPhpElixir() {
+        // v0.1.288 encoding audit: Haskell encodeUtf8 and encodeBase64, Ruby urlsafe_encode64 and Encoding, C# ToBase64String and Encoding, PHP bin2hex and mb_convert_encoding, Elixir encode16 dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("import", "encode", "decode", "encodeUtf8", "decodeUtf8", "encodeBase64", "True"),
+            keywords("import qualified Data.ByteString.Base64 as B64\na = B64.encode bytes\nb = B64.decode text\nc = encodeUtf8 text\nd = decodeUtf8 bytes\ne = encodeBase64 bytes\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import qualified Data.ByteString.Base64 as B64\na = B64.encode bytes\nb = B64.decode text\nc = encodeUtf8 text\nd = decodeUtf8 bytes\ne = encodeBase64 bytes\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("decodeBase64", "pack", "unpack", "True"),
+            keywords("a = encodeBase64' bytes\nb = decodeBase64 text\nc = decodeUtf8' bytes\nd = pack text\ne = unpack bytes\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = encodeBase64' bytes\nb = decodeBase64 text\nc = decodeUtf8' bytes\nd = pack text\ne = unpack bytes\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Base64", "strict_encode64", "Base64", "encode64", "Base64", "decode64", "Base64", "urlsafe_encode64", "Base64", "urlsafe_decode64", "encode", "Encoding", "UTF_8", "true"),
+            keywords("a = Base64.strict_encode64(data)\nb = Base64.encode64(data)\nc = Base64.decode64(text)\nd = Base64.urlsafe_encode64(data)\ne = Base64.urlsafe_decode64(text)\nf = text.encode('UTF-8')\ng = Encoding::UTF_8\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("'UTF-8'"),
+            strings("a = Base64.strict_encode64(data)\nb = Base64.encode64(data)\nc = Base64.decode64(text)\nd = Base64.urlsafe_encode64(data)\ne = Base64.urlsafe_decode64(text)\nf = text.encode('UTF-8')\ng = Encoding::UTF_8\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("unpack1", "pack", "force_encoding", "Encoding", "default_external", "Digest", "SHA256", "hexdigest", "true"),
+            keywords("a = text.unpack1('H*')\nb = [text].pack('H*')\nc = text.force_encoding('UTF-8')\nd = Encoding.default_external\ne = Digest::SHA256.hexdigest(data)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("'H*'", "'H*'", "'UTF-8'"),
+            strings("a = text.unpack1('H*')\nb = [text].pack('H*')\nc = text.force_encoding('UTF-8')\nd = Encoding.default_external\ne = Digest::SHA256.hexdigest(data)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "Convert", "ToBase64String", "var", "Convert", "FromBase64String", "var", "Encoding", "UTF8", "GetBytes", "var", "Encoding", "UTF8", "GetString", "var", "Encoding", "ASCII", "var", "Convert", "ToHexString", "var", "Convert", "FromHexString", "bool", "true"),
+            keywords("var a = Convert.ToBase64String(bytes); var b = Convert.FromBase64String(text); var c = Encoding.UTF8.GetBytes(text); var d = Encoding.UTF8.GetString(bytes); var e = Encoding.ASCII; var f = Convert.ToHexString(bytes); var g = Convert.FromHexString(text); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Convert.ToBase64String(bytes); var b = Convert.FromBase64String(text); var c = Encoding.UTF8.GetBytes(text); var d = Encoding.UTF8.GetString(bytes); var e = Encoding.ASCII; var f = Convert.ToHexString(bytes); var g = Convert.FromHexString(text); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "Encoding", "Unicode", "GetBytes", "var", "Encoding", "var", "Convert", "ToBase64CharArray", "var", "Convert", "FromBase64CharArray", "bool", "true"),
+            keywords("var a = Encoding.Unicode.GetBytes(text); var b = Encoding.Default; var c = Convert.ToBase64CharArray(bytes, off, len, chars, coff); var d = Convert.FromBase64CharArray(chars, off, len); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Encoding.Unicode.GetBytes(text); var b = Encoding.Default; var c = Convert.ToBase64CharArray(bytes, off, len, chars, coff); var d = Convert.FromBase64CharArray(chars, off, len); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "base64_encode", "\$data", "\$b", "base64_decode", "\$text", "\$c", "bin2hex", "\$data", "\$d", "hex2bin", "\$text", "\$e", "mb_convert_encoding", "\$text", "\$to", "\$from", "\$f", "mb_detect_encoding", "\$text", "\$g", "iconv", "\$from", "\$to", "\$text", "\$y", "true"),
+            keywords("<?php \$a = base64_encode(\$data); \$b = base64_decode(\$text); \$c = bin2hex(\$data); \$d = hex2bin(\$text); \$e = mb_convert_encoding(\$text, \$to, \$from); \$f = mb_detect_encoding(\$text); \$g = iconv(\$from, \$to, \$text); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = base64_encode(\$data); \$b = base64_decode(\$text); \$c = bin2hex(\$data); \$d = hex2bin(\$text); \$e = mb_convert_encoding(\$text, \$to, \$from); \$f = mb_detect_encoding(\$text); \$g = iconv(\$from, \$to, \$text); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "utf8_encode", "\$text", "\$b", "utf8_decode", "\$text", "\$c", "mb_internal_encoding", "\$d", "hash", "\$data", "\$y", "true"),
+            keywords("<?php \$a = utf8_encode(\$text); \$b = utf8_decode(\$text); \$c = mb_internal_encoding(); \$d = hash('sha256', \$data); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("'sha256'"),
+            strings("<?php \$a = utf8_encode(\$text); \$b = utf8_decode(\$text); \$c = mb_internal_encoding(); \$d = hash('sha256', \$data); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("Base", "encode64", "Base", "decode64", "Base", "encode16", "Base", "decode16", "Base", "url_encode64", "Base", "url_decode64", "Base", "encode32", "true"),
+            keywords("a = Base.encode64(data)\nb = Base.decode64(text)\nc = Base.encode16(data)\nd = Base.decode16(text)\ne = Base.url_encode64(data)\nf = Base.url_decode64(text)\ng = Base.encode32(data)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Base.encode64(data)\nb = Base.decode64(text)\nc = Base.encode16(data)\nd = Base.decode16(text)\ne = Base.url_encode64(data)\nf = Base.url_decode64(text)\ng = Base.encode32(data)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Base", "decode32", "Base", "encode16", "case", ":lower", "String", "to_charlist", "true"),
+            keywords("a = Base.decode32(text)\nb = Base.encode16(data, case: :lower)\nc = String.to_charlist(text)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Base.decode32(text)\nb = Base.encode16(data, case: :lower)\nc = String.to_charlist(text)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+    }
+
+    @Test
+    fun enc288GroovyObjcSqlConfirm() {
+        // v0.1.288 encoding audit: Groovy encodeBase64 and encodeHex, ObjC base64EncodedStringWithOptions, SQL TO_BASE64 and CHARSET dye; shell and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "encodeBase64", "def", "decodeBase64", "def", "encodeHex", "def", "decodeHex", "def", "Base64", "getEncoder", "encodeToString", "def", "true"),
+            keywords("def a = bytes.encodeBase64(); def b = text.decodeBase64(); def c = bytes.encodeHex(); def d = text.decodeHex(); def e = Base64.getEncoder().encodeToString(bytes); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = bytes.encodeBase64(); def b = text.decodeBase64(); def c = bytes.encodeHex(); def d = text.decodeHex(); def e = Base64.getEncoder().encodeToString(bytes); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "getBytes", "StandardCharsets", "UTF_8", "def", "new", "String", "StandardCharsets", "UTF_8", "def", "true"),
+            keywords("def a = text.getBytes(StandardCharsets.UTF_8); def b = new String(bytes, StandardCharsets.UTF_8); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = text.getBytes(StandardCharsets.UTF_8); def b = new String(bytes, StandardCharsets.UTF_8); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("NSString", "base64EncodedStringWithOptions", "NSData", "NSData", "alloc", "initWithBase64EncodedString", "NSData", "dataUsingEncoding", "NSUTF8StringEncoding", "NSString", "NSString", "alloc", "NSASCIIStringEncoding", "BOOL", "YES"),
+            keywords("NSString *a = [data base64EncodedStringWithOptions:0]; NSData *b = [[NSData alloc] initWithBase64EncodedString:text options:0]; NSData *c = [text dataUsingEncoding:NSUTF8StringEncoding]; NSString *d = [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSString *a = [data base64EncodedStringWithOptions:0]; NSData *b = [[NSData alloc] initWithBase64EncodedString:text options:0]; NSData *c = [text dataUsingEncoding:NSUTF8StringEncoding]; NSString *d = [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSString", "stringByAddingPercentEncodingWithAllowedCharacters", "NSData", "base64EncodedDataWithOptions", "BOOL", "YES"),
+            keywords("NSString *a = [text stringByAddingPercentEncodingWithAllowedCharacters:set]; NSData *b = [data base64EncodedDataWithOptions:0]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSString *a = [text stringByAddingPercentEncodingWithAllowedCharacters:set]; NSData *b = [data base64EncodedDataWithOptions:0]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "TO_BASE64", "FROM_BASE64", "text", "HEX", "UNHEX", "text", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT TO_BASE64(data), FROM_BASE64(text), HEX(data), UNHEX(text) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT TO_BASE64(data), FROM_BASE64(text), HEX(data), UNHEX(text) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "CHARSET", "text", "COLLATION", "text", "CONVERT", "text", "USING", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CHARSET(text), COLLATION(text), CONVERT(text USING utf8) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT CHARSET(text), COLLATION(text), CONVERT(text USING utf8) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("local", "string", "local", "string", "byte", "local", "true"),
+            keywords("local a = string.char(65)\nlocal b = string.byte(text)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = string.char(65)\nlocal b = string.byte(text)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "utf8", "local", "utf8", "codepoint", "local", "true"),
+            keywords("local a = utf8.char(65)\nlocal b = utf8.codepoint(text)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = utf8.char(65)\nlocal b = utf8.codepoint(text)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("char", "getenv", "bool", "true"),
+            keywords("char *a = getenv(name); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char *a = getenv(name); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = tolower(ch); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = tolower(ch); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("auto", "hex", "auto", "to_chars", "bool", "true"),
+            keywords("auto a = std::hex; auto b = std::to_chars(buf, buf + n, val); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("auto a = std::hex; auto b = std::to_chars(buf, buf + n, val); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("string", "format", "bool", "true"),
+            keywords("std::string s = std::format(val); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::string s = std::format(val); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("a=\$(echo hi | base64)\nb=\$(echo hi | xxd)\nc=\$(iconv -f UTF-8 -t ASCII file)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$(echo hi | base64)", "\$(echo hi | xxd)", "\$(iconv -f UTF-8 -t ASCII file)"),
+            strings("a=\$(echo hi | base64)\nb=\$(echo hi | xxd)\nc=\$(iconv -f UTF-8 -t ASCII file)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo", "od"),
+            keywords("echo hi | od -An -tx1\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("echo hi | od -An -tx1\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("@charset", "a", "color"),
+            keywords("@charset \"UTF-8\";\na { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("\"UTF-8\""),
+            strings("@charset \"UTF-8\";\na { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("encoding", "flag", "true"),
+            keywords("encoding: utf-8\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("encoding: utf-8\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("encoding", "flag", "true"),
+            keywords("encoding = \"utf-8\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"utf-8\""),
+            strings("encoding = \"utf-8\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"encoding\": \"utf-8\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"encoding\"", "\"utf-8\"", "\"flag\""),
+            strings("{\"encoding\": \"utf-8\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "<a", "</a"),
+            keywords("<?xml version=\"1.0\" encoding=\"UTF-8\"?><a>true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?xml version=\"1.0\" encoding=\"UTF-8\"?><a>true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<meta", "charset", "<p", "</p"),
+            keywords("<meta charset=\"utf-8\"><p>go</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"utf-8\""),
+            strings("<meta charset=\"utf-8\"><p>go</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("base64 encode true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("base64 encode true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("encoding", "flag", "true"),
+            keywords("encoding=utf-8\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("encoding=utf-8\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("mov", "eax", "ret"),
+            keywords("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Base64 encode true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Base64 encode true", SyntaxLanguage.PLAIN)
         )
     }
 }

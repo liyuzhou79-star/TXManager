@@ -3293,3 +3293,115 @@ internal val OBJECTIVE_C_PATH_WORDS = OBJECTIVE_C_RND_WORDS + setOf(
     "stringByDeletingLastPathComponent", "stringByDeletingPathExtension", "stringByAppendingPathExtension", "NSHomeDirectory",
     "NSTemporaryDirectory"
 )
+
+/** Base64 and Charsets, UTF_8 beside encodeToString. (v0.1.288 encoding audit). */
+internal val KOTLIN_ENC_WORDS = KOTLIN_PATH_WORDS + setOf(
+    "Base64", "decode", "encode", "Charsets",
+    "UTF_8", "UTF_16", "US_ASCII", "ISO_8859_1",
+    "encodeToByteArray", "decodeToString", "toHexString", "hexToByteArray",
+    "HexFormat", "UrlSafe", "Mime", "toByteArray"
+)
+
+/** Base64 and StandardCharsets, HexFormat beside forName. (v0.1.288 encoding audit). */
+internal val JAVA_ENC_WORDS = JAVA_PATH_WORDS + setOf(
+    "Base64", "getEncoder", "getDecoder", "getUrlEncoder",
+    "getUrlDecoder", "getMimeEncoder", "getMimeDecoder", "encodeToString",
+    "decode", "StandardCharsets", "UTF_8", "US_ASCII",
+    "ISO_8859_1", "Charset", "HexFormat", "formatHex",
+    "parseHex", "defaultCharset"
+)
+
+/** urlsafe_b64encode and hexlify, codecs beside b64encode; binascii module stays plain. (v0.1.288 encoding audit). */
+internal val PYTHON_ENC_WORDS = PYTHON_PATH_WORDS + setOf(
+    "urlsafe_b64encode", "urlsafe_b64decode", "hexlify", "unhexlify",
+    "codecs", "encode", "decode", "b32encode",
+    "b32decode", "b16encode", "b16decode", "a85encode",
+    "a85decode", "standard_b64encode", "a2b_base64", "b2a_base64"
+)
+
+/** TextEncoder encode and decode beside btoa; TypeScript inherits. (v0.1.288 encoding audit). */
+internal val JAVASCRIPT_ENC_WORDS = JAVASCRIPT_PATH_WORDS + setOf(
+    "encode", "decode"
+)
+
+/** STANDARD encode and from_utf8 beside String; base64 and hex modules stay plain. (v0.1.288 encoding audit). */
+internal val RUST_ENC_WORDS = RUST_PATH_WORDS + setOf(
+    "encode", "decode", "STANDARD", "STANDARD_NO_PAD",
+    "URL_SAFE", "from_utf8", "as_bytes", "from_utf8_lossy",
+    "encode_hex"
+)
+
+/** StdEncoding and EncodeToString beside Join; base64 and hex packages stay plain. (v0.1.288 encoding audit). */
+internal val GO_ENC_WORDS = GO_PATH_WORDS + setOf(
+    "StdEncoding", "RawURLEncoding", "URLEncoding", "RawStdEncoding",
+    "EncodeToString", "DecodeString", "Encode", "Decode",
+    "Dump", "WithPadding", "EncodedLen", "DecodedLen"
+)
+
+/** base64EncodedString and utf8 beside Data and String. (v0.1.288 encoding audit). */
+internal val SWIFT_ENC_WORDS = SWIFT_PATH_WORDS + setOf(
+    "base64EncodedString", "base64EncodedData", "base64Encoded", "utf8",
+    "addingPercentEncoding", "UTF8"
+)
+
+/** ascii and latin1, base64Url beside base64Encode and utf8. (v0.1.288 encoding audit). */
+internal val DART_ENC_WORDS = DART_PATH_WORDS + setOf(
+    "encode", "decode", "ascii", "latin1",
+    "base64Url", "base64", "Encoding", "getByName"
+)
+
+/** Base64 and StandardCharsets, forName beside Paths. (v0.1.288 encoding audit). */
+internal val SCALA_ENC_WORDS = SCALA_PATH_WORDS + setOf(
+    "Base64", "getEncoder", "getDecoder", "getUrlEncoder",
+    "encodeToString", "decode", "StandardCharsets", "UTF_8",
+    "US_ASCII", "Charset", "forName", "getBytes"
+)
+
+/** encodeUtf8 and encodeBase64 beside encode and pack. (v0.1.288 encoding audit). */
+internal val HASKELL_ENC_WORDS = HASKELL_PATH_WORDS + setOf(
+    "encodeUtf8", "decodeUtf8", "encodeBase64", "decodeBase64"
+)
+
+/** urlsafe_encode64 and Encoding, force_encoding beside Base64. (v0.1.288 encoding audit). */
+internal val RUBY_ENC_WORDS = RUBY_PATH_WORDS + setOf(
+    "urlsafe_encode64", "urlsafe_decode64", "encode", "Encoding",
+    "UTF_8", "force_encoding", "default_external", "unpack1",
+    "pack", "unpack"
+)
+
+/** ToBase64String and Encoding UTF8 beside Convert. (v0.1.288 encoding audit). */
+internal val CSHARP_ENC_WORDS = CSHARP_PATH_WORDS + setOf(
+    "ToBase64String", "FromBase64String", "Encoding", "UTF8",
+    "ASCII", "Unicode", "GetBytes", "GetString",
+    "ToHexString", "FromHexString", "ToBase64CharArray", "FromBase64CharArray"
+)
+
+/** bin2hex and mb_convert_encoding, iconv beside base64_encode; stored lowercase. (v0.1.288 encoding audit). */
+internal val PHP_ENC_WORDS = PHP_PATH_WORDS + setOf(
+    "bin2hex", "hex2bin", "mb_convert_encoding", "mb_detect_encoding",
+    "iconv", "utf8_encode", "utf8_decode", "mb_internal_encoding"
+)
+
+/** encode16 and url_encode64 beside Base encode64. (v0.1.288 encoding audit). */
+internal val ELIXIR_ENC_WORDS = ELIXIR_PATH_WORDS + setOf(
+    "encode16", "decode16", "url_encode64", "url_decode64",
+    "encode32", "decode32"
+)
+
+/** encodeBase64 and encodeHex, Base64 beside Paths. (v0.1.288 encoding audit). */
+internal val GROOVY_ENC_WORDS = GROOVY_PATH_WORDS + setOf(
+    "encodeBase64", "decodeBase64", "encodeHex", "decodeHex",
+    "Base64", "getEncoder", "encodeToString", "StandardCharsets",
+    "UTF_8", "getBytes"
+)
+
+/** base64EncodedStringWithOptions and NSUTF8StringEncoding beside NSString. (v0.1.288 encoding audit). */
+internal val OBJECTIVE_C_ENC_WORDS = OBJECTIVE_C_PATH_WORDS + setOf(
+    "base64EncodedStringWithOptions", "initWithBase64EncodedString", "NSUTF8StringEncoding", "NSASCIIStringEncoding",
+    "dataUsingEncoding", "stringByAddingPercentEncodingWithAllowedCharacters", "base64EncodedDataWithOptions"
+)
+
+/** TO_BASE64 and CHARSET beside HEX and UNHEX. (v0.1.288 encoding audit). */
+internal val SQL_ENC_FUNCTIONS = SQL_RND_FUNCTIONS + setOf(
+    "TO_BASE64", "FROM_BASE64", "CHARSET", "COLLATION"
+)
