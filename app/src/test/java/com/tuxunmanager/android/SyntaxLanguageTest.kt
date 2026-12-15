@@ -61724,4 +61724,411 @@ class SyntaxLanguageTest {
             strings("Animation spring true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun a11y303KotlinJavaJsSwift() {
+        // v0.1.303 accessibility audit: Kotlin SemanticsPropertyReceiver and Role and semantics and contentDescription, Java AccessibilityManager and AccessibilityNodeInfo, JS AccessibleNode and ariaLabel, Swift accessibilityLabel and UIAccessibility dye; JS role and tabIndex stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "SemanticsPropertyReceiver", "val", "SemanticsPropertyKey", "String", "val", "SemanticsConfiguration", "val", "Role", "Role", "Button", "val", "LiveRegionMode", "LiveRegionMode", "val", "CustomAccessibilityAction", "true", "val", "Modifier", "semantics", "contentDescription", "stateDescription", "onClickLabel", "invisibleToUser", "traversalIndex", "isTraversalGroup", "true", "val", "Modifier", "clearAndSetSemantics", "val", "true"),
+            keywords("val a: SemanticsPropertyReceiver = x; val b: SemanticsPropertyKey<String> = k; val c: SemanticsConfiguration = cfg; val d: Role = Role.Button; val e: LiveRegionMode = LiveRegionMode.Polite; val f = CustomAccessibilityAction(\"go\") { true }; val g = Modifier.semantics { contentDescription = \"x\"; stateDescription = \"on\"; onClickLabel = \"go\"; invisibleToUser(); traversalIndex = 1f; isTraversalGroup = true }; val h = Modifier.clearAndSetSemantics { }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"go\"", "\"x\"", "\"on\"", "\"go\""),
+            strings("val a: SemanticsPropertyReceiver = x; val b: SemanticsPropertyKey<String> = k; val c: SemanticsConfiguration = cfg; val d: Role = Role.Button; val e: LiveRegionMode = LiveRegionMode.Polite; val f = CustomAccessibilityAction(\"go\") { true }; val g = Modifier.semantics { contentDescription = \"x\"; stateDescription = \"on\"; onClickLabel = \"go\"; invisibleToUser(); traversalIndex = 1f; isTraversalGroup = true }; val h = Modifier.clearAndSetSemantics { }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Modifier", "semantics", "true", "val", "Role", "val", "true"),
+            keywords("val a = Modifier.semantics(true) { }; val b = Role.Checkbox; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Modifier.semantics(true) { }; val b = Role.Checkbox; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("AccessibilityManager", "null", "AccessibilityNodeInfo", "null", "AccessibilityEvent", "null", "AccessibilityRecord", "null", "AccessibilityService", "null", "AccessibilityServiceInfo", "null", "AccessibilityWindowInfo", "null", "AccessibilityNodeProvider", "null", "AccessibilityInteractionClient", "null", "AccessibilityDelegate", "null", "boolean", "true"),
+            keywords("AccessibilityManager a = null; AccessibilityNodeInfo b = null; AccessibilityEvent c = null; AccessibilityRecord d = null; AccessibilityService e = null; AccessibilityServiceInfo f = null; AccessibilityWindowInfo g = null; AccessibilityNodeProvider h = null; AccessibilityInteractionClient i = null; AccessibilityDelegate j = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AccessibilityManager a = null; AccessibilityNodeInfo b = null; AccessibilityEvent c = null; AccessibilityRecord d = null; AccessibilityService e = null; AccessibilityServiceInfo f = null; AccessibilityWindowInfo g = null; AccessibilityNodeProvider h = null; AccessibilityInteractionClient i = null; AccessibilityDelegate j = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("null", "boolean", "true"),
+            keywords("AccessibilityDelegateCompat a = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AccessibilityDelegateCompat a = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "let", "ariaLabel", "let", "ariaHidden", "let", "ariaExpanded", "let", "new", "AccessibleNode", "const", "true"),
+            keywords("let a = el.setAttribute(\"aria-label\", \"x\"); el.setAttribute(\"aria-hidden\", \"true\"); el.setAttribute(\"role\", \"button\"); let b = el.ariaLabel; let c = el.ariaHidden; let d = el.ariaExpanded; let e = new AccessibleNode(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"aria-label\"", "\"x\"", "\"aria-hidden\"", "\"true\"", "\"role\"", "\"button\""),
+            strings("let a = el.setAttribute(\"aria-label\", \"x\"); el.setAttribute(\"aria-hidden\", \"true\"); el.setAttribute(\"role\", \"button\"); let b = el.ariaLabel; let c = el.ariaHidden; let d = el.ariaExpanded; let e = new AccessibleNode(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "let", "const", "true"),
+            keywords("let a = el.role; let b = el.tabIndex; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = el.role; let b = el.tabIndex; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "AccessibleNode", "let", "ariaLabel", "const", "boolean", "true"),
+            keywords("let a: AccessibleNode = el; let b = el.ariaLabel; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: AccessibleNode = el; let b = el.ariaLabel; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "accessibilityLabel", "var", "accessibilityValue", "var", "accessibilityHint", "var", "accessibilityElement", "accessibilityAddTraits", "accessibilityRemoveTraits", "var", "accessibilityIdentifier", "var", "UIAccessibility", "var", "UIAccessibilityTraits", "var", "AXCustomContent", "var", "AccessibilityTraits", "let", "true"),
+            keywords("var a = view.accessibilityLabel; var b = view.accessibilityValue; var c = view.accessibilityHint; var d = view.accessibilityElement; view.accessibilityAddTraits(.button); view.accessibilityRemoveTraits(.button); var e = view.accessibilityIdentifier; var f = UIAccessibility.isVoiceOverRunning; var g: UIAccessibilityTraits = .button; var h = AXCustomContent(label: \"x\", value: \"y\"); var i: AccessibilityTraits = .isButton; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\""),
+            strings("var a = view.accessibilityLabel; var b = view.accessibilityValue; var c = view.accessibilityHint; var d = view.accessibilityElement; view.accessibilityAddTraits(.button); view.accessibilityRemoveTraits(.button); var e = view.accessibilityIdentifier; var f = UIAccessibility.isVoiceOverRunning; var g: UIAccessibilityTraits = .button; var h = AXCustomContent(label: \"x\", value: \"y\"); var i: AccessibilityTraits = .isButton; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "accessibilityTraits", "let", "true"),
+            keywords("var a = view.accessibilityTraits; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = view.accessibilityTraits; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun a11y303DartScalaCsGroovy() {
+        // v0.1.303 accessibility audit: Dart Semantics and SemanticsNode and ExcludeSemantics, Scala AccessibilityManager, C# AutomationPeer and InvokePattern, Groovy AccessibilityManager dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Semantics", "var", "SemanticsProperties", "var", "SemanticsNode", "var", "SemanticsOwner", "var", "SemanticsConfiguration", "var", "SemanticsAction", "var", "SemanticsFlag", "var", "ExcludeSemantics", "var", "MergeSemantics", "var", "BlockSemantics", "var", "IndexedSemantics", "var", "SemanticsDebugger", "var", "true"),
+            keywords("var a = Semantics(label: \"x\", child: w); var b = SemanticsProperties(label: \"x\"); var c = SemanticsNode(); var d = SemanticsOwner(); var e = SemanticsConfiguration(); var f = SemanticsAction.tap; var g = SemanticsFlag.isButton; var h = ExcludeSemantics(child: w); var i = MergeSemantics(child: w); var j = BlockSemantics(child: w); var k = IndexedSemantics(index: 1, child: w); var l = SemanticsDebugger(child: w); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\""),
+            strings("var a = Semantics(label: \"x\", child: w); var b = SemanticsProperties(label: \"x\"); var c = SemanticsNode(); var d = SemanticsOwner(); var e = SemanticsConfiguration(); var f = SemanticsAction.tap; var g = SemanticsFlag.isButton; var h = ExcludeSemantics(child: w); var i = MergeSemantics(child: w); var j = BlockSemantics(child: w); var k = IndexedSemantics(index: 1, child: w); var l = SemanticsDebugger(child: w); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Semantics", "true", "var", "true"),
+            keywords("var a = Semantics(container: true, child: w); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Semantics(container: true, child: w); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "AccessibilityManager", "null", "val", "AccessibilityNodeInfo", "null", "val", "AccessibilityEvent", "null", "val", "true"),
+            keywords("val a: AccessibilityManager = null; val b: AccessibilityNodeInfo = null; val c: AccessibilityEvent = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: AccessibilityManager = null; val b: AccessibilityNodeInfo = null; val c: AccessibilityEvent = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "AccessibilityService", "null", "val", "true"),
+            keywords("val a: AccessibilityService = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: AccessibilityService = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("AutomationPeer", "null", "AutomationProperties", "null", "AutomationElement", "null", "AutomationControlType", "null", "AutomationLiveSetting", "null", "InvokePattern", "null", "ValuePattern", "null", "SelectionPattern", "null", "TogglePattern", "null", "ExpandCollapsePattern", "null", "RangeValuePattern", "null", "ScrollPattern", "null", "TextPattern", "null", "bool", "true"),
+            keywords("AutomationPeer a = null; AutomationProperties b = null; AutomationElement c = null; AutomationControlType d = null; AutomationLiveSetting e = null; InvokePattern f = null; ValuePattern g = null; SelectionPattern h = null; TogglePattern i = null; ExpandCollapsePattern j = null; RangeValuePattern k = null; ScrollPattern l = null; TextPattern m = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AutomationPeer a = null; AutomationProperties b = null; AutomationElement c = null; AutomationControlType d = null; AutomationLiveSetting e = null; InvokePattern f = null; ValuePattern g = null; SelectionPattern h = null; TogglePattern i = null; ExpandCollapsePattern j = null; RangeValuePattern k = null; ScrollPattern l = null; TextPattern m = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("AutomationPeer", "null", "bool", "true"),
+            keywords("AutomationPeer a = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AutomationPeer a = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("AccessibilityManager", "null", "AccessibilityNodeInfo", "null", "AccessibilityEvent", "null", "AccessibilityService", "null", "def", "true"),
+            keywords("AccessibilityManager a = null; AccessibilityNodeInfo b = null; AccessibilityEvent c = null; AccessibilityService d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AccessibilityManager a = null; AccessibilityNodeInfo b = null; AccessibilityEvent c = null; AccessibilityService d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("AccessibilityWindowInfo", "null", "def", "true"),
+            keywords("AccessibilityWindowInfo a = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AccessibilityWindowInfo a = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun a11y303ObjcHtmlConfirm() {
+        // v0.1.303 accessibility audit: ObjC UIAccessibilityElement and accessibilityLabel dye; HTML aria-label and role and alt and tabindex and CSS focus-visible confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("UIAccessibilityElement", "nil", "UIAccessibilityCustomAction", "nil", "UIAccessibilityCustomRotor", "nil", "NSAccessibilityElement", "nil", "NSString", "accessibilityLabel", "BOOL", "YES"),
+            keywords("UIAccessibilityElement *a = nil; UIAccessibilityCustomAction *b = nil; UIAccessibilityCustomRotor *c = nil; NSAccessibilityElement *d = nil; NSString *e = view.accessibilityLabel; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UIAccessibilityElement *a = nil; UIAccessibilityCustomAction *b = nil; UIAccessibilityCustomRotor *c = nil; NSAccessibilityElement *d = nil; NSString *e = view.accessibilityLabel; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("id", "NSAccessibility", "nil", "BOOL", "YES"),
+            keywords("id<NSAccessibility> a = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("id<NSAccessibility> a = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<button", "aria-label", "aria-hidden", "role", "alt", "tabindex", "</button", "<nav", "role", "</nav"),
+            keywords("<button aria-label=\"Go\" aria-hidden=\"false\" role=\"button\" alt=\"x\" tabindex=\"0\">Go</button><nav role=\"navigation\">x</nav>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"Go\"", "\"false\"", "\"button\"", "\"x\"", "\"0\"", "\"navigation\""),
+            strings("<button aria-label=\"Go\" aria-hidden=\"false\" role=\"button\" alt=\"x\" tabindex=\"0\">Go</button><nav role=\"navigation\">x</nav>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<img", "alt", "aria-describedby", "tabindex"),
+            keywords("<img alt=\"pic\" aria-describedby=\"d\" tabindex=\"-1\">", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"pic\"", "\"d\"", "\"-1\""),
+            strings("<img alt=\"pic\" aria-describedby=\"d\" tabindex=\"-1\">", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", ":focus-visible", "outline", "none"),
+            keywords("a:focus-visible { outline: none; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a:focus-visible { outline: none; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 300\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 300\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 300; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 300; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 300\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 300\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 300\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 300\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 300\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 300\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 300; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 300; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 300\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 300\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 300\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 300\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 300; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 300; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 300; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 300; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Accessibility true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Accessibility true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

@@ -4609,3 +4609,65 @@ internal val OBJECTIVE_C_ANIM_WORDS = OBJECTIVE_C_FONT_WORDS + setOf(
     "UIViewPropertyAnimator", "CABasicAnimation", "CAKeyframeAnimation", "CASpringAnimation",
     "CATransition", "CAAnimationGroup", "CAMediaTimingFunction"
 )
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val KOTLIN_A11Y_WORDS = KOTLIN_ANIM_WORDS + setOf(
+    "SemanticsPropertyReceiver", "SemanticsPropertyKey", "SemanticsConfiguration", "Role",
+    "LiveRegionMode", "CustomAccessibilityAction", "semantics", "clearAndSetSemantics",
+    "contentDescription", "stateDescription", "onClickLabel", "invisibleToUser",
+    "traversalIndex", "isTraversalGroup"
+)
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val JAVA_A11Y_WORDS = JAVA_ANIM_WORDS + setOf(
+    "AccessibilityManager", "AccessibilityNodeInfo", "AccessibilityEvent", "AccessibilityRecord",
+    "AccessibilityService", "AccessibilityServiceInfo", "AccessibilityWindowInfo", "AccessibilityNodeProvider",
+    "AccessibilityInteractionClient", "AccessibilityDelegate"
+)
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val JAVASCRIPT_A11Y_WORDS = JAVASCRIPT_ANIM_WORDS + setOf(
+    "AccessibleNode", "ariaLabel", "ariaHidden", "ariaExpanded"
+)
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val SWIFT_A11Y_WORDS = SWIFT_ANIM_WORDS + setOf(
+    "accessibilityLabel", "accessibilityValue", "accessibilityHint", "accessibilityElement",
+    "accessibilityAddTraits", "accessibilityRemoveTraits", "accessibilityIdentifier", "accessibilityTraits",
+    "UIAccessibility", "UIAccessibilityTraits", "AXCustomContent", "AccessibilityTraits"
+)
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val DART_A11Y_WORDS = DART_ANIM_WORDS + setOf(
+    "Semantics", "SemanticsProperties", "SemanticsNode", "SemanticsOwner",
+    "SemanticsConfiguration", "SemanticsAction", "SemanticsFlag", "ExcludeSemantics",
+    "MergeSemantics", "BlockSemantics", "IndexedSemantics", "SemanticsDebugger"
+)
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val SCALA_A11Y_WORDS = SCALA_ANIM_WORDS + setOf(
+    "AccessibilityManager", "AccessibilityNodeInfo", "AccessibilityEvent", "AccessibilityRecord",
+    "AccessibilityService", "AccessibilityServiceInfo", "AccessibilityWindowInfo", "AccessibilityNodeProvider",
+    "AccessibilityInteractionClient", "AccessibilityDelegate"
+)
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val CSHARP_A11Y_WORDS = CSHARP_ANIM_WORDS + setOf(
+    "AutomationPeer", "AutomationProperties", "AutomationElement", "AutomationControlType",
+    "AutomationLiveSetting", "InvokePattern", "ValuePattern", "SelectionPattern",
+    "TogglePattern", "ExpandCollapsePattern", "RangeValuePattern", "ScrollPattern",
+    "TextPattern"
+)
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val GROOVY_A11Y_WORDS = GROOVY_ANIM_WORDS + setOf(
+    "AccessibilityManager", "AccessibilityNodeInfo", "AccessibilityEvent", "AccessibilityRecord",
+    "AccessibilityService", "AccessibilityServiceInfo", "AccessibilityWindowInfo", "AccessibilityNodeProvider",
+    "AccessibilityInteractionClient", "AccessibilityDelegate"
+)
+
+/** Accessibility words beside the previous audit set. (v0.1.303 accessibility audit). */
+internal val OBJECTIVE_C_A11Y_WORDS = OBJECTIVE_C_ANIM_WORDS + setOf(
+    "UIAccessibility", "UIAccessibilityElement", "UIAccessibilityCustomAction", "UIAccessibilityCustomRotor",
+    "NSAccessibility", "NSAccessibilityElement", "accessibilityLabel"
+)
