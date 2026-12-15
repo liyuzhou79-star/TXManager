@@ -42881,7 +42881,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("Thread", "new", "true", "Mutex", "new", "true", "true"),
+            listOf("Thread", "new", "true", "Mutex", "new", "synchronize", "true", "true"),
             keywords(
                 "t = Thread.new { true }\ny = t.join\n" +
                     "m = Mutex.new\n" +
@@ -42935,7 +42935,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("atomically", "True"),
+            listOf("atomically", "readTVar", "True"),
             keywords(
                 "x = atomically (readTVar var)\ny = True",
                 SyntaxLanguage.HASKELL
@@ -47488,7 +47488,7 @@ class SyntaxLanguageTest {
             keywords("{:ok, resp} = :httpc.request(url); {:ok, sock} = :gen_tcp.connect(host, port, opts); y = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
-            listOf(":ok", "HTTPoison", ":ok", "Finch", "name:", "true"),
+            listOf(":ok", "HTTPoison", ":ok", "Finch", "start_link", "name:", "true"),
             keywords("{:ok, resp} = HTTPoison.get(url); resp2 = Req.get!(url); {:ok, pid} = Finch.start_link(name: MyFinch); y = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
@@ -55755,6 +55755,490 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("getenv HOME true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun lock290KotlinJavaPythonJs() {
+        // v0.1.290 atomic and lock audit: Kotlin AtomicInteger and withLock, Java ReentrantLock and CountDownLatch, Python threading Lock and Condition, JS Atomics dye; threading module stays plain, TS confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "AtomicInteger", "val", "AtomicReference", "value", "val", "Mutex", "val", "Semaphore", "val", "true"),
+            keywords("val a = AtomicInteger(0); val b = AtomicReference(value); val m = Mutex(); val s = Semaphore(1); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = AtomicInteger(0); val b = AtomicReference(value); val m = Mutex(); val s = Semaphore(1); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("@Volatile", "var", "val", "synchronized", "value", "withLock", "value", "val", "AtomicLong", "val", "AtomicBoolean", "true", "val", "true"),
+            keywords("@Volatile var a = 0; val b = synchronized(lock) { value }; m.withLock { value }; val c = AtomicLong(0); val d = AtomicBoolean(true); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("@Volatile var a = 0; val b = synchronized(lock) { value }; m.withLock { value }; val c = AtomicLong(0); val d = AtomicBoolean(true); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("AtomicInteger", "new", "AtomicInteger", "AtomicLong", "new", "AtomicLong", "LongAdder", "new", "LongAdder", "ReentrantLock", "new", "ReentrantLock", "boolean", "true"),
+            keywords("AtomicInteger a = new AtomicInteger(0); AtomicLong b = new AtomicLong(0); LongAdder c = new LongAdder(); ReentrantLock l = new ReentrantLock(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AtomicInteger a = new AtomicInteger(0); AtomicLong b = new AtomicLong(0); LongAdder c = new LongAdder(); ReentrantLock l = new ReentrantLock(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("ReentrantReadWriteLock", "new", "ReentrantReadWriteLock", "CountDownLatch", "new", "CountDownLatch", "CyclicBarrier", "new", "CyclicBarrier", "Semaphore", "new", "Semaphore", "volatile", "int", "synchronized", "boolean", "true"),
+            keywords("ReentrantReadWriteLock r = new ReentrantReadWriteLock(); CountDownLatch c = new CountDownLatch(1); CyclicBarrier b = new CyclicBarrier(2); Semaphore s = new Semaphore(1); volatile int n; synchronized (lock) { value = 1; } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ReentrantReadWriteLock r = new ReentrantReadWriteLock(); CountDownLatch c = new CountDownLatch(1); CyclicBarrier b = new CyclicBarrier(2); Semaphore s = new Semaphore(1); volatile int n; synchronized (lock) { value = 1; } boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("import", "Lock", "RLock", "Semaphore", "Event", "True"),
+            keywords("import threading\nlock = threading.Lock()\nrlock = threading.RLock()\nsem = threading.Semaphore(1)\nevent = threading.Event()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import threading\nlock = threading.Lock()\nrlock = threading.RLock()\nsem = threading.Semaphore(1)\nevent = threading.Event()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "import", "Condition", "Barrier", "Queue", "True"),
+            keywords("import threading\nimport queue\ncond = threading.Condition()\nbarrier = threading.Barrier(2)\nq = queue.Queue()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import threading\nimport queue\ncond = threading.Condition()\nbarrier = threading.Barrier(2)\nq = queue.Queue()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "Atomics", "let", "new", "SharedArrayBuffer", "Atomics", "const", "true"),
+            keywords("let a = Atomics.load(view, 0); let b = new SharedArrayBuffer(16); Atomics.store(view, 0, 1); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Atomics.load(view, 0); let b = new SharedArrayBuffer(16); Atomics.store(view, 0, 1); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("Atomics", "Atomics", "let", "Atomics", "let", "Atomics", "const", "true"),
+            keywords("Atomics.wait(view, 0, 0); Atomics.notify(view, 0); let a = Atomics.add(view, 0, 1); let b = Atomics.compareExchange(view, 0, 0, 1); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Atomics.wait(view, 0, 0); Atomics.notify(view, 0); let a = Atomics.add(view, 0, 1); let b = Atomics.compareExchange(view, 0, 0, 1); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "number", "Atomics", "let", "new", "SharedArrayBuffer", "const", "boolean", "true"),
+            keywords("let a: number = Atomics.load(view, 0); let b = new SharedArrayBuffer(16); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: number = Atomics.load(view, 0); let b = new SharedArrayBuffer(16); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun lock290RustGoSwiftDartScala() {
+        // v0.1.290 atomic and lock audit: Rust AtomicUsize and SeqCst, Go RWMutex and AddInt64, Swift NSLock, Dart Isolate, Scala AtomicReference dye; sync and atomic packages stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "AtomicUsize", "let", "AtomicBool", "true", "let", "Mutex", "let", "RwLock", "let", "true"),
+            keywords("let a = AtomicUsize::new(0); let b = AtomicBool::new(true); let m = Mutex::new(value); let r = RwLock::new(value); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = AtomicUsize::new(0); let b = AtomicBool::new(true); let m = Mutex::new(value); let r = RwLock::new(value); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "Arc", "Mutex", "fetch_add", "Ordering", "SeqCst", "Ordering", "Acquire", "Ordering", "Release", "let", "AtomicI64", "let", "AtomicU32", "let", "true"),
+            keywords("let a = Arc::new(Mutex::new(0)); a.fetch_add(1, Ordering::SeqCst); b.load(Ordering::Acquire); c.store(1, Ordering::Release); let d = AtomicI64::new(0); let e = AtomicU32::new(0); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Arc::new(Mutex::new(0)); a.fetch_add(1, Ordering::SeqCst); b.load(Ordering::Acquire); c.store(1, Ordering::Release); let d = AtomicI64::new(0); let e = AtomicU32::new(0); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "Mutex", "var", "RWMutex", "var", "WaitGroup", "var", "Once", "AddInt64", "var", "true"),
+            keywords("var m sync.Mutex\nvar r sync.RWMutex\nvar wg sync.WaitGroup\nvar once sync.Once\natomic.AddInt64(&n, 1)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var m sync.Mutex\nvar r sync.RWMutex\nvar wg sync.WaitGroup\nvar once sync.Once\natomic.AddInt64(&n, 1)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Lock", "Unlock", "RLock", "RUnlock", "Add", "Done", "Wait", "LoadInt64", "StoreInt64", "var", "true"),
+            keywords("m.Lock()\nm.Unlock()\nr.RLock()\nr.RUnlock()\nwg.Add(1)\nwg.Done()\nwg.Wait()\nonce.Do(fn)\nv := atomic.LoadInt64(&n)\natomic.StoreInt64(&n, 1)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("m.Lock()\nm.Unlock()\nr.RLock()\nr.RUnlock()\nwg.Add(1)\nwg.Done()\nwg.Wait()\nonce.Do(fn)\nv := atomic.LoadInt64(&n)\natomic.StoreInt64(&n, 1)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "NSLock", "let", "DispatchSemaphore", "actor", "var", "let", "true"),
+            keywords("let l = NSLock(); let s = DispatchSemaphore(value: 1); actor Counter { var value = 0 }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let l = NSLock(); let s = DispatchSemaphore(value: 1); actor Counter { var value = 0 }; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "NSRecursiveLock", "let", "true"),
+            keywords("let l = NSRecursiveLock(); s.wait(); s.signal(); l.lock(); l.unlock(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let l = NSRecursiveLock(); s.wait(); s.signal(); l.lock(); l.unlock(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Isolate", "var", "ReceivePort", "var", "SendPort", "var", "true"),
+            keywords("var a = Isolate.current; var b = ReceivePort(); var c = SendPort(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Isolate.current; var b = ReceivePort(); var c = SendPort(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Isolate", "var", "Isolate", "var", "true"),
+            keywords("var a = Isolate.spawn(fn, message); var b = Isolate.run(fn); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Isolate.spawn(fn, message); var b = Isolate.run(fn); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "new", "AtomicReference", "val", "synchronized", "val", "true"),
+            keywords("val a = new AtomicReference(value); val b = synchronized { value }; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = new AtomicReference(value); val b = synchronized { value }; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "new", "AtomicInteger", "val", "new", "ReentrantLock", "val", "new", "CountDownLatch", "val", "true"),
+            keywords("val a = new AtomicInteger(0); val b = new ReentrantLock(); val c = new CountDownLatch(1); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = new AtomicInteger(0); val b = new ReentrantLock(); val c = new CountDownLatch(1); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun lock290HsRubyCsPhpElixir() {
+        // v0.1.290 atomic and lock audit: Haskell newTVar, Ruby SizedQueue, C# Interlocked and SemaphoreSlim, PHP flock, Elixir Agent dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("newMVar", "takeMVar", "atomically", "True"),
+            keywords("a <- newMVar value\nb <- takeMVar box\nc <- atomically action\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a <- newMVar value\nb <- takeMVar box\nc <- atomically action\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("newTVar", "readTVar", "writeTVar", "putMVar", "readMVar", "True"),
+            keywords("a <- newTVar value\nb <- readTVar box\nc <- writeTVar box value\nd <- putMVar box value\ne <- readMVar box\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a <- newTVar value\nb <- readTVar box\nc <- writeTVar box value\nd <- putMVar box value\ne <- readMVar box\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Mutex", "new", "Queue", "new", "SizedQueue", "new", "true"),
+            keywords("m = Mutex.new\nq = Queue.new\ns = SizedQueue.new(4)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("m = Mutex.new\nq = Queue.new\ns = SizedQueue.new(4)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("synchronize", "push", "pop", "true"),
+            keywords("m.synchronize { value }\nq.push(item)\nq.pop\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("m.synchronize { value }\nq.push(item)\nq.pop\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "Interlocked", "Increment", "ref", "var", "new", "SemaphoreSlim", "var", "new", "Mutex", "bool", "true"),
+            keywords("var a = Interlocked.Increment(ref n); var s = new SemaphoreSlim(1); var m = new Mutex(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Interlocked.Increment(ref n); var s = new SemaphoreSlim(1); var m = new Mutex(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("lock", "value", "Monitor", "Enter", "Monitor", "Exit", "volatile", "int", "var", "Interlocked", "Exchange", "ref", "bool", "true"),
+            keywords("lock (gate) { value = 1; } Monitor.Enter(gate); Monitor.Exit(gate); volatile int n; var a = Interlocked.Exchange(ref n, 1); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock (gate) { value = 1; } Monitor.Enter(gate); Monitor.Exit(gate); volatile int n; var a = Interlocked.Exchange(ref n, 1); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$y", "true", "\$a", "flock", "\$handle", "LOCK_EX"),
+            keywords("<?php \$y = true; \$a = flock(\$handle, LOCK_EX);", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$y = true; \$a = flock(\$handle, LOCK_EX);", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "flock", "\$handle", "LOCK_UN", "\$y", "true"),
+            keywords("<?php \$a = flock(\$handle, LOCK_UN); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = flock(\$handle, LOCK_UN); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("Agent", "start_link", "fn", "end", "GenServer", ":get", "true"),
+            keywords("a = Agent.start_link(fn -> 0 end)\nb = GenServer.call(pid, :get)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Agent.start_link(fn -> 0 end)\nb = GenServer.call(pid, :get)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Agent", "fn", "end", "GenServer", ":inc", "true"),
+            keywords("a = Agent.get(pid, fn state -> state end)\nb = GenServer.cast(pid, :inc)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Agent.get(pid, fn state -> state end)\nb = GenServer.cast(pid, :inc)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+    }
+
+    @Test
+    fun lock290GroovyCCppObjcSqlConfirm() {
+        // v0.1.290 atomic and lock audit: Groovy AtomicInteger, C atomic_fetch_add and mtx_lock, C++ atomic and lock_guard, ObjC NSLock, SQL LOCK dye; lua, shell and structured forms confirm unchanged, assembly lock prefix and fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "new", "AtomicInteger", "def", "synchronized", "def", "true"),
+            keywords("def a = new AtomicInteger(0); def b = synchronized(lock) { value }; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new AtomicInteger(0); def b = synchronized(lock) { value }; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "AtomicLong", "def", "new", "ReentrantLock", "def", "new", "CountDownLatch", "def", "true"),
+            keywords("def a = new AtomicLong(0); def b = new ReentrantLock(); def c = new CountDownLatch(1); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new AtomicLong(0); def b = new ReentrantLock(); def c = new CountDownLatch(1); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("_Atomic", "int", "atomic_fetch_add", "mtx_lock", "bool", "true"),
+            keywords("_Atomic int a; atomic_fetch_add(&a, 1); mtx_lock(&m); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("_Atomic int a; atomic_fetch_add(&a, 1); mtx_lock(&m); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("atomic_store", "atomic_load", "mtx_unlock", "mtx_init", "mtx_plain", "cnd_wait", "thrd_create", "bool", "true"),
+            keywords("atomic_store(&a, 1); atomic_load(&a); mtx_unlock(&m); mtx_init(&m, mtx_plain); cnd_wait(&c, &m); thrd_create(&t, fn, arg); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("atomic_store(&a, 1); atomic_load(&a); mtx_unlock(&m); mtx_init(&m, mtx_plain); cnd_wait(&c, &m); thrd_create(&t, fn, arg); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("atomic", "int", "mutex", "lock_guard", "mutex", "bool", "true"),
+            keywords("std::atomic<int> a; std::mutex m; std::lock_guard<std::mutex> g(m); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::atomic<int> a; std::mutex m; std::lock_guard<std::mutex> g(m); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("shared_mutex", "unique_lock", "mutex", "scoped_lock", "condition_variable", "memory_order_seq_cst", "bool", "true"),
+            keywords("std::shared_mutex sm; std::unique_lock<std::mutex> u(m); std::scoped_lock g(m); std::condition_variable cv; a.store(1, std::memory_order_seq_cst); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::shared_mutex sm; std::unique_lock<std::mutex> u(m); std::scoped_lock g(m); std::condition_variable cv; a.store(1, std::memory_order_seq_cst); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSLock", "NSLock", "alloc", "init", "@synchronized", "self", "BOOL", "YES"),
+            keywords("NSLock *l = [[NSLock alloc] init]; @synchronized (self) { value = 1; } BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSLock *l = [[NSLock alloc] init]; @synchronized (self) { value = 1; } BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("dispatch_semaphore_t", "dispatch_semaphore_create", "dispatch_semaphore_wait", "NSRecursiveLock", "NSRecursiveLock", "alloc", "init", "BOOL", "YES"),
+            keywords("dispatch_semaphore_t s = dispatch_semaphore_create(1); dispatch_semaphore_wait(s, timeout); NSRecursiveLock *l = [[NSRecursiveLock alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("dispatch_semaphore_t s = dispatch_semaphore_create(1); dispatch_semaphore_wait(s, timeout); NSRecursiveLock *l = [[NSRecursiveLock alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE", "FOR", "UPDATE"),
+            keywords("SELECT id FROM t WHERE flag = TRUE FOR UPDATE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT id FROM t WHERE flag = TRUE FOR UPDATE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("LOCK", "TABLE", "IN", "EXCLUSIVE", "MODE", "SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("LOCK TABLE t IN EXCLUSIVE MODE; SELECT id FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("LOCK TABLE t IN EXCLUSIVE MODE; SELECT id FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("local", "true", "local", "coroutine", "create"),
+            keywords("local y = true\nlocal a = coroutine.create(fn)", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local y = true\nlocal a = coroutine.create(fn)", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "coroutine", "yield", "local", "true"),
+            keywords("local a = coroutine.yield(value)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = coroutine.yield(value)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("flock"),
+            keywords("flock -n /tmp/lockfile true\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("flock -n /tmp/lockfile true\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("exec", "flock"),
+            keywords("exec 9>/tmp/lockfile\nflock -x 9\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("exec 9>/tmp/lockfile\nflock -x 9\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("lock", "true", "flag", "true"),
+            keywords("lock: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("lock", "true", "flag", "true"),
+            keywords("lock = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true", "true"),
+            keywords("{\"lock\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"lock\"", "\"flag\""),
+            strings("{\"lock\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "lock", "</config"),
+            keywords("<config lock=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"true\""),
+            strings("<config lock=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>lock</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>lock</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Mutex lock true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Mutex lock true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("lock", "true", "flag", "true"),
+            keywords("lock=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Mutex lock true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Mutex lock true", SyntaxLanguage.PLAIN)
         )
     }
 }

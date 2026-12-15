@@ -3500,3 +3500,109 @@ internal val CPLUSPLUS_ENV_WORDS = CPLUSPLUS_PATH_WORDS + setOf(
 internal val OBJECTIVE_C_ENV_WORDS = OBJECTIVE_C_ENC_WORDS + setOf(
     "environment", "arguments"
 )
+
+/** AtomicInteger and withLock, Semaphore beside Mutex. (v0.1.290 atomic and lock audit). */
+internal val KOTLIN_LOCK_WORDS = KOTLIN_ENV_WORDS + setOf(
+    "AtomicInteger", "AtomicReference", "AtomicLong", "AtomicBoolean",
+    "Semaphore", "synchronized", "withLock"
+)
+
+/** AtomicInteger and ReentrantLock, CountDownLatch beside volatile. (v0.1.290 atomic and lock audit). */
+internal val JAVA_LOCK_WORDS = JAVA_ENV_WORDS + setOf(
+    "AtomicInteger", "AtomicLong", "LongAdder", "ReentrantLock",
+    "ReentrantReadWriteLock", "CountDownLatch", "CyclicBarrier", "Semaphore"
+)
+
+/** threading Lock and Condition beside Event and Queue; threading module stays plain. (v0.1.290 atomic and lock audit). */
+internal val PYTHON_LOCK_WORDS = PYTHON_ENV_WORDS + setOf(
+    "Lock", "RLock", "Semaphore", "Condition",
+    "Barrier"
+)
+
+/** Atomics beside SharedArrayBuffer; TypeScript inherits. (v0.1.290 atomic and lock audit). */
+internal val JAVASCRIPT_LOCK_WORDS = JAVASCRIPT_ENV_WORDS + setOf(
+    "Atomics"
+)
+
+/** AtomicUsize and SeqCst beside Mutex and Ordering. (v0.1.290 atomic and lock audit). */
+internal val RUST_LOCK_WORDS = RUST_ENV_WORDS + setOf(
+    "AtomicUsize", "AtomicBool", "AtomicI64", "AtomicU32",
+    "SeqCst", "Acquire", "Release", "fetch_add"
+)
+
+/** RWMutex and AddInt64 beside Mutex; sync and atomic packages stay plain. (v0.1.290 atomic and lock audit). */
+internal val GO_LOCK_WORDS = GO_ENV_WORDS + setOf(
+    "RWMutex", "AddInt64", "LoadInt64", "StoreInt64",
+    "RLock", "RUnlock"
+)
+
+/** NSLock and DispatchSemaphore beside actor. (v0.1.290 atomic and lock audit). */
+internal val SWIFT_LOCK_WORDS = SWIFT_ENV_WORDS + setOf(
+    "NSLock", "DispatchSemaphore", "NSRecursiveLock"
+)
+
+/** Isolate and ReceivePort, SendPort beside Platform. (v0.1.290 atomic and lock audit). */
+internal val DART_LOCK_WORDS = DART_ENV_WORDS + setOf(
+    "Isolate", "ReceivePort", "SendPort"
+)
+
+/** AtomicReference and synchronized, ReentrantLock beside sys env. (v0.1.290 atomic and lock audit). */
+internal val SCALA_LOCK_WORDS = SCALA_ENV_WORDS + setOf(
+    "AtomicReference", "synchronized", "AtomicInteger", "ReentrantLock",
+    "CountDownLatch"
+)
+
+/** newTVar and readMVar beside newMVar and atomically. (v0.1.290 atomic and lock audit). */
+internal val HASKELL_LOCK_WORDS = HASKELL_ENV_WORDS + setOf(
+    "newTVar", "readTVar", "writeTVar", "readMVar"
+)
+
+/** SizedQueue and synchronize beside Mutex and Queue. (v0.1.290 atomic and lock audit). */
+internal val RUBY_LOCK_WORDS = RUBY_ENC_WORDS + setOf(
+    "SizedQueue", "synchronize"
+)
+
+/** Interlocked and SemaphoreSlim, Monitor beside lock. (v0.1.290 atomic and lock audit). */
+internal val CSHARP_LOCK_WORDS = CSHARP_ENV_WORDS + setOf(
+    "Interlocked", "Increment", "SemaphoreSlim", "Mutex",
+    "Monitor", "Enter", "Exchange"
+)
+
+/** flock and LOCK_EX beside getenv; stored lowercase. (v0.1.290 atomic and lock audit). */
+internal val PHP_LOCK_WORDS = PHP_ENV_WORDS + setOf(
+    "flock", "lock_ex", "lock_un"
+)
+
+/** Agent and start_link beside GenServer. (v0.1.290 atomic and lock audit). */
+internal val ELIXIR_LOCK_WORDS = ELIXIR_ENV_WORDS + setOf(
+    "Agent", "start_link"
+)
+
+/** AtomicInteger and ReentrantLock beside synchronized. (v0.1.290 atomic and lock audit). */
+internal val GROOVY_LOCK_WORDS = GROOVY_ENV_WORDS + setOf(
+    "AtomicInteger", "AtomicLong", "ReentrantLock", "CountDownLatch"
+)
+
+/** atomic_fetch_add and mtx_lock beside _Atomic. (v0.1.290 atomic and lock audit). */
+internal val C_LOCK_WORDS = C_ENV_WORDS + setOf(
+    "atomic_fetch_add", "mtx_lock", "atomic_store", "atomic_load",
+    "mtx_unlock", "mtx_init", "mtx_plain", "cnd_wait",
+    "thrd_create"
+)
+
+/** atomic and lock_guard, shared_mutex beside mutex; std stays plain. (v0.1.290 atomic and lock audit). */
+internal val CPLUSPLUS_LOCK_WORDS = CPLUSPLUS_ENV_WORDS + setOf(
+    "atomic", "lock_guard", "shared_mutex", "unique_lock",
+    "scoped_lock", "memory_order_seq_cst"
+)
+
+/** NSLock and dispatch_semaphore_create beside @synchronized. (v0.1.290 atomic and lock audit). */
+internal val OBJECTIVE_C_LOCK_WORDS = OBJECTIVE_C_ENV_WORDS + setOf(
+    "NSLock", "dispatch_semaphore_t", "dispatch_semaphore_create", "dispatch_semaphore_wait",
+    "NSRecursiveLock"
+)
+
+/** LOCK and EXCLUSIVE beside FOR UPDATE. (v0.1.290 atomic and lock audit). */
+internal val SQL_LOCK_FUNCTIONS = SQL_ENC_FUNCTIONS + setOf(
+    "LOCK", "EXCLUSIVE", "MODE"
+)
