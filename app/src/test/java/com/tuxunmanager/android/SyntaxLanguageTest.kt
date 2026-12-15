@@ -48648,7 +48648,7 @@ class SyntaxLanguageTest {
             keywords("local a = string.format(f, x); local b = string.find(s, x); local c = string.sub(s, n); local d = string.gsub(s, x, y); local e = string.upper(s); local f = string.lower(s); local g = string.rep(s, n); local h = string.reverse(s); local y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
-            listOf("local", "utf8", "local", "utf8", "local", "utf8", "codepoint", "local", "string", "local", "string", "byte", "local", "true"),
+            listOf("local", "utf8", "local", "utf8", "char", "local", "utf8", "codepoint", "local", "string", "local", "string", "byte", "local", "true"),
             keywords("local a = utf8.len(s); local b = utf8.char(n); local c = utf8.codepoint(s); local d = string.len(s); local e = string.byte(s); local y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
@@ -51940,7 +51940,7 @@ class SyntaxLanguageTest {
                 .filter { it.kind == PythonSpanKind.String }
                 .map { text.substring(it.start, it.end) }
         assertEquals(
-            listOf("char", "char", "_Bool"),
+            listOf("char", "wchar_t", "char", "wchar_t", "_Bool"),
             keywords("char *a = u8\"hi\"; wchar_t *b = L\"hi\"; char16_t *c = u\"hi\"; char32_t *d = U\"hi\"; char e = u8'x'; wchar_t f = L'y'; char32_t g = U'z'; _Bool y = 1;", SyntaxLanguage.C)
         )
         assertEquals(
@@ -55121,7 +55121,7 @@ class SyntaxLanguageTest {
             strings("SELECT CHARSET(text), COLLATION(text), CONVERT(text USING utf8) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
         )
         assertEquals(
-            listOf("local", "string", "local", "string", "byte", "local", "true"),
+            listOf("local", "string", "char", "local", "string", "byte", "local", "true"),
             keywords("local a = string.char(65)\nlocal b = string.byte(text)\nlocal y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
@@ -55129,7 +55129,7 @@ class SyntaxLanguageTest {
             strings("local a = string.char(65)\nlocal b = string.byte(text)\nlocal y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
-            listOf("local", "utf8", "local", "utf8", "codepoint", "local", "true"),
+            listOf("local", "utf8", "char", "local", "utf8", "codepoint", "local", "true"),
             keywords("local a = utf8.char(65)\nlocal b = utf8.codepoint(text)\nlocal y = true", SyntaxLanguage.LUA)
         )
         assertEquals(
@@ -55145,7 +55145,7 @@ class SyntaxLanguageTest {
             strings("char *a = getenv(name); bool y = true;", SyntaxLanguage.C)
         )
         assertEquals(
-            listOf("int", "bool", "true"),
+            listOf("int", "tolower", "bool", "true"),
             keywords("int a = tolower(ch); bool y = true;", SyntaxLanguage.C)
         )
         assertEquals(
@@ -59630,6 +59630,503 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("BigInteger true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun chr298KotlinJavaPythonJs() {
+        // v0.1.298 character audit: Kotlin isLetter and uppercaseChar, digitToInt, Java codePointAt and isLetter, Python isalpha and normalize, JS codePointAt dye; unicodedata module name stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Char", "val", "val", "isLetter", "val", "isDigit", "val", "isWhitespace", "val", "isUpperCase", "val", "uppercaseChar", "val", "lowercaseChar", "val", "titlecaseChar", "val", "digitToInt", "val", "true"),
+            keywords("val a: Char = 'x'; val b = a.code; val c = a.isLetter(); val d = a.isDigit(); val e = a.isWhitespace(); val f = a.isUpperCase(); val g = a.uppercaseChar(); val h = a.lowercaseChar(); val i = a.titlecaseChar(); val j = a.digitToInt(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("'x'"),
+            strings("val a: Char = 'x'; val b = a.code; val c = a.isLetter(); val d = a.isDigit(); val e = a.isWhitespace(); val f = a.isUpperCase(); val g = a.uppercaseChar(); val h = a.lowercaseChar(); val i = a.titlecaseChar(); val j = a.digitToInt(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Character", "codePointAt", "val", "isLetterOrDigit", "val", "uppercase", "val", "lowercase", "val", "CharCategory", "val", "val", "true"),
+            keywords("val a = Character.codePointAt(s, 0); val b = 'x'.isLetterOrDigit(); val c = 'x'.uppercase(); val d = 'x'.lowercase(); val e = CharCategory.UPPERCASE_LETTER; val f = 'x'.category; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("'x'", "'x'", "'x'", "'x'"),
+            strings("val a = Character.codePointAt(s, 0); val b = 'x'.isLetterOrDigit(); val c = 'x'.uppercase(); val d = 'x'.lowercase(); val e = CharCategory.UPPERCASE_LETTER; val f = 'x'.category; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("char", "int", "Character", "codePointAt", "boolean", "Character", "isLetter", "boolean", "Character", "isDigit", "boolean", "Character", "isWhitespace", "char", "Character", "toUpperCase", "char", "Character", "toLowerCase", "boolean", "true"),
+            keywords("char a = 120; int b = Character.codePointAt(s, 0); boolean c = Character.isLetter(a); boolean d = Character.isDigit(a); boolean e = Character.isWhitespace(a); char f = Character.toUpperCase(a); char g = Character.toLowerCase(a); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char a = 120; int b = Character.codePointAt(s, 0); boolean c = Character.isLetter(a); boolean d = Character.isDigit(a); boolean e = Character.isWhitespace(a); char f = Character.toUpperCase(a); char g = Character.toLowerCase(a); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("int", "Character", "codePointBefore", "char", "Character", "toChars", "int", "Character", "boolean", "Character", "isAlphabetic", "boolean", "Character", "isLetterOrDigit", "int", "Character", "charCount", "boolean", "true"),
+            keywords("int a = Character.codePointBefore(s, 1); char[] b = Character.toChars(120); int c = Character.getType(120); boolean d = Character.isAlphabetic(120); boolean e = Character.isLetterOrDigit(120); int f = Character.charCount(120); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = Character.codePointBefore(s, 1); char[] b = Character.toChars(120); int c = Character.getType(120); boolean d = Character.isAlphabetic(120); boolean e = Character.isLetterOrDigit(120); int f = Character.charCount(120); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("import", "ord", "chr", "normalize", "isalpha", "isdigit", "upper", "True"),
+            keywords("import unicodedata\na = ord('x')\nb = chr(120)\nc = unicodedata.normalize('NFC', s)\nd = unicodedata.category('x')\ne = s.isalpha()\nf = s.isdigit()\ng = s.upper()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("'x'", "'NFC'", "'x'"),
+            strings("import unicodedata\na = ord('x')\nb = chr(120)\nc = unicodedata.normalize('NFC', s)\nd = unicodedata.category('x')\ne = s.isalpha()\nf = s.isdigit()\ng = s.upper()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("isspace", "isupper", "lower", "True"),
+            keywords("a = unicodedata.name('x')\nb = unicodedata.lookup('LATIN')\nc = s.isspace()\nd = s.isupper()\ne = s.lower()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("'x'", "'LATIN'"),
+            strings("a = unicodedata.name('x')\nb = unicodedata.lookup('LATIN')\nc = s.isspace()\nd = s.isupper()\ne = s.lower()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "codePointAt", "let", "String", "fromCodePoint", "let", "charCodeAt", "let", "String", "fromCharCode", "const", "true"),
+            keywords("let a = s.codePointAt(0); let b = String.fromCodePoint(120); let c = s.charCodeAt(0); let d = String.fromCharCode(120); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = s.codePointAt(0); let b = String.fromCodePoint(120); let c = s.charCodeAt(0); let d = String.fromCharCode(120); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "normalize", "let", "toUpperCase", "let", "toLowerCase", "const", "true"),
+            keywords("let a = s.normalize(); let b = s.toUpperCase(); let c = s.toLowerCase(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = s.normalize(); let b = s.toUpperCase(); let c = s.toLowerCase(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "number", "codePointAt", "let", "string", "String", "fromCodePoint", "const", "boolean", "true"),
+            keywords("let a: number = s.codePointAt(0); let b: string = String.fromCodePoint(120); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: number = s.codePointAt(0); let b: string = String.fromCodePoint(120); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun chr298RustGoSwiftDart() {
+        // v0.1.298 character audit: Rust is_alphabetic and from_u32, Go IsLetter and DecodeRuneInString, Swift isLetter and UnicodeScalar, Dart Runes and codeUnitAt dye; unicode package name stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "char", "let", "is_alphabetic", "let", "is_numeric", "let", "is_whitespace", "let", "to_uppercase", "let", "to_lowercase", "let", "char", "from_u32", "let", "true"),
+            keywords("let a: char = 'x'; let b = a.is_alphabetic(); let c = a.is_numeric(); let d = a.is_whitespace(); let e = a.to_uppercase(); let f = a.to_lowercase(); let g = char::from_u32(120); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("'x'"),
+            strings("let a: char = 'x'; let b = a.is_alphabetic(); let c = a.is_numeric(); let d = a.is_whitespace(); let e = a.to_uppercase(); let f = a.to_lowercase(); let g = char::from_u32(120); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "is_alphanumeric", "let", "is_uppercase", "let", "is_lowercase", "let", "to_digit", "let", "len_utf8", "let", "true"),
+            keywords("let a = c.is_alphanumeric(); let b = c.is_uppercase(); let c2 = c.is_lowercase(); let d = c.to_digit(10); let e = c.len_utf8(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = c.is_alphanumeric(); let b = c.is_uppercase(); let c2 = c.is_lowercase(); let d = c.to_digit(10); let e = c.len_utf8(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "rune", "var", "IsLetter", "var", "IsDigit", "var", "IsSpace", "var", "ToUpper", "var", "ToLower", "var", "true"),
+            keywords("var a rune = 'x'\nvar b = unicode.IsLetter(a)\nvar c = unicode.IsDigit(a)\nvar d = unicode.IsSpace(a)\nvar e = unicode.ToUpper(a)\nvar f = unicode.ToLower(a)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("'x'"),
+            strings("var a rune = 'x'\nvar b = unicode.IsLetter(a)\nvar c = unicode.IsDigit(a)\nvar d = unicode.IsSpace(a)\nvar e = unicode.ToUpper(a)\nvar f = unicode.ToLower(a)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "IsGraphic", "var", "IsPrint", "var", "IsUpper", "var", "ToTitle", "var", "DecodeRuneInString", "var", "RuneCountInString", "var", "ValidRune", "var", "true"),
+            keywords("var a = unicode.IsGraphic(r)\nvar b = unicode.IsPrint(r)\nvar c = unicode.IsUpper(r)\nvar d = unicode.ToTitle(r)\nvar e = utf8.DecodeRuneInString(s)\nvar f = utf8.RuneCountInString(s)\nvar g = utf8.ValidRune(r)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = unicode.IsGraphic(r)\nvar b = unicode.IsPrint(r)\nvar c = unicode.IsUpper(r)\nvar d = unicode.ToTitle(r)\nvar e = utf8.DecodeRuneInString(s)\nvar f = utf8.RuneCountInString(s)\nvar g = utf8.ValidRune(r)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Character", "var", "isLetter", "var", "isNumber", "var", "isWhitespace", "var", "uppercased", "var", "UnicodeScalar", "let", "true"),
+            keywords("var a: Character = \"x\"; var b = a.isLetter; var c = a.isNumber; var d = a.isWhitespace; var e = a.uppercased(); var f = UnicodeScalar(120); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a: Character = \"x\"; var b = a.isLetter; var c = a.isNumber; var d = a.isWhitespace; var e = a.uppercased(); var f = UnicodeScalar(120); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "unicodeScalars", "var", "asciiValue", "var", "isUppercase", "var", "isLowercase", "let", "true"),
+            keywords("var a = s.unicodeScalars; var b = c.asciiValue; var c2 = c.isUppercase; var d = c.isLowercase; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = s.unicodeScalars; var b = c.asciiValue; var c2 = c.isUppercase; var d = c.isLowercase; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "runes", "var", "Runes", "var", "codeUnitAt", "var", "codeUnits", "var", "String", "fromCharCode", "var", "true"),
+            keywords("var a = s.runes; var b = Runes(s); var c = s.codeUnitAt(0); var d = s.codeUnits; var e = String.fromCharCode(120); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = s.runes; var b = Runes(s); var c = s.codeUnitAt(0); var d = s.codeUnits; var e = String.fromCharCode(120); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "String", "fromCharCodes", "var", "runes", "var", "true"),
+            keywords("var a = String.fromCharCodes(codes); var b = s.runes.length; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = String.fromCharCodes(codes); var b = s.runes.length; var y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun chr298ScalaHsRubyCsPhp() {
+        // v0.1.298 character audit: Scala isLetter and toUpper, Haskell isAlpha and ord, chr, Ruby ord and codepoints, C# IsLetter and GetUnicodeCategory, PHP ord and mb_ord, ctype_alpha dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Char", "val", "isLetter", "val", "isDigit", "val", "isWhitespace", "val", "toUpper", "val", "toLower", "val", "true"),
+            keywords("val a: Char = 'x'; val b = a.isLetter; val c = a.isDigit; val d = a.isWhitespace; val e = a.toUpper; val f = a.toLower; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("'x'"),
+            strings("val a: Char = 'x'; val b = a.isLetter; val c = a.isDigit; val d = a.isWhitespace; val e = a.toUpper; val f = a.toLower; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Character", "isLetter", "val", "Character", "toUpperCase", "val", "isUpper", "val", "isLower", "val", "true"),
+            keywords("val a = Character.isLetter(c); val b = Character.toUpperCase(c); val c2 = c.isUpper; val d = c.isLower; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Character.isLetter(c); val b = Character.toUpperCase(c); val c2 = c.isUpper; val d = c.isLower; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("isAlpha", "isDigit", "isSpace", "toUpper", "toLower", "ord", "chr", "True"),
+            keywords("a = isAlpha c\nb = isDigit c\nd = isSpace c\ne = toUpper c\nf = toLower c\ng = ord c\nh = chr 120\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = isAlpha c\nb = isDigit c\nd = isSpace c\ne = toUpper c\nf = toLower c\ng = ord c\nh = chr 120\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("isAlphaNum", "isUpper", "isLower", "digitToInt", "intToDigit", "True"),
+            keywords("a = isAlphaNum c\nb = isUpper c\nd = isLower c\ne = digitToInt c\nf = intToDigit 9\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = isAlphaNum c\nb = isUpper c\nd = isLower c\ne = digitToInt c\nf = intToDigit 9\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("ord", "chr", "codepoints", "upcase", "downcase", "true"),
+            keywords("a = \"x\".ord\nb = 120.chr\nc = s.codepoints\nd = s.upcase\ne = s.downcase\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("a = \"x\".ord\nb = 120.chr\nc = s.codepoints\nd = s.upcase\ne = s.downcase\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("each_codepoint", "each_char", "true"),
+            keywords("a = s.each_codepoint { |c| c }\nb = s.each_char { |c| c }\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = s.each_codepoint { |c| c }\nb = s.each_char { |c| c }\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("char", "char", "bool", "Char", "IsLetter", "bool", "Char", "IsDigit", "bool", "Char", "IsWhiteSpace", "char", "Char", "ToUpper", "char", "Char", "ToLower", "bool", "true"),
+            keywords("char a = (char)120; bool b = Char.IsLetter(a); bool c = Char.IsDigit(a); bool d = Char.IsWhiteSpace(a); char e = Char.ToUpper(a); char f = Char.ToLower(a); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char a = (char)120; bool b = Char.IsLetter(a); bool c = Char.IsDigit(a); bool d = Char.IsWhiteSpace(a); char e = Char.ToUpper(a); char f = Char.ToLower(a); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("bool", "Char", "IsUpper", "bool", "Char", "IsLower", "bool", "Char", "IsLetterOrDigit", "var", "Char", "GetUnicodeCategory", "bool", "true"),
+            keywords("bool a = Char.IsUpper(c); bool b = Char.IsLower(c); bool d = Char.IsLetterOrDigit(c); var e = Char.GetUnicodeCategory(c); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("bool a = Char.IsUpper(c); bool b = Char.IsLower(c); bool d = Char.IsLetterOrDigit(c); var e = Char.GetUnicodeCategory(c); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "ord", "\$b", "chr", "\$c", "mb_ord", "\$d", "mb_chr", "\$e", "ctype_alpha", "\$f", "ctype_digit", "\$y", "true"),
+            keywords("<?php \$a = ord(\"x\"); \$b = chr(120); \$c = mb_ord(\"x\"); \$d = mb_chr(120); \$e = ctype_alpha(\"x\"); \$f = ctype_digit(\"1\"); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\"", "\"x\"", "\"1\""),
+            strings("<?php \$a = ord(\"x\"); \$b = chr(120); \$c = mb_ord(\"x\"); \$d = mb_chr(120); \$e = ctype_alpha(\"x\"); \$f = ctype_digit(\"1\"); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "ctype_space", "\$b", "ctype_upper", "\$c", "ctype_lower", "\$d", "ctype_alnum", "\$e", "mb_strtoupper", "\$s", "\$f", "mb_strtolower", "\$s", "\$y", "true"),
+            keywords("<?php \$a = ctype_space(\" \"); \$b = ctype_upper(\"X\"); \$c = ctype_lower(\"x\"); \$d = ctype_alnum(\"x\"); \$e = mb_strtoupper(\$s); \$f = mb_strtolower(\$s); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\" \"", "\"X\"", "\"x\"", "\"x\""),
+            strings("<?php \$a = ctype_space(\" \"); \$b = ctype_upper(\"X\"); \$c = ctype_lower(\"x\"); \$d = ctype_alnum(\"x\"); \$e = mb_strtoupper(\$s); \$f = mb_strtolower(\$s); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun chr298LuaElixirGroovyC() {
+        // v0.1.298 character audit: Lua utf8 char, Elixir codepoints and graphemes, Groovy isLetter, C isalpha and toupper, wchar_t dye; len and offset stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("local", "utf8", "char", "local", "utf8", "codepoint", "local", "utf8", "local", "utf8", "local", "true"),
+            keywords("local a = utf8.char(120)\nlocal b = utf8.codepoint(s)\nlocal c = utf8.len(s)\nlocal d = utf8.codes(s)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = utf8.char(120)\nlocal b = utf8.codepoint(s)\nlocal c = utf8.len(s)\nlocal d = utf8.codes(s)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "utf8", "local", "string", "byte", "local", "string", "char", "local", "true"),
+            keywords("local a = utf8.offset(s, 1)\nlocal b = string.byte(s)\nlocal c = string.char(120)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = utf8.offset(s, 1)\nlocal b = string.byte(s)\nlocal c = string.char(120)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("String", "codepoints", "String", "graphemes", "String", "upcase", "String", "downcase", "true"),
+            keywords("a = String.codepoints(s)\nb = String.graphemes(s)\nc = String.upcase(s)\nd = String.downcase(s)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = String.codepoints(s)\nb = String.graphemes(s)\nc = String.upcase(s)\nd = String.downcase(s)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("String", "next_codepoint", "String", "next_grapheme", "String", "to_charlist", "true"),
+            keywords("a = String.next_codepoint(s)\nb = String.next_grapheme(s)\nc = String.to_charlist(s)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = String.next_codepoint(s)\nb = String.next_grapheme(s)\nc = String.to_charlist(s)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("char", "def", "Character", "isLetter", "def", "Character", "isDigit", "def", "Character", "toUpperCase", "def", "true"),
+            keywords("char a = 'x'; def b = Character.isLetter(a); def c = Character.isDigit(a); def d = Character.toUpperCase(a); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("'x'"),
+            strings("char a = 'x'; def b = Character.isLetter(a); def c = Character.isDigit(a); def d = Character.toUpperCase(a); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "Character", "isWhitespace", "def", "Character", "toLowerCase", "def", "true"),
+            keywords("def a = Character.isWhitespace(c); def b = Character.toLowerCase(c); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = Character.isWhitespace(c); def b = Character.toLowerCase(c); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("char", "int", "isalpha", "int", "isdigit", "int", "isspace", "int", "toupper", "int", "tolower", "bool", "true"),
+            keywords("char a = 120; int b = isalpha(a); int c = isdigit(a); int d = isspace(a); int e = toupper(a); int f = tolower(a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char a = 120; int b = isalpha(a); int c = isdigit(a); int d = isspace(a); int e = toupper(a); int f = tolower(a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("wchar_t", "wint_t", "towupper", "int", "iswalpha", "int", "isupper", "int", "islower", "int", "isalnum", "bool", "true"),
+            keywords("wchar_t a = 120; wint_t b = towupper(a); int c = iswalpha(a); int d = isupper(120); int e = islower(120); int f = isalnum(120); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("wchar_t a = 120; wint_t b = towupper(a); int c = iswalpha(a); int d = isupper(120); int e = islower(120); int f = isalnum(120); bool y = true;", SyntaxLanguage.C)
+        )
+    }
+
+    @Test
+    fun chr298CppObjcSqlConfirm() {
+        // v0.1.298 character audit: C++ isalpha and towupper, ObjC NSCharacterSet and letterCharacterSet, SQL ASCII and CHR dye; shell and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("char", "wchar_t", "char32_t", "bool", "isalpha", "bool", "isdigit", "auto", "towupper", "bool", "true"),
+            keywords("char a = 120; wchar_t b = 120; char32_t c = 120; bool d = std::isalpha(a); bool e = std::isdigit(a); auto f = std::towupper(b); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char a = 120; wchar_t b = 120; char32_t c = 120; bool d = std::isalpha(a); bool e = std::isdigit(a); auto f = std::towupper(b); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("char16_t", "bool", "iswalpha", "bool", "iswdigit", "auto", "towlower", "int", "toupper", "int", "tolower", "bool", "true"),
+            keywords("char16_t a = 120; bool b = std::iswalpha(w); bool c = std::iswdigit(w); auto d = std::towlower(w); int e = std::toupper(120); int f = std::tolower(120); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char16_t a = 120; bool b = std::iswalpha(w); bool c = std::iswdigit(w); auto d = std::towlower(w); int e = std::toupper(120); int f = std::tolower(120); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSCharacterSet", "NSCharacterSet", "letterCharacterSet", "NSCharacterSet", "NSCharacterSet", "decimalDigitCharacterSet", "unichar", "characterAtIndex", "BOOL", "YES"),
+            keywords("NSCharacterSet *a = [NSCharacterSet letterCharacterSet]; NSCharacterSet *b = [NSCharacterSet decimalDigitCharacterSet]; unichar c = [s characterAtIndex:0]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSCharacterSet *a = [NSCharacterSet letterCharacterSet]; NSCharacterSet *b = [NSCharacterSet decimalDigitCharacterSet]; unichar c = [s characterAtIndex:0]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSCharacterSet", "NSCharacterSet", "whitespaceCharacterSet", "NSCharacterSet", "NSCharacterSet", "uppercaseLetterCharacterSet", "NSCharacterSet", "NSCharacterSet", "alphanumericCharacterSet", "BOOL", "YES"),
+            keywords("NSCharacterSet *a = [NSCharacterSet whitespaceCharacterSet]; NSCharacterSet *b = [NSCharacterSet uppercaseLetterCharacterSet]; NSCharacterSet *c = [NSCharacterSet alphanumericCharacterSet]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSCharacterSet *a = [NSCharacterSet whitespaceCharacterSet]; NSCharacterSet *b = [NSCharacterSet uppercaseLetterCharacterSet]; NSCharacterSet *c = [NSCharacterSet alphanumericCharacterSet]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "ASCII", "CHAR", "UNICODE", "NCHAR", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT ASCII(x), CHAR(120), UNICODE(x), NCHAR(120) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT ASCII(x), CHAR(120), UNICODE(x), NCHAR(120) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "CHR", "ASCII", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CHR(120), ASCII(x) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT CHR(120), ASCII(x) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "content"),
+            keywords("a { content: \"x\"; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("a { content: \"x\"; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("chr", "flag", "true"),
+            keywords("chr: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("chr: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("chr", "flag", "true"),
+            keywords("chr = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("chr = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"chr\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"chr\"", "\"x\"", "\"flag\""),
+            strings("{\"chr\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "chr", "</config"),
+            keywords("<config chr=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config chr=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>Character</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>Character</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Character true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Character true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("chr", "flag", "true"),
+            keywords("chr=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("chr=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Character true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Character true", SyntaxLanguage.PLAIN)
         )
     }
 }

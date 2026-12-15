@@ -4189,3 +4189,137 @@ internal val OBJECTIVE_C_BIG_WORDS = OBJECTIVE_C_SB_WORDS + setOf(
 internal val SQL_BIG_FUNCTIONS = SQL_SB_FUNCTIONS + setOf(
     "DEC", "MONEY"
 )
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val KOTLIN_CHR_WORDS = KOTLIN_BIG_WORDS + setOf(
+    "isLetter", "isDigit", "isWhitespace", "isUpperCase",
+    "isLowerCase", "uppercaseChar", "lowercaseChar", "titlecaseChar",
+    "digitToInt", "isLetterOrDigit", "CharCategory", "Character",
+    "codePointAt"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val JAVA_CHR_WORDS = JAVA_BIG_WORDS + setOf(
+    "codePointAt", "codePointBefore", "isLetter", "isDigit",
+    "isWhitespace", "isUpperCase", "isLowerCase", "toChars",
+    "isAlphabetic", "isLetterOrDigit", "charCount"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val PYTHON_CHR_WORDS = PYTHON_BIG_WORDS + setOf(
+    "isalpha", "isdigit", "isspace", "isupper",
+    "islower", "normalize"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val JAVASCRIPT_CHR_WORDS = JAVASCRIPT_BIG_WORDS + setOf(
+    "codePointAt"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val RUST_CHR_WORDS = RUST_QUE_WORDS + setOf(
+    "is_alphabetic", "is_numeric", "is_whitespace", "is_alphanumeric",
+    "is_uppercase", "is_lowercase", "to_digit", "len_utf8",
+    "from_u32"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val GO_CHR_WORDS = GO_BIG_WORDS + setOf(
+    "IsLetter", "IsDigit", "IsSpace", "IsGraphic",
+    "IsPrint", "IsUpper", "IsLower", "IsControl",
+    "IsPunct", "ToTitle", "SimpleFold", "DecodeRune",
+    "DecodeRuneInString", "EncodeRune", "RuneCount", "RuneCountInString",
+    "ValidRune"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val SWIFT_CHR_WORDS = SWIFT_BIG_WORDS + setOf(
+    "isLetter", "isNumber", "isWhitespace", "UnicodeScalar",
+    "unicodeScalars", "asciiValue", "isUppercase", "isLowercase",
+    "isASCII"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val DART_CHR_WORDS = DART_SB_WORDS + setOf(
+    "runes", "Runes", "codeUnitAt", "codeUnits",
+    "fromCharCode", "fromCharCodes"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val SCALA_CHR_WORDS = SCALA_BIG_WORDS + setOf(
+    "isLetter", "isDigit", "isWhitespace", "toUpper",
+    "toLower", "isUpper", "isLower", "Character"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val HASKELL_CHR_WORDS = HASKELL_BIG_WORDS + setOf(
+    "isAlpha", "isDigit", "isSpace", "ord",
+    "chr", "isAlphaNum", "isUpper", "isLower",
+    "digitToInt", "intToDigit", "isAscii", "isPrint"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val RUBY_CHR_WORDS = RUBY_SB_WORDS + setOf(
+    "ord", "chr", "codepoints", "each_codepoint",
+    "each_char"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val CSHARP_CHR_WORDS = CSHARP_SB_WORDS + setOf(
+    "IsLetter", "IsDigit", "IsWhiteSpace", "IsUpper",
+    "IsLower", "IsLetterOrDigit", "GetUnicodeCategory"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val PHP_CHR_WORDS = PHP_BIG_WORDS + setOf(
+    "ord", "chr", "mb_ord", "mb_chr",
+    "ctype_alpha", "ctype_digit", "ctype_space", "ctype_upper",
+    "ctype_lower", "ctype_alnum", "ctype_cntrl", "ctype_graph",
+    "ctype_print", "ctype_punct", "ctype_xdigit"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val LUA_CHR_WORDS = LUA_RND_WORDS + setOf(
+    "char"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val ELIXIR_CHR_WORDS = ELIXIR_BIG_WORDS + setOf(
+    "codepoints", "graphemes", "next_codepoint", "next_grapheme"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val GROOVY_CHR_WORDS = GROOVY_SB_WORDS + setOf(
+    "isLetter", "isDigit", "isWhitespace", "isUpperCase",
+    "isLowerCase"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val C_CHR_WORDS = C_BIG_WORDS + setOf(
+    "isalpha", "isdigit", "isspace", "toupper",
+    "tolower", "wchar_t", "wint_t", "towupper",
+    "towlower", "iswalpha", "iswdigit", "isupper",
+    "islower", "isalnum", "iscntrl", "isgraph",
+    "isprint", "ispunct", "isxdigit", "iswspace",
+    "iswupper", "iswlower", "iswalnum"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val CPLUSPLUS_CHR_WORDS = CPLUSPLUS_BIG_WORDS + setOf(
+    "isalpha", "isdigit", "isspace", "isupper",
+    "islower", "isalnum", "toupper", "tolower",
+    "towupper", "towlower", "iswalpha", "iswdigit",
+    "iswspace"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val OBJECTIVE_C_CHR_WORDS = OBJECTIVE_C_BIG_WORDS + setOf(
+    "NSCharacterSet", "NSMutableCharacterSet", "letterCharacterSet", "decimalDigitCharacterSet",
+    "whitespaceCharacterSet", "whitespaceAndNewlineCharacterSet", "uppercaseLetterCharacterSet", "lowercaseLetterCharacterSet",
+    "alphanumericCharacterSet", "unichar", "characterAtIndex", "characterIsMember"
+)
+
+/** Character and Unicode words beside the previous audit set. (v0.1.298 character audit). */
+internal val SQL_CHR_FUNCTIONS = SQL_BIG_FUNCTIONS + setOf(
+    "ASCII", "NCHAR", "CHR"
+)
