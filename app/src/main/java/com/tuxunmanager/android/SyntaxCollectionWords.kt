@@ -3935,3 +3935,64 @@ internal val GROOVY_QUE_WORDS = GROOVY_STRM_WORDS + setOf(
 internal val OBJECTIVE_C_QUE_WORDS = OBJECTIVE_C_STRM_WORDS + setOf(
     "NSOperationQueue", "mainQueue"
 )
+
+/** HashMap and LinkedHashMap, TreeSet beside ArrayDeque and Map. (v0.1.294 map and set type audit). */
+internal val KOTLIN_MAP_WORDS = KOTLIN_QUE_WORDS + setOf(
+    "HashMap", "LinkedHashMap", "TreeMap", "HashSet",
+    "LinkedHashSet", "TreeSet", "ArrayList"
+)
+
+/** LinkedHashMap and ConcurrentHashMap, EnumMap beside HashMap and Map. (v0.1.294 map and set type audit). */
+internal val JAVA_MAP_WORDS = JAVA_QUE_WORDS + setOf(
+    "LinkedHashMap", "ConcurrentHashMap", "SortedMap", "NavigableMap",
+    "SortedSet", "NavigableSet", "LinkedHashSet", "IdentityHashMap",
+    "WeakHashMap", "EnumMap", "EnumSet", "ConcurrentSkipListMap",
+    "ConcurrentSkipListSet"
+)
+
+/** defaultdict and Counter, OrderedDict beside dict and set; collections module stays plain. (v0.1.294 map and set type audit). */
+internal val PYTHON_MAP_WORDS = PYTHON_QUE_WORDS + setOf(
+    "defaultdict", "Counter", "OrderedDict", "ChainMap"
+)
+
+/** HashMap and LinkedHashMap, LinkedHashSet beside Map and Set. (v0.1.294 map and set type audit). */
+internal val DART_MAP_WORDS = DART_QUE_WORDS + setOf(
+    "HashMap", "LinkedHashMap", "LinkedHashSet", "SplayTreeMap",
+    "SplayTreeSet"
+)
+
+/** HashMap and TreeMap, HashSet beside Map and Set; mutable stays plain. (v0.1.294 map and set type audit). */
+internal val SCALA_MAP_WORDS = SCALA_QUE_WORDS + setOf(
+    "HashMap", "TreeMap", "HashSet", "TreeSet"
+)
+
+/** Map and Set qualifiers beside Seq and fromList; Data segment stays plain. (v0.1.294 map and set type audit). */
+internal val HASKELL_MAP_WORDS = HASKELL_QUE_WORDS + setOf(
+    "Map", "Set"
+)
+
+/** Set beside Hash and Queue. (v0.1.294 map and set type audit). */
+internal val RUBY_MAP_WORDS = RUBY_QUE_WORDS + setOf(
+    "Set"
+)
+
+/** ConcurrentDictionary and SortedList beside Dictionary and HashSet. (v0.1.294 map and set type audit). */
+internal val CSHARP_MAP_WORDS = CSHARP_QUE_WORDS + setOf(
+    "ConcurrentDictionary", "SortedList"
+)
+
+/** HashMap and LinkedHashMap, ArrayList beside Map and List. (v0.1.294 map and set type audit). */
+internal val GROOVY_MAP_WORDS = GROOVY_QUE_WORDS + setOf(
+    "HashMap", "LinkedHashMap", "TreeMap", "HashSet",
+    "LinkedHashSet", "TreeSet", "ArrayList"
+)
+
+/** NSMutableSet and NSOrderedSet beside NSSet and NSArray. (v0.1.294 map and set type audit). */
+internal val OBJECTIVE_C_MAP_WORDS = OBJECTIVE_C_QUE_WORDS + setOf(
+    "NSMutableSet", "NSOrderedSet", "NSMutableOrderedSet"
+)
+
+/** unordered_multimap and unordered_multiset beside unordered_map and multimap; std stays plain. (v0.1.294 map and set type audit). */
+internal val CPLUSPLUS_MAP_WORDS = CPLUSPLUS_STRM_WORDS + setOf(
+    "unordered_multimap", "unordered_multiset"
+)

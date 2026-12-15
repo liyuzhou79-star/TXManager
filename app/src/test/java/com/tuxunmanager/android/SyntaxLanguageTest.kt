@@ -49235,7 +49235,7 @@ class SyntaxLanguageTest {
             keywords("a = map f xs; b = filter p xs; c = foldl g z xs; d = foldr g z xs; e = sort xs; f = group xs; g = nub xs; z = True", SyntaxLanguage.HASKELL)
         )
         assertEquals(
-            listOf("zip", "unzip", "sort", "keys", "lookup", "True"),
+            listOf("zip", "unzip", "sort", "Map", "keys", "lookup", "True"),
             keywords("a = zip xs ys; b = unzip xs; c = Data.List.sort xs; d = Data.Map.keys m; e = lookup k m; z = True", SyntaxLanguage.HASKELL)
         )
         assertEquals(
@@ -57690,6 +57690,477 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("ArrayDeque queue true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun map294KotlinJavaPythonDart() {
+        // v0.1.294 map and set type audit: Kotlin HashMap and TreeSet, Java LinkedHashMap and EnumMap, Python defaultdict and Counter, Dart HashMap and LinkedHashSet dye; collections module stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Map", "String", "Int", "mapOf", "val", "MutableMap", "String", "Int", "mutableMapOf", "val", "HashMap", "String", "Int", "val", "LinkedHashMap", "String", "Int", "val", "TreeMap", "String", "Int", "val", "Set", "Int", "setOf", "val", "MutableSet", "Int", "mutableSetOf", "val", "HashSet", "Int", "val", "LinkedHashSet", "Int", "val", "TreeSet", "Int", "val", "List", "Int", "listOf", "val", "MutableList", "Int", "mutableListOf", "val", "ArrayList", "Int", "val", "true"),
+            keywords("val a: Map<String, Int> = mapOf(); val b: MutableMap<String, Int> = mutableMapOf(); val c = HashMap<String, Int>(); val d = LinkedHashMap<String, Int>(); val e = TreeMap<String, Int>(); val f: Set<Int> = setOf(); val g: MutableSet<Int> = mutableSetOf(); val h = HashSet<Int>(); val i = LinkedHashSet<Int>(); val j = TreeSet<Int>(); val k: List<Int> = listOf(); val l: MutableList<Int> = mutableListOf(); val m = ArrayList<Int>(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Map<String, Int> = mapOf(); val b: MutableMap<String, Int> = mutableMapOf(); val c = HashMap<String, Int>(); val d = LinkedHashMap<String, Int>(); val e = TreeMap<String, Int>(); val f: Set<Int> = setOf(); val g: MutableSet<Int> = mutableSetOf(); val h = HashSet<Int>(); val i = LinkedHashSet<Int>(); val j = TreeSet<Int>(); val k: List<Int> = listOf(); val l: MutableList<Int> = mutableListOf(); val m = ArrayList<Int>(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "sortedMapOf", "String", "Int", "val", "sortedSetOf", "Int", "val", "linkedMapOf", "String", "Int", "val", "linkedSetOf", "Int", "val", "hashMapOf", "String", "Int", "val", "hashSetOf", "Int", "val", "Collection", "Int", "val", "Iterable", "Int", "val", "Map", "String", "Int", "val", "true"),
+            keywords("val a = sortedMapOf<String, Int>(); val b = sortedSetOf<Int>(); val c = linkedMapOf<String, Int>(); val d = linkedSetOf<Int>(); val e = hashMapOf<String, Int>(); val f = hashSetOf<Int>(); val g: Collection<Int> = list; val h: Iterable<Int> = list; val i: Map.Entry<String, Int> = entry; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = sortedMapOf<String, Int>(); val b = sortedSetOf<Int>(); val c = linkedMapOf<String, Int>(); val d = linkedSetOf<Int>(); val e = hashMapOf<String, Int>(); val f = hashSetOf<Int>(); val g: Collection<Int> = list; val h: Iterable<Int> = list; val i: Map.Entry<String, Int> = entry; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Map", "String", "Integer", "new", "HashMap", "LinkedHashMap", "String", "Integer", "new", "LinkedHashMap", "TreeMap", "String", "Integer", "new", "TreeMap", "ConcurrentHashMap", "String", "Integer", "new", "ConcurrentHashMap", "Set", "Integer", "new", "HashSet", "TreeSet", "Integer", "new", "TreeSet", "List", "Integer", "new", "ArrayList", "LinkedList", "Integer", "new", "LinkedList", "Collection", "Integer", "Collections", "sort", "boolean", "true"),
+            keywords("Map<String, Integer> a = new HashMap<>(); LinkedHashMap<String, Integer> b = new LinkedHashMap<>(); TreeMap<String, Integer> c = new TreeMap<>(); ConcurrentHashMap<String, Integer> d = new ConcurrentHashMap<>(); Set<Integer> e = new HashSet<>(); TreeSet<Integer> f = new TreeSet<>(); List<Integer> g = new ArrayList<>(); LinkedList<Integer> h = new LinkedList<>(); Collection<Integer> i = g; Collections.sort(g); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Map<String, Integer> a = new HashMap<>(); LinkedHashMap<String, Integer> b = new LinkedHashMap<>(); TreeMap<String, Integer> c = new TreeMap<>(); ConcurrentHashMap<String, Integer> d = new ConcurrentHashMap<>(); Set<Integer> e = new HashSet<>(); TreeSet<Integer> f = new TreeSet<>(); List<Integer> g = new ArrayList<>(); LinkedList<Integer> h = new LinkedList<>(); Collection<Integer> i = g; Collections.sort(g); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("SortedMap", "String", "Integer", "map", "NavigableMap", "String", "Integer", "map", "SortedSet", "Integer", "NavigableSet", "Integer", "LinkedHashSet", "Integer", "new", "LinkedHashSet", "IdentityHashMap", "String", "Integer", "new", "IdentityHashMap", "WeakHashMap", "String", "Integer", "new", "WeakHashMap", "EnumMap", "Integer", "map", "EnumSet", "boolean", "true"),
+            keywords("SortedMap<String, Integer> a = map; NavigableMap<String, Integer> b = map; SortedSet<Integer> c = set; NavigableSet<Integer> d = set; LinkedHashSet<Integer> e = new LinkedHashSet<>(); IdentityHashMap<String, Integer> f = new IdentityHashMap<>(); WeakHashMap<String, Integer> g = new WeakHashMap<>(); EnumMap<Key, Integer> h = map; EnumSet<Key> i = set; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SortedMap<String, Integer> a = map; NavigableMap<String, Integer> b = map; SortedSet<Integer> c = set; NavigableSet<Integer> d = set; LinkedHashSet<Integer> e = new LinkedHashSet<>(); IdentityHashMap<String, Integer> f = new IdentityHashMap<>(); WeakHashMap<String, Integer> g = new WeakHashMap<>(); EnumMap<Key, Integer> h = map; EnumSet<Key> i = set; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("from", "import", "defaultdict", "Counter", "OrderedDict", "dict", "set", "items", "frozenset", "items", "defaultdict", "list", "Counter", "OrderedDict", "True"),
+            keywords("from collections import defaultdict, Counter, OrderedDict\na = dict(x=1)\nb = set(items)\nc = frozenset(items)\nd = defaultdict(list)\ne = Counter(words)\nf = OrderedDict()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from collections import defaultdict, Counter, OrderedDict\na = dict(x=1)\nb = set(items)\nc = frozenset(items)\nd = defaultdict(list)\ne = Counter(words)\nf = OrderedDict()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("dict", "keys", "set", "frozenset", "defaultdict", "int", "Counter", "True"),
+            keywords("a = dict.fromkeys(keys)\nb = set()\nc = frozenset()\nd = defaultdict(int)\ne = Counter()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = dict.fromkeys(keys)\nb = set()\nc = frozenset()\nd = defaultdict(int)\ne = Counter()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("var", "Map", "String", "int", "var", "Set", "int", "var", "HashMap", "String", "int", "var", "LinkedHashMap", "String", "int", "var", "LinkedHashSet", "int", "var", "true"),
+            keywords("var a = Map<String, int>(); var b = Set<int>(); var c = HashMap<String, int>(); var d = LinkedHashMap<String, int>(); var e = LinkedHashSet<int>(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Map<String, int>(); var b = Set<int>(); var c = HashMap<String, int>(); var d = LinkedHashMap<String, int>(); var e = LinkedHashSet<int>(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "String", "int", "var", "int", "var", "List", "int", "var", "true"),
+            keywords("var a = <String, int>{}; var b = <int>{}; var c = List<int>.filled(size, 0); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = <String, int>{}; var b = <int>{}; var c = List<int>.filled(size, 0); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "map", "val", "set", "val", "val", "val", "true"),
+            keywords("val map = x; val set = y; val list = z; val dict = w; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val map = x; val set = y; val list = z; val dict = w; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("map", "set", "dict", "True"),
+            keywords("map = x\nset = y\ndict = z\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("map = x\nset = y\ndict = z\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("int", "map", "int", "boolean", "true"),
+            keywords("int map = 1; int set = 2; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int map = 1; int set = 2; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+    }
+
+    @Test
+    fun map294ScalaHsRubyCsGroovy() {
+        // v0.1.294 map and set type audit: Scala HashMap and TreeMap, Haskell Map and Set, Ruby Set, C# ConcurrentDictionary and SortedList, Groovy HashMap and ArrayList dye; Data segment stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Map", "val", "Set", "val", "HashMap", "val", "TreeMap", "val", "List", "val", "Vector", "val", "HashSet", "val", "true"),
+            keywords("val a = Map(\"x\" -> 1); val b = Set(1, 2); val c = HashMap(\"x\" -> 1); val d = TreeMap(\"x\" -> 1); val e = List(1, 2); val f = Vector(1, 2); val g = HashSet(1, 2); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\"", "\"x\""),
+            strings("val a = Map(\"x\" -> 1); val b = Set(1, 2); val c = HashMap(\"x\" -> 1); val d = TreeMap(\"x\" -> 1); val e = List(1, 2); val f = Vector(1, 2); val g = HashSet(1, 2); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Map", "val", "Set", "val", "Vector", "Int", "val", "true"),
+            keywords("val a = scala.collection.mutable.Map(\"x\" -> 1); val b = scala.collection.immutable.Set(1); val c = Vector.empty[Int]; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("val a = scala.collection.mutable.Map(\"x\" -> 1); val b = scala.collection.immutable.Set(1); val c = Vector.empty[Int]; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("import", "Map", "Map", "import", "Set", "Set", "Map", "fromList", "Set", "fromList", "True"),
+            keywords("import qualified Data.Map as Map\nimport qualified Data.Set as Set\na = Map.fromList pairs\nb = Set.fromList items\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import qualified Data.Map as Map\nimport qualified Data.Set as Set\na = Map.fromList pairs\nb = Set.fromList items\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Map", "Set", "Map", "singleton", "True"),
+            keywords("a = Map.empty\nb = Set.empty\nc = Map.singleton key value\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Map.empty\nb = Set.empty\nc = Map.singleton key value\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Hash", "new", "Set", "new", "true"),
+            keywords("a = Hash.new\nb = Set.new(items)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Hash.new\nb = Set.new(items)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Hash", "Set", "true"),
+            keywords("a = {}\nb = Hash[items]\nc = Set[1, 2]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = {}\nb = Hash[items]\nc = Set[1, 2]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "new", "Dictionary", "string", "int", "var", "new", "HashSet", "int", "var", "new", "SortedDictionary", "string", "int", "var", "new", "ConcurrentDictionary", "string", "int", "var", "new", "List", "int", "var", "new", "SortedSet", "int", "bool", "true"),
+            keywords("var a = new Dictionary<string, int>(); var b = new HashSet<int>(); var c = new SortedDictionary<string, int>(); var d = new ConcurrentDictionary<string, int>(); var e = new List<int>(); var f = new SortedSet<int>(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new Dictionary<string, int>(); var b = new HashSet<int>(); var c = new SortedDictionary<string, int>(); var d = new ConcurrentDictionary<string, int>(); var e = new List<int>(); var f = new SortedSet<int>(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "Dictionary", "string", "int", "var", "new", "LinkedList", "int", "var", "new", "SortedList", "string", "int", "bool", "true"),
+            keywords("var a = new Dictionary<string, int>(); var b = new LinkedList<int>(); var c = new SortedList<string, int>(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new Dictionary<string, int>(); var b = new LinkedList<int>(); var c = new SortedList<string, int>(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("def", "as", "Map", "def", "as", "List", "def", "as", "Set", "Map", "List", "Set", "as", "Set", "def", "true"),
+            keywords("def a = [x: 1] as Map; def b = [1, 2] as List; def c = [1, 2] as Set; Map d = [:]; List e = []; Set f = [] as Set; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = [x: 1] as Map; def b = [1, 2] as List; def c = [1, 2] as Set; Map d = [:]; List e = []; Set f = [] as Set; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "HashMap", "def", "new", "LinkedHashMap", "def", "new", "TreeMap", "def", "new", "HashSet", "def", "new", "ArrayList", "def", "true"),
+            keywords("def a = new HashMap(); def b = new LinkedHashMap(); def c = new TreeMap(); def d = new HashSet(); def e = new ArrayList(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new HashMap(); def b = new LinkedHashMap(); def c = new TreeMap(); def d = new HashSet(); def e = new ArrayList(); def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun map294ObjcCppConfirm() {
+        // v0.1.294 map and set type audit: ObjC NSMutableSet and NSOrderedSet, C++ unordered_multimap dye; js, ts, rust, go, swift, php, lua, elixir, c, sql, shell and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSDictionary", "NSDictionary", "NSMutableDictionary", "NSMutableDictionary", "NSSet", "NSSet", "NSArray", "NSArray", "NSMutableArray", "NSMutableArray", "BOOL", "YES"),
+            keywords("NSDictionary *a = [NSDictionary dictionary]; NSMutableDictionary *b = [NSMutableDictionary dictionary]; NSSet *c = [NSSet set]; NSArray *d = [NSArray array]; NSMutableArray *e = [NSMutableArray array]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSDictionary *a = [NSDictionary dictionary]; NSMutableDictionary *b = [NSMutableDictionary dictionary]; NSSet *c = [NSSet set]; NSArray *d = [NSArray array]; NSMutableArray *e = [NSMutableArray array]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSMutableSet", "NSMutableSet", "NSOrderedSet", "NSOrderedSet", "BOOL", "YES"),
+            keywords("NSMutableSet *a = [NSMutableSet set]; NSOrderedSet *b = [NSOrderedSet orderedSet]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSMutableSet *a = [NSMutableSet set]; NSOrderedSet *b = [NSOrderedSet orderedSet]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("map", "string", "int", "unordered_map", "string", "int", "set", "int", "unordered_set", "int", "vector", "int", "list", "int", "bool", "true"),
+            keywords("std::map<std::string, int> a; std::unordered_map<std::string, int> b; std::set<int> c; std::unordered_set<int> d; std::vector<int> e; std::list<int> f; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::map<std::string, int> a; std::unordered_map<std::string, int> b; std::set<int> c; std::unordered_set<int> d; std::vector<int> e; std::list<int> f; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("multimap", "string", "int", "multiset", "int", "unordered_multimap", "string", "int", "bool", "true"),
+            keywords("std::multimap<std::string, int> a; std::multiset<int> b; std::unordered_multimap<std::string, int> c; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::multimap<std::string, int> a; std::multiset<int> b; std::unordered_multimap<std::string, int> c; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("let", "new", "Map", "let", "new", "Set", "let", "new", "WeakMap", "let", "new", "WeakSet", "const", "true"),
+            keywords("let a = new Map(); let b = new Set(); let c = new WeakMap(); let d = new WeakSet(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = new Map(); let b = new Set(); let c = new WeakMap(); let d = new WeakSet(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "new", "Map", "entries", "let", "new", "Set", "set", "const", "true"),
+            keywords("let a = new Map(entries); let b = new Set(items); a.set(k, v); b.add(x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = new Map(entries); let b = new Set(items); a.set(k, v); b.add(x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Map", "string", "number", "new", "Map", "let", "Set", "number", "new", "Set", "let", "WeakMap", "object", "number", "new", "WeakMap", "let", "WeakSet", "object", "new", "WeakSet", "const", "boolean", "true"),
+            keywords("let a: Map<string, number> = new Map(); let b: Set<number> = new Set(); let c: WeakMap<object, number> = new WeakMap(); let d: WeakSet<object> = new WeakSet(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Map<string, number> = new Map(); let b: Set<number> = new Set(); let c: WeakMap<object, number> = new WeakMap(); let d: WeakSet<object> = new WeakSet(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("use", "HashMap", "HashSet", "BTreeMap", "BTreeSet", "let", "mut", "HashMap", "let", "HashSet", "let", "BTreeMap", "let", "BTreeSet", "let", "true"),
+            keywords("use std::collections::{HashMap, HashSet, BTreeMap, BTreeSet};\nlet mut a = HashMap::new(); let b = HashSet::new(); let c = BTreeMap::new(); let d = BTreeSet::new(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("use std::collections::{HashMap, HashSet, BTreeMap, BTreeSet};\nlet mut a = HashMap::new(); let b = HashSet::new(); let c = BTreeMap::new(); let d = BTreeSet::new(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "mut", "HashMap", "String", "i32", "HashMap", "let", "BTreeSet", "i32", "BTreeSet", "let", "Vec", "let", "true"),
+            keywords("let mut a: HashMap<String, i32> = HashMap::new(); let b: BTreeSet<i32> = BTreeSet::new(); let c = Vec::new(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let mut a: HashMap<String, i32> = HashMap::new(); let b: BTreeSet<i32> = BTreeSet::new(); let c = Vec::new(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "make", "map", "string", "int", "var", "map", "string", "int", "var", "true"),
+            keywords("var a = make(map[string]int)\nvar b map[string]int\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = make(map[string]int)\nvar b map[string]int\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "map", "string", "int", "make", "map", "string", "int", "delete", "var", "true"),
+            keywords("var a map[string]int = make(map[string]int)\ndelete(a, key)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a map[string]int = make(map[string]int)\ndelete(a, key)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Dictionary", "String", "Int", "var", "Set", "Int", "var", "Dictionary", "String", "Int", "var", "Set", "Int", "let", "true"),
+            keywords("var a: Dictionary<String, Int> = [:]; var b: Set<Int> = []; var c = Dictionary<String, Int>(); var d = Set<Int>(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Dictionary<String, Int> = [:]; var b: Set<Int> = []; var c = Dictionary<String, Int>(); var d = Set<Int>(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "String", "Int", "var", "Set", "Int", "let", "true"),
+            keywords("var a: [String: Int] = [:]; var b = Set<Int>(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: [String: Int] = [:]; var b = Set<Int>(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "array", "\$b", "\$y", "true"),
+            keywords("<?php \$a = array(\"x\" => 1); \$b = [\"y\" => 2]; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\""),
+            strings("<?php \$a = array(\"x\" => 1); \$b = [\"y\" => 2]; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "array", "\$b", "\$y", "true"),
+            keywords("<?php \$a = array(); \$b = []; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = array(); \$b = []; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "local", "true"),
+            keywords("local a = {x = 1}\nlocal b = {1, 2}\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = {x = 1}\nlocal b = {1, 2}\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("Map", "MapSet", "x:", "true"),
+            keywords("a = Map.new()\nb = MapSet.new(items)\nc = %{x: 1}\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Map.new()\nb = MapSet.new(items)\nc = %{x: 1}\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Map", "map", "MapSet", "true"),
+            keywords("a = Map.put(map, key, value)\nb = MapSet.put(set, item)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Map.put(map, key, value)\nb = MapSet.put(set, item)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("struct", "int", "bool", "true"),
+            keywords("struct hashmap *a = hashmap_new(); int b = hashmap_get(a, key); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("struct hashmap *a = hashmap_new(); int b = hashmap_get(a, key); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT data FROM map WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT data FROM map WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("declare", "echo"),
+            keywords("declare -A scores\nscores[x]=1\necho map set\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("declare -A scores\nscores[x]=1\necho map set\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("declare"),
+            keywords("declare -A m\nm[key]=value\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("declare -A m\nm[key]=value\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("map", "true", "flag", "true"),
+            keywords("map: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("map: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("map", "true", "flag", "true"),
+            keywords("map = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("map = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true", "true"),
+            keywords("{\"map\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"map\"", "\"flag\""),
+            strings("{\"map\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "map", "</config"),
+            keywords("<config map=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"true\""),
+            strings("<config map=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>map</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>map</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("HashMap map true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("HashMap map true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("map", "true", "flag", "true"),
+            keywords("map=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("map=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("HashMap map true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("HashMap map true", SyntaxLanguage.PLAIN)
         )
     }
 }
