@@ -4813,3 +4813,75 @@ internal val OBJECTIVE_C_LOC_WORDS = OBJECTIVE_C_CLIP_WORDS + setOf(
     "CLCircularRegion", "CMMotionManager", "CMDeviceMotion", "CMAltimeter",
     "CMPedometer", "CLGeocoder", "CLPlacemark"
 )
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val KOTLIN_NOTIF_WORDS = KOTLIN_LOC_WORDS + setOf(
+    "NotificationManager", "Notification", "NotificationChannel", "NotificationChannelGroup",
+    "NotificationCompat", "NotificationManagerCompat", "RemoteViews", "PendingIntent",
+    "AlarmManager", "BroadcastReceiver", "StatusBarNotification", "NotificationListenerService",
+    "FirebaseMessaging", "FirebaseMessagingService", "RemoteMessage", "Builder"
+)
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val JAVA_NOTIF_WORDS = JAVA_LOC_WORDS + setOf(
+    "NotificationManager", "Notification", "NotificationChannel", "NotificationChannelGroup",
+    "NotificationCompat", "NotificationManagerCompat", "RemoteViews", "PendingIntent",
+    "AlarmManager", "BroadcastReceiver", "StatusBarNotification", "NotificationListenerService",
+    "FirebaseMessaging", "FirebaseMessagingService", "RemoteMessage", "Builder"
+)
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val JAVASCRIPT_NOTIF_WORDS = JAVASCRIPT_LOC_WORDS + setOf(
+    "Notification", "NotificationEvent", "NotificationOptions", "PushManager",
+    "PushSubscription", "PushSubscriptionOptions", "PushEvent", "PushMessageData",
+    "ServiceWorkerRegistration", "ServiceWorker", "ServiceWorkerContainer", "ExtendableEvent",
+    "FetchEvent", "SyncEvent", "PeriodicSyncEvent", "BackgroundFetchEvent",
+    "NotificationPermission"
+)
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val SWIFT_NOTIF_WORDS = SWIFT_LOC_WORDS + setOf(
+    "UNUserNotificationCenter", "UNNotificationRequest", "UNNotificationContent", "UNMutableNotificationContent",
+    "UNNotificationTrigger", "UNTimeIntervalNotificationTrigger", "UNCalendarNotificationTrigger", "UNLocationNotificationTrigger",
+    "UNNotificationAction", "UNNotificationCategory", "UNNotificationResponse", "UNNotification",
+    "UNNotificationSettings", "UNAuthorizationOptions", "UNNotificationAttachment", "UNNotificationSound"
+)
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val DART_NOTIF_WORDS = DART_LOC_WORDS + setOf(
+    "FlutterLocalNotificationsPlugin", "NotificationDetails", "AndroidNotificationDetails", "IOSNotificationDetails",
+    "DarwinNotificationDetails", "InitializationSettings", "AndroidInitializationSettings", "IOSInitializationSettings",
+    "DarwinInitializationSettings", "NotificationResponse", "PendingNotificationRequest", "ActiveNotification",
+    "FirebaseMessaging", "RemoteMessage", "RemoteNotification", "NotificationSettings"
+)
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val SCALA_NOTIF_WORDS = SCALA_LOC_WORDS + setOf(
+    "NotificationManager", "Notification", "NotificationChannel", "NotificationChannelGroup",
+    "NotificationCompat", "NotificationManagerCompat", "RemoteViews", "PendingIntent",
+    "AlarmManager", "BroadcastReceiver", "StatusBarNotification", "NotificationListenerService",
+    "FirebaseMessaging", "FirebaseMessagingService", "RemoteMessage", "Builder"
+)
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val CSHARP_NOTIF_WORDS = CSHARP_LOC_WORDS + setOf(
+    "ToastNotification", "ToastNotificationManager", "ToastContentBuilder", "ScheduledToastNotification",
+    "PushNotificationChannel", "PushNotificationChannelManager", "WnsPushNotificationChannel", "BadgeNotification",
+    "TileNotification", "TileUpdater", "BadgeUpdater", "NotificationData",
+    "NotificationReceivedEventArgs"
+)
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val GROOVY_NOTIF_WORDS = GROOVY_LOC_WORDS + setOf(
+    "NotificationManager", "Notification", "NotificationChannel", "NotificationChannelGroup",
+    "NotificationCompat", "NotificationManagerCompat", "RemoteViews", "PendingIntent",
+    "AlarmManager", "BroadcastReceiver", "StatusBarNotification", "NotificationListenerService",
+    "FirebaseMessaging", "FirebaseMessagingService", "RemoteMessage", "Builder"
+)
+
+/** Notification and push words beside the previous audit set. (v0.1.306 notification and push audit). */
+internal val OBJECTIVE_C_NOTIF_WORDS = OBJECTIVE_C_LOC_WORDS + setOf(
+    "UNUserNotificationCenter", "UNNotificationRequest", "UNMutableNotificationContent", "UNNotificationTrigger",
+    "UNTimeIntervalNotificationTrigger", "UNCalendarNotificationTrigger", "UNNotificationAction", "UNNotificationCategory",
+    "UNNotificationResponse", "UNNotificationSettings", "UILocalNotification", "UIUserNotificationSettings"
+)

@@ -47184,7 +47184,7 @@ class SyntaxLanguageTest {
                 .filter { it.kind == PythonSpanKind.Keyword }
                 .map { text.substring(it.start, it.end) }
         assertEquals(
-            listOf("val", "OkHttpClient", "val", "Request", "val", "val", "true"),
+            listOf("val", "OkHttpClient", "val", "Request", "Builder", "val", "val", "true"),
             keywords("val client = OkHttpClient(); val req = Request.Builder().url(s).build(); val resp = client.newCall(req).execute(); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -47208,7 +47208,7 @@ class SyntaxLanguageTest {
             keywords("HttpClient client = HttpClient.newHttpClient(); HttpRequest req = HttpRequest.newBuilder(uri).GET().build(); HttpResponse resp = client.send(req, handler); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("OkHttpClient", "new", "OkHttpClient", "Request", "new", "Request", "Response", "boolean", "true"),
+            listOf("OkHttpClient", "new", "OkHttpClient", "Request", "new", "Request", "Builder", "Response", "boolean", "true"),
             keywords("OkHttpClient client = new OkHttpClient(); Request req = new Request.Builder().url(s).build(); Response resp = client.newCall(req).execute(); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -47232,7 +47232,7 @@ class SyntaxLanguageTest {
             keywords("int fd = socket(domain, type, protocol); connect(fd, addr, len); CURL *curl = curl_easy_init(); curl_easy_perform(curl); bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
         assertEquals(
-            listOf("val", "DatagramSocket", "val", "InetAddress", "val", "HttpClient", "val", "HttpRequest", "val", "Retrofit", "val", "true"),
+            listOf("val", "DatagramSocket", "val", "InetAddress", "val", "HttpClient", "val", "HttpRequest", "val", "Retrofit", "Builder", "val", "true"),
             keywords("val a = DatagramSocket(); val b = InetAddress.getByName(host); val c = HttpClient.newHttpClient(); val d = HttpRequest.newBuilder(uri); val e = Retrofit.Builder(); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -47578,7 +47578,7 @@ class SyntaxLanguageTest {
             keywords("val o = JSONObject(s); val a = JSONArray(s); val name = o.getString(k); o.put(k, v); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("val", "Moshi", "val", "class", "val", "toJson", "val", "true"),
+            listOf("val", "Moshi", "Builder", "val", "class", "val", "toJson", "val", "true"),
             keywords("val moshi = Moshi.Builder().build(); val adapter = moshi.adapter(User::class.java); val s = adapter.toJson(user); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -49950,7 +49950,7 @@ class SyntaxLanguageTest {
             keywords("class MainActivity extends AppCompatActivity { void onCreate(Bundle s) { setContentView(R.layout.main); TextView tv = findViewById(R.id.title); Button btn = findViewById(R.id.ok); RecyclerView rv = findViewById(R.id.list); startActivity(new Intent(this, Next.class)); } } boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("class", "extends", "Fragment", "View", "onCreateView", "LayoutInflater", "ViewGroup", "Bundle", "LinearLayout", "new", "LinearLayout", "FrameLayout", "new", "FrameLayout", "ImageView", "new", "ImageView", "EditText", "new", "EditText", "CheckBox", "new", "CheckBox", "Spinner", "new", "Spinner", "Toast", "Toast", "AlertDialog", "new", "AlertDialog", "return", "boolean", "true"),
+            listOf("class", "extends", "Fragment", "View", "onCreateView", "LayoutInflater", "ViewGroup", "Bundle", "LinearLayout", "new", "LinearLayout", "FrameLayout", "new", "FrameLayout", "ImageView", "new", "ImageView", "EditText", "new", "EditText", "CheckBox", "new", "CheckBox", "Spinner", "new", "Spinner", "Toast", "Toast", "AlertDialog", "Builder", "new", "AlertDialog", "Builder", "return", "boolean", "true"),
             keywords("class MyFragment extends Fragment { View onCreateView(LayoutInflater inf, ViewGroup parent, Bundle s) { LinearLayout root = new LinearLayout(ctx); FrameLayout f = new FrameLayout(ctx); ImageView img = new ImageView(ctx); EditText et = new EditText(ctx); CheckBox cb = new CheckBox(ctx); Spinner sp = new Spinner(ctx); Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show(); AlertDialog.Builder b = new AlertDialog.Builder(ctx); return root; } } boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -62943,6 +62943,413 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("Sensor true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun notif306KotlinJavaJsSwift() {
+        // v0.1.306 notification and push audit: Kotlin NotificationManager and NotificationCompat and PendingIntent, Java NotificationManager and RemoteMessage, JS Notification and PushSubscription, Swift UNUserNotificationCenter dye; notification stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "NotificationManager", "val", "Notification", "val", "NotificationChannel", "val", "NotificationChannelGroup", "val", "NotificationCompat", "val", "NotificationManagerCompat", "val", "RemoteViews", "val", "PendingIntent", "val", "AlarmManager", "val", "BroadcastReceiver", "val", "StatusBarNotification", "val", "NotificationListenerService", "val", "FirebaseMessaging", "val", "FirebaseMessagingService", "val", "RemoteMessage", "val", "NotificationCompat", "Builder", "val", "true"),
+            keywords("val a: NotificationManager = m; val b: Notification = n; val c: NotificationChannel = c2; val d: NotificationChannelGroup = g; val e: NotificationCompat = n2; val f: NotificationManagerCompat = m2; val g2: RemoteViews = r; val h: PendingIntent = p; val i: AlarmManager = a2; val j: BroadcastReceiver = b2; val k: StatusBarNotification = s; val l: NotificationListenerService = l2; val m2: FirebaseMessaging = f2; val n2: FirebaseMessagingService = f3; val o: RemoteMessage = r2; val p2 = NotificationCompat.Builder(ctx); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: NotificationManager = m; val b: Notification = n; val c: NotificationChannel = c2; val d: NotificationChannelGroup = g; val e: NotificationCompat = n2; val f: NotificationManagerCompat = m2; val g2: RemoteViews = r; val h: PendingIntent = p; val i: AlarmManager = a2; val j: BroadcastReceiver = b2; val k: StatusBarNotification = s; val l: NotificationListenerService = l2; val m2: FirebaseMessaging = f2; val n2: FirebaseMessagingService = f3; val o: RemoteMessage = r2; val p2 = NotificationCompat.Builder(ctx); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "Notification", "val", "NotificationCompat", "Builder", "val", "true"),
+            keywords("val a = notification; val b: Notification = n; val c = NotificationCompat.Builder(ctx); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = notification; val b: Notification = n; val c = NotificationCompat.Builder(ctx); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("NotificationManager", "null", "Notification", "null", "NotificationChannel", "null", "NotificationChannelGroup", "null", "NotificationCompat", "null", "NotificationManagerCompat", "null", "RemoteViews", "null", "PendingIntent", "null", "AlarmManager", "null", "BroadcastReceiver", "null", "StatusBarNotification", "null", "NotificationListenerService", "null", "FirebaseMessaging", "null", "FirebaseMessagingService", "null", "RemoteMessage", "null", "NotificationCompat", "Builder", "null", "boolean", "true"),
+            keywords("NotificationManager a = null; Notification b = null; NotificationChannel c = null; NotificationChannelGroup d = null; NotificationCompat e = null; NotificationManagerCompat f = null; RemoteViews g = null; PendingIntent h = null; AlarmManager i = null; BroadcastReceiver j = null; StatusBarNotification k = null; NotificationListenerService l = null; FirebaseMessaging m = null; FirebaseMessagingService n = null; RemoteMessage o = null; NotificationCompat.Builder p = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NotificationManager a = null; Notification b = null; NotificationChannel c = null; NotificationChannelGroup d = null; NotificationCompat e = null; NotificationManagerCompat f = null; RemoteViews g = null; PendingIntent h = null; AlarmManager i = null; BroadcastReceiver j = null; StatusBarNotification k = null; NotificationListenerService l = null; FirebaseMessaging m = null; FirebaseMessagingService n = null; RemoteMessage o = null; NotificationCompat.Builder p = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("NotificationManager", "null", "NotificationCompat", "Builder", "null", "boolean", "true"),
+            keywords("NotificationManager a = null; NotificationCompat.Builder p = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NotificationManager a = null; NotificationCompat.Builder p = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "new", "Notification", "let", "NotificationEvent", "let", "NotificationOptions", "let", "PushManager", "let", "PushSubscription", "let", "PushSubscriptionOptions", "let", "PushEvent", "let", "PushMessageData", "let", "ServiceWorkerRegistration", "let", "ServiceWorker", "let", "ServiceWorkerContainer", "let", "ExtendableEvent", "let", "FetchEvent", "let", "SyncEvent", "let", "PeriodicSyncEvent", "let", "BackgroundFetchEvent", "let", "NotificationPermission", "const", "true"),
+            keywords("let a = new Notification(\"x\"); let b: NotificationEvent = e; let c: NotificationOptions = o; let d: PushManager = p; let e2: PushSubscription = s; let f: PushSubscriptionOptions = o2; let g: PushEvent = e3; let h: PushMessageData = d2; let i: ServiceWorkerRegistration = r; let j: ServiceWorker = w; let k: ServiceWorkerContainer = c2; let l: ExtendableEvent = e4; let m: FetchEvent = e5; let n: SyncEvent = e6; let o2: PeriodicSyncEvent = e7; let p2: BackgroundFetchEvent = e8; let q: NotificationPermission = p3; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("let a = new Notification(\"x\"); let b: NotificationEvent = e; let c: NotificationOptions = o; let d: PushManager = p; let e2: PushSubscription = s; let f: PushSubscriptionOptions = o2; let g: PushEvent = e3; let h: PushMessageData = d2; let i: ServiceWorkerRegistration = r; let j: ServiceWorker = w; let k: ServiceWorkerContainer = c2; let l: ExtendableEvent = e4; let m: FetchEvent = e5; let n: SyncEvent = e6; let o2: PeriodicSyncEvent = e7; let p2: BackgroundFetchEvent = e8; let q: NotificationPermission = p3; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "navigator", "let", "Notification", "const", "true"),
+            keywords("let a = navigator.serviceWorker; let b = Notification.permission; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = navigator.serviceWorker; let b = Notification.permission; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Notification", "let", "PushSubscription", "let", "ServiceWorkerRegistration", "let", "NotificationPermission", "const", "boolean", "true"),
+            keywords("let a: Notification = n; let b: PushSubscription = s; let c: ServiceWorkerRegistration = r; let d: NotificationPermission = p; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Notification = n; let b: PushSubscription = s; let c: ServiceWorkerRegistration = r; let d: NotificationPermission = p; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "UNUserNotificationCenter", "var", "UNNotificationRequest", "var", "UNNotificationContent", "var", "UNMutableNotificationContent", "var", "UNNotificationTrigger", "var", "UNTimeIntervalNotificationTrigger", "false", "var", "UNCalendarNotificationTrigger", "var", "UNLocationNotificationTrigger", "var", "UNNotificationAction", "var", "UNNotificationCategory", "var", "UNNotificationResponse", "var", "UNNotification", "var", "UNNotificationSettings", "var", "UNAuthorizationOptions", "var", "UNNotificationAttachment", "var", "UNNotificationSound", "default", "let", "true"),
+            keywords("var a = UNUserNotificationCenter.current(); var b: UNNotificationRequest = r; var c: UNNotificationContent = c2; var d = UNMutableNotificationContent(); var e: UNNotificationTrigger = t; var f = UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: false); var g: UNCalendarNotificationTrigger = t2; var h: UNLocationNotificationTrigger = t3; var i = UNNotificationAction(identifier: \"a\", title: \"t\"); var j = UNNotificationCategory(identifier: \"c\", actions: []); var k: UNNotificationResponse = r2; var l: UNNotification = n; var m: UNNotificationSettings = s; var n: UNAuthorizationOptions = o; var o: UNNotificationAttachment = a2; var p = UNNotificationSound.default; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"t\"", "\"c\""),
+            strings("var a = UNUserNotificationCenter.current(); var b: UNNotificationRequest = r; var c: UNNotificationContent = c2; var d = UNMutableNotificationContent(); var e: UNNotificationTrigger = t; var f = UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: false); var g: UNCalendarNotificationTrigger = t2; var h: UNLocationNotificationTrigger = t3; var i = UNNotificationAction(identifier: \"a\", title: \"t\"); var j = UNNotificationCategory(identifier: \"c\", actions: []); var k: UNNotificationResponse = r2; var l: UNNotification = n; var m: UNNotificationSettings = s; var n: UNAuthorizationOptions = o; var o: UNNotificationAttachment = a2; var p = UNNotificationSound.default; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "UNUserNotificationCenter", "let", "true"),
+            keywords("var a = UNUserNotificationCenter.current(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = UNUserNotificationCenter.current(); let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun notif306DartScalaCsGroovy() {
+        // v0.1.306 notification and push audit: Dart FlutterLocalNotificationsPlugin and RemoteMessage, Scala NotificationManager, C# ToastNotificationManager and PushNotificationChannel, Groovy NotificationManager dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "FlutterLocalNotificationsPlugin", "var", "NotificationDetails", "var", "AndroidNotificationDetails", "var", "IOSNotificationDetails", "var", "DarwinNotificationDetails", "var", "InitializationSettings", "var", "AndroidInitializationSettings", "var", "IOSInitializationSettings", "var", "DarwinInitializationSettings", "var", "NotificationResponse", "var", "PendingNotificationRequest", "var", "ActiveNotification", "var", "FirebaseMessaging", "var", "RemoteMessage", "var", "RemoteNotification", "var", "NotificationSettings", "var", "true"),
+            keywords("var a = FlutterLocalNotificationsPlugin(); var b: NotificationDetails = d; var c: AndroidNotificationDetails = a2; var d: IOSNotificationDetails = i; var e: DarwinNotificationDetails = d2; var f: InitializationSettings = s; var g: AndroidInitializationSettings = a3; var h: IOSInitializationSettings = i2; var i2: DarwinInitializationSettings = d3; var j: NotificationResponse = r; var k: PendingNotificationRequest = p; var l: ActiveNotification = a4; var m: FirebaseMessaging = f2; var n: RemoteMessage = r2; var o: RemoteNotification = r3; var p: NotificationSettings = s2; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = FlutterLocalNotificationsPlugin(); var b: NotificationDetails = d; var c: AndroidNotificationDetails = a2; var d: IOSNotificationDetails = i; var e: DarwinNotificationDetails = d2; var f: InitializationSettings = s; var g: AndroidInitializationSettings = a3; var h: IOSInitializationSettings = i2; var i2: DarwinInitializationSettings = d3; var j: NotificationResponse = r; var k: PendingNotificationRequest = p; var l: ActiveNotification = a4; var m: FirebaseMessaging = f2; var n: RemoteMessage = r2; var o: RemoteNotification = r3; var p: NotificationSettings = s2; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "RemoteMessage", "var", "true"),
+            keywords("var a: RemoteMessage = r; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: RemoteMessage = r; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "NotificationManager", "null", "val", "Notification", "null", "val", "PendingIntent", "null", "val", "FirebaseMessaging", "null", "val", "RemoteMessage", "null", "val", "true"),
+            keywords("val a: NotificationManager = null; val b: Notification = null; val c: PendingIntent = null; val d: FirebaseMessaging = null; val e: RemoteMessage = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: NotificationManager = null; val b: Notification = null; val c: PendingIntent = null; val d: FirebaseMessaging = null; val e: RemoteMessage = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "NotificationChannel", "null", "val", "AlarmManager", "null", "val", "true"),
+            keywords("val a: NotificationChannel = null; val b: AlarmManager = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: NotificationChannel = null; val b: AlarmManager = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("ToastNotification", "null", "ToastNotificationManager", "null", "ToastContentBuilder", "null", "ScheduledToastNotification", "null", "PushNotificationChannel", "null", "PushNotificationChannelManager", "null", "WnsPushNotificationChannel", "null", "BadgeNotification", "null", "TileNotification", "null", "TileUpdater", "null", "BadgeUpdater", "null", "NotificationData", "null", "NotificationReceivedEventArgs", "null", "bool", "true"),
+            keywords("ToastNotification a = null; ToastNotificationManager b = null; ToastContentBuilder c = null; ScheduledToastNotification d = null; PushNotificationChannel e = null; PushNotificationChannelManager f = null; WnsPushNotificationChannel g = null; BadgeNotification h = null; TileNotification i = null; TileUpdater j = null; BadgeUpdater k = null; NotificationData l = null; NotificationReceivedEventArgs m = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ToastNotification a = null; ToastNotificationManager b = null; ToastContentBuilder c = null; ScheduledToastNotification d = null; PushNotificationChannel e = null; PushNotificationChannelManager f = null; WnsPushNotificationChannel g = null; BadgeNotification h = null; TileNotification i = null; TileUpdater j = null; BadgeUpdater k = null; NotificationData l = null; NotificationReceivedEventArgs m = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "ToastNotificationManager", "bool", "true"),
+            keywords("var a = ToastNotificationManager.CreateToastNotifier(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = ToastNotificationManager.CreateToastNotifier(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("NotificationManager", "null", "Notification", "null", "PendingIntent", "null", "FirebaseMessaging", "null", "RemoteMessage", "null", "def", "true"),
+            keywords("NotificationManager a = null; Notification b = null; PendingIntent c = null; FirebaseMessaging d = null; RemoteMessage e = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NotificationManager a = null; Notification b = null; PendingIntent c = null; FirebaseMessaging d = null; RemoteMessage e = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("NotificationChannel", "null", "AlarmManager", "null", "def", "true"),
+            keywords("NotificationChannel a = null; AlarmManager b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NotificationChannel a = null; AlarmManager b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun notif306ObjcHtmlConfirm() {
+        // v0.1.306 notification and push audit: ObjC UNUserNotificationCenter dye; HTML draggable and ondragstart and Python plyer confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("UNUserNotificationCenter", "nil", "UNNotificationRequest", "nil", "UNMutableNotificationContent", "nil", "UNNotificationTrigger", "nil", "UNTimeIntervalNotificationTrigger", "nil", "UNCalendarNotificationTrigger", "nil", "UNNotificationAction", "nil", "UNNotificationCategory", "nil", "UNNotificationResponse", "nil", "UNNotificationSettings", "nil", "UILocalNotification", "nil", "UIUserNotificationSettings", "nil", "BOOL", "YES"),
+            keywords("UNUserNotificationCenter *a = nil; UNNotificationRequest *b = nil; UNMutableNotificationContent *c = nil; UNNotificationTrigger *d = nil; UNTimeIntervalNotificationTrigger *e = nil; UNCalendarNotificationTrigger *f = nil; UNNotificationAction *g = nil; UNNotificationCategory *h = nil; UNNotificationResponse *i = nil; UNNotificationSettings *j = nil; UILocalNotification *k = nil; UIUserNotificationSettings *l = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UNUserNotificationCenter *a = nil; UNNotificationRequest *b = nil; UNMutableNotificationContent *c = nil; UNNotificationTrigger *d = nil; UNTimeIntervalNotificationTrigger *e = nil; UNCalendarNotificationTrigger *f = nil; UNNotificationAction *g = nil; UNNotificationCategory *h = nil; UNNotificationResponse *i = nil; UNNotificationSettings *j = nil; UILocalNotification *k = nil; UIUserNotificationSettings *l = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("UNUserNotificationCenter", "UNUserNotificationCenter", "BOOL", "YES"),
+            keywords("UNUserNotificationCenter *a = [UNUserNotificationCenter currentNotificationCenter]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UNUserNotificationCenter *a = [UNUserNotificationCenter currentNotificationCenter]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<div", "draggable", "ondragstart", "</div"),
+            keywords("<div draggable=\"true\" ondragstart=\"f()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"true\"", "\"f()\""),
+            strings("<div draggable=\"true\" ondragstart=\"f()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<div", "draggable", "</div"),
+            keywords("<div draggable=\"false\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"false\""),
+            strings("<div draggable=\"false\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("from", "import", "True"),
+            keywords("from plyer import notification\nnotification.notify()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from plyer import notification\nnotification.notify()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "import", "True"),
+            keywords("from plyer import notification\nnotification.notify()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from plyer import notification\nnotification.notify()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 306; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 306; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 306\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 306\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 306\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 306\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 306\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 306\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 306; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 306; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 306\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 306\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 306\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 306\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 306; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 306; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 306; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 306; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Notification true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Notification true", SyntaxLanguage.PLAIN)
         )
     }
 }
