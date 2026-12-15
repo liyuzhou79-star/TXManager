@@ -4671,3 +4671,67 @@ internal val OBJECTIVE_C_A11Y_WORDS = OBJECTIVE_C_ANIM_WORDS + setOf(
     "UIAccessibility", "UIAccessibilityElement", "UIAccessibilityCustomAction", "UIAccessibilityCustomRotor",
     "NSAccessibility", "NSAccessibilityElement", "accessibilityLabel"
 )
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val KOTLIN_CLIP_WORDS = KOTLIN_A11Y_WORDS + setOf(
+    "ClipboardManager", "Clipboard", "ClipData", "ClipEntry",
+    "ClipDescription", "DragAndDropTarget", "DragAndDropEvent", "DragAndDropTransferData",
+    "dragAndDropSource", "dragAndDropTarget", "LocalClipboardManager", "LocalClipboard"
+)
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val JAVA_CLIP_WORDS = JAVA_A11Y_WORDS + setOf(
+    "ClipboardManager", "ClipData", "ClipDescription", "DragEvent",
+    "DragShadowBuilder", "OnDragListener", "OnClipboardChangedListener", "Transferable",
+    "DataFlavor", "StringSelection", "ClipboardOwner", "DropTarget",
+    "DragSource", "DropTargetAdapter"
+)
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val JAVASCRIPT_CLIP_WORDS = JAVASCRIPT_A11Y_WORDS + setOf(
+    "Clipboard", "ClipboardItem", "ClipboardEvent", "DataTransfer",
+    "DataTransferItem", "DataTransferItemList", "DragEvent"
+)
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val SWIFT_CLIP_WORDS = SWIFT_A11Y_WORDS + setOf(
+    "UIPasteboard", "NSPasteboard", "NSPasteboardItem", "NSDraggingSession",
+    "NSDraggingItem", "NSDraggingInfo", "UIDragItem", "UIDragSession",
+    "UIDropSession", "UIDropProposal", "UIDragPreview", "NSItemProvider"
+)
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val DART_CLIP_WORDS = DART_A11Y_WORDS + setOf(
+    "Clipboard", "ClipboardData", "Draggable", "DragTarget",
+    "LongPressDraggable", "Feedback", "DraggableDetails", "DragTargetDetails",
+    "DragUpdateDetails", "DragEndDetails"
+)
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val SCALA_CLIP_WORDS = SCALA_A11Y_WORDS + setOf(
+    "ClipboardManager", "ClipData", "ClipDescription", "DragEvent",
+    "DragShadowBuilder", "OnDragListener", "OnClipboardChangedListener", "Transferable",
+    "DataFlavor", "StringSelection", "ClipboardOwner", "DropTarget",
+    "DragSource", "DropTargetAdapter"
+)
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val CSHARP_CLIP_WORDS = CSHARP_A11Y_WORDS + setOf(
+    "Clipboard", "DataObject", "DragEventArgs", "GiveFeedbackEventArgs",
+    "QueryContinueDragEventArgs", "DragDropEffects", "DragDropKeyStates", "IDataObject",
+    "ClipboardDataFormat"
+)
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val GROOVY_CLIP_WORDS = GROOVY_A11Y_WORDS + setOf(
+    "ClipboardManager", "ClipData", "ClipDescription", "DragEvent",
+    "DragShadowBuilder", "OnDragListener", "OnClipboardChangedListener", "Transferable",
+    "DataFlavor", "StringSelection", "ClipboardOwner", "DropTarget",
+    "DragSource", "DropTargetAdapter"
+)
+
+/** Clipboard and drag-and-drop words beside the previous audit set. (v0.1.304 clipboard and drag-and-drop audit). */
+internal val OBJECTIVE_C_CLIP_WORDS = OBJECTIVE_C_A11Y_WORDS + setOf(
+    "UIPasteboard", "NSPasteboard", "NSPasteboardItem", "UIDragItem",
+    "UIDragSession", "UIDropSession", "NSDraggingSession", "NSItemProvider"
+)

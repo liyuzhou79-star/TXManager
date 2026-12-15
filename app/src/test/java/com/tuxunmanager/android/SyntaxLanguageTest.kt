@@ -62131,4 +62131,411 @@ class SyntaxLanguageTest {
             strings("Accessibility true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun clip304KotlinJavaJsSwift() {
+        // v0.1.304 clipboard and drag-and-drop audit: Kotlin ClipboardManager and dragAndDropSource and LocalClipboard, Java ClipboardManager and DragEvent, JS ClipboardItem and DataTransfer, Swift UIPasteboard and NSItemProvider dye; clipboard and dataTransfer stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "ClipboardManager", "val", "Clipboard", "val", "ClipData", "val", "ClipEntry", "val", "ClipDescription", "val", "DragAndDropTarget", "val", "DragAndDropEvent", "val", "DragAndDropTransferData", "val", "Modifier", "dragAndDropSource", "val", "Modifier", "dragAndDropTarget", "true", "val", "LocalClipboardManager", "val", "LocalClipboard", "val", "AnnotatedString", "val", "true"),
+            keywords("val a: ClipboardManager = m; val b: Clipboard = c; val c: ClipData = d; val e: ClipEntry = f; val g: ClipDescription = h; val i: DragAndDropTarget = j; val k: DragAndDropEvent = l; val m2: DragAndDropTransferData = n; val o = Modifier.dragAndDropSource { }; val p = Modifier.dragAndDropTarget { true }; val q = LocalClipboardManager.current; val r = LocalClipboard.current; val s: AnnotatedString = t; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: ClipboardManager = m; val b: Clipboard = c; val c: ClipData = d; val e: ClipEntry = f; val g: ClipDescription = h; val i: DragAndDropTarget = j; val k: DragAndDropEvent = l; val m2: DragAndDropTransferData = n; val o = Modifier.dragAndDropSource { }; val p = Modifier.dragAndDropTarget { true }; val q = LocalClipboardManager.current; val r = LocalClipboard.current; val s: AnnotatedString = t; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "LocalClipboardManager", "val", "true"),
+            keywords("val a = clipboard; val b = LocalClipboardManager.current; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = clipboard; val b = LocalClipboardManager.current; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("ClipboardManager", "null", "ClipData", "null", "ClipDescription", "null", "DragEvent", "null", "DragShadowBuilder", "null", "View", "OnDragListener", "null", "OnDragListener", "null", "OnClipboardChangedListener", "null", "Transferable", "null", "DataFlavor", "null", "StringSelection", "null", "ClipboardOwner", "null", "DropTarget", "null", "DragSource", "null", "DropTargetAdapter", "null", "boolean", "true"),
+            keywords("ClipboardManager a = null; ClipData b = null; ClipDescription c = null; DragEvent d = null; DragShadowBuilder e = null; View.OnDragListener f = null; OnDragListener g = null; OnClipboardChangedListener h = null; Transferable i = null; DataFlavor j = null; StringSelection k = null; ClipboardOwner l = null; DropTarget m = null; DragSource n = null; DropTargetAdapter o = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ClipboardManager a = null; ClipData b = null; ClipDescription c = null; DragEvent d = null; DragShadowBuilder e = null; View.OnDragListener f = null; OnDragListener g = null; OnClipboardChangedListener h = null; Transferable i = null; DataFlavor j = null; StringSelection k = null; ClipboardOwner l = null; DropTarget m = null; DragSource n = null; DropTargetAdapter o = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("View", "OnDragListener", "null", "boolean", "true"),
+            keywords("View.OnDragListener a = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("View.OnDragListener a = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "navigator", "let", "new", "ClipboardItem", "let", "new", "ClipboardEvent", "let", "let", "DataTransfer", "null", "let", "DataTransferItem", "null", "let", "DataTransferItemList", "null", "let", "new", "DragEvent", "let", "Clipboard", "null", "const", "true"),
+            keywords("let a = navigator.clipboard; let b = new ClipboardItem({}); let c = new ClipboardEvent(\"paste\"); let d = e.dataTransfer; let f: DataTransfer = null; let g: DataTransferItem = null; let h: DataTransferItemList = null; let i = new DragEvent(\"drop\"); let j: Clipboard = null; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"paste\"", "\"drop\""),
+            strings("let a = navigator.clipboard; let b = new ClipboardItem({}); let c = new ClipboardEvent(\"paste\"); let d = e.dataTransfer; let f: DataTransfer = null; let g: DataTransferItem = null; let h: DataTransferItemList = null; let i = new DragEvent(\"drop\"); let j: Clipboard = null; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "navigator", "let", "const", "true"),
+            keywords("let a = navigator; let b = clipboard; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = navigator; let b = clipboard; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Clipboard", "let", "ClipboardItem", "let", "DataTransfer", "let", "navigator", "const", "boolean", "true"),
+            keywords("let a: Clipboard = c; let b: ClipboardItem = d; let e: DataTransfer = f; let g = navigator.clipboard; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Clipboard = c; let b: ClipboardItem = d; let e: DataTransfer = f; let g = navigator.clipboard; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "UIPasteboard", "var", "NSPasteboard", "var", "NSPasteboardItem", "var", "NSDraggingSession", "var", "NSDraggingItem", "var", "NSDraggingInfo", "var", "UIDragItem", "var", "UIDragSession", "var", "UIDropSession", "var", "UIDropProposal", "var", "UIDragPreview", "var", "NSItemProvider", "let", "true"),
+            keywords("var a = UIPasteboard.general; var b = NSPasteboard.general; var c = NSPasteboardItem(); var d: NSDraggingSession = s; var e = NSDraggingItem(pasteboardWriter: w); var f: NSDraggingInfo = i; var g = UIDragItem(itemProvider: p); var h: UIDragSession = s; var i2: UIDropSession = s; var j = UIDropProposal(operation: .copy); var k = UIDragPreview(view: v); var l = NSItemProvider(object: o); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = UIPasteboard.general; var b = NSPasteboard.general; var c = NSPasteboardItem(); var d: NSDraggingSession = s; var e = NSDraggingItem(pasteboardWriter: w); var f: NSDraggingInfo = i; var g = UIDragItem(itemProvider: p); var h: UIDragSession = s; var i2: UIDropSession = s; var j = UIDropProposal(operation: .copy); var k = UIDragPreview(view: v); var l = NSItemProvider(object: o); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "UIPasteboard", "let", "true"),
+            keywords("var a = UIPasteboard.general.string; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = UIPasteboard.general.string; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun clip304DartScalaCsGroovy() {
+        // v0.1.304 clipboard and drag-and-drop audit: Dart Clipboard and Draggable and DragTarget, Scala ClipboardManager, C# Clipboard and DataObject, Groovy ClipboardManager dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Clipboard", "ClipboardData", "var", "Draggable", "var", "DragTarget", "var", "LongPressDraggable", "var", "Feedback", "var", "DraggableDetails", "var", "DragTargetDetails", "var", "DragUpdateDetails", "var", "DragEndDetails", "var", "true"),
+            keywords("var a = Clipboard.setData(ClipboardData(text: \"x\")); var b = Draggable(child: w, feedback: w); var c = DragTarget(builder: f); var d = LongPressDraggable(child: w, feedback: w); var e: Feedback = f; var g: DraggableDetails = h; var i: DragTargetDetails = j; var k: DragUpdateDetails = l; var m: DragEndDetails = n; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = Clipboard.setData(ClipboardData(text: \"x\")); var b = Draggable(child: w, feedback: w); var c = DragTarget(builder: f); var d = LongPressDraggable(child: w, feedback: w); var e: Feedback = f; var g: DraggableDetails = h; var i: DragTargetDetails = j; var k: DragUpdateDetails = l; var m: DragEndDetails = n; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Clipboard", "var", "true"),
+            keywords("var a = Clipboard.getData(\"text/plain\"); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"text/plain\""),
+            strings("var a = Clipboard.getData(\"text/plain\"); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "ClipboardManager", "null", "val", "ClipData", "null", "val", "DragEvent", "null", "val", "Transferable", "null", "val", "DataFlavor", "null", "val", "true"),
+            keywords("val a: ClipboardManager = null; val b: ClipData = null; val c: DragEvent = null; val d: Transferable = null; val e: DataFlavor = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: ClipboardManager = null; val b: ClipData = null; val c: DragEvent = null; val d: Transferable = null; val e: DataFlavor = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "DropTarget", "null", "val", "true"),
+            keywords("val a: DropTarget = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: DropTarget = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Clipboard", "null", "DataObject", "null", "DragEventArgs", "null", "GiveFeedbackEventArgs", "null", "QueryContinueDragEventArgs", "null", "DragDropEffects", "null", "DragDropKeyStates", "null", "IDataObject", "null", "ClipboardDataFormat", "null", "bool", "true"),
+            keywords("Clipboard a = null; DataObject b = null; DragEventArgs c = null; GiveFeedbackEventArgs d = null; QueryContinueDragEventArgs e = null; DragDropEffects f = null; DragDropKeyStates g = null; IDataObject h = null; ClipboardDataFormat i = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Clipboard a = null; DataObject b = null; DragEventArgs c = null; GiveFeedbackEventArgs d = null; QueryContinueDragEventArgs e = null; DragDropEffects f = null; DragDropKeyStates g = null; IDataObject h = null; ClipboardDataFormat i = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "Clipboard", "bool", "true"),
+            keywords("var a = Clipboard.GetText(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Clipboard.GetText(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("ClipboardManager", "null", "ClipData", "null", "DragEvent", "null", "Transferable", "null", "def", "true"),
+            keywords("ClipboardManager a = null; ClipData b = null; DragEvent c = null; Transferable d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ClipboardManager a = null; ClipData b = null; DragEvent c = null; Transferable d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("DropTarget", "null", "def", "true"),
+            keywords("DropTarget a = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("DropTarget a = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun clip304ObjcHtmlConfirm() {
+        // v0.1.304 clipboard and drag-and-drop audit: ObjC UIPasteboard and NSItemProvider dye; HTML draggable and ondragstart and ondrop and Python pyperclip confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("UIPasteboard", "nil", "NSPasteboard", "nil", "NSPasteboardItem", "nil", "UIDragItem", "nil", "id", "UIDragSession", "nil", "id", "UIDropSession", "nil", "NSDraggingSession", "nil", "NSItemProvider", "nil", "BOOL", "YES"),
+            keywords("UIPasteboard *a = nil; NSPasteboard *b = nil; NSPasteboardItem *c = nil; UIDragItem *d = nil; id<UIDragSession> e = nil; id<UIDropSession> f = nil; NSDraggingSession *g = nil; NSItemProvider *h = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UIPasteboard *a = nil; NSPasteboard *b = nil; NSPasteboardItem *c = nil; UIDragItem *d = nil; id<UIDragSession> e = nil; id<UIDropSession> f = nil; NSDraggingSession *g = nil; NSItemProvider *h = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("UIPasteboard", "UIPasteboard", "BOOL", "YES"),
+            keywords("UIPasteboard *a = [UIPasteboard generalPasteboard]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UIPasteboard *a = [UIPasteboard generalPasteboard]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<div", "draggable", "ondragstart", "ondragover", "ondrop", "</div"),
+            keywords("<div draggable=\"true\" ondragstart=\"f()\" ondragover=\"g()\" ondrop=\"h()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"true\"", "\"f()\"", "\"g()\"", "\"h()\""),
+            strings("<div draggable=\"true\" ondragstart=\"f()\" ondragover=\"g()\" ondrop=\"h()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<div", "draggable", "</div"),
+            keywords("<div draggable=\"false\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"false\""),
+            strings("<div draggable=\"false\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import pyperclip\nroot.clipboard_append(\"x\")\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("import pyperclip\nroot.clipboard_append(\"x\")\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("copy", "True"),
+            keywords("pyperclip.copy(\"x\")\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("pyperclip.copy(\"x\")\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 304; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 304; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 304\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 304\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 304\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 304\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 304\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 304\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 304; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 304; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 304\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 304\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 304\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 304\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 304; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 304; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 304; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 304; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Clipboard true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Clipboard true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
