@@ -765,7 +765,7 @@ fun highlightPython(text: String): List<PythonSpan> {
  * on the Scala / Dart built-ins precedent. A user type name
  * stays black — there is no capital-letter rule. */
 private val KOTLIN_KEYWORDS = KOTLIN_COLLECTION_WORDS +
-    KOTLIN_REGEX_WORDS + KOTLIN_MAP_WORDS + setOf(
+    KOTLIN_REGEX_WORDS + KOTLIN_DUR_WORDS + setOf(
     "as", "break", "class", "continue", "do", "else", "false", "for",
     "fun", "if", "in", "interface", "is", "null", "object", "package",
     "return", "super", "this", "throw", "true", "try", "typealias",
@@ -1063,7 +1063,7 @@ fun highlightKotlin(text: String): List<PythonSpan> {
  * Map, the wrapper classes and friends, v0.1.237) on the
  * Groovy built-ins precedent. A user type name stays black. */
 private val JAVA_KEYWORDS = JAVA_COLLECTION_WORDS +
-    JAVA_REGEX_WORDS + JAVA_MAP_WORDS + setOf(
+    JAVA_REGEX_WORDS + JAVA_DUR_WORDS + setOf(
     "abstract", "assert", "boolean", "break", "byte", "case",
     "catch", "char", "class", "const", "continue", "default", "do",
     "double", "else", "enum", "extends", "final", "finally",
@@ -1284,7 +1284,7 @@ fun highlightJava(text: String): List<PythonSpan> {
  * Number, Array, Map, Promise and friends, v0.1.237) on
  * the Python built-ins precedent. TypeScript inherits
  * them. A user class name stays black. */
-private val JAVASCRIPT_KEYWORDS = JAVASCRIPT_QUE_WORDS + setOf(
+private val JAVASCRIPT_KEYWORDS = JAVASCRIPT_DUR_WORDS + setOf(
     "await", "break", "case", "catch", "class", "const", "continue",
     "debugger", "default", "delete", "do", "else", "export",
     "extends", "false", "finally", "for", "function", "if",
@@ -11540,7 +11540,7 @@ fun highlightPhp(text: String): List<PythonSpan> {
  * friends, v0.1.237) on the Scala / Dart built-ins
  * precedent. A user type name stays black.
  */
-private val SWIFT_KEYWORDS = SWIFT_REGEX_WORDS + SWIFT_QUE_WORDS + setOf(
+private val SWIFT_KEYWORDS = SWIFT_REGEX_WORDS + SWIFT_DUR_WORDS + setOf(
     "associatedtype", "class", "deinit", "enum", "extension",
     "fileprivate", "func", "import", "init", "inout",
     "internal", "let", "open", "operator", "private",
@@ -13926,7 +13926,7 @@ fun highlightDart(text: String): List<PythonSpan> {
  * just stays black, it never dyes wrong.
  */
 private val GROOVY_KEYWORDS = GROOVY_REGEX_WORDS +
-    GROOVY_MAP_WORDS + setOf(
+    GROOVY_DUR_WORDS + setOf(
     "abstract", "as", "assert", "boolean", "break",
     "byte", "case", "catch", "char", "class",
     "const", "continue", "def", "default", "do",
@@ -14366,7 +14366,7 @@ fun highlightGroovy(text: String): List<PythonSpan> {
  * stays black, it never dyes wrong.
  */
 private val SCALA_KEYWORDS = SCALA_REGEX_WORDS +
-    SCALA_MAP_WORDS + setOf(
+    SCALA_DUR_WORDS + setOf(
     "abstract", "case", "catch", "class", "def",
     "do", "else", "enum", "export", "extends",
     "false", "final", "finally", "for", "given",
@@ -14840,7 +14840,7 @@ fun highlightScala(text: String): List<PythonSpan> {
  * The guard otherwise Prelude function joined the
  * built-in functions in v0.1.247.
  */
-private val HASKELL_KEYWORDS = HASKELL_MAP_WORDS + setOf(
+private val HASKELL_KEYWORDS = HASKELL_DUR_WORDS + setOf(
     "case", "class", "data", "default", "deriving",
     "do", "else", "foreign", "if", "import",
     "in", "infix", "infixl", "infixr", "instance",

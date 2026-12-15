@@ -46406,7 +46406,7 @@ class SyntaxLanguageTest {
             keywords("var a = Timer(d, f); var b = Stopwatch(); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
-            listOf("val", "LocalDate", "val", "Instant", "val", "seconds", "val", "val", "Duration", "seconds", "val", "true"),
+            listOf("val", "LocalDate", "val", "Instant", "val", "seconds", "val", "day", "val", "Duration", "seconds", "val", "true"),
             keywords("val a = LocalDate.now(); val b = Instant.now(); val c = 5.seconds; val d = 1.day; val e: Duration = 5.seconds; val y = true", SyntaxLanguage.SCALA)
         )
         assertEquals(
@@ -58161,6 +58161,520 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("HashMap map true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun dur295KotlinJavaJsSwift() {
+        // v0.1.295 duration and unit audit: Kotlin DurationUnit, Java TimeUnit, JS and TS Temporal Duration and Instant, Swift Duration and ContinuousClock dye; ZERO and Now stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Duration", "seconds", "val", "minutes", "val", "hours", "val", "days", "val", "milliseconds", "val", "DurationUnit", "DurationUnit", "val", "Duration", "val", "true"),
+            keywords("val a: Duration = 5.seconds; val b = 3.minutes; val c = 2.hours; val d = 1.days; val e = 500.milliseconds; val f: DurationUnit = DurationUnit.SECONDS; val g = Duration.ZERO; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Duration = 5.seconds; val b = 3.minutes; val c = 2.hours; val d = 1.days; val e = 500.milliseconds; val f: DurationUnit = DurationUnit.SECONDS; val g = Duration.ZERO; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "DurationUnit", "val", "microseconds", "val", "nanoseconds", "val", "Duration", "val", "true"),
+            keywords("val a = DurationUnit.MILLISECONDS; val b = 5.microseconds; val c = 5.nanoseconds; val d = Duration.INFINITE; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = DurationUnit.MILLISECONDS; val b = 5.microseconds; val c = 5.nanoseconds; val d = Duration.INFINITE; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "DurationUnit", "DurationUnit", "val", "true"),
+            keywords("val a: DurationUnit = DurationUnit.HOURS; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: DurationUnit = DurationUnit.HOURS; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Duration", "Duration", "Period", "Period", "TimeUnit", "TimeUnit", "ChronoUnit", "ChronoUnit", "long", "TimeUnit", "boolean", "true"),
+            keywords("Duration a = Duration.ofSeconds(5); Period b = Period.ofDays(2); TimeUnit c = TimeUnit.SECONDS; ChronoUnit d = ChronoUnit.MINUTES; long e = TimeUnit.MILLISECONDS.toSeconds(500); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Duration a = Duration.ofSeconds(5); Period b = Period.ofDays(2); TimeUnit c = TimeUnit.SECONDS; ChronoUnit d = ChronoUnit.MINUTES; long e = TimeUnit.MILLISECONDS.toSeconds(500); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("TimeUnit", "TimeUnit", "TimeUnit", "TimeUnit", "Duration", "Duration", "Period", "Period", "boolean", "true"),
+            keywords("TimeUnit a = TimeUnit.HOURS; TimeUnit b = TimeUnit.DAYS; Duration c = Duration.ofMillis(500); Period d = Period.ofMonths(2); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("TimeUnit a = TimeUnit.HOURS; TimeUnit b = TimeUnit.DAYS; Duration c = Duration.ofMillis(500); Period d = Period.ofMonths(2); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("TimeUnit", "TimeUnit", "boolean", "true"),
+            keywords("TimeUnit a = TimeUnit.MICROSECONDS; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("TimeUnit a = TimeUnit.MICROSECONDS; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "Temporal", "Duration", "from", "let", "Date", "let", "performance", "const", "true"),
+            keywords("let a = Temporal.Duration.from({seconds: 5}); let b = Date.now(); let c = performance.now(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Temporal.Duration.from({seconds: 5}); let b = Date.now(); let c = performance.now(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Temporal", "Duration", "from", "let", "Temporal", "const", "true"),
+            keywords("let a = Temporal.Duration.from(\"PT5S\"); let b = Temporal.Now.instant(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"PT5S\""),
+            strings("let a = Temporal.Duration.from(\"PT5S\"); let b = Temporal.Now.instant(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Temporal", "Instant", "let", "Temporal", "Duration", "from", "const", "true"),
+            keywords("let a = Temporal.Instant.fromEpochMilliseconds(0); let b = Temporal.Duration.from({hours: 1}); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Temporal.Instant.fromEpochMilliseconds(0); let b = Temporal.Duration.from({hours: 1}); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Temporal", "Duration", "Temporal", "Duration", "from", "const", "boolean", "true"),
+            keywords("let a: Temporal.Duration = Temporal.Duration.from({minutes: 2}); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Temporal.Duration = Temporal.Duration.from({minutes: 2}); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "Duration", "var", "TimeInterval", "var", "Duration", "let", "true"),
+            keywords("var a: Duration = .seconds(5); var b: TimeInterval = 5.0; var c = Duration.milliseconds(500); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Duration = .seconds(5); var b: TimeInterval = 5.0; var c = Duration.milliseconds(500); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Duration", "var", "TimeInterval", "let", "true"),
+            keywords("var a = Duration.seconds(5); var b: TimeInterval = 0; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Duration.seconds(5); var b: TimeInterval = 0; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "ContinuousClock", "var", "SuspendingClock", "var", "Duration", "let", "true"),
+            keywords("var a = ContinuousClock(); var b = SuspendingClock(); var c: Duration = .zero; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = ContinuousClock(); var b = SuspendingClock(); var c: Duration = .zero; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("val", "seconds", "val", "val", "true"),
+            keywords("val seconds = x; val duration = y; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val seconds = x; val duration = y; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("int", "int", "boolean", "true"),
+            keywords("int seconds = 5; int duration = 3; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int seconds = 5; int duration = 3; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("seconds = 5\nduration = 3\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("seconds = 5\nduration = 3\ny = True", SyntaxLanguage.PYTHON)
+        )
+    }
+
+    @Test
+    fun dur295ScalaHsGroovyConfirm() {
+        // v0.1.295 duration and unit audit: Scala singular units and TimeUnit, Haskell DiffTime conversions, Groovy TimeDuration dye; python, rust, go, dart, ruby, csharp, php, lua, elixir, c, cpp, objc, sql, shell and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Duration", "seconds", "val", "FiniteDuration", "minutes", "val", "Duration", "val", "true"),
+            keywords("val a: Duration = 5.seconds; val b: FiniteDuration = 3.minutes; val c = Duration.Inf; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Duration = 5.seconds; val b: FiniteDuration = 3.minutes; val c = Duration.Inf; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "millis", "val", "minutes", "val", "FiniteDuration", "hour", "val", "true"),
+            keywords("val a = 500.millis; val b = 5.minutes; val c: FiniteDuration = 1.hour; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = 500.millis; val b = 5.minutes; val c: FiniteDuration = 1.hour; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "hour", "val", "minute", "val", "second", "val", "day", "val", "millisecond", "val", "microsecond", "val", "nanosecond", "val", "TimeUnit", "TimeUnit", "SECONDS", "val", "true"),
+            keywords("val a = 1.hour; val b = 1.minute; val c = 1.second; val d = 1.day; val e = 1.millisecond; val f = 1.microsecond; val g = 1.nanosecond; val h: TimeUnit = TimeUnit.SECONDS; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = 1.hour; val b = 1.minute; val c = 1.second; val d = 1.day; val e = 1.millisecond; val f = 1.microsecond; val g = 1.nanosecond; val h: TimeUnit = TimeUnit.SECONDS; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("NominalDiffTime", "DiffTime", "diffUTCTime", "True"),
+            keywords("a :: NominalDiffTime\nb :: DiffTime\nc = diffUTCTime end start\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a :: NominalDiffTime\nb :: DiffTime\nc = diffUTCTime end start\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("secondsToDiffTime", "picosecondsToDiffTime", "True"),
+            keywords("a = secondsToDiffTime 5\nb = picosecondsToDiffTime 500\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = secondsToDiffTime 5\nb = picosecondsToDiffTime 500\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("secondsToNominalDiffTime", "nominalDiffTimeToSeconds", "True"),
+            keywords("a = secondsToNominalDiffTime 5\nb = nominalDiffTimeToSeconds x\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = secondsToNominalDiffTime 5\nb = nominalDiffTimeToSeconds x\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("def", "seconds", "def", "TimeCategory", "minutes", "def", "true"),
+            keywords("def a = 5.seconds\ndef b = use(TimeCategory) { 3.minutes }\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = 5.seconds\ndef b = use(TimeCategory) { 3.minutes }\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "TimeDuration", "def", "hours", "def", "true"),
+            keywords("def a = new TimeDuration(0, 0, 5, 0)\ndef b = 2.hours\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new TimeDuration(0, 0, 5, 0)\ndef b = 2.hours\ndef y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "TimeDuration", "def", "TimeCategory", "def", "true"),
+            keywords("def a = new TimeDuration(0, 0, 5, 0); def b = TimeCategory.getSeconds(5); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new TimeDuration(0, 0, 5, 0); def b = TimeCategory.getSeconds(5); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("from", "datetime", "import", "timedelta", "timezone", "timedelta", "timezone", "timedelta", "True"),
+            keywords("from datetime import timedelta, timezone\na = timedelta(seconds=5)\nb = timezone.utc\nc = timedelta(days=1, hours=2, minutes=3)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from datetime import timedelta, timezone\na = timedelta(seconds=5)\nb = timezone.utc\nc = timedelta(days=1, hours=2, minutes=3)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("timedelta", "timezone", "timedelta", "True"),
+            keywords("a = timedelta(microseconds=500)\nb = timezone(timedelta(hours=8))\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = timedelta(microseconds=500)\nb = timezone(timedelta(hours=8))\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("use", "Duration", "Instant", "SystemTime", "let", "Duration", "let", "Instant", "let", "SystemTime", "let", "Duration", "let", "true"),
+            keywords("use std::time::{Duration, Instant, SystemTime};\nlet a = Duration::from_secs(5); let b = Instant::now(); let c = SystemTime::now(); let d = Duration::from_millis(500); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("use std::time::{Duration, Instant, SystemTime};\nlet a = Duration::from_secs(5); let b = Instant::now(); let c = SystemTime::now(); let d = Duration::from_millis(500); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "Duration", "let", "Duration", "let", "Instant", "let", "true"),
+            keywords("let a = Duration::from_nanos(500); let b = Duration::ZERO; let c = Instant::now().elapsed(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = Duration::from_nanos(500); let b = Duration::ZERO; let c = Instant::now().elapsed(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "Duration", "Second", "var", "Millisecond", "var", "Minute", "var", "true"),
+            keywords("var a time.Duration = 5 * time.Second\nvar b = 500 * time.Millisecond\nvar c = time.Minute\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a time.Duration = 5 * time.Second\nvar b = 500 * time.Millisecond\nvar c = time.Minute\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Hour", "var", "Nanosecond", "var", "Microsecond", "var", "true"),
+            keywords("var a = time.Hour\nvar b = time.Nanosecond\nvar c = time.Microsecond\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = time.Hour\nvar b = time.Nanosecond\nvar c = time.Microsecond\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Duration", "var", "Duration", "var", "Duration", "var", "true"),
+            keywords("var a = Duration(seconds: 5); var b = Duration(milliseconds: 500); var c = Duration.zero; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Duration(seconds: 5); var b = Duration(milliseconds: 500); var c = Duration.zero; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Duration", "var", "Duration", "var", "true"),
+            keywords("var a = Duration(hours: 2, minutes: 3); var b = Duration(days: 1); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Duration(hours: 2, minutes: 3); var b = Duration(days: 1); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("seconds", "minutes", "Time", "true"),
+            keywords("a = 5.seconds\nb = 3.minutes\nc = Time.now\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 5.seconds\nb = 3.minutes\nc = Time.now\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "TimeSpan", "var", "DateTimeOffset", "Now", "var", "TimeSpan", "bool", "true"),
+            keywords("var a = TimeSpan.FromSeconds(5); var b = DateTimeOffset.Now; var c = TimeSpan.Zero; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = TimeSpan.FromSeconds(5); var b = DateTimeOffset.Now; var c = TimeSpan.Zero; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "TimeSpan", "var", "TimeSpan", "bool", "true"),
+            keywords("var a = TimeSpan.FromMilliseconds(500); var b = TimeSpan.FromHours(2); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = TimeSpan.FromMilliseconds(500); var b = TimeSpan.FromHours(2); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "new", "DateInterval", "\$b", "new", "DateTimeImmutable", "\$c", "\$b", "\$a", "\$y", "true"),
+            keywords("<?php \$a = new DateInterval(\"PT5S\"); \$b = new DateTimeImmutable(); \$c = \$b->add(\$a); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"PT5S\""),
+            strings("<?php \$a = new DateInterval(\"PT5S\"); \$b = new DateTimeImmutable(); \$c = \$b->add(\$a); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "DateInterval", "\$b", "new", "DateTimeImmutable", "\$y", "true"),
+            keywords("<?php \$a = DateInterval::createFromDateString(\"5 seconds\"); \$b = new DateTimeImmutable(\"now\"); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"5 seconds\"", "\"now\""),
+            strings("<?php \$a = DateInterval::createFromDateString(\"5 seconds\"); \$b = new DateTimeImmutable(\"now\"); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "os", "clock", "local", "os", "time", "local", "true"),
+            keywords("local a = os.clock()\nlocal b = os.time()\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = os.clock()\nlocal b = os.time()\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("Duration", "second:", ":timer", "true"),
+            keywords("a = Duration.new!(second: 5)\nb = :timer.sleep(100)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Duration.new!(second: 5)\nb = :timer.sleep(100)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Duration", "minute:", "Process", "true"),
+            keywords("a = Duration.new!(minute: 3)\nb = Process.sleep(100)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Duration.new!(minute: 3)\nb = Process.sleep(100)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("clock_t", "clock", "struct", "timespec", "struct", "timeval", "bool", "true"),
+            keywords("clock_t a = clock(); struct timespec b; struct timeval c; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("clock_t a = clock(); struct timespec b; struct timeval c; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("struct", "timespec", "clock_gettime", "CLOCK_MONOTONIC", "bool", "true"),
+            keywords("struct timespec a; clock_gettime(CLOCK_MONOTONIC, &a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("struct timespec a; clock_gettime(CLOCK_MONOTONIC, &a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("chrono", "seconds", "chrono", "milliseconds", "auto", "chrono", "steady_clock", "auto", "chrono", "system_clock", "chrono", "duration", "int", "bool", "true"),
+            keywords("std::chrono::seconds a(5); std::chrono::milliseconds b(500); auto c = std::chrono::steady_clock::now(); auto d = std::chrono::system_clock::now(); std::chrono::duration<int> e; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::chrono::seconds a(5); std::chrono::milliseconds b(500); auto c = std::chrono::steady_clock::now(); auto d = std::chrono::system_clock::now(); std::chrono::duration<int> e; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("chrono", "minutes", "chrono", "hours", "chrono", "nanoseconds", "bool", "true"),
+            keywords("std::chrono::minutes a(3); std::chrono::hours b(2); std::chrono::nanoseconds c(500); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::chrono::minutes a(3); std::chrono::hours b(2); std::chrono::nanoseconds c(500); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSTimeInterval", "NSDate", "NSDate", "BOOL", "YES"),
+            keywords("NSTimeInterval a = 5.0; NSDate *b = [NSDate date]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSTimeInterval a = 5.0; NSDate *b = [NSDate date]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSDate", "NSDate", "NSTimeInterval", "BOOL", "YES"),
+            keywords("NSDate *a = [NSDate dateWithTimeIntervalSinceNow:5.0]; NSTimeInterval b = [a timeIntervalSinceNow]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSDate *a = [NSDate dateWithTimeIntervalSinceNow:5.0]; NSTimeInterval b = [a timeIntervalSinceNow]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "INTERVAL", "CURRENT_TIMESTAMP", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT INTERVAL '5 seconds', CURRENT_TIMESTAMP FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("'5 seconds'"),
+            strings("SELECT INTERVAL '5 seconds', CURRENT_TIMESTAMP FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("sleep", "echo"),
+            keywords("sleep 5\necho done\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("sleep 5\necho done\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("sleep", "timeout"),
+            keywords("sleep 0.5\ntimeout 5 echo hi\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("sleep 0.5\ntimeout 5 echo hi\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "transition", "animation-duration"),
+            keywords("a { transition: opacity 2s ease; animation-duration: 500ms; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { transition: opacity 2s ease; animation-duration: 500ms; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("duration", "flag", "true"),
+            keywords("duration: 5s\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("duration: 5s\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("duration", "flag", "true"),
+            keywords("duration = \"5s\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"5s\""),
+            strings("duration = \"5s\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"duration\": \"5s\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"duration\"", "\"5s\"", "\"flag\""),
+            strings("{\"duration\": \"5s\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "duration", "</config"),
+            keywords("<config duration=\"5s\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"5s\""),
+            strings("<config duration=\"5s\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>duration</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>duration</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Duration seconds true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Duration seconds true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("duration", "flag", "true"),
+            keywords("duration=5s\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("duration=5s\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Duration seconds true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Duration seconds true", SyntaxLanguage.PLAIN)
         )
     }
 }

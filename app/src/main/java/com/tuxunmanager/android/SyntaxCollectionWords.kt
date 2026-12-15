@@ -3996,3 +3996,39 @@ internal val OBJECTIVE_C_MAP_WORDS = OBJECTIVE_C_QUE_WORDS + setOf(
 internal val CPLUSPLUS_MAP_WORDS = CPLUSPLUS_STRM_WORDS + setOf(
     "unordered_multimap", "unordered_multiset"
 )
+
+/** DurationUnit beside Duration and seconds. (v0.1.295 duration and unit audit). */
+internal val KOTLIN_DUR_WORDS = KOTLIN_MAP_WORDS + setOf(
+    "DurationUnit"
+)
+
+/** TimeUnit beside Duration, Period and ChronoUnit. (v0.1.295 duration and unit audit). */
+internal val JAVA_DUR_WORDS = JAVA_MAP_WORDS + setOf(
+    "TimeUnit"
+)
+
+/** Temporal Duration and Instant beside Temporal and Date. (v0.1.295 duration and unit audit). */
+internal val JAVASCRIPT_DUR_WORDS = JAVASCRIPT_QUE_WORDS + setOf(
+    "Duration", "Instant"
+)
+
+/** Duration, ContinuousClock and SuspendingClock beside TimeInterval. (v0.1.295 duration and unit audit). */
+internal val SWIFT_DUR_WORDS = SWIFT_QUE_WORDS + setOf(
+    "Duration", "ContinuousClock", "SuspendingClock"
+)
+
+/** Singular duration units and TimeUnit beside Duration and FiniteDuration. (v0.1.295 duration and unit audit). */
+internal val SCALA_DUR_WORDS = SCALA_MAP_WORDS + setOf(
+    "hour", "minute", "second", "day",
+    "millisecond", "microsecond", "nanosecond", "TimeUnit"
+)
+
+/** DiffTime conversion functions beside NominalDiffTime and DiffTime. (v0.1.295 duration and unit audit). */
+internal val HASKELL_DUR_WORDS = HASKELL_MAP_WORDS + setOf(
+    "secondsToDiffTime", "picosecondsToDiffTime", "secondsToNominalDiffTime", "nominalDiffTimeToSeconds"
+)
+
+/** TimeDuration beside TimeCategory and seconds. (v0.1.295 duration and unit audit). */
+internal val GROOVY_DUR_WORDS = GROOVY_MAP_WORDS + setOf(
+    "TimeDuration"
+)
