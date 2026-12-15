@@ -60910,4 +60910,411 @@ class SyntaxLanguageTest {
             strings("Point width true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun font301KotlinJavaJsGo() {
+        // v0.1.301 font audit: Kotlin FontFamily and TextStyle, Java Font and Typeface, JS FontFace, Go Face and MeasureString dye; font package name stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "FontFamily", "val", "FontWeight", "val", "FontStyle", "val", "TextStyle", "val", "Typeface", "val", "SpanStyle", "FontWeight", "val", "ParagraphStyle", "val", "TextDecoration", "val", "TextAlign", "val", "TextOverflow", "val", "FontVariation", "val", "AnnotatedString", "val", "FontSynthesis", "val", "FontListFontFamily", "listOf", "val", "TextPaint", "val", "Paint", "val", "true"),
+            keywords("val a = FontFamily.Default; val b = FontWeight.Bold; val c = FontStyle.Italic; val d = TextStyle(fontSize = 16.sp); val e = Typeface.DEFAULT; val f = SpanStyle(fontWeight = FontWeight.Bold); val g = ParagraphStyle(); val h = TextDecoration.Underline; val i = TextAlign.Center; val j = TextOverflow.Ellipsis; val k = FontVariation.weight(700); val l = AnnotatedString(\"x\"); val m = FontSynthesis.All; val n = FontListFontFamily(listOf()); val o = TextPaint(); val p = Paint(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("val a = FontFamily.Default; val b = FontWeight.Bold; val c = FontStyle.Italic; val d = TextStyle(fontSize = 16.sp); val e = Typeface.DEFAULT; val f = SpanStyle(fontWeight = FontWeight.Bold); val g = ParagraphStyle(); val h = TextDecoration.Underline; val i = TextAlign.Center; val j = TextOverflow.Ellipsis; val k = FontVariation.weight(700); val l = AnnotatedString(\"x\"); val m = FontSynthesis.All; val n = FontListFontFamily(listOf()); val o = TextPaint(); val p = Paint(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Font", "val", "FontFamilyResolver", "val", "FontLoadingStrategy", "val", "BaselineShift", "val", "TextGeometricTransform", "val", "LineHeightStyle", "val", "TextIndent", "val", "Hyphens", "val", "LineBreak", "val", "FontWeight", "val", "true"),
+            keywords("val a = Font(R.font.x); val b = FontFamilyResolver(); val c = FontLoadingStrategy.Blocking; val d = BaselineShift.Superscript; val e = TextGeometricTransform(); val f = LineHeightStyle(); val g = TextIndent(); val h = Hyphens.Auto; val i = LineBreak.Simple; val j = FontWeight.Bold; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Font(R.font.x); val b = FontFamilyResolver(); val c = FontLoadingStrategy.Blocking; val d = BaselineShift.Superscript; val e = TextGeometricTransform(); val f = LineHeightStyle(); val g = TextIndent(); val h = Hyphens.Auto; val i = LineBreak.Simple; val j = FontWeight.Bold; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Font", "new", "Font", "Font", "FontMetrics", "null", "Typeface", "Typeface", "TextPaint", "new", "TextPaint", "Paint", "new", "Paint", "TextLayout", "null", "FontRenderContext", "null", "GlyphVector", "null", "AttributedString", "null", "TextAttribute", "null", "GraphicsEnvironment", "null", "boolean", "true"),
+            keywords("Font a = new Font(\"Sans\", Font.BOLD, 16); FontMetrics b = null; Typeface c = Typeface.DEFAULT; TextPaint d = new TextPaint(); Paint e = new Paint(); TextLayout f = null; FontRenderContext g = null; GlyphVector h = null; AttributedString i = null; TextAttribute j = null; GraphicsEnvironment k = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"Sans\""),
+            strings("Font a = new Font(\"Sans\", Font.BOLD, 16); FontMetrics b = null; Typeface c = Typeface.DEFAULT; TextPaint d = new TextPaint(); Paint e = new Paint(); TextLayout f = null; FontRenderContext g = null; GlyphVector h = null; AttributedString i = null; TextAttribute j = null; GraphicsEnvironment k = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("FontFormatException", "null", "LineMetrics", "null", "TextHitInfo", "null", "Font", "Font", "decode", "boolean", "true"),
+            keywords("FontFormatException a = null; LineMetrics b = null; TextHitInfo c = null; Font d = Font.decode(\"Sans-16\"); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"Sans-16\""),
+            strings("FontFormatException a = null; LineMetrics b = null; TextHitInfo c = null; Font d = Font.decode(\"Sans-16\"); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "new", "FontFace", "document", "let", "document", "let", "new", "FontFaceSet", "const", "true"),
+            keywords("let a = new FontFace(\"My\", \"url(x.woff2)\"); document.fonts.add(a); let b = document.fonts.check(\"16px My\"); let c = new FontFaceSet(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"My\"", "\"url(x.woff2)\"", "\"16px My\""),
+            strings("let a = new FontFace(\"My\", \"url(x.woff2)\"); document.fonts.add(a); let b = document.fonts.check(\"16px My\"); let c = new FontFaceSet(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "new", "FontFace", "document", "then", "true", "const", "true"),
+            keywords("let a = new FontFace(\"My\", \"url(x)\"); a.load(); document.fonts.ready.then(() => true); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"My\"", "\"url(x)\""),
+            strings("let a = new FontFace(\"My\", \"url(x)\"); a.load(); document.fonts.ready.then(() => true); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "FontFace", "new", "FontFace", "let", "FontFaceSet", "document", "const", "boolean", "true"),
+            keywords("let a: FontFace = new FontFace(\"My\", \"url(x)\"); let b: FontFaceSet = document.fonts; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("\"My\"", "\"url(x)\""),
+            strings("let a: FontFace = new FontFace(\"My\", \"url(x)\"); let b: FontFaceSet = document.fonts; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "Face", "var", "var", "MeasureString", "var", "Drawer", "var", "Parse", "var", "Parse", "var", "true"),
+            keywords("var a font.Face\nvar b = basicfont.Face7x13\nvar c = font.MeasureString(a, \"x\")\nvar d font.Drawer\nvar e = opentype.Parse(data)\nvar f = truetype.Parse(data)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a font.Face\nvar b = basicfont.Face7x13\nvar c = font.MeasureString(a, \"x\")\nvar d font.Drawer\nvar e = opentype.Parse(data)\nvar f = truetype.Parse(data)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "BoundString", "var", "MeasureBytes", "var", "BoundBytes", "var", "var", "true"),
+            keywords("var a = font.BoundString(face, \"x\")\nvar b = font.MeasureBytes(face, data)\nvar c = font.BoundBytes(face, data)\nvar d = basicfont.Face7x13\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = font.BoundString(face, \"x\")\nvar b = font.MeasureBytes(face, data)\nvar c = font.BoundBytes(face, data)\nvar d = basicfont.Face7x13\nvar y = true", SyntaxLanguage.GO)
+        )
+    }
+
+    @Test
+    fun font301SwiftDartScalaCs() {
+        // v0.1.301 font audit: Swift UIFont and NSFont, Dart TextStyle and FontWeight, Scala Font, C# FontFamily and FontStyle dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "UIFont", "var", "NSFont", "var", "Font", "var", "UIFontDescriptor", "var", "NSFontDescriptor", "var", "UIFontMetrics", "default", "var", "CTFontCreateWithName", "as", "nil", "let", "true"),
+            keywords("var a = UIFont.systemFont(ofSize: 16); var b = NSFont.systemFont(ofSize: 16); var c = Font.system(size: 16); var d = UIFontDescriptor(); var e = NSFontDescriptor(); var f = UIFontMetrics.default; var g = CTFontCreateWithName(\"x\" as CFString, 16, nil); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = UIFont.systemFont(ofSize: 16); var b = NSFont.systemFont(ofSize: 16); var c = Font.system(size: 16); var d = UIFontDescriptor(); var e = NSFontDescriptor(); var f = UIFontMetrics.default; var g = CTFontCreateWithName(\"x\" as CFString, 16, nil); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "UIFontTextStyle", "var", "NSFontManager", "var", "CTFontDescriptorCreateWithNameAndSize", "as", "var", "Font", "var", "Font", "let", "true"),
+            keywords("var a = UIFontTextStyle.body; var b = NSFontManager.shared; var c = CTFontDescriptorCreateWithNameAndSize(\"x\" as CFString, 16); var d = Font.Weight.bold; var e = Font.Design.serif; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = UIFontTextStyle.body; var b = NSFontManager.shared; var c = CTFontDescriptorCreateWithNameAndSize(\"x\" as CFString, 16); var d = Font.Weight.bold; var e = Font.Design.serif; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "TextStyle", "FontWeight", "FontStyle", "var", "FontVariation", "var", "FontFeature", "var", "TextDecoration", "var", "TextAlign", "var", "TextOverflow", "var", "StrutStyle", "var", "TextScaler", "var", "true"),
+            keywords("var a = TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic); var b = FontVariation.weight(700); var c = FontFeature.enable(\"smcp\"); var d = TextDecoration.underline; var e = TextAlign.center; var f = TextOverflow.ellipsis; var g = StrutStyle(); var h = TextScaler.linear(1.2); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"smcp\""),
+            strings("var a = TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic); var b = FontVariation.weight(700); var c = FontFeature.enable(\"smcp\"); var d = TextDecoration.underline; var e = TextAlign.center; var f = TextOverflow.ellipsis; var g = StrutStyle(); var h = TextScaler.linear(1.2); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "TextSpan", "var", "InlineSpan", "var", "TextHeightBehavior", "var", "WidgetSpan", "var", "true"),
+            keywords("var a = TextSpan(text: \"x\"); var b = InlineSpan(); var c = TextHeightBehavior(); var d = WidgetSpan(child: w); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = TextSpan(text: \"x\"); var b = InlineSpan(); var c = TextHeightBehavior(); var d = WidgetSpan(child: w); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "new", "Font", "Font", "val", "FontMetrics", "null", "val", "val", "true"),
+            keywords("val a = new Font(\"Sans\", Font.BOLD, 16); val b: FontMetrics = null; val c = FontFamily.SansSerif; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"Sans\""),
+            strings("val a = new Font(\"Sans\", Font.BOLD, 16); val b: FontMetrics = null; val c = FontFamily.SansSerif; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "new", "Font", "Font", "val", "true"),
+            keywords("val a = new Font(\"Sans\", Font.PLAIN, 16); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"Sans\""),
+            strings("val a = new Font(\"Sans\", Font.PLAIN, 16); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Font", "new", "Font", "FontFamily", "new", "FontFamily", "FontStyle", "FontStyle", "FontConverter", "new", "FontConverter", "InstalledFontCollection", "new", "InstalledFontCollection", "PrivateFontCollection", "new", "PrivateFontCollection", "GenericFontFamilies", "GenericFontFamilies", "FontUnit", "FontUnit", "Point", "bool", "true"),
+            keywords("Font a = new Font(\"Arial\", 16); FontFamily b = new FontFamily(\"Arial\"); FontStyle c = FontStyle.Bold; FontConverter d = new FontConverter(); InstalledFontCollection e = new InstalledFontCollection(); PrivateFontCollection f = new PrivateFontCollection(); GenericFontFamilies g = GenericFontFamilies.SansSerif; FontUnit h = FontUnit.Point; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"Arial\"", "\"Arial\""),
+            strings("Font a = new Font(\"Arial\", 16); FontFamily b = new FontFamily(\"Arial\"); FontStyle c = FontStyle.Bold; FontConverter d = new FontConverter(); InstalledFontCollection e = new InstalledFontCollection(); PrivateFontCollection f = new PrivateFontCollection(); GenericFontFamilies g = GenericFontFamilies.SansSerif; FontUnit h = FontUnit.Point; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Font", "SystemFonts", "bool", "true"),
+            keywords("Font a = SystemFonts.DefaultFont; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Font a = SystemFonts.DefaultFont; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+    }
+
+    @Test
+    fun font301PhpGroovyObjcConfirm() {
+        // v0.1.301 font audit: PHP imagettftext, Groovy Font, ObjC UIFont and systemFontOfSize dye; CSS font properties and structured forms confirm unchanged, bold and italic values and assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("<?php", "imagettftext", "\$im", "\$c", "imagettfbbox", "imagefttext", "\$im", "\$c", "imagefontwidth", "\$y", "true"),
+            keywords("<?php imagettftext(\$im, 16, 0, 0, 20, \$c, \"a.ttf\", \"hi\"); imagettfbbox(16, 0, \"a.ttf\", \"hi\"); imagefttext(\$im, 16, 0, 0, 20, \$c, \"a.ttf\", \"hi\"); imagefontwidth(5); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"a.ttf\"", "\"hi\"", "\"a.ttf\"", "\"hi\"", "\"a.ttf\"", "\"hi\""),
+            strings("<?php imagettftext(\$im, 16, 0, 0, 20, \$c, \"a.ttf\", \"hi\"); imagettfbbox(16, 0, \"a.ttf\", \"hi\"); imagefttext(\$im, 16, 0, 0, 20, \$c, \"a.ttf\", \"hi\"); imagefontwidth(5); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "imagefontheight", "imageloadfont", "imageftbbox", "\$y", "true"),
+            keywords("<?php imagefontheight(5); imageloadfont(\"a.gdf\"); imageftbbox(16, 0, \"a.ttf\", \"hi\"); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"a.gdf\"", "\"a.ttf\"", "\"hi\""),
+            strings("<?php imagefontheight(5); imageloadfont(\"a.gdf\"); imageftbbox(16, 0, \"a.ttf\", \"hi\"); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("Font", "new", "Font", "Font", "FontMetrics", "null", "def", "true"),
+            keywords("Font a = new Font(\"Sans\", Font.BOLD, 16); FontMetrics b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"Sans\""),
+            strings("Font a = new Font(\"Sans\", Font.BOLD, 16); FontMetrics b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("Font", "Font", "def", "true"),
+            keywords("Font a = Font.decode(\"Sans-16\"); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"Sans-16\""),
+            strings("Font a = Font.decode(\"Sans-16\"); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("UIFont", "UIFont", "systemFontOfSize", "NSFont", "NSFont", "systemFontOfSize", "UIFontDescriptor", "nil", "NSFontDescriptor", "nil", "UIFontMetrics", "UIFontMetrics", "CTFontRef", "CTFontCreateWithName", "NULL", "BOOL", "YES"),
+            keywords("UIFont *a = [UIFont systemFontOfSize:16]; NSFont *b = [NSFont systemFontOfSize:16]; UIFontDescriptor *c = nil; NSFontDescriptor *d = nil; UIFontMetrics *e = [UIFontMetrics defaultMetrics]; CTFontRef f = CTFontCreateWithName((CFStringRef)@\"x\", 16, NULL); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("UIFont *a = [UIFont systemFontOfSize:16]; NSFont *b = [NSFont systemFontOfSize:16]; UIFontDescriptor *c = nil; NSFontDescriptor *d = nil; UIFontMetrics *e = [UIFontMetrics defaultMetrics]; CTFontRef f = CTFontCreateWithName((CFStringRef)@\"x\", 16, NULL); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("UIFont", "UIFont", "boldSystemFontOfSize", "UIFont", "UIFont", "italicSystemFontOfSize", "NSFontManager", "NSFontManager", "CTFontDescriptorRef", "CTFontDescriptorCreateWithNameAndSize", "BOOL", "YES"),
+            keywords("UIFont *a = [UIFont boldSystemFontOfSize:16]; UIFont *b = [UIFont italicSystemFontOfSize:16]; NSFontManager *c = [NSFontManager sharedFontManager]; CTFontDescriptorRef d = CTFontDescriptorCreateWithNameAndSize((CFStringRef)@\"x\", 16); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("UIFont *a = [UIFont boldSystemFontOfSize:16]; UIFont *b = [UIFont italicSystemFontOfSize:16]; NSFontManager *c = [NSFontManager sharedFontManager]; CTFontDescriptorRef d = CTFontDescriptorCreateWithNameAndSize((CFStringRef)@\"x\", 16); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("@font-face", "font-family", "src", "font-weight", "font-style", "a", "font-family", "font-weight", "font-style", "font-size", "font"),
+            keywords("@font-face { font-family: My; src: url(x.woff2); font-weight: bold; font-style: italic; } a { font-family: My, sans-serif; font-weight: 700; font-style: italic; font-size: 16px; font: italic bold 16px My; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("x.woff2"),
+            strings("@font-face { font-family: My; src: url(x.woff2); font-weight: bold; font-style: italic; } a { font-family: My, sans-serif; font-weight: 700; font-style: italic; font-size: 16px; font: italic bold 16px My; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "font-variant", "font-stretch", "font-kerning", "font-optical-sizing", "font-variation-settings"),
+            keywords("a { font-variant: small-caps; font-stretch: condensed; font-kerning: normal; font-optical-sizing: auto; font-variation-settings: \"wght\" 700; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("\"wght\""),
+            strings("a { font-variant: small-caps; font-stretch: condensed; font-kerning: normal; font-optical-sizing: auto; font-variation-settings: \"wght\" 700; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("from", "import", "ImageFont", "ImageDraw", "from", "import", "ImageFont", "True"),
+            keywords("from PIL import ImageFont, ImageDraw\nfrom matplotlib.font_manager import FontProperties, fontManager\nf = ImageFont.truetype(\"a.ttf\", 16)\np = FontProperties(family=\"serif\")\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"a.ttf\"", "\"serif\""),
+            strings("from PIL import ImageFont, ImageDraw\nfrom matplotlib.font_manager import FontProperties, fontManager\nf = ImageFont.truetype(\"a.ttf\", 16)\np = FontProperties(family=\"serif\")\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "import", "True"),
+            keywords("from tkinter import font\nf = font.Font(family=\"serif\", size=16)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"serif\""),
+            strings("from tkinter import font\nf = font.Font(family=\"serif\", size=16)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 16.0f32; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 16.0f32; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 16\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 16\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 16\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 16\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 16\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 16\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 16\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 16\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int size = 16; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int size = 16; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int size = 16; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int size = 16; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("font-family", "flag", "true"),
+            keywords("font-family: My\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("font-family: My\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("font", "flag", "true"),
+            keywords("font = \"My\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"My\""),
+            strings("font = \"My\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"font\": \"My\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"font\"", "\"My\"", "\"flag\""),
+            strings("{\"font\": \"My\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "font", "</config"),
+            keywords("<config font=\"My\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"My\""),
+            strings("<config font=\"My\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "style", "</p"),
+            keywords("<p style=\"font-family: My\">Font</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"font-family: My\""),
+            strings("<p style=\"font-family: My\">Font</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Font **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Font **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("font", "flag", "true"),
+            keywords("font=My\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("font=My\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Font bold true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Font bold true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

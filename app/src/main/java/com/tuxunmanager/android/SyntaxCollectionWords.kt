@@ -4468,3 +4468,78 @@ internal val OBJECTIVE_C_GEO_WORDS = OBJECTIVE_C_COL_WORDS + setOf(
 internal val SQL_GEO_FUNCTIONS = SQL_CHR_FUNCTIONS + setOf(
     "POINT", "GEOMETRY", "LINESTRING", "POLYGON"
 )
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val KOTLIN_FONT_WORDS = KOTLIN_GEO_WORDS + setOf(
+    "Font", "FontFamily", "FontWeight", "FontStyle",
+    "TextStyle", "Typeface", "SpanStyle", "ParagraphStyle",
+    "TextDecoration", "TextAlign", "TextOverflow", "FontVariation",
+    "AnnotatedString", "FontSynthesis", "FontListFontFamily", "TextPaint",
+    "FontFamilyResolver", "FontLoadingStrategy", "BaselineShift", "TextGeometricTransform",
+    "LineHeightStyle", "TextIndent", "Hyphens", "LineBreak"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val JAVA_FONT_WORDS = JAVA_GEO_WORDS + setOf(
+    "Font", "FontMetrics", "Typeface", "TextPaint",
+    "TextLayout", "FontRenderContext", "GlyphVector", "AttributedString",
+    "TextAttribute", "GraphicsEnvironment", "FontFormatException", "LineMetrics",
+    "TextHitInfo"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val JAVASCRIPT_FONT_WORDS = JAVASCRIPT_GEO_WORDS + setOf(
+    "FontFace", "FontFaceSet"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val GO_FONT_WORDS = GO_GEO_WORDS + setOf(
+    "Face", "Drawer", "MeasureString", "BoundString",
+    "MeasureBytes", "BoundBytes"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val SWIFT_FONT_WORDS = SWIFT_GEO_WORDS + setOf(
+    "UIFont", "NSFont", "Font", "UIFontDescriptor",
+    "NSFontDescriptor", "UIFontMetrics", "CTFontCreateWithName", "CTFont",
+    "UIFontTextStyle", "NSFontManager", "CTFontDescriptorCreateWithNameAndSize"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val DART_FONT_WORDS = DART_GEO_WORDS + setOf(
+    "TextStyle", "FontWeight", "FontStyle", "FontVariation",
+    "FontFeature", "TextDecoration", "TextAlign", "TextOverflow",
+    "StrutStyle", "TextScaler", "TextSpan", "InlineSpan",
+    "TextHeightBehavior", "WidgetSpan"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val SCALA_FONT_WORDS = SCALA_COL_WORDS + setOf(
+    "Font", "FontMetrics"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val CSHARP_FONT_WORDS = CSHARP_GEO_WORDS + setOf(
+    "Font", "FontFamily", "FontStyle", "FontConverter",
+    "InstalledFontCollection", "PrivateFontCollection", "GenericFontFamilies", "FontUnit",
+    "SystemFonts"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val PHP_FONT_WORDS = PHP_COL_WORDS + setOf(
+    "imagettftext", "imagettfbbox", "imagefttext", "imageftbbox",
+    "imagefontwidth", "imagefontheight", "imageloadfont"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val GROOVY_FONT_WORDS = GROOVY_GEO_WORDS + setOf(
+    "Font", "FontMetrics"
+)
+
+/** Font and text style words beside the previous audit set. (v0.1.301 font audit). */
+internal val OBJECTIVE_C_FONT_WORDS = OBJECTIVE_C_GEO_WORDS + setOf(
+    "UIFont", "NSFont", "UIFontDescriptor", "NSFontDescriptor",
+    "UIFontMetrics", "CTFontRef", "CTFontCreateWithName", "CTFontDescriptorRef",
+    "CTFontDescriptorCreateWithNameAndSize", "NSFontManager", "systemFontOfSize", "boldSystemFontOfSize",
+    "italicSystemFontOfSize"
+)
