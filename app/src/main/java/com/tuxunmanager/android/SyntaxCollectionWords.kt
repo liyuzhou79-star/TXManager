@@ -4957,3 +4957,88 @@ internal val OBJECTIVE_C_PRINT_WORDS = OBJECTIVE_C_NOTIF_WORDS + setOf(
     "UIPrinter", "NSPrintOperation", "NSPrintInfo", "NSPrintPanel",
     "NSPageLayout"
 )
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val KOTLIN_VALID_WORDS = KOTLIN_PRINT_WORDS + setOf(
+    "Validator", "ValidationResult", "ConstraintValidator", "ConstraintViolation",
+    "ConstraintViolationException", "ValidatorFactory", "Validation", "ValidationException",
+    "NotNull", "NotBlank", "NotEmpty", "Size",
+    "Pattern", "Email", "Min", "Max",
+    "Positive", "Negative", "Past", "Future",
+    "Digits", "DecimalMin", "DecimalMax", "AssertTrue",
+    "AssertFalse", "Valid", "Validated"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val JAVA_VALID_WORDS = JAVA_PRINT_WORDS + setOf(
+    "Validator", "ValidationResult", "ConstraintValidator", "ConstraintViolation",
+    "ConstraintViolationException", "ValidatorFactory", "Validation", "ValidationException",
+    "NotNull", "NotBlank", "NotEmpty", "Size",
+    "Pattern", "Email", "Min", "Max",
+    "Positive", "Negative", "Past", "Future",
+    "Digits", "DecimalMin", "DecimalMax", "AssertTrue",
+    "AssertFalse", "Valid", "Validated"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val JAVASCRIPT_VALID_WORDS = JAVASCRIPT_NOTIF_WORDS + setOf(
+    "ValidityState", "FormData", "FormDataEvent", "SubmitEvent",
+    "HTMLFormElement", "HTMLInputElement", "HTMLSelectElement", "HTMLTextAreaElement",
+    "HTMLButtonElement", "HTMLFieldSetElement", "HTMLOutputElement", "RadioNodeList"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val SWIFT_VALID_WORDS = SWIFT_PRINT_WORDS + setOf(
+    "Form", "SecureField", "DatePicker", "Slider",
+    "Stepper", "FormStyle", "GroupedFormStyle", "ColumnsFormStyle",
+    "TextFieldStyle", "RoundedBorderTextFieldStyle", "PlainTextFieldStyle"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val DART_VALID_WORDS = DART_PRINT_WORDS + setOf(
+    "Form", "FormState", "FormField", "FormFieldState",
+    "TextFormField", "DropdownButtonFormField", "InputDecoration", "TextInputFormatter",
+    "FilteringTextInputFormatter", "LengthLimitingTextInputFormatter"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val SCALA_VALID_WORDS = SCALA_PRINT_WORDS + setOf(
+    "Validator", "ValidationResult", "ConstraintValidator", "ConstraintViolation",
+    "ConstraintViolationException", "ValidatorFactory", "Validation", "ValidationException",
+    "NotNull", "NotBlank", "NotEmpty", "Size",
+    "Pattern", "Email", "Min", "Max",
+    "Positive", "Negative", "Past", "Future",
+    "Digits", "DecimalMin", "DecimalMax", "AssertTrue",
+    "AssertFalse", "Valid", "Validated"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val CSHARP_VALID_WORDS = CSHARP_PRINT_WORDS + setOf(
+    "ValidationResult", "ValidationContext", "Validator", "RequiredAttribute",
+    "StringLengthAttribute", "RangeAttribute", "RegularExpressionAttribute", "EmailAddressAttribute",
+    "PhoneAttribute", "UrlAttribute", "CompareAttribute", "DataTypeAttribute",
+    "DisplayAttribute", "ValidationAttribute", "IValidatableObject", "ValidationException",
+    "CustomValidationAttribute", "CreditCardAttribute", "FileExtensionsAttribute", "MaxLengthAttribute",
+    "MinLengthAttribute"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val GROOVY_VALID_WORDS = GROOVY_PRINT_WORDS + setOf(
+    "Validator", "ValidationResult", "ConstraintValidator", "ConstraintViolation",
+    "ConstraintViolationException", "ValidatorFactory", "Validation", "ValidationException",
+    "NotNull", "NotBlank", "NotEmpty", "Size",
+    "Pattern", "Email", "Min", "Max",
+    "Positive", "Negative", "Past", "Future",
+    "Digits", "DecimalMin", "DecimalMax", "AssertTrue",
+    "AssertFalse", "Valid", "Validated"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val OBJECTIVE_C_VALID_WORDS = OBJECTIVE_C_PRINT_WORDS + setOf(
+    "NSPredicate"
+)
+
+/** Validation and form words beside the previous audit set. (v0.1.308 validation and form audit). */
+internal val PYTHON_VALID_WORDS = PYTHON_CHR_WORDS + setOf(
+    "ValidationError"
+)

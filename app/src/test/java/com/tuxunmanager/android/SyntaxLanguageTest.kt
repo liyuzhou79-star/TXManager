@@ -63767,4 +63767,419 @@ class SyntaxLanguageTest {
             strings("PrintManager true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun valid308KotlinJavaJsSwift() {
+        // v0.1.308 validation and form audit: Kotlin Validator and NotBlank and ConstraintViolation, Java Validator and Validation, JS FormData and HTMLInputElement, Swift Form and SecureField dye; FormControl and Swift ValidationError stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Validator", "val", "ValidationResult", "val", "ConstraintValidator", "val", "ConstraintViolation", "val", "ConstraintViolationException", "val", "ValidatorFactory", "val", "Validation", "val", "ValidationException", "@NotNull", "val", "@NotBlank", "val", "@NotEmpty", "val", "@Size", "val", "@Pattern", "val", "@Email", "val", "@Min", "val", "@Max", "val", "@Positive", "val", "@Negative", "val", "@Past", "val", "@Future", "val", "@Digits", "val", "@DecimalMin", "val", "@DecimalMax", "val", "@AssertTrue", "val", "@AssertFalse", "val", "@Valid", "val", "@Validated", "val", "val", "true"),
+            keywords("val a: Validator = v; val b: ValidationResult = r; val c: ConstraintValidator = cv; val d: ConstraintViolation = vio; val e: ConstraintViolationException = ex; val f: ValidatorFactory = vf; val g: Validation = va; val h: ValidationException = ve; @NotNull val i = 1; @NotBlank val j = 2; @NotEmpty val k = 3; @Size val l = 4; @Pattern val m = 5; @Email val n = 6; @Min val o = 7; @Max val p = 8; @Positive val q = 9; @Negative val r2 = 10; @Past val s = 11; @Future val t = 12; @Digits val u = 13; @DecimalMin val v2 = 14; @DecimalMax val w = 15; @AssertTrue val x = 16; @AssertFalse val y2 = 17; @Valid val z = 18; @Validated val a2 = 19; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Validator = v; val b: ValidationResult = r; val c: ConstraintValidator = cv; val d: ConstraintViolation = vio; val e: ConstraintViolationException = ex; val f: ValidatorFactory = vf; val g: Validation = va; val h: ValidationException = ve; @NotNull val i = 1; @NotBlank val j = 2; @NotEmpty val k = 3; @Size val l = 4; @Pattern val m = 5; @Email val n = 6; @Min val o = 7; @Max val p = 8; @Positive val q = 9; @Negative val r2 = 10; @Past val s = 11; @Future val t = 12; @Digits val u = 13; @DecimalMin val v2 = 14; @DecimalMax val w = 15; @AssertTrue val x = 16; @AssertFalse val y2 = 17; @Valid val z = 18; @Validated val a2 = 19; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("@field", "NotBlank", "val", "val", "Validator", "val", "true"),
+            keywords("@field:NotBlank val a = 1; val b: Validator = v; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("@field:NotBlank val a = 1; val b: Validator = v; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Validator", "null", "ValidationResult", "null", "ConstraintValidator", "null", "ConstraintViolation", "null", "ConstraintViolationException", "null", "ValidatorFactory", "null", "Validation", "null", "ValidationException", "null", "@NotNull", "int", "@NotBlank", "String", "@NotEmpty", "String", "@Size", "String", "@Pattern", "String", "@Email", "String", "@Min", "int", "@Max", "int", "@Positive", "int", "@Negative", "int", "@Past", "Object", "@Future", "Object", "@Digits", "int", "@DecimalMin", "int", "@DecimalMax", "int", "@AssertTrue", "boolean", "@AssertFalse", "boolean", "@Valid", "Object", "@Validated", "Object", "boolean", "true"),
+            keywords("Validator a = null; ValidationResult b = null; ConstraintValidator c = null; ConstraintViolation d = null; ConstraintViolationException e = null; ValidatorFactory f = null; Validation g = null; ValidationException h = null; @NotNull int i; @NotBlank String j; @NotEmpty String k; @Size String l; @Pattern String m; @Email String n; @Min int o; @Max int p; @Positive int q; @Negative int r; @Past Object s; @Future Object t; @Digits int u; @DecimalMin int v; @DecimalMax int w; @AssertTrue boolean x; @AssertFalse boolean y2; @Valid Object z; @Validated Object a2; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Validator a = null; ValidationResult b = null; ConstraintValidator c = null; ConstraintViolation d = null; ConstraintViolationException e = null; ValidatorFactory f = null; Validation g = null; ValidationException h = null; @NotNull int i; @NotBlank String j; @NotEmpty String k; @Size String l; @Pattern String m; @Email String n; @Min int o; @Max int p; @Positive int q; @Negative int r; @Past Object s; @Future Object t; @Digits int u; @DecimalMin int v; @DecimalMax int w; @AssertTrue boolean x; @AssertFalse boolean y2; @Valid Object z; @Validated Object a2; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("@Valid", "Object", "Validator", "Validation", "boolean", "true"),
+            keywords("@Valid Object a; Validator b = Validation.buildDefaultValidatorFactory().getValidator(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("@Valid Object a; Validator b = Validation.buildDefaultValidatorFactory().getValidator(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "ValidityState", "let", "FormData", "let", "FormDataEvent", "let", "SubmitEvent", "let", "HTMLFormElement", "let", "HTMLInputElement", "let", "HTMLSelectElement", "let", "HTMLTextAreaElement", "let", "HTMLButtonElement", "let", "HTMLFieldSetElement", "let", "HTMLOutputElement", "let", "RadioNodeList", "let", "const", "true"),
+            keywords("let a: ValidityState = v; let b: FormData = f; let c: FormDataEvent = e; let d: SubmitEvent = s; let e2: HTMLFormElement = fe; let f2: HTMLInputElement = ie; let g: HTMLSelectElement = se; let h: HTMLTextAreaElement = te; let i: HTMLButtonElement = be; let j: HTMLFieldSetElement = fse; let k: HTMLOutputElement = oe; let l: RadioNodeList = rn; let m: FormControl = fc; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: ValidityState = v; let b: FormData = f; let c: FormDataEvent = e; let d: SubmitEvent = s; let e2: HTMLFormElement = fe; let f2: HTMLInputElement = ie; let g: HTMLSelectElement = se; let h: HTMLTextAreaElement = te; let i: HTMLButtonElement = be; let j: HTMLFieldSetElement = fse; let k: HTMLOutputElement = oe; let l: RadioNodeList = rn; let m: FormControl = fc; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "new", "FormData", "let", "HTMLInputElement", "const", "true"),
+            keywords("const f = new FormData(); let a: HTMLInputElement = i; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("const f = new FormData(); let a: HTMLInputElement = i; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "ValidityState", "let", "FormData", "let", "HTMLFormElement", "let", "HTMLInputElement", "const", "boolean", "true"),
+            keywords("let a: ValidityState = v; let b: FormData = f; let c: HTMLFormElement = fe; let d: HTMLInputElement = ie; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: ValidityState = v; let b: FormData = f; let c: HTMLFormElement = fe; let d: HTMLInputElement = ie; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "FormData", "let", "SubmitEvent", "const", "true"),
+            keywords("let a: FormData = f; let b: SubmitEvent = s; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: FormData = f; let b: SubmitEvent = s; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "Form", "var", "TextField", "var", "SecureField", "var", "Toggle", "var", "Picker", "var", "DatePicker", "var", "Slider", "var", "Stepper", "var", "FormStyle", "var", "GroupedFormStyle", "var", "ColumnsFormStyle", "var", "TextFieldStyle", "var", "RoundedBorderTextFieldStyle", "var", "PlainTextFieldStyle", "var", "let", "true"),
+            keywords("var a: Form = f; var b: TextField = tf; var c: SecureField = sf; var d: Toggle = tg; var e: Picker = pk; var f: DatePicker = dp; var g: Slider = sl; var h: Stepper = st; var i: FormStyle = fs; var j: GroupedFormStyle = gf; var k: ColumnsFormStyle = cf; var l: TextFieldStyle = tfs; var m: RoundedBorderTextFieldStyle = rb; var n: PlainTextFieldStyle = pf; var o: ValidationError = ve; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Form = f; var b: TextField = tf; var c: SecureField = sf; var d: Toggle = tg; var e: Picker = pk; var f: DatePicker = dp; var g: Slider = sl; var h: Stepper = st; var i: FormStyle = fs; var j: GroupedFormStyle = gf; var k: ColumnsFormStyle = cf; var l: TextFieldStyle = tfs; var m: RoundedBorderTextFieldStyle = rb; var n: PlainTextFieldStyle = pf; var o: ValidationError = ve; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "TextField", "var", "Form", "let", "true"),
+            keywords("var a: TextField = t; var b: Form = f; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: TextField = t; var b: Form = f; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun valid308DartScalaCsGroovy() {
+        // v0.1.308 validation and form audit: Dart Form and TextFormField, Scala Validator, C# ValidationContext and RequiredAttribute, Groovy Validator dye; Dart Validator stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Form", "var", "FormState", "var", "FormField", "var", "FormFieldState", "var", "TextFormField", "var", "DropdownButtonFormField", "var", "InputDecoration", "var", "TextInputFormatter", "var", "FilteringTextInputFormatter", "var", "LengthLimitingTextInputFormatter", "var", "var", "true"),
+            keywords("var a: Form = f; var b: FormState = fs; var c: FormField = ff; var d: FormFieldState = ffs; var e: TextFormField = tf; var f: DropdownButtonFormField = df; var g: InputDecoration = id2; var h: TextInputFormatter = tif; var i: FilteringTextInputFormatter = ftf; var j: LengthLimitingTextInputFormatter = ltf; var k: Validator = v; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Form = f; var b: FormState = fs; var c: FormField = ff; var d: FormFieldState = ffs; var e: TextFormField = tf; var f: DropdownButtonFormField = df; var g: InputDecoration = id2; var h: TextInputFormatter = tif; var i: FilteringTextInputFormatter = ftf; var j: LengthLimitingTextInputFormatter = ltf; var k: Validator = v; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "TextFormField", "var", "FormState", "var", "true"),
+            keywords("var a: TextFormField = t; var b: FormState = s; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: TextFormField = t; var b: FormState = s; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Validator", "null", "val", "ConstraintViolation", "null", "val", "Validation", "null", "val", "NotNull", "null", "val", "Email", "null", "val", "Valid", "null", "val", "true"),
+            keywords("val a: Validator = null; val b: ConstraintViolation = null; val c: Validation = null; val d: NotNull = null; val e: Email = null; val f: Valid = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Validator = null; val b: ConstraintViolation = null; val c: Validation = null; val d: NotNull = null; val e: Email = null; val f: Valid = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "ValidatorFactory", "null", "val", "ConstraintValidator", "null", "val", "true"),
+            keywords("val a: ValidatorFactory = null; val b: ConstraintValidator = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: ValidatorFactory = null; val b: ConstraintValidator = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("ValidationResult", "null", "ValidationContext", "null", "Validator", "null", "RequiredAttribute", "null", "StringLengthAttribute", "null", "RangeAttribute", "null", "RegularExpressionAttribute", "null", "EmailAddressAttribute", "null", "PhoneAttribute", "null", "UrlAttribute", "null", "CompareAttribute", "null", "DataTypeAttribute", "null", "DisplayAttribute", "null", "ValidationAttribute", "null", "IValidatableObject", "null", "ValidationException", "null", "CustomValidationAttribute", "null", "CreditCardAttribute", "null", "FileExtensionsAttribute", "null", "MaxLengthAttribute", "null", "MinLengthAttribute", "null", "bool", "true"),
+            keywords("ValidationResult a = null; ValidationContext b = null; Validator c = null; RequiredAttribute d = null; StringLengthAttribute e = null; RangeAttribute f = null; RegularExpressionAttribute g = null; EmailAddressAttribute h = null; PhoneAttribute i = null; UrlAttribute j = null; CompareAttribute k = null; DataTypeAttribute l = null; DisplayAttribute m = null; ValidationAttribute n = null; IValidatableObject o = null; ValidationException p = null; CustomValidationAttribute q = null; CreditCardAttribute r = null; FileExtensionsAttribute s = null; MaxLengthAttribute t = null; MinLengthAttribute u = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ValidationResult a = null; ValidationContext b = null; Validator c = null; RequiredAttribute d = null; StringLengthAttribute e = null; RangeAttribute f = null; RegularExpressionAttribute g = null; EmailAddressAttribute h = null; PhoneAttribute i = null; UrlAttribute j = null; CompareAttribute k = null; DataTypeAttribute l = null; DisplayAttribute m = null; ValidationAttribute n = null; IValidatableObject o = null; ValidationException p = null; CustomValidationAttribute q = null; CreditCardAttribute r = null; FileExtensionsAttribute s = null; MaxLengthAttribute t = null; MinLengthAttribute u = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "ValidationContext", "string", "string", "bool", "true"),
+            keywords("var a = new ValidationContext(o); [Required] string b; [EmailAddress] string c; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new ValidationContext(o); [Required] string b; [EmailAddress] string c; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Validator", "null", "ConstraintViolation", "null", "Validation", "null", "NotNull", "null", "Email", "null", "Valid", "null", "def", "true"),
+            keywords("Validator a = null; ConstraintViolation b = null; Validation c = null; NotNull d = null; Email e = null; Valid f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Validator a = null; ConstraintViolation b = null; Validation c = null; NotNull d = null; Email e = null; Valid f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("ValidatorFactory", "null", "ConstraintValidator", "null", "def", "true"),
+            keywords("ValidatorFactory a = null; ConstraintValidator b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ValidatorFactory a = null; ConstraintValidator b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun valid308ObjcHtmlPythonConfirm() {
+        // v0.1.308 validation and form audit: ObjC NSPredicate and Python ValidationError dye; HTML form and input and required dye as before, pydantic module stays plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSPredicate", "nil", "BOOL", "YES"),
+            keywords("NSPredicate *a = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSPredicate *a = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSPredicate", "NSPredicate", "BOOL", "YES"),
+            keywords("NSPredicate *a = [NSPredicate predicateWithFormat:@\"x\"]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("NSPredicate *a = [NSPredicate predicateWithFormat:@\"x\"]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<label", "for", "</label", "<input", "id", "type", "required", "pattern", "minlength", "maxlength", "min", "max", "step", "<select", "required", "<option", "</option", "</select", "<textarea", "required", "</textarea", "<button", "type", "</button", "<fieldset", "<legend", "</legend", "</fieldset", "<datalist", "id", "</datalist", "<output", "</output", "</form"),
+            keywords("<form><label for=\"a\">x</label><input id=\"a\" type=\"email\" required pattern=\"[a-z]+\" minlength=\"2\" maxlength=\"9\" min=\"1\" max=\"9\" step=\"1\"><select required><option>o</option></select><textarea required></textarea><button type=\"submit\">go</button><fieldset><legend>L</legend></fieldset><datalist id=\"d\"></datalist><output>0</output></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"a\"", "\"email\"", "\"[a-z]+\"", "\"2\"", "\"9\"", "\"1\"", "\"9\"", "\"1\"", "\"submit\"", "\"d\""),
+            strings("<form><label for=\"a\">x</label><input id=\"a\" type=\"email\" required pattern=\"[a-z]+\" minlength=\"2\" maxlength=\"9\" min=\"1\" max=\"9\" step=\"1\"><select required><option>o</option></select><textarea required></textarea><button type=\"submit\">go</button><fieldset><legend>L</legend></fieldset><datalist id=\"d\"></datalist><output>0</output></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required", "<input", "type", "<input", "type", "min"),
+            keywords("<input type=\"text\" required><input type=\"password\"><input type=\"number\" min=\"0\">", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\"", "\"password\"", "\"number\"", "\"0\""),
+            strings("<input type=\"text\" required><input type=\"password\"><input type=\"number\" min=\"0\">", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "from", "import", "ValidationError", "import", "True"),
+            keywords("import pydantic\nfrom pydantic import ValidationError\nimport validators\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import pydantic\nfrom pydantic import ValidationError\nimport validators\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "import", "ValidationError", "True"),
+            keywords("from pydantic import ValidationError\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from pydantic import ValidationError\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 308; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 308; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 308\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 308\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 308\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 308\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 308\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 308\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 308; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 308; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 308\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 308\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 308\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 308\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 308; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 308; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 308; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 308; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Validator true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Validator true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Validator true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Validator true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
