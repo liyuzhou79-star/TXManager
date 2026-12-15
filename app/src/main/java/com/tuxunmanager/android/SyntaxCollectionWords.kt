@@ -3159,3 +3159,137 @@ internal val OBJECTIVE_C_RND_WORDS = OBJECTIVE_C_ORD_WORDS + setOf(
 internal val SQL_RND_FUNCTIONS = SQL_FMT_FUNCTIONS + setOf(
     "RAND", "NEWID", "NEWSEQUENTIALID", "UUID_SHORT"
 )
+
+/** toPath and absolutePath, canonicalPath beside File and Path. (v0.1.287 path audit). */
+internal val KOTLIN_PATH_WORDS = KOTLIN_RND_WORDS + setOf(
+    "toPath", "absolutePath", "canonicalPath", "parentFile",
+    "absoluteFile", "canonicalFile", "nameWithoutExtension", "extension",
+    "resolve", "relativize", "toUri", "createTempFile",
+    "createTempDirectory", "fileName"
+)
+
+/** URLEncoder and getFileName, toAbsolutePath beside Paths and Files. (v0.1.287 path audit). */
+internal val JAVA_PATH_WORDS = JAVA_RND_WORDS + setOf(
+    "URLEncoder", "URLDecoder", "getFileName", "getParent",
+    "toAbsolutePath", "normalize", "resolve", "relativize",
+    "toUri", "toFile", "getNameCount", "isAbsolute",
+    "createTempFile", "createTempDirectory", "getHost", "getPath",
+    "getPort", "getProtocol"
+)
+
+/** PurePath and quote, joinpath and suffix beside Path and urlparse; pathlib and urllib modules stay plain. (v0.1.287 path audit). */
+internal val PYTHON_PATH_WORDS = PYTHON_RND_WORDS + setOf(
+    "PurePath", "PurePosixPath", "quote", "unquote",
+    "cwd", "joinpath", "with_suffix", "with_name",
+    "suffix", "stem", "parts", "parents",
+    "as_posix", "is_absolute", "relative_to", "resolve",
+    "basename", "dirname", "abspath", "expanduser",
+    "urljoin", "parse_qs", "parse_qsl", "urlencode",
+    "urlunparse"
+)
+
+/** pathname and searchParams beside URL; TypeScript inherits. (v0.1.287 path audit). */
+internal val JAVASCRIPT_PATH_WORDS = JAVASCRIPT_RND_WORDS + setOf(
+    "pathname", "searchParams", "hostname"
+)
+
+/** canonicalize and file_name, with_extension beside Path and PathBuf. (v0.1.287 path audit). */
+internal val RUST_PATH_WORDS = RUST_RND_WORDS + setOf(
+    "canonicalize", "extension", "file_name", "file_stem",
+    "with_extension", "with_file_name", "is_absolute", "is_relative",
+    "strip_prefix", "to_path_buf", "read_dir", "ancestors",
+    "components"
+)
+
+/** Clean and Ext, QueryEscape beside Join and Parse; filepath and url packages stay plain. (v0.1.287 path audit). */
+internal val GO_PATH_WORDS = GO_RND_WORDS + setOf(
+    "Clean", "Ext", "Base", "Dir",
+    "Rel", "IsAbs", "VolumeName", "Glob",
+    "WalkDir", "EvalSymlinks", "QueryEscape", "PathEscape",
+    "QueryUnescape", "PathUnescape", "ParseRequestURI"
+)
+
+/** URLComponents and appendingPathComponent, pathExtension beside URL and FileManager. (v0.1.287 path audit). */
+internal val SWIFT_PATH_WORDS = SWIFT_RND_WORDS + setOf(
+    "URLComponents", "appendingPathComponent", "deletingLastPathComponent", "pathExtension",
+    "lastPathComponent", "fileURLWithPath", "deletingPathExtension", "appendingPathExtension",
+    "currentDirectoryPath", "homeDirectoryForCurrentUser", "temporaryDirectory"
+)
+
+/** pathSegments and toFilePath beside Uri and Directory. (v0.1.287 path audit). */
+internal val DART_PATH_WORDS = DART_RND_WORDS + setOf(
+    "pathSegments", "toFilePath", "queryParameters", "systemTemp"
+)
+
+/** Paths and Files, toAbsolutePath beside URI and File. (v0.1.287 path audit). */
+internal val SCALA_PATH_WORDS = SCALA_RND_WORDS + setOf(
+    "Paths", "Files", "toAbsolutePath", "normalize",
+    "resolve", "getFileName", "getParent", "getCanonicalPath",
+    "getAbsolutePath"
+)
+
+/** takeExtension and joinPath, normalise beside FilePath. (v0.1.287 path audit). */
+internal val HASKELL_PATH_WORDS = HASKELL_RND_WORDS + setOf(
+    "takeExtension", "takeDirectory", "joinPath", "takeFileName",
+    "dropExtension", "replaceExtension", "splitPath", "normalise",
+    "takeBaseName", "splitExtension", "takeDrive", "splitDirectories",
+    "hasExtension", "isAbsolute", "isRelative", "makeRelative",
+    "equalFilePath", "pathSeparator", "getHomeDirectory"
+)
+
+/** expand_path and basename, Pathname beside File and URI. (v0.1.287 path audit). */
+internal val RUBY_PATH_WORDS = RUBY_RND_WORDS + setOf(
+    "expand_path", "basename", "extname", "dirname",
+    "absolute_path", "realpath", "getwd", "encode_www_form_component",
+    "decode_www_form_component", "encode_www_form", "Pathname"
+)
+
+/** Combine and GetFileName, GetFullPath beside Path and Uri. (v0.1.287 path audit). */
+internal val CSHARP_PATH_WORDS = CSHARP_RND_WORDS + setOf(
+    "Combine", "GetFileName", "GetExtension", "GetDirectoryName",
+    "GetFullPath", "GetFileNameWithoutExtension", "GetTempPath", "GetTempFileName",
+    "ChangeExtension", "HasExtension", "IsPathRooted", "GetPathRoot",
+    "GetParent", "AbsolutePath"
+)
+
+/** basename and parse_url, rawurlencode beside count; stored lowercase. (v0.1.287 path audit). */
+internal val PHP_PATH_WORDS = PHP_RND_WORDS + setOf(
+    "basename", "dirname", "pathinfo", "parse_url",
+    "urlencode", "rawurlencode", "rawurldecode", "urldecode",
+    "realpath", "parse_str", "http_build_query", "getcwd",
+    "chdir", "directory_separator"
+)
+
+/** Path and URI, expand and basename beside File. (v0.1.287 path audit). */
+internal val ELIXIR_PATH_WORDS = ELIXIR_RND_WORDS + setOf(
+    "Path", "URI", "expand", "basename",
+    "extname", "dirname", "absname", "relative_to",
+    "wildcard", "encode_query", "cwd"
+)
+
+/** Paths and Files, canonicalPath beside File and URI. (v0.1.287 path audit). */
+internal val GROOVY_PATH_WORDS = GROOVY_RND_WORDS + setOf(
+    "Paths", "Files", "canonicalPath", "absolutePath",
+    "parentFile", "fileName", "toAbsolutePath"
+)
+
+/** realpath and basename, PATH_MAX beside getenv. (v0.1.287 path audit). */
+internal val C_PATH_WORDS = C_RND_WORDS + setOf(
+    "realpath", "basename", "dirname", "PATH_MAX",
+    "getcwd", "chdir"
+)
+
+/** path and canonical, parent_path beside filesystem; std stays plain. (v0.1.287 path audit). */
+internal val CPLUSPLUS_PATH_WORDS = CPLUSPLUS_RND_WORDS + setOf(
+    "path", "canonical", "absolute", "extension",
+    "filename", "parent_path", "weakly_canonical", "relative",
+    "proximate", "root_path", "relative_path", "is_absolute",
+    "lexically_normal", "replace_extension", "stem"
+)
+
+/** fileURLWithPath and pathExtension, lastPathComponent beside NSURL. (v0.1.287 path audit). */
+internal val OBJECTIVE_C_PATH_WORDS = OBJECTIVE_C_RND_WORDS + setOf(
+    "fileURLWithPath", "pathExtension", "lastPathComponent", "stringByAppendingPathComponent",
+    "stringByDeletingLastPathComponent", "stringByDeletingPathExtension", "stringByAppendingPathExtension", "NSHomeDirectory",
+    "NSTemporaryDirectory"
+)

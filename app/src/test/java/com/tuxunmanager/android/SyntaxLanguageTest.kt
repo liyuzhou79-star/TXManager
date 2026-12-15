@@ -46835,11 +46835,11 @@ class SyntaxLanguageTest {
             keywords("printf(fmt, x); puts(s); putchar(c); int ch = getchar(); scanf(fmt, p); fread(buf, 1, n, f); fwrite(buf, 1, n, f); stdin; stdout; stderr; int y = 1;", SyntaxLanguage.C)
         )
         assertEquals(
-            listOf("ifstream", "ofstream", "fstream", "cout", "cin", "cerr", "endl", "bool", "true"),
+            listOf("ifstream", "path", "ofstream", "path", "fstream", "cout", "cin", "cerr", "endl", "bool", "true"),
             keywords("std::ifstream in(path); std::ofstream out(path); std::fstream both; std::cout << s; std::cin >> x; std::cerr << s; std::endl; bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
         assertEquals(
-            listOf("stringstream", "istringstream", "ostringstream", "getline", "filesystem", "bool", "true"),
+            listOf("stringstream", "istringstream", "ostringstream", "getline", "filesystem", "path", "bool", "true"),
             keywords("std::stringstream ss; std::istringstream iss; std::ostringstream oss; std::getline(in, line); std::filesystem::path p; bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
         assertEquals(
@@ -46977,7 +46977,7 @@ class SyntaxLanguageTest {
             keywords("using var reader = new StreamReader(path); using var writer = new StreamWriter(path); Console.WriteLine(s); Console.ReadLine(); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("FileStream", "MemoryStream", "BinaryReader", "BinaryWriter", "DirectoryInfo", "FileInfo", "Path", "bool", "true"),
+            listOf("FileStream", "MemoryStream", "BinaryReader", "BinaryWriter", "DirectoryInfo", "FileInfo", "Path", "Combine", "bool", "true"),
             keywords("FileStream a; MemoryStream b; BinaryReader c; BinaryWriter d; DirectoryInfo e; FileInfo g; Path.Combine(a2, b2); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
@@ -47337,7 +47337,7 @@ class SyntaxLanguageTest {
             keywords("const a = navigator.onLine; const b = location.href; const c = document.cookie; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("import", "urllib", "urllib", "urlparse", "urllib", "import", "HTTPServer", "True"),
+            listOf("import", "urllib", "urllib", "urlparse", "urllib", "quote", "import", "HTTPServer", "True"),
             keywords("import urllib.parse; q = urllib.parse.urlparse(url); q2 = urllib.parse.quote(s); import http.server; srv = http.server.HTTPServer(addr, handler); y = True", SyntaxLanguage.PYTHON)
         )
         assertEquals(
@@ -49722,7 +49722,7 @@ class SyntaxLanguageTest {
             keywords("MYSQL *m = mysql_init(NULL); mysql_real_connect(m, h, u, p, db, port, NULL, 0); mysql_query(m, q); PGconn *pg = PQconnectdb(dsn); PQexec(pg, q); int y = 1;", SyntaxLanguage.C)
         )
         assertEquals(
-            listOf("sqlite3", "sqlite3_open", "sqlite3_prepare_v2", "NULL", "sqlite3_step", "bool", "true"),
+            listOf("sqlite3", "sqlite3_open", "path", "sqlite3_prepare_v2", "NULL", "sqlite3_step", "bool", "true"),
             keywords("sqlite3 *db; sqlite3_open(path, &db); sqlite3_prepare_v2(db, q, -1, &stmt, NULL); sqlite3_step(stmt); bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
     }
@@ -50633,7 +50633,7 @@ class SyntaxLanguageTest {
             keywords("r = apply(mod, fun, args); v = Code.eval_string(code); b = function_exported?(mod, fun, arity); y = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
-            listOf("__MODULE__", "__ENV__", "Macro", "true"),
+            listOf("__MODULE__", "__ENV__", "Macro", "expand", "true"),
             keywords("m = __MODULE__; e = __ENV__; x = Macro.expand(ast, env); y = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
@@ -54303,6 +54303,490 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("Math.random(); true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun path287KotlinJavaPythonJs() {
+        // v0.1.287 path audit: Kotlin toPath and absolutePath, Java URLEncoder and getFileName, Python PurePath and quote, JS pathname dye; modules and parent and name stay plain, TS confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "File", "val", "Path", "val", "toPath", "val", "absolutePath", "val", "canonicalPath", "val", "val", "val", "extension", "val", "nameWithoutExtension", "val", "resolve", "val", "val", "URL", "val", "URI", "val", "true"),
+            keywords("val f = File(dir, name); val p = Path(\"a/b.txt\"); val q = f.toPath(); val a = f.absolutePath; val c = f.canonicalPath; val par = f.parent; val n = f.name; val e = f.extension; val w = f.nameWithoutExtension; val r = p.resolve(other); val u = f.toURI(); val url = URL(spec); val uri = URI(spec); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"a/b.txt\""),
+            strings("val f = File(dir, name); val p = Path(\"a/b.txt\"); val q = f.toPath(); val a = f.absolutePath; val c = f.canonicalPath; val par = f.parent; val n = f.name; val e = f.extension; val w = f.nameWithoutExtension; val r = p.resolve(other); val u = f.toURI(); val url = URL(spec); val uri = URI(spec); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "parentFile", "val", "absoluteFile", "val", "canonicalFile", "val", "fileName", "val", "val", "val", "val", "relativize", "val", "val", "extension", "val", "Paths", "get", "val", "File", "createTempFile", "val", "createTempDirectory", "val", "createTempFile", "val", "toPath", "toUri", "val", "true"),
+            keywords("val a = f.parentFile; val b = f.absoluteFile; val c = f.canonicalFile; val d = p.fileName; val e = p.parent; val f2 = p.toAbsolutePath(); val g = p.normalize(); val h = p.relativize(other); val i = p.name; val j = p.extension; val k = Paths.get(dir, name); val l = File.createTempFile(pre, suf); val m = createTempDirectory(); val n = createTempFile(); val o = f.toPath().toUri(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = f.parentFile; val b = f.absoluteFile; val c = f.canonicalFile; val d = p.fileName; val e = p.parent; val f2 = p.toAbsolutePath(); val g = p.normalize(); val h = p.relativize(other); val i = p.name; val j = p.extension; val k = Paths.get(dir, name); val l = File.createTempFile(pre, suf); val m = createTempDirectory(); val n = createTempFile(); val o = f.toPath().toUri(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Path", "Paths", "boolean", "Files", "URI", "URI", "URL", "new", "URL", "String", "URLEncoder", "String", "URLDecoder", "Path", "getFileName", "Path", "getParent", "Path", "abs", "toAbsolutePath", "Path", "normalize", "Path", "resolve", "File", "new", "File", "boolean", "true"),
+            keywords("Path p = Paths.get(\"a\", \"b.txt\"); boolean e = Files.exists(p); URI u = URI.create(spec); URL url = new URL(spec); String enc = URLEncoder.encode(s, cs); String dec = URLDecoder.decode(s, cs); Path fn = p.getFileName(); Path par = p.getParent(); Path abs = p.toAbsolutePath(); Path norm = p.normalize(); Path res = p.resolve(other); File f = new File(dir, name); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"b.txt\""),
+            strings("Path p = Paths.get(\"a\", \"b.txt\"); boolean e = Files.exists(p); URI u = URI.create(spec); URL url = new URL(spec); String enc = URLEncoder.encode(s, cs); String dec = URLDecoder.decode(s, cs); Path fn = p.getFileName(); Path par = p.getParent(); Path abs = p.toAbsolutePath(); Path norm = p.normalize(); Path res = p.resolve(other); File f = new File(dir, name); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Path", "Files", "createTempFile", "Path", "Files", "createTempDirectory", "String", "toString", "URI", "toUri", "File", "toFile", "Path", "relativize", "int", "getNameCount", "boolean", "isAbsolute", "String", "getHost", "String", "getPath", "int", "getPort", "String", "getProtocol", "boolean", "true"),
+            keywords("Path a = Files.createTempFile(dir, pre, suf); Path b = Files.createTempDirectory(dir, pre); String c = p.toString(); URI d = p.toUri(); File e = p.toFile(); Path f = p.relativize(other); int g = p.getNameCount(); boolean h = p.isAbsolute(); String i = u.getHost(); String j = u.getPath(); int k = u.getPort(); String l = url.getProtocol(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Path a = Files.createTempFile(dir, pre, suf); Path b = Files.createTempDirectory(dir, pre); String c = p.toString(); URI d = p.toUri(); File e = p.toFile(); Path f = p.relativize(other); int g = p.getNameCount(); boolean h = p.isAbsolute(); String i = u.getHost(); String j = u.getPath(); int k = u.getPort(); String l = url.getProtocol(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("from", "import", "Path", "PurePath", "PurePosixPath", "from", "urllib", "import", "urlparse", "quote", "unquote", "Path", "Path", "cwd", "PurePath", "PurePosixPath", "urlparse", "quote", "unquote", "joinpath", "with_suffix", "with_name", "suffix", "stem", "resolve", "True"),
+            keywords("from pathlib import Path, PurePath, PurePosixPath\nfrom urllib.parse import urlparse, quote, unquote\np = Path.home()\nq = Path.cwd()\nr = PurePath('a/b.txt')\ns = PurePosixPath('a/b.txt')\nt = urlparse(url)\na = quote(s)\nb = unquote(s)\nc = p.joinpath('x')\nd = p.with_suffix('.md')\ne = p.with_name('x')\nf = p.parent\ng = p.suffix\nh = p.stem\ni = p.name\nj = p.resolve()\nk = p.absolute()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("'a/b.txt'", "'a/b.txt'", "'x'", "'.md'", "'x'"),
+            strings("from pathlib import Path, PurePath, PurePosixPath\nfrom urllib.parse import urlparse, quote, unquote\np = Path.home()\nq = Path.cwd()\nr = PurePath('a/b.txt')\ns = PurePosixPath('a/b.txt')\nt = urlparse(url)\na = quote(s)\nb = unquote(s)\nc = p.joinpath('x')\nd = p.with_suffix('.md')\ne = p.with_name('x')\nf = p.parent\ng = p.suffix\nh = p.stem\ni = p.name\nj = p.resolve()\nk = p.absolute()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "os", "from", "urllib", "import", "urljoin", "parse_qs", "urlencode", "urlunparse", "parse_qsl", "os", "join", "dir", "os", "basename", "os", "dirname", "os", "abspath", "os", "expanduser", "os", "getcwd", "urljoin", "parse_qs", "urlencode", "urlunparse", "parts", "parts", "parents", "as_posix", "is_absolute", "relative_to", "True"),
+            keywords("import os\nfrom urllib.parse import urljoin, parse_qs, urlencode, urlunparse, parse_qsl\na = os.path.join(dir, name)\nb = os.path.basename(p)\nc = os.path.dirname(p)\nd = os.path.abspath(p)\ne = os.path.expanduser(p)\nf = os.getcwd()\ng = urljoin(base, rel)\nh = parse_qs(q)\ni = urlencode(d)\nj = urlunparse(parts)\nk = p.parts\nl = p.parents\nm = p.as_posix()\nn = p.is_absolute()\no = p.relative_to(other)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import os\nfrom urllib.parse import urljoin, parse_qs, urlencode, urlunparse, parse_qsl\na = os.path.join(dir, name)\nb = os.path.basename(p)\nc = os.path.dirname(p)\nd = os.path.abspath(p)\ne = os.path.expanduser(p)\nf = os.getcwd()\ng = urljoin(base, rel)\nh = parse_qs(q)\ni = urlencode(d)\nj = urlunparse(parts)\nk = p.parts\nl = p.parents\nm = p.as_posix()\nn = p.is_absolute()\no = p.relative_to(other)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "new", "URL", "let", "new", "URLSearchParams", "let", "encodeURIComponent", "let", "decodeURIComponent", "let", "encodeURI", "let", "decodeURI", "let", "pathname", "let", "searchParams", "let", "let", "let", "hostname", "const", "true"),
+            keywords("let u = new URL(spec, base); let q = new URLSearchParams(s); let a = encodeURIComponent(s); let b = decodeURIComponent(s); let c = encodeURI(s); let d = decodeURI(s); let e = u.pathname; let f = u.searchParams; let g = u.href; let h = u.origin; let i = u.hostname; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let u = new URL(spec, base); let q = new URLSearchParams(s); let a = encodeURIComponent(s); let b = decodeURIComponent(s); let c = encodeURI(s); let d = decodeURI(s); let e = u.pathname; let f = u.searchParams; let g = u.href; let h = u.origin; let i = u.hostname; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "let", "let", "get", "set", "let", "toString", "const", "true"),
+            keywords("let a = u.protocol; let b = u.host; let c = u.search; let d = u.hash; let e = q.get(key); q.set(key, val); q.append(key, val); let f = q.toString(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = u.protocol; let b = u.host; let c = u.search; let d = u.hash; let e = q.get(key); q.set(key, val); q.append(key, val); let f = q.toString(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "URL", "new", "URL", "let", "URLSearchParams", "new", "URLSearchParams", "let", "string", "encodeURIComponent", "const", "boolean", "true"),
+            keywords("let u: URL = new URL(spec); let q: URLSearchParams = new URLSearchParams(s); let a: string = encodeURIComponent(s); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let u: URL = new URL(spec); let q: URLSearchParams = new URLSearchParams(s); let a: string = encodeURIComponent(s); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun path287RustGoSwiftDartScala() {
+        // v0.1.287 path audit: Rust canonicalize and file_name, Go Clean and QueryEscape, Swift URLComponents, Dart pathSegments, Scala Paths and toAbsolutePath dye; filepath and url packages stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "Path", "let", "mut", "PathBuf", "from", "push", "let", "canonicalize", "let", "extension", "let", "file_name", "let", "let", "with_extension", "let", "let", "file_stem", "let", "ancestors", "let", "true"),
+            keywords("let p = Path::new(\"a/b.txt\"); let mut q = PathBuf::from(dir); q.push(name); let c = p.canonicalize(); let e = p.extension(); let f = p.file_name(); let par = p.parent(); let w = p.with_extension(\"md\"); let j = p.join(other); let s = p.file_stem(); let a = p.ancestors(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("\"a/b.txt\"", "\"md\""),
+            strings("let p = Path::new(\"a/b.txt\"); let mut q = PathBuf::from(dir); q.push(name); let c = p.canonicalize(); let e = p.extension(); let f = p.file_name(); let par = p.parent(); let w = p.with_extension(\"md\"); let j = p.join(other); let s = p.file_stem(); let a = p.ancestors(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "is_absolute", "let", "is_relative", "let", "components", "let", "strip_prefix", "let", "with_file_name", "let", "to_path_buf", "let", "read_dir", "let", "current_dir", "let", "temp_dir", "let", "true"),
+            keywords("let a = p.is_absolute(); let b = p.is_relative(); let c = p.components(); let d = p.strip_prefix(base); let e = p.with_file_name(name); let f = p.to_path_buf(); let g = p.read_dir(); let h = std::env::current_dir(); let i = std::env::temp_dir(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = p.is_absolute(); let b = p.is_relative(); let c = p.components(); let d = p.strip_prefix(base); let e = p.with_file_name(name); let f = p.to_path_buf(); let g = p.read_dir(); let h = std::env::current_dir(); let i = std::env::temp_dir(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("Join", "Clean", "Abs", "Ext", "Base", "Dir", "Rel", "IsAbs", "Parse", "QueryEscape", "PathEscape", "var", "true"),
+            keywords("a := filepath.Join(dir, name)\nb := filepath.Clean(p)\nc, err := filepath.Abs(p)\nd := filepath.Ext(p)\ne := filepath.Base(p)\nf := filepath.Dir(p)\ng, err := filepath.Rel(base, targ)\nh := filepath.IsAbs(p)\nu, err := url.Parse(spec)\nv := url.QueryEscape(s)\nw := url.PathEscape(s)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a := filepath.Join(dir, name)\nb := filepath.Clean(p)\nc, err := filepath.Abs(p)\nd := filepath.Ext(p)\ne := filepath.Base(p)\nf := filepath.Dir(p)\ng, err := filepath.Rel(base, targ)\nh := filepath.IsAbs(p)\nu, err := url.Parse(spec)\nv := url.QueryEscape(s)\nw := url.PathEscape(s)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("VolumeName", "Split", "Glob", "WalkDir", "EvalSymlinks", "QueryUnescape", "PathUnescape", "ParseRequestURI", "Query", "var", "true"),
+            keywords("a := filepath.VolumeName(p)\nb := filepath.Split(p)\nc := filepath.Match(pat, name)\nd := filepath.Glob(pat)\ne := filepath.WalkDir(root, fn)\nf, err := filepath.EvalSymlinks(p)\ng := url.QueryUnescape(s)\nh := url.PathUnescape(s)\ni, err := url.ParseRequestURI(spec)\nj := u.Query()\nk := u.String()\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a := filepath.VolumeName(p)\nb := filepath.Split(p)\nc := filepath.Match(pat, name)\nd := filepath.Glob(pat)\ne := filepath.WalkDir(root, fn)\nf, err := filepath.EvalSymlinks(p)\ng := url.QueryUnescape(s)\nh := url.PathUnescape(s)\ni, err := url.ParseRequestURI(spec)\nj := u.Query()\nk := u.String()\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "URL", "var", "URLComponents", "let", "FileManager", "default", "let", "appendingPathComponent", "let", "deletingLastPathComponent", "let", "pathExtension", "let", "last", "lastPathComponent", "let", "URL", "fileURLWithPath", "let", "true"),
+            keywords("let u = URL(string: spec); var c = URLComponents(string: spec); let fm = FileManager.default; let f = dir.appendingPathComponent(name); let par = f.deletingLastPathComponent(); let e = f.pathExtension; let last = f.lastPathComponent; let g = URL(fileURLWithPath: path); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let u = URL(string: spec); var c = URLComponents(string: spec); let fm = FileManager.default; let f = dir.appendingPathComponent(name); let par = f.deletingLastPathComponent(); let e = f.pathExtension; let last = f.lastPathComponent; let g = URL(fileURLWithPath: path); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "let", "let", "let", "let", "deletingPathExtension", "let", "appendingPathExtension", "let", "currentDirectoryPath", "let", "homeDirectoryForCurrentUser", "let", "temporaryDirectory", "let", "true"),
+            keywords("let a = u.scheme; let b = u.host; let c = u.path; let d = u.query; let e = f.deletingPathExtension(); let g = f.appendingPathExtension(ext); let h = fm.currentDirectoryPath; let i = fm.homeDirectoryForCurrentUser; let j = fm.temporaryDirectory; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = u.scheme; let b = u.host; let c = u.path; let d = u.query; let e = f.deletingPathExtension(); let g = f.appendingPathExtension(ext); let h = fm.currentDirectoryPath; let i = fm.homeDirectoryForCurrentUser; let j = fm.temporaryDirectory; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Uri", "parse", "var", "Directory", "var", "File", "var", "Platform", "var", "pathSegments", "var", "var", "toFilePath", "var", "var", "true"),
+            keywords("var u = Uri.parse(spec); var d = Directory(path); var f = File(path); var s = Platform.script; var seg = u.pathSegments; var r = u.resolve(other); var fp = u.toFilePath(); var par = f.parent; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var u = Uri.parse(spec); var d = Directory(path); var f = File(path); var s = Platform.script; var seg = u.pathSegments; var r = u.resolve(other); var fp = u.toFilePath(); var par = f.parent; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "var", "var", "var", "queryParameters", "var", "Uri", "var", "Uri", "var", "Directory", "var", "Directory", "systemTemp", "var", "Platform", "resolvedExecutable", "var", "true"),
+            keywords("var a = u.scheme; var b = u.host; var c = u.path; var d = u.queryParameters; var e = Uri.file(path); var f = Uri.directory(path); var g = Directory.current; var h = Directory.systemTemp; var i = Platform.resolvedExecutable; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = u.scheme; var b = u.host; var c = u.path; var d = u.queryParameters; var e = Uri.file(path); var f = Uri.directory(path); var g = Directory.current; var h = Directory.systemTemp; var i = Platform.resolvedExecutable; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Paths", "val", "URI", "val", "new", "File", "val", "toAbsolutePath", "val", "normalize", "val", "resolve", "val", "getFileName", "val", "true"),
+            keywords("val p = Paths.get(\"a\", \"b.txt\"); val u = URI.create(spec); val f = new File(dir, name); val a = p.toAbsolutePath; val n = p.normalize; val r = p.resolve(other); val fn = p.getFileName; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"b.txt\""),
+            strings("val p = Paths.get(\"a\", \"b.txt\"); val u = URI.create(spec); val f = new File(dir, name); val a = p.toAbsolutePath; val n = p.normalize; val r = p.resolve(other); val fn = p.getFileName; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Files", "val", "getParent", "val", "getCanonicalPath", "val", "getAbsolutePath", "val", "getParent", "val", "val", "true"),
+            keywords("val a = Files.exists(p); val b = p.getParent; val c = f.getCanonicalPath; val d = f.getAbsolutePath; val e = f.getParent; val g = f.getName; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Files.exists(p); val b = p.getParent; val c = f.getCanonicalPath; val d = f.getAbsolutePath; val e = f.getParent; val g = f.getName; val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun path287HsRubyCsPhpElixir() {
+        // v0.1.287 path audit: Haskell takeExtension and joinPath, Ruby expand_path and Pathname, C# Combine and GetFileName, PHP basename and parse_url, Elixir Path and expand dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("takeExtension", "takeDirectory", "joinPath", "takeFileName", "dropExtension", "replaceExtension", "splitPath", "normalise", "takeBaseName", "splitExtension", "True"),
+            keywords("a = takeExtension p\nb = takeDirectory p\nc = joinPath parts\nd = takeFileName p\ne = dropExtension p\nf = replaceExtension p ext\ng = splitPath p\nh = normalise p\ni = takeBaseName p\nj = splitExtension p\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = takeExtension p\nb = takeDirectory p\nc = joinPath parts\nd = takeFileName p\ne = dropExtension p\nf = replaceExtension p ext\ng = splitPath p\nh = normalise p\ni = takeBaseName p\nj = splitExtension p\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("takeDrive", "splitDirectories", "hasExtension", "isAbsolute", "isRelative", "makeRelative", "equalFilePath", "pathSeparator", "getCurrentDirectory", "getHomeDirectory", "True"),
+            keywords("a = takeDrive p\nb = splitDirectories p\nc = hasExtension p\nd = isAbsolute p\ne = isRelative p\nf = makeRelative base p\ng = equalFilePath a b\nh = pathSeparator\ni = getCurrentDirectory\nj = getHomeDirectory\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = takeDrive p\nb = splitDirectories p\nc = hasExtension p\nd = isAbsolute p\ne = isRelative p\nf = makeRelative base p\ng = equalFilePath a b\nh = pathSeparator\ni = getCurrentDirectory\nj = getHomeDirectory\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("File", "expand_path", "p", "File", "basename", "p", "File", "extname", "p", "File", "dirname", "p", "File", "URI", "URI", "encode_www_form_component", "Dir", "pwd", "true"),
+            keywords("a = File.expand_path(p)\nb = File.basename(p)\nc = File.extname(p)\nd = File.dirname(p)\ne = File.join(dir, name)\nf = URI.parse(spec)\ng = URI.encode_www_form_component(s)\nh = Dir.pwd\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = File.expand_path(p)\nb = File.basename(p)\nc = File.extname(p)\nd = File.dirname(p)\ne = File.join(dir, name)\nf = URI.parse(spec)\ng = URI.encode_www_form_component(s)\nh = Dir.pwd\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("File", "absolute_path", "p", "File", "realpath", "p", "Dir", "Dir", "getwd", "File", "expand_path", "URI", "decode_www_form_component", "URI", "encode_www_form", "Pathname", "new", "p", "true"),
+            keywords("a = File.absolute_path(p)\nb = File.realpath(p)\nc = Dir.home\nd = Dir.getwd\ne = File.expand_path(name, dir)\nf = URI.decode_www_form_component(s)\ng = URI.encode_www_form(d)\nh = Pathname.new(p)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = File.absolute_path(p)\nb = File.realpath(p)\nc = Dir.home\nd = Dir.getwd\ne = File.expand_path(name, dir)\nf = URI.decode_www_form_component(s)\ng = URI.encode_www_form(d)\nh = Pathname.new(p)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "Path", "Combine", "var", "Path", "GetFileName", "var", "Path", "GetExtension", "var", "Path", "GetDirectoryName", "var", "Path", "GetFullPath", "var", "Path", "GetFileNameWithoutExtension", "var", "Directory", "GetCurrentDirectory", "var", "File", "var", "new", "Uri", "bool", "true"),
+            keywords("var a = Path.Combine(dir, name); var b = Path.GetFileName(p); var c = Path.GetExtension(p); var d = Path.GetDirectoryName(p); var e = Path.GetFullPath(p); var f = Path.GetFileNameWithoutExtension(p); var g = Directory.GetCurrentDirectory(); var h = File.Exists(p); var u = new Uri(spec); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Path.Combine(dir, name); var b = Path.GetFileName(p); var c = Path.GetExtension(p); var d = Path.GetDirectoryName(p); var e = Path.GetFullPath(p); var f = Path.GetFileNameWithoutExtension(p); var g = Directory.GetCurrentDirectory(); var h = File.Exists(p); var u = new Uri(spec); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "Path", "GetTempPath", "var", "Path", "GetTempFileName", "var", "Path", "ChangeExtension", "var", "Path", "HasExtension", "var", "Path", "IsPathRooted", "var", "Path", "GetPathRoot", "var", "Directory", "GetParent", "var", "Environment", "CurrentDirectory", "var", "var", "AbsolutePath", "bool", "true"),
+            keywords("var a = Path.GetTempPath(); var b = Path.GetTempFileName(); var c = Path.ChangeExtension(p, ext); var d = Path.HasExtension(p); var e = Path.IsPathRooted(p); var f = Path.GetPathRoot(p); var g = Directory.GetParent(p); var h = Environment.CurrentDirectory; var i = u.Host; var j = u.AbsolutePath; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Path.GetTempPath(); var b = Path.GetTempFileName(); var c = Path.ChangeExtension(p, ext); var d = Path.HasExtension(p); var e = Path.IsPathRooted(p); var f = Path.GetPathRoot(p); var g = Directory.GetParent(p); var h = Environment.CurrentDirectory; var i = u.Host; var j = u.AbsolutePath; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "basename", "\$p", "\$b", "dirname", "\$p", "\$c", "pathinfo", "\$p", "\$d", "parse_url", "\$u", "\$e", "urlencode", "\$s", "\$f", "rawurlencode", "\$s", "\$g", "rawurldecode", "\$s", "\$h", "realpath", "\$p", "\$y", "true"),
+            keywords("<?php \$a = basename(\$p); \$b = dirname(\$p); \$c = pathinfo(\$p); \$d = parse_url(\$u); \$e = urlencode(\$s); \$f = rawurlencode(\$s); \$g = rawurldecode(\$s); \$h = realpath(\$p); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = basename(\$p); \$b = dirname(\$p); \$c = pathinfo(\$p); \$d = parse_url(\$u); \$e = urlencode(\$s); \$f = rawurlencode(\$s); \$g = rawurldecode(\$s); \$h = realpath(\$p); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "parse_str", "\$q", "\$out", "\$b", "http_build_query", "\$d", "\$c", "urldecode", "\$s", "\$d", "getcwd", "\$e", "chdir", "\$dir", "\$f", "DIRECTORY_SEPARATOR", "\$y", "true"),
+            keywords("<?php \$a = parse_str(\$q, \$out); \$b = http_build_query(\$d); \$c = urldecode(\$s); \$d = getcwd(); \$e = chdir(\$dir); \$f = DIRECTORY_SEPARATOR; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = parse_str(\$q, \$out); \$b = http_build_query(\$d); \$c = urldecode(\$s); \$d = getcwd(); \$e = chdir(\$dir); \$f = DIRECTORY_SEPARATOR; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("Path", "Path", "expand", "Path", "basename", "Path", "extname", "Path", "dirname", "Path", "absname", "Path", "split", "URI", "true"),
+            keywords("a = Path.join(dir, name)\nb = Path.expand(p)\nc = Path.basename(p)\nd = Path.extname(p)\ne = Path.dirname(p)\nf = Path.absname(p)\ng = Path.split(p)\nh = URI.parse(spec)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Path.join(dir, name)\nb = Path.expand(p)\nc = Path.basename(p)\nd = Path.extname(p)\ne = Path.dirname(p)\nf = Path.absname(p)\ng = Path.split(p)\nh = URI.parse(spec)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Path", "relative_to", "Path", "wildcard", "Path", "URI", "URI", "URI", "encode_query", "File", "cwd", "true"),
+            keywords("a = Path.relative_to(p, base)\nb = Path.wildcard(pat)\nc = Path.type(p)\nd = URI.encode(s)\ne = URI.decode(s)\nf = URI.encode_query(d)\ng = File.cwd()\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Path.relative_to(p, base)\nb = Path.wildcard(pat)\nc = Path.type(p)\nd = URI.encode(s)\ne = URI.decode(s)\nf = URI.encode_query(d)\ng = File.cwd()\ny = true", SyntaxLanguage.ELIXIR)
+        )
+    }
+
+    @Test
+    fun path287GroovyCCppObjcConfirm() {
+        // v0.1.287 path audit: Groovy Paths and canonicalPath, C realpath and PATH_MAX, C++ path and canonical, ObjC pathExtension and lastPathComponent dye; shell and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "new", "File", "def", "Paths", "def", "URI", "def", "new", "URL", "def", "canonicalPath", "def", "absolutePath", "def", "def", "true"),
+            keywords("def f = new File(dir, name); def p = Paths.get(\"a\", \"b.txt\"); def u = URI.create(spec); def url = new URL(spec); def a = f.canonicalPath; def b = f.absolutePath; def c = f.parent; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"a\"", "\"b.txt\""),
+            strings("def f = new File(dir, name); def p = Paths.get(\"a\", \"b.txt\"); def u = URI.create(spec); def url = new URL(spec); def a = f.canonicalPath; def b = f.absolutePath; def c = f.parent; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "def", "parentFile", "def", "Files", "def", "fileName", "def", "toAbsolutePath", "def", "true"),
+            keywords("def a = f.name; def b = f.parentFile; def c = Files.exists(p); def d = p.fileName; def e = p.toAbsolutePath(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = f.name; def b = f.parentFile; def c = Files.exists(p); def d = p.fileName; def e = p.toAbsolutePath(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("char", "realpath", "char", "basename", "char", "dirname", "char", "PATH_MAX", "getcwd", "sizeof", "chdir", "bool", "true"),
+            keywords("char *r = realpath(p, buf); char *b = basename(p); char *d = dirname(p); char cwd[PATH_MAX]; getcwd(cwd, sizeof cwd); chdir(dir); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char *r = realpath(p, buf); char *b = basename(p); char *d = dirname(p); char cwd[PATH_MAX]; getcwd(cwd, sizeof cwd); chdir(dir); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("char", "getenv", "int", "char", "int", "bool", "true"),
+            keywords("char *a = getenv(name); int b = access(p, F_OK); char *c = tmpnam(buf); int d = mkstemp(tpl); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char *a = getenv(name); int b = access(p, F_OK); char *c = tmpnam(buf); int d = mkstemp(tpl); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("filesystem", "path", "auto", "filesystem", "canonical", "auto", "filesystem", "absolute", "auto", "extension", "auto", "filename", "auto", "parent_path", "auto", "filesystem", "weakly_canonical", "auto", "filesystem", "current_path", "auto", "filesystem", "temp_directory_path", "auto", "stem", "bool", "true"),
+            keywords("std::filesystem::path p = dir / name; auto c = std::filesystem::canonical(p); auto a = std::filesystem::absolute(p); auto e = p.extension(); auto f = p.filename(); auto par = p.parent_path(); auto w = std::filesystem::weakly_canonical(p); auto cur = std::filesystem::current_path(); auto tmp = std::filesystem::temp_directory_path(); auto s = p.stem(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::filesystem::path p = dir / name; auto c = std::filesystem::canonical(p); auto a = std::filesystem::absolute(p); auto e = p.extension(); auto f = p.filename(); auto par = p.parent_path(); auto w = std::filesystem::weakly_canonical(p); auto cur = std::filesystem::current_path(); auto tmp = std::filesystem::temp_directory_path(); auto s = p.stem(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "root_path", "auto", "relative_path", "auto", "filesystem", "relative", "auto", "filesystem", "proximate", "bool", "is_absolute", "auto", "lexically_normal", "auto", "replace_extension", "bool", "true"),
+            keywords("auto a = p.root_path(); auto b = p.relative_path(); auto c = std::filesystem::relative(p, base); auto d = std::filesystem::proximate(p, base); bool e = p.is_absolute(); auto f = p.lexically_normal(); auto g = p.replace_extension(ext); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("auto a = p.root_path(); auto b = p.relative_path(); auto c = std::filesystem::relative(p, base); auto d = std::filesystem::proximate(p, base); bool e = p.is_absolute(); auto f = p.lexically_normal(); auto g = p.replace_extension(ext); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSURL", "NSURL", "URLWithString", "NSURL", "NSURL", "fileURLWithPath", "NSString", "pathExtension", "NSString", "lastPathComponent", "NSString", "stringByAppendingPathComponent", "NSString", "stringByDeletingLastPathComponent", "BOOL", "YES"),
+            keywords("NSURL *u = [NSURL URLWithString:spec]; NSURL *f = [NSURL fileURLWithPath:path]; NSString *e = [p pathExtension]; NSString *last = [p lastPathComponent]; NSString *j = [dir stringByAppendingPathComponent:name]; NSString *par = [p stringByDeletingLastPathComponent]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSURL *u = [NSURL URLWithString:spec]; NSURL *f = [NSURL fileURLWithPath:path]; NSString *e = [p pathExtension]; NSString *last = [p lastPathComponent]; NSString *j = [dir stringByAppendingPathComponent:name]; NSString *par = [p stringByDeletingLastPathComponent]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSString", "NSString", "NSString", "NSString", "stringByDeletingPathExtension", "NSString", "stringByAppendingPathExtension", "NSString", "NSHomeDirectory", "NSString", "NSTemporaryDirectory", "BOOL", "YES"),
+            keywords("NSString *a = [u scheme]; NSString *b = [u host]; NSString *c = [u path]; NSString *d = [p stringByDeletingPathExtension]; NSString *e = [p stringByAppendingPathExtension:ext]; NSString *f = NSHomeDirectory(); NSString *g = NSTemporaryDirectory(); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSString *a = [u scheme]; NSString *b = [u host]; NSString *c = [u path]; NSString *d = [p stringByDeletingPathExtension]; NSString *e = [p stringByAppendingPathExtension:ext]; NSString *f = NSHomeDirectory(); NSString *g = NSTemporaryDirectory(); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("local", "package", "local", "package", "local", "true"),
+            keywords("local p = package.path\nlocal c = package.cpath\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local p = package.path\nlocal c = package.cpath\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "os", "getenv", "local", "true"),
+            keywords("local a = os.getenv(name)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = os.getenv(name)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT path, url FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT path, url FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CURRENT_SCHEMA FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT CURRENT_SCHEMA FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("a=\$(basename \"\$p\")\nb=\$(dirname \"\$p\")\nc=\$(realpath \"\$p\")\nd=\$(readlink -f \"\$p\")\ne=\$PWD\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$(basename \"\$p\")", "\$(dirname \"\$p\")", "\$(realpath \"\$p\")", "\$(readlink -f \"\$p\")", "\$PWD"),
+            strings("a=\$(basename \"\$p\")\nb=\$(dirname \"\$p\")\nc=\$(realpath \"\$p\")\nd=\$(readlink -f \"\$p\")\ne=\$PWD\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("cd", "pwd"),
+            keywords("cd \"\$dir\"\npwd\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"\$dir\""),
+            strings("cd \"\$dir\"\npwd\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "background", "color"),
+            keywords("a { background: url(\"x.png\"); color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("\"x.png\""),
+            strings("a { background: url(\"x.png\"); color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("path", "flag", "true"),
+            keywords("path: /tmp/x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("path: /tmp/x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("path", "flag", "true"),
+            keywords("path = \"/tmp/x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"/tmp/x\""),
+            strings("path = \"/tmp/x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"path\": \"/tmp/x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"path\"", "\"/tmp/x\"", "\"flag\""),
+            strings("{\"path\": \"/tmp/x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<a", "href", "src", "</a"),
+            keywords("<a href=\"x.html\" src=\"y.png\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x.html\"", "\"y.png\""),
+            strings("<a href=\"x.html\" src=\"y.png\">true</a>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<a", "href", "</a", "<img", "src"),
+            keywords("<a href=\"x.html\">go</a><img src=\"y.png\">", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"x.html\"", "\"y.png\""),
+            strings("<a href=\"x.html\">go</a><img src=\"y.png\">", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("[go](https://example.com/x) true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("[go]"),
+            strings("[go](https://example.com/x) true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("path", "flag", "true"),
+            keywords("path=/tmp/x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("path=/tmp/x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("mov", "eax", "ret"),
+            keywords("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("File Path URL true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("File Path URL true", SyntaxLanguage.PLAIN)
         )
     }
 }
