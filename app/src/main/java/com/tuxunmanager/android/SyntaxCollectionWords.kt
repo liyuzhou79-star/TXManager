@@ -4735,3 +4735,81 @@ internal val OBJECTIVE_C_CLIP_WORDS = OBJECTIVE_C_A11Y_WORDS + setOf(
     "UIPasteboard", "NSPasteboard", "NSPasteboardItem", "UIDragItem",
     "UIDragSession", "UIDropSession", "NSDraggingSession", "NSItemProvider"
 )
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val KOTLIN_LOC_WORDS = KOTLIN_CLIP_WORDS + setOf(
+    "SensorManager", "Sensor", "SensorEvent", "SensorEventListener",
+    "SensorListener", "LocationManager", "Location", "LocationListener",
+    "LocationRequest", "LocationCallback", "LocationResult", "Geocoder",
+    "Address", "Criteria", "GnssStatus", "GnssMeasurementsEvent",
+    "FusedLocationProviderClient", "Geofence", "GeofencingClient", "GeofencingRequest",
+    "ActivityRecognitionClient", "StepDetector"
+)
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val JAVA_LOC_WORDS = JAVA_CLIP_WORDS + setOf(
+    "SensorManager", "Sensor", "SensorEvent", "SensorEventListener",
+    "SensorListener", "LocationManager", "Location", "LocationListener",
+    "LocationRequest", "LocationCallback", "LocationResult", "Geocoder",
+    "Address", "Criteria", "GnssStatus", "GnssMeasurementsEvent",
+    "FusedLocationProviderClient", "Geofence", "GeofencingClient", "GeofencingRequest",
+    "ActivityRecognitionClient", "StepDetector"
+)
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val JAVASCRIPT_LOC_WORDS = JAVASCRIPT_CLIP_WORDS + setOf(
+    "Geolocation", "GeolocationPosition", "GeolocationCoordinates", "GeolocationPositionError",
+    "Accelerometer", "Gyroscope", "Magnetometer", "AbsoluteOrientationSensor",
+    "RelativeOrientationSensor", "LinearAccelerationSensor", "GravitySensor", "AmbientLightSensor",
+    "ProximitySensor"
+)
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val SWIFT_LOC_WORDS = SWIFT_CLIP_WORDS + setOf(
+    "CLLocationManager", "CLLocation", "CLLocationCoordinate2D", "CLHeading",
+    "CLRegion", "CLCircularRegion", "CLBeaconRegion", "CMMotionManager",
+    "CMDeviceMotion", "CMAccelerometerData", "CMGyroData", "CMMagnetometerData",
+    "CMAltimeter", "CMPedometer", "CLGeocoder", "CLPlacemark"
+)
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val DART_LOC_WORDS = DART_CLIP_WORDS + setOf(
+    "Geolocator", "Position", "LocationSettings", "LocationAccuracy",
+    "Placemark", "AccelerometerEvent", "GyroscopeEvent", "MagnetometerEvent",
+    "UserAccelerometerEvent", "BarometerEvent", "CompassEvent"
+)
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val SCALA_LOC_WORDS = SCALA_CLIP_WORDS + setOf(
+    "SensorManager", "Sensor", "SensorEvent", "SensorEventListener",
+    "SensorListener", "LocationManager", "Location", "LocationListener",
+    "LocationRequest", "LocationCallback", "LocationResult", "Geocoder",
+    "Address", "Criteria", "GnssStatus", "GnssMeasurementsEvent",
+    "FusedLocationProviderClient", "Geofence", "GeofencingClient", "GeofencingRequest",
+    "ActivityRecognitionClient", "StepDetector"
+)
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val CSHARP_LOC_WORDS = CSHARP_CLIP_WORDS + setOf(
+    "GeoCoordinateWatcher", "GeoCoordinate", "GeoPosition", "Geolocator",
+    "Geoposition", "Geocoordinate", "Accelerometer", "Gyroscope",
+    "Magnetometer", "Compass", "Inclinometer", "LightSensor",
+    "ProximitySensor", "Barometer", "Altimeter"
+)
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val GROOVY_LOC_WORDS = GROOVY_CLIP_WORDS + setOf(
+    "SensorManager", "Sensor", "SensorEvent", "SensorEventListener",
+    "SensorListener", "LocationManager", "Location", "LocationListener",
+    "LocationRequest", "LocationCallback", "LocationResult", "Geocoder",
+    "Address", "Criteria", "GnssStatus", "GnssMeasurementsEvent",
+    "FusedLocationProviderClient", "Geofence", "GeofencingClient", "GeofencingRequest",
+    "ActivityRecognitionClient", "StepDetector"
+)
+
+/** Sensor and location words beside the previous audit set. (v0.1.305 sensor and location audit). */
+internal val OBJECTIVE_C_LOC_WORDS = OBJECTIVE_C_CLIP_WORDS + setOf(
+    "CLLocationManager", "CLLocation", "CLHeading", "CLRegion",
+    "CLCircularRegion", "CMMotionManager", "CMDeviceMotion", "CMAltimeter",
+    "CMPedometer", "CLGeocoder", "CLPlacemark"
+)

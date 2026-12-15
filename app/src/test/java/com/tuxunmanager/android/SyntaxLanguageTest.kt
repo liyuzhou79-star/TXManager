@@ -62538,4 +62538,411 @@ class SyntaxLanguageTest {
             strings("Clipboard true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun loc305KotlinJavaJsSwift() {
+        // v0.1.305 sensor and location audit: Kotlin SensorManager and LocationManager and Geofence, Java SensorManager and GnssStatus, JS Geolocation and Accelerometer, Swift CLLocationManager and CMMotionManager dye; geolocation stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "SensorManager", "val", "Sensor", "val", "SensorEvent", "val", "SensorEventListener", "val", "SensorListener", "val", "LocationManager", "val", "Location", "val", "LocationListener", "val", "LocationRequest", "val", "LocationCallback", "val", "LocationResult", "val", "Geocoder", "val", "Address", "val", "Criteria", "val", "GnssStatus", "val", "GnssMeasurementsEvent", "val", "FusedLocationProviderClient", "val", "Geofence", "val", "GeofencingClient", "val", "GeofencingRequest", "val", "ActivityRecognitionClient", "val", "StepDetector", "val", "true"),
+            keywords("val a: SensorManager = m; val b: Sensor = s; val c: SensorEvent = e; val d: SensorEventListener = l; val e2: SensorListener = l; val f: LocationManager = m; val g: Location = l; val h: LocationListener = l; val i: LocationRequest = r; val j: LocationCallback = c; val k: LocationResult = r; val l2: Geocoder = g; val m2: Address = a; val n: Criteria = c; val o: GnssStatus = s; val p: GnssMeasurementsEvent = e; val q: FusedLocationProviderClient = c; val r: Geofence = g; val s2: GeofencingClient = c; val t: GeofencingRequest = r; val u: ActivityRecognitionClient = c; val v: StepDetector = s; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: SensorManager = m; val b: Sensor = s; val c: SensorEvent = e; val d: SensorEventListener = l; val e2: SensorListener = l; val f: LocationManager = m; val g: Location = l; val h: LocationListener = l; val i: LocationRequest = r; val j: LocationCallback = c; val k: LocationResult = r; val l2: Geocoder = g; val m2: Address = a; val n: Criteria = c; val o: GnssStatus = s; val p: GnssMeasurementsEvent = e; val q: FusedLocationProviderClient = c; val r: Geofence = g; val s2: GeofencingClient = c; val t: GeofencingRequest = r; val u: ActivityRecognitionClient = c; val v: StepDetector = s; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "Sensor", "val", "true"),
+            keywords("val a = geolocation; val b: Sensor = s; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = geolocation; val b: Sensor = s; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("SensorManager", "null", "Sensor", "null", "SensorEvent", "null", "SensorEventListener", "null", "SensorListener", "null", "LocationManager", "null", "Location", "null", "LocationListener", "null", "LocationRequest", "null", "LocationCallback", "null", "LocationResult", "null", "Geocoder", "null", "Address", "null", "Criteria", "null", "GnssStatus", "null", "GnssMeasurementsEvent", "null", "FusedLocationProviderClient", "null", "Geofence", "null", "GeofencingClient", "null", "GeofencingRequest", "null", "ActivityRecognitionClient", "null", "StepDetector", "null", "boolean", "true"),
+            keywords("SensorManager a = null; Sensor b = null; SensorEvent c = null; SensorEventListener d = null; SensorListener e = null; LocationManager f = null; Location g = null; LocationListener h = null; LocationRequest i = null; LocationCallback j = null; LocationResult k = null; Geocoder l = null; Address m = null; Criteria n = null; GnssStatus o = null; GnssMeasurementsEvent p = null; FusedLocationProviderClient q = null; Geofence r = null; GeofencingClient s = null; GeofencingRequest t = null; ActivityRecognitionClient u = null; StepDetector v = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SensorManager a = null; Sensor b = null; SensorEvent c = null; SensorEventListener d = null; SensorListener e = null; LocationManager f = null; Location g = null; LocationListener h = null; LocationRequest i = null; LocationCallback j = null; LocationResult k = null; Geocoder l = null; Address m = null; Criteria n = null; GnssStatus o = null; GnssMeasurementsEvent p = null; FusedLocationProviderClient q = null; Geofence r = null; GeofencingClient s = null; GeofencingRequest t = null; ActivityRecognitionClient u = null; StepDetector v = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("LocationManager", "null", "boolean", "true"),
+            keywords("LocationManager a = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("LocationManager a = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "navigator", "let", "Geolocation", "let", "GeolocationPosition", "let", "GeolocationCoordinates", "let", "GeolocationPositionError", "let", "new", "Accelerometer", "let", "new", "Gyroscope", "let", "new", "Magnetometer", "let", "new", "AbsoluteOrientationSensor", "let", "new", "RelativeOrientationSensor", "let", "new", "LinearAccelerationSensor", "let", "new", "GravitySensor", "let", "new", "AmbientLightSensor", "let", "new", "ProximitySensor", "const", "true"),
+            keywords("let a = navigator.geolocation; let b: Geolocation = g; let c: GeolocationPosition = p; let d: GeolocationCoordinates = c; let e: GeolocationPositionError = e2; let f = new Accelerometer({}); let g2 = new Gyroscope({}); let h = new Magnetometer({}); let i = new AbsoluteOrientationSensor({}); let j = new RelativeOrientationSensor({}); let k = new LinearAccelerationSensor({}); let l = new GravitySensor({}); let m = new AmbientLightSensor({}); let n = new ProximitySensor({}); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = navigator.geolocation; let b: Geolocation = g; let c: GeolocationPosition = p; let d: GeolocationCoordinates = c; let e: GeolocationPositionError = e2; let f = new Accelerometer({}); let g2 = new Gyroscope({}); let h = new Magnetometer({}); let i = new AbsoluteOrientationSensor({}); let j = new RelativeOrientationSensor({}); let k = new LinearAccelerationSensor({}); let l = new GravitySensor({}); let m = new AmbientLightSensor({}); let n = new ProximitySensor({}); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "navigator", "let", "const", "true"),
+            keywords("let a = navigator; let b = geolocation; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = navigator; let b = geolocation; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Geolocation", "let", "GeolocationPosition", "let", "Accelerometer", "let", "navigator", "const", "boolean", "true"),
+            keywords("let a: Geolocation = g; let b: GeolocationPosition = p; let c: Accelerometer = a2; let d = navigator.geolocation; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Geolocation = g; let b: GeolocationPosition = p; let c: Accelerometer = a2; let d = navigator.geolocation; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "CLLocationManager", "var", "CLLocation", "var", "CLLocationCoordinate2D", "var", "CLHeading", "var", "CLRegion", "var", "CLCircularRegion", "var", "CLBeaconRegion", "var", "CMMotionManager", "var", "CMDeviceMotion", "var", "CMAccelerometerData", "var", "CMGyroData", "var", "CMMagnetometerData", "var", "CMAltimeter", "var", "CMPedometer", "var", "CLGeocoder", "var", "CLPlacemark", "let", "true"),
+            keywords("var a = CLLocationManager(); var b: CLLocation = l; var c = CLLocationCoordinate2D(latitude: 1, longitude: 2); var d: CLHeading = h; var e: CLRegion = r; var f = CLCircularRegion(center: c, radius: 1, identifier: \"x\"); var g: CLBeaconRegion = b2; var h2 = CMMotionManager(); var i: CMDeviceMotion = m; var j: CMAccelerometerData = d2; var k: CMGyroData = g2; var l: CMMagnetometerData = m2; var m3 = CMAltimeter(); var n = CMPedometer(); var o = CLGeocoder(); var p: CLPlacemark = p2; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = CLLocationManager(); var b: CLLocation = l; var c = CLLocationCoordinate2D(latitude: 1, longitude: 2); var d: CLHeading = h; var e: CLRegion = r; var f = CLCircularRegion(center: c, radius: 1, identifier: \"x\"); var g: CLBeaconRegion = b2; var h2 = CMMotionManager(); var i: CMDeviceMotion = m; var j: CMAccelerometerData = d2; var k: CMGyroData = g2; var l: CMMagnetometerData = m2; var m3 = CMAltimeter(); var n = CMPedometer(); var o = CLGeocoder(); var p: CLPlacemark = p2; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "CLLocationManager", "let", "true"),
+            keywords("var a = CLLocationManager().location; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = CLLocationManager().location; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun loc305DartScalaCsGroovy() {
+        // v0.1.305 sensor and location audit: Dart Geolocator and Position and CompassEvent, Scala SensorManager, C# Geolocator and Compass, Groovy SensorManager dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Geolocator", "var", "Position", "var", "LocationSettings", "var", "LocationAccuracy", "var", "Placemark", "var", "AccelerometerEvent", "var", "GyroscopeEvent", "var", "MagnetometerEvent", "var", "UserAccelerometerEvent", "var", "BarometerEvent", "var", "CompassEvent", "var", "true"),
+            keywords("var a = Geolocator.getCurrentPosition(); var b: Position = p; var c: LocationSettings = s; var d: LocationAccuracy = a2; var e: Placemark = p2; var f: AccelerometerEvent = e2; var g: GyroscopeEvent = e3; var h: MagnetometerEvent = e4; var i: UserAccelerometerEvent = e5; var j: BarometerEvent = e6; var k: CompassEvent = e7; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Geolocator.getCurrentPosition(); var b: Position = p; var c: LocationSettings = s; var d: LocationAccuracy = a2; var e: Placemark = p2; var f: AccelerometerEvent = e2; var g: GyroscopeEvent = e3; var h: MagnetometerEvent = e4; var i: UserAccelerometerEvent = e5; var j: BarometerEvent = e6; var k: CompassEvent = e7; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Position", "var", "true"),
+            keywords("var a: Position = p; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Position = p; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "SensorManager", "null", "val", "Sensor", "null", "val", "LocationManager", "null", "val", "Location", "null", "val", "Geocoder", "null", "val", "GnssStatus", "null", "val", "true"),
+            keywords("val a: SensorManager = null; val b: Sensor = null; val c: LocationManager = null; val d: Location = null; val e: Geocoder = null; val f: GnssStatus = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: SensorManager = null; val b: Sensor = null; val c: LocationManager = null; val d: Location = null; val e: Geocoder = null; val f: GnssStatus = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Geofence", "null", "val", "FusedLocationProviderClient", "null", "val", "true"),
+            keywords("val a: Geofence = null; val b: FusedLocationProviderClient = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Geofence = null; val b: FusedLocationProviderClient = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("GeoCoordinateWatcher", "null", "GeoCoordinate", "null", "GeoPosition", "null", "Geolocator", "null", "Geoposition", "null", "Geocoordinate", "null", "Accelerometer", "null", "Gyroscope", "null", "Magnetometer", "null", "Compass", "null", "Inclinometer", "null", "LightSensor", "null", "ProximitySensor", "null", "Barometer", "null", "Altimeter", "null", "bool", "true"),
+            keywords("GeoCoordinateWatcher a = null; GeoCoordinate b = null; GeoPosition c = null; Geolocator d = null; Geoposition e = null; Geocoordinate f = null; Accelerometer g = null; Gyroscope h = null; Magnetometer i = null; Compass j = null; Inclinometer k = null; LightSensor l = null; ProximitySensor m = null; Barometer n = null; Altimeter o = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("GeoCoordinateWatcher a = null; GeoCoordinate b = null; GeoPosition c = null; Geolocator d = null; Geoposition e = null; Geocoordinate f = null; Accelerometer g = null; Gyroscope h = null; Magnetometer i = null; Compass j = null; Inclinometer k = null; LightSensor l = null; ProximitySensor m = null; Barometer n = null; Altimeter o = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "Geolocator", "bool", "true"),
+            keywords("var a = Geolocator.GetGeopositionAsync(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Geolocator.GetGeopositionAsync(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("SensorManager", "null", "Sensor", "null", "LocationManager", "null", "Location", "null", "Geocoder", "null", "def", "true"),
+            keywords("SensorManager a = null; Sensor b = null; LocationManager c = null; Location d = null; Geocoder e = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SensorManager a = null; Sensor b = null; LocationManager c = null; Location d = null; Geocoder e = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("Geofence", "null", "FusedLocationProviderClient", "null", "def", "true"),
+            keywords("Geofence a = null; FusedLocationProviderClient b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Geofence a = null; FusedLocationProviderClient b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun loc305ObjcHtmlConfirm() {
+        // v0.1.305 sensor and location audit: ObjC CLLocationManager and CMMotionManager dye; HTML draggable and ondragstart and Python gpsd confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("CLLocationManager", "nil", "CLLocation", "nil", "CLHeading", "nil", "CLRegion", "nil", "CLCircularRegion", "nil", "CMMotionManager", "nil", "CMDeviceMotion", "nil", "CMAltimeter", "nil", "CMPedometer", "nil", "CLGeocoder", "nil", "CLPlacemark", "nil", "BOOL", "YES"),
+            keywords("CLLocationManager *a = nil; CLLocation *b = nil; CLHeading *c = nil; CLRegion *d = nil; CLCircularRegion *e = nil; CMMotionManager *f = nil; CMDeviceMotion *g = nil; CMAltimeter *h = nil; CMPedometer *i = nil; CLGeocoder *j = nil; CLPlacemark *k = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CLLocationManager *a = nil; CLLocation *b = nil; CLHeading *c = nil; CLRegion *d = nil; CLCircularRegion *e = nil; CMMotionManager *f = nil; CMDeviceMotion *g = nil; CMAltimeter *h = nil; CMPedometer *i = nil; CLGeocoder *j = nil; CLPlacemark *k = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("CLLocationManager", "CLLocationManager", "alloc", "init", "BOOL", "YES"),
+            keywords("CLLocationManager *a = [[CLLocationManager alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CLLocationManager *a = [[CLLocationManager alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<div", "draggable", "ondragstart", "</div"),
+            keywords("<div draggable=\"true\" ondragstart=\"f()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"true\"", "\"f()\""),
+            strings("<div draggable=\"true\" ondragstart=\"f()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<div", "draggable", "</div"),
+            keywords("<div draggable=\"false\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"false\""),
+            strings("<div draggable=\"false\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("import", "connect", "True"),
+            keywords("import gpsd\ngpsd.connect()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import gpsd\ngpsd.connect()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("gpsd.get_current()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("gpsd.get_current()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 305; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 305; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 305\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 305\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 305\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 305\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 305\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 305\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 305; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 305; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 305\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 305\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 305\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 305\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 305; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 305; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 305; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 305; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Sensor true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Sensor true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
