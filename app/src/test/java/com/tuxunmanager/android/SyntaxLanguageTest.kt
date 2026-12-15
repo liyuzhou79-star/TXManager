@@ -56241,4 +56241,488 @@ class SyntaxLanguageTest {
             strings("Mutex lock true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun zip291KotlinJavaPythonJs() {
+        // v0.1.291 compression and archive audit: Kotlin ZipInputStream and ZipEntry, Java Deflater and JarFile, Python ZipFile and make_archive, JS CompressionStream dye; zipfile module stays plain, TS confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "ZipInputStream", "val", "ZipOutputStream", "val", "GZIPInputStream", "val", "GZIPOutputStream", "val", "ZipEntry", "val", "true"),
+            keywords("val a = ZipInputStream(input); val b = ZipOutputStream(output); val c = GZIPInputStream(input); val d = GZIPOutputStream(output); val e = ZipEntry(name); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = ZipInputStream(input); val b = ZipOutputStream(output); val c = GZIPInputStream(input); val d = GZIPOutputStream(output); val e = ZipEntry(name); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Inflater", "val", "Deflater", "val", "JarFile", "val", "JarInputStream", "val", "JarOutputStream", "val", "ZipFile", "val", "CRC32", "val", "true"),
+            keywords("val a = Inflater(); val b = Deflater(); val c = JarFile(path); val d = JarInputStream(input); val e = JarOutputStream(output); val f = ZipFile(path); val g = CRC32(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Inflater(); val b = Deflater(); val c = JarFile(path); val d = JarInputStream(input); val e = JarOutputStream(output); val f = ZipFile(path); val g = CRC32(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("ZipInputStream", "new", "ZipInputStream", "ZipOutputStream", "new", "ZipOutputStream", "GZIPInputStream", "new", "GZIPInputStream", "Deflater", "new", "Deflater", "boolean", "true"),
+            keywords("ZipInputStream a = new ZipInputStream(input); ZipOutputStream b = new ZipOutputStream(output); GZIPInputStream c = new GZIPInputStream(input); Deflater d = new Deflater(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ZipInputStream a = new ZipInputStream(input); ZipOutputStream b = new ZipOutputStream(output); GZIPInputStream c = new GZIPInputStream(input); Deflater d = new Deflater(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Inflater", "new", "Inflater", "JarFile", "new", "JarFile", "JarInputStream", "new", "JarInputStream", "ZipFile", "new", "ZipFile", "CRC32", "new", "CRC32", "Adler32", "new", "Adler32", "boolean", "true"),
+            keywords("Inflater a = new Inflater(); JarFile b = new JarFile(path); JarInputStream c = new JarInputStream(input); ZipFile d = new ZipFile(path); CRC32 e = new CRC32(); Adler32 f = new Adler32(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Inflater a = new Inflater(); JarFile b = new JarFile(path); JarInputStream c = new JarInputStream(input); ZipFile d = new ZipFile(path); CRC32 e = new CRC32(); Adler32 f = new Adler32(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("import", "import", "import", "ZipFile", "open", "open", "True"),
+            keywords("import zipfile\nimport tarfile\nimport gzip\na = zipfile.ZipFile(path)\nb = tarfile.open(path)\nc = gzip.open(path)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import zipfile\nimport tarfile\nimport gzip\na = zipfile.ZipFile(path)\nb = tarfile.open(path)\nc = gzip.open(path)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "import", "import", "import", "compress", "decompress", "crc32", "BZ2File", "LZMAFile", "make_archive", "format", "unpack_archive", "True"),
+            keywords("import zlib\nimport bz2\nimport lzma\nimport shutil\na = zlib.compress(data)\nb = zlib.decompress(data)\nc = zlib.crc32(data)\nd = bz2.BZ2File(path)\ne = lzma.LZMAFile(path)\nf = shutil.make_archive(base, format)\ng = shutil.unpack_archive(path)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import zlib\nimport bz2\nimport lzma\nimport shutil\na = zlib.compress(data)\nb = zlib.decompress(data)\nc = zlib.crc32(data)\nd = bz2.BZ2File(path)\ne = lzma.LZMAFile(path)\nf = shutil.make_archive(base, format)\ng = shutil.unpack_archive(path)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "new", "CompressionStream", "let", "new", "DecompressionStream", "const", "true"),
+            keywords("let a = new CompressionStream(format); let b = new DecompressionStream(format); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = new CompressionStream(format); let b = new DecompressionStream(format); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "new", "CompressionStream", "const", "true"),
+            keywords("let a = stream.pipeThrough(new CompressionStream(format)); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = stream.pipeThrough(new CompressionStream(format)); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "new", "CompressionStream", "let", "new", "DecompressionStream", "const", "boolean", "true"),
+            keywords("let a = new CompressionStream(format); let b = new DecompressionStream(format); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = new CompressionStream(format); let b = new DecompressionStream(format); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun zip291RustGoSwiftDartScala() {
+        // v0.1.291 compression and archive audit: Rust GzEncoder and ZipArchive, Go BestCompression and FileHeader, Swift compression_encode_buffer, Dart GZipCodec, Scala ZipInputStream dye; gzip and zip packages stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "GzEncoder", "Compression", "let", "GzDecoder", "let", "ZipArchive", "let", "true"),
+            keywords("let a = GzEncoder::new(writer, Compression::default()); let b = GzDecoder::new(reader); let c = ZipArchive::new(file); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = GzEncoder::new(writer, Compression::default()); let b = GzDecoder::new(reader); let c = ZipArchive::new(file); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("use", "GzEncoder", "use", "zip", "ZipWriter", "use", "let", "ZlibEncoder", "let", "DeflateDecoder", "let", "true"),
+            keywords("use flate2::write::GzEncoder; use zip::ZipWriter; use tar::Archive; let a = ZlibEncoder::new(writer, level); let b = DeflateDecoder::new(reader); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("use flate2::write::GzEncoder; use zip::ZipWriter; use tar::Archive; let a = ZlibEncoder::new(writer, level); let b = DeflateDecoder::new(reader); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "NewReader", "var", "NewWriter", "var", "NewReader", "var", "true"),
+            keywords("var a, err = gzip.NewReader(reader)\nvar b = gzip.NewWriter(writer)\nvar c, err2 = zip.NewReader(readerAt, size)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a, err = gzip.NewReader(reader)\nvar b = gzip.NewWriter(writer)\nvar c, err2 = zip.NewReader(readerAt, size)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "NewWriter", "var", "NewReader", "var", "NewWriter", "var", "BestCompression", "var", "FileHeader", "var", "true"),
+            keywords("var a = tar.NewWriter(writer)\nvar b, err = tar.NewReader(reader)\nvar c = zip.NewWriter(writer)\nvar d = gzip.BestCompression\nvar e = zip.FileHeader{}\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = tar.NewWriter(writer)\nvar b, err = tar.NewReader(reader)\nvar c = zip.NewWriter(writer)\nvar d = gzip.BestCompression\nvar e = zip.FileHeader{}\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("import", "let", "try", "let", "true"),
+            keywords("import Compression\nlet a = try data.compressed(using: .zlib); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import Compression\nlet a = try data.compressed(using: .zlib); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "compression_encode_buffer", "nil", "COMPRESSION_ZLIB", "let", "true"),
+            keywords("let a = compression_encode_buffer(dst, size, src, srcSize, nil, COMPRESSION_ZLIB); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = compression_encode_buffer(dst, size, src, srcSize, nil, COMPRESSION_ZLIB); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "GZipCodec", "var", "ZLibCodec", "var", "gzip", "encode", "var", "true"),
+            keywords("var a = GZipCodec(); var b = ZLibCodec(); var c = gzip.encode(bytes); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = GZipCodec(); var b = ZLibCodec(); var c = gzip.encode(bytes); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "zlib", "encode", "var", "ZLibEncoder", "var", "GZipEncoder", "var", "true"),
+            keywords("var a = zlib.encode(bytes); var b = ZLibEncoder(); var c = GZipEncoder(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = zlib.encode(bytes); var b = ZLibEncoder(); var c = GZipEncoder(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "new", "ZipInputStream", "val", "new", "GZIPOutputStream", "val", "new", "ZipEntry", "val", "true"),
+            keywords("val a = new ZipInputStream(input); val b = new GZIPOutputStream(output); val c = new ZipEntry(name); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = new ZipInputStream(input); val b = new GZIPOutputStream(output); val c = new ZipEntry(name); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "new", "ZipOutputStream", "val", "new", "Inflater", "val", "new", "Deflater", "val", "new", "JarFile", "val", "true"),
+            keywords("val a = new ZipOutputStream(output); val b = new Inflater(); val c = new Deflater(); val d = new JarFile(path); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = new ZipOutputStream(output); val b = new Inflater(); val c = new Deflater(); val d = new JarFile(path); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun zip291HsRubyCsPhpElixir() {
+        // v0.1.291 compression and archive audit: Haskell compress, Ruby Zlib and GzipWriter, C# ZipArchive and BrotliStream, PHP gzcompress, Elixir compress dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("import", "GZip", "compress", "decompress", "True"),
+            keywords("import Codec.Compression.GZip\na = compress bytes\nb = decompress bytes\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import Codec.Compression.GZip\na = compress bytes\nb = decompress bytes\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("import", "Zlib", "Zlib", "Zlib", "compress", "True"),
+            keywords("import qualified Codec.Compression.Zlib as Zlib\na = Zlib.compress bytes\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import qualified Codec.Compression.Zlib as Zlib\na = Zlib.compress bytes\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Zlib", "GzipWriter", "new", "Zip", "File", "true"),
+            keywords("a = Zlib::GzipWriter.new(io)\nb = Zip::File.open(path)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Zlib::GzipWriter.new(io)\nb = Zip::File.open(path)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Zlib", "GzipReader", "new", "Zlib", "Deflate", "Zlib", "crc32", "true"),
+            keywords("a = Zlib::GzipReader.new(io)\nb = Zlib::Deflate.deflate(data)\nc = Zlib.crc32(data)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Zlib::GzipReader.new(io)\nb = Zlib::Deflate.deflate(data)\nc = Zlib.crc32(data)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "new", "ZipArchive", "var", "new", "GZipStream", "var", "new", "DeflateStream", "bool", "true"),
+            keywords("var a = new ZipArchive(stream); var b = new GZipStream(stream, mode); var c = new DeflateStream(stream, mode); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new ZipArchive(stream); var b = new GZipStream(stream, mode); var c = new DeflateStream(stream, mode); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "BrotliStream", "var", "ZipFile", "var", "CompressionLevel", "bool", "true"),
+            keywords("var a = new BrotliStream(stream, mode); var b = ZipFile.OpenRead(path); var c = CompressionLevel.Optimal; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new BrotliStream(stream, mode); var b = ZipFile.OpenRead(path); var c = CompressionLevel.Optimal; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "new", "ZipArchive", "\$b", "gzcompress", "\$data", "\$c", "gzuncompress", "\$data", "\$y", "true"),
+            keywords("<?php \$a = new ZipArchive(); \$b = gzcompress(\$data); \$c = gzuncompress(\$data); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = new ZipArchive(); \$b = gzcompress(\$data); \$c = gzuncompress(\$data); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "gzencode", "\$data", "\$b", "gzdecode", "\$data", "\$c", "gzdeflate", "\$data", "\$d", "gzinflate", "\$data", "\$y", "true"),
+            keywords("<?php \$a = gzencode(\$data); \$b = gzdecode(\$data); \$c = gzdeflate(\$data); \$d = gzinflate(\$data); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = gzencode(\$data); \$b = gzdecode(\$data); \$c = gzdeflate(\$data); \$d = gzinflate(\$data); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf(":zip", ":zlib", "compress", "true"),
+            keywords("a = :zip.create(path, files)\nb = :zlib.compress(data)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = :zip.create(path, files)\nb = :zlib.compress(data)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf(":zip", ":zlib", "uncompress", ":zlib", "gzip", ":zlib", "gunzip", "true"),
+            keywords("a = :zip.extract(path)\nb = :zlib.uncompress(data)\nc = :zlib.gzip(data)\nd = :zlib.gunzip(data)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = :zip.extract(path)\nb = :zlib.uncompress(data)\nc = :zlib.gzip(data)\nd = :zlib.gunzip(data)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+    }
+
+    @Test
+    fun zip291GroovyCObjcSqlConfirm() {
+        // v0.1.291 compression and archive audit: Groovy ZipOutputStream, C compress and crc32, ObjC compressedDataUsingAlgorithm, SQL COMPRESS dye; lua, cpp, shell and structured forms confirm unchanged, assembly lock prefix and fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "new", "ZipOutputStream", "def", "new", "GZIPInputStream", "def", "new", "ZipEntry", "def", "true"),
+            keywords("def a = new ZipOutputStream(output); def b = new GZIPInputStream(input); def c = new ZipEntry(name); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new ZipOutputStream(output); def b = new GZIPInputStream(input); def c = new ZipEntry(name); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "ZipInputStream", "def", "new", "Inflater", "def", "new", "JarFile", "def", "true"),
+            keywords("def a = new ZipInputStream(input); def b = new Inflater(); def c = new JarFile(path); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new ZipInputStream(input); def b = new Inflater(); def c = new JarFile(path); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("int", "compress", "int", "uncompress", "crc32", "bool", "true"),
+            keywords("int a = compress(dest, &len, source, size); int b = uncompress(dest, &len, source, size); uLong c = crc32(0, buf, size); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = compress(dest, &len, source, size); int b = uncompress(dest, &len, source, size); uLong c = crc32(0, buf, size); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "deflate", "int", "inflate", "gzFile", "gzopen", "int", "gzread", "bool", "true"),
+            keywords("int a = deflate(&stream, flush); int b = inflate(&stream, flush); gzFile c = gzopen(path, mode); int d = gzread(c, buf, size); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = deflate(&stream, flush); int b = inflate(&stream, flush); gzFile c = gzopen(path, mode); int d = gzread(c, buf, size); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("string", "bool", "true"),
+            keywords("std::string a; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::string a; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "make_unique", "int", "bool", "true"),
+            keywords("auto a = std::make_unique<int>(1); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("auto a = std::make_unique<int>(1); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSData", "compressedDataUsingAlgorithm", "NSDataCompressionAlgorithmZlib", "nil", "BOOL", "YES"),
+            keywords("NSData *a = [data compressedDataUsingAlgorithm:NSDataCompressionAlgorithmZlib error:nil]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSData *a = [data compressedDataUsingAlgorithm:NSDataCompressionAlgorithmZlib error:nil]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSData", "decompressedDataUsingAlgorithm", "NSDataCompressionAlgorithmLzma", "nil", "BOOL", "YES"),
+            keywords("NSData *a = [data decompressedDataUsingAlgorithm:NSDataCompressionAlgorithmLzma error:nil]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSData *a = [data decompressedDataUsingAlgorithm:NSDataCompressionAlgorithmLzma error:nil]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "COMPRESS", "UNCOMPRESS", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT COMPRESS(data), UNCOMPRESS(data) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT COMPRESS(data), UNCOMPRESS(data) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "LENGTH", "COMPRESS", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT LENGTH(COMPRESS(data)) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT LENGTH(COMPRESS(data)) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("local", "true", "local", "string"),
+            keywords("local y = true\nlocal a = string.len(text)", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local y = true\nlocal a = string.len(text)", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "os", "getenv", "local", "true"),
+            keywords("local a = os.getenv(name)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = os.getenv(name)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("zip", "unzip", "tar", "gzip"),
+            keywords("zip -r out.zip dir\nunzip out.zip\ntar -czf out.tgz dir\ngzip file\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("zip -r out.zip dir\nunzip out.zip\ntar -czf out.tgz dir\ngzip file\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("echo \$(gzip -c file | base64)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$(gzip -c file | base64)"),
+            strings("echo \$(gzip -c file | base64)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("zip", "true", "flag", "true"),
+            keywords("zip: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("zip: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("zip", "true", "flag", "true"),
+            keywords("zip = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("zip = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true", "true"),
+            keywords("{\"zip\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"zip\"", "\"flag\""),
+            strings("{\"zip\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "zip", "</config"),
+            keywords("<config zip=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"true\""),
+            strings("<config zip=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>zip</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>zip</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ZipArchive zip true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ZipArchive zip true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("zip", "true", "flag", "true"),
+            keywords("zip=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("zip=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ZipArchive zip true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ZipArchive zip true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

@@ -3606,3 +3606,120 @@ internal val OBJECTIVE_C_LOCK_WORDS = OBJECTIVE_C_ENV_WORDS + setOf(
 internal val SQL_LOCK_FUNCTIONS = SQL_ENC_FUNCTIONS + setOf(
     "LOCK", "EXCLUSIVE", "MODE"
 )
+
+/** ZipInputStream and GZIPOutputStream, ZipEntry beside Mutex. (v0.1.291 compression and archive audit). */
+internal val KOTLIN_ZIP_WORDS = KOTLIN_LOCK_WORDS + setOf(
+    "ZipInputStream", "ZipOutputStream", "GZIPInputStream", "GZIPOutputStream",
+    "Deflater", "Inflater", "ZipEntry", "JarFile",
+    "JarInputStream", "JarOutputStream", "ZipFile", "CRC32",
+    "Adler32", "DeflaterOutputStream", "InflaterInputStream"
+)
+
+/** ZipInputStream and Deflater, JarFile beside volatile. (v0.1.291 compression and archive audit). */
+internal val JAVA_ZIP_WORDS = JAVA_LOCK_WORDS + setOf(
+    "ZipInputStream", "ZipOutputStream", "GZIPInputStream", "GZIPOutputStream",
+    "Deflater", "Inflater", "ZipEntry", "JarFile",
+    "JarInputStream", "JarOutputStream", "ZipFile", "CRC32",
+    "Adler32", "DeflaterOutputStream", "InflaterInputStream"
+)
+
+/** ZipFile and compress, make_archive beside open; zipfile module stays plain. (v0.1.291 compression and archive audit). */
+internal val PYTHON_ZIP_WORDS = PYTHON_LOCK_WORDS + setOf(
+    "ZipFile", "ZipInfo", "TarFile", "TarInfo",
+    "GzipFile", "BZ2File", "LZMAFile", "compress",
+    "decompress", "crc32", "adler32", "make_archive",
+    "unpack_archive", "get_archive_formats"
+)
+
+/** CompressionStream and DecompressionStream beside Atomics; TypeScript inherits. (v0.1.291 compression and archive audit). */
+internal val JAVASCRIPT_ZIP_WORDS = JAVASCRIPT_LOCK_WORDS + setOf(
+    "CompressionStream", "DecompressionStream"
+)
+
+/** GzEncoder and ZipArchive beside Mutex; flate2 and tar crates stay plain. (v0.1.291 compression and archive audit). */
+internal val RUST_ZIP_WORDS = RUST_LOCK_WORDS + setOf(
+    "GzEncoder", "GzDecoder", "ZlibEncoder", "ZlibDecoder",
+    "DeflateEncoder", "DeflateDecoder", "ZipArchive", "ZipWriter",
+    "Compression"
+)
+
+/** BestCompression and FileHeader beside NewReader; gzip and zip packages stay plain. (v0.1.291 compression and archive audit). */
+internal val GO_ZIP_WORDS = GO_LOCK_WORDS + setOf(
+    "BestCompression", "BestSpeed", "DefaultCompression", "HuffmanOnly",
+    "NoCompression", "FileHeader"
+)
+
+/** compression_encode_buffer and COMPRESSION_ZLIB beside NSLock; Compression module stays plain. (v0.1.291 compression and archive audit). */
+internal val SWIFT_ZIP_WORDS = SWIFT_LOCK_WORDS + setOf(
+    "compression_encode_buffer", "compression_decode_buffer", "COMPRESSION_ZLIB", "COMPRESSION_LZMA"
+)
+
+/** GZipCodec and ZLibCodec, gzip and zlib beside Isolate. (v0.1.291 compression and archive audit). */
+internal val DART_ZIP_WORDS = DART_LOCK_WORDS + setOf(
+    "GZipCodec", "ZLibCodec", "ZLibEncoder", "ZLibDecoder",
+    "GZipEncoder", "GZipDecoder", "gzip", "zlib"
+)
+
+/** ZipInputStream and GZIPOutputStream beside AtomicReference. (v0.1.291 compression and archive audit). */
+internal val SCALA_ZIP_WORDS = SCALA_LOCK_WORDS + setOf(
+    "ZipInputStream", "ZipOutputStream", "GZIPInputStream", "GZIPOutputStream",
+    "Deflater", "Inflater", "ZipEntry", "JarFile",
+    "JarInputStream", "JarOutputStream", "ZipFile", "CRC32",
+    "Adler32", "DeflaterOutputStream", "InflaterInputStream"
+)
+
+/** compress and decompress, GZip beside newMVar; Codec module stays plain. (v0.1.291 compression and archive audit). */
+internal val HASKELL_ZIP_WORDS = HASKELL_LOCK_WORDS + setOf(
+    "compress", "decompress", "GZip", "Zlib"
+)
+
+/** Zlib and GzipWriter, Zip beside Mutex and Queue. (v0.1.291 compression and archive audit). */
+internal val RUBY_ZIP_WORDS = RUBY_LOCK_WORDS + setOf(
+    "Zlib", "GzipWriter", "GzipReader", "Deflate",
+    "Inflate", "crc32", "Zip"
+)
+
+/** ZipArchive and GZipStream, BrotliStream beside Interlocked. (v0.1.291 compression and archive audit). */
+internal val CSHARP_ZIP_WORDS = CSHARP_LOCK_WORDS + setOf(
+    "ZipArchive", "ZipArchiveEntry", "GZipStream", "DeflateStream",
+    "BrotliStream", "ZipFile", "CompressionLevel"
+)
+
+/** ZipArchive and gzcompress beside flock; stored lowercase. (v0.1.291 compression and archive audit). */
+internal val PHP_ZIP_WORDS = PHP_LOCK_WORDS + setOf(
+    "ziparchive", "gzcompress", "gzuncompress", "gzencode",
+    "gzdecode", "gzdeflate", "gzinflate", "gzfile",
+    "gzopen", "gzread", "gzwrite", "gzclose"
+)
+
+/** compress and gzip beside Agent; zip and zlib atoms already dye. (v0.1.291 compression and archive audit). */
+internal val ELIXIR_ZIP_WORDS = ELIXIR_LOCK_WORDS + setOf(
+    "compress", "uncompress", "gzip", "gunzip"
+)
+
+/** ZipOutputStream and Inflater beside AtomicInteger. (v0.1.291 compression and archive audit). */
+internal val GROOVY_ZIP_WORDS = GROOVY_LOCK_WORDS + setOf(
+    "ZipInputStream", "ZipOutputStream", "GZIPInputStream", "GZIPOutputStream",
+    "Deflater", "Inflater", "ZipEntry", "JarFile",
+    "JarInputStream", "JarOutputStream", "ZipFile", "CRC32",
+    "Adler32", "DeflaterOutputStream", "InflaterInputStream"
+)
+
+/** compress and crc32, gzopen beside atomic_fetch_add. (v0.1.291 compression and archive audit). */
+internal val C_ZIP_WORDS = C_LOCK_WORDS + setOf(
+    "compress", "uncompress", "crc32", "adler32",
+    "deflate", "inflate", "deflateInit", "inflateInit",
+    "compressBound", "gzFile", "gzopen", "gzread",
+    "gzwrite", "gzclose"
+)
+
+/** compressedDataUsingAlgorithm beside NSLock and NSData. (v0.1.291 compression and archive audit). */
+internal val OBJECTIVE_C_ZIP_WORDS = OBJECTIVE_C_LOCK_WORDS + setOf(
+    "compressedDataUsingAlgorithm", "decompressedDataUsingAlgorithm", "NSDataCompressionAlgorithmZlib", "NSDataCompressionAlgorithmLzma",
+    "NSDataCompressionAlgorithmLzfse", "NSDataCompressionAlgorithmLz4"
+)
+
+/** COMPRESS and UNCOMPRESS beside LOCK. (v0.1.291 compression and archive audit). */
+internal val SQL_ZIP_FUNCTIONS = SQL_LOCK_FUNCTIONS + setOf(
+    "COMPRESS", "UNCOMPRESS"
+)
