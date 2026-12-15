@@ -4402,3 +4402,69 @@ internal val CSS_COL_WORDS = CSS_OPT_WORDS + setOf(
     "hwb", "lab", "lch", "oklab",
     "oklch", "color-mix", "light-dark"
 )
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val KOTLIN_GEO_WORDS = KOTLIN_COL_WORDS + setOf(
+    "Point", "PointF", "Size", "SizeF",
+    "IntOffset", "Offset", "IntSize", "IntRect",
+    "DpSize", "DpOffset"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val JAVA_GEO_WORDS = JAVA_COL_WORDS + setOf(
+    "Point", "PointF", "Dimension", "Rectangle",
+    "Point2D", "Rectangle2D", "Dimension2D", "Insets",
+    "Polygon", "Size", "SizeF"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val JAVASCRIPT_GEO_WORDS = JAVASCRIPT_CHR_WORDS + setOf(
+    "DOMRect", "DOMPoint", "DOMRectReadOnly", "DOMPointReadOnly",
+    "DOMQuad", "DOMMatrix", "DOMMatrixReadOnly", "getBoundingClientRect",
+    "getClientRects"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val GO_GEO_WORDS = GO_COL_WORDS + setOf(
+    "Dx", "Dy", "Empty", "Pt",
+    "Rect", "Canon", "Union", "Intersect",
+    "Overlaps", "Size"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val SWIFT_GEO_WORDS = SWIFT_COL_WORDS + setOf(
+    "CGPoint", "CGSize", "CGRect", "CGVector",
+    "NSPoint", "NSSize", "NSRect"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val DART_GEO_WORDS = DART_COL_WORDS + setOf(
+    "Offset", "Size", "Radius", "fromCircle",
+    "fromCenter", "fromLTRB", "fromPoints", "fromRectAndRadius"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val CSHARP_GEO_WORDS = CSHARP_COL_WORDS + setOf(
+    "Point", "Size", "Rectangle", "PointF",
+    "SizeF", "RectangleF"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val GROOVY_GEO_WORDS = GROOVY_COL_WORDS + setOf(
+    "Point", "Rectangle", "Dimension", "Point2D",
+    "Rectangle2D", "Dimension2D", "Insets", "Polygon"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val OBJECTIVE_C_GEO_WORDS = OBJECTIVE_C_COL_WORDS + setOf(
+    "CGPoint", "CGSize", "CGRect", "NSPoint",
+    "NSSize", "NSRect", "CGPointMake", "CGSizeMake",
+    "CGRectMake", "NSMakePoint", "NSMakeSize", "NSMakeRect",
+    "CGPointZero", "CGSizeZero", "CGRectZero", "NSZeroPoint",
+    "NSZeroSize", "NSZeroRect", "CGVector", "CGVectorMake"
+)
+
+/** Geometry and size words beside the previous audit set. (v0.1.300 geometry audit). */
+internal val SQL_GEO_FUNCTIONS = SQL_CHR_FUNCTIONS + setOf(
+    "POINT", "GEOMETRY", "LINESTRING", "POLYGON"
+)

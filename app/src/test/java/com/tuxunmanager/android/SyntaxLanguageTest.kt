@@ -41487,7 +41487,7 @@ class SyntaxLanguageTest {
         // Java record pattern and null case.
         assertEquals(
             listOf(
-                "switch", "case", "int", "int", "true",
+                "switch", "case", "Point", "int", "int", "true",
                 "case", "null", "false", "default", "true"
             ),
             keywords(
@@ -60518,6 +60518,396 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("Color red true", SyntaxLanguage.PLAIN)
+        )
+    }
+    @Test
+    fun geo300KotlinJavaJsGo() {
+        // v0.1.300 geometry audit: Kotlin Point and Offset, Java Point and Rectangle, JS DOMRect and DOMPoint, Go Dx and Canon dye; image package name stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Point", "val", "PointF", "val", "Rect", "val", "RectF", "val", "Size", "val", "SizeF", "val", "IntOffset", "val", "Offset", "val", "IntSize", "val", "DpSize", "val", "RectF", "val", "true"),
+            keywords("val a = Point(1, 2); val b = PointF(1f, 2f); val c = Rect(0, 0, 10, 10); val d = RectF(0f, 0f, 1f, 1f); val e = Size(3, 4); val f = SizeF(3f, 4f); val g = IntOffset(1, 2); val h = Offset(1f, 2f); val i = IntSize(3, 4); val j = DpSize(3.dp, 4.dp); val k = RectF(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Point(1, 2); val b = PointF(1f, 2f); val c = Rect(0, 0, 10, 10); val d = RectF(0f, 0f, 1f, 1f); val e = Size(3, 4); val f = SizeF(3f, 4f); val g = IntOffset(1, 2); val h = Offset(1f, 2f); val i = IntSize(3, 4); val j = DpSize(3.dp, 4.dp); val k = RectF(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "IntRect", "val", "DpOffset", "val", "Offset", "val", "Size", "val", "true"),
+            keywords("val a = IntRect(0, 0, 10, 10); val b = DpOffset(1.dp, 2.dp); val c = Offset.Zero; val d = Size.Zero; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = IntRect(0, 0, 10, 10); val b = DpOffset(1.dp, 2.dp); val c = Offset.Zero; val d = Size.Zero; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Point", "new", "Point", "PointF", "new", "PointF", "Rect", "new", "Rect", "RectF", "new", "RectF", "Dimension", "new", "Dimension", "Rectangle", "new", "Rectangle", "Point2D", "null", "Rectangle2D", "null", "boolean", "true"),
+            keywords("Point a = new Point(1, 2); PointF b = new PointF(1f, 2f); Rect c = new Rect(0, 0, 10, 10); RectF d = new RectF(); Dimension e = new Dimension(3, 4); Rectangle f = new Rectangle(0, 0, 5, 5); Point2D g = null; Rectangle2D h = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Point a = new Point(1, 2); PointF b = new PointF(1f, 2f); Rect c = new Rect(0, 0, 10, 10); RectF d = new RectF(); Dimension e = new Dimension(3, 4); Rectangle f = new Rectangle(0, 0, 5, 5); Point2D g = null; Rectangle2D h = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Dimension2D", "null", "Insets", "new", "Insets", "Polygon", "new", "Polygon", "Size", "new", "Size", "SizeF", "new", "SizeF", "boolean", "true"),
+            keywords("Dimension2D a = null; Insets b = new Insets(1, 2, 3, 4); Polygon c = new Polygon(); Size d = new Size(3, 4); SizeF e = new SizeF(3f, 4f); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Dimension2D a = null; Insets b = new Insets(1, 2, 3, 4); Polygon c = new Polygon(); Size d = new Size(3, 4); SizeF e = new SizeF(3f, 4f); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "getBoundingClientRect", "let", "new", "DOMRect", "let", "new", "DOMPoint", "let", "new", "DOMRectReadOnly", "let", "new", "DOMPointReadOnly", "let", "new", "DOMQuad", "const", "true"),
+            keywords("let a = el.getBoundingClientRect(); let b = new DOMRect(0, 0, 10, 10); let c = new DOMPoint(1, 2); let d = new DOMRectReadOnly(0, 0, 1, 1); let e = new DOMPointReadOnly(1, 2); let f = new DOMQuad(p1, p2, p3, p4); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = el.getBoundingClientRect(); let b = new DOMRect(0, 0, 10, 10); let c = new DOMPoint(1, 2); let d = new DOMRectReadOnly(0, 0, 1, 1); let e = new DOMPointReadOnly(1, 2); let f = new DOMQuad(p1, p2, p3, p4); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "new", "DOMMatrix", "let", "new", "DOMMatrixReadOnly", "let", "getClientRects", "const", "true"),
+            keywords("let a = new DOMMatrix(); let b = new DOMMatrixReadOnly(); let c = el.getClientRects(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = new DOMMatrix(); let b = new DOMMatrixReadOnly(); let c = el.getClientRects(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "DOMRect", "getBoundingClientRect", "let", "DOMPoint", "new", "DOMPoint", "const", "boolean", "true"),
+            keywords("let a: DOMRect = el.getBoundingClientRect(); let b: DOMPoint = new DOMPoint(1, 2); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: DOMRect = el.getBoundingClientRect(); let b: DOMPoint = new DOMPoint(1, 2); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "Point", "var", "Rectangle", "Point", "Point", "var", "Add", "Point", "var", "Dx", "var", "Dy", "var", "Empty", "var", "Point", "var", "true"),
+            keywords("var a = image.Point{1, 2}\nvar b = image.Rectangle{image.Point{0, 0}, image.Point{10, 10}}\nvar c = a.Add(image.Point{1, 1})\nvar d = b.Dx()\nvar e = b.Dy()\nvar f = b.Empty()\nvar g = b.In(image.Point{1, 1})\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = image.Point{1, 2}\nvar b = image.Rectangle{image.Point{0, 0}, image.Point{10, 10}}\nvar c = a.Add(image.Point{1, 1})\nvar d = b.Dx()\nvar e = b.Dy()\nvar f = b.Empty()\nvar g = b.In(image.Point{1, 1})\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Pt", "var", "Rect", "var", "Canon", "var", "Union", "var", "Intersect", "var", "Overlaps", "var", "Size", "var", "var", "var", "var", "var", "true"),
+            keywords("var a = image.Pt(1, 2)\nvar b = image.Rect(0, 0, 10, 10)\nvar c = b.Canon()\nvar d = b.Union(b)\nvar e = b.Intersect(b)\nvar f = b.Overlaps(b)\nvar g = b.Size()\nvar h = a.Sub(a)\nvar i = a.Mul(2)\nvar j = a.Div(2)\nvar k = a.Eq(a)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = image.Pt(1, 2)\nvar b = image.Rect(0, 0, 10, 10)\nvar c = b.Canon()\nvar d = b.Union(b)\nvar e = b.Intersect(b)\nvar f = b.Overlaps(b)\nvar g = b.Size()\nvar h = a.Sub(a)\nvar i = a.Mul(2)\nvar j = a.Div(2)\nvar k = a.Eq(a)\nvar y = true", SyntaxLanguage.GO)
+        )
+    }
+
+    @Test
+    fun geo300SwiftDartCsGroovy() {
+        // v0.1.300 geometry audit: Swift CGPoint and CGRect, Dart Offset and Size and Radius, C# Point and RectangleF, Groovy Point and Dimension dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "CGPoint", "var", "CGSize", "var", "CGRect", "var", "CGVector", "var", "CGPoint", "var", "CGSize", "var", "CGRect", "let", "true"),
+            keywords("var a = CGPoint(x: 1, y: 2); var b = CGSize(width: 3, height: 4); var c = CGRect(x: 0, y: 0, width: 10, height: 10); var d = CGVector(dx: 1, dy: 2); var e = CGPoint.zero; var f = CGSize.zero; var g = CGRect.zero; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = CGPoint(x: 1, y: 2); var b = CGSize(width: 3, height: 4); var c = CGRect(x: 0, y: 0, width: 10, height: 10); var d = CGVector(dx: 1, dy: 2); var e = CGPoint.zero; var f = CGSize.zero; var g = CGRect.zero; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "NSPoint", "var", "NSSize", "var", "NSRect", "let", "true"),
+            keywords("var a = NSPoint(x: 1, y: 2); var b = NSSize(width: 3, height: 4); var c = NSRect(x: 0, y: 0, width: 10, height: 10); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = NSPoint(x: 1, y: 2); var b = NSSize(width: 3, height: 4); var c = NSRect(x: 0, y: 0, width: 10, height: 10); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Offset", "var", "Size", "var", "Rect", "fromLTWH", "var", "Radius", "var", "Offset", "var", "Size", "var", "Rect", "var", "Radius", "var", "true"),
+            keywords("var a = Offset(1, 2); var b = Size(3, 4); var c = Rect.fromLTWH(0, 0, 10, 10); var d = Radius.circular(5); var e = Offset.zero; var f = Size.zero; var g = Rect.zero; var h = Radius.zero; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Offset(1, 2); var b = Size(3, 4); var c = Rect.fromLTWH(0, 0, 10, 10); var d = Radius.circular(5); var e = Offset.zero; var f = Size.zero; var g = Rect.zero; var h = Radius.zero; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "RRect", "fromRectAndRadius", "Rect", "Radius", "var", "Rect", "fromCircle", "Offset", "var", "Rect", "fromCenter", "Offset", "var", "Rect", "fromLTRB", "var", "Rect", "fromPoints", "Offset", "Offset", "var", "true"),
+            keywords("var a = RRect.fromRectAndRadius(Rect.zero, Radius.zero); var b = Rect.fromCircle(center: Offset.zero, radius: 5); var c = Rect.fromCenter(center: Offset.zero, width: 10, height: 10); var d = Rect.fromLTRB(0, 0, 10, 10); var e = Rect.fromPoints(Offset.zero, Offset.zero); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = RRect.fromRectAndRadius(Rect.zero, Radius.zero); var b = Rect.fromCircle(center: Offset.zero, radius: 5); var c = Rect.fromCenter(center: Offset.zero, width: 10, height: 10); var d = Rect.fromLTRB(0, 0, 10, 10); var e = Rect.fromPoints(Offset.zero, Offset.zero); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("Point", "new", "Point", "Size", "new", "Size", "Rectangle", "new", "Rectangle", "PointF", "new", "PointF", "SizeF", "new", "SizeF", "RectangleF", "new", "RectangleF", "Point", "Point", "Empty", "bool", "true"),
+            keywords("Point a = new Point(1, 2); Size b = new Size(3, 4); Rectangle c = new Rectangle(0, 0, 10, 10); PointF d = new PointF(1f, 2f); SizeF e = new SizeF(3f, 4f); RectangleF f = new RectangleF(); Point g = Point.Empty; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Point a = new Point(1, 2); Size b = new Size(3, 4); Rectangle c = new Rectangle(0, 0, 10, 10); PointF d = new PointF(1f, 2f); SizeF e = new SizeF(3f, 4f); RectangleF f = new RectangleF(); Point g = Point.Empty; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Rectangle", "Rectangle", "Empty", "Size", "Size", "Empty", "PointF", "PointF", "Empty", "bool", "true"),
+            keywords("Rectangle a = Rectangle.Empty; Size b = Size.Empty; PointF c = PointF.Empty; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Rectangle a = Rectangle.Empty; Size b = Size.Empty; PointF c = PointF.Empty; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Point", "new", "Point", "Rectangle", "new", "Rectangle", "Dimension", "new", "Dimension", "def", "true"),
+            keywords("Point a = new Point(1, 2); Rectangle b = new Rectangle(0, 0, 10, 10); Dimension c = new Dimension(3, 4); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Point a = new Point(1, 2); Rectangle b = new Rectangle(0, 0, 10, 10); Dimension c = new Dimension(3, 4); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("Point2D", "null", "Rectangle2D", "null", "Dimension2D", "null", "Insets", "new", "Insets", "Polygon", "new", "Polygon", "def", "true"),
+            keywords("Point2D a = null; Rectangle2D b = null; Dimension2D c = null; Insets d = new Insets(1, 2, 3, 4); Polygon e = new Polygon(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Point2D a = null; Rectangle2D b = null; Dimension2D c = null; Insets d = new Insets(1, 2, 3, 4); Polygon e = new Polygon(); def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun geo300ObjcSqlConfirm() {
+        // v0.1.300 geometry audit: ObjC CGPoint and NSRect, SQL POINT dye; CSS units and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("CGPoint", "CGPointMake", "CGSize", "CGSizeMake", "CGRect", "CGRectMake", "NSPoint", "NSMakePoint", "NSSize", "NSMakeSize", "NSRect", "NSMakeRect", "CGPoint", "CGPointZero", "BOOL", "YES"),
+            keywords("CGPoint a = CGPointMake(1, 2); CGSize b = CGSizeMake(3, 4); CGRect c = CGRectMake(0, 0, 10, 10); NSPoint d = NSMakePoint(1, 2); NSSize e = NSMakeSize(3, 4); NSRect f = NSMakeRect(0, 0, 10, 10); CGPoint g = CGPointZero; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CGPoint a = CGPointMake(1, 2); CGSize b = CGSizeMake(3, 4); CGRect c = CGRectMake(0, 0, 10, 10); NSPoint d = NSMakePoint(1, 2); NSSize e = NSMakeSize(3, 4); NSRect f = NSMakeRect(0, 0, 10, 10); CGPoint g = CGPointZero; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("CGPoint", "CGPointZero", "CGSize", "CGSizeZero", "CGRect", "CGRectZero", "NSPoint", "NSZeroPoint", "NSSize", "NSZeroSize", "NSRect", "NSZeroRect", "CGVector", "CGVectorMake", "BOOL", "YES"),
+            keywords("CGPoint a = CGPointZero; CGSize b = CGSizeZero; CGRect c = CGRectZero; NSPoint d = NSZeroPoint; NSSize e = NSZeroSize; NSRect f = NSZeroRect; CGVector g = CGVectorMake(1, 2); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CGPoint a = CGPointZero; CGSize b = CGSizeZero; CGRect c = CGRectZero; NSPoint d = NSZeroPoint; NSSize e = NSZeroSize; NSRect f = NSZeroRect; CGVector g = CGVectorMake(1, 2); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "POINT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT POINT(1, 2) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT POINT(1, 2) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "GEOMETRY", "LINESTRING", "POLYGON", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT GEOMETRY, LINESTRING, POLYGON FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT GEOMETRY, LINESTRING, POLYGON FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("a", "width", "height", "margin", "top", "left", "padding"),
+            keywords("a { width: 10px; height: 2em; margin: 1rem; top: 50vw; left: 50vh; padding: 10%; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { width: 10px; height: 2em; margin: 1rem; top: 50vw; left: 50vh; padding: 10%; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "width", "height", "margin", "top", "left", "padding"),
+            keywords("a { width: 10pt; height: 2cm; margin: 1mm; top: 1in; left: 1ch; padding: 1ex; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { width: 10pt; height: 2cm; margin: 1mm; top: 1in; left: 1ch; padding: 1ex; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("from", "import", "True"),
+            keywords("from collections import namedtuple\nPoint = namedtuple(\"Point\", \"x y\")\na = Point(1, 2)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"Point\"", "\"x y\""),
+            strings("from collections import namedtuple\nPoint = namedtuple(\"Point\", \"x y\")\na = Point(1, 2)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = (1.0f32, 2.0f32); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = (1.0f32, 2.0f32); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("val", "val", "true"),
+            keywords("val a = (1, 2); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = (1, 2); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = (1.0, 2.0)\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = (1.0, 2.0)\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = [1, 2]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = [1, 2]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = [1, 2]; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = [1, 2]; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = {x = 1, y = 2}\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = {x = 1, y = 2}\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = {1, 2}\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = {1, 2}\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("struct", "int", "int", "bool", "true"),
+            keywords("struct point { int x; int y; }; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("struct point { int x; int y; }; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("struct", "int", "int", "bool", "true"),
+            keywords("struct Point { int x; int y; }; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("struct Point { int x; int y; }; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"1,2\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"1,2\""),
+            strings("printf \"1,2\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("width", "flag", "true"),
+            keywords("width: 10\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("width: 10\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("width", "flag", "true"),
+            keywords("width = 10\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("width = 10\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"width\": 10, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"width\"", "\"flag\""),
+            strings("{\"width\": 10, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "width", "</config"),
+            keywords("<config width=\"10\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"10\""),
+            strings("<config width=\"10\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "width", "</p"),
+            keywords("<p width=\"10\">Point</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"10\""),
+            strings("<p width=\"10\">Point</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Point width true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Point width true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("width", "flag", "true"),
+            keywords("width=10\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("width=10\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Point width true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Point width true", SyntaxLanguage.PLAIN)
         )
     }
 }
