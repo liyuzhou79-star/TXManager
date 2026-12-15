@@ -63352,4 +63352,419 @@ class SyntaxLanguageTest {
             strings("Notification true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun print307KotlinJavaJsSwift() {
+        // v0.1.307 printing audit: Kotlin PrintManager and PrintAttributes and PdfRenderer, Java PrintManager and PrinterJob and DocFlavor, Swift UIPrintInteractionController dye; JS window and print stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "PrintManager", "val", "PrintDocumentAdapter", "val", "PrintAttributes", "val", "PrintJob", "val", "PrinterId", "val", "PrinterInfo", "val", "PrinterCapabilitiesInfo", "val", "PrintService", "val", "PrintJobInfo", "val", "PrintDocumentInfo", "val", "PrintedPdfDocument", "val", "PdfDocument", "val", "PdfRenderer", "val", "PrinterDiscoverySession", "val", "PrintAttributes", "MediaSize", "val", "true"),
+            keywords("val a: PrintManager = m; val b: PrintDocumentAdapter = d; val c: PrintAttributes = at; val d: PrintJob = j; val e: PrinterId = id; val f: PrinterInfo = i; val g: PrinterCapabilitiesInfo = cap; val h: PrintService = s; val i: PrintJobInfo = ji; val j: PrintDocumentInfo = di; val k: PrintedPdfDocument = pd; val l: PdfDocument = doc; val m2: PdfRenderer = r; val n: PrinterDiscoverySession = ds; val o: PrintAttributes.MediaSize = ms; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: PrintManager = m; val b: PrintDocumentAdapter = d; val c: PrintAttributes = at; val d: PrintJob = j; val e: PrinterId = id; val f: PrinterInfo = i; val g: PrinterCapabilitiesInfo = cap; val h: PrintService = s; val i: PrintJobInfo = ji; val j: PrintDocumentInfo = di; val k: PrintedPdfDocument = pd; val l: PdfDocument = doc; val m2: PdfRenderer = r; val n: PrinterDiscoverySession = ds; val o: PrintAttributes.MediaSize = ms; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "PrintAttributes", "MediaSize", "val", "PdfDocument", "val", "PrintManager", "val", "true"),
+            keywords("val a: PrintAttributes.MediaSize = ms; val b: PdfDocument = d; val c: PrintManager = m; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: PrintAttributes.MediaSize = ms; val b: PdfDocument = d; val c: PrintManager = m; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("PrintManager", "null", "PrintDocumentAdapter", "null", "PrintAttributes", "null", "PrintJob", "null", "PrinterId", "null", "PrinterInfo", "null", "PrinterCapabilitiesInfo", "null", "PrintService", "null", "PrintJobInfo", "null", "PrintDocumentInfo", "null", "PrintedPdfDocument", "null", "PdfDocument", "null", "PdfRenderer", "null", "PrinterDiscoverySession", "null", "PrintAttributes", "MediaSize", "null", "PrinterJob", "null", "Printable", "null", "Pageable", "null", "PageFormat", "null", "Paper", "null", "PrintServiceLookup", "null", "DocPrintJob", "null", "Doc", "null", "DocFlavor", "null", "SimpleDoc", "null", "PrintRequestAttributeSet", "null", "HashPrintRequestAttributeSet", "null", "PrintServiceAttributeSet", "null", "StreamPrintService", "null", "StreamPrintServiceFactory", "null", "boolean", "true"),
+            keywords("PrintManager a = null; PrintDocumentAdapter b = null; PrintAttributes c = null; PrintJob d = null; PrinterId e = null; PrinterInfo f = null; PrinterCapabilitiesInfo g = null; PrintService h = null; PrintJobInfo i = null; PrintDocumentInfo j = null; PrintedPdfDocument k = null; PdfDocument l = null; PdfRenderer m = null; PrinterDiscoverySession n = null; PrintAttributes.MediaSize o = null; PrinterJob p = null; Printable q = null; Pageable r = null; PageFormat s = null; Paper t = null; PrintServiceLookup u = null; DocPrintJob v = null; Doc w = null; DocFlavor x = null; SimpleDoc z = null; PrintRequestAttributeSet a2 = null; HashPrintRequestAttributeSet b2 = null; PrintServiceAttributeSet c2 = null; StreamPrintService d2 = null; StreamPrintServiceFactory e2 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("PrintManager a = null; PrintDocumentAdapter b = null; PrintAttributes c = null; PrintJob d = null; PrinterId e = null; PrinterInfo f = null; PrinterCapabilitiesInfo g = null; PrintService h = null; PrintJobInfo i = null; PrintDocumentInfo j = null; PrintedPdfDocument k = null; PdfDocument l = null; PdfRenderer m = null; PrinterDiscoverySession n = null; PrintAttributes.MediaSize o = null; PrinterJob p = null; Printable q = null; Pageable r = null; PageFormat s = null; Paper t = null; PrintServiceLookup u = null; DocPrintJob v = null; Doc w = null; DocFlavor x = null; SimpleDoc z = null; PrintRequestAttributeSet a2 = null; HashPrintRequestAttributeSet b2 = null; PrintServiceAttributeSet c2 = null; StreamPrintService d2 = null; StreamPrintServiceFactory e2 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("PrinterJob", "PrinterJob", "PrintService", "PrintServiceLookup", "null", "null", "boolean", "true"),
+            keywords("PrinterJob a = PrinterJob.getPrinterJob(); PrintService[] b = PrintServiceLookup.lookupPrintServices(null, null); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("PrinterJob a = PrinterJob.getPrinterJob(); PrintService[] b = PrintServiceLookup.lookupPrintServices(null, null); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "let", "const", "true"),
+            keywords("window.print(); let a: BeforePrintEvent = e; let b: AfterPrintEvent = e2; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("window.print(); let a: BeforePrintEvent = e; let b: AfterPrintEvent = e2; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "true"),
+            keywords("window.print(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("window.print(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "boolean", "true"),
+            keywords("window.print(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("window.print(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "UIPrintInteractionController", "var", "UIPrintInfo", "var", "UIPrintFormatter", "var", "UIPrintPageRenderer", "var", "UIPrinter", "var", "NSPrintOperation", "var", "NSPrintInfo", "var", "NSPrintPanel", "var", "NSPageLayout", "var", "NSPrintPreviewController", "let", "true"),
+            keywords("var a = UIPrintInteractionController.shared; var b: UIPrintInfo = i; var c: UIPrintFormatter = f; var d: UIPrintPageRenderer = r; var e: UIPrinter = p; var f: NSPrintOperation = o; var g: NSPrintInfo = ni; var h: NSPrintPanel = np; var i: NSPageLayout = pl; var j: NSPrintPreviewController = pc; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = UIPrintInteractionController.shared; var b: UIPrintInfo = i; var c: UIPrintFormatter = f; var d: UIPrintPageRenderer = r; var e: UIPrinter = p; var f: NSPrintOperation = o; var g: NSPrintInfo = ni; var h: NSPrintPanel = np; var i: NSPageLayout = pl; var j: NSPrintPreviewController = pc; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "UIPrintInteractionController", "var", "NSPrintOperation", "let", "true"),
+            keywords("var a = UIPrintInteractionController.shared; var b: NSPrintOperation = o; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = UIPrintInteractionController.shared; var b: NSPrintOperation = o; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun print307DartScalaCsGroovy() {
+        // v0.1.307 printing audit: Dart Printing and PdfPreview, Scala PrintManager and PrinterJob, C# PrintDocument and PrintDialog, Groovy PrintManager dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Printing", "var", "PdfPreview", "var", "PdfPageFormat", "var", "LayoutCallback", "var", "PrintingInfo", "pi", "var", "Printer", "var", "PdfDocument", "var", "true"),
+            keywords("var a: Printing = p; var b: PdfPreview = pv; var c: PdfPageFormat = pf; var d: LayoutCallback = lc; var e: PrintingInfo = pi; var f: Printer = pr; var g: PdfDocument = doc; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Printing = p; var b: PdfPreview = pv; var c: PdfPageFormat = pf; var d: LayoutCallback = lc; var e: PrintingInfo = pi; var f: Printer = pr; var g: PdfDocument = doc; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Printing", "var", "Printer", "var", "true"),
+            keywords("var a: Printing = p; var b: Printer = pr; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Printing = p; var b: Printer = pr; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "PrintManager", "null", "val", "PrintAttributes", "null", "val", "PrinterJob", "null", "val", "Printable", "null", "val", "DocFlavor", "null", "val", "PdfRenderer", "null", "val", "true"),
+            keywords("val a: PrintManager = null; val b: PrintAttributes = null; val c: PrinterJob = null; val d: Printable = null; val e: DocFlavor = null; val f: PdfRenderer = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: PrintManager = null; val b: PrintAttributes = null; val c: PrinterJob = null; val d: Printable = null; val e: DocFlavor = null; val f: PdfRenderer = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "PrintService", "null", "val", "PageFormat", "null", "val", "true"),
+            keywords("val a: PrintService = null; val b: PageFormat = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: PrintService = null; val b: PageFormat = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("PrintDocument", "null", "PrintDialog", "null", "PrintPreviewDialog", "null", "PrintPreviewControl", "null", "PageSetupDialog", "null", "PrinterSettings", "null", "PageSettings", "null", "PaperSize", "null", "PaperSource", "null", "PrintController", "null", "StandardPrintController", "null", "PreviewPrintController", "null", "PrintPageEventArgs", "null", "QueryPageSettingsEventArgs", "null", "PrintEventArgs", "null", "bool", "true"),
+            keywords("PrintDocument a = null; PrintDialog b = null; PrintPreviewDialog c = null; PrintPreviewControl d = null; PageSetupDialog e = null; PrinterSettings f = null; PageSettings g = null; PaperSize h = null; PaperSource i = null; PrintController j = null; StandardPrintController k = null; PreviewPrintController l = null; PrintPageEventArgs m = null; QueryPageSettingsEventArgs n = null; PrintEventArgs o = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("PrintDocument a = null; PrintDialog b = null; PrintPreviewDialog c = null; PrintPreviewControl d = null; PageSetupDialog e = null; PrinterSettings f = null; PageSettings g = null; PaperSize h = null; PaperSource i = null; PrintController j = null; StandardPrintController k = null; PreviewPrintController l = null; PrintPageEventArgs m = null; QueryPageSettingsEventArgs n = null; PrintEventArgs o = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "PrintDocument", "PrintDialog", "null", "bool", "true"),
+            keywords("var a = new PrintDocument(); PrintDialog b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new PrintDocument(); PrintDialog b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("PrintManager", "null", "PrintAttributes", "null", "PrinterJob", "null", "Printable", "null", "DocFlavor", "null", "PdfRenderer", "null", "def", "true"),
+            keywords("PrintManager a = null; PrintAttributes b = null; PrinterJob c = null; Printable d = null; DocFlavor e = null; PdfRenderer f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("PrintManager a = null; PrintAttributes b = null; PrinterJob c = null; Printable d = null; DocFlavor e = null; PdfRenderer f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("PrintService", "null", "PageFormat", "null", "def", "true"),
+            keywords("PrintService a = null; PageFormat b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("PrintService a = null; PageFormat b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun print307ObjcCssConfirm() {
+        // v0.1.307 printing audit: ObjC UIPrintInteractionController dye; CSS page and media and Python win32print confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("UIPrintInteractionController", "nil", "UIPrintInfo", "nil", "UIPrintFormatter", "nil", "UIPrintPageRenderer", "nil", "UIPrinter", "nil", "NSPrintOperation", "nil", "NSPrintInfo", "nil", "NSPrintPanel", "nil", "NSPageLayout", "nil", "BOOL", "YES"),
+            keywords("UIPrintInteractionController *a = nil; UIPrintInfo *b = nil; UIPrintFormatter *c = nil; UIPrintPageRenderer *d = nil; UIPrinter *e = nil; NSPrintOperation *f = nil; NSPrintInfo *g = nil; NSPrintPanel *h = nil; NSPageLayout *i = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UIPrintInteractionController *a = nil; UIPrintInfo *b = nil; UIPrintFormatter *c = nil; UIPrintPageRenderer *d = nil; UIPrinter *e = nil; NSPrintOperation *f = nil; NSPrintInfo *g = nil; NSPrintPanel *h = nil; NSPageLayout *i = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("UIPrintInteractionController", "UIPrintInteractionController", "BOOL", "YES"),
+            keywords("UIPrintInteractionController *a = [UIPrintInteractionController sharedPrintController]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UIPrintInteractionController *a = [UIPrintInteractionController sharedPrintController]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<div", "draggable", "ondragstart", "</div"),
+            keywords("<div draggable=\"true\" ondragstart=\"f()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"true\"", "\"f()\""),
+            strings("<div draggable=\"true\" ondragstart=\"f()\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<div", "draggable", "</div"),
+            keywords("<div draggable=\"false\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"false\""),
+            strings("<div draggable=\"false\">x</div>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("@page", "size", "margin", "@media", "a", "color"),
+            keywords("@page { size: A4; margin: 1cm; }\n@media print { a { color: black; } }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("@page { size: A4; margin: 1cm; }\n@media print { a { color: black; } }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("@media", "a", "margin", "@page", "size"),
+            keywords("@media print { a { margin: 0; } }\n@page { size: landscape; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("@media print { a { margin: 0; } }\n@page { size: landscape; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("import", "import", "True"),
+            keywords("import win32print\nimport cups\nwin32print.EnumPrinters(2)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import win32print\nimport cups\nwin32print.EnumPrinters(2)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "import", "True"),
+            keywords("import win32print\nimport cups\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import win32print\nimport cups\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 307; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 307; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 307\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 307\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 307\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 307\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 307\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 307\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 307; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 307; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 307\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 307\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 307\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 307\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 307; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 307; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 307; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 307; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("PrintManager true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("PrintManager true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

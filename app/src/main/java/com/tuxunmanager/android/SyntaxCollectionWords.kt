@@ -4885,3 +4885,75 @@ internal val OBJECTIVE_C_NOTIF_WORDS = OBJECTIVE_C_LOC_WORDS + setOf(
     "UNTimeIntervalNotificationTrigger", "UNCalendarNotificationTrigger", "UNNotificationAction", "UNNotificationCategory",
     "UNNotificationResponse", "UNNotificationSettings", "UILocalNotification", "UIUserNotificationSettings"
 )
+
+/** Printing words beside the previous audit set. (v0.1.307 printing audit). */
+internal val KOTLIN_PRINT_WORDS = KOTLIN_NOTIF_WORDS + setOf(
+    "PrintManager", "PrintDocumentAdapter", "PrintAttributes", "PrintJob",
+    "PrinterId", "PrinterInfo", "PrinterCapabilitiesInfo", "PrintService",
+    "PrintJobInfo", "PrintDocumentInfo", "PrintedPdfDocument", "PdfDocument",
+    "PdfRenderer", "PrinterDiscoverySession", "MediaSize"
+)
+
+/** Printing words beside the previous audit set. (v0.1.307 printing audit). */
+internal val JAVA_PRINT_WORDS = JAVA_NOTIF_WORDS + setOf(
+    "PrintManager", "PrintDocumentAdapter", "PrintAttributes", "PrintJob",
+    "PrinterId", "PrinterInfo", "PrinterCapabilitiesInfo", "PrintService",
+    "PrintJobInfo", "PrintDocumentInfo", "PrintedPdfDocument", "PdfDocument",
+    "PdfRenderer", "PrinterDiscoverySession", "MediaSize", "PrinterJob",
+    "Printable", "Pageable", "PageFormat", "Paper",
+    "PrintServiceLookup", "DocPrintJob", "Doc", "DocFlavor",
+    "SimpleDoc", "PrintRequestAttributeSet", "HashPrintRequestAttributeSet", "PrintServiceAttributeSet",
+    "StreamPrintService", "StreamPrintServiceFactory"
+)
+
+/** Printing words beside the previous audit set. (v0.1.307 printing audit). */
+internal val SWIFT_PRINT_WORDS = SWIFT_NOTIF_WORDS + setOf(
+    "UIPrintInteractionController", "UIPrintInfo", "UIPrintFormatter", "UIPrintPageRenderer",
+    "UIPrinter", "NSPrintOperation", "NSPrintInfo", "NSPrintPanel",
+    "NSPageLayout", "NSPrintPreviewController"
+)
+
+/** Printing words beside the previous audit set. (v0.1.307 printing audit). */
+internal val DART_PRINT_WORDS = DART_NOTIF_WORDS + setOf(
+    "Printing", "PdfPreview", "PdfPageFormat", "LayoutCallback",
+    "PrintingInfo", "Printer", "PdfDocument"
+)
+
+/** Printing words beside the previous audit set. (v0.1.307 printing audit). */
+internal val SCALA_PRINT_WORDS = SCALA_NOTIF_WORDS + setOf(
+    "PrintManager", "PrintDocumentAdapter", "PrintAttributes", "PrintJob",
+    "PrinterId", "PrinterInfo", "PrinterCapabilitiesInfo", "PrintService",
+    "PrintJobInfo", "PrintDocumentInfo", "PrintedPdfDocument", "PdfDocument",
+    "PdfRenderer", "PrinterDiscoverySession", "MediaSize", "PrinterJob",
+    "Printable", "Pageable", "PageFormat", "Paper",
+    "PrintServiceLookup", "DocPrintJob", "Doc", "DocFlavor",
+    "SimpleDoc", "PrintRequestAttributeSet", "HashPrintRequestAttributeSet", "PrintServiceAttributeSet",
+    "StreamPrintService", "StreamPrintServiceFactory"
+)
+
+/** Printing words beside the previous audit set. (v0.1.307 printing audit). */
+internal val CSHARP_PRINT_WORDS = CSHARP_NOTIF_WORDS + setOf(
+    "PrintDocument", "PrintDialog", "PrintPreviewDialog", "PrintPreviewControl",
+    "PageSetupDialog", "PrinterSettings", "PageSettings", "PaperSize",
+    "PaperSource", "PrintController", "StandardPrintController", "PreviewPrintController",
+    "PrintPageEventArgs", "QueryPageSettingsEventArgs", "PrintEventArgs"
+)
+
+/** Printing words beside the previous audit set. (v0.1.307 printing audit). */
+internal val GROOVY_PRINT_WORDS = GROOVY_NOTIF_WORDS + setOf(
+    "PrintManager", "PrintDocumentAdapter", "PrintAttributes", "PrintJob",
+    "PrinterId", "PrinterInfo", "PrinterCapabilitiesInfo", "PrintService",
+    "PrintJobInfo", "PrintDocumentInfo", "PrintedPdfDocument", "PdfDocument",
+    "PdfRenderer", "PrinterDiscoverySession", "MediaSize", "PrinterJob",
+    "Printable", "Pageable", "PageFormat", "Paper",
+    "PrintServiceLookup", "DocPrintJob", "Doc", "DocFlavor",
+    "SimpleDoc", "PrintRequestAttributeSet", "HashPrintRequestAttributeSet", "PrintServiceAttributeSet",
+    "StreamPrintService", "StreamPrintServiceFactory"
+)
+
+/** Printing words beside the previous audit set. (v0.1.307 printing audit). */
+internal val OBJECTIVE_C_PRINT_WORDS = OBJECTIVE_C_NOTIF_WORDS + setOf(
+    "UIPrintInteractionController", "UIPrintInfo", "UIPrintFormatter", "UIPrintPageRenderer",
+    "UIPrinter", "NSPrintOperation", "NSPrintInfo", "NSPrintPanel",
+    "NSPageLayout"
+)
