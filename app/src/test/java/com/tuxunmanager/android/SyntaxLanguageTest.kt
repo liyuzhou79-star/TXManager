@@ -42881,7 +42881,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("Thread", "new", "true", "Mutex", "new", "synchronize", "true", "true"),
+            listOf("Thread", "new", "true", "join", "Mutex", "new", "synchronize", "true", "true"),
             keywords(
                 "t = Thread.new { true }\ny = t.join\n" +
                     "m = Mutex.new\n" +
@@ -47050,7 +47050,7 @@ class SyntaxLanguageTest {
             keywords("var d = Directory(path); print(s); var line = stdin.readLineSync(); stdout.write(s); stderr.write(s); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
-            listOf("val", "Source", "fromFile", "val", "println", "val", "true"),
+            listOf("val", "Source", "fromFile", "val", "mkString", "println", "val", "true"),
             keywords("val src = Source.fromFile(path); val text = src.mkString; println(text); val y = true", SyntaxLanguage.SCALA)
         )
         assertEquals(
@@ -47443,7 +47443,7 @@ class SyntaxLanguageTest {
             keywords("var resp = await http.get(uri); var resp2 = await http.post(uri, body: data); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
-            listOf("val", "new", "URL", "val", "openConnection", "val", "new", "Socket", "val", "Source", "fromURL", "val", "true"),
+            listOf("val", "new", "URL", "val", "openConnection", "val", "new", "Socket", "val", "Source", "fromURL", "mkString", "val", "true"),
             keywords("val url = new java.net.URL(s); val conn = url.openConnection(); val sock = new java.net.Socket(host, port); val text = scala.io.Source.fromURL(url).mkString; val y = true", SyntaxLanguage.SCALA)
         )
         assertEquals(
@@ -48627,7 +48627,7 @@ class SyntaxLanguageTest {
             keywords("<?php \$a = strlen(s); \$b = substr(s, n); \$c = str_replace(x, y, s); \$d = explode(x, s); \$e = implode(x, xs); \$f = trim(s); \$g = strtolower(s); \$h = strtoupper(s); \$i = strpos(s, x); \$y = true;", SyntaxLanguage.PHP)
         )
         assertEquals(
-            listOf("<?php", "\$a", "sprintf", "\$b", "mb_strlen", "\$c", "mb_substr", "\$d", "str_contains", "\$e", "str_starts_with", "\$f", "\$g", "ucfirst", "\$y", "true"),
+            listOf("<?php", "\$a", "sprintf", "\$b", "mb_strlen", "\$c", "mb_substr", "\$d", "str_contains", "\$e", "str_starts_with", "\$f", "str_repeat", "\$g", "ucfirst", "\$y", "true"),
             keywords("<?php \$a = sprintf(f, x); \$b = mb_strlen(s); \$c = mb_substr(s, n); \$d = str_contains(s, x); \$e = str_starts_with(s, x); \$f = str_repeat(s, n); \$g = ucfirst(s); \$y = true;", SyntaxLanguage.PHP)
         )
     }
@@ -48689,7 +48689,7 @@ class SyntaxLanguageTest {
             keywords("a = String.trim(s); b = String.split(s, x); c = String.replace(s, x, y); d = String.upcase(s); e = String.downcase(s); f = String.contains?(s, x); g = String.starts_with?(s, x); h = String.ends_with?(s, x); y = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
-            listOf("String", "length", "IO", "String", "slice", "String", "pad_leading", "true"),
+            listOf("String", "length", "IO", "iodata_to_binary", "String", "slice", "String", "pad_leading", "true"),
             keywords("a = String.length(s); b = IO.iodata_to_binary(xs); c = String.slice(s, r); d = String.pad_leading(s, n); y = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
@@ -52978,7 +52978,7 @@ class SyntaxLanguageTest {
             strings("val a = String.format(\"%d %.2f %s\", n, x, s); val b = \"%05d\".format(n); val c = \"%.2f\".format(x); val d = String.format(Locale.US, \"%d\", n); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("val", "format", "val", "StringBuilder", "val", "true"),
+            listOf("val", "format", "val", "StringBuilder", "append", "val", "true"),
             keywords("val a = \"%d\".format(n); val b = StringBuilder().append(n); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -54512,7 +54512,7 @@ class SyntaxLanguageTest {
             strings("a = takeDrive p\nb = splitDirectories p\nc = hasExtension p\nd = isAbsolute p\ne = isRelative p\nf = makeRelative base p\ng = equalFilePath a b\nh = pathSeparator\ni = getCurrentDirectory\nj = getHomeDirectory\nz = True", SyntaxLanguage.HASKELL)
         )
         assertEquals(
-            listOf("File", "expand_path", "p", "File", "basename", "p", "File", "extname", "p", "File", "dirname", "p", "File", "URI", "URI", "encode_www_form_component", "Dir", "pwd", "true"),
+            listOf("File", "expand_path", "p", "File", "basename", "p", "File", "extname", "p", "File", "dirname", "p", "File", "join", "URI", "URI", "encode_www_form_component", "Dir", "pwd", "true"),
             keywords("a = File.expand_path(p)\nb = File.basename(p)\nc = File.extname(p)\nd = File.dirname(p)\ne = File.join(dir, name)\nf = URI.parse(spec)\ng = URI.encode_www_form_component(s)\nh = Dir.pwd\ny = true", SyntaxLanguage.RUBY)
         )
         assertEquals(
@@ -54560,7 +54560,7 @@ class SyntaxLanguageTest {
             strings("<?php \$a = parse_str(\$q, \$out); \$b = http_build_query(\$d); \$c = urldecode(\$s); \$d = getcwd(); \$e = chdir(\$dir); \$f = DIRECTORY_SEPARATOR; \$y = true;", SyntaxLanguage.PHP)
         )
         assertEquals(
-            listOf("Path", "Path", "expand", "Path", "basename", "Path", "extname", "Path", "dirname", "Path", "absname", "Path", "split", "URI", "true"),
+            listOf("Path", "join", "Path", "expand", "Path", "basename", "Path", "extname", "Path", "dirname", "Path", "absname", "Path", "split", "URI", "true"),
             keywords("a = Path.join(dir, name)\nb = Path.expand(p)\nc = Path.basename(p)\nd = Path.extname(p)\ne = Path.dirname(p)\nf = Path.absname(p)\ng = Path.split(p)\nh = URI.parse(spec)\ny = true", SyntaxLanguage.ELIXIR)
         )
         assertEquals(
@@ -58675,6 +58675,490 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("Duration seconds true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun sb296KotlinJavaSwiftDart() {
+        // v0.1.296 string builder audit: Kotlin append and appendLine, CharSequence and Appendable, Java StringJoiner, Swift joined and StringProtocol, Dart writeAll and join dye; write stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "StringBuilder", "val", "StringBuffer", "val", "buildString", "append", "appendLine", "val", "CharSequence", "val", "Appendable", "val", "listOf", "joinToString", "val", "true"),
+            keywords("val a = StringBuilder(); val b = StringBuffer(); val c = buildString { append(\"x\") }; a.appendLine(\"y\"); val d: CharSequence = c; val e: Appendable = a; val f = listOf(1).joinToString(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\""),
+            strings("val a = StringBuilder(); val b = StringBuffer(); val c = buildString { append(\"x\") }; a.appendLine(\"y\"); val d: CharSequence = c; val e: Appendable = a; val f = listOf(1).joinToString(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "StringBuilder", "append", "val", "joinTo", "val", "buildList", "val", "true"),
+            keywords("val a = StringBuilder(); a.append(\"x\"); val b = xs.joinTo(a); val c = buildList { add(1) }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("val a = StringBuilder(); a.append(\"x\"); val b = xs.joinTo(a); val c = buildList { add(1) }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("StringBuilder", "new", "StringBuilder", "StringBuffer", "new", "StringBuffer", "StringJoiner", "new", "StringJoiner", "CharSequence", "Appendable", "String", "String", "join", "StringWriter", "new", "StringWriter", "boolean", "true"),
+            keywords("StringBuilder a = new StringBuilder(); StringBuffer b = new StringBuffer(); StringJoiner c = new StringJoiner(\", \"); CharSequence d = a; Appendable e = a; String f = String.join(\"-\", \"x\"); StringWriter g = new StringWriter(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\", \"", "\"-\"", "\"x\""),
+            strings("StringBuilder a = new StringBuilder(); StringBuffer b = new StringBuffer(); StringJoiner c = new StringJoiner(\", \"); CharSequence d = a; Appendable e = a; String f = String.join(\"-\", \"x\"); StringWriter g = new StringWriter(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("var", "stream", "collect", "Collectors", "joining", "StringBuilder", "new", "StringBuilder", "append", "boolean", "true"),
+            keywords("var a = xs.stream().collect(Collectors.joining(\"-\")); StringBuilder b = new StringBuilder(); b.append(\"x\"); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"-\"", "\"x\""),
+            strings("var a = xs.stream().collect(Collectors.joining(\"-\")); StringBuilder b = new StringBuilder(); b.append(\"x\"); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("var", "String", "append", "var", "joined", "var", "Substring", "let", "true"),
+            keywords("var a = String(); a.append(\"x\"); var b = [\"x\", \"y\"].joined(separator: \"-\"); var c: Substring = \"x\"; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\"", "\"y\"", "\"-\"", "\"x\""),
+            strings("var a = String(); a.append(\"x\"); var b = [\"x\", \"y\"].joined(separator: \"-\"); var c: Substring = \"x\"; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "StringProtocol", "var", "String", "count", "let", "true"),
+            keywords("var a: StringProtocol = \"x\"; var b = String(repeating: \"x\", count: 3); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\""),
+            strings("var a: StringProtocol = \"x\"; var b = String(repeating: \"x\", count: 3); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "StringBuffer", "writeAll", "writeln", "var", "join", "var", "true"),
+            keywords("var a = StringBuffer(); a.write(\"x\"); a.writeAll([\"y\"]); a.writeln(\"z\"); var b = [\"x\"].join(\"-\"); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\"", "\"z\"", "\"x\"", "\"-\""),
+            strings("var a = StringBuffer(); a.write(\"x\"); a.writeAll([\"y\"]); a.writeln(\"z\"); var b = [\"x\"].join(\"-\"); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "StringBuffer", "writeCharCode", "var", "toString", "var", "true"),
+            keywords("var a = StringBuffer(); a.writeCharCode(120); var b = a.toString(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = StringBuffer(); a.writeCharCode(120); var b = a.toString(); var y = true;", SyntaxLanguage.DART)
+        )
+    }
+
+    @Test
+    fun sb296ScalaHsRubyCs() {
+        // v0.1.296 string builder audit: Scala StringBuilder and mkString, Haskell Builder and toLazyText, Ruby join and concat, C# Append and AppendLine dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "new", "StringBuilder", "append", "val", "List", "mkString", "val", "StringContext", "val", "true"),
+            keywords("val a = new StringBuilder(); a.append(\"x\"); val b = List(1, 2).mkString(\"-\"); val c = StringContext(\"x\"); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"-\"", "\"x\""),
+            strings("val a = new StringBuilder(); a.append(\"x\"); val b = List(1, 2).mkString(\"-\"); val c = StringContext(\"x\"); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "new", "StringBuilder", "addString", "val", "val", "true"),
+            keywords("val a = new StringBuilder(); xs.addString(a, \"-\"); val b = a.result(); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"-\""),
+            strings("val a = new StringBuilder(); xs.addString(a, \"-\"); val b = a.result(); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Builder", "toLazyText", "fromText", "fromString", "singleton", "True"),
+            keywords("a :: Builder\nb = toLazyText (fromText t)\nc = fromString \"x\"\nd = singleton 'x'\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("\"x\"", "'x'"),
+            strings("a :: Builder\nb = toLazyText (fromText t)\nc = fromString \"x\"\nd = singleton 'x'\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("ShowS", "showString", "fromLazyText", "byteString", "True"),
+            keywords("a :: ShowS\nb = showString \"x\"\nc = fromLazyText t\nd = byteString bs\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("a :: ShowS\nb = showString \"x\"\nc = fromLazyText t\nd = byteString bs\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("String", "new", "StringIO", "new", "join", "concat", "true"),
+            keywords("a = String.new(\"x\")\nb = StringIO.new\nc = [\"x\", \"y\"].join(\"-\")\nd = \"x\".concat(\"y\")\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\"", "\"y\"", "\"-\"", "\"x\"", "\"y\""),
+            strings("a = String.new(\"x\")\nb = StringIO.new\nc = [\"x\", \"y\"].join(\"-\")\nd = \"x\".concat(\"y\")\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("new", "freeze", "true"),
+            keywords("a = StringScanner.new(\"x\")\nb = \"x\".freeze\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\""),
+            strings("a = StringScanner.new(\"x\")\nb = \"x\".freeze\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "new", "StringBuilder", "Append", "AppendLine", "var", "new", "StringWriter", "var", "string", "Join", "bool", "true"),
+            keywords("var a = new StringBuilder(); a.Append(\"x\"); a.AppendLine(\"y\"); var b = new StringWriter(); var c = string.Join(\"-\", xs); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\"", "\"-\""),
+            strings("var a = new StringBuilder(); a.Append(\"x\"); a.AppendLine(\"y\"); var b = new StringWriter(); var c = string.Join(\"-\", xs); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "StringBuilder", "AppendFormat", "AppendJoin", "bool", "true"),
+            keywords("var a = new StringBuilder(); a.AppendFormat(\"{0}\", 1); a.AppendJoin(\"-\", xs); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"{0}\"", "\"-\""),
+            strings("var a = new StringBuilder(); a.AppendFormat(\"{0}\", 1); a.AppendJoin(\"-\", xs); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+    }
+
+    @Test
+    fun sb296PhpElixirGroovyObjc() {
+        // v0.1.296 string builder audit: PHP join and str_repeat, Elixir iodata_to_binary and join, Groovy StringBuilder and GString, ObjC appendString and appendFormat dye; iodata stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("<?php", "\$a", "implode", "\$xs", "\$b", "join", "\$xs", "\$c", "sprintf", "\$a", "\$d", "str_repeat", "\$y", "true"),
+            keywords("<?php \$a = implode(\"-\", \$xs); \$b = join(\"-\", \$xs); \$c = sprintf(\"%s\", \$a); \$d = str_repeat(\"x\", 3); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"-\"", "\"-\"", "\"%s\"", "\"x\""),
+            strings("<?php \$a = implode(\"-\", \$xs); \$b = join(\"-\", \$xs); \$c = sprintf(\"%s\", \$a); \$d = str_repeat(\"x\", 3); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "echo", "\$a", "\$b", "vsprintf", "\$xs", "\$c", "new", "class", "implements", "\$y", "true"),
+            keywords("<?php ob_start(); echo \"x\"; \$a = ob_get_clean(); \$b = vsprintf(\"%s\", \$xs); \$c = new class implements Stringable {}; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"%s\""),
+            strings("<?php ob_start(); echo \"x\"; \$a = ob_get_clean(); \$b = vsprintf(\"%s\", \$xs); \$c = new class implements Stringable {}; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("IO", "iodata_to_binary", "Enum", "join", "true"),
+            keywords("a = IO.iodata_to_binary([\"x\", \"y\"])\nb = Enum.join(xs, \"-\")\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\"", "\"-\""),
+            strings("a = IO.iodata_to_binary([\"x\", \"y\"])\nb = Enum.join(xs, \"-\")\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("@spec", "IO", "iodata_length", "true"),
+            keywords("@spec f(iodata) :: binary\na = IO.iodata_length([\"x\"])\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("@spec f(iodata) :: binary\na = IO.iodata_length([\"x\"])\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("def", "new", "StringBuilder", "append", "def", "new", "StringBuffer", "def", "def", "join", "def", "true"),
+            keywords("def a = new StringBuilder(); a.append(\"x\"); def b = new StringBuffer(); def c = \"x\${a}y\"; def d = xs.join(\"-\"); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\${a}y\"", "\"-\""),
+            strings("def a = new StringBuilder(); a.append(\"x\"); def b = new StringBuffer(); def c = \"x\${a}y\"; def d = xs.join(\"-\"); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("GString", "def", "join", "def", "true"),
+            keywords("GString a = \"x\${y}\"; def b = xs.join(\"-\"); def z = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"x\${y}\"", "\"-\""),
+            strings("GString a = \"x\${y}\"; def b = xs.join(\"-\"); def z = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("NSMutableString", "NSMutableString", "appendString", "appendFormat", "NSString", "NSString", "stringWithFormat", "BOOL", "YES"),
+            keywords("NSMutableString *a = [NSMutableString string]; [a appendString:@\"x\"]; [a appendFormat:@\"%@\", b]; NSString *c = [NSString stringWithFormat:@\"%@\", a]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"%@\"", "\"%@\""),
+            strings("NSMutableString *a = [NSMutableString string]; [a appendString:@\"x\"]; [a appendFormat:@\"%@\", b]; NSString *c = [NSString stringWithFormat:@\"%@\", a]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSString", "stringByAppendingString", "NSMutableString", "mutableCopy", "BOOL", "YES"),
+            keywords("NSString *a = [b stringByAppendingString:@\"x\"]; NSMutableString *c = [a mutableCopy]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("NSString *a = [b stringByAppendingString:@\"x\"]; NSMutableString *c = [a mutableCopy]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+    }
+
+    @Test
+    fun sb296SqlGoCConfirm() {
+        // v0.1.296 string builder audit: SQL LISTAGG and CONCAT_WS, Go WriteString and NewBufferString, C vasprintf dye; python, js, ts, rust, lua, cpp, shell and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("SELECT", "CONCAT", "GROUP_CONCAT", "STRING_AGG", "LISTAGG", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CONCAT(a, b), GROUP_CONCAT(c), STRING_AGG(d, ','), LISTAGG(e, ',') FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("','", "','"),
+            strings("SELECT CONCAT(a, b), GROUP_CONCAT(c), STRING_AGG(d, ','), LISTAGG(e, ',') FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "CONCAT_WS", "ARRAY_AGG", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CONCAT_WS('-', a, b), ARRAY_AGG(c) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("'-'"),
+            strings("SELECT CONCAT_WS('-', a, b), ARRAY_AGG(c) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("var", "Builder", "WriteString", "var", "Buffer", "var", "NewBufferString", "var", "Join", "var", "true"),
+            keywords("var a strings.Builder\na.WriteString(\"x\")\nvar b bytes.Buffer\nvar c = bytes.NewBufferString(\"x\")\nvar d = strings.Join(xs, \"-\")\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\"", "\"-\""),
+            strings("var a strings.Builder\na.WriteString(\"x\")\nvar b bytes.Buffer\nvar c = bytes.NewBufferString(\"x\")\nvar d = strings.Join(xs, \"-\")\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Builder", "WriteByte", "WriteRune", "var", "String", "var", "NewBuffer", "nil", "var", "true"),
+            keywords("var a strings.Builder\na.WriteByte(120)\na.WriteRune(121)\na.Grow(8)\nvar b = a.String()\nvar c = bytes.NewBuffer(nil)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a strings.Builder\na.WriteByte(120)\na.WriteRune(121)\na.Grow(8)\nvar b = a.String()\nvar c = bytes.NewBuffer(nil)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("strcat", "strcpy", "strncat", "snprintf", "sprintf", "bool", "true"),
+            keywords("strcat(a, \"x\"); strcpy(b, a); strncat(a, \"y\", 1); snprintf(c, 8, \"%s\", a); sprintf(c, \"%s\", a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\"", "\"%s\"", "\"%s\""),
+            strings("strcat(a, \"x\"); strcpy(b, a); strncat(a, \"y\", 1); snprintf(c, 8, \"%s\", a); sprintf(c, \"%s\", a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("asprintf", "vasprintf", "bool", "true"),
+            keywords("asprintf(&a, \"%s\", b); vasprintf(&a, fmt, ap); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("\"%s\""),
+            strings("asprintf(&a, \"%s\", b); vasprintf(&a, fmt, ap); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("from", "import", "StringIO", "BytesIO", "StringIO", "join", "BytesIO", "True"),
+            keywords("from io import StringIO, BytesIO\na = StringIO()\na.write(\"x\")\nb = \"\".join([\"x\", \"y\"])\nc = BytesIO()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"\"", "\"x\"", "\"y\""),
+            strings("from io import StringIO, BytesIO\na = StringIO()\na.write(\"x\")\nb = \"\".join([\"x\", \"y\"])\nc = BytesIO()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "import", "StringIO", "TextIOWrapper", "StringIO", "True"),
+            keywords("from io import StringIO, TextIOWrapper\na = StringIO(); b = a.getvalue()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from io import StringIO, TextIOWrapper\na = StringIO(); b = a.getvalue()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "join", "let", "concat", "let", "String", "let", "new", "TextEncoder", "const", "true"),
+            keywords("let a = [\"x\", \"y\"].join(\"-\"); let b = \"x\".concat(\"y\"); let c = String.raw`x`; let d = new TextEncoder(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\"", "\"-\"", "\"x\"", "\"y\"", "`x`"),
+            strings("let a = [\"x\", \"y\"].join(\"-\"); let b = \"x\".concat(\"y\"); let c = String.raw`x`; let d = new TextEncoder(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "String", "fromCharCode", "let", "padStart", "const", "true"),
+            keywords("let a = String.fromCharCode(120); let b = \"\".padStart(3, \"x\"); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"\"", "\"x\""),
+            strings("let a = String.fromCharCode(120); let b = \"\".padStart(3, \"x\"); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "string", "join", "let", "String", "const", "boolean", "true"),
+            keywords("let a: string = [\"x\"].join(\"-\"); let b = String.raw`x`; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"-\"", "`x`"),
+            strings("let a: string = [\"x\"].join(\"-\"); let b = String.raw`x`; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "mut", "String", "push_str", "push", "let", "format!", "let", "String", "let", "true"),
+            keywords("let mut a = String::new(); a.push_str(\"x\"); a.push('y'); let b = format!(\"{}-{}\", a, 1); let c = String::with_capacity(8); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("\"x\"", "'y'", "\"{}-{}\""),
+            strings("let mut a = String::new(); a.push_str(\"x\"); a.push('y'); let b = format!(\"{}-{}\", a, 1); let c = String::with_capacity(8); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("use", "Write", "let", "mut", "String", "write!", "unwrap", "writeln!", "unwrap", "let", "to_string", "let", "true"),
+            keywords("use std::fmt::Write; let mut a = String::new(); write!(a, \"x\").unwrap(); writeln!(a, \"y\").unwrap(); let b = a.to_string(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"y\""),
+            strings("use std::fmt::Write; let mut a = String::new(); write!(a, \"x\").unwrap(); writeln!(a, \"y\").unwrap(); let b = a.to_string(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("local", "table", "concat", "local", "string", "format", "local", "string", "rep", "local", "true"),
+            keywords("local a = table.concat(xs, \"-\")\nlocal b = string.format(\"%s\", a)\nlocal c = string.rep(\"x\", 3)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("\"-\"", "\"%s\"", "\"x\""),
+            strings("local a = table.concat(xs, \"-\")\nlocal b = string.format(\"%s\", a)\nlocal c = string.rep(\"x\", 3)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "table", "concat", "local", "true"),
+            keywords("local a = table.concat(xs)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = table.concat(xs)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("string", "append", "ostringstream", "stringstream", "istringstream", "string_view", "bool", "true"),
+            keywords("std::string a; a.append(\"x\"); std::ostringstream b; b << a; std::stringstream c; std::istringstream d(a); std::string_view e = a; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("std::string a; a.append(\"x\"); std::ostringstream b; b << a; std::stringstream c; std::istringstream d(a); std::string_view e = a; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("auto", "format", "string", "to_string", "bool", "true"),
+            keywords("auto a = std::format(\"{}\", 1); std::string b = std::to_string(2); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("\"{}\""),
+            strings("auto a = std::format(\"{}\", 1); std::string b = std::to_string(2); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("printf", "echo"),
+            keywords("printf \"%s\\n\" \"\$x\"\necho done\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"%s\\n\"", "\"\$x\""),
+            strings("printf \"%s\\n\" \"\$x\"\necho done\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("cat"),
+            keywords("cat <<EOF\nhello\nEOF\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("cat <<EOF\nhello\nEOF\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "content"),
+            keywords("a { content: \"x\"; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("a { content: \"x\"; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("builder", "flag", "true"),
+            keywords("builder: StringBuilder\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("builder: StringBuilder\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("builder", "flag", "true"),
+            keywords("builder = \"StringBuilder\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"StringBuilder\""),
+            strings("builder = \"StringBuilder\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"builder\": \"StringBuilder\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"builder\"", "\"StringBuilder\"", "\"flag\""),
+            strings("{\"builder\": \"StringBuilder\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "builder", "</config"),
+            keywords("<config builder=\"StringBuilder\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"StringBuilder\""),
+            strings("<config builder=\"StringBuilder\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>StringBuilder</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>StringBuilder</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("StringBuilder true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("StringBuilder true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("builder", "flag", "true"),
+            keywords("builder=StringBuilder\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("builder=StringBuilder\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("StringBuilder true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("StringBuilder true", SyntaxLanguage.PLAIN)
         )
     }
 }

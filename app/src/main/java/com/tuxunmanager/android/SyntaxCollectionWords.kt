@@ -4032,3 +4032,82 @@ internal val HASKELL_DUR_WORDS = HASKELL_MAP_WORDS + setOf(
 internal val GROOVY_DUR_WORDS = GROOVY_MAP_WORDS + setOf(
     "TimeDuration"
 )
+
+/** append, appendLine and CharSequence beside StringBuilder and buildString. (v0.1.296 string builder audit). */
+internal val KOTLIN_SB_WORDS = KOTLIN_DUR_WORDS + setOf(
+    "append", "appendLine", "CharSequence", "Appendable",
+    "joinTo"
+)
+
+/** StringJoiner and CharSequence, Appendable beside StringBuilder. (v0.1.296 string builder audit). */
+internal val JAVA_SB_WORDS = JAVA_DUR_WORDS + setOf(
+    "StringJoiner", "CharSequence", "Appendable", "append"
+)
+
+/** joined and StringProtocol beside String and append. (v0.1.296 string builder audit). */
+internal val SWIFT_SB_WORDS = SWIFT_DUR_WORDS + setOf(
+    "joined", "StringProtocol"
+)
+
+/** writeAll, writeln and join beside StringBuffer; write stays plain. (v0.1.296 string builder audit). */
+internal val DART_SB_WORDS = DART_MAP_WORDS + setOf(
+    "writeAll", "writeln", "writeCharCode", "join"
+)
+
+/** StringBuilder, mkString and StringContext beside List. (v0.1.296 string builder audit). */
+internal val SCALA_SB_WORDS = SCALA_DUR_WORDS + setOf(
+    "StringBuilder", "append", "mkString", "StringContext",
+    "addString"
+)
+
+/** Builder and toLazyText, ShowS beside singleton; Data segment stays plain. (v0.1.296 string builder audit). */
+internal val HASKELL_SB_WORDS = HASKELL_DUR_WORDS + setOf(
+    "Builder", "toLazyText", "fromText", "fromString",
+    "fromLazyText", "ShowS", "showString", "byteString"
+)
+
+/** join and concat beside String and StringIO. (v0.1.296 string builder audit). */
+internal val RUBY_SB_WORDS = RUBY_MAP_WORDS + setOf(
+    "join", "concat"
+)
+
+/** Append, AppendLine and AppendJoin beside StringBuilder. (v0.1.296 string builder audit). */
+internal val CSHARP_SB_WORDS = CSHARP_MAP_WORDS + setOf(
+    "Append", "AppendLine", "AppendJoin"
+)
+
+/** join and str_repeat beside implode and sprintf; stored lowercase. (v0.1.296 string builder audit). */
+internal val PHP_SB_WORDS = PHP_QUE_WORDS + setOf(
+    "join", "str_repeat"
+)
+
+/** iodata_to_binary and join beside IO and Enum; iodata stays plain. (v0.1.296 string builder audit). */
+internal val ELIXIR_SB_WORDS = ELIXIR_QUE_WORDS + setOf(
+    "iodata_to_binary", "iodata_length", "join"
+)
+
+/** StringBuilder, StringBuffer and GString beside TimeDuration. (v0.1.296 string builder audit). */
+internal val GROOVY_SB_WORDS = GROOVY_DUR_WORDS + setOf(
+    "StringBuilder", "StringBuffer", "append", "join",
+    "GString"
+)
+
+/** appendString and appendFormat beside NSMutableString. (v0.1.296 string builder audit). */
+internal val OBJECTIVE_C_SB_WORDS = OBJECTIVE_C_MAP_WORDS + setOf(
+    "appendString", "appendFormat"
+)
+
+/** LISTAGG and CONCAT_WS beside CONCAT and GROUP_CONCAT. (v0.1.296 string builder audit). */
+internal val SQL_SB_FUNCTIONS = SQL_ZIP_FUNCTIONS + setOf(
+    "LISTAGG", "CONCAT_WS"
+)
+
+/** WriteString and NewBufferString beside Builder and Buffer; package names stay plain. (v0.1.296 string builder audit). */
+internal val GO_SB_WORDS = GO_QUE_WORDS + setOf(
+    "WriteString", "WriteByte", "WriteRune", "NewBufferString"
+)
+
+/** vasprintf beside asprintf and snprintf. (v0.1.296 string builder audit). */
+internal val C_SB_WORDS = C_STRM_WORDS + setOf(
+    "vasprintf"
+)
