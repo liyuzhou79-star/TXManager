@@ -48350,7 +48350,7 @@ class SyntaxLanguageTest {
                 .filter { it.kind == PythonSpanKind.Keyword }
                 .map { text.substring(it.start, it.end) }
         assertEquals(
-            listOf("double", "sin", "double", "cos", "double", "sqrt", "double", "pow", "double", "fabs", "double", "M_PI", "NSDecimalNumber", "NSDecimalNumber", "BOOL", "YES"),
+            listOf("double", "sin", "double", "cos", "double", "sqrt", "double", "pow", "double", "fabs", "double", "M_PI", "NSDecimalNumber", "NSDecimalNumber", "decimalNumberWithString", "BOOL", "YES"),
             keywords("double a = sin(x); double b = cos(x); double c = sqrt(x); double d = pow(x, y); double e = fabs(x); double f = M_PI; NSDecimalNumber *g = [NSDecimalNumber decimalNumberWithString:s]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
@@ -48436,7 +48436,7 @@ class SyntaxLanguageTest {
             keywords("a = sin x; b = cos x; c = sqrt x; d = pi; e = exp x; f = log x; g = abs x; h = floor x; i = ceiling x; j = round x; z = True", SyntaxLanguage.HASKELL)
         )
         assertEquals(
-            listOf("Complex", "Ratio", "tan", "asin", "atan2", "True"),
+            listOf("Complex", "Ratio", "numerator", "tan", "asin", "atan2", "True"),
             keywords("a = Data.Complex.magnitude z; b = Ratio.numerator r; c = x % y; d = tan x; e = asin x; f = atan2 y x; z = True", SyntaxLanguage.HASKELL)
         )
         assertEquals(
@@ -59159,6 +59159,477 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("StringBuilder true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun big297KotlinJavaPythonJs() {
+        // v0.1.297 big number audit: Kotlin MathContext and RoundingMode, toBigInteger, Java MathContext, Python getcontext and Context, ROUND_HALF_UP, JS BigInt64Array and asIntN dye; HALF_UP stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "BigInteger", "val", "BigDecimal", "val", "MathContext", "val", "RoundingMode", "val", "toBigInteger", "val", "toBigDecimal", "val", "true"),
+            keywords("val a = BigInteger(\"123\"); val b = BigDecimal(\"1.5\"); val c = MathContext(10); val d = RoundingMode.HALF_UP; val e = \"9\".toBigInteger(); val f = 2.toBigDecimal(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("\"123\"", "\"1.5\"", "\"9\""),
+            strings("val a = BigInteger(\"123\"); val b = BigDecimal(\"1.5\"); val c = MathContext(10); val d = RoundingMode.HALF_UP; val e = \"9\".toBigInteger(); val f = 2.toBigDecimal(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "BigDecimal", "val", "RoundingMode", "val", "MathContext", "val", "true"),
+            keywords("val a = BigDecimal.ONE; val b = RoundingMode.DOWN; val c = MathContext.DECIMAL128; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = BigDecimal.ONE; val b = RoundingMode.DOWN; val c = MathContext.DECIMAL128; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("BigInteger", "new", "BigInteger", "BigDecimal", "new", "BigDecimal", "MathContext", "new", "MathContext", "RoundingMode", "RoundingMode", "boolean", "true"),
+            keywords("BigInteger a = new BigInteger(\"123\"); BigDecimal b = new BigDecimal(\"1.5\"); MathContext c = new MathContext(10); RoundingMode d = RoundingMode.HALF_UP; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"123\"", "\"1.5\""),
+            strings("BigInteger a = new BigInteger(\"123\"); BigDecimal b = new BigDecimal(\"1.5\"); MathContext c = new MathContext(10); RoundingMode d = RoundingMode.HALF_UP; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("BigInteger", "BigInteger", "RoundingMode", "RoundingMode", "MathContext", "MathContext", "boolean", "true"),
+            keywords("BigInteger a = BigInteger.ONE; RoundingMode b = RoundingMode.DOWN; MathContext c = MathContext.DECIMAL128; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BigInteger a = BigInteger.ONE; RoundingMode b = RoundingMode.DOWN; MathContext c = MathContext.DECIMAL128; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("from", "decimal", "import", "Decimal", "getcontext", "localcontext", "ROUND_HALF_UP", "from", "fractions", "import", "Fraction", "Decimal", "Fraction", "getcontext", "True"),
+            keywords("from decimal import Decimal, getcontext, localcontext, ROUND_HALF_UP\nfrom fractions import Fraction\na = Decimal(\"1.5\")\nb = Fraction(1, 3)\nc = getcontext()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"1.5\""),
+            strings("from decimal import Decimal, getcontext, localcontext, ROUND_HALF_UP\nfrom fractions import Fraction\na = Decimal(\"1.5\")\nb = Fraction(1, 3)\nc = getcontext()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "decimal", "import", "Context", "DefaultContext", "ROUND_DOWN", "from", "fractions", "import", "Fraction", "Context", "Fraction", "limit_denominator", "True"),
+            keywords("from decimal import Context, DefaultContext, ROUND_DOWN\nfrom fractions import Fraction\na = Context(prec=10)\nb = Fraction(1, 3).limit_denominator(10)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from decimal import Context, DefaultContext, ROUND_DOWN\nfrom fractions import Fraction\na = Context(prec=10)\nb = Fraction(1, 3).limit_denominator(10)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "BigInt", "let", "let", "new", "BigInt64Array", "let", "new", "BigUint64Array", "let", "BigInt", "asIntN", "let", "BigInt", "asUintN", "const", "true"),
+            keywords("let a = BigInt(10); let b = 10n; let c = new BigInt64Array(2); let d = new BigUint64Array(2); let e = BigInt.asIntN(64, a); let f = BigInt.asUintN(64, a); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = BigInt(10); let b = 10n; let c = new BigInt64Array(2); let d = new BigUint64Array(2); let e = BigInt.asIntN(64, a); let f = BigInt.asUintN(64, a); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "BigInt", "asIntN", "let", "new", "BigUint64Array", "const", "true"),
+            keywords("let a = BigInt.asIntN(8, 300n); let b = new BigUint64Array(1); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = BigInt.asIntN(8, 300n); let b = new BigUint64Array(1); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "bigint", "BigInt", "let", "new", "BigInt64Array", "const", "boolean", "true"),
+            keywords("let a: bigint = BigInt(10); let b = new BigInt64Array(2); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: bigint = BigInt(10); let b = new BigInt64Array(2); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun big297GoSwiftScalaHsPhp() {
+        // v0.1.297 big number audit: Go Float and Rat, Word, Swift Decimal and NSDecimalNumberHandler, Scala RoundingMode, Haskell numerator and denominator, PHP bcadd and gmp_add dye; big package name stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "NewInt", "var", "NewFloat", "var", "NewRat", "var", "Int", "var", "Float", "var", "Rat", "var", "true"),
+            keywords("var a = big.NewInt(10)\nvar b = big.NewFloat(1.5)\nvar c = big.NewRat(1, 3)\nvar d big.Int\nvar e big.Float\nvar f big.Rat\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = big.NewInt(10)\nvar b = big.NewFloat(1.5)\nvar c = big.NewRat(1, 3)\nvar d big.Int\nvar e big.Float\nvar f big.Rat\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Word", "var", "new", "Int", "var", "new", "Float", "var", "new", "Rat", "var", "true"),
+            keywords("var a big.Word\nvar b = new(big.Int)\nvar c = new(big.Float)\nvar d = new(big.Rat)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a big.Word\nvar b = new(big.Int)\nvar c = new(big.Float)\nvar d = new(big.Rat)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Decimal", "var", "NSDecimalNumber", "var", "Decimal", "let", "true"),
+            keywords("var a = Decimal(10); var b = NSDecimalNumber(string: \"1.5\"); var c: Decimal = 2; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"1.5\""),
+            strings("var a = Decimal(10); var b = NSDecimalNumber(string: \"1.5\"); var c: Decimal = 2; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "NSDecimalNumberHandler", "false", "false", "false", "false", "let", "true"),
+            keywords("var a = NSDecimalNumberHandler(roundingMode: .plain, scale: 2, raiseOnExactness: false, raiseOnOverflow: false, raiseOnUnderflow: false, raiseOnDivideByZero: false); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = NSDecimalNumberHandler(roundingMode: .plain, scale: 2, raiseOnExactness: false, raiseOnOverflow: false, raiseOnUnderflow: false, raiseOnDivideByZero: false); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("val", "BigInt", "val", "BigDecimal", "val", "BigDecimal", "RoundingMode", "val", "true"),
+            keywords("val a = BigInt(10); val b = BigDecimal(\"1.5\"); val c = BigDecimal.RoundingMode.HALF_UP; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"1.5\""),
+            strings("val a = BigInt(10); val b = BigDecimal(\"1.5\"); val c = BigDecimal.RoundingMode.HALF_UP; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "BigInt", "val", "BigDecimal", "val", "BigDecimal", "RoundingMode", "val", "true"),
+            keywords("val a = BigInt(10); val b = scala.math.BigDecimal(\"1.5\"); val c = BigDecimal.RoundingMode.DOWN; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"1.5\""),
+            strings("val a = BigInt(10); val b = scala.math.BigDecimal(\"1.5\"); val c = BigDecimal.RoundingMode.DOWN; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Integer", "Rational", "numerator", "denominator", "True"),
+            keywords("a :: Integer\nb :: Rational\nc = numerator r\nd = denominator r\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a :: Integer\nb :: Rational\nc = numerator r\nd = denominator r\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Ratio", "Integer", "toRational", "fromIntegral", "True"),
+            keywords("a :: Ratio Integer\nb = toRational x\nc = fromIntegral n\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a :: Ratio Integer\nb = toRational x\nc = fromIntegral n\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "bcadd", "\$b", "bcmul", "\$c", "bcdiv", "\$d", "gmp_add", "\$e", "gmp_init", "\$y", "true"),
+            keywords("<?php \$a = bcadd(\"1\", \"2\"); \$b = bcmul(\"3\", \"4\"); \$c = bcdiv(\"1\", \"3\", 10); \$d = gmp_add(\"1\", \"2\"); \$e = gmp_init(\"123\"); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"1\"", "\"2\"", "\"3\"", "\"4\"", "\"1\"", "\"3\"", "\"1\"", "\"2\"", "\"123\""),
+            strings("<?php \$a = bcadd(\"1\", \"2\"); \$b = bcmul(\"3\", \"4\"); \$c = bcdiv(\"1\", \"3\", 10); \$d = gmp_add(\"1\", \"2\"); \$e = gmp_init(\"123\"); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "bcsub", "\$b", "bccomp", "\$c", "bcpow", "\$d", "bcmod", "\$e", "bcscale", "\$f", "gmp_mul", "\$g", "gmp_strval", "\$f", "\$y", "true"),
+            keywords("<?php \$a = bcsub(\"3\", \"1\"); \$b = bccomp(\"1\", \"2\"); \$c = bcpow(\"2\", \"10\"); \$d = bcmod(\"10\", \"3\"); \$e = bcscale(10); \$f = gmp_mul(\"3\", \"4\"); \$g = gmp_strval(\$f); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("\"3\"", "\"1\"", "\"1\"", "\"2\"", "\"2\"", "\"10\"", "\"10\"", "\"3\"", "\"3\"", "\"4\""),
+            strings("<?php \$a = bcsub(\"3\", \"1\"); \$b = bccomp(\"1\", \"2\"); \$c = bcpow(\"2\", \"10\"); \$d = bcmod(\"10\", \"3\"); \$e = bcscale(10); \$f = gmp_mul(\"3\", \"4\"); \$g = gmp_strval(\$f); \$y = true;", SyntaxLanguage.PHP)
+        )
+    }
+
+    @Test
+    fun big297ElixirCcppObjcSqlConfirm() {
+        // v0.1.297 big number audit: Elixir Decimal, C intmax_t and int_least64_t, C++ __int128 and cpp_int, ObjC NSDecimal and NSDecimalNumberHandler, SQL DEC and MONEY dye; rust, dart, ruby, csharp, lua, groovy, shell and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Decimal", "Decimal", "Integer", "true"),
+            keywords("a = Decimal.new(\"1.5\")\nb = Decimal.add(a, a)\nc = Integer.parse(\"123\")\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("\"1.5\"", "\"123\""),
+            strings("a = Decimal.new(\"1.5\")\nb = Decimal.add(a, a)\nc = Integer.parse(\"123\")\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("Decimal", "Decimal", "true"),
+            keywords("a = %Decimal{}\nb = Decimal.Context.get()\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = %Decimal{}\nb = Decimal.Context.get()\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int64_t", "uint64_t", "intmax_t", "uintmax_t", "bool", "true"),
+            keywords("int64_t a = 10; uint64_t b = 20; intmax_t c = 1; uintmax_t d = 2; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int64_t a = 10; uint64_t b = 20; intmax_t c = 1; uintmax_t d = 2; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int_least64_t", "uint_least64_t", "int_fast64_t", "uint_fast64_t", "bool", "true"),
+            keywords("int_least64_t a = 10; uint_least64_t b = 20; int_fast64_t c = 1; uint_fast64_t d = 2; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int_least64_t a = 10; uint_least64_t b = 20; int_fast64_t c = 1; uint_fast64_t d = 2; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int64_t", "uint64_t", "__int128", "unsigned", "__int128", "bool", "true"),
+            keywords("std::int64_t a = 10; std::uint64_t b = 20; __int128 c = 1; unsigned __int128 d = 2; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::int64_t a = 10; std::uint64_t b = 20; __int128 c = 1; unsigned __int128 d = 2; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("cpp_int", "cpp_dec_float_50", "bool", "true"),
+            keywords("boost::multiprecision::cpp_int a = 10; boost::multiprecision::cpp_dec_float_50 b = 1; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("boost::multiprecision::cpp_int a = 10; boost::multiprecision::cpp_dec_float_50 b = 1; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSDecimalNumber", "NSDecimalNumber", "decimalNumberWithString", "NSDecimal", "decimalValue", "BOOL", "YES"),
+            keywords("NSDecimalNumber *a = [NSDecimalNumber decimalNumberWithString:@\"1.5\"]; NSDecimal b = [a decimalValue]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"1.5\""),
+            strings("NSDecimalNumber *a = [NSDecimalNumber decimalNumberWithString:@\"1.5\"]; NSDecimal b = [a decimalValue]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSDecimalNumberHandler", "NSDecimalNumberHandler", "defaultDecimalNumberHandler", "id", "NSDecimalNumberBehaviors", "BOOL", "YES"),
+            keywords("NSDecimalNumberHandler *a = [NSDecimalNumberHandler defaultDecimalNumberHandler]; id<NSDecimalNumberBehaviors> b = a; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSDecimalNumberHandler *a = [NSDecimalNumberHandler defaultDecimalNumberHandler]; id<NSDecimalNumberBehaviors> b = a; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "CAST", "AS", "DECIMAL", "CAST", "AS", "NUMERIC", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CAST(x AS DECIMAL(38, 10)), CAST(y AS NUMERIC(20, 2)) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT CAST(x AS DECIMAL(38, 10)), CAST(y AS NUMERIC(20, 2)) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "CAST", "AS", "DEC", "CAST", "AS", "MONEY", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT CAST(x AS DEC(10, 2)), CAST(y AS MONEY) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT CAST(x AS DEC(10, 2)), CAST(y AS MONEY) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("let", "i128", "let", "u128", "let", "i64", "let", "u64", "let", "true"),
+            keywords("let a: i128 = 10; let b: u128 = 20; let c: i64 = 1; let d: u64 = 2; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: i128 = 10; let b: u128 = 20; let c: i64 = 1; let d: u64 = 2; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "BigInt", "var", "BigInt", "parse", "var", "toRadixString", "var", "true"),
+            keywords("var a = BigInt.from(10); var b = BigInt.parse(\"123\"); var c = a.toRadixString(16); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"123\""),
+            strings("var a = BigInt.from(10); var b = BigInt.parse(\"123\"); var c = a.toRadixString(16); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "BigInt", "var", "BigInt", "var", "BigInt", "var", "true"),
+            keywords("var a = BigInt.one; var b = BigInt.two; var c = BigInt.zero; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = BigInt.one; var b = BigInt.two; var c = BigInt.zero; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("BigDecimal", "Rational", "to_r", "true"),
+            keywords("a = BigDecimal(\"1.5\")\nb = Rational(1, 3)\nc = 10.to_r\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"1.5\""),
+            strings("a = BigDecimal(\"1.5\")\nb = Rational(1, 3)\nc = 10.to_r\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("require", "BigDecimal", "to_s", "true"),
+            keywords("require \"bigdecimal\"\na = BigDecimal(\"1.5\")\nb = a.to_s(\"F\")\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("\"bigdecimal\"", "\"1.5\"", "\"F\""),
+            strings("require \"bigdecimal\"\na = BigDecimal(\"1.5\")\nb = a.to_s(\"F\")\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("decimal", "var", "new", "BigInteger", "var", "BigInteger", "Parse", "bool", "true"),
+            keywords("decimal a = 1.5m; var b = new BigInteger(10); var c = BigInteger.Parse(\"123\"); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"123\""),
+            strings("decimal a = 1.5m; var b = new BigInteger(10); var c = BigInteger.Parse(\"123\"); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "BigInteger", "var", "BigInteger", "decimal", "decimal", "bool", "true"),
+            keywords("var a = BigInteger.Zero; var b = BigInteger.One; decimal c = decimal.MaxValue; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = BigInteger.Zero; var b = BigInteger.One; decimal c = decimal.MaxValue; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("local", "math", "maxinteger", "local", "math", "mininteger", "local", "math", "tointeger", "local", "true"),
+            keywords("local a = math.maxinteger\nlocal b = math.mininteger\nlocal c = math.tointeger(1.5)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = math.maxinteger\nlocal b = math.mininteger\nlocal c = math.tointeger(1.5)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "math", "type", "local", "math", "maxinteger", "local", "true"),
+            keywords("local a = math.type(10)\nlocal b = math.maxinteger\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = math.type(10)\nlocal b = math.maxinteger\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("def", "new", "BigInteger", "def", "new", "BigDecimal", "def", "toBigInteger", "def", "toBigDecimal", "def", "true"),
+            keywords("def a = new BigInteger(\"123\"); def b = new BigDecimal(\"1.5\"); def c = \"9\".toBigInteger(); def d = 2.toBigDecimal(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"123\"", "\"1.5\"", "\"9\""),
+            strings("def a = new BigInteger(\"123\"); def b = new BigDecimal(\"1.5\"); def c = \"9\".toBigInteger(); def d = 2.toBigDecimal(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "def", "def", "new", "BigDecimal", "def", "true"),
+            keywords("def a = 123G; def b = 1.5G; def c = new BigDecimal(\"2.5\"); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"2.5\""),
+            strings("def a = 123G; def b = 1.5G; def c = new BigDecimal(\"2.5\"); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("echo", "bc"),
+            keywords("echo \"1+2\" | bc\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"1+2\""),
+            strings("echo \"1+2\" | bc\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("declare", "echo"),
+            keywords("declare -i n=10\necho \$n\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$n"),
+            strings("declare -i n=10\necho \$n\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "width"),
+            keywords("a { width: 123456789px; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { width: 123456789px; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("big", "flag", "true"),
+            keywords("big: 123456789\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("big: 123456789\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("big", "flag", "true"),
+            keywords("big = 123456789\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("big = 123456789\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"big\": 123456789, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"big\"", "\"flag\""),
+            strings("{\"big\": 123456789, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "big", "</config"),
+            keywords("<config big=\"123456789\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"123456789\""),
+            strings("<config big=\"123456789\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>BigInteger</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>BigInteger</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("BigInteger true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BigInteger true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("big", "flag", "true"),
+            keywords("big=123456789\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("big=123456789\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("BigInteger true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BigInteger true", SyntaxLanguage.PLAIN)
         )
     }
 }

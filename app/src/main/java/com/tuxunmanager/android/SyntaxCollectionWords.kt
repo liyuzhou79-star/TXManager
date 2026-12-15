@@ -4111,3 +4111,81 @@ internal val GO_SB_WORDS = GO_QUE_WORDS + setOf(
 internal val C_SB_WORDS = C_STRM_WORDS + setOf(
     "vasprintf"
 )
+
+/** MathContext and RoundingMode, toBigInteger beside BigInteger and BigDecimal; HALF_UP stays plain. (v0.1.297 big number audit). */
+internal val KOTLIN_BIG_WORDS = KOTLIN_SB_WORDS + setOf(
+    "MathContext", "RoundingMode", "toBigInteger", "toBigDecimal"
+)
+
+/** MathContext and RoundingMode beside BigInteger and BigDecimal; HALF_UP stays plain. (v0.1.297 big number audit). */
+internal val JAVA_BIG_WORDS = JAVA_SB_WORDS + setOf(
+    "MathContext", "RoundingMode"
+)
+
+/** getcontext and localcontext, Context and ROUND_HALF_UP beside Decimal and Fraction. (v0.1.297 big number audit). */
+internal val PYTHON_BIG_WORDS = PYTHON_MAP_WORDS + setOf(
+    "getcontext", "localcontext", "Context", "DefaultContext",
+    "limit_denominator", "ROUND_HALF_UP", "ROUND_DOWN", "ROUND_UP",
+    "ROUND_CEILING", "ROUND_FLOOR", "ROUND_HALF_EVEN", "ROUND_HALF_DOWN",
+    "ROUND_05UP"
+)
+
+/** BigInt64Array and BigUint64Array, asIntN beside BigInt; TypeScript inherits. (v0.1.297 big number audit). */
+internal val JAVASCRIPT_BIG_WORDS = JAVASCRIPT_DUR_WORDS + setOf(
+    "BigInt64Array", "BigUint64Array", "asIntN", "asUintN"
+)
+
+/** Float, Rat and Word beside Int and NewInt; big package name stays plain. (v0.1.297 big number audit). */
+internal val GO_BIG_WORDS = GO_SB_WORDS + setOf(
+    "Float", "Rat", "Word"
+)
+
+/** Decimal and NSDecimalNumberHandler beside NSDecimalNumber. (v0.1.297 big number audit). */
+internal val SWIFT_BIG_WORDS = SWIFT_SB_WORDS + setOf(
+    "Decimal", "NSDecimalNumberHandler"
+)
+
+/** RoundingMode beside BigInt and BigDecimal; HALF_UP stays plain. (v0.1.297 big number audit). */
+internal val SCALA_BIG_WORDS = SCALA_SB_WORDS + setOf(
+    "RoundingMode"
+)
+
+/** numerator and denominator beside Integer and Rational. (v0.1.297 big number audit). */
+internal val HASKELL_BIG_WORDS = HASKELL_SB_WORDS + setOf(
+    "numerator", "denominator"
+)
+
+/** bcadd and bcmul, gmp_add and gmp_init; stored lowercase. (v0.1.297 big number audit). */
+internal val PHP_BIG_WORDS = PHP_SB_WORDS + setOf(
+    "bcadd", "bcsub", "bcmul", "bcdiv",
+    "bcmod", "bccomp", "bcpow", "bcpowmod",
+    "bcsqrt", "bcscale", "gmp_add", "gmp_sub",
+    "gmp_mul", "gmp_init", "gmp_strval"
+)
+
+/** Decimal beside Integer; new and add stay plain. (v0.1.297 big number audit). */
+internal val ELIXIR_BIG_WORDS = ELIXIR_SB_WORDS + setOf(
+    "Decimal"
+)
+
+/** intmax_t and uintmax_t, int_least64_t beside int64_t and uint64_t. (v0.1.297 big number audit). */
+internal val C_BIG_WORDS = C_SB_WORDS + setOf(
+    "intmax_t", "uintmax_t", "int_least64_t", "uint_least64_t",
+    "int_fast64_t", "uint_fast64_t"
+)
+
+/** __int128 and cpp_int, cpp_dec_float_50 beside int64_t; boost segment stays plain. (v0.1.297 big number audit). */
+internal val CPLUSPLUS_BIG_WORDS = CPLUSPLUS_MAP_WORDS + setOf(
+    "__int128", "cpp_int", "cpp_dec_float_50"
+)
+
+/** NSDecimal and decimalNumberWithString, NSDecimalNumberHandler beside NSDecimalNumber. (v0.1.297 big number audit). */
+internal val OBJECTIVE_C_BIG_WORDS = OBJECTIVE_C_SB_WORDS + setOf(
+    "NSDecimal", "decimalNumberWithString", "decimalValue", "NSDecimalNumberHandler",
+    "defaultDecimalNumberHandler", "NSDecimalNumberBehaviors"
+)
+
+/** DEC and MONEY beside DECIMAL and NUMERIC. (v0.1.297 big number audit). */
+internal val SQL_BIG_FUNCTIONS = SQL_SB_FUNCTIONS + setOf(
+    "DEC", "MONEY"
+)
