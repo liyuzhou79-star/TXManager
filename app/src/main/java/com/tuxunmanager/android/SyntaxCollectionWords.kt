@@ -4543,3 +4543,69 @@ internal val OBJECTIVE_C_FONT_WORDS = OBJECTIVE_C_GEO_WORDS + setOf(
     "CTFontDescriptorCreateWithNameAndSize", "NSFontManager", "systemFontOfSize", "boldSystemFontOfSize",
     "italicSystemFontOfSize"
 )
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val KOTLIN_ANIM_WORDS = KOTLIN_FONT_WORDS + setOf(
+    "AnimationSpec", "TweenSpec", "SpringSpec", "KeyframesSpec",
+    "SnapSpec", "RepeatableSpec", "InfiniteRepeatableSpec", "AnimationState",
+    "Animatable", "animateFloatAsState", "animateColorAsState", "animateDpAsState",
+    "animateIntAsState", "animateValueAsState", "updateTransition", "rememberInfiniteTransition",
+    "AnimatedVisibility", "AnimatedContent", "Crossfade", "tween",
+    "keyframes", "repeatable", "infiniteRepeatable"
+)
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val JAVA_ANIM_WORDS = JAVA_FONT_WORDS + setOf(
+    "Animator", "ObjectAnimator", "ValueAnimator", "AnimatorSet",
+    "TimeInterpolator", "LinearInterpolator", "AccelerateDecelerateInterpolator", "AnimationUtils",
+    "LayoutTransition", "TransitionManager", "Scene", "ChangeBounds",
+    "Fade", "Slide", "Explode", "AutoTransition"
+)
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val JAVASCRIPT_ANIM_WORDS = JAVASCRIPT_FONT_WORDS + setOf(
+    "Animation", "KeyframeEffect", "AnimationEffect", "AnimationTimeline",
+    "DocumentTimeline", "cancelAnimationFrame", "getAnimations"
+)
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val SWIFT_ANIM_WORDS = SWIFT_FONT_WORDS + setOf(
+    "withAnimation", "Animation", "Animatable", "matchedGeometryEffect"
+)
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val DART_ANIM_WORDS = DART_FONT_WORDS + setOf(
+    "AnimationController", "Animation", "Tween", "ColorTween",
+    "CurvedAnimation", "AnimatedBuilder", "AnimatedContainer", "AnimatedOpacity",
+    "Hero", "Curves", "AnimationStatus", "TickerProvider"
+)
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val SCALA_ANIM_WORDS = SCALA_FONT_WORDS + setOf(
+    "AnimationTimer", "Animator", "ObjectAnimator", "ValueAnimator",
+    "AnimatorSet", "TimeInterpolator", "LinearInterpolator", "AccelerateDecelerateInterpolator",
+    "AnimationUtils", "LayoutTransition", "TransitionManager", "Scene",
+    "ChangeBounds", "Fade", "Slide", "Explode",
+    "AutoTransition"
+)
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val CSHARP_ANIM_WORDS = CSHARP_FONT_WORDS + setOf(
+    "Storyboard", "DoubleAnimation", "ColorAnimation", "ThicknessAnimation",
+    "BeginStoryboard", "EasingFunction", "QuadraticEase", "CubicEase",
+    "SineEase", "BackEase", "BounceEase", "ElasticEase"
+)
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val GROOVY_ANIM_WORDS = GROOVY_FONT_WORDS + setOf(
+    "Animator", "ObjectAnimator", "ValueAnimator", "AnimatorSet",
+    "TimeInterpolator", "LinearInterpolator", "AccelerateDecelerateInterpolator", "AnimationUtils",
+    "LayoutTransition", "TransitionManager", "Scene", "ChangeBounds",
+    "Fade", "Slide", "Explode", "AutoTransition"
+)
+
+/** Animation and transition words beside the previous audit set. (v0.1.302 animation audit). */
+internal val OBJECTIVE_C_ANIM_WORDS = OBJECTIVE_C_FONT_WORDS + setOf(
+    "UIViewPropertyAnimator", "CABasicAnimation", "CAKeyframeAnimation", "CASpringAnimation",
+    "CATransition", "CAAnimationGroup", "CAMediaTimingFunction"
+)

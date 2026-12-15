@@ -61317,4 +61317,411 @@ class SyntaxLanguageTest {
             strings("Font bold true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun anim302KotlinJavaJsSwift() {
+        // v0.1.302 animation audit: Kotlin AnimationSpec and Animatable and AnimatedVisibility, Java Animator and ObjectAnimator and Fade, JS Animation and KeyframeEffect, Swift withAnimation and Animation dye; spring and snap and animate and transition stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "AnimationSpec", "Float", "tween", "val", "TweenSpec", "Float", "tween", "val", "SpringSpec", "Float", "val", "KeyframesSpec", "Float", "keyframes", "val", "SnapSpec", "Float", "val", "RepeatableSpec", "Float", "repeatable", "tween", "val", "InfiniteRepeatableSpec", "Float", "infiniteRepeatable", "tween", "val", "AnimationState", "val", "Animatable", "val", "animateFloatAsState", "val", "animateColorAsState", "Color", "val", "animateDpAsState", "val", "animateIntAsState", "val", "animateValueAsState", "val", "updateTransition", "true", "val", "rememberInfiniteTransition", "val", "AnimatedVisibility", "true", "val", "AnimatedContent", "true", "val", "Crossfade", "true", "val", "true"),
+            keywords("val a: AnimationSpec<Float> = tween(300); val b: TweenSpec<Float> = tween(); val c: SpringSpec<Float> = spring(); val d: KeyframesSpec<Float> = keyframes { }; val e: SnapSpec<Float> = snap(); val f: RepeatableSpec<Float> = repeatable(2, tween()); val g: InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween()); val h = AnimationState(0f); val i = Animatable(0f); val j = animateFloatAsState(1f); val k = animateColorAsState(Color.Red); val l = animateDpAsState(4.dp); val m = animateIntAsState(2); val n = animateValueAsState(1f); val o = updateTransition(true); val p = rememberInfiniteTransition(); val q = AnimatedVisibility(true) { }; val r = AnimatedContent(true) { }; val s = Crossfade(true) { }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: AnimationSpec<Float> = tween(300); val b: TweenSpec<Float> = tween(); val c: SpringSpec<Float> = spring(); val d: KeyframesSpec<Float> = keyframes { }; val e: SnapSpec<Float> = snap(); val f: RepeatableSpec<Float> = repeatable(2, tween()); val g: InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween()); val h = AnimationState(0f); val i = Animatable(0f); val j = animateFloatAsState(1f); val k = animateColorAsState(Color.Red); val l = animateDpAsState(4.dp); val m = animateIntAsState(2); val n = animateValueAsState(1f); val o = updateTransition(true); val p = rememberInfiniteTransition(); val q = AnimatedVisibility(true) { }; val r = AnimatedContent(true) { }; val s = Crossfade(true) { }; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "val", "val", "tween", "val", "true"),
+            keywords("val a = spring(); val b = snap(); val c = tween(300); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = spring(); val b = snap(); val c = tween(300); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Animator", "null", "ObjectAnimator", "ObjectAnimator", "ValueAnimator", "ValueAnimator", "AnimatorSet", "new", "AnimatorSet", "TimeInterpolator", "null", "LinearInterpolator", "new", "LinearInterpolator", "AccelerateDecelerateInterpolator", "new", "AccelerateDecelerateInterpolator", "int", "AnimationUtils", "LayoutTransition", "new", "LayoutTransition", "TransitionManager", "Scene", "null", "ChangeBounds", "new", "ChangeBounds", "Fade", "new", "Fade", "Slide", "new", "Slide", "Explode", "new", "Explode", "AutoTransition", "new", "AutoTransition", "boolean", "true"),
+            keywords("Animator a = null; ObjectAnimator b = ObjectAnimator.ofFloat(v, \"x\", 1f); ValueAnimator c = ValueAnimator.ofInt(0, 1); AnimatorSet d = new AnimatorSet(); TimeInterpolator e = null; LinearInterpolator f = new LinearInterpolator(); AccelerateDecelerateInterpolator g = new AccelerateDecelerateInterpolator(); int h = AnimationUtils.loadAnimation(ctx, 0); LayoutTransition i = new LayoutTransition(); TransitionManager.beginDelayedTransition(root); Scene j = null; ChangeBounds k = new ChangeBounds(); Fade l = new Fade(); Slide m = new Slide(); Explode n = new Explode(); AutoTransition o = new AutoTransition(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("Animator a = null; ObjectAnimator b = ObjectAnimator.ofFloat(v, \"x\", 1f); ValueAnimator c = ValueAnimator.ofInt(0, 1); AnimatorSet d = new AnimatorSet(); TimeInterpolator e = null; LinearInterpolator f = new LinearInterpolator(); AccelerateDecelerateInterpolator g = new AccelerateDecelerateInterpolator(); int h = AnimationUtils.loadAnimation(ctx, 0); LayoutTransition i = new LayoutTransition(); TransitionManager.beginDelayedTransition(root); Scene j = null; ChangeBounds k = new ChangeBounds(); Fade l = new Fade(); Slide m = new Slide(); Explode n = new Explode(); AutoTransition o = new AutoTransition(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("null", "null", "boolean", "true"),
+            keywords("AnimatorListener a = null; Animation b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AnimatorListener a = null; Animation b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "new", "Animation", "new", "KeyframeEffect", "document", "let", "new", "AnimationEffect", "let", "new", "AnimationTimeline", "let", "new", "DocumentTimeline", "let", "requestAnimationFrame", "cancelAnimationFrame", "let", "getAnimations", "let", "const", "true"),
+            keywords("let a = new Animation(new KeyframeEffect(el, [], 300), document.timeline); let b = new AnimationEffect(); let c = new AnimationTimeline(); let d = new DocumentTimeline(); let e = requestAnimationFrame(fn); cancelAnimationFrame(e); let f = el.getAnimations(); let g = el.animate([], 300); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = new Animation(new KeyframeEffect(el, [], 300), document.timeline); let b = new AnimationEffect(); let c = new AnimationTimeline(); let d = new DocumentTimeline(); let e = requestAnimationFrame(fn); cancelAnimationFrame(e); let f = el.getAnimations(); let g = el.animate([], 300); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "let", "requestAnimationFrame", "const", "true"),
+            keywords("let a = el.animate([], 300); let b = requestAnimationFrame(fn); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = el.animate([], 300); let b = requestAnimationFrame(fn); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Animation", "let", "KeyframeEffect", "new", "KeyframeEffect", "let", "DocumentTimeline", "document", "const", "boolean", "true"),
+            keywords("let a: Animation = el.animate([], 300); let b: KeyframeEffect = new KeyframeEffect(el, [], 300); let c: DocumentTimeline = document.timeline; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Animation = el.animate([], 300); let b: KeyframeEffect = new KeyframeEffect(el, [], 300); let c: DocumentTimeline = document.timeline; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "withAnimation", "var", "Animation", "var", "Animatable", "var", "matchedGeometryEffect", "in", "var", "var", "Animation", "var", "Animation", "var", "Animation", "let", "true"),
+            keywords("var a = withAnimation(.spring()) { x = 1 }; var b: Animation = .easeInOut; var c = Animatable(); var d = matchedGeometryEffect(id: \"x\", in: ns); var e = transition(.opacity); var f = Animation.spring(); var g = Animation.easeInOut; var h = Animation.linear; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = withAnimation(.spring()) { x = 1 }; var b: Animation = .easeInOut; var c = Animatable(); var d = matchedGeometryEffect(id: \"x\", in: ns); var e = transition(.opacity); var f = Animation.spring(); var g = Animation.easeInOut; var h = Animation.linear; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "var", "Animation", "var", "Animation", "var", "Animation", "let", "true"),
+            keywords("var a = transition(.opacity); var b = Animation.spring(); var c = Animation.easeInOut; var d = Animation.linear; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = transition(.opacity); var b = Animation.spring(); var c = Animation.easeInOut; var d = Animation.linear; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun anim302DartScalaCsGroovy() {
+        // v0.1.302 animation audit: Dart AnimationController and Tween and Hero, Scala AnimationTimer and Animator, C# Storyboard and DoubleAnimation, Groovy Animator and Fade dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "AnimationController", "this", "var", "Animation", "double", "var", "Tween", "double", "var", "ColorTween", "Colors", "var", "CurvedAnimation", "Curves", "var", "AnimatedBuilder", "var", "AnimatedContainer", "Duration", "var", "AnimatedOpacity", "Duration", "var", "Hero", "var", "Curves", "var", "AnimationStatus", "var", "TickerProvider", "var", "true"),
+            keywords("var a = AnimationController(vsync: this); var b = Animation<double>(); var c = Tween<double>(begin: 0, end: 1); var d = ColorTween(begin: Colors.red); var e = CurvedAnimation(parent: a, curve: Curves.easeInOut); var f = AnimatedBuilder(animation: a, builder: (c, w) => w); var g = AnimatedContainer(duration: Duration(milliseconds: 300)); var h = AnimatedOpacity(opacity: 1, duration: Duration(milliseconds: 300)); var i = Hero(tag: \"x\", child: w); var j = Curves.linear; var k = AnimationStatus.completed; var l = TickerProvider(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = AnimationController(vsync: this); var b = Animation<double>(); var c = Tween<double>(begin: 0, end: 1); var d = ColorTween(begin: Colors.red); var e = CurvedAnimation(parent: a, curve: Curves.easeInOut); var f = AnimatedBuilder(animation: a, builder: (c, w) => w); var g = AnimatedContainer(duration: Duration(milliseconds: 300)); var h = AnimatedOpacity(opacity: 1, duration: Duration(milliseconds: 300)); var i = Hero(tag: \"x\", child: w); var j = Curves.linear; var k = AnimationStatus.completed; var l = TickerProvider(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Curves", "var", "Hero", "var", "true"),
+            keywords("var a = Curves.easeInOut; var b = Hero(tag: \"x\", child: w); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("var a = Curves.easeInOut; var b = Hero(tag: \"x\", child: w); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "new", "AnimationTimer", "val", "Animator", "null", "val", "ObjectAnimator", "val", "true"),
+            keywords("val a = new AnimationTimer(); val b: Animator = null; val c = ObjectAnimator.ofFloat(v, \"x\", 1f); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("val a = new AnimationTimer(); val b: Animator = null; val c = ObjectAnimator.ofFloat(v, \"x\", 1f); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "new", "AnimationTimer", "val", "true"),
+            keywords("val a = new AnimationTimer(); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = new AnimationTimer(); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Storyboard", "new", "Storyboard", "DoubleAnimation", "new", "DoubleAnimation", "ColorAnimation", "new", "ColorAnimation", "ThicknessAnimation", "new", "ThicknessAnimation", "BeginStoryboard", "new", "BeginStoryboard", "EasingFunction", "null", "QuadraticEase", "new", "QuadraticEase", "CubicEase", "new", "CubicEase", "SineEase", "new", "SineEase", "BackEase", "new", "BackEase", "BounceEase", "new", "BounceEase", "ElasticEase", "new", "ElasticEase", "bool", "true"),
+            keywords("Storyboard a = new Storyboard(); DoubleAnimation b = new DoubleAnimation(); ColorAnimation c = new ColorAnimation(); ThicknessAnimation d = new ThicknessAnimation(); BeginStoryboard e = new BeginStoryboard(); EasingFunction f = null; QuadraticEase g = new QuadraticEase(); CubicEase h = new CubicEase(); SineEase i = new SineEase(); BackEase j = new BackEase(); BounceEase k = new BounceEase(); ElasticEase l = new ElasticEase(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Storyboard a = new Storyboard(); DoubleAnimation b = new DoubleAnimation(); ColorAnimation c = new ColorAnimation(); ThicknessAnimation d = new ThicknessAnimation(); BeginStoryboard e = new BeginStoryboard(); EasingFunction f = null; QuadraticEase g = new QuadraticEase(); CubicEase h = new CubicEase(); SineEase i = new SineEase(); BackEase j = new BackEase(); BounceEase k = new BounceEase(); ElasticEase l = new ElasticEase(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Storyboard", "null", "bool", "true"),
+            keywords("Storyboard a = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Storyboard a = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Animator", "null", "ObjectAnimator", "ObjectAnimator", "ValueAnimator", "ValueAnimator", "AnimatorSet", "new", "AnimatorSet", "def", "true"),
+            keywords("Animator a = null; ObjectAnimator b = ObjectAnimator.ofFloat(v, \"x\", 1f); ValueAnimator c = ValueAnimator.ofInt(0, 1); AnimatorSet d = new AnimatorSet(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("Animator a = null; ObjectAnimator b = ObjectAnimator.ofFloat(v, \"x\", 1f); ValueAnimator c = ValueAnimator.ofInt(0, 1); AnimatorSet d = new AnimatorSet(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("Fade", "new", "Fade", "def", "true"),
+            keywords("Fade a = new Fade(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Fade a = new Fade(); def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun anim302ObjcCssConfirm() {
+        // v0.1.302 animation audit: ObjC UIViewPropertyAnimator and CABasicAnimation dye; CSS keyframes and transition and animation and transform confirm unchanged, ease and linear and infinite values and assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("UIViewPropertyAnimator", "nil", "CABasicAnimation", "CABasicAnimation", "CAKeyframeAnimation", "CAKeyframeAnimation", "CASpringAnimation", "CASpringAnimation", "CATransition", "CATransition", "CAAnimationGroup", "CAAnimationGroup", "CAMediaTimingFunction", "CAMediaTimingFunction", "BOOL", "YES"),
+            keywords("UIViewPropertyAnimator *a = nil; CABasicAnimation *b = [CABasicAnimation animationWithKeyPath:@\"x\"]; CAKeyframeAnimation *c = [CAKeyframeAnimation animationWithKeyPath:@\"x\"]; CASpringAnimation *d = [CASpringAnimation animationWithKeyPath:@\"x\"]; CATransition *e = [CATransition animation]; CAAnimationGroup *f = [CAAnimationGroup animation]; CAMediaTimingFunction *g = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("\"x\"", "\"x\"", "\"x\""),
+            strings("UIViewPropertyAnimator *a = nil; CABasicAnimation *b = [CABasicAnimation animationWithKeyPath:@\"x\"]; CAKeyframeAnimation *c = [CAKeyframeAnimation animationWithKeyPath:@\"x\"]; CASpringAnimation *d = [CASpringAnimation animationWithKeyPath:@\"x\"]; CATransition *e = [CATransition animation]; CAAnimationGroup *f = [CAAnimationGroup animation]; CAMediaTimingFunction *g = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("nil", "BOOL", "YES"),
+            keywords("CAAnimation *a = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CAAnimation *a = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("@keyframes", "from", "opacity", "to", "opacity", "a", "transition", "animation", "transform"),
+            keywords("@keyframes fade { from { opacity: 0; } to { opacity: 1; } } a { transition: opacity 300ms ease; animation: fade 1s linear infinite; transform: translateX(4px) scale(2); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("@keyframes fade { from { opacity: 0; } to { opacity: 1; } } a { transition: opacity 300ms ease; animation: fade 1s linear infinite; transform: translateX(4px) scale(2); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("@keyframes", "from", "opacity", "a", "transition", "animation", "transform"),
+            keywords("@keyframes fade { from { opacity: 0; } } a { transition: all 1s ease-in-out; animation: fade 2s ease infinite alternate; transform: rotate(1turn); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("@keyframes fade { from { opacity: 0; } } a { transition: all 1s ease-in-out; animation: fade 2s ease infinite alternate; transform: rotate(1turn); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("import", "as", "from", "import", "True"),
+            keywords("import matplotlib.animation as animation\nfrom matplotlib.animation import FuncAnimation\na = animation.FuncAnimation(fig, fn)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import matplotlib.animation as animation\nfrom matplotlib.animation import FuncAnimation\na = animation.FuncAnimation(fig, fn)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import matplotlib\na = matplotlib.animation\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import matplotlib\na = matplotlib.animation\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 300; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 300; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 300\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 300\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 300\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 300\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 300\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 300\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 300; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 300; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 300\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 300\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 300\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 300\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 300; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 300; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 300; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 300; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("animation", "flag", "true"),
+            keywords("animation: fade\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("animation: fade\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("animation", "flag", "true"),
+            keywords("animation = \"fade\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"fade\""),
+            strings("animation = \"fade\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"animation\": \"fade\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"animation\"", "\"fade\"", "\"flag\""),
+            strings("{\"animation\": \"fade\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "animation", "</config"),
+            keywords("<config animation=\"fade\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"fade\""),
+            strings("<config animation=\"fade\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "style", "</p"),
+            keywords("<p style=\"animation: fade\">Anim</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"animation: fade\""),
+            strings("<p style=\"animation: fade\">Anim</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Animation **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Animation **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("animation", "flag", "true"),
+            keywords("animation=fade\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("animation=fade\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Animation fade true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Animation fade true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Animation spring true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Animation spring true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
