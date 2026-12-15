@@ -3723,3 +3723,118 @@ internal val OBJECTIVE_C_ZIP_WORDS = OBJECTIVE_C_LOCK_WORDS + setOf(
 internal val SQL_ZIP_FUNCTIONS = SQL_LOCK_FUNCTIONS + setOf(
     "COMPRESS", "UNCOMPRESS"
 )
+
+/** ByteArrayInputStream and StringReader, DataInputStream beside InputStream. (v0.1.292 stream and buffer audit). */
+internal val KOTLIN_STRM_WORDS = KOTLIN_ZIP_WORDS + setOf(
+    "ByteArrayInputStream", "ByteArrayOutputStream", "StringReader", "StringWriter",
+    "DataInputStream", "DataOutputStream", "ObjectInputStream", "ObjectOutputStream",
+    "PipedInputStream", "PipedOutputStream", "FilterInputStream", "FilterOutputStream",
+    "PushbackInputStream", "PushbackReader", "SequenceInputStream", "CharArrayReader",
+    "CharArrayWriter", "LineNumberReader", "BufferedInputStream", "BufferedOutputStream",
+    "FileReader", "FileWriter"
+)
+
+/** StringReader and DataInputStream, Closeable beside BufferedReader. (v0.1.292 stream and buffer audit). */
+internal val JAVA_STRM_WORDS = JAVA_ZIP_WORDS + setOf(
+    "StringReader", "StringWriter", "DataInputStream", "DataOutputStream",
+    "ObjectInputStream", "ObjectOutputStream", "PipedInputStream", "PipedOutputStream",
+    "FilterInputStream", "FilterOutputStream", "PushbackInputStream", "PushbackReader",
+    "SequenceInputStream", "CharArrayReader", "CharArrayWriter", "LineNumberReader",
+    "BufferedInputStream", "BufferedOutputStream", "Closeable", "Flushable"
+)
+
+/** BytesIO and StringIO, BufferedReader beside open; io module stays plain. (v0.1.292 stream and buffer audit). */
+internal val PYTHON_STRM_WORDS = PYTHON_ZIP_WORDS + setOf(
+    "BytesIO", "StringIO", "BufferedReader", "BufferedWriter",
+    "TextIOWrapper", "BufferedRWPair", "RawIOBase", "IOBase",
+    "TextIOBase", "BufferedIOBase"
+)
+
+/** ReadableStream and TransformStream, TextDecoderStream beside CompressionStream; TypeScript inherits. (v0.1.292 stream and buffer audit). */
+internal val JAVASCRIPT_STRM_WORDS = JAVASCRIPT_ZIP_WORDS + setOf(
+    "ReadableStream", "WritableStream", "TransformStream", "TextDecoderStream",
+    "TextEncoderStream", "ReadableStreamDefaultReader", "WritableStreamDefaultWriter", "ByteLengthQueuingStrategy",
+    "CountQueuingStrategy", "getReader", "pipeThrough", "pipeTo"
+)
+
+/** Cursor and Seek, BufRead beside Read and BufReader; std and io stay plain. (v0.1.292 stream and buffer audit). */
+internal val RUST_STRM_WORDS = RUST_ZIP_WORDS + setOf(
+    "Cursor", "Seek", "SeekFrom", "BufRead"
+)
+
+/** Buffer and Builder, ReadCloser beside Reader; io and bytes packages stay plain. (v0.1.292 stream and buffer audit). */
+internal val GO_STRM_WORDS = GO_ZIP_WORDS + setOf(
+    "Buffer", "Builder", "ReadCloser", "WriteCloser",
+    "ReadWriteCloser", "MultiReader", "MultiWriter", "TeeReader",
+    "LimitReader", "NewBuffer"
+)
+
+/** InputStream and OutputStream, Stream beside Data and FileHandle. (v0.1.292 stream and buffer audit). */
+internal val SWIFT_STRM_WORDS = SWIFT_ZIP_WORDS + setOf(
+    "InputStream", "OutputStream", "Stream"
+)
+
+/** StreamSubscription and StreamTransformer beside Stream and StreamController. (v0.1.292 stream and buffer audit). */
+internal val DART_STRM_WORDS = DART_ZIP_WORDS + setOf(
+    "StreamSubscription", "StreamTransformer", "StreamIterator", "StreamView",
+    "StreamSink"
+)
+
+/** BufferedReader and StringWriter, fromString beside Source and BufferedSource. (v0.1.292 stream and buffer audit). */
+internal val SCALA_STRM_WORDS = SCALA_ZIP_WORDS + setOf(
+    "BufferedReader", "BufferedWriter", "StringReader", "StringWriter",
+    "FileReader", "FileWriter", "ByteArrayInputStream", "ByteArrayOutputStream",
+    "InputStream", "OutputStream", "fromString"
+)
+
+/** hGetLine beside hGetContents and Handle. (v0.1.292 stream and buffer audit). */
+internal val HASKELL_STRM_WORDS = HASKELL_ZIP_WORDS + setOf(
+    "hGetLine"
+)
+
+/** StringIO beside IO and Mutex. (v0.1.292 stream and buffer audit). */
+internal val RUBY_STRM_WORDS = RUBY_ZIP_WORDS + setOf(
+    "StringIO"
+)
+
+/** Stream and BufferedStream, TextReader beside MemoryStream and StreamReader. (v0.1.292 stream and buffer audit). */
+internal val CSHARP_STRM_WORDS = CSHARP_ZIP_WORDS + setOf(
+    "Stream", "BufferedStream", "TextReader", "TextWriter",
+    "StringReader", "StringWriter", "SeekOrigin", "FileMode",
+    "FileAccess"
+)
+
+/** stream_context_create and fgets beside fopen; stored lowercase. (v0.1.292 stream and buffer audit). */
+internal val PHP_STRM_WORDS = PHP_ZIP_WORDS + setOf(
+    "stream_context_create", "stream_copy_to_stream", "stream_get_contents", "fgets",
+    "feof"
+)
+
+/** stream beside Stream and File; read and write stay plain. (v0.1.292 stream and buffer audit). */
+internal val ELIXIR_STRM_WORDS = ELIXIR_ZIP_WORDS + setOf(
+    "stream!", "stream"
+)
+
+/** BufferedReader and FileReader, StringWriter beside ZipOutputStream. (v0.1.292 stream and buffer audit). */
+internal val GROOVY_STRM_WORDS = GROOVY_ZIP_WORDS + setOf(
+    "BufferedReader", "BufferedWriter", "FileReader", "FileWriter",
+    "ByteArrayInputStream", "ByteArrayOutputStream", "StringReader", "StringWriter",
+    "PrintWriter", "InputStreamReader", "OutputStreamWriter", "FileInputStream",
+    "FileOutputStream", "InputStream", "OutputStream", "PrintStream",
+    "Reader", "Writer"
+)
+
+/** fseek and ftell, EOF beside FILE and fopen. (v0.1.292 stream and buffer audit). */
+internal val C_STRM_WORDS = C_ZIP_WORDS + setOf(
+    "fseek", "ftell", "EOF"
+)
+
+/** filebuf and stringbuf beside ifstream and streambuf; std stays plain. (v0.1.292 stream and buffer audit). */
+internal val CPLUSPLUS_STRM_WORDS = CPLUSPLUS_LOCK_WORDS + setOf(
+    "filebuf", "stringbuf"
+)
+
+/** NSStream and inputStreamWithFileAtPath beside NSInputStream. (v0.1.292 stream and buffer audit). */
+internal val OBJECTIVE_C_STRM_WORDS = OBJECTIVE_C_ZIP_WORDS + setOf(
+    "NSStream", "inputStreamWithFileAtPath", "outputStreamToFileAtPath"
+)

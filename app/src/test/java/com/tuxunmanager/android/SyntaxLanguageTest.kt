@@ -46989,7 +46989,7 @@ class SyntaxLanguageTest {
             keywords("print(s); debugPrint(s); let line = readLine(); try text.write(to: url, atomically: true, encoding: .utf8); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("<?php", "\$f", "fopen", "\$line", "\$f", "fwrite", "\$f", "fclose", "\$f", "\$y", "true"),
+            listOf("<?php", "\$f", "fopen", "\$line", "fgets", "\$f", "fwrite", "\$f", "fclose", "\$f", "\$y", "true"),
             keywords("<?php \$f = fopen(path, 'r'); \$line = fgets(\$f); fwrite(\$f, s); fclose(\$f); \$y = true;", SyntaxLanguage.PHP)
         )
         assertEquals(
@@ -48562,7 +48562,7 @@ class SyntaxLanguageTest {
             keywords("a := strings.Contains(s, x); b := strings.Split(s, x); c := strings.Join(xs, x); d := strings.ReplaceAll(s, x, y); e := strings.TrimSpace(s); f := strings.ToUpper(s); g := strings.HasPrefix(s, x); h := strings.Repeat(s, n); var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("var", "strconv", "Itoa", "Sprintf", "HasSuffix", "ToLower", "Trim", "Index", "var", "true"),
+            listOf("var", "Builder", "strconv", "Itoa", "Sprintf", "HasSuffix", "ToLower", "Trim", "Index", "var", "true"),
             keywords("var b strings.Builder; a := strconv.Itoa(n); c := fmt.Sprintf(f, x); d := strings.HasSuffix(s, x); e := strings.ToLower(s); f := strings.Trim(s, x); g := strings.Index(s, x); var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
@@ -56310,7 +56310,7 @@ class SyntaxLanguageTest {
             strings("let a = new CompressionStream(format); let b = new DecompressionStream(format); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("let", "new", "CompressionStream", "const", "true"),
+            listOf("let", "pipeThrough", "new", "CompressionStream", "const", "true"),
             keywords("let a = stream.pipeThrough(new CompressionStream(format)); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -56723,6 +56723,490 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("ZipArchive zip true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun strm292KotlinJavaPythonJs() {
+        // v0.1.292 stream and buffer audit: Kotlin ByteArrayInputStream and StringReader, Java DataInputStream and Closeable, Python BytesIO and StringIO, JS ReadableStream dye; io module stays plain, TS confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "InputStream", "FileInputStream", "val", "OutputStream", "FileOutputStream", "val", "BufferedReader", "InputStreamReader", "val", "BufferedWriter", "OutputStreamWriter", "val", "ByteArrayInputStream", "val", "ByteArrayOutputStream", "val", "PrintWriter", "val", "StringReader", "val", "StringWriter", "val", "true"),
+            keywords("val a: InputStream = FileInputStream(file); val b: OutputStream = FileOutputStream(file); val c = BufferedReader(InputStreamReader(a)); val d = BufferedWriter(OutputStreamWriter(b)); val e = ByteArrayInputStream(bytes); val f = ByteArrayOutputStream(); val g = PrintWriter(b); val h = StringReader(text); val i = StringWriter(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: InputStream = FileInputStream(file); val b: OutputStream = FileOutputStream(file); val c = BufferedReader(InputStreamReader(a)); val d = BufferedWriter(OutputStreamWriter(b)); val e = ByteArrayInputStream(bytes); val f = ByteArrayOutputStream(); val g = PrintWriter(b); val h = StringReader(text); val i = StringWriter(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "DataInputStream", "val", "DataOutputStream", "val", "ObjectInputStream", "val", "ObjectOutputStream", "val", "PipedInputStream", "val", "PipedOutputStream", "val", "FilterInputStream", "val", "PushbackInputStream", "val", "SequenceInputStream", "val", "CharArrayReader", "val", "LineNumberReader", "val", "PrintStream", "val", "Reader", "val", "Writer", "val", "bufferedReader", "val", "bufferedWriter", "val", "readBytes", "val", "true"),
+            keywords("val a = DataInputStream(input); val b = DataOutputStream(output); val c = ObjectInputStream(input); val d = ObjectOutputStream(output); val e = PipedInputStream(); val f = PipedOutputStream(); val g = FilterInputStream(input); val h = PushbackInputStream(input); val i = SequenceInputStream(a, b); val j = CharArrayReader(chars); val k = LineNumberReader(reader); val l = PrintStream(output); val m: Reader = reader; val n: Writer = writer; val o = input.bufferedReader(); val p = output.bufferedWriter(); val q = file.readBytes(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = DataInputStream(input); val b = DataOutputStream(output); val c = ObjectInputStream(input); val d = ObjectOutputStream(output); val e = PipedInputStream(); val f = PipedOutputStream(); val g = FilterInputStream(input); val h = PushbackInputStream(input); val i = SequenceInputStream(a, b); val j = CharArrayReader(chars); val k = LineNumberReader(reader); val l = PrintStream(output); val m: Reader = reader; val n: Writer = writer; val o = input.bufferedReader(); val p = output.bufferedWriter(); val q = file.readBytes(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("InputStream", "new", "FileInputStream", "OutputStream", "new", "FileOutputStream", "BufferedReader", "new", "BufferedReader", "new", "InputStreamReader", "BufferedWriter", "new", "BufferedWriter", "new", "OutputStreamWriter", "ByteArrayInputStream", "new", "ByteArrayInputStream", "ByteArrayOutputStream", "new", "ByteArrayOutputStream", "PrintWriter", "new", "PrintWriter", "StringReader", "new", "StringReader", "StringWriter", "new", "StringWriter", "boolean", "true"),
+            keywords("InputStream a = new FileInputStream(file); OutputStream b = new FileOutputStream(file); BufferedReader c = new BufferedReader(new InputStreamReader(a)); BufferedWriter d = new BufferedWriter(new OutputStreamWriter(b)); ByteArrayInputStream e = new ByteArrayInputStream(bytes); ByteArrayOutputStream f = new ByteArrayOutputStream(); PrintWriter g = new PrintWriter(b); StringReader h = new StringReader(text); StringWriter i = new StringWriter(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("InputStream a = new FileInputStream(file); OutputStream b = new FileOutputStream(file); BufferedReader c = new BufferedReader(new InputStreamReader(a)); BufferedWriter d = new BufferedWriter(new OutputStreamWriter(b)); ByteArrayInputStream e = new ByteArrayInputStream(bytes); ByteArrayOutputStream f = new ByteArrayOutputStream(); PrintWriter g = new PrintWriter(b); StringReader h = new StringReader(text); StringWriter i = new StringWriter(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("DataInputStream", "new", "DataInputStream", "ObjectOutputStream", "new", "ObjectOutputStream", "PipedInputStream", "new", "PipedInputStream", "PushbackReader", "new", "PushbackReader", "CharArrayWriter", "new", "CharArrayWriter", "LineNumberReader", "new", "LineNumberReader", "PrintStream", "new", "PrintStream", "Reader", "Writer", "Closeable", "Flushable", "boolean", "true"),
+            keywords("DataInputStream a = new DataInputStream(input); ObjectOutputStream b = new ObjectOutputStream(output); PipedInputStream c = new PipedInputStream(); PushbackReader d = new PushbackReader(reader); CharArrayWriter e = new CharArrayWriter(); LineNumberReader f = new LineNumberReader(reader); PrintStream g = new PrintStream(output); Reader h = reader; Writer i = writer; Closeable j = resource; Flushable k = resource; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("DataInputStream a = new DataInputStream(input); ObjectOutputStream b = new ObjectOutputStream(output); PipedInputStream c = new PipedInputStream(); PushbackReader d = new PushbackReader(reader); CharArrayWriter e = new CharArrayWriter(); LineNumberReader f = new LineNumberReader(reader); PrintStream g = new PrintStream(output); Reader h = reader; Writer i = writer; Closeable j = resource; Flushable k = resource; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("import", "BytesIO", "StringIO", "BufferedReader", "open", "True"),
+            keywords("import io\na = io.BytesIO(data)\nb = io.StringIO(text)\nc = io.BufferedReader(raw)\nd = open(path)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import io\na = io.BytesIO(data)\nb = io.StringIO(text)\nc = io.BufferedReader(raw)\nd = open(path)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "BufferedWriter", "TextIOWrapper", "BufferedRWPair", "RawIOBase", "IOBase", "TextIOBase", "BufferedIOBase", "True"),
+            keywords("import io\na = io.BufferedWriter(raw)\nb = io.TextIOWrapper(buffer)\nc = io.BufferedRWPair(reader, writer)\nd = io.RawIOBase()\ne = io.IOBase()\nf = io.TextIOBase()\ng = io.BufferedIOBase()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import io\na = io.BufferedWriter(raw)\nb = io.TextIOWrapper(buffer)\nc = io.BufferedRWPair(reader, writer)\nd = io.RawIOBase()\ne = io.IOBase()\nf = io.TextIOBase()\ng = io.BufferedIOBase()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "new", "ReadableStream", "let", "new", "WritableStream", "let", "new", "TransformStream", "let", "new", "TextDecoderStream", "let", "new", "TextEncoderStream", "const", "true"),
+            keywords("let a = new ReadableStream(source); let b = new WritableStream(sink); let c = new TransformStream(); let d = new TextDecoderStream(); let e = new TextEncoderStream(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = new ReadableStream(source); let b = new WritableStream(sink); let c = new TransformStream(); let d = new TextDecoderStream(); let e = new TextEncoderStream(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "getReader", "let", "new", "ReadableStreamDefaultReader", "let", "new", "WritableStreamDefaultWriter", "let", "new", "ByteLengthQueuingStrategy", "let", "new", "CountQueuingStrategy", "let", "pipeThrough", "let", "pipeTo", "const", "true"),
+            keywords("let a = stream.getReader(); let b = new ReadableStreamDefaultReader(stream); let c = new WritableStreamDefaultWriter(stream); let d = new ByteLengthQueuingStrategy(opts); let e = new CountQueuingStrategy(opts); let f = stream.pipeThrough(transform); let g = stream.pipeTo(writable); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = stream.getReader(); let b = new ReadableStreamDefaultReader(stream); let c = new WritableStreamDefaultWriter(stream); let d = new ByteLengthQueuingStrategy(opts); let e = new CountQueuingStrategy(opts); let f = stream.pipeThrough(transform); let g = stream.pipeTo(writable); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "ReadableStream", "new", "ReadableStream", "let", "new", "WritableStream", "let", "new", "TransformStream", "let", "new", "TextDecoderStream", "const", "boolean", "true"),
+            keywords("let a: ReadableStream = new ReadableStream(source); let b = new WritableStream(sink); let c = new TransformStream(); let d = new TextDecoderStream(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: ReadableStream = new ReadableStream(source); let b = new WritableStream(sink); let c = new TransformStream(); let d = new TextDecoderStream(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun strm292RustGoSwiftDartScala() {
+        // v0.1.292 stream and buffer audit: Rust Cursor and Seek, Go Buffer and Builder, Swift InputStream, Dart StreamSubscription, Scala BufferedReader dye; io and bytes packages stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("use", "Read", "Write", "BufReader", "BufWriter", "Cursor", "Seek", "let", "BufReader", "let", "BufWriter", "let", "Cursor", "let", "true"),
+            keywords("use std::io::{Read, Write, BufReader, BufWriter, Cursor, Seek};\nlet a = BufReader::new(file); let b = BufWriter::new(file); let c = Cursor::new(bytes); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("use std::io::{Read, Write, BufReader, BufWriter, Cursor, Seek};\nlet a = BufReader::new(file); let b = BufWriter::new(file); let c = Cursor::new(bytes); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "read_to_end", "mut", "let", "write_all", "let", "read_line", "mut", "let", "SeekFrom", "let", "stdin", "let", "stdout", "let", "stderr", "let", "true"),
+            keywords("let a = reader.read_to_end(&mut buf); let b = writer.write_all(bytes); let c = reader.read_line(&mut line); let d = SeekFrom::Start(0); let e = std::io::stdin(); let f = std::io::stdout(); let g = std::io::stderr(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = reader.read_to_end(&mut buf); let b = writer.write_all(bytes); let c = reader.read_line(&mut line); let d = SeekFrom::Start(0); let e = std::io::stdin(); let f = std::io::stdout(); let g = std::io::stderr(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "Reader", "var", "Writer", "var", "ReadWriter", "var", "NewReader", "var", "NewWriter", "var", "Buffer", "var", "Builder", "var", "true"),
+            keywords("var a io.Reader = reader\nvar b io.Writer = writer\nvar c io.ReadWriter = rw\nvar d = bufio.NewReader(reader)\nvar e = bufio.NewWriter(writer)\nvar f bytes.Buffer\nvar g strings.Builder\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a io.Reader = reader\nvar b io.Writer = writer\nvar c io.ReadWriter = rw\nvar d = bufio.NewReader(reader)\nvar e = bufio.NewWriter(writer)\nvar f bytes.Buffer\nvar g strings.Builder\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "ReadCloser", "var", "WriteCloser", "var", "MultiReader", "var", "TeeReader", "var", "LimitReader", "var", "ReadAll", "var", "NewScanner", "var", "NewBuffer", "var", "NewReader", "var", "true"),
+            keywords("var a io.ReadCloser = rc\nvar b io.WriteCloser = wc\nvar c = io.MultiReader(r1, r2)\nvar d = io.TeeReader(reader, writer)\nvar e = io.LimitReader(reader, size)\nvar f, err = io.ReadAll(reader)\nvar g = bufio.NewScanner(reader)\nvar h = bytes.NewBuffer(data)\nvar i = strings.NewReader(text)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a io.ReadCloser = rc\nvar b io.WriteCloser = wc\nvar c = io.MultiReader(r1, r2)\nvar d = io.TeeReader(reader, writer)\nvar e = io.LimitReader(reader, size)\nvar f, err = io.ReadAll(reader)\nvar g = bufio.NewScanner(reader)\nvar h = bytes.NewBuffer(data)\nvar i = strings.NewReader(text)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "InputStream", "let", "OutputStream", "append", "true", "let", "Data", "let", "true"),
+            keywords("let a = InputStream(fileAtPath: path); let b = OutputStream(toFileAtPath: path, append: true); let c = Data(bytes); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = InputStream(fileAtPath: path); let b = OutputStream(toFileAtPath: path, append: true); let c = Data(bytes); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "FileHandle", "standardInput", "let", "FileHandle", "standardOutput", "let", "Stream", "let", "true"),
+            keywords("let a = FileHandle.standardInput; let b = FileHandle.standardOutput; let c: Stream = stream; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = FileHandle.standardInput; let b = FileHandle.standardOutput; let c: Stream = stream; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("Stream", "int", "var", "StreamController", "int", "StreamSubscription", "int", "listen", "var", "true"),
+            keywords("Stream<int> a = controller.stream; var b = StreamController<int>(); StreamSubscription<int> c = a.listen(handler); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Stream<int> a = controller.stream; var b = StreamController<int>(); StreamSubscription<int> c = a.listen(handler); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "StreamTransformer", "int", "String", "var", "StreamIterator", "var", "StreamView", "var", "StreamSink", "var", "true"),
+            keywords("var a = StreamTransformer<int, String>.fromHandlers(); var b = StreamIterator(stream); var c = StreamView(stream); var d = StreamSink(sink); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = StreamTransformer<int, String>.fromHandlers(); var b = StreamIterator(stream); var c = StreamView(stream); var d = StreamSink(sink); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Source", "fromFile", "val", "BufferedSource", "Source", "fromFile", "val", "true"),
+            keywords("val a = Source.fromFile(path); val b: BufferedSource = Source.fromFile(path); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Source.fromFile(path); val b: BufferedSource = Source.fromFile(path); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Source", "fromString", "val", "getLines", "val", "new", "BufferedReader", "val", "new", "StringWriter", "val", "true"),
+            keywords("val a = Source.fromString(text); val b = a.getLines(); val c = new BufferedReader(reader); val d = new StringWriter(); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Source.fromString(text); val b = a.getLines(); val c = new BufferedReader(reader); val d = new StringWriter(); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun strm292HsRubyCsPhpElixir() {
+        // v0.1.292 stream and buffer audit: Haskell hGetLine, Ruby StringIO, C# Stream and BufferedStream, PHP stream_context_create, Elixir stream dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("hGetContents", "hPutStr", "True"),
+            keywords("a <- hGetContents handle\nb <- hPutStr handle text\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a <- hGetContents handle\nb <- hPutStr handle text\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("openFile", "ReadMode", "hGetLine", "hPutStrLn", "stdin", "stdout", "stderr", "readFile", "writeFile", "True"),
+            keywords("a <- openFile path ReadMode\nb <- hGetLine handle\nc <- hPutStrLn handle text\nd = stdin\ne = stdout\nf = stderr\ng <- readFile path\nh <- writeFile path text\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a <- openFile path ReadMode\nb <- hGetLine handle\nc <- hPutStrLn handle text\nd = stdin\ne = stdout\nf = stderr\ng <- readFile path\nh <- writeFile path text\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("StringIO", "new", "IO", "true"),
+            keywords("a = StringIO.new(text)\nb = IO.read(path)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = StringIO.new(text)\nb = IO.read(path)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("IO", "StringIO", "STDIN", "STDOUT", "true"),
+            keywords("a = IO.write(path, data)\nb = StringIO.open(text)\nc = STDIN.read\nd = STDOUT.write(text)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = IO.write(path, data)\nb = StringIO.open(text)\nc = STDIN.read\nd = STDOUT.write(text)\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Stream", "new", "MemoryStream", "Stream", "new", "FileStream", "var", "new", "StreamReader", "var", "new", "StreamWriter", "var", "new", "BinaryReader", "var", "new", "BinaryWriter", "bool", "true"),
+            keywords("Stream a = new MemoryStream(bytes); Stream b = new FileStream(path, mode); var c = new StreamReader(a); var d = new StreamWriter(b); var e = new BinaryReader(a); var f = new BinaryWriter(b); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Stream a = new MemoryStream(bytes); Stream b = new FileStream(path, mode); var c = new StreamReader(a); var d = new StreamWriter(b); var e = new BinaryReader(a); var f = new BinaryWriter(b); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "BufferedStream", "TextReader", "new", "StringReader", "TextWriter", "new", "StringWriter", "var", "SeekOrigin", "var", "FileMode", "var", "FileAccess", "bool", "true"),
+            keywords("var a = new BufferedStream(stream); TextReader b = new StringReader(text); TextWriter c = new StringWriter(); var d = SeekOrigin.Begin; var e = FileMode.Open; var f = FileAccess.Read; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new BufferedStream(stream); TextReader b = new StringReader(text); TextWriter c = new StringWriter(); var d = SeekOrigin.Begin; var e = FileMode.Open; var f = FileAccess.Read; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$ctx", "stream_context_create", "\$opts", "\$a", "fopen", "\$path", "\$mode", "false", "\$ctx", "\$b", "fread", "\$a", "\$size", "\$y", "true"),
+            keywords("<?php \$ctx = stream_context_create(\$opts); \$a = fopen(\$path, \$mode, false, \$ctx); \$b = fread(\$a, \$size); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$ctx = stream_context_create(\$opts); \$a = fopen(\$path, \$mode, false, \$ctx); \$b = fread(\$a, \$size); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "stream_copy_to_stream", "\$src", "\$dst", "\$b", "stream_get_contents", "\$src", "\$c", "fgets", "\$src", "\$d", "feof", "\$src", "\$e", "fwrite", "\$dst", "\$data", "\$f", "fclose", "\$src", "\$y", "true"),
+            keywords("<?php \$a = stream_copy_to_stream(\$src, \$dst); \$b = stream_get_contents(\$src); \$c = fgets(\$src); \$d = feof(\$src); \$e = fwrite(\$dst, \$data); \$f = fclose(\$src); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = stream_copy_to_stream(\$src, \$dst); \$b = stream_get_contents(\$src); \$c = fgets(\$src); \$d = feof(\$src); \$e = fwrite(\$dst, \$data); \$f = fclose(\$src); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("File", "stream!", "Stream", "map", "true"),
+            keywords("a = File.stream!(path)\nb = Stream.map(a, fun)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = File.stream!(path)\nb = Stream.map(a, fun)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("IO", "Stream", "stream", "IO", "IO", "Stream", "stream", "true"),
+            keywords("a = IO.Stream.stream(device, line)\nb = IO.read(device, line)\nc = IO.write(device, data)\nd = Stream.run(stream)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = IO.Stream.stream(device, line)\nb = IO.read(device, line)\nc = IO.write(device, data)\nd = Stream.run(stream)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+    }
+
+    @Test
+    fun strm292GroovyCCppObjcConfirm() {
+        // v0.1.292 stream and buffer audit: Groovy BufferedReader, C fseek and EOF, C++ filebuf, ObjC NSStream dye; lua, sql, shell and structured forms confirm unchanged, assembly lock prefix and fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "new", "BufferedReader", "new", "FileReader", "def", "new", "BufferedWriter", "new", "FileWriter", "def", "new", "ByteArrayInputStream", "def", "new", "StringWriter", "def", "true"),
+            keywords("def a = new BufferedReader(new FileReader(file)); def b = new BufferedWriter(new FileWriter(file)); def c = new ByteArrayInputStream(bytes); def d = new StringWriter(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new BufferedReader(new FileReader(file)); def b = new BufferedWriter(new FileWriter(file)); def c = new ByteArrayInputStream(bytes); def d = new StringWriter(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "FileInputStream", "def", "new", "FileOutputStream", "def", "new", "PrintWriter", "def", "new", "StringReader", "def", "new", "InputStreamReader", "def", "true"),
+            keywords("def a = new FileInputStream(file); def b = new FileOutputStream(file); def c = new PrintWriter(writer); def d = new StringReader(text); def e = new InputStreamReader(input); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new FileInputStream(file); def b = new FileOutputStream(file); def c = new PrintWriter(writer); def d = new StringReader(text); def e = new InputStreamReader(input); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("FILE", "fopen", "size_t", "fread", "size_t", "fwrite", "char", "fgets", "bool", "true"),
+            keywords("FILE *a = fopen(path, mode); size_t b = fread(buf, size, count, a); size_t c = fwrite(buf, size, count, a); char *d = fgets(buf, size, a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("FILE *a = fopen(path, mode); size_t b = fread(buf, size, count, a); size_t c = fwrite(buf, size, count, a); char *d = fgets(buf, size, a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "fgetc", "int", "fputc", "int", "fputs", "int", "fseek", "long", "ftell", "int", "fflush", "int", "fclose", "FILE", "stdin", "FILE", "stdout", "FILE", "stderr", "int", "EOF", "bool", "true"),
+            keywords("int a = fgetc(stream); int b = fputc(ch, stream); int c = fputs(text, stream); int d = fseek(stream, offset, SEEK_SET); long e = ftell(stream); int f = fflush(stream); int g = fclose(stream); FILE *h = stdin; FILE *i = stdout; FILE *j = stderr; int k = EOF; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = fgetc(stream); int b = fputc(ch, stream); int c = fputs(text, stream); int d = fseek(stream, offset, SEEK_SET); long e = ftell(stream); int f = fflush(stream); int g = fclose(stream); FILE *h = stdin; FILE *i = stdout; FILE *j = stderr; int k = EOF; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("ifstream", "path", "ofstream", "path", "fstream", "path", "stringstream", "istringstream", "ostringstream", "cin", "cout", "cerr", "bool", "true"),
+            keywords("std::ifstream a(path); std::ofstream b(path); std::fstream c(path); std::stringstream d; std::istringstream e(text); std::ostringstream f; std::cin >> x; std::cout << x; std::cerr << x; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::ifstream a(path); std::ofstream b(path); std::fstream c(path); std::stringstream d; std::istringstream e(text); std::ostringstream f; std::cin >> x; std::cout << x; std::cerr << x; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("istream", "cin", "ostream", "cout", "streambuf", "filebuf", "stringbuf", "getline", "bool", "true"),
+            keywords("std::istream &a = std::cin; std::ostream &b = std::cout; std::streambuf *c = buf; std::filebuf d; std::stringbuf e; std::getline(a, line); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::istream &a = std::cin; std::ostream &b = std::cout; std::streambuf *c = buf; std::filebuf d; std::stringbuf e; std::getline(a, line); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSInputStream", "NSInputStream", "inputStreamWithFileAtPath", "NSOutputStream", "NSOutputStream", "outputStreamToFileAtPath", "YES", "BOOL", "YES"),
+            keywords("NSInputStream *a = [NSInputStream inputStreamWithFileAtPath:path]; NSOutputStream *b = [NSOutputStream outputStreamToFileAtPath:path append:YES]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSInputStream *a = [NSInputStream inputStreamWithFileAtPath:path]; NSOutputStream *b = [NSOutputStream outputStreamToFileAtPath:path append:YES]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSFileHandle", "NSFileHandle", "fileHandleForReadingAtPath", "NSStream", "BOOL", "YES"),
+            keywords("NSFileHandle *a = [NSFileHandle fileHandleForReadingAtPath:path]; NSStream *b = stream; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSFileHandle *a = [NSFileHandle fileHandleForReadingAtPath:path]; NSStream *b = stream; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT data FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT data FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "LENGTH", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT LENGTH(data) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT LENGTH(data) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("local", "io", "read", "local", "io", "write", "local", "true"),
+            keywords("local a = io.read()\nlocal b = io.write(text)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = io.read()\nlocal b = io.write(text)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "io", "open", "local", "io", "lines", "local", "io", "local", "io", "local", "io", "stderr", "local", "true"),
+            keywords("local a = io.open(path)\nlocal b = io.lines(path)\nlocal c = io.input()\nlocal d = io.output()\nlocal e = io.stderr\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = io.open(path)\nlocal b = io.lines(path)\nlocal c = io.input()\nlocal d = io.output()\nlocal e = io.stderr\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("cat", "echo", "sort"),
+            keywords("cat input.txt > output.txt\necho hello >> log.txt\nsort < data.txt\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("cat input.txt > output.txt\necho hello >> log.txt\nsort < data.txt\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("echo \$(cat file | sort)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$(cat file | sort)"),
+            strings("echo \$(cat file | sort)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("stream", "true", "flag", "true"),
+            keywords("stream: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("stream: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("stream", "true", "flag", "true"),
+            keywords("stream = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("stream = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true", "true"),
+            keywords("{\"stream\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"stream\"", "\"flag\""),
+            strings("{\"stream\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "stream", "</config"),
+            keywords("<config stream=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"true\""),
+            strings("<config stream=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>stream</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>stream</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ReadableStream stream true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ReadableStream stream true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("stream", "true", "flag", "true"),
+            keywords("stream=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("stream=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ReadableStream stream true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ReadableStream stream true", SyntaxLanguage.PLAIN)
         )
     }
 }
