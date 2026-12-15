@@ -38688,7 +38688,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("const", "char", "struct", "size_t"),
+            listOf("const", "char", "argv", "struct", "size_t"),
             keywords(
                 "const char** argv;\nstruct Foo* p;\nsize_t n;",
                 SyntaxLanguage.C
@@ -48770,7 +48770,7 @@ class SyntaxLanguageTest {
             keywords("ProcessBuilder a = new ProcessBuilder(cmd); Process b = Runtime.getRuntime().exec(cmd); String c = System.getenv(k); String d = System.getProperty(k); System.exit(n); Thread e = new Thread(r); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("const", "process", "const", "process", "argv", "const", "process", "cwd", "process", "exit", "const", "true"),
+            listOf("const", "process", "env", "const", "process", "argv", "const", "process", "cwd", "process", "exit", "const", "true"),
             keywords("const a = process.env.HOME; const b = process.argv; const c = process.cwd(); process.exit(n); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -48815,7 +48815,7 @@ class SyntaxLanguageTest {
             keywords("a := exec.Command(name); b := runtime.GOOS; c := runtime.GOARCH; d := runtime.NumCPU(); e := signal.Notify(ch); f := os.Getpid(); var y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("let", "let", "let", "Command", "exit", "let", "true"),
+            listOf("let", "args", "let", "var", "let", "Command", "exit", "let", "true"),
             keywords("let a = std::env::args(); let b = std::env::var(k); let c = std::process::Command::new(name); std::process::exit(n); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -48823,7 +48823,7 @@ class SyntaxLanguageTest {
             keywords("let a = std::thread::spawn(f); let b = std::env::current_dir(); let c = std::process::id(); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("char", "getenv", "int", "setenv", "int", "system", "int", "execl", "int", "execv", "int", "execvp", "int"),
+            listOf("char", "getenv", "int", "setenv", "int", "system", "int", "execl", "int", "execv", "argv", "int", "execvp", "argv", "int"),
             keywords("char *a = getenv(k); int b = setenv(k, v, n); int c = system(cmd); int d = execl(p, a, z); int e = execv(p, argv); int f = execvp(p, argv); int y = 1;", SyntaxLanguage.C)
         )
         assertEquals(
@@ -48885,7 +48885,7 @@ class SyntaxLanguageTest {
             keywords("var a = Platform.environment; var b = Platform.operatingSystem; var c = Process.run(name, args); var d = Process.start(name, args); exit(n); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
-            listOf("val", "sys", "val", "sys", "props", "val", "System", "getenv", "val", "new", "ProcessBuilder", "val", "true"),
+            listOf("val", "sys", "env", "val", "sys", "props", "val", "System", "getenv", "val", "new", "ProcessBuilder", "val", "true"),
             keywords("val a = sys.env; val b = sys.props; val c = System.getenv(k); val d = new ProcessBuilder(cmd); val y = true", SyntaxLanguage.SCALA)
         )
     }
@@ -50019,7 +50019,7 @@ class SyntaxLanguageTest {
             keywords("GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL); GtkWidget *button = gtk_button_new_with_label(label); gtk_widget_show(window); gtk_main(); int z = 1;", SyntaxLanguage.C)
         )
         assertEquals(
-            listOf("QApplication", "QWidget", "QMainWindow", "QPushButton", "QLabel", "QLineEdit", "QTextEdit", "QVBoxLayout", "QHBoxLayout", "connect", "SIGNAL", "SLOT", "bool", "true"),
+            listOf("QApplication", "argc", "argv", "QWidget", "QMainWindow", "QPushButton", "QLabel", "QLineEdit", "QTextEdit", "QVBoxLayout", "QHBoxLayout", "connect", "SIGNAL", "SLOT", "bool", "true"),
             keywords("QApplication app(argc, argv); QWidget window; QMainWindow main; QPushButton button(label); QLabel label(msg); QLineEdit edit; QTextEdit text; QVBoxLayout layout; QHBoxLayout row; QObject::connect(&button, SIGNAL(clicked()), &app, SLOT(quit())); window.show(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
         assertEquals(
@@ -53010,7 +53010,7 @@ class SyntaxLanguageTest {
             strings("let a = format!(\"{} {:.2} {:05} {:?}\", n, x, n, s); write!(w, \"{}\", n); writeln!(w, \"{}\", n); print!(\"{} \", n); println!(\"{} {:.2}\", n, x); eprint!(\"{} \", n); eprintln!(\"err {}\", n); panic!(\"bad {}\", n); let b = format_args!(\"{} {}\", n, x); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
-            listOf("let", "write!", "let", "true"),
+            listOf("let", "args", "write!", "let", "true"),
             keywords("let a = std::fmt::format(args); write!(w, \"{}\", n); let y = true;", SyntaxLanguage.RUST)
         )
         assertEquals(
@@ -53055,7 +53055,7 @@ class SyntaxLanguageTest {
             strings("let a = String(format: \"%d %.2f %@\", n, x, s); let b = String.localizedStringWithFormat(\"%d\", n); let c = String(describing: n); print(n); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("let", "NumberFormatter", "let", "DateFormatter", "let", "MeasurementFormatter", "let", "ByteCountFormatter", "let", "String", "let", "true"),
+            listOf("let", "NumberFormatter", "let", "DateFormatter", "let", "MeasurementFormatter", "let", "ByteCountFormatter", "let", "String", "arguments", "let", "true"),
             keywords("let a = NumberFormatter(); let b = DateFormatter(); let c = MeasurementFormatter(); let d = ByteCountFormatter(); let e = String(format: \"%d\", arguments: args); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -54427,7 +54427,7 @@ class SyntaxLanguageTest {
             strings("a := filepath.Join(dir, name)\nb := filepath.Clean(p)\nc, err := filepath.Abs(p)\nd := filepath.Ext(p)\ne := filepath.Base(p)\nf := filepath.Dir(p)\ng, err := filepath.Rel(base, targ)\nh := filepath.IsAbs(p)\nu, err := url.Parse(spec)\nv := url.QueryEscape(s)\nw := url.PathEscape(s)\nvar y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("VolumeName", "Split", "Glob", "WalkDir", "EvalSymlinks", "QueryUnescape", "PathUnescape", "ParseRequestURI", "Query", "var", "true"),
+            listOf("VolumeName", "Split", "Glob", "WalkDir", "EvalSymlinks", "QueryUnescape", "PathUnescape", "ParseRequestURI", "Query", "String", "var", "true"),
             keywords("a := filepath.VolumeName(p)\nb := filepath.Split(p)\nc := filepath.Match(pat, name)\nd := filepath.Glob(pat)\ne := filepath.WalkDir(root, fn)\nf, err := filepath.EvalSymlinks(p)\ng := url.QueryUnescape(s)\nh := url.PathUnescape(s)\ni, err := url.ParseRequestURI(spec)\nj := u.Query()\nk := u.String()\nvar y = true", SyntaxLanguage.GO)
         )
         assertEquals(
@@ -55271,6 +55271,490 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("Base64 encode true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun env289KotlinJavaPythonJs() {
+        // v0.1.289 environment audit: Kotlin setProperty and getProperties, Java Properties and environment, Python ArgumentParser and ConfigParser, JS process env dye; argparse module stays plain, TS confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "System", "getenv", "val", "System", "getProperty", "val", "System", "setProperty", "value", "val", "System", "clearProperty", "val", "System", "getProperties", "val", "val", "true"),
+            keywords("val a = System.getenv(name); val b = System.getProperty(key); val c = System.setProperty(key, value); val d = System.clearProperty(key); val e = System.getProperties(); val f = args.size; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = System.getenv(name); val b = System.getProperty(key); val c = System.setProperty(key, value); val d = System.clearProperty(key); val e = System.getProperties(); val f = args.size; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "System", "getenv", "val", "ProcessBuilder", "environment", "val", "Properties", "val", "System", "val", "true"),
+            keywords("val a = System.getenv(); val b = ProcessBuilder(cmd).environment(); val c = java.util.Properties(); val d = System.lineSeparator(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = System.getenv(); val b = ProcessBuilder(cmd).environment(); val c = java.util.Properties(); val d = System.lineSeparator(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("String", "System", "getenv", "String", "System", "getProperty", "String", "System", "setProperty", "Properties", "System", "getProperties", "Map", "System", "getenv", "ProcessBuilder", "new", "ProcessBuilder", "Map", "environment", "boolean", "true"),
+            keywords("String a = System.getenv(name); String b = System.getProperty(key); String c = System.setProperty(key, value); Properties p = System.getProperties(); Map m = System.getenv(); ProcessBuilder pb = new ProcessBuilder(cmd); Map env = pb.environment(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("String a = System.getenv(name); String b = System.getProperty(key); String c = System.setProperty(key, value); Properties p = System.getProperties(); Map m = System.getenv(); ProcessBuilder pb = new ProcessBuilder(cmd); Map env = pb.environment(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("System", "clearProperty", "System", "setProperties", "String", "System", "getenv", "boolean", "true"),
+            keywords("System.clearProperty(key); System.setProperties(props); String a = System.getenv(name); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("System.clearProperty(key); System.setProperties(props); String a = System.getenv(name); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("import", "os", "import", "sys", "import", "os", "environ", "get", "os", "getenv", "sys", "argv", "ArgumentParser", "add_argument", "type", "int", "parse_args", "True"),
+            keywords("import os\nimport sys\nimport argparse\na = os.environ.get(name)\nb = os.getenv(name)\nc = sys.argv[1:]\nparser = argparse.ArgumentParser()\nparser.add_argument('--port', type=int)\nargs = parser.parse_args()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("'--port'"),
+            strings("import os\nimport sys\nimport argparse\na = os.environ.get(name)\nb = os.getenv(name)\nc = sys.argv[1:]\nparser = argparse.ArgumentParser()\nparser.add_argument('--port', type=int)\nargs = parser.parse_args()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "os", "import", "os", "putenv", "os", "unsetenv", "ConfigParser", "True"),
+            keywords("import os\nimport configparser\nos.putenv(name, value)\nos.unsetenv(name)\nconfig = configparser.ConfigParser()\nconfig.read(path)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import os\nimport configparser\nos.putenv(name, value)\nos.unsetenv(name)\nconfig = configparser.ConfigParser()\nconfig.read(path)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "process", "env", "let", "process", "argv", "slice", "let", "process", "cwd", "const", "true"),
+            keywords("let a = process.env.HOME; let b = process.argv.slice(2); let c = process.cwd(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = process.env.HOME; let b = process.argv.slice(2); let c = process.cwd(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "process", "env", "let", "process", "argv", "let", "process", "exit", "const", "true"),
+            keywords("let a = process.env.NODE_ENV; let b = process.argv[2]; let c = process.exit(0); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = process.env.NODE_ENV; let b = process.argv[2]; let c = process.exit(0); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "string", "process", "env", "let", "string", "process", "argv", "const", "boolean", "true"),
+            keywords("let a: string = process.env.HOME; let b: string[] = process.argv; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: string = process.env.HOME; let b: string[] = process.argv; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun env289RustGoSwiftDartScala() {
+        // v0.1.289 environment audit: Rust var and args_os, Go Unsetenv and flag String, Swift CommandLine arguments, Dart fromEnvironment, Scala env and envOrElse dye; os and flag packages stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("let", "var", "let", "args", "let", "args_os", "let", "var_os", "let", "true"),
+            keywords("let a = std::env::var(name); let b = std::env::args(); let c = std::env::args_os(); let d = std::env::var_os(name); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = std::env::var(name); let b = std::env::args(); let c = std::env::args_os(); let d = std::env::var_os(name); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("set_var", "remove_var", "let", "vars", "let", "vars_os", "let", "true"),
+            keywords("std::env::set_var(name, value); std::env::remove_var(name); let a = std::env::vars(); let b = std::env::vars_os(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::env::set_var(name, value); std::env::remove_var(name); let a = std::env::vars(); let b = std::env::vars_os(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("Getenv", "LookupEnv", "Args", "String", "Parse", "var", "true"),
+            keywords("a := os.Getenv(name)\nb, ok := os.LookupEnv(name)\nc := os.Args\nd := flag.String(name, def, usage)\nflag.Parse()\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a := os.Getenv(name)\nb, ok := os.LookupEnv(name)\nc := os.Args\nd := flag.String(name, def, usage)\nflag.Parse()\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("Setenv", "Unsetenv", "Environ", "Int", "Bool", "NArg", "Arg", "var", "true"),
+            keywords("os.Setenv(name, value)\nos.Unsetenv(name)\na := os.Environ()\nb := flag.Int(name, def, usage)\nc := flag.Bool(name, def, usage)\nd := flag.NArg()\ne := flag.Arg(0)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("os.Setenv(name, value)\nos.Unsetenv(name)\na := os.Environ()\nb := flag.Int(name, def, usage)\nc := flag.Bool(name, def, usage)\nd := flag.NArg()\ne := flag.Arg(0)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("let", "ProcessInfo", "processInfo", "environment", "let", "CommandLine", "arguments", "let", "ProcessInfo", "processInfo", "let", "true"),
+            keywords("let a = ProcessInfo.processInfo.environment; let b = CommandLine.arguments; let c = ProcessInfo.processInfo; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = ProcessInfo.processInfo.environment; let b = CommandLine.arguments; let c = ProcessInfo.processInfo; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "UserDefaults", "let", "infoDictionary", "let", "ProcessInfo", "processInfo", "arguments", "let", "true"),
+            keywords("let a = UserDefaults.standard; let b = Bundle.main.infoDictionary; let c = ProcessInfo.processInfo.arguments; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = UserDefaults.standard; let b = Bundle.main.infoDictionary; let c = ProcessInfo.processInfo.arguments; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Platform", "environment", "var", "Platform", "executableArguments", "var", "String", "fromEnvironment", "var", "true"),
+            keywords("var a = Platform.environment; var b = Platform.executableArguments; var c = String.fromEnvironment(name); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Platform.environment; var b = Platform.executableArguments; var c = String.fromEnvironment(name); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "bool", "fromEnvironment", "var", "int", "fromEnvironment", "var", "Platform", "resolvedExecutable", "var", "true"),
+            keywords("var a = bool.fromEnvironment(name); var b = int.fromEnvironment(name); var c = Platform.resolvedExecutable; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = bool.fromEnvironment(name); var b = int.fromEnvironment(name); var c = Platform.resolvedExecutable; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "sys", "env", "val", "Properties", "envOrElse", "def", "val", "sys", "props", "val", "true"),
+            keywords("val a = sys.env.get(name); val b = scala.util.Properties.envOrElse(name, def); val c = sys.props.get(key); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = sys.env.get(name); val b = scala.util.Properties.envOrElse(name, def); val c = sys.props.get(key); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Properties", "propOrElse", "def", "val", "System", "getenv", "val", "sys", "env", "val", "true"),
+            keywords("val a = scala.util.Properties.propOrElse(key, def); val b = System.getenv(name); val c = sys.env; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = scala.util.Properties.propOrElse(key, def); val b = System.getenv(name); val c = sys.env; val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun env289HsCsPhpElixirGroovy() {
+        // v0.1.289 environment audit: Haskell getEnvironment and withArgs, C# GetCommandLineArgs and ConfigurationManager, PHP ini_get, Elixir delete_env, Groovy getProperties dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("getEnv", "lookupEnv", "getArgs", "True"),
+            keywords("a <- getEnv name\nb <- lookupEnv name\nc <- getArgs\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a <- getEnv name\nb <- lookupEnv name\nc <- getArgs\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("getEnvironment", "setEnv", "unsetEnv", "withArgs", "True"),
+            keywords("a <- getEnvironment\nsetEnv name value\nunsetEnv name\nb <- withArgs args action\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a <- getEnvironment\nsetEnv name value\nunsetEnv name\nb <- withArgs args action\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("var", "Environment", "GetEnvironmentVariable", "var", "Environment", "GetCommandLineArgs", "var", "ConfigurationManager", "AppSettings", "bool", "true"),
+            keywords("var a = Environment.GetEnvironmentVariable(name); var b = Environment.GetCommandLineArgs(); var c = ConfigurationManager.AppSettings[key]; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Environment.GetEnvironmentVariable(name); var b = Environment.GetCommandLineArgs(); var c = ConfigurationManager.AppSettings[key]; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Environment", "SetEnvironmentVariable", "value", "var", "Environment", "GetEnvironmentVariables", "var", "Environment", "CommandLine", "var", "Environment", "ExpandEnvironmentVariables", "bool", "true"),
+            keywords("Environment.SetEnvironmentVariable(name, value); var a = Environment.GetEnvironmentVariables(); var b = Environment.CommandLine; var c = Environment.ExpandEnvironmentVariables(text); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Environment.SetEnvironmentVariable(name, value); var a = Environment.GetEnvironmentVariables(); var b = Environment.CommandLine; var c = Environment.ExpandEnvironmentVariables(text); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "getenv", "\$name", "\$b", "\$_ENV", "\$name", "\$c", "\$_SERVER", "\$name", "\$d", "\$argv", "\$e", "\$argc", "\$y", "true"),
+            keywords("<?php \$a = getenv(\$name); \$b = \$_ENV[\$name]; \$c = \$_SERVER[\$name]; \$d = \$argv[1]; \$e = \$argc; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = getenv(\$name); \$b = \$_ENV[\$name]; \$c = \$_SERVER[\$name]; \$d = \$argv[1]; \$e = \$argc; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "putenv", "\$pair", "\$a", "ini_get", "\$name", "ini_set", "\$name", "\$value", "\$b", "get_cfg_var", "\$name", "\$y", "true"),
+            keywords("<?php putenv(\$pair); \$a = ini_get(\$name); ini_set(\$name, \$value); \$b = get_cfg_var(\$name); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php putenv(\$pair); \$a = ini_get(\$name); ini_set(\$name, \$value); \$b = get_cfg_var(\$name); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("System", "get_env", "System", "argv", "true"),
+            keywords("a = System.get_env(name)\nb = System.argv()\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = System.get_env(name)\nb = System.argv()\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("System", "put_env", "System", "delete_env", "Application", "get_env", "true"),
+            keywords("System.put_env(name, value)\nSystem.delete_env(name)\na = Application.get_env(app, key)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("System.put_env(name, value)\nSystem.delete_env(name)\na = Application.get_env(app, key)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("def", "System", "getenv", "def", "System", "getProperty", "def", "def", "true"),
+            keywords("def a = System.getenv(name); def b = System.getProperty(key); def c = args[0]; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = System.getenv(name); def b = System.getProperty(key); def c = args[0]; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "System", "clearProperty", "def", "System", "getProperties", "def", "true"),
+            keywords("def a = System.clearProperty(key); def b = System.getProperties(); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = System.clearProperty(key); def b = System.getProperties(); def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun env289CCppObjcConfirm() {
+        // v0.1.289 environment audit: C putenv and argc, C++ setenv and argv, ObjC environment and arguments dye; ruby, lua, sql, shell and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("char", "getenv", "int", "argc", "char", "argv", "bool", "true"),
+            keywords("char *a = getenv(name); int n = argc; char *b = argv[1]; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("char *a = getenv(name); int n = argc; char *b = argv[1]; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("setenv", "unsetenv", "putenv", "clearenv", "bool", "true"),
+            keywords("setenv(name, value, 1); unsetenv(name); putenv(pair); clearenv(); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("setenv(name, value, 1); unsetenv(name); putenv(pair); clearenv(); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("auto", "getenv", "auto", "getenv", "bool", "true"),
+            keywords("auto a = std::getenv(name); auto b = getenv(name); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("auto a = std::getenv(name); auto b = getenv(name); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("setenv", "unsetenv", "auto", "getenv", "bool", "true"),
+            keywords("setenv(name, value, 1); unsetenv(name); auto a = std::getenv(name); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("setenv(name, value, 1); unsetenv(name); auto a = std::getenv(name); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("NSDictionary", "NSProcessInfo", "processInfo", "environment", "NSArray", "NSProcessInfo", "processInfo", "arguments", "BOOL", "YES"),
+            keywords("NSDictionary *a = [[NSProcessInfo processInfo] environment]; NSArray *b = [[NSProcessInfo processInfo] arguments]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSDictionary *a = [[NSProcessInfo processInfo] environment]; NSArray *b = [[NSProcessInfo processInfo] arguments]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSProcessInfo", "NSProcessInfo", "processInfo", "NSDictionary", "environment", "NSArray", "arguments", "BOOL", "YES"),
+            keywords("NSProcessInfo *a = [NSProcessInfo processInfo]; NSDictionary *b = a.environment; NSArray *c = a.arguments; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSProcessInfo *a = [NSProcessInfo processInfo]; NSDictionary *b = a.environment; NSArray *c = a.arguments; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("ENV", "fetch", "ARGV", "ENV", "true"),
+            keywords("a = ENV.fetch(name)\nb = ARGV.first\nc = ENV[name]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = ENV.fetch(name)\nb = ARGV.first\nc = ENV[name]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("ENV", "ENV", "ARGV", "true"),
+            keywords("ENV[name] = value\na = ENV.key?(name)\nb = ARGV.length\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ENV[name] = value\na = ENV.key?(name)\nb = ARGV.length\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "os", "getenv", "local", "local", "true"),
+            keywords("local a = os.getenv(name)\nlocal b = arg[1]\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = os.getenv(name)\nlocal b = arg[1]\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "os", "getenv", "local", "local", "true"),
+            keywords("local a = os.getenv(name)\nlocal b = arg\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = os.getenv(name)\nlocal b = arg\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT current_setting(name) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT current_setting(name) FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "TRUE"),
+            keywords("SHOW VARIABLES; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SHOW VARIABLES; SELECT TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("export"),
+            keywords("a=\$HOME\nb=\$PATH\nexport FOO=bar\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$HOME", "\$PATH"),
+            strings("a=\$HOME\nb=\$PATH\nexport FOO=bar\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("printenv", "env", "unset"),
+            keywords("printenv HOME\nenv\nunset FOO\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("printenv HOME\nenv\nunset FOO\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color", "--main"),
+            keywords("a { color: var(--main); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: var(--main); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("home", "flag", "true"),
+            keywords("home: /home/user\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("home: /home/user\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("home", "flag", "true"),
+            keywords("home = \"/home/user\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"/home/user\""),
+            strings("home = \"/home/user\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"home\": \"/home/user\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"home\"", "\"/home/user\"", "\"flag\""),
+            strings("{\"home\": \"/home/user\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "home", "</config"),
+            keywords("<config home=\"/home/user\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"/home/user\""),
+            strings("<config home=\"/home/user\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<meta", "name", "content", "<p", "</p"),
+            keywords("<meta name=\"viewport\" content=\"width=device-width\"><p>go</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"viewport\"", "\"width=device-width\""),
+            strings("<meta name=\"viewport\" content=\"width=device-width\"><p>go</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("HOME PATH true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("HOME PATH true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("home", "flag", "true"),
+            keywords("home=/home/user\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("home=/home/user\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("mov", "eax", "ret"),
+            keywords("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("mov \$1, %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("getenv HOME true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("getenv HOME true", SyntaxLanguage.PLAIN)
         )
     }
 }

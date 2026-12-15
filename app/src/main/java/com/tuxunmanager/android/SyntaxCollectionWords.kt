@@ -3405,3 +3405,98 @@ internal val OBJECTIVE_C_ENC_WORDS = OBJECTIVE_C_PATH_WORDS + setOf(
 internal val SQL_ENC_FUNCTIONS = SQL_RND_FUNCTIONS + setOf(
     "TO_BASE64", "FROM_BASE64", "CHARSET", "COLLATION"
 )
+
+/** setProperty and getProperties, environment beside getenv. (v0.1.289 environment audit). */
+internal val KOTLIN_ENV_WORDS = KOTLIN_ENC_WORDS + setOf(
+    "setProperty", "clearProperty", "getProperties", "environment",
+    "Properties"
+)
+
+/** Properties and environment, setProperty beside getenv. (v0.1.289 environment audit). */
+internal val JAVA_ENV_WORDS = JAVA_ENC_WORDS + setOf(
+    "setProperty", "clearProperty", "getProperties", "setProperties",
+    "Properties", "environment"
+)
+
+/** ArgumentParser and ConfigParser beside environ and argv; argparse module stays plain. (v0.1.289 environment audit). */
+internal val PYTHON_ENV_WORDS = PYTHON_ENC_WORDS + setOf(
+    "ArgumentParser", "add_argument", "parse_args", "putenv",
+    "unsetenv", "ConfigParser"
+)
+
+/** process env beside process and argv; TypeScript inherits. (v0.1.289 environment audit). */
+internal val JAVASCRIPT_ENV_WORDS = JAVASCRIPT_ENC_WORDS + setOf(
+    "env"
+)
+
+/** env var and args_os beside String; std and env modules stay plain. (v0.1.289 environment audit). */
+internal val RUST_ENV_WORDS = RUST_ENC_WORDS + setOf(
+    "var", "var_os", "vars", "vars_os",
+    "args", "args_os", "set_var", "remove_var"
+)
+
+/** Unsetenv and flag String beside Getenv; os and flag packages stay plain. (v0.1.289 environment audit). */
+internal val GO_ENV_WORDS = GO_ENC_WORDS + setOf(
+    "Unsetenv", "ExpandEnv", "Clearenv", "String",
+    "Bool", "Float64", "NArg", "Arg",
+    "Usage", "PrintDefaults", "Var"
+)
+
+/** CommandLine arguments and UserDefaults beside ProcessInfo. (v0.1.289 environment audit). */
+internal val SWIFT_ENV_WORDS = SWIFT_ENC_WORDS + setOf(
+    "environment", "arguments", "CommandLine", "UserDefaults",
+    "infoDictionary"
+)
+
+/** executableArguments and fromEnvironment beside Platform environment. (v0.1.289 environment audit). */
+internal val DART_ENV_WORDS = DART_ENC_WORDS + setOf(
+    "executableArguments", "fromEnvironment"
+)
+
+/** sys env and Properties envOrElse beside props. (v0.1.289 environment audit). */
+internal val SCALA_ENV_WORDS = SCALA_ENC_WORDS + setOf(
+    "env", "Properties", "envOrElse", "propOrElse"
+)
+
+/** getEnvironment and withArgs beside getEnv and getArgs. (v0.1.289 environment audit). */
+internal val HASKELL_ENV_WORDS = HASKELL_ENC_WORDS + setOf(
+    "getEnvironment", "unsetEnv", "withArgs"
+)
+
+/** GetCommandLineArgs and ConfigurationManager beside Environment. (v0.1.289 environment audit). */
+internal val CSHARP_ENV_WORDS = CSHARP_ENC_WORDS + setOf(
+    "GetCommandLineArgs", "ConfigurationManager", "AppSettings", "GetEnvironmentVariables",
+    "CommandLine", "ExpandEnvironmentVariables", "EnvironmentVariableTarget"
+)
+
+/** ini_get and get_cfg_var beside getenv; stored lowercase. (v0.1.289 environment audit). */
+internal val PHP_ENV_WORDS = PHP_ENC_WORDS + setOf(
+    "ini_get", "ini_set", "get_cfg_var"
+)
+
+/** delete_env and Application beside System get_env. (v0.1.289 environment audit). */
+internal val ELIXIR_ENV_WORDS = ELIXIR_ENC_WORDS + setOf(
+    "delete_env", "Application"
+)
+
+/** getProperties and environment beside getenv. (v0.1.289 environment audit). */
+internal val GROOVY_ENV_WORDS = GROOVY_ENC_WORDS + setOf(
+    "setProperty", "clearProperty", "getProperties", "setProperties",
+    "Properties", "environment"
+)
+
+/** putenv and clearenv, argc and argv beside getenv. (v0.1.289 environment audit). */
+internal val C_ENV_WORDS = C_PATH_WORDS + setOf(
+    "putenv", "clearenv", "argc", "argv"
+)
+
+/** setenv and unsetenv, argc and argv beside getenv; std stays plain. (v0.1.289 environment audit). */
+internal val CPLUSPLUS_ENV_WORDS = CPLUSPLUS_PATH_WORDS + setOf(
+    "setenv", "unsetenv", "putenv", "clearenv",
+    "argc", "argv"
+)
+
+/** environment and arguments beside NSProcessInfo. (v0.1.289 environment audit). */
+internal val OBJECTIVE_C_ENV_WORDS = OBJECTIVE_C_ENC_WORDS + setOf(
+    "environment", "arguments"
+)
