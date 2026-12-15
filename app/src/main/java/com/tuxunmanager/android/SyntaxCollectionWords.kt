@@ -4323,3 +4323,82 @@ internal val OBJECTIVE_C_CHR_WORDS = OBJECTIVE_C_BIG_WORDS + setOf(
 internal val SQL_CHR_FUNCTIONS = SQL_BIG_FUNCTIONS + setOf(
     "ASCII", "NCHAR", "CHR"
 )
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val KOTLIN_COL_WORDS = KOTLIN_CHR_WORDS + setOf(
+    "ColorSpace", "ColorSpaces", "ColorModel", "toArgb",
+    "luminance", "argb", "hsvToColor", "colorToHSV",
+    "compositeOver", "ColorStateList", "ColorFilter", "ColorMatrix",
+    "ColorUtils", "calculateLuminance", "blendARGB", "HSLToColor",
+    "colorToHSL"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val JAVA_COL_WORDS = JAVA_CHR_WORDS + setOf(
+    "ColorSpace", "ColorModel", "getColorModel", "getColorSpace",
+    "getRGB", "HSBtoRGB", "RGBtoHSB", "ICC_Profile",
+    "ICC_ColorSpace", "ColorConvertOp", "SystemColor"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val GO_COL_WORDS = GO_CHR_WORDS + setOf(
+    "CMYK", "Alpha", "Palette", "NRGBA64",
+    "Gray16", "Alpha16", "YCbCr", "NYCbCrA",
+    "NRGBAModel", "RGBA64Model", "NRGBA64Model", "AlphaModel",
+    "Alpha16Model", "Gray16Model", "CMYKModel", "YCbCrModel"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val SWIFT_COL_WORDS = SWIFT_CHR_WORDS + setOf(
+    "UIColor", "NSColor", "Color", "CGColor",
+    "CGColorSpace", "CGColorSpaceCreateDeviceRGB", "systemRed", "systemBlue",
+    "systemGreen", "labelColor", "cgColor"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val DART_COL_WORDS = DART_CHR_WORDS + setOf(
+    "HSLColor", "HSVColor", "fromColor", "withOpacity",
+    "withAlpha", "withValues", "computeLuminance", "MaterialColor",
+    "MaterialAccentColor", "ColorSwatch", "alphaBlend", "fromARGB",
+    "fromRGBO", "estimateBrightnessForColor"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val SCALA_COL_WORDS = SCALA_CHR_WORDS + setOf(
+    "Color", "ColorSpace", "ColorModel", "ICC_Profile"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val CSHARP_COL_WORDS = CSHARP_CHR_WORDS + setOf(
+    "Color", "ColorTranslator", "KnownColor", "FromArgb",
+    "FromName", "FromKnownColor", "ToHtml", "FromHtml",
+    "ToArgb", "SystemColors", "ColorConverter", "ColorBlend",
+    "ColorMatrix"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val GROOVY_COL_WORDS = GROOVY_CHR_WORDS + setOf(
+    "Color", "ColorSpace", "ColorModel"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val OBJECTIVE_C_COL_WORDS = OBJECTIVE_C_CHR_WORDS + setOf(
+    "UIColor", "NSColor", "CGColor", "CGColorRef",
+    "CGColorSpace", "CGColorSpaceRef", "CGColorCreate", "CGColorSpaceCreateDeviceRGB",
+    "redColor", "blueColor", "systemRedColor", "colorWithRed",
+    "colorWithWhite", "colorWithHue", "labelColor"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val PHP_COL_WORDS = PHP_CHR_WORDS + setOf(
+    "imagecolorsforindex", "imagecolorallocatealpha", "imagecolorat", "imagecolorclosest",
+    "imagecolorexact", "imagecolorresolve", "imagecolorset", "imagecolorstotal",
+    "imagecolortransparent"
+)
+
+/** Colour value words beside the previous audit set. (v0.1.299 colour audit). */
+internal val CSS_COL_WORDS = CSS_OPT_WORDS + setOf(
+    "rgb", "rgba", "hsl", "hsla",
+    "hwb", "lab", "lch", "oklab",
+    "oklch", "color-mix", "light-dark"
+)

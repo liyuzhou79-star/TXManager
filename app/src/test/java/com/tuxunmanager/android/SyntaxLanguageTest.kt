@@ -50925,11 +50925,11 @@ class SyntaxLanguageTest {
             keywords("convert in.png out.jpg; ffmpeg -i in.mp4 out.gif; z=true", SyntaxLanguage.SHELL)
         )
         assertEquals(
-            listOf("a", "color", "background", "border-color"),
+            listOf("a", "color", "rgb", "background", "hsl", "border-color", "oklch"),
             keywords("a { color: rgb(1, 2, 3); background: hsl(1, 2%, 3%); border-color: oklch(1 2 3); }", SyntaxLanguage.CSS)
         )
         assertEquals(
-            listOf("a", "background", "background", "color"),
+            listOf("a", "background", "background", "color", "color-mix"),
             keywords("a { background: linear-gradient(red, blue); background: radial-gradient(red, blue); color: color-mix(in srgb, red, blue); }", SyntaxLanguage.CSS)
         )
         assertEquals(
@@ -60127,6 +60127,397 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("Character true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun col299KotlinJavaGoSwift() {
+        // v0.1.299 colour audit: Kotlin ColorSpace and toArgb, Java ColorSpace and HSBtoRGB, Go CMYK and Palette, Swift UIColor and NSColor and Color dye; color package name stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Color", "Color", "val", "ColorSpace", "ColorSpaces", "val", "toArgb", "val", "luminance", "val", "Color", "argb", "val", "Color", "hsvToColor", "val", "ColorModel", "val", "true"),
+            keywords("val a: Color = Color.Red; val b: ColorSpace = ColorSpaces.Srgb; val c = a.toArgb(); val d = a.luminance(); val e = Color.argb(255, 1, 2, 3); val f = Color.hsvToColor(hsv); val g: ColorModel = b.model; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Color = Color.Red; val b: ColorSpace = ColorSpaces.Srgb; val c = a.toArgb(); val d = a.luminance(); val e = Color.argb(255, 1, 2, 3); val f = Color.hsvToColor(hsv); val g: ColorModel = b.model; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "compositeOver", "val", "Color", "colorToHSV", "val", "ColorStateList", "val", "ColorFilter", "val", "ColorMatrix", "val", "ColorUtils", "calculateLuminance", "val", "ColorUtils", "blendARGB", "val", "ColorUtils", "HSLToColor", "val", "ColorUtils", "colorToHSL", "val", "true"),
+            keywords("val a = x.compositeOver(y); val b = Color.colorToHSV(c, hsv); val c2: ColorStateList = s; val d: ColorFilter = f; val e: ColorMatrix = m; val g = ColorUtils.calculateLuminance(c); val h = ColorUtils.blendARGB(c, d2, 0.5f); val i = ColorUtils.HSLToColor(hsl); val j = ColorUtils.colorToHSL(c, hsl); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = x.compositeOver(y); val b = Color.colorToHSV(c, hsv); val c2: ColorStateList = s; val d: ColorFilter = f; val e: ColorMatrix = m; val g = ColorUtils.calculateLuminance(c); val h = ColorUtils.blendARGB(c, d2, 0.5f); val i = ColorUtils.HSLToColor(hsl); val j = ColorUtils.colorToHSL(c, hsl); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Color", "Color", "ColorSpace", "ColorSpace", "ColorModel", "getColorModel", "int", "getRGB", "int", "Color", "HSBtoRGB", "ICC_Profile", "ICC_Profile", "boolean", "true"),
+            keywords("Color a = Color.RED; ColorSpace b = ColorSpace.getInstance(0); ColorModel c = a.getColorModel(); int d = a.getRGB(); int e = Color.HSBtoRGB(0f, 1f, 1f); ICC_Profile f = ICC_Profile.getInstance(s); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Color a = Color.RED; ColorSpace b = ColorSpace.getInstance(0); ColorModel c = a.getColorModel(); int d = a.getRGB(); int e = Color.HSBtoRGB(0f, 1f, 1f); ICC_Profile f = ICC_Profile.getInstance(s); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("ICC_ColorSpace", "ColorConvertOp", "SystemColor", "SystemColor", "float", "Color", "RGBtoHSB", "null", "ColorSpace", "getColorSpace", "boolean", "true"),
+            keywords("ICC_ColorSpace a = x; ColorConvertOp b = y; SystemColor c = SystemColor.window; float[] d = Color.RGBtoHSB(1, 2, 3, null); ColorSpace e = a.getColorSpace(); boolean y2 = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ICC_ColorSpace a = x; ColorConvertOp b = y; SystemColor c = SystemColor.window; float[] d = Color.RGBtoHSB(1, 2, 3, null); ColorSpace e = a.getColorSpace(); boolean y2 = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("var", "RGBA", "var", "NRGBA", "var", "CMYK", "var", "Alpha", "var", "Palette", "var", "true"),
+            keywords("var a = color.RGBA{255, 0, 0, 255}\nvar b = color.NRGBA{255, 0, 0, 255}\nvar c = color.CMYK{0, 255, 255, 0}\nvar d = color.Alpha{128}\nvar e = color.Palette{}\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = color.RGBA{255, 0, 0, 255}\nvar b = color.NRGBA{255, 0, 0, 255}\nvar c = color.CMYK{0, 255, 255, 0}\nvar d = color.Alpha{128}\nvar e = color.Palette{}\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "NRGBA64", "var", "Gray16", "var", "Alpha16", "var", "YCbCr", "var", "NYCbCrA", "var", "NRGBAModel", "var", "CMYKModel", "var", "YCbCrModel", "var", "AlphaModel", "var", "true"),
+            keywords("var a = color.NRGBA64{}\nvar b = color.Gray16{}\nvar c = color.Alpha16{}\nvar d = color.YCbCr{}\nvar e = color.NYCbCrA{}\nvar f = color.NRGBAModel\nvar g = color.CMYKModel\nvar h = color.YCbCrModel\nvar i = color.AlphaModel\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = color.NRGBA64{}\nvar b = color.Gray16{}\nvar c = color.Alpha16{}\nvar d = color.YCbCr{}\nvar e = color.NYCbCrA{}\nvar f = color.NRGBAModel\nvar g = color.CMYKModel\nvar h = color.YCbCrModel\nvar i = color.AlphaModel\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "UIColor", "var", "NSColor", "var", "Color", "var", "CGColor", "cgColor", "var", "CGColorSpaceCreateDeviceRGB", "let", "true"),
+            keywords("var a: UIColor = .red; var b: NSColor = .blue; var c: Color = .green; var d: CGColor = a.cgColor; var e = CGColorSpaceCreateDeviceRGB(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: UIColor = .red; var b: NSColor = .blue; var c: Color = .green; var d: CGColor = a.cgColor; var e = CGColorSpaceCreateDeviceRGB(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "CGColorSpace", "var", "UIColor", "systemRed", "var", "NSColor", "labelColor", "var", "Color", "let", "true"),
+            keywords("var a: CGColorSpace = x; var b = UIColor.systemRed; var c = NSColor.labelColor; var d = Color.red; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: CGColorSpace = x; var b = UIColor.systemRed; var c = NSColor.labelColor; var d = Color.red; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun col299DartScalaCsGroovy() {
+        // v0.1.299 colour audit: Dart HSLColor and withOpacity, Scala Color and ColorSpace, C# Color and ColorTranslator, Groovy Color dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Color", "var", "Colors", "var", "HSLColor", "fromColor", "var", "HSVColor", "fromColor", "var", "withOpacity", "var", "computeLuminance", "MaterialColor", "Colors", "var", "true"),
+            keywords("var a = Color(0xFFFF0000); var b = Colors.red; var c = HSLColor.fromColor(a); var d = HSVColor.fromColor(a); var e = a.withOpacity(0.5); var f = a.computeLuminance(); MaterialColor g = Colors.red; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Color(0xFFFF0000); var b = Colors.red; var c = HSLColor.fromColor(a); var d = HSVColor.fromColor(a); var e = a.withOpacity(0.5); var f = a.computeLuminance(); MaterialColor g = Colors.red; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("MaterialAccentColor", "Colors", "ColorSwatch", "var", "withAlpha", "var", "withValues", "var", "Color", "alphaBlend", "var", "Color", "fromARGB", "var", "Color", "fromRGBO", "var", "ThemeData", "estimateBrightnessForColor", "var", "true"),
+            keywords("MaterialAccentColor a = Colors.redAccent; ColorSwatch b = s; var c = x.withAlpha(128); var d = x.withValues(alpha: 0.5); var e = Color.alphaBlend(x, y2); var f = Color.fromARGB(255, 1, 2, 3); var g = Color.fromRGBO(1, 2, 3, 1.0); var h = ThemeData.estimateBrightnessForColor(x); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MaterialAccentColor a = Colors.redAccent; ColorSwatch b = s; var c = x.withAlpha(128); var d = x.withValues(alpha: 0.5); var e = Color.alphaBlend(x, y2); var f = Color.fromARGB(255, 1, 2, 3); var g = Color.fromRGBO(1, 2, 3, 1.0); var h = ThemeData.estimateBrightnessForColor(x); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Color", "Color", "val", "ColorSpace", "ColorSpace", "val", "true"),
+            keywords("val a: Color = Color.Red; val b: ColorSpace = ColorSpace.getInstance(0); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Color = Color.Red; val b: ColorSpace = ColorSpace.getInstance(0); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "ColorModel", "val", "ICC_Profile", "val", "true"),
+            keywords("val a: ColorModel = m; val b: ICC_Profile = p; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: ColorModel = m; val b: ICC_Profile = p; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Color", "Color", "Color", "Color", "FromArgb", "string", "ColorTranslator", "ToHtml", "Color", "ColorTranslator", "FromHtml", "KnownColor", "KnownColor", "bool", "true"),
+            keywords("Color a = Color.Red; Color b = Color.FromArgb(255, 0, 0); string c = ColorTranslator.ToHtml(a); Color d = ColorTranslator.FromHtml(\"#FF0000\"); KnownColor e = KnownColor.Red; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"#FF0000\""),
+            strings("Color a = Color.Red; Color b = Color.FromArgb(255, 0, 0); string c = ColorTranslator.ToHtml(a); Color d = ColorTranslator.FromHtml(\"#FF0000\"); KnownColor e = KnownColor.Red; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Color", "SystemColors", "Window", "ColorConverter", "new", "ColorConverter", "ColorBlend", "new", "ColorBlend", "ColorMatrix", "new", "ColorMatrix", "Color", "Color", "FromName", "Color", "Color", "FromKnownColor", "KnownColor", "int", "ToArgb", "bool", "true"),
+            keywords("Color a = SystemColors.Window; ColorConverter b = new ColorConverter(); ColorBlend c = new ColorBlend(); ColorMatrix d = new ColorMatrix(); Color e = Color.FromName(\"Red\"); Color f = Color.FromKnownColor(KnownColor.Red); int g = a.ToArgb(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("\"Red\""),
+            strings("Color a = SystemColors.Window; ColorConverter b = new ColorConverter(); ColorBlend c = new ColorBlend(); ColorMatrix d = new ColorMatrix(); Color e = Color.FromName(\"Red\"); Color f = Color.FromKnownColor(KnownColor.Red); int g = a.ToArgb(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Color", "Color", "ColorSpace", "ColorSpace", "def", "true"),
+            keywords("Color a = Color.RED; ColorSpace b = ColorSpace.getInstance(0); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Color a = Color.RED; ColorSpace b = ColorSpace.getInstance(0); def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("ColorModel", "def", "true"),
+            keywords("ColorModel a = m; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ColorModel a = m; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun col299ObjcPhpCssConfirm() {
+        // v0.1.299 colour audit: ObjC UIColor and redColor, PHP imagecolorat, CSS rgb and color-mix dye; named colours and structured forms confirm unchanged, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("UIColor", "UIColor", "redColor", "NSColor", "NSColor", "blueColor", "CGColorRef", "CGColor", "UIColor", "UIColor", "colorWithRed", "BOOL", "YES"),
+            keywords("UIColor *a = [UIColor redColor]; NSColor *b = [NSColor blueColor]; CGColorRef c = a.CGColor; UIColor *d = [UIColor colorWithRed:1 green:0 blue:0 alpha:1]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UIColor *a = [UIColor redColor]; NSColor *b = [NSColor blueColor]; CGColorRef c = a.CGColor; UIColor *d = [UIColor colorWithRed:1 green:0 blue:0 alpha:1]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("CGColorRef", "CGColorCreate", "CGColorSpaceRef", "CGColorSpaceCreateDeviceRGB", "UIColor", "UIColor", "systemRedColor", "UIColor", "UIColor", "colorWithWhite", "UIColor", "UIColor", "colorWithHue", "NSColor", "NSColor", "labelColor", "BOOL", "YES"),
+            keywords("CGColorRef a = CGColorCreate(s, comps); CGColorSpaceRef b = CGColorSpaceCreateDeviceRGB(); UIColor *c = [UIColor systemRedColor]; UIColor *d = [UIColor colorWithWhite:1 alpha:1]; UIColor *e = [UIColor colorWithHue:0 saturation:1 brightness:1 alpha:1]; NSColor *f = [NSColor labelColor]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CGColorRef a = CGColorCreate(s, comps); CGColorSpaceRef b = CGColorSpaceCreateDeviceRGB(); UIColor *c = [UIColor systemRedColor]; UIColor *d = [UIColor colorWithWhite:1 alpha:1]; UIColor *e = [UIColor colorWithHue:0 saturation:1 brightness:1 alpha:1]; NSColor *f = [NSColor labelColor]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "imagecolorallocate", "\$im", "\$b", "imagecolorsforindex", "\$im", "\$a", "\$y", "true"),
+            keywords("<?php \$a = imagecolorallocate(\$im, 255, 0, 0); \$b = imagecolorsforindex(\$im, \$a); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = imagecolorallocate(\$im, 255, 0, 0); \$b = imagecolorsforindex(\$im, \$a); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "imagecolorallocatealpha", "\$im", "\$b", "imagecolorat", "\$im", "\$c", "imagecolorclosest", "\$im", "\$d", "imagecolorexact", "\$im", "\$e", "imagecolorresolve", "\$im", "\$f", "imagecolorstotal", "\$im", "\$y", "true"),
+            keywords("<?php \$a = imagecolorallocatealpha(\$im, 1, 2, 3, 0); \$b = imagecolorat(\$im, 0, 0); \$c = imagecolorclosest(\$im, 1, 2, 3); \$d = imagecolorexact(\$im, 1, 2, 3); \$e = imagecolorresolve(\$im, 1, 2, 3); \$f = imagecolorstotal(\$im); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = imagecolorallocatealpha(\$im, 1, 2, 3, 0); \$b = imagecolorat(\$im, 0, 0); \$c = imagecolorclosest(\$im, 1, 2, 3); \$d = imagecolorexact(\$im, 1, 2, 3); \$e = imagecolorresolve(\$im, 1, 2, 3); \$f = imagecolorstotal(\$im); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("a", "color", "background", "rgb", "border-color", "rgba", "outline-color", "hsl", "text-decoration-color", "hsla", "caret-color", "hwb", "column-rule-color", "lab", "fill", "lch", "stroke", "oklch", "flood-color", "oklab", "lighting-color", "color-mix", "stop-color", "light-dark"),
+            keywords("a { color: red; background: rgb(255, 0, 0); border-color: rgba(0, 0, 0, 0.5); outline-color: hsl(0, 100%, 50%); text-decoration-color: hsla(120, 100%, 50%, 0.5); caret-color: hwb(240 0% 0%); column-rule-color: lab(50% 40 20); fill: lch(50% 40 20); stroke: oklch(0.7 0.1 20); flood-color: oklab(0.7 0.1 0.1); lighting-color: color-mix(in srgb, red, blue); stop-color: light-dark(white, black); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; background: rgb(255, 0, 0); border-color: rgba(0, 0, 0, 0.5); outline-color: hsl(0, 100%, 50%); text-decoration-color: hsla(120, 100%, 50%, 0.5); caret-color: hwb(240 0% 0%); column-rule-color: lab(50% 40 20); fill: lch(50% 40 20); stroke: oklch(0.7 0.1 20); flood-color: oklab(0.7 0.1 0.1); lighting-color: color-mix(in srgb, red, blue); stop-color: light-dark(white, black); }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("a", "color", "RGB", "background", "HSL", "border-color", "--c", "outline-color", "caret-color"),
+            keywords("a { color: RGB(1, 2, 3); background: HSL(1, 2%, 3%); border-color: var(--c); outline-color: currentColor; caret-color: transparent; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: RGB(1, 2, 3); background: HSL(1, 2%, 3%); border-color: var(--c); outline-color: currentColor; caret-color: transparent; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import colorsys\na = colorsys.rgb_to_hsv(1, 0, 0)\nb = colorsys.hsv_to_rgb(0, 1, 1)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import colorsys\na = colorsys.rgb_to_hsv(1, 0, 0)\nb = colorsys.hsv_to_rgb(0, 1, 1)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "const", "true"),
+            keywords("let a = getComputedStyle(el).color; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = getComputedStyle(el).color; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "string", "const", "boolean", "true"),
+            keywords("let a: string = \"red\"; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("\"red\""),
+            strings("let a: string = \"red\"; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = (255u8, 0u8, 0u8); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = (255u8, 0u8, 0u8); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = (255, 0, 0)\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = (255, 0, 0)\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = [255, 0, 0]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = [255, 0, 0]\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = {255, 0, 0}\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = {255, 0, 0}\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = {255, 0, 0}\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = {255, 0, 0}\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("glColor3f", "bool", "true"),
+            keywords("glColor3f(1.0f, 0.0f, 0.0f); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("glColor3f(1.0f, 0.0f, 0.0f); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("glColor4f", "bool", "true"),
+            keywords("glColor4f(1.0f, 0.0f, 0.0f, 1.0f); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("glColor4f(1.0f, 0.0f, 0.0f, 1.0f); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "AND", "TRUE"),
+            keywords("SELECT name FROM t WHERE color = 'red' AND flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("'red'"),
+            strings("SELECT name FROM t WHERE color = 'red' AND flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"red\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"red\""),
+            strings("printf \"red\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("color", "flag", "true"),
+            keywords("color: red\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("color: red\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("color", "flag", "true"),
+            keywords("color = \"red\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"red\""),
+            strings("color = \"red\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"color\": \"red\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"color\"", "\"red\"", "\"flag\""),
+            strings("{\"color\": \"red\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "color", "</config"),
+            keywords("<config color=\"red\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"red\""),
+            strings("<config color=\"red\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "style", "</p"),
+            keywords("<p style=\"color: red\">Color</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"color: red\""),
+            strings("<p style=\"color: red\">Color</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Color red true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Color red true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("color", "flag", "true"),
+            keywords("color=red\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("color=red\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Color red true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Color red true", SyntaxLanguage.PLAIN)
         )
     }
 }
