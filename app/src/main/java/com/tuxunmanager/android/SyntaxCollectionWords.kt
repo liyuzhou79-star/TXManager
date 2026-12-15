@@ -3838,3 +3838,100 @@ internal val CPLUSPLUS_STRM_WORDS = CPLUSPLUS_LOCK_WORDS + setOf(
 internal val OBJECTIVE_C_STRM_WORDS = OBJECTIVE_C_ZIP_WORDS + setOf(
     "NSStream", "inputStreamWithFileAtPath", "outputStreamToFileAtPath"
 )
+
+/** ArrayDeque and Queue, PriorityQueue beside ByteArrayInputStream. (v0.1.293 queue and stack audit). */
+internal val KOTLIN_QUE_WORDS = KOTLIN_STRM_WORDS + setOf(
+    "ArrayDeque", "Queue", "Deque", "PriorityQueue",
+    "LinkedList", "addFirst", "addLast", "removeFirst",
+    "removeLast", "removeFirstOrNull", "removeLastOrNull"
+)
+
+/** ArrayDeque and BlockingQueue, Stack beside StringReader. (v0.1.293 queue and stack audit). */
+internal val JAVA_QUE_WORDS = JAVA_STRM_WORDS + setOf(
+    "Queue", "Deque", "ArrayDeque", "PriorityQueue",
+    "Stack", "BlockingQueue", "BlockingDeque", "LinkedBlockingQueue",
+    "ArrayBlockingQueue", "ConcurrentLinkedQueue", "DelayQueue", "LinkedTransferQueue",
+    "PriorityBlockingQueue", "SynchronousQueue", "ConcurrentLinkedDeque", "LinkedBlockingDeque",
+    "TransferQueue"
+)
+
+/** deque and PriorityQueue, heappush beside BytesIO; queue and heapq modules stay plain. (v0.1.293 queue and stack audit). */
+internal val PYTHON_QUE_WORDS = PYTHON_STRM_WORDS + setOf(
+    "deque", "PriorityQueue", "LifoQueue", "SimpleQueue",
+    "heappush", "heappop", "heapify", "heappushpop",
+    "heapreplace", "nlargest", "nsmallest", "appendleft",
+    "popleft", "extendleft"
+)
+
+/** queueMicrotask beside ReadableStream; TypeScript inherits. (v0.1.293 queue and stack audit). */
+internal val JAVASCRIPT_QUE_WORDS = JAVASCRIPT_STRM_WORDS + setOf(
+    "queueMicrotask"
+)
+
+/** BinaryHeap and push_back beside VecDeque and Cursor. (v0.1.293 queue and stack audit). */
+internal val RUST_QUE_WORDS = RUST_STRM_WORDS + setOf(
+    "BinaryHeap", "push_back", "push_front", "pop_back",
+    "pop_front"
+)
+
+/** PushBack and PushFront beside Buffer; list and heap packages stay plain. (v0.1.293 queue and stack audit). */
+internal val GO_QUE_WORDS = GO_STRM_WORDS + setOf(
+    "PushBack", "PushFront", "MoveToFront", "MoveToBack",
+    "InsertBefore", "InsertAfter"
+)
+
+/** OperationQueue and removeFirst beside DispatchQueue and InputStream. (v0.1.293 queue and stack audit). */
+internal val SWIFT_QUE_WORDS = SWIFT_STRM_WORDS + setOf(
+    "OperationQueue", "removeFirst", "removeLast", "popLast"
+)
+
+/** Queue and ListQueue, DoubleLinkedQueue beside StreamSubscription. (v0.1.293 queue and stack audit). */
+internal val DART_QUE_WORDS = DART_STRM_WORDS + setOf(
+    "Queue", "ListQueue", "DoubleLinkedQueue", "addFirst",
+    "addLast", "removeFirst", "removeLast"
+)
+
+/** Queue and Stack, PriorityQueue beside BufferedReader; mutable stays plain. (v0.1.293 queue and stack audit). */
+internal val SCALA_QUE_WORDS = SCALA_STRM_WORDS + setOf(
+    "Queue", "Stack", "PriorityQueue", "ArrayDeque"
+)
+
+/** Seq and fromList, singleton beside hGetLine. (v0.1.293 queue and stack audit). */
+internal val HASKELL_QUE_WORDS = HASKELL_STRM_WORDS + setOf(
+    "Seq", "fromList", "singleton"
+)
+
+/** enq and deq beside Queue and SizedQueue. (v0.1.293 queue and stack audit). */
+internal val RUBY_QUE_WORDS = RUBY_STRM_WORDS + setOf(
+    "enq", "deq"
+)
+
+/** PriorityQueue and ConcurrentQueue, Enqueue beside Queue and Stream. (v0.1.293 queue and stack audit). */
+internal val CSHARP_QUE_WORDS = CSHARP_STRM_WORDS + setOf(
+    "PriorityQueue", "ConcurrentQueue", "BlockingCollection", "ConcurrentStack",
+    "ConcurrentBag", "Enqueue", "Dequeue", "TryDequeue",
+    "TryPop"
+)
+
+/** splqueue and splstack, enqueue beside stream_context_create; stored lowercase. (v0.1.293 queue and stack audit). */
+internal val PHP_QUE_WORDS = PHP_STRM_WORDS + setOf(
+    "splqueue", "splstack", "splpriorityqueue", "splheap",
+    "splmaxheap", "splminheap", "spldoublylinkedlist", "enqueue",
+    "dequeue"
+)
+
+/** in_r and out_r beside the queue atom and Stream. (v0.1.293 queue and stack audit). */
+internal val ELIXIR_QUE_WORDS = ELIXIR_STRM_WORDS + setOf(
+    "in_r", "out_r"
+)
+
+/** ArrayDeque and PriorityQueue, BlockingQueue beside BufferedReader. (v0.1.293 queue and stack audit). */
+internal val GROOVY_QUE_WORDS = GROOVY_STRM_WORDS + setOf(
+    "ArrayDeque", "PriorityQueue", "Stack", "Queue",
+    "Deque", "LinkedBlockingQueue", "ConcurrentLinkedQueue", "BlockingQueue"
+)
+
+/** NSOperationQueue and mainQueue beside NSMutableArray and NSStream. (v0.1.293 queue and stack audit). */
+internal val OBJECTIVE_C_QUE_WORDS = OBJECTIVE_C_STRM_WORDS + setOf(
+    "NSOperationQueue", "mainQueue"
+)

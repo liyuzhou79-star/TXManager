@@ -57209,4 +57209,487 @@ class SyntaxLanguageTest {
             strings("ReadableStream stream true", SyntaxLanguage.PLAIN)
         )
     }
+    @Test
+    fun que293KotlinJavaPythonJs() {
+        // v0.1.293 queue and stack audit: Kotlin ArrayDeque and Queue, Java BlockingQueue and Stack, Python deque and heappush, JS queueMicrotask dye; queue and heapq modules stay plain, TS confirm.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "ArrayDeque", "Int", "val", "Queue", "Int", "val", "Deque", "Int", "val", "PriorityQueue", "Int", "val", "LinkedList", "Int", "addFirst", "addLast", "val", "removeFirst", "val", "removeLast", "val", "true"),
+            keywords("val a = ArrayDeque<Int>(); val b: Queue<Int> = queue; val c: Deque<Int> = deque; val d = PriorityQueue<Int>(); val e = LinkedList<Int>(); a.addFirst(x); a.addLast(y); val f = a.removeFirst(); val g = a.removeLast(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = ArrayDeque<Int>(); val b: Queue<Int> = queue; val c: Deque<Int> = deque; val d = PriorityQueue<Int>(); val e = LinkedList<Int>(); a.addFirst(x); a.addLast(y); val f = a.removeFirst(); val g = a.removeLast(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "ArrayDeque", "addFirst", "val", "first", "val", "last", "val", "removeFirstOrNull", "val", "removeLastOrNull", "val", "true"),
+            keywords("val a = ArrayDeque(items); a.addFirst(x); val b = a.first(); val c = a.last(); val d = a.removeFirstOrNull(); val e = a.removeLastOrNull(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = ArrayDeque(items); a.addFirst(x); val b = a.first(); val c = a.last(); val d = a.removeFirstOrNull(); val e = a.removeLastOrNull(); val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Queue", "Integer", "Deque", "Integer", "ArrayDeque", "Integer", "new", "ArrayDeque", "PriorityQueue", "Integer", "new", "PriorityQueue", "Stack", "Integer", "new", "Stack", "BlockingQueue", "Integer", "LinkedBlockingQueue", "Integer", "new", "LinkedBlockingQueue", "ArrayBlockingQueue", "Integer", "new", "ArrayBlockingQueue", "boolean", "true"),
+            keywords("Queue<Integer> a = queue; Deque<Integer> b = deque; ArrayDeque<Integer> c = new ArrayDeque<>(); PriorityQueue<Integer> d = new PriorityQueue<>(); Stack<Integer> e = new Stack<>(); BlockingQueue<Integer> f = blocking; LinkedBlockingQueue<Integer> g = new LinkedBlockingQueue<>(); ArrayBlockingQueue<Integer> h = new ArrayBlockingQueue<>(size); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Queue<Integer> a = queue; Deque<Integer> b = deque; ArrayDeque<Integer> c = new ArrayDeque<>(); PriorityQueue<Integer> d = new PriorityQueue<>(); Stack<Integer> e = new Stack<>(); BlockingQueue<Integer> f = blocking; LinkedBlockingQueue<Integer> g = new LinkedBlockingQueue<>(); ArrayBlockingQueue<Integer> h = new ArrayBlockingQueue<>(size); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("ConcurrentLinkedQueue", "Integer", "new", "ConcurrentLinkedQueue", "DelayQueue", "new", "DelayQueue", "LinkedTransferQueue", "Integer", "new", "LinkedTransferQueue", "PriorityBlockingQueue", "Integer", "new", "PriorityBlockingQueue", "SynchronousQueue", "Integer", "new", "SynchronousQueue", "ConcurrentLinkedDeque", "Integer", "new", "ConcurrentLinkedDeque", "LinkedBlockingDeque", "Integer", "new", "LinkedBlockingDeque", "TransferQueue", "Integer", "boolean", "Integer", "Integer", "boolean", "true"),
+            keywords("ConcurrentLinkedQueue<Integer> a = new ConcurrentLinkedQueue<>(); DelayQueue<Task> b = new DelayQueue<>(); LinkedTransferQueue<Integer> c = new LinkedTransferQueue<>(); PriorityBlockingQueue<Integer> d = new PriorityBlockingQueue<>(); SynchronousQueue<Integer> e = new SynchronousQueue<>(); ConcurrentLinkedDeque<Integer> f = new ConcurrentLinkedDeque<>(); LinkedBlockingDeque<Integer> g = new LinkedBlockingDeque<>(); TransferQueue<Integer> h = transfer; boolean ok = a.offer(x); Integer i = a.poll(); Integer j = a.peek(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ConcurrentLinkedQueue<Integer> a = new ConcurrentLinkedQueue<>(); DelayQueue<Task> b = new DelayQueue<>(); LinkedTransferQueue<Integer> c = new LinkedTransferQueue<>(); PriorityBlockingQueue<Integer> d = new PriorityBlockingQueue<>(); SynchronousQueue<Integer> e = new SynchronousQueue<>(); ConcurrentLinkedDeque<Integer> f = new ConcurrentLinkedDeque<>(); LinkedBlockingDeque<Integer> g = new LinkedBlockingDeque<>(); TransferQueue<Integer> h = transfer; boolean ok = a.offer(x); Integer i = a.poll(); Integer j = a.peek(); boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("from", "import", "deque", "import", "deque", "items", "Queue", "PriorityQueue", "LifoQueue", "heappush", "heappop", "True"),
+            keywords("from collections import deque\nimport queue, heapq\na = deque(items)\nb = queue.Queue()\nc = queue.PriorityQueue()\nd = queue.LifoQueue()\nheapq.heappush(heap, item)\ne = heapq.heappop(heap)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from collections import deque\nimport queue, heapq\na = deque(items)\nb = queue.Queue()\nc = queue.PriorityQueue()\nd = queue.LifoQueue()\nheapq.heappush(heap, item)\ne = heapq.heappop(heap)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "from", "import", "deque", "deque", "appendleft", "popleft", "extendleft", "items", "heapify", "heappushpop", "heapreplace", "SimpleQueue", "True"),
+            keywords("import heapq, queue\nfrom collections import deque\na = deque()\na.appendleft(x)\nb = a.popleft()\na.extendleft(items)\nheapq.heapify(heap)\nc = heapq.heappushpop(heap, item)\nd = heapq.heapreplace(heap, item)\ne = queue.SimpleQueue()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import heapq, queue\nfrom collections import deque\na = deque()\na.appendleft(x)\nb = a.popleft()\na.extendleft(items)\nheapq.heapify(heap)\nc = heapq.heappushpop(heap, item)\nd = heapq.heapreplace(heap, item)\ne = queue.SimpleQueue()\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "push", "let", "pop", "let", "shift", "unshift", "const", "true"),
+            keywords("let a = []; a.push(x); let b = a.pop(); let c = a.shift(); a.unshift(y); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = []; a.push(x); let b = a.pop(); let c = a.shift(); a.unshift(y); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("queueMicrotask", "let", "push", "const", "true"),
+            keywords("queueMicrotask(() => run()); let a = []; a.push(x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("queueMicrotask(() => run()); let a = []; a.push(x); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "number", "push", "let", "pop", "let", "shift", "const", "boolean", "true"),
+            keywords("let a: number[] = []; a.push(x); let b = a.pop(); let c = a.shift(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: number[] = []; a.push(x); let b = a.pop(); let c = a.shift(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+    }
+
+    @Test
+    fun que293RustGoSwiftDartScala() {
+        // v0.1.293 queue and stack audit: Rust BinaryHeap and push_back, Go PushBack and PushFront, Swift OperationQueue, Dart Queue and ListQueue, Scala Queue and Stack dye; list and heap packages stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("use", "VecDeque", "BinaryHeap", "LinkedList", "let", "mut", "VecDeque", "push_back", "push_front", "let", "pop_back", "let", "pop_front", "let", "mut", "BinaryHeap", "push", "let", "pop", "let", "true"),
+            keywords("use std::collections::{VecDeque, BinaryHeap, LinkedList};\nlet mut a = VecDeque::new(); a.push_back(x); a.push_front(y); let b = a.pop_back(); let c = a.pop_front(); let mut d = BinaryHeap::new(); d.push(x); let e = d.pop(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("use std::collections::{VecDeque, BinaryHeap, LinkedList};\nlet mut a = VecDeque::new(); a.push_back(x); a.push_front(y); let b = a.pop_back(); let c = a.pop_front(); let mut d = BinaryHeap::new(); d.push(x); let e = d.pop(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("let", "mut", "LinkedList", "push_back", "push_front", "let", "pop_back", "let", "mut", "BinaryHeap", "push", "let", "let", "true"),
+            keywords("let mut a = LinkedList::new(); a.push_back(x); a.push_front(y); let b = a.pop_back(); let mut c = BinaryHeap::new(); c.push(x); let d = c.peek(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let mut a = LinkedList::new(); a.push_back(x); a.push_front(y); let b = a.pop_back(); let mut c = BinaryHeap::new(); c.push(x); let d = c.peek(); let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "PushBack", "PushFront", "var", "var", "var", "true"),
+            keywords("var a = list.New()\na.PushBack(x)\na.PushFront(y)\nvar b = a.Front()\nheap.Init(&h)\nheap.Push(&h, x)\nvar c = heap.Pop(&h)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = list.New()\na.PushBack(x)\na.PushFront(y)\nvar b = a.Front()\nheap.Init(&h)\nheap.Push(&h, x)\nvar c = heap.Pop(&h)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "var", "PushBack", "var", "PushFront", "var", "var", "var", "true"),
+            keywords("var a = list.New()\nvar e = a.PushBack(x)\nvar f = a.PushFront(y)\nvar g = a.Back()\nheap.Fix(&h, index)\nvar i = heap.Remove(&h, index)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = list.New()\nvar e = a.PushBack(x)\nvar f = a.PushFront(y)\nvar g = a.Back()\nheap.Fix(&h, index)\nvar i = heap.Remove(&h, index)\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("var", "Int", "append", "let", "removeFirst", "let", "DispatchQueue", "let", "OperationQueue", "let", "true"),
+            keywords("var a = [Int](); a.append(x); let b = a.removeFirst(); let c = DispatchQueue.main; let d = OperationQueue(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = [Int](); a.append(x); let b = a.removeFirst(); let c = DispatchQueue.main; let d = OperationQueue(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("let", "DispatchQueue", "let", "OperationQueue", "var", "Int", "append", "let", "popLast", "let", "true"),
+            keywords("let a = DispatchQueue.global(); let b = OperationQueue.main; var c = [Int](); c.append(x); let d = c.popLast(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = DispatchQueue.global(); let b = OperationQueue.main; var c = [Int](); c.append(x); let d = c.popLast(); let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "Queue", "int", "var", "ListQueue", "int", "var", "DoubleLinkedQueue", "int", "addFirst", "addLast", "var", "removeFirst", "var", "removeLast", "var", "true"),
+            keywords("var a = Queue<int>(); var b = ListQueue<int>(); var c = DoubleLinkedQueue<int>(); a.addFirst(x); a.addLast(y); var d = a.removeFirst(); var e = a.removeLast(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Queue<int>(); var b = ListQueue<int>(); var c = DoubleLinkedQueue<int>(); a.addFirst(x); a.addLast(y); var d = a.removeFirst(); var e = a.removeLast(); var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Queue", "var", "ListQueue", "add", "var", "var", "var", "true"),
+            keywords("var a = Queue.from(items); var b = ListQueue.from(items); a.add(x); var c = a.first; var d = a.last; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = Queue.from(items); var b = ListQueue.from(items); a.add(x); var c = a.first; var d = a.last; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Queue", "val", "Stack", "val", "PriorityQueue", "val", "ArrayDeque", "val", "true"),
+            keywords("val a = Queue(1, 2); val b = Stack(1, 2); val c = PriorityQueue(1, 2); val d = ArrayDeque(1, 2); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = Queue(1, 2); val b = Stack(1, 2); val c = PriorityQueue(1, 2); val d = ArrayDeque(1, 2); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Queue", "val", "Stack", "val", "PriorityQueue", "val", "Queue", "val", "true"),
+            keywords("val a = mutable.Queue(1, 2); val b = mutable.Stack(1, 2); val c = mutable.PriorityQueue(1, 2); val d = immutable.Queue(1, 2); val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = mutable.Queue(1, 2); val b = mutable.Stack(1, 2); val c = mutable.PriorityQueue(1, 2); val d = immutable.Queue(1, 2); val y = true", SyntaxLanguage.SCALA)
+        )
+    }
+
+    @Test
+    fun que293HsRubyCsPhpElixir() {
+        // v0.1.293 queue and stack audit: Haskell Seq and fromList, Ruby enq and deq, C# PriorityQueue and Enqueue, PHP SplQueue and enqueue, Elixir in_r and out_r dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("Seq", "fromList", "Seq", "Seq", "singleton", "True"),
+            keywords("a = Seq.fromList items\nb = Seq.empty\nc = Seq.singleton item\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Seq.fromList items\nb = Seq.empty\nc = Seq.singleton item\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Seq", "fromList", "Seq", "Seq", "True"),
+            keywords("a = Seq.fromList items\nb = a Seq.|> item\nc = item Seq.<| a\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Seq.fromList items\nb = a Seq.|> item\nc = item Seq.<| a\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("Queue", "new", "SizedQueue", "new", "push", "pop", "true"),
+            keywords("a = Queue.new\nb = SizedQueue.new(size)\na.push(x)\nc = a.pop\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Queue.new\nb = SizedQueue.new(size)\na.push(x)\nc = a.pop\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("Queue", "new", "enq", "deq", "true"),
+            keywords("a = Queue.new\na.enq(x)\nb = a.deq\nc = a.length\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = Queue.new\na.enq(x)\nb = a.deq\nc = a.length\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("var", "new", "Queue", "int", "var", "new", "Stack", "int", "var", "new", "PriorityQueue", "int", "int", "var", "new", "ConcurrentQueue", "int", "var", "new", "BlockingCollection", "int", "Enqueue", "var", "Dequeue", "bool", "true"),
+            keywords("var a = new Queue<int>(); var b = new Stack<int>(); var c = new PriorityQueue<int, int>(); var d = new ConcurrentQueue<int>(); var e = new BlockingCollection<int>(); a.Enqueue(x); var f = a.Dequeue(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new Queue<int>(); var b = new Stack<int>(); var c = new PriorityQueue<int, int>(); var d = new ConcurrentQueue<int>(); var e = new BlockingCollection<int>(); a.Enqueue(x); var f = a.Dequeue(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("var", "new", "ConcurrentStack", "int", "var", "new", "ConcurrentBag", "int", "int", "var", "TryPop", "out", "var", "new", "Queue", "int", "Enqueue", "var", "bool", "true"),
+            keywords("var a = new ConcurrentStack<int>(); var b = new ConcurrentBag<int>(); a.Push(x); int c; var ok = a.TryPop(out c); var d = new Queue<int>(); d.Enqueue(x); var e = d.Peek(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = new ConcurrentStack<int>(); var b = new ConcurrentBag<int>(); a.Push(x); int c; var ok = a.TryPop(out c); var d = new Queue<int>(); d.Enqueue(x); var e = d.Peek(); bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "new", "SplQueue", "\$b", "new", "SplStack", "\$c", "new", "SplPriorityQueue", "\$d", "new", "SplHeap", "\$a", "enqueue", "\$x", "\$e", "\$a", "dequeue", "\$y", "true"),
+            keywords("<?php \$a = new SplQueue(); \$b = new SplStack(); \$c = new SplPriorityQueue(); \$d = new SplHeap(); \$a->enqueue(\$x); \$e = \$a->dequeue(); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = new SplQueue(); \$b = new SplStack(); \$c = new SplPriorityQueue(); \$d = new SplHeap(); \$a->enqueue(\$x); \$e = \$a->dequeue(); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "new", "SplMaxHeap", "\$b", "new", "SplMinHeap", "\$c", "new", "SplDoublyLinkedList", "\$d", "new", "SplStack", "\$d", "\$x", "\$e", "\$d", "\$f", "\$a", "\$g", "\$a", "\$a", "\$x", "\$y", "true"),
+            keywords("<?php \$a = new SplMaxHeap(); \$b = new SplMinHeap(); \$c = new SplDoublyLinkedList(); \$d = new SplStack(); \$d->push(\$x); \$e = \$d->pop(); \$f = \$a->top(); \$g = \$a->extract(); \$a->insert(\$x); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = new SplMaxHeap(); \$b = new SplMinHeap(); \$c = new SplDoublyLinkedList(); \$d = new SplStack(); \$d->push(\$x); \$e = \$d->pop(); \$f = \$a->top(); \$g = \$a->extract(); \$a->insert(\$x); \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf(":queue", ":queue", "in", ":queue", "true"),
+            keywords("a = :queue.new()\nb = :queue.in(item, a)\n{result, c} = :queue.out(b)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = :queue.new()\nb = :queue.in(item, a)\n{result, c} = :queue.out(b)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf(":queue", ":queue", "in_r", ":queue", "out_r", ":queue", ":queue", "true"),
+            keywords("a = :queue.new()\nb = :queue.in_r(item, a)\n{result, c} = :queue.out_r(b)\nd = :queue.len(c)\ne = :queue.is_empty(c)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = :queue.new()\nb = :queue.in_r(item, a)\n{result, c} = :queue.out_r(b)\nd = :queue.len(c)\ne = :queue.is_empty(c)\ny = true", SyntaxLanguage.ELIXIR)
+        )
+    }
+
+    @Test
+    fun que293GroovyObjcConfirm() {
+        // v0.1.293 queue and stack audit: Groovy ArrayDeque and BlockingQueue, ObjC NSOperationQueue dye; lua, c, cpp, sql, shell and structured forms confirm unchanged, assembly lock prefix and fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("def", "new", "ArrayDeque", "def", "new", "PriorityQueue", "def", "new", "Stack", "Queue", "Deque", "def", "true"),
+            keywords("def a = new ArrayDeque(); def b = new PriorityQueue(); def c = new Stack(); Queue d = queue; Deque e = deque; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new ArrayDeque(); def b = new PriorityQueue(); def c = new Stack(); Queue d = queue; Deque e = deque; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("def", "new", "LinkedBlockingQueue", "def", "new", "ConcurrentLinkedQueue", "BlockingQueue", "def", "true"),
+            keywords("def a = new LinkedBlockingQueue(); def b = new ConcurrentLinkedQueue(); BlockingQueue c = blocking; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("def a = new LinkedBlockingQueue(); def b = new ConcurrentLinkedQueue(); BlockingQueue c = blocking; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("NSMutableArray", "NSMutableArray", "addObject", "id", "firstObject", "NSOperationQueue", "NSOperationQueue", "alloc", "init", "BOOL", "YES"),
+            keywords("NSMutableArray *a = [NSMutableArray array]; [a addObject:item]; id b = [a firstObject]; NSOperationQueue *c = [[NSOperationQueue alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSMutableArray *a = [NSMutableArray array]; [a addObject:item]; id b = [a firstObject]; NSOperationQueue *c = [[NSOperationQueue alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSOperationQueue", "NSOperationQueue", "mainQueue", "NSMutableArray", "NSMutableArray", "BOOL", "YES"),
+            keywords("NSOperationQueue *a = [NSOperationQueue mainQueue]; NSMutableArray *b = [NSMutableArray array]; [b removeObjectAtIndex:0]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSOperationQueue *a = [NSOperationQueue mainQueue]; NSMutableArray *b = [NSMutableArray array]; [b removeObjectAtIndex:0]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("local", "table", "insert", "local", "table", "remove", "local", "true"),
+            keywords("local a = {}\ntable.insert(a, x)\nlocal b = table.remove(a)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = {}\ntable.insert(a, x)\nlocal b = table.remove(a)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("local", "table", "insert", "local", "table", "remove", "local", "true"),
+            keywords("local a = {}\ntable.insert(a, 1, x)\nlocal b = table.remove(a, 1)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = {}\ntable.insert(a, 1, x)\nlocal b = table.remove(a, 1)\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("struct", "int", "bool", "true"),
+            keywords("struct queue *a = queue_new(); queue_push(a, x); int b = queue_pop(a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("struct queue *a = queue_new(); queue_push(a, x); int b = queue_pop(a); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "int", "bool", "true"),
+            keywords("int a = push(stack, x); int b = pop(stack); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = push(stack, x); int b = pop(stack); bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("queue", "int", "stack", "int", "priority_queue", "int", "deque", "int", "bool", "true"),
+            keywords("std::queue<int> a; std::stack<int> b; std::priority_queue<int> c; std::deque<int> d; a.push(x); a.pop(); b.push(x); b.pop(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::queue<int> a; std::stack<int> b; std::priority_queue<int> c; std::deque<int> d; a.push(x); a.pop(); b.push(x); b.pop(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("deque", "int", "push_back", "push_front", "pop_back", "pop_front", "priority_queue", "int", "auto", "bool", "true"),
+            keywords("std::deque<int> a; a.push_back(x); a.push_front(y); a.pop_back(); a.pop_front(); std::priority_queue<int> b; b.push(x); auto c = b.top(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("std::deque<int> a; a.push_back(x); a.push_front(y); a.pop_back(); a.pop_front(); std::priority_queue<int> b; b.push(x); auto c = b.top(); bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT data FROM queue WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT data FROM queue WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("SELECT", "COUNT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT COUNT(*) FROM jobs WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT COUNT(*) FROM jobs WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("echo", "sort"),
+            keywords("echo queue stack | sort\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("echo queue stack | sort\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("echo"),
+            keywords("echo \$(cat queue.txt | sort)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\$(cat queue.txt | sort)"),
+            strings("echo \$(cat queue.txt | sort)\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: red; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("queue", "true", "flag", "true"),
+            keywords("queue: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("queue: true\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("queue", "true", "flag", "true"),
+            keywords("queue = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("queue = true\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true", "true"),
+            keywords("{\"queue\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"queue\"", "\"flag\""),
+            strings("{\"queue\": true, \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "queue", "</config"),
+            keywords("<config queue=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"true\""),
+            strings("<config queue=\"true\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("<p", "</p"),
+            keywords("<p>queue</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<p>queue</p>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ArrayDeque queue true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ArrayDeque queue true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("queue", "true", "flag", "true"),
+            keywords("queue=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("queue=true\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ArrayDeque queue true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ArrayDeque queue true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
