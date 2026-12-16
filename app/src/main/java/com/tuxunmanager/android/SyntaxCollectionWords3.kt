@@ -293,3 +293,132 @@ internal val OBJECTIVE_C_LINK_WORDS = OBJECTIVE_C_PERM_WORDS + setOf(
     "BranchUniversalObject", "BranchLinkProperties", "BranchEvent", "AppsFlyerLib",
     "DeepLinkStatus"
 )
+
+/** In-app update words beside the previous audit set. (v0.1.333 update audit). */
+internal val KOTLIN_UPDATE_WORDS = KOTLIN_LINK_WORDS + setOf(
+    "AppUpdateManager", "AppUpdateManagerFactory", "AppUpdateInfo", "AppUpdateOptions",
+    "AppUpdateType", "UpdateAvailability", "InstallState", "InstallStateUpdatedListener",
+    "InstallStatus", "InstallErrorCode", "FakeAppUpdateManager", "ReviewManager",
+    "ReviewManagerFactory", "ReviewInfo", "FakeReviewManager", "PackageInstaller",
+    "SessionInfo", "SessionParams", "VersionedPackage", "PackageInfo",
+    "ApplicationInfo", "InstallSourceInfo", "SplitInstallManager", "SplitInstallManagerFactory",
+    "SplitInstallSessionState", "SplitInstallStateUpdatedListener", "SplitInstallRequest", "SplitInstallException",
+    "SplitInstallErrorCode", "SplitInstallSessionStatus", "FakeSplitInstallManager", "SplitCompat",
+    "AssetPackManager", "AssetPackManagerFactory", "AssetPackState", "AssetPackLocation",
+    "AssetPackStates", "AssetPackStateUpdateListener", "AssetPackErrorCode", "AssetPackStatus",
+    "FakeAssetPackManager", "AppUpdateClient", "CheckUpdateCallBack", "ApkUpgradeInfo",
+    "UpgradeInfo", "JosAppsClient", "AppUpdater", "UpdateChecker",
+    "AppUpdateChecker", "VersionChecker", "UpdateManager", "UpdateInfo",
+    "UpdateListener", "UpdateCallback", "UpdateConfig", "UpdateDialog",
+    "UpdateService", "UpdateNotification", "UpdateDownloadListener", "UpdateAppManager",
+    "UpdateAppBean", "UpdateAppUtils", "ForceUpdateManager", "InAppUpdate"
+)
+
+/** In-app update words beside the previous audit set. (v0.1.333 update audit). */
+internal val JAVA_UPDATE_WORDS = JAVA_LINK_WORDS + setOf(
+    "AppUpdateManager", "AppUpdateManagerFactory", "AppUpdateInfo", "AppUpdateOptions",
+    "AppUpdateType", "UpdateAvailability", "InstallState", "InstallStateUpdatedListener",
+    "InstallStatus", "InstallErrorCode", "FakeAppUpdateManager", "ReviewManager",
+    "ReviewManagerFactory", "ReviewInfo", "FakeReviewManager", "PackageInstaller",
+    "SessionInfo", "SessionParams", "VersionedPackage", "PackageInfo",
+    "ApplicationInfo", "InstallSourceInfo", "SplitInstallManager", "SplitInstallManagerFactory",
+    "SplitInstallSessionState", "SplitInstallStateUpdatedListener", "SplitInstallRequest", "SplitInstallException",
+    "SplitInstallErrorCode", "SplitInstallSessionStatus", "FakeSplitInstallManager", "SplitCompat",
+    "AssetPackManager", "AssetPackManagerFactory", "AssetPackState", "AssetPackLocation",
+    "AssetPackStates", "AssetPackStateUpdateListener", "AssetPackErrorCode", "AssetPackStatus",
+    "FakeAssetPackManager", "AppUpdateClient", "CheckUpdateCallBack", "ApkUpgradeInfo",
+    "UpgradeInfo", "JosAppsClient", "AppUpdater", "UpdateChecker",
+    "AppUpdateChecker", "VersionChecker", "UpdateManager", "UpdateInfo",
+    "UpdateListener", "UpdateCallback", "UpdateConfig", "UpdateDialog",
+    "UpdateService", "UpdateNotification", "UpdateDownloadListener", "UpdateAppManager",
+    "UpdateAppBean", "UpdateAppUtils", "ForceUpdateManager", "InAppUpdate"
+)
+
+/** In-app update words beside the previous audit set. (v0.1.333 update audit). */
+internal val SWIFT_UPDATE_WORDS = SWIFT_LINK_WORDS + setOf(
+    "SKStoreProductViewController", "SKStoreProductViewControllerDelegate", "SKStoreReviewController", "AppTransaction",
+    "Storefront", "Siren", "SirenAlertType", "SirenDelegate",
+    "SirenUpdateType", "SirenVersionCheckType", "SirenRules", "SirenPromptFrequency",
+    "SirenPresentationManager", "Harpy", "HarpyDelegate", "HarpyAlertType",
+    "AppVersion", "VersionUpdateManager", "UpdateManager", "UpdateChecker",
+    "AppUpdateChecker", "UpdateInfo", "UpdateAlert", "ForceUpdateManager",
+    "AppUpdater", "AppUpdateManager", "AppUpdateInfo", "InAppUpdate",
+    "ReviewManager"
+)
+
+/** In-app update words beside the previous audit set. (v0.1.333 update audit). */
+internal val DART_UPDATE_WORDS = DART_LINK_WORDS + setOf(
+    "InAppUpdate", "AppUpdateInfo", "AppUpdateResult", "UpdateAvailability",
+    "InstallStatus", "Upgrader", "UpgraderAlert", "UpgraderMessages",
+    "UpgraderStoreController", "UpgraderVersionInfo", "Appcast", "AppcastItem",
+    "VersionInfo", "UpgraderOS", "UpgraderState", "UpgraderDialogStyle",
+    "UpgraderCupertinoStoreController", "UpgraderPlayStoreController", "UpgraderMacOSStoreController", "UpgraderWindowsStoreController",
+    "UpgraderLinuxStoreController", "UpgraderFuchsiaStoreController", "NewVersionPlus", "VersionStatus",
+    "ShorebirdCodePush", "ShorebirdUpdater", "UpdateStatus", "Patch",
+    "UpdateTrack", "PatchInfo", "OtaUpdate", "OtaEvent",
+    "OtaStatus", "AppUpdateManager", "InstallState", "ReviewManager",
+    "UpdateManager", "UpdateChecker", "VersionChecker", "AppUpdater"
+)
+
+/** In-app update words beside the previous audit set. (v0.1.333 update audit). */
+internal val SCALA_UPDATE_WORDS = SCALA_LINK_WORDS + setOf(
+    "AppUpdateManager", "AppUpdateManagerFactory", "AppUpdateInfo", "AppUpdateOptions",
+    "AppUpdateType", "UpdateAvailability", "InstallState", "InstallStateUpdatedListener",
+    "InstallStatus", "InstallErrorCode", "FakeAppUpdateManager", "ReviewManager",
+    "ReviewManagerFactory", "ReviewInfo", "FakeReviewManager", "PackageInstaller",
+    "SessionInfo", "SessionParams", "VersionedPackage", "PackageInfo",
+    "ApplicationInfo", "InstallSourceInfo", "SplitInstallManager", "SplitInstallManagerFactory",
+    "SplitInstallSessionState", "SplitInstallStateUpdatedListener", "SplitInstallRequest", "SplitInstallException",
+    "SplitInstallErrorCode", "SplitInstallSessionStatus", "FakeSplitInstallManager", "SplitCompat",
+    "AssetPackManager", "AssetPackManagerFactory", "AssetPackState", "AssetPackLocation",
+    "AssetPackStates", "AssetPackStateUpdateListener", "AssetPackErrorCode", "AssetPackStatus",
+    "FakeAssetPackManager", "AppUpdateClient", "CheckUpdateCallBack", "ApkUpgradeInfo",
+    "UpgradeInfo", "JosAppsClient", "AppUpdater", "UpdateChecker",
+    "AppUpdateChecker", "VersionChecker", "UpdateManager", "UpdateInfo",
+    "UpdateListener", "UpdateCallback", "UpdateConfig", "UpdateDialog",
+    "UpdateService", "UpdateNotification", "UpdateDownloadListener", "UpdateAppManager",
+    "UpdateAppBean", "UpdateAppUtils", "ForceUpdateManager", "InAppUpdate"
+)
+
+/** In-app update words beside the previous audit set. (v0.1.333 update audit). */
+internal val CSHARP_UPDATE_WORDS = CSHARP_LINK_WORDS + setOf(
+    "AppUpdater", "AutoUpdater", "UpdateInfoEventArgs", "DownloadUpdateDialog",
+    "UpdateManager", "UpdateInfo", "ReleaseEntry", "VelopackApp",
+    "VelopackAsset", "GithubSource", "SimpleWebSource", "SparkleUpdater",
+    "AppCastItem", "AppCast", "NetSparkleUpdater", "StorePackageUpdate",
+    "StorePackageUpdateResult", "StorePackageUpdateStatus", "VersionTracking", "AppInfo",
+    "AppUpdateManager", "AppUpdateInfo", "InstallState", "ReviewManager",
+    "SKStoreProductViewController", "SKStoreReviewController", "InAppUpdate", "UpdateChecker",
+    "VersionChecker", "UpdateService", "UpdateDialog", "UpdateNotification",
+    "UpdateConfig", "UpdateListener", "UpdateCallback", "ForceUpdateManager",
+    "AppUpdateChecker", "PackageInstaller", "SessionInfo", "SessionParams"
+)
+
+/** In-app update words beside the previous audit set. (v0.1.333 update audit). */
+internal val GROOVY_UPDATE_WORDS = GROOVY_LINK_WORDS + setOf(
+    "AppUpdateManager", "AppUpdateManagerFactory", "AppUpdateInfo", "AppUpdateOptions",
+    "AppUpdateType", "UpdateAvailability", "InstallState", "InstallStateUpdatedListener",
+    "InstallStatus", "InstallErrorCode", "FakeAppUpdateManager", "ReviewManager",
+    "ReviewManagerFactory", "ReviewInfo", "FakeReviewManager", "PackageInstaller",
+    "SessionInfo", "SessionParams", "VersionedPackage", "PackageInfo",
+    "ApplicationInfo", "InstallSourceInfo", "SplitInstallManager", "SplitInstallManagerFactory",
+    "SplitInstallSessionState", "SplitInstallStateUpdatedListener", "SplitInstallRequest", "SplitInstallException",
+    "SplitInstallErrorCode", "SplitInstallSessionStatus", "FakeSplitInstallManager", "SplitCompat",
+    "AssetPackManager", "AssetPackManagerFactory", "AssetPackState", "AssetPackLocation",
+    "AssetPackStates", "AssetPackStateUpdateListener", "AssetPackErrorCode", "AssetPackStatus",
+    "FakeAssetPackManager", "AppUpdateClient", "CheckUpdateCallBack", "ApkUpgradeInfo",
+    "UpgradeInfo", "JosAppsClient", "AppUpdater", "UpdateChecker",
+    "AppUpdateChecker", "VersionChecker", "UpdateManager", "UpdateInfo",
+    "UpdateListener", "UpdateCallback", "UpdateConfig", "UpdateDialog",
+    "UpdateService", "UpdateNotification", "UpdateDownloadListener", "UpdateAppManager",
+    "UpdateAppBean", "UpdateAppUtils", "ForceUpdateManager", "InAppUpdate"
+)
+
+/** In-app update words beside the previous audit set. (v0.1.333 update audit). */
+internal val OBJECTIVE_C_UPDATE_WORDS = OBJECTIVE_C_LINK_WORDS + setOf(
+    "SKStoreProductViewController", "SKStoreProductViewControllerDelegate", "SKStoreReviewController", "iVersion",
+    "iRate", "Appirater", "Siren", "Harpy",
+    "UpdateManager", "UpdateChecker", "AppUpdater", "VersionChecker",
+    "ForceUpdateManager", "AppUpdateManager", "AppUpdateInfo", "InstallState",
+    "ReviewManager", "InAppUpdate"
+)
