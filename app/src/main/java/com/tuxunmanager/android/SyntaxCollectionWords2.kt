@@ -455,3 +455,82 @@ internal val OBJECTIVE_C_POWER_WORDS = OBJECTIVE_C_CONN_WORDS + setOf(
     "UIDevice", "CHHapticEngine", "CHHapticPattern", "CHHapticEvent",
     "UINotificationFeedbackGenerator", "UIImpactFeedbackGenerator", "UISelectionFeedbackGenerator"
 )
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val KOTLIN_SPEECH_WORDS = KOTLIN_POWER_WORDS + setOf(
+    "SpeechRecognizer", "RecognitionListener", "RecognizerIntent", "TextToSpeech",
+    "UtteranceProgressListener", "Voice", "TtsSpan", "RecognitionService",
+    "VoiceInteractionService", "VoiceInteractionSession", "VoiceInteractionSessionService", "AlwaysOnHotwordDetector",
+    "HotwordDetector", "SoundTrigger", "KeyphraseSoundModel", "SoundTriggerDetectionService",
+    "VisualQueryDetector"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val JAVA_SPEECH_WORDS = JAVA_POWER_WORDS + setOf(
+    "SpeechRecognizer", "RecognitionListener", "RecognizerIntent", "TextToSpeech",
+    "UtteranceProgressListener", "Voice", "TtsSpan", "RecognitionService",
+    "VoiceInteractionService", "VoiceInteractionSession", "VoiceInteractionSessionService", "AlwaysOnHotwordDetector",
+    "HotwordDetector", "SoundTrigger", "KeyphraseSoundModel", "SoundTriggerDetectionService",
+    "VisualQueryDetector"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val JAVASCRIPT_SPEECH_WORDS = JAVASCRIPT_POWER_WORDS + setOf(
+    "SpeechRecognition", "SpeechGrammar", "SpeechGrammarList", "SpeechRecognitionAlternative",
+    "SpeechRecognitionErrorEvent", "SpeechRecognitionEvent", "SpeechRecognitionResult", "SpeechRecognitionResultList",
+    "SpeechSynthesis", "SpeechSynthesisErrorEvent", "SpeechSynthesisEvent", "SpeechSynthesisUtterance",
+    "SpeechSynthesisVoice", "webkitSpeechRecognition", "speechSynthesis"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val SWIFT_SPEECH_WORDS = SWIFT_POWER_WORDS + setOf(
+    "SFSpeechRecognizer", "SFSpeechRecognitionTask", "SFSpeechRecognitionRequest", "SFSpeechAudioBufferRecognitionRequest",
+    "SFSpeechURLRecognitionRequest", "SFSpeechRecognitionResult", "SFSpeechRecognitionMetadata", "SFTranscription",
+    "SFTranscriptionSegment", "AVSpeechSynthesizer", "AVSpeechUtterance", "AVSpeechSynthesisVoice",
+    "AVSpeechSynthesisProviderRequest", "AVSpeechSynthesisProviderVoice", "AVSpeechSynthesizerDelegate"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val DART_SPEECH_WORDS = DART_POWER_WORDS + setOf(
+    "SpeechToText", "SpeechRecognitionResult", "SpeechRecognitionError", "SpeechListenOptions",
+    "SoundLevel", "FlutterTts", "TtsState"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val SCALA_SPEECH_WORDS = SCALA_POWER_WORDS + setOf(
+    "SpeechRecognizer", "RecognitionListener", "RecognizerIntent", "TextToSpeech",
+    "UtteranceProgressListener", "Voice", "TtsSpan", "RecognitionService",
+    "VoiceInteractionService", "VoiceInteractionSession", "VoiceInteractionSessionService", "AlwaysOnHotwordDetector",
+    "HotwordDetector", "SoundTrigger", "KeyphraseSoundModel", "SoundTriggerDetectionService",
+    "VisualQueryDetector"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val CSHARP_SPEECH_WORDS = CSHARP_POWER_WORDS + setOf(
+    "SpeechRecognizer", "SpeechRecognitionResult", "SpeechRecognitionHypothesis", "SpeechRecognitionQualityDegradingEventArgs",
+    "SpeechContinuousRecognitionSession", "SpeechContinuousRecognitionCompletedEventArgs", "SpeechContinuousRecognitionResultGeneratedEventArgs", "SpeechGrammarFileConstraint",
+    "SpeechRecognitionTopicConstraint", "SpeechRecognitionListConstraint", "SpeechSynthesisStream", "SpeechSynthesizer",
+    "SpeechSynthesizerOptions", "InstalledVoice", "VoiceInformation", "SpeechRecognizerTimeouts",
+    "SpeechRecognizerUIOptions", "SpeechRecognitionCompilationResult", "SpeechRecognitionResultStatus"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val GROOVY_SPEECH_WORDS = GROOVY_POWER_WORDS + setOf(
+    "SpeechRecognizer", "RecognitionListener", "RecognizerIntent", "TextToSpeech",
+    "UtteranceProgressListener", "Voice", "TtsSpan", "RecognitionService",
+    "VoiceInteractionService", "VoiceInteractionSession", "VoiceInteractionSessionService", "AlwaysOnHotwordDetector",
+    "HotwordDetector", "SoundTrigger", "KeyphraseSoundModel", "SoundTriggerDetectionService",
+    "VisualQueryDetector"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val OBJECTIVE_C_SPEECH_WORDS = OBJECTIVE_C_POWER_WORDS + setOf(
+    "SFSpeechRecognizer", "SFSpeechRecognitionTask", "SFSpeechAudioBufferRecognitionRequest", "SFSpeechURLRecognitionRequest",
+    "SFSpeechRecognitionResult", "SFTranscription", "AVSpeechSynthesizer", "AVSpeechUtterance",
+    "AVSpeechSynthesisVoice"
+)
+
+/** Speech recognition and synthesis words beside the previous audit set. (v0.1.314 speech recognition and synthesis audit). */
+internal val PYTHON_SPEECH_WORDS = PYTHON_CAM_WORDS + setOf(
+    "Recognizer"
+)

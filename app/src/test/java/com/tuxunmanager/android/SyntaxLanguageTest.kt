@@ -66257,4 +66257,419 @@ class SyntaxLanguageTest {
             strings("BatteryManager true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun speech314KotlinJavaJsSwift() {
+        // v0.1.314 speech recognition and synthesis audit: Kotlin SpeechRecognizer and TextToSpeech, Java SpeechRecognizer and TextToSpeech, JS SpeechRecognition and speechSynthesis and navigator, Swift SFSpeechRecognizer and AVSpeechSynthesizer dye; SpeechRecognitionService and SpeechRecognizerIntent stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "SpeechRecognizer", "val", "RecognitionListener", "val", "RecognizerIntent", "val", "TextToSpeech", "val", "UtteranceProgressListener", "val", "Voice", "val", "TtsSpan", "val", "val", "RecognitionService", "val", "val", "AudioManager", "val", "VoiceInteractionService", "val", "VoiceInteractionSession", "val", "VoiceInteractionSessionService", "val", "AlwaysOnHotwordDetector", "val", "HotwordDetector", "val", "SoundTrigger", "val", "KeyphraseSoundModel", "val", "SoundTriggerDetectionService", "val", "VisualQueryDetector", "val", "true"),
+            keywords("val a0: SpeechRecognizer = x; val a1: RecognitionListener = x; val a2: RecognizerIntent = x; val a3: TextToSpeech = x; val a4: UtteranceProgressListener = x; val a5: Voice = x; val a6: TtsSpan = x; val a7: SpeechRecognitionService = x; val a8: RecognitionService = x; val a9: SpeechRecognizerIntent = x; val a10: AudioManager = x; val a11: VoiceInteractionService = x; val a12: VoiceInteractionSession = x; val a13: VoiceInteractionSessionService = x; val a14: AlwaysOnHotwordDetector = x; val a15: HotwordDetector = x; val a16: SoundTrigger = x; val a17: KeyphraseSoundModel = x; val a18: SoundTriggerDetectionService = x; val a19: VisualQueryDetector = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: SpeechRecognizer = x; val a1: RecognitionListener = x; val a2: RecognizerIntent = x; val a3: TextToSpeech = x; val a4: UtteranceProgressListener = x; val a5: Voice = x; val a6: TtsSpan = x; val a7: SpeechRecognitionService = x; val a8: RecognitionService = x; val a9: SpeechRecognizerIntent = x; val a10: AudioManager = x; val a11: VoiceInteractionService = x; val a12: VoiceInteractionSession = x; val a13: VoiceInteractionSessionService = x; val a14: AlwaysOnHotwordDetector = x; val a15: HotwordDetector = x; val a16: SoundTrigger = x; val a17: KeyphraseSoundModel = x; val a18: SoundTriggerDetectionService = x; val a19: VisualQueryDetector = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "SpeechRecognizer", "val", "TextToSpeech", "val", "AudioManager", "val", "Voice", "val", "true"),
+            keywords("val a: SpeechRecognizer = ba; val b: TextToSpeech = pm; val c: AudioManager = v; val d: Voice = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: SpeechRecognizer = ba; val b: TextToSpeech = pm; val c: AudioManager = v; val d: Voice = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("SpeechRecognizer", "null", "RecognitionListener", "null", "RecognizerIntent", "null", "TextToSpeech", "null", "UtteranceProgressListener", "null", "Voice", "null", "TtsSpan", "null", "null", "RecognitionService", "null", "null", "AudioManager", "null", "VoiceInteractionService", "null", "VoiceInteractionSession", "null", "VoiceInteractionSessionService", "null", "AlwaysOnHotwordDetector", "null", "HotwordDetector", "null", "SoundTrigger", "null", "KeyphraseSoundModel", "null", "SoundTriggerDetectionService", "null", "VisualQueryDetector", "null", "boolean", "true"),
+            keywords("SpeechRecognizer a0 = null; RecognitionListener a1 = null; RecognizerIntent a2 = null; TextToSpeech a3 = null; UtteranceProgressListener a4 = null; Voice a5 = null; TtsSpan a6 = null; SpeechRecognitionService a7 = null; RecognitionService a8 = null; SpeechRecognizerIntent a9 = null; AudioManager a10 = null; VoiceInteractionService a11 = null; VoiceInteractionSession a12 = null; VoiceInteractionSessionService a13 = null; AlwaysOnHotwordDetector a14 = null; HotwordDetector a15 = null; SoundTrigger a16 = null; KeyphraseSoundModel a17 = null; SoundTriggerDetectionService a18 = null; VisualQueryDetector a19 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SpeechRecognizer a0 = null; RecognitionListener a1 = null; RecognizerIntent a2 = null; TextToSpeech a3 = null; UtteranceProgressListener a4 = null; Voice a5 = null; TtsSpan a6 = null; SpeechRecognitionService a7 = null; RecognitionService a8 = null; SpeechRecognizerIntent a9 = null; AudioManager a10 = null; VoiceInteractionService a11 = null; VoiceInteractionSession a12 = null; VoiceInteractionSessionService a13 = null; AlwaysOnHotwordDetector a14 = null; HotwordDetector a15 = null; SoundTrigger a16 = null; KeyphraseSoundModel a17 = null; SoundTriggerDetectionService a18 = null; VisualQueryDetector a19 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("SpeechRecognizer", "null", "TextToSpeech", "null", "boolean", "true"),
+            keywords("SpeechRecognizer a = null; TextToSpeech b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SpeechRecognizer a = null; TextToSpeech b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "SpeechRecognition", "let", "SpeechGrammar", "let", "SpeechGrammarList", "let", "SpeechRecognitionAlternative", "let", "SpeechRecognitionErrorEvent", "let", "SpeechRecognitionEvent", "let", "SpeechRecognitionResult", "let", "SpeechRecognitionResultList", "let", "SpeechSynthesis", "let", "SpeechSynthesisErrorEvent", "let", "SpeechSynthesisEvent", "let", "SpeechSynthesisUtterance", "let", "SpeechSynthesisVoice", "let", "webkitSpeechRecognition", "const", "speechSynthesis", "const", "navigator", "const", "true"),
+            keywords("let a0: SpeechRecognition = x; let a1: SpeechGrammar = x; let a2: SpeechGrammarList = x; let a3: SpeechRecognitionAlternative = x; let a4: SpeechRecognitionErrorEvent = x; let a5: SpeechRecognitionEvent = x; let a6: SpeechRecognitionResult = x; let a7: SpeechRecognitionResultList = x; let a8: SpeechSynthesis = x; let a9: SpeechSynthesisErrorEvent = x; let a10: SpeechSynthesisEvent = x; let a11: SpeechSynthesisUtterance = x; let a12: SpeechSynthesisVoice = x; let a13: webkitSpeechRecognition = x; const s = speechSynthesis; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a0: SpeechRecognition = x; let a1: SpeechGrammar = x; let a2: SpeechGrammarList = x; let a3: SpeechRecognitionAlternative = x; let a4: SpeechRecognitionErrorEvent = x; let a5: SpeechRecognitionEvent = x; let a6: SpeechRecognitionResult = x; let a7: SpeechRecognitionResultList = x; let a8: SpeechSynthesis = x; let a9: SpeechSynthesisErrorEvent = x; let a10: SpeechSynthesisEvent = x; let a11: SpeechSynthesisUtterance = x; let a12: SpeechSynthesisVoice = x; let a13: webkitSpeechRecognition = x; const s = speechSynthesis; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "speechSynthesis", "let", "SpeechRecognition", "const", "true"),
+            keywords("const s = speechSynthesis; let a: SpeechRecognition = d; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("const s = speechSynthesis; let a: SpeechRecognition = d; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "SpeechRecognition", "let", "SpeechSynthesisUtterance", "const", "speechSynthesis", "const", "boolean", "true"),
+            keywords("let a: SpeechRecognition = d; let b: SpeechSynthesisUtterance = u; const s = speechSynthesis; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: SpeechRecognition = d; let b: SpeechSynthesisUtterance = u; const s = speechSynthesis; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "SpeechSynthesisVoice", "let", "SpeechRecognition", "const", "true"),
+            keywords("let a: SpeechSynthesisVoice = r; let b: SpeechRecognition = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: SpeechSynthesisVoice = r; let b: SpeechRecognition = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "SFSpeechRecognizer", "var", "SFSpeechRecognitionTask", "var", "SFSpeechRecognitionRequest", "var", "SFSpeechAudioBufferRecognitionRequest", "var", "SFSpeechURLRecognitionRequest", "var", "SFSpeechRecognitionResult", "var", "SFSpeechRecognitionMetadata", "var", "SFTranscription", "var", "SFTranscriptionSegment", "var", "AVSpeechSynthesizer", "var", "AVSpeechUtterance", "var", "AVSpeechSynthesisVoice", "var", "AVSpeechSynthesisProviderRequest", "var", "AVSpeechSynthesisProviderVoice", "var", "AVSpeechSynthesizerDelegate", "let", "true"),
+            keywords("var a0: SFSpeechRecognizer = x; var a1: SFSpeechRecognitionTask = x; var a2: SFSpeechRecognitionRequest = x; var a3: SFSpeechAudioBufferRecognitionRequest = x; var a4: SFSpeechURLRecognitionRequest = x; var a5: SFSpeechRecognitionResult = x; var a6: SFSpeechRecognitionMetadata = x; var a7: SFTranscription = x; var a8: SFTranscriptionSegment = x; var a9: AVSpeechSynthesizer = x; var a10: AVSpeechUtterance = x; var a11: AVSpeechSynthesisVoice = x; var a12: AVSpeechSynthesisProviderRequest = x; var a13: AVSpeechSynthesisProviderVoice = x; var a14: AVSpeechSynthesizerDelegate = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: SFSpeechRecognizer = x; var a1: SFSpeechRecognitionTask = x; var a2: SFSpeechRecognitionRequest = x; var a3: SFSpeechAudioBufferRecognitionRequest = x; var a4: SFSpeechURLRecognitionRequest = x; var a5: SFSpeechRecognitionResult = x; var a6: SFSpeechRecognitionMetadata = x; var a7: SFTranscription = x; var a8: SFTranscriptionSegment = x; var a9: AVSpeechSynthesizer = x; var a10: AVSpeechUtterance = x; var a11: AVSpeechSynthesisVoice = x; var a12: AVSpeechSynthesisProviderRequest = x; var a13: AVSpeechSynthesisProviderVoice = x; var a14: AVSpeechSynthesizerDelegate = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "SFSpeechRecognizer", "var", "AVSpeechSynthesizer", "let", "true"),
+            keywords("var a: SFSpeechRecognizer = c; var b: AVSpeechSynthesizer = m; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: SFSpeechRecognizer = c; var b: AVSpeechSynthesizer = m; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun speech314DartScalaCsGroovy() {
+        // v0.1.314 speech recognition and synthesis audit: Dart SpeechToText and FlutterTts, Scala SpeechRecognizer and TextToSpeech, C# SpeechRecognizer and SpeechSynthesizer, Groovy SpeechRecognizer and TextToSpeech dye; VoiceSettings and SpeechConfig stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "SpeechToText", "var", "SpeechRecognitionResult", "var", "SpeechRecognitionError", "var", "SpeechListenOptions", "var", "SoundLevel", "var", "FlutterTts", "var", "TtsState", "var", "var", "var", "true"),
+            keywords("var a0: SpeechToText = x; var a1: SpeechRecognitionResult = x; var a2: SpeechRecognitionError = x; var a3: SpeechListenOptions = x; var a4: SoundLevel = x; var a5: FlutterTts = x; var a6: TtsState = x; var a7: VoiceSettings = x; var a8: SpeechConfig = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: SpeechToText = x; var a1: SpeechRecognitionResult = x; var a2: SpeechRecognitionError = x; var a3: SpeechListenOptions = x; var a4: SoundLevel = x; var a5: FlutterTts = x; var a6: TtsState = x; var a7: VoiceSettings = x; var a8: SpeechConfig = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "SpeechToText", "var", "FlutterTts", "var", "true"),
+            keywords("var a: SpeechToText = f; var b: FlutterTts = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: SpeechToText = f; var b: FlutterTts = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "SpeechRecognizer", "null", "val", "TextToSpeech", "null", "val", "AudioManager", "null", "val", "Voice", "null", "val", "SoundTrigger", "null", "val", "true"),
+            keywords("val a: SpeechRecognizer = null; val b: TextToSpeech = null; val c: AudioManager = null; val d: Voice = null; val e: SoundTrigger = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: SpeechRecognizer = null; val b: TextToSpeech = null; val c: AudioManager = null; val d: Voice = null; val e: SoundTrigger = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "UtteranceProgressListener", "null", "val", "AudioManager", "null", "val", "true"),
+            keywords("val a: UtteranceProgressListener = null; val b: AudioManager = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: UtteranceProgressListener = null; val b: AudioManager = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("SpeechRecognizer", "null", "SpeechRecognitionResult", "null", "SpeechRecognitionHypothesis", "null", "SpeechRecognitionQualityDegradingEventArgs", "null", "SpeechContinuousRecognitionSession", "null", "SpeechContinuousRecognitionCompletedEventArgs", "null", "SpeechContinuousRecognitionResultGeneratedEventArgs", "null", "SpeechGrammarFileConstraint", "null", "SpeechRecognitionTopicConstraint", "null", "SpeechRecognitionListConstraint", "null", "SpeechSynthesisStream", "null", "SpeechSynthesizer", "null", "SpeechSynthesizerOptions", "null", "InstalledVoice", "null", "VoiceInformation", "null", "SpeechRecognizerTimeouts", "null", "SpeechRecognizerUIOptions", "null", "SpeechRecognitionCompilationResult", "null", "SpeechRecognitionResultStatus", "null", "bool", "true"),
+            keywords("SpeechRecognizer a0 = null; SpeechRecognitionResult a1 = null; SpeechRecognitionHypothesis a2 = null; SpeechRecognitionQualityDegradingEventArgs a3 = null; SpeechContinuousRecognitionSession a4 = null; SpeechContinuousRecognitionCompletedEventArgs a5 = null; SpeechContinuousRecognitionResultGeneratedEventArgs a6 = null; SpeechGrammarFileConstraint a7 = null; SpeechRecognitionTopicConstraint a8 = null; SpeechRecognitionListConstraint a9 = null; SpeechSynthesisStream a10 = null; SpeechSynthesizer a11 = null; SpeechSynthesizerOptions a12 = null; InstalledVoice a13 = null; VoiceInformation a14 = null; SpeechRecognizerTimeouts a15 = null; SpeechRecognizerUIOptions a16 = null; SpeechRecognitionCompilationResult a17 = null; SpeechRecognitionResultStatus a18 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SpeechRecognizer a0 = null; SpeechRecognitionResult a1 = null; SpeechRecognitionHypothesis a2 = null; SpeechRecognitionQualityDegradingEventArgs a3 = null; SpeechContinuousRecognitionSession a4 = null; SpeechContinuousRecognitionCompletedEventArgs a5 = null; SpeechContinuousRecognitionResultGeneratedEventArgs a6 = null; SpeechGrammarFileConstraint a7 = null; SpeechRecognitionTopicConstraint a8 = null; SpeechRecognitionListConstraint a9 = null; SpeechSynthesisStream a10 = null; SpeechSynthesizer a11 = null; SpeechSynthesizerOptions a12 = null; InstalledVoice a13 = null; VoiceInformation a14 = null; SpeechRecognizerTimeouts a15 = null; SpeechRecognizerUIOptions a16 = null; SpeechRecognitionCompilationResult a17 = null; SpeechRecognitionResultStatus a18 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("SpeechRecognizer", "null", "SpeechSynthesizer", "null", "bool", "true"),
+            keywords("SpeechRecognizer a = null; SpeechSynthesizer b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SpeechRecognizer a = null; SpeechSynthesizer b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("SpeechRecognizer", "null", "TextToSpeech", "null", "AudioManager", "null", "Voice", "null", "SoundTrigger", "null", "def", "true"),
+            keywords("SpeechRecognizer a = null; TextToSpeech b = null; AudioManager c = null; Voice d = null; SoundTrigger e = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SpeechRecognizer a = null; TextToSpeech b = null; AudioManager c = null; Voice d = null; SoundTrigger e = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("UtteranceProgressListener", "null", "AudioManager", "null", "def", "true"),
+            keywords("UtteranceProgressListener a = null; AudioManager b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UtteranceProgressListener a = null; AudioManager b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun speech314ObjcHtmlPythonConfirm() {
+        // v0.1.314 speech recognition and synthesis audit: ObjC SFSpeechRecognizer and AVSpeechSynthesizer dye; HTML form and input and required dye as before, Python Recognizer dyes and speech_recognition and pyttsx3 and whisper stay plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("SFSpeechRecognizer", "nil", "SFSpeechRecognitionTask", "nil", "SFSpeechAudioBufferRecognitionRequest", "nil", "SFSpeechURLRecognitionRequest", "nil", "SFSpeechRecognitionResult", "nil", "SFTranscription", "nil", "AVSpeechSynthesizer", "nil", "AVSpeechUtterance", "nil", "AVSpeechSynthesisVoice", "nil", "BOOL", "YES"),
+            keywords("SFSpeechRecognizer *a0 = nil; SFSpeechRecognitionTask *a1 = nil; SFSpeechAudioBufferRecognitionRequest *a2 = nil; SFSpeechURLRecognitionRequest *a3 = nil; SFSpeechRecognitionResult *a4 = nil; SFTranscription *a5 = nil; AVSpeechSynthesizer *a6 = nil; AVSpeechUtterance *a7 = nil; AVSpeechSynthesisVoice *a8 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SFSpeechRecognizer *a0 = nil; SFSpeechRecognitionTask *a1 = nil; SFSpeechAudioBufferRecognitionRequest *a2 = nil; SFSpeechURLRecognitionRequest *a3 = nil; SFSpeechRecognitionResult *a4 = nil; SFTranscription *a5 = nil; AVSpeechSynthesizer *a6 = nil; AVSpeechUtterance *a7 = nil; AVSpeechSynthesisVoice *a8 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SFSpeechRecognizer", "nil", "AVSpeechSynthesizer", "nil", "BOOL", "YES"),
+            keywords("SFSpeechRecognizer *a = nil; AVSpeechSynthesizer *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SFSpeechRecognizer *a = nil; AVSpeechSynthesizer *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "import", "import", "Recognizer", "True"),
+            keywords("import speech_recognition\nimport pyttsx3\nimport whisper\nr = Recognizer\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import speech_recognition\nimport pyttsx3\nimport whisper\nr = Recognizer\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "Recognizer", "True"),
+            keywords("import speech_recognition\nr = Recognizer\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import speech_recognition\nr = Recognizer\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 314; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 314; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 314\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 314\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 314\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 314\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 314\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 314\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 314; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 314; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 314\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 314\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 314\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 314\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 314; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 314; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 314; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 314; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("SpeechRecognizer true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SpeechRecognizer true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("SpeechRecognizer true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SpeechRecognizer true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
