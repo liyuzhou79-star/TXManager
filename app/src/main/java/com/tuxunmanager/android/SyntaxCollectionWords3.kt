@@ -623,3 +623,192 @@ internal val OBJECTIVE_C_CRASH_WORDS = OBJECTIVE_C_UPDATE_WORDS + setOf(
     "KSCrash", "CrashReporter", "CrashReport", "Rollbar",
     "Airbrake", "Honeybadger"
 )
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val KOTLIN_FLAG_WORDS = KOTLIN_CRASH_WORDS + setOf(
+    "FirebaseRemoteConfig", "RemoteConfig", "FirebaseRemoteConfigSettings", "RemoteConfigSettings",
+    "ConfigUpdate", "ConfigUpdateListener", "FirebaseRemoteConfigException", "FirebaseRemoteConfigFetchThrottledException",
+    "FirebaseRemoteConfigClientException", "FirebaseRemoteConfigServerException", "RemoteConfigComponent", "FirebaseABTesting",
+    "ABTesting", "Experiment", "FeatureFlag", "FeatureFlags",
+    "FeatureToggle", "FeatureToggles", "RemoteConfigManager", "RemoteConfigService",
+    "RemoteConfigClient", "RemoteConfigProvider", "RemoteConfigValue", "ConfigValue",
+    "LDClient", "LDConfig", "LDUser", "LDContext",
+    "LDFlagValue", "LaunchDarkly", "SplitClient", "SplitFactory",
+    "SplitFactoryBuilder", "SplitConfig", "SplitClientConfig", "SplitTreatment",
+    "FlagsmithClient", "Flagsmith", "ConfigCatClient", "ConfigCatPreferences",
+    "ConfigCatHooks", "PollingMode", "Statsig", "StatsigOptions",
+    "StatsigUser", "DynamicConfig", "FeatureGate", "OptimizelyClient",
+    "OptimizelyConfig", "OptimizelyUserContext", "OptimizelyDecision", "OptimizelyFactory",
+    "GrowthBook", "GrowthBookClient", "Unleash", "UnleashConfig",
+    "UnleashContext", "FliptClient", "OpenFeature", "OpenFeatureAPI",
+    "EvaluationContext", "FlagEvaluationOptions", "FlagEvaluationDetails", "PostHog",
+    "PostHogConfig", "AmplitudeExperiment", "ExperimentClient", "ExperimentConfig",
+    "Variant", "ABTest", "ABTestManager", "RemoteConfigFetcher",
+    "FeatureFlagManager", "FeatureFlagClient", "FeatureFlagService", "ToggleManager",
+    "Gatekeeper", "RemoteConfigRepository", "DevCycleClient", "DevCycleOptions",
+    "DevCycleUser", "EppoClient", "Hypertune", "VWO",
+    "ABSmartly", "Kameleoon", "Treatment", "Gate",
+    "FeatureGateManager", "RemoteConfigDataSource"
+)
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val JAVA_FLAG_WORDS = JAVA_CRASH_WORDS + setOf(
+    "FirebaseRemoteConfig", "RemoteConfig", "FirebaseRemoteConfigSettings", "RemoteConfigSettings",
+    "ConfigUpdate", "ConfigUpdateListener", "FirebaseRemoteConfigException", "FirebaseRemoteConfigFetchThrottledException",
+    "FirebaseRemoteConfigClientException", "FirebaseRemoteConfigServerException", "RemoteConfigComponent", "FirebaseABTesting",
+    "ABTesting", "Experiment", "FeatureFlag", "FeatureFlags",
+    "FeatureToggle", "FeatureToggles", "RemoteConfigManager", "RemoteConfigService",
+    "RemoteConfigClient", "RemoteConfigProvider", "RemoteConfigValue", "ConfigValue",
+    "LDClient", "LDConfig", "LDUser", "LDContext",
+    "LDFlagValue", "LaunchDarkly", "SplitClient", "SplitFactory",
+    "SplitFactoryBuilder", "SplitConfig", "SplitClientConfig", "SplitTreatment",
+    "FlagsmithClient", "Flagsmith", "ConfigCatClient", "ConfigCatPreferences",
+    "ConfigCatHooks", "PollingMode", "Statsig", "StatsigOptions",
+    "StatsigUser", "DynamicConfig", "FeatureGate", "OptimizelyClient",
+    "OptimizelyConfig", "OptimizelyUserContext", "OptimizelyDecision", "OptimizelyFactory",
+    "GrowthBook", "GrowthBookClient", "Unleash", "UnleashConfig",
+    "UnleashContext", "FliptClient", "OpenFeature", "OpenFeatureAPI",
+    "EvaluationContext", "FlagEvaluationOptions", "FlagEvaluationDetails", "PostHog",
+    "PostHogConfig", "AmplitudeExperiment", "ExperimentClient", "ExperimentConfig",
+    "Variant", "ABTest", "ABTestManager", "RemoteConfigFetcher",
+    "FeatureFlagManager", "FeatureFlagClient", "FeatureFlagService", "ToggleManager",
+    "Gatekeeper", "RemoteConfigRepository", "DevCycleClient", "DevCycleOptions",
+    "DevCycleUser", "EppoClient", "Hypertune", "VWO",
+    "ABSmartly", "Kameleoon", "Treatment", "Gate",
+    "FeatureGateManager", "RemoteConfigDataSource"
+)
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val JAVASCRIPT_FLAG_WORDS = JAVASCRIPT_CRASH_WORDS + setOf(
+    "LaunchDarkly", "LDClient", "LDContext", "LDUser",
+    "LDOptions", "LDFlagValue", "LDFlagSet", "SplitClient",
+    "SplitFactory", "SplitIO", "Flagsmith", "FlagsmithClient",
+    "ConfigCatClient", "ConfigCat", "Statsig", "StatsigClient",
+    "StatsigOptions", "StatsigUser", "DynamicConfig", "FeatureGate",
+    "OptimizelyClient", "OptimizelyConfig", "OptimizelyUserContext", "OptimizelyDecision",
+    "GrowthBook", "GrowthBookClient", "UnleashClient", "Unleash",
+    "FliptClient", "OpenFeature", "OpenFeatureAPI", "EvaluationContext",
+    "FirebaseRemoteConfig", "RemoteConfig", "getRemoteConfig", "PostHog",
+    "FeatureFlag", "FeatureFlags", "FeatureToggle", "RemoteConfigManager",
+    "ABTest", "Experiment", "Variant", "AmplitudeExperiment",
+    "ExperimentClient", "ConfigClient", "VWO", "ABSmartly",
+    "DevCycle", "DevCycleClient", "DevCycleOptions", "DevCycleUser",
+    "Kameleoon", "ABTasty", "EppoClient", "Eppo",
+    "Hypertune", "ToggleClient", "SplitTreatment", "Treatment",
+    "Gatekeeper"
+)
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val SWIFT_FLAG_WORDS = SWIFT_CRASH_WORDS + setOf(
+    "RemoteConfig", "RemoteConfigSettings", "RemoteConfigValue", "RemoteConfigSource",
+    "RemoteConfigFetchStatus", "RemoteConfigFetchAndActivateStatus", "RemoteConfigUpdate", "FirebaseRemoteConfig",
+    "LDClient", "LDConfig", "LDUser", "LDContext",
+    "LDFlagValue", "LaunchDarkly", "SplitClient", "SplitFactory",
+    "SplitConfig", "FlagsmithClient", "Flagsmith", "ConfigCatClient",
+    "ConfigCatPreferences", "Statsig", "StatsigOptions", "StatsigUser",
+    "DynamicConfig", "FeatureGate", "OptimizelyClient", "OptimizelyConfig",
+    "OptimizelyUserContext", "OptimizelyDecision", "GrowthBook", "Unleash",
+    "UnleashClient", "OpenFeature", "EvaluationContext", "FeatureFlag",
+    "FeatureFlags", "FeatureToggle", "RemoteConfigManager", "ABTest",
+    "Experiment", "Variant", "AmplitudeExperiment", "ExperimentClient",
+    "PostHog", "DevCycleClient", "DevCycleOptions", "DevCycleUser",
+    "FliptClient", "ConfigCatHooks", "PollingMode"
+)
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val DART_FLAG_WORDS = DART_CRASH_WORDS + setOf(
+    "FirebaseRemoteConfig", "RemoteConfig", "RemoteConfigSettings", "RemoteConfigValue",
+    "RemoteConfigUpdate", "ValueSource", "RemoteConfigFetchStatus", "RemoteConfigFetchAndActivateStatus",
+    "LaunchDarkly", "LDClient", "LDConfig", "LDContext",
+    "LDUser", "SplitClient", "FlagsmithClient", "ConfigCatClient",
+    "Statsig", "StatsigOptions", "DynamicConfig", "FeatureGate",
+    "OptimizelyClient", "GrowthBook", "UnleashClient", "OpenFeature",
+    "EvaluationContext", "FeatureFlag", "FeatureFlags", "FeatureToggle",
+    "RemoteConfigManager", "ABTest", "Experiment", "Variant",
+    "PostHog", "DevCycleClient", "AmplitudeExperiment", "ExperimentClient",
+    "FliptClient", "ConfigCat", "Flagsmith", "Unleash",
+    "Gatekeeper"
+)
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val SCALA_FLAG_WORDS = SCALA_CRASH_WORDS + setOf(
+    "FirebaseRemoteConfig", "RemoteConfig", "FirebaseRemoteConfigSettings", "RemoteConfigSettings",
+    "ConfigUpdate", "ConfigUpdateListener", "FirebaseRemoteConfigException", "FirebaseRemoteConfigFetchThrottledException",
+    "FirebaseRemoteConfigClientException", "FirebaseRemoteConfigServerException", "RemoteConfigComponent", "FirebaseABTesting",
+    "ABTesting", "Experiment", "FeatureFlag", "FeatureFlags",
+    "FeatureToggle", "FeatureToggles", "RemoteConfigManager", "RemoteConfigService",
+    "RemoteConfigClient", "RemoteConfigProvider", "RemoteConfigValue", "ConfigValue",
+    "LDClient", "LDConfig", "LDUser", "LDContext",
+    "LDFlagValue", "LaunchDarkly", "SplitClient", "SplitFactory",
+    "SplitFactoryBuilder", "SplitConfig", "SplitClientConfig", "SplitTreatment",
+    "FlagsmithClient", "Flagsmith", "ConfigCatClient", "ConfigCatPreferences",
+    "ConfigCatHooks", "PollingMode", "Statsig", "StatsigOptions",
+    "StatsigUser", "DynamicConfig", "FeatureGate", "OptimizelyClient",
+    "OptimizelyConfig", "OptimizelyUserContext", "OptimizelyDecision", "OptimizelyFactory",
+    "GrowthBook", "GrowthBookClient", "Unleash", "UnleashConfig",
+    "UnleashContext", "FliptClient", "OpenFeature", "OpenFeatureAPI",
+    "EvaluationContext", "FlagEvaluationOptions", "FlagEvaluationDetails", "PostHog",
+    "PostHogConfig", "AmplitudeExperiment", "ExperimentClient", "ExperimentConfig",
+    "Variant", "ABTest", "ABTestManager", "RemoteConfigFetcher",
+    "FeatureFlagManager", "FeatureFlagClient", "FeatureFlagService", "ToggleManager",
+    "Gatekeeper", "RemoteConfigRepository", "DevCycleClient", "DevCycleOptions",
+    "DevCycleUser", "EppoClient", "Hypertune", "VWO",
+    "ABSmartly", "Kameleoon", "Treatment", "Gate",
+    "FeatureGateManager", "RemoteConfigDataSource"
+)
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val CSHARP_FLAG_WORDS = CSHARP_CRASH_WORDS + setOf(
+    "RemoteConfig", "FirebaseRemoteConfig", "RemoteConfigSettings", "LaunchDarkly",
+    "LdClient", "LdValue", "FeatureFlagsState", "EvaluationDetail",
+    "SplitFactory", "ISplitClient", "ISplitFactory", "SplitClientConfig",
+    "FlagsmithClient", "ConfigCatClient", "ConfigCatPreferences", "Statsig",
+    "StatsigOptions", "StatsigUser", "DynamicConfig", "FeatureGate",
+    "Optimizely", "OptimizelyClient", "OptimizelyConfig", "OptimizelyUserContext",
+    "OptimizelyDecision", "GrowthBook", "Unleash", "UnleashSettings",
+    "UnleashContext", "OpenFeature", "EvaluationContext", "FeatureFlag",
+    "FeatureFlags", "FeatureToggle", "RemoteConfigManager", "ABTest",
+    "Experiment", "Variant", "PostHog", "DevCycleClient",
+    "FliptClient", "AmplitudeExperiment", "ExperimentClient", "ConfigCat",
+    "Flagsmith", "Gatekeeper"
+)
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val GROOVY_FLAG_WORDS = GROOVY_CRASH_WORDS + setOf(
+    "FirebaseRemoteConfig", "RemoteConfig", "FirebaseRemoteConfigSettings", "RemoteConfigSettings",
+    "ConfigUpdate", "ConfigUpdateListener", "FirebaseRemoteConfigException", "FirebaseRemoteConfigFetchThrottledException",
+    "FirebaseRemoteConfigClientException", "FirebaseRemoteConfigServerException", "RemoteConfigComponent", "FirebaseABTesting",
+    "ABTesting", "Experiment", "FeatureFlag", "FeatureFlags",
+    "FeatureToggle", "FeatureToggles", "RemoteConfigManager", "RemoteConfigService",
+    "RemoteConfigClient", "RemoteConfigProvider", "RemoteConfigValue", "ConfigValue",
+    "LDClient", "LDConfig", "LDUser", "LDContext",
+    "LDFlagValue", "LaunchDarkly", "SplitClient", "SplitFactory",
+    "SplitFactoryBuilder", "SplitConfig", "SplitClientConfig", "SplitTreatment",
+    "FlagsmithClient", "Flagsmith", "ConfigCatClient", "ConfigCatPreferences",
+    "ConfigCatHooks", "PollingMode", "Statsig", "StatsigOptions",
+    "StatsigUser", "DynamicConfig", "FeatureGate", "OptimizelyClient",
+    "OptimizelyConfig", "OptimizelyUserContext", "OptimizelyDecision", "OptimizelyFactory",
+    "GrowthBook", "GrowthBookClient", "Unleash", "UnleashConfig",
+    "UnleashContext", "FliptClient", "OpenFeature", "OpenFeatureAPI",
+    "EvaluationContext", "FlagEvaluationOptions", "FlagEvaluationDetails", "PostHog",
+    "PostHogConfig", "AmplitudeExperiment", "ExperimentClient", "ExperimentConfig",
+    "Variant", "ABTest", "ABTestManager", "RemoteConfigFetcher",
+    "FeatureFlagManager", "FeatureFlagClient", "FeatureFlagService", "ToggleManager",
+    "Gatekeeper", "RemoteConfigRepository", "DevCycleClient", "DevCycleOptions",
+    "DevCycleUser", "EppoClient", "Hypertune", "VWO",
+    "ABSmartly", "Kameleoon", "Treatment", "Gate",
+    "FeatureGateManager", "RemoteConfigDataSource"
+)
+
+/** Remote-config words beside the previous audit set. (v0.1.335 flag audit). */
+internal val OBJECTIVE_C_FLAG_WORDS = OBJECTIVE_C_CRASH_WORDS + setOf(
+    "FIRRemoteConfig", "FIRRemoteConfigSettings", "FIRRemoteConfigValue", "FIRRemoteConfigUpdate",
+    "FIRRemoteConfigSource", "FIRRemoteConfigFetchStatus", "FIRRemoteConfigFetchAndActivateStatus", "RemoteConfig",
+    "LDClient", "LDConfig", "LDUser", "LDContext",
+    "LaunchDarkly", "SplitClient", "SplitFactory", "FlagsmithClient",
+    "ConfigCatClient", "Statsig", "OptimizelyClient", "GrowthBook",
+    "Unleash", "OpenFeature", "FeatureFlag", "FeatureFlags",
+    "FeatureToggle", "RemoteConfigManager", "ABTest", "Experiment",
+    "Variant", "PostHog", "DevCycleClient", "AmplitudeExperiment",
+    "FliptClient"
+)
