@@ -1859,3 +1859,174 @@ internal val OBJECTIVE_C_RX_WORDS = OBJECTIVE_C_PDF_WORDS + setOf(
     "RACScopedDisposable", "RACUnit", "RACSignalProvider", "RACSchedulerProtocol",
     "RACSubscriberProtocol"
 )
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val KOTLIN_WEB_WORDS = KOTLIN_RX_WORDS + setOf(
+    "WebView", "WebViewClient", "WebChromeClient", "WebSettings",
+    "WebResourceRequest", "WebResourceResponse", "WebResourceError", "WebHistoryItem",
+    "WebBackForwardList", "WebMessage", "WebMessagePort", "WebStorage",
+    "WebIconDatabase", "WebViewDatabase", "CookieManager", "CookieSyncManager",
+    "JavascriptInterface", "JsResult", "JsPromptResult", "ValueCallback",
+    "DownloadListener", "WebViewFragment", "CustomTabsIntent", "CustomTabsService",
+    "CustomTabsSession", "CustomTabsCallback", "CustomTabsClient", "WebViewAssetLoader",
+    "WebViewFeature", "WebViewCompat", "WebSettingsCompat", "WebViewClientCompat",
+    "WebChromeClientCompat", "ProxyController", "ProxyConfig", "SafeBrowsingResponseCompat",
+    "WebResourceErrorCompat", "WebMessageCompat", "WebMessagePortCompat", "WebMessageListener",
+    "ScriptHandler", "GeckoView", "GeckoSession", "GeckoRuntime",
+    "GeckoSessionSettings", "GeckoResult", "WebExtension", "WebDriver",
+    "RemoteWebDriver", "ChromeDriver", "FirefoxDriver", "EdgeDriver",
+    "SafariDriver", "WebElement", "WebDriverWait", "ExpectedConditions",
+    "Capabilities", "DesiredCapabilities", "ChromeOptions", "FirefoxOptions",
+    "EdgeOptions", "SafariOptions", "JavascriptExecutor", "TakesScreenshot",
+    "SearchContext", "rememberWebViewState", "rememberWebViewNavigator", "WebViewState",
+    "WebViewNavigator", "WebContent", "LoadingState"
+)
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val JAVA_WEB_WORDS = JAVA_RX_WORDS + setOf(
+    "WebView", "WebViewClient", "WebChromeClient", "WebSettings",
+    "WebResourceRequest", "WebResourceResponse", "WebResourceError", "WebHistoryItem",
+    "WebBackForwardList", "WebMessage", "WebMessagePort", "WebStorage",
+    "WebIconDatabase", "WebViewDatabase", "CookieManager", "CookieSyncManager",
+    "JavascriptInterface", "JsResult", "JsPromptResult", "ValueCallback",
+    "DownloadListener", "WebViewFragment", "CustomTabsIntent", "CustomTabsService",
+    "CustomTabsSession", "CustomTabsCallback", "CustomTabsClient", "WebViewAssetLoader",
+    "WebViewFeature", "WebViewCompat", "WebSettingsCompat", "WebViewClientCompat",
+    "WebChromeClientCompat", "ProxyController", "ProxyConfig", "SafeBrowsingResponseCompat",
+    "WebResourceErrorCompat", "WebMessageCompat", "WebMessagePortCompat", "WebMessageListener",
+    "ScriptHandler", "GeckoView", "GeckoSession", "GeckoRuntime",
+    "GeckoSessionSettings", "GeckoResult", "WebExtension", "WebDriver",
+    "RemoteWebDriver", "ChromeDriver", "FirefoxDriver", "EdgeDriver",
+    "SafariDriver", "WebElement", "WebDriverWait", "ExpectedConditions",
+    "Capabilities", "DesiredCapabilities", "ChromeOptions", "FirefoxOptions",
+    "EdgeOptions", "SafariOptions", "JavascriptExecutor", "TakesScreenshot",
+    "SearchContext"
+)
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val JAVASCRIPT_WEB_WORDS = JAVASCRIPT_RX_WORDS + setOf(
+    "window", "HTMLElement", "HTMLDivElement", "HTMLSpanElement",
+    "HTMLAnchorElement", "HTMLImageElement", "HTMLTableElement", "HTMLTableRowElement",
+    "HTMLTableCellElement", "HTMLOptionElement", "HTMLLabelElement", "HTMLHeadingElement",
+    "HTMLParagraphElement", "HTMLUListElement", "HTMLOListElement", "HTMLLIElement",
+    "HTMLBodyElement", "HTMLHeadElement", "HTMLHtmlElement", "HTMLTitleElement",
+    "HTMLMetaElement", "HTMLLinkElement", "HTMLScriptElement", "HTMLStyleElement",
+    "HTMLIFrameElement", "HTMLMediaElement", "HTMLSourceElement", "HTMLTrackElement",
+    "HTMLTemplateElement", "HTMLSlotElement", "HTMLDialogElement", "HTMLDetailsElement",
+    "HTMLSummaryElement", "HTMLProgressElement", "HTMLMeterElement", "HTMLDataElement",
+    "HTMLTimeElement", "HTMLPictureElement", "HTMLAreaElement", "HTMLMapElement",
+    "HTMLObjectElement", "HTMLEmbedElement", "HTMLLegendElement", "HTMLDataListElement",
+    "HTMLBRElement", "HTMLHRElement", "HTMLPreElement", "HTMLQuoteElement",
+    "HTMLModElement", "HTMLFrameElement", "HTMLFrameSetElement", "HTMLMenuElement",
+    "HTMLUnknownElement", "Document", "Window", "Navigator",
+    "MouseEvent", "KeyboardEvent", "TouchEvent", "PointerEvent",
+    "WheelEvent", "FocusEvent", "InputEvent", "CompositionEvent",
+    "PerformanceObserver", "DOMParser", "XMLSerializer", "NodeList",
+    "HTMLCollection", "NamedNodeMap", "DOMTokenList", "CSSStyleDeclaration",
+    "CSSStyleSheet", "MediaQueryList", "BroadcastChannel", "MessageChannel",
+    "MessagePort", "FileReader"
+)
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val SWIFT_WEB_WORDS = SWIFT_RX_WORDS + setOf(
+    "WKWebView", "WKNavigationDelegate", "WKWebViewConfiguration", "WKUserContentController",
+    "WKUserScript", "WKScriptMessage", "WKScriptMessageHandler", "WKNavigation",
+    "WKNavigationAction", "WKNavigationResponse", "WKFrameInfo", "WKWindowFeatures",
+    "WKUIDelegate", "WKHTTPCookieStore", "WKWebsiteDataStore", "WKWebsiteDataRecord",
+    "WKPreferences", "WKWebpagePreferences", "WKContentWorld", "WKDownload",
+    "WKDownloadDelegate", "WKFindConfiguration", "WKFindResult", "WKBackForwardList",
+    "WKBackForwardListItem", "SFSafariViewController", "SFSafariViewControllerDelegate", "SFContentBlockerManager",
+    "ASWebAuthenticationSession", "WKURLSchemeHandler", "WKURLSchemeTask", "WKOpenPanelParameters",
+    "WKSecurityOrigin", "WKContextMenuElementInfo", "UIWebView", "WebView"
+)
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val DART_WEB_WORDS = DART_RX_WORDS + setOf(
+    "WebViewController", "WebViewWidget", "WebView", "NavigationDelegate",
+    "NavigationRequest", "NavigationDecision", "JavaScriptChannel", "JavaScriptMessage",
+    "JavaScriptMode", "InAppWebView", "InAppWebViewController", "InAppWebViewSettings",
+    "InAppBrowser", "ChromeSafariBrowser", "HeadlessInAppWebView", "CookieManager",
+    "WebStorageManager", "WebUri", "URLRequest", "WebResourceError",
+    "WebResourceResponse", "HttpAuthChallenge", "ClientCertRequest", "ConsoleMessage",
+    "JsAlertResponse", "JsConfirmResponse", "JsPromptResponse", "FindResult",
+    "PrintJobController", "DownloadStartRequest", "PermissionRequest", "SafeBrowsingHit",
+    "RenderProcessGoneDetail", "PlatformWebViewController", "PlatformWebViewWidget", "AndroidWebViewController",
+    "AndroidWebViewWidget", "WKWebViewController", "WKWebViewWidget", "WebViewPlatform",
+    "WebViewCookieManager", "WebViewPermissionRequest", "HttpAuthRequest", "ContextMenu",
+    "ContextMenuItemData", "LoadResourceError"
+)
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val SCALA_WEB_WORDS = SCALA_RX_WORDS + setOf(
+    "WebView", "WebViewClient", "WebChromeClient", "WebSettings",
+    "WebResourceRequest", "WebResourceResponse", "WebResourceError", "WebHistoryItem",
+    "WebBackForwardList", "WebMessage", "WebMessagePort", "WebStorage",
+    "WebIconDatabase", "WebViewDatabase", "CookieManager", "CookieSyncManager",
+    "JavascriptInterface", "JsResult", "JsPromptResult", "ValueCallback",
+    "DownloadListener", "WebViewFragment", "CustomTabsIntent", "CustomTabsService",
+    "CustomTabsSession", "CustomTabsCallback", "CustomTabsClient", "WebViewAssetLoader",
+    "WebViewFeature", "WebViewCompat", "WebSettingsCompat", "WebViewClientCompat",
+    "WebChromeClientCompat", "ProxyController", "ProxyConfig", "SafeBrowsingResponseCompat",
+    "WebResourceErrorCompat", "WebMessageCompat", "WebMessagePortCompat", "WebMessageListener",
+    "ScriptHandler", "GeckoView", "GeckoSession", "GeckoRuntime",
+    "GeckoSessionSettings", "GeckoResult", "WebExtension", "WebDriver",
+    "RemoteWebDriver", "ChromeDriver", "FirefoxDriver", "EdgeDriver",
+    "SafariDriver", "WebElement", "WebDriverWait", "ExpectedConditions",
+    "Capabilities", "DesiredCapabilities", "ChromeOptions", "FirefoxOptions",
+    "EdgeOptions", "SafariOptions", "JavascriptExecutor", "TakesScreenshot",
+    "SearchContext"
+)
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val CSHARP_WEB_WORDS = CSHARP_RX_WORDS + setOf(
+    "WebView2", "CoreWebView2", "CoreWebView2Environment", "CoreWebView2Controller",
+    "CoreWebView2Settings", "CoreWebView2Profile", "CoreWebView2Cookie", "CoreWebView2CookieManager",
+    "CoreWebView2NavigationStartingEventArgs", "CoreWebView2NavigationCompletedEventArgs", "CoreWebView2WebMessageReceivedEventArgs", "CoreWebView2WebResourceRequestedEventArgs",
+    "CoreWebView2WebResourceRequest", "CoreWebView2WebResourceResponse", "CoreWebView2WebResourceResponseView", "CoreWebView2HistoryChangedEventArgs",
+    "CoreWebView2SourceChangedEventArgs", "CoreWebView2DocumentTitleChangedEventArgs", "CoreWebView2NewWindowRequestedEventArgs", "CoreWebView2WindowCloseRequestedEventArgs",
+    "CoreWebView2PermissionRequestedEventArgs", "CoreWebView2ScriptDialogOpeningEventArgs", "CoreWebView2ContextMenuRequestedEventArgs", "CoreWebView2DownloadStartingEventArgs",
+    "CoreWebView2DownloadOperation", "CoreWebView2Frame", "CoreWebView2FrameInfo", "CoreWebView2ProcessFailedEventArgs",
+    "CoreWebView2DevToolsProtocolEventReceiver", "CoreWebView2CreationProperties", "CoreWebView2EnvironmentOptions", "CoreWebView2ControllerOptions",
+    "CoreWebView2CompositionController", "CoreWebView2PointerInfo", "WebView", "WebViewSource",
+    "HtmlWebViewSource", "UrlWebViewSource", "IWebDriver", "RemoteWebDriver",
+    "ChromeDriver", "FirefoxDriver", "EdgeDriver", "SafariDriver",
+    "IWebElement", "WebDriverWait", "ChromeOptions", "FirefoxOptions",
+    "EdgeOptions", "SafariOptions", "DriverOptions", "IJavaScriptExecutor",
+    "ITakesScreenshot", "IAlert", "ICookieJar", "INavigation",
+    "IOptions", "ITargetLocator", "PageLoadStrategy", "WebDriverException",
+    "NoSuchElementException"
+)
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val GROOVY_WEB_WORDS = GROOVY_RX_WORDS + setOf(
+    "WebView", "WebViewClient", "WebChromeClient", "WebSettings",
+    "WebResourceRequest", "WebResourceResponse", "WebResourceError", "WebHistoryItem",
+    "WebBackForwardList", "WebMessage", "WebMessagePort", "WebStorage",
+    "WebIconDatabase", "WebViewDatabase", "CookieManager", "CookieSyncManager",
+    "JavascriptInterface", "JsResult", "JsPromptResult", "ValueCallback",
+    "DownloadListener", "WebViewFragment", "CustomTabsIntent", "CustomTabsService",
+    "CustomTabsSession", "CustomTabsCallback", "CustomTabsClient", "WebViewAssetLoader",
+    "WebViewFeature", "WebViewCompat", "WebSettingsCompat", "WebViewClientCompat",
+    "WebChromeClientCompat", "ProxyController", "ProxyConfig", "SafeBrowsingResponseCompat",
+    "WebResourceErrorCompat", "WebMessageCompat", "WebMessagePortCompat", "WebMessageListener",
+    "ScriptHandler", "GeckoView", "GeckoSession", "GeckoRuntime",
+    "GeckoSessionSettings", "GeckoResult", "WebExtension", "WebDriver",
+    "RemoteWebDriver", "ChromeDriver", "FirefoxDriver", "EdgeDriver",
+    "SafariDriver", "WebElement", "WebDriverWait", "ExpectedConditions",
+    "Capabilities", "DesiredCapabilities", "ChromeOptions", "FirefoxOptions",
+    "EdgeOptions", "SafariOptions", "JavascriptExecutor", "TakesScreenshot",
+    "SearchContext"
+)
+
+/** WebView and browser words beside the previous audit set. (v0.1.324 WebView and browser audit). */
+internal val OBJECTIVE_C_WEB_WORDS = OBJECTIVE_C_RX_WORDS + setOf(
+    "WKWebView", "UIWebView", "WKWebViewConfiguration", "WKUserContentController",
+    "WKUserScript", "WKScriptMessage", "WKNavigation", "WKNavigationAction",
+    "WKNavigationResponse", "WKFrameInfo", "WKWindowFeatures", "WKPreferences",
+    "WKWebpagePreferences", "WKWebsiteDataStore", "WKHTTPCookieStore", "WKBackForwardList",
+    "WKBackForwardListItem", "WKDownload", "WKFindConfiguration", "WKFindResult",
+    "SFSafariViewController", "ASWebAuthenticationSession", "WKContentWorld", "WKSecurityOrigin",
+    "WKOpenPanelParameters", "WKNavigationDelegate", "WKUIDelegate", "WKScriptMessageHandler",
+    "WKDownloadDelegate", "SFSafariViewControllerDelegate", "WKURLSchemeHandler", "WKWebsiteDataRecord",
+    "SFContentBlockerManager"
+)

@@ -52,7 +52,7 @@ class SyntaxLanguageImageLoadTest {
             strings("Glide a = null; Picasso b = null; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("const", "const", "const", "navigator", "const", "true"),
+            listOf("const", "HTMLImageElement", "const", "const", "navigator", "const", "true"),
             keywords("const a = HTMLImageElement; const b = ImageBitmap; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -60,7 +60,7 @@ class SyntaxLanguageImageLoadTest {
             strings("const a = HTMLImageElement; const b = ImageBitmap; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "const", "navigator", "const", "true"),
+            listOf("const", "HTMLImageElement", "const", "navigator", "const", "true"),
             keywords("const a = HTMLImageElement; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -68,7 +68,7 @@ class SyntaxLanguageImageLoadTest {
             strings("const a = HTMLImageElement; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("let", "let", "const", "navigator", "const", "boolean", "true"),
+            listOf("let", "HTMLImageElement", "let", "const", "navigator", "const", "boolean", "true"),
             keywords("let a: HTMLImageElement = x; let b: ImageBitmap = y; const n = navigator; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
@@ -76,7 +76,7 @@ class SyntaxLanguageImageLoadTest {
             strings("let a: HTMLImageElement = x; let b: ImageBitmap = y; const n = navigator; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
-            listOf("let", "const", "true"),
+            listOf("let", "HTMLImageElement", "const", "true"),
             keywords("let a: HTMLImageElement = x; const y = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(

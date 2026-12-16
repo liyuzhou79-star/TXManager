@@ -49968,7 +49968,7 @@ class SyntaxLanguageTest {
             keywords("const el = document.querySelector(sel); const all = document.querySelectorAll(sel); const byId = document.getElementById(id); const div = document.createElement(tag); div.appendChild(el); document.body.appendChild(div); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "addEventListener", "const", "const", "true"),
+            listOf("const", "window", "window", "addEventListener", "const", "window", "const", "true"),
             keywords("const w = window.innerWidth; window.addEventListener(ev, f); const loc = window.location.href; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -63399,7 +63399,7 @@ class SyntaxLanguageTest {
             strings("PrinterJob a = PrinterJob.getPrinterJob(); PrintService[] b = PrintServiceLookup.lookupPrintServices(null, null); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("let", "let", "const", "true"),
+            listOf("window", "let", "let", "const", "true"),
             keywords("window.print(); let a: BeforePrintEvent = e; let b: AfterPrintEvent = e2; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -63407,7 +63407,7 @@ class SyntaxLanguageTest {
             strings("window.print(); let a: BeforePrintEvent = e; let b: AfterPrintEvent = e2; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "true"),
+            listOf("window", "const", "true"),
             keywords("window.print(); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -63415,7 +63415,7 @@ class SyntaxLanguageTest {
             strings("window.print(); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "boolean", "true"),
+            listOf("window", "const", "boolean", "true"),
             keywords("window.print(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
