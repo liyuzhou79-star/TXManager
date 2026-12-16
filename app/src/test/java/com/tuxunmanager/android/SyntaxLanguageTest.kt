@@ -65012,4 +65012,419 @@ class SyntaxLanguageTest {
             strings("NavController true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun cam311KotlinJavaJsSwift() {
+        // v0.1.311 camera and media capture audit: Kotlin CameraManager and PreviewView, Java CameraManager and MediaRecorder, JS MediaStream and navigator, Swift AVCaptureSession and AVAudioPlayer dye; mediaDevices stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "CameraManager", "val", "CameraDevice", "val", "CameraCharacteristics", "val", "CaptureRequest", "val", "CaptureResult", "val", "TotalCaptureResult", "val", "CameraCaptureSession", "val", "ImageReader", "val", "Image", "val", "ImageWriter", "val", "MediaRecorder", "val", "MediaCodec", "val", "MediaCodecList", "val", "MediaFormat", "val", "MediaMuxer", "val", "MediaExtractor", "val", "AudioRecord", "val", "AudioTrack", "val", "AudioManager", "val", "AudioFormat", "val", "CamcorderProfile", "val", "Camera", "val", "CameraInfo", "val", "CameraParameters", "val", "SurfaceTexture", "val", "SurfaceHolder", "val", "PreviewView", "val", "ProcessCameraProvider", "val", "CameraSelector", "val", "Preview", "val", "ImageCapture", "val", "ImageAnalysis", "val", "VideoCapture", "val", "Recorder", "val", "Recording", "val", "CameraX", "val", "true"),
+            keywords("val a0: CameraManager = x; val a1: CameraDevice = x; val a2: CameraCharacteristics = x; val a3: CaptureRequest = x; val a4: CaptureResult = x; val a5: TotalCaptureResult = x; val a6: CameraCaptureSession = x; val a7: ImageReader = x; val a8: Image = x; val a9: ImageWriter = x; val a10: MediaRecorder = x; val a11: MediaCodec = x; val a12: MediaCodecList = x; val a13: MediaFormat = x; val a14: MediaMuxer = x; val a15: MediaExtractor = x; val a16: AudioRecord = x; val a17: AudioTrack = x; val a18: AudioManager = x; val a19: AudioFormat = x; val a20: CamcorderProfile = x; val a21: Camera = x; val a22: CameraInfo = x; val a23: CameraParameters = x; val a24: SurfaceTexture = x; val a25: SurfaceHolder = x; val a26: PreviewView = x; val a27: ProcessCameraProvider = x; val a28: CameraSelector = x; val a29: Preview = x; val a30: ImageCapture = x; val a31: ImageAnalysis = x; val a32: VideoCapture = x; val a33: Recorder = x; val a34: Recording = x; val a35: CameraX = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: CameraManager = x; val a1: CameraDevice = x; val a2: CameraCharacteristics = x; val a3: CaptureRequest = x; val a4: CaptureResult = x; val a5: TotalCaptureResult = x; val a6: CameraCaptureSession = x; val a7: ImageReader = x; val a8: Image = x; val a9: ImageWriter = x; val a10: MediaRecorder = x; val a11: MediaCodec = x; val a12: MediaCodecList = x; val a13: MediaFormat = x; val a14: MediaMuxer = x; val a15: MediaExtractor = x; val a16: AudioRecord = x; val a17: AudioTrack = x; val a18: AudioManager = x; val a19: AudioFormat = x; val a20: CamcorderProfile = x; val a21: Camera = x; val a22: CameraInfo = x; val a23: CameraParameters = x; val a24: SurfaceTexture = x; val a25: SurfaceHolder = x; val a26: PreviewView = x; val a27: ProcessCameraProvider = x; val a28: CameraSelector = x; val a29: Preview = x; val a30: ImageCapture = x; val a31: ImageAnalysis = x; val a32: VideoCapture = x; val a33: Recorder = x; val a34: Recording = x; val a35: CameraX = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "CameraManager", "val", "PreviewView", "val", "ImageCapture", "val", "true"),
+            keywords("val a: CameraManager = cm; val b: PreviewView = pv; val c: ImageCapture = ic; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: CameraManager = cm; val b: PreviewView = pv; val c: ImageCapture = ic; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("CameraManager", "null", "CameraDevice", "null", "CameraCharacteristics", "null", "CaptureRequest", "null", "CaptureResult", "null", "TotalCaptureResult", "null", "CameraCaptureSession", "null", "ImageReader", "null", "Image", "null", "ImageWriter", "null", "MediaRecorder", "null", "MediaCodec", "null", "MediaCodecList", "null", "MediaFormat", "null", "MediaMuxer", "null", "MediaExtractor", "null", "AudioRecord", "null", "AudioTrack", "null", "AudioManager", "null", "AudioFormat", "null", "CamcorderProfile", "null", "Camera", "null", "CameraInfo", "null", "CameraParameters", "null", "SurfaceTexture", "null", "SurfaceHolder", "null", "PreviewView", "null", "ProcessCameraProvider", "null", "CameraSelector", "null", "Preview", "null", "ImageCapture", "null", "ImageAnalysis", "null", "VideoCapture", "null", "Recorder", "null", "Recording", "null", "CameraX", "null", "boolean", "true"),
+            keywords("CameraManager a0 = null; CameraDevice a1 = null; CameraCharacteristics a2 = null; CaptureRequest a3 = null; CaptureResult a4 = null; TotalCaptureResult a5 = null; CameraCaptureSession a6 = null; ImageReader a7 = null; Image a8 = null; ImageWriter a9 = null; MediaRecorder a10 = null; MediaCodec a11 = null; MediaCodecList a12 = null; MediaFormat a13 = null; MediaMuxer a14 = null; MediaExtractor a15 = null; AudioRecord a16 = null; AudioTrack a17 = null; AudioManager a18 = null; AudioFormat a19 = null; CamcorderProfile a20 = null; Camera a21 = null; CameraInfo a22 = null; CameraParameters a23 = null; SurfaceTexture a24 = null; SurfaceHolder a25 = null; PreviewView a26 = null; ProcessCameraProvider a27 = null; CameraSelector a28 = null; Preview a29 = null; ImageCapture a30 = null; ImageAnalysis a31 = null; VideoCapture a32 = null; Recorder a33 = null; Recording a34 = null; CameraX a35 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CameraManager a0 = null; CameraDevice a1 = null; CameraCharacteristics a2 = null; CaptureRequest a3 = null; CaptureResult a4 = null; TotalCaptureResult a5 = null; CameraCaptureSession a6 = null; ImageReader a7 = null; Image a8 = null; ImageWriter a9 = null; MediaRecorder a10 = null; MediaCodec a11 = null; MediaCodecList a12 = null; MediaFormat a13 = null; MediaMuxer a14 = null; MediaExtractor a15 = null; AudioRecord a16 = null; AudioTrack a17 = null; AudioManager a18 = null; AudioFormat a19 = null; CamcorderProfile a20 = null; Camera a21 = null; CameraInfo a22 = null; CameraParameters a23 = null; SurfaceTexture a24 = null; SurfaceHolder a25 = null; PreviewView a26 = null; ProcessCameraProvider a27 = null; CameraSelector a28 = null; Preview a29 = null; ImageCapture a30 = null; ImageAnalysis a31 = null; VideoCapture a32 = null; Recorder a33 = null; Recording a34 = null; CameraX a35 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("CameraManager", "null", "MediaRecorder", "null", "boolean", "true"),
+            keywords("CameraManager a = null; MediaRecorder b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CameraManager a = null; MediaRecorder b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "MediaDevices", "let", "MediaStream", "let", "MediaStreamTrack", "let", "MediaRecorder", "let", "MediaSource", "let", "SourceBuffer", "let", "ImageCapture", "let", "MediaCapabilities", "let", "MediaSettingsRange", "let", "ConstrainBoolean", "let", "ConstrainDOMString", "let", "ConstrainDouble", "let", "ConstrainLong", "let", "ConstrainULong", "let", "MediaTrackConstraints", "let", "MediaTrackSettings", "let", "MediaTrackSupportedConstraints", "let", "MediaDeviceInfo", "let", "InputDeviceInfo", "let", "OverconstrainedError", "const", "navigator", "const", "true"),
+            keywords("let a0: MediaDevices = x; let a1: MediaStream = x; let a2: MediaStreamTrack = x; let a3: MediaRecorder = x; let a4: MediaSource = x; let a5: SourceBuffer = x; let a6: ImageCapture = x; let a7: MediaCapabilities = x; let a8: MediaSettingsRange = x; let a9: ConstrainBoolean = x; let a10: ConstrainDOMString = x; let a11: ConstrainDouble = x; let a12: ConstrainLong = x; let a13: ConstrainULong = x; let a14: MediaTrackConstraints = x; let a15: MediaTrackSettings = x; let a16: MediaTrackSupportedConstraints = x; let a17: MediaDeviceInfo = x; let a18: InputDeviceInfo = x; let a19: OverconstrainedError = x; const n = navigator.mediaDevices; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a0: MediaDevices = x; let a1: MediaStream = x; let a2: MediaStreamTrack = x; let a3: MediaRecorder = x; let a4: MediaSource = x; let a5: SourceBuffer = x; let a6: ImageCapture = x; let a7: MediaCapabilities = x; let a8: MediaSettingsRange = x; let a9: ConstrainBoolean = x; let a10: ConstrainDOMString = x; let a11: ConstrainDouble = x; let a12: ConstrainLong = x; let a13: ConstrainULong = x; let a14: MediaTrackConstraints = x; let a15: MediaTrackSettings = x; let a16: MediaTrackSupportedConstraints = x; let a17: MediaDeviceInfo = x; let a18: InputDeviceInfo = x; let a19: OverconstrainedError = x; const n = navigator.mediaDevices; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "await", "navigator", "let", "MediaStream", "const", "true"),
+            keywords("const s = await navigator.mediaDevices.getUserMedia(c); let a: MediaStream = ms; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("const s = await navigator.mediaDevices.getUserMedia(c); let a: MediaStream = ms; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "MediaStream", "let", "MediaRecorder", "const", "navigator", "const", "boolean", "true"),
+            keywords("let a: MediaStream = ms; let b: MediaRecorder = mr; const n = navigator.mediaDevices; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: MediaStream = ms; let b: MediaRecorder = mr; const n = navigator.mediaDevices; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "MediaTrackConstraints", "let", "OverconstrainedError", "const", "true"),
+            keywords("let a: MediaTrackConstraints = c; let b: OverconstrainedError = e; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: MediaTrackConstraints = c; let b: OverconstrainedError = e; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "AVCaptureSession", "var", "AVCaptureDevice", "var", "AVCaptureDeviceInput", "var", "AVCapturePhotoOutput", "var", "AVCapturePhoto", "var", "AVCaptureVideoPreviewLayer", "var", "AVCaptureMovieFileOutput", "var", "AVCaptureAudioDataOutput", "var", "AVCaptureVideoDataOutput", "var", "AVCaptureMetadataOutput", "var", "AVCaptureConnection", "var", "AVCaptureInput", "var", "AVCaptureOutput", "var", "AVAudioRecorder", "var", "AVAudioEngine", "var", "AVAudioPlayer", "var", "AVAssetWriter", "var", "AVAssetReader", "var", "AVCaptureDeviceDiscoverySession", "var", "AVCapturePhotoSettings", "let", "true"),
+            keywords("var a0: AVCaptureSession = x; var a1: AVCaptureDevice = x; var a2: AVCaptureDeviceInput = x; var a3: AVCapturePhotoOutput = x; var a4: AVCapturePhoto = x; var a5: AVCaptureVideoPreviewLayer = x; var a6: AVCaptureMovieFileOutput = x; var a7: AVCaptureAudioDataOutput = x; var a8: AVCaptureVideoDataOutput = x; var a9: AVCaptureMetadataOutput = x; var a10: AVCaptureConnection = x; var a11: AVCaptureInput = x; var a12: AVCaptureOutput = x; var a13: AVAudioRecorder = x; var a14: AVAudioEngine = x; var a15: AVAudioPlayer = x; var a16: AVAssetWriter = x; var a17: AVAssetReader = x; var a18: AVCaptureDeviceDiscoverySession = x; var a19: AVCapturePhotoSettings = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: AVCaptureSession = x; var a1: AVCaptureDevice = x; var a2: AVCaptureDeviceInput = x; var a3: AVCapturePhotoOutput = x; var a4: AVCapturePhoto = x; var a5: AVCaptureVideoPreviewLayer = x; var a6: AVCaptureMovieFileOutput = x; var a7: AVCaptureAudioDataOutput = x; var a8: AVCaptureVideoDataOutput = x; var a9: AVCaptureMetadataOutput = x; var a10: AVCaptureConnection = x; var a11: AVCaptureInput = x; var a12: AVCaptureOutput = x; var a13: AVAudioRecorder = x; var a14: AVAudioEngine = x; var a15: AVAudioPlayer = x; var a16: AVAssetWriter = x; var a17: AVAssetReader = x; var a18: AVCaptureDeviceDiscoverySession = x; var a19: AVCapturePhotoSettings = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "AVCaptureSession", "var", "AVAudioPlayer", "let", "true"),
+            keywords("var a: AVCaptureSession = s; var b: AVAudioPlayer = p; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: AVCaptureSession = s; var b: AVAudioPlayer = p; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun cam311DartScalaCsGroovy() {
+        // v0.1.311 camera and media capture audit: Dart CameraController and XFile, Scala CameraManager and MediaRecorder, C# MediaCapture and CameraCaptureUI, Groovy CameraManager and MediaRecorder dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "CameraController", "var", "CameraDescription", "var", "CameraPreview", "var", "CameraImage", "var", "CameraValue", "var", "CameraException", "var", "ImagePicker", "var", "XFile", "var", "PickedFile", "var", "VideoPlayerController", "var", "VideoPlayerValue", "var", "ChewieController", "var", "AudioRecorder", "var", "RecordConfig", "var", "Amplitude", "var", "AudioPlayer", "var", "Source", "var", "DeviceFileSource", "var", "UrlSource", "var", "AssetSource", "var", "BytesSource", "var", "true"),
+            keywords("var a0: CameraController = x; var a1: CameraDescription = x; var a2: CameraPreview = x; var a3: CameraImage = x; var a4: CameraValue = x; var a5: CameraException = x; var a6: ImagePicker = x; var a7: XFile = x; var a8: PickedFile = x; var a9: VideoPlayerController = x; var a10: VideoPlayerValue = x; var a11: ChewieController = x; var a12: AudioRecorder = x; var a13: RecordConfig = x; var a14: Amplitude = x; var a15: AudioPlayer = x; var a16: Source = x; var a17: DeviceFileSource = x; var a18: UrlSource = x; var a19: AssetSource = x; var a20: BytesSource = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: CameraController = x; var a1: CameraDescription = x; var a2: CameraPreview = x; var a3: CameraImage = x; var a4: CameraValue = x; var a5: CameraException = x; var a6: ImagePicker = x; var a7: XFile = x; var a8: PickedFile = x; var a9: VideoPlayerController = x; var a10: VideoPlayerValue = x; var a11: ChewieController = x; var a12: AudioRecorder = x; var a13: RecordConfig = x; var a14: Amplitude = x; var a15: AudioPlayer = x; var a16: Source = x; var a17: DeviceFileSource = x; var a18: UrlSource = x; var a19: AssetSource = x; var a20: BytesSource = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "CameraController", "var", "XFile", "var", "true"),
+            keywords("var a: CameraController = cc; var b: XFile = f; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: CameraController = cc; var b: XFile = f; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "CameraManager", "null", "val", "MediaRecorder", "null", "val", "ImageReader", "null", "val", "Camera", "null", "val", "true"),
+            keywords("val a: CameraManager = null; val b: MediaRecorder = null; val c: ImageReader = null; val d: Camera = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: CameraManager = null; val b: MediaRecorder = null; val c: ImageReader = null; val d: Camera = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "AudioRecord", "null", "val", "SurfaceTexture", "null", "val", "true"),
+            keywords("val a: AudioRecord = null; val b: SurfaceTexture = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: AudioRecord = null; val b: SurfaceTexture = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("MediaCapture", "null", "MediaCaptureInitializationSettings", "null", "MediaEncodingProfile", "null", "MediaDevice", "null", "VideoDeviceController", "null", "AudioDeviceController", "null", "CameraCaptureUI", "null", "CameraCaptureUIMode", "null", "MediaCaptureFailedEventArgs", "null", "MediaCapturePauseBehavior", "null", "MediaCaptureStopBehavior", "null", "AdvancedPhotoCapture", "null", "LowLagPhotoCapture", "null", "LowLagMediaRecording", "null", "MediaCaptureVideoProfile", "null", "MediaCaptureVideoProfileMediaDescription", "null", "bool", "true"),
+            keywords("MediaCapture a0 = null; MediaCaptureInitializationSettings a1 = null; MediaEncodingProfile a2 = null; MediaDevice a3 = null; VideoDeviceController a4 = null; AudioDeviceController a5 = null; CameraCaptureUI a6 = null; CameraCaptureUIMode a7 = null; MediaCaptureFailedEventArgs a8 = null; MediaCapturePauseBehavior a9 = null; MediaCaptureStopBehavior a10 = null; AdvancedPhotoCapture a11 = null; LowLagPhotoCapture a12 = null; LowLagMediaRecording a13 = null; MediaCaptureVideoProfile a14 = null; MediaCaptureVideoProfileMediaDescription a15 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MediaCapture a0 = null; MediaCaptureInitializationSettings a1 = null; MediaEncodingProfile a2 = null; MediaDevice a3 = null; VideoDeviceController a4 = null; AudioDeviceController a5 = null; CameraCaptureUI a6 = null; CameraCaptureUIMode a7 = null; MediaCaptureFailedEventArgs a8 = null; MediaCapturePauseBehavior a9 = null; MediaCaptureStopBehavior a10 = null; AdvancedPhotoCapture a11 = null; LowLagPhotoCapture a12 = null; LowLagMediaRecording a13 = null; MediaCaptureVideoProfile a14 = null; MediaCaptureVideoProfileMediaDescription a15 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("MediaCapture", "null", "CameraCaptureUI", "null", "bool", "true"),
+            keywords("MediaCapture a = null; CameraCaptureUI b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MediaCapture a = null; CameraCaptureUI b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("CameraManager", "null", "MediaRecorder", "null", "ImageReader", "null", "Camera", "null", "def", "true"),
+            keywords("CameraManager a = null; MediaRecorder b = null; ImageReader c = null; Camera d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CameraManager a = null; MediaRecorder b = null; ImageReader c = null; Camera d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("AudioRecord", "null", "SurfaceTexture", "null", "def", "true"),
+            keywords("AudioRecord a = null; SurfaceTexture b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AudioRecord a = null; SurfaceTexture b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun cam311ObjcHtmlPythonConfirm() {
+        // v0.1.311 camera and media capture audit: ObjC AVCaptureSession and UIImagePickerController dye; HTML form and input and required dye as before, Python VideoCapture dyes and cv2 and pyaudio stay plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("AVCaptureSession", "nil", "AVCaptureDevice", "nil", "AVCaptureDeviceInput", "nil", "AVCapturePhotoOutput", "nil", "AVCapturePhoto", "nil", "AVCaptureVideoPreviewLayer", "nil", "AVCaptureMovieFileOutput", "nil", "AVAudioRecorder", "nil", "AVAudioEngine", "nil", "AVAudioPlayer", "nil", "UIImagePickerController", "nil", "UIImagePickerControllerDelegate", "nil", "BOOL", "YES"),
+            keywords("AVCaptureSession *a0 = nil; AVCaptureDevice *a1 = nil; AVCaptureDeviceInput *a2 = nil; AVCapturePhotoOutput *a3 = nil; AVCapturePhoto *a4 = nil; AVCaptureVideoPreviewLayer *a5 = nil; AVCaptureMovieFileOutput *a6 = nil; AVAudioRecorder *a7 = nil; AVAudioEngine *a8 = nil; AVAudioPlayer *a9 = nil; UIImagePickerController *a10 = nil; UIImagePickerControllerDelegate *a11 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AVCaptureSession *a0 = nil; AVCaptureDevice *a1 = nil; AVCaptureDeviceInput *a2 = nil; AVCapturePhotoOutput *a3 = nil; AVCapturePhoto *a4 = nil; AVCaptureVideoPreviewLayer *a5 = nil; AVCaptureMovieFileOutput *a6 = nil; AVAudioRecorder *a7 = nil; AVAudioEngine *a8 = nil; AVAudioPlayer *a9 = nil; UIImagePickerController *a10 = nil; UIImagePickerControllerDelegate *a11 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("AVCaptureSession", "nil", "UIImagePickerController", "nil", "BOOL", "YES"),
+            keywords("AVCaptureSession *a = nil; UIImagePickerController *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("AVCaptureSession *a = nil; UIImagePickerController *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "import", "VideoCapture", "True"),
+            keywords("import cv2\nimport pyaudio\ncap = cv2.VideoCapture(0)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import cv2\nimport pyaudio\ncap = cv2.VideoCapture(0)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "VideoCapture", "True"),
+            keywords("import cv2\ncap = VideoCapture(0)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import cv2\ncap = VideoCapture(0)\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 311; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 311; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 311\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 311\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 311\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 311\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 311\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 311\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 311; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 311; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 311\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 311\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 311\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 311\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 311; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 311; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 311; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 311; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("CameraManager true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CameraManager true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("CameraManager true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CameraManager true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

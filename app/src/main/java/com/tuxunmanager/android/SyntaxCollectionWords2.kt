@@ -158,3 +158,103 @@ internal val OBJECTIVE_C_NAV_WORDS = OBJECTIVE_C_STATE_WORDS + setOf(
     "UINavigationController", "UINavigationBar", "UINavigationItem", "UITabBarController",
     "UITabBar", "UITabBarItem"
 )
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val KOTLIN_CAM_WORDS = KOTLIN_NAV_WORDS + setOf(
+    "CameraManager", "CameraDevice", "CameraCharacteristics", "CaptureRequest",
+    "CaptureResult", "TotalCaptureResult", "CameraCaptureSession", "ImageReader",
+    "Image", "ImageWriter", "MediaRecorder", "MediaCodec",
+    "MediaCodecList", "MediaFormat", "MediaMuxer", "MediaExtractor",
+    "AudioRecord", "AudioTrack", "AudioManager", "AudioFormat",
+    "CamcorderProfile", "Camera", "CameraInfo", "CameraParameters",
+    "SurfaceTexture", "SurfaceHolder", "PreviewView", "ProcessCameraProvider",
+    "CameraSelector", "Preview", "ImageCapture", "ImageAnalysis",
+    "VideoCapture", "Recorder", "Recording", "CameraX"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val JAVA_CAM_WORDS = JAVA_NAV_WORDS + setOf(
+    "CameraManager", "CameraDevice", "CameraCharacteristics", "CaptureRequest",
+    "CaptureResult", "TotalCaptureResult", "CameraCaptureSession", "ImageReader",
+    "Image", "ImageWriter", "MediaRecorder", "MediaCodec",
+    "MediaCodecList", "MediaFormat", "MediaMuxer", "MediaExtractor",
+    "AudioRecord", "AudioTrack", "AudioManager", "AudioFormat",
+    "CamcorderProfile", "Camera", "CameraInfo", "CameraParameters",
+    "SurfaceTexture", "SurfaceHolder", "PreviewView", "ProcessCameraProvider",
+    "CameraSelector", "Preview", "ImageCapture", "ImageAnalysis",
+    "VideoCapture", "Recorder", "Recording", "CameraX"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val JAVASCRIPT_CAM_WORDS = JAVASCRIPT_NAV_WORDS + setOf(
+    "MediaDevices", "MediaStream", "MediaStreamTrack", "MediaRecorder",
+    "MediaSource", "SourceBuffer", "ImageCapture", "MediaCapabilities",
+    "MediaSettingsRange", "ConstrainBoolean", "ConstrainDOMString", "ConstrainDouble",
+    "ConstrainLong", "ConstrainULong", "MediaTrackConstraints", "MediaTrackSettings",
+    "MediaTrackSupportedConstraints", "MediaDeviceInfo", "InputDeviceInfo", "OverconstrainedError"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val SWIFT_CAM_WORDS = SWIFT_NAV_WORDS + setOf(
+    "AVCaptureSession", "AVCaptureDevice", "AVCaptureDeviceInput", "AVCapturePhotoOutput",
+    "AVCapturePhoto", "AVCaptureVideoPreviewLayer", "AVCaptureMovieFileOutput", "AVCaptureAudioDataOutput",
+    "AVCaptureVideoDataOutput", "AVCaptureMetadataOutput", "AVCaptureConnection", "AVCaptureInput",
+    "AVCaptureOutput", "AVAudioRecorder", "AVAudioEngine", "AVAssetWriter",
+    "AVAssetReader", "AVCaptureDeviceDiscoverySession", "AVCapturePhotoSettings"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val DART_CAM_WORDS = DART_NAV_WORDS + setOf(
+    "CameraController", "CameraDescription", "CameraPreview", "CameraImage",
+    "CameraValue", "CameraException", "ImagePicker", "XFile",
+    "PickedFile", "VideoPlayerController", "VideoPlayerValue", "ChewieController",
+    "AudioRecorder", "RecordConfig", "Amplitude", "AudioPlayer",
+    "Source", "DeviceFileSource", "UrlSource", "AssetSource",
+    "BytesSource"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val SCALA_CAM_WORDS = SCALA_NAV_WORDS + setOf(
+    "CameraManager", "CameraDevice", "CameraCharacteristics", "CaptureRequest",
+    "CaptureResult", "TotalCaptureResult", "CameraCaptureSession", "ImageReader",
+    "Image", "ImageWriter", "MediaRecorder", "MediaCodec",
+    "MediaCodecList", "MediaFormat", "MediaMuxer", "MediaExtractor",
+    "AudioRecord", "AudioTrack", "AudioManager", "AudioFormat",
+    "CamcorderProfile", "Camera", "CameraInfo", "CameraParameters",
+    "SurfaceTexture", "SurfaceHolder", "PreviewView", "ProcessCameraProvider",
+    "CameraSelector", "Preview", "ImageCapture", "ImageAnalysis",
+    "VideoCapture", "Recorder", "Recording", "CameraX"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val CSHARP_CAM_WORDS = CSHARP_NAV_WORDS + setOf(
+    "MediaCapture", "MediaCaptureInitializationSettings", "MediaEncodingProfile", "MediaDevice",
+    "VideoDeviceController", "AudioDeviceController", "CameraCaptureUI", "CameraCaptureUIMode",
+    "MediaCaptureFailedEventArgs", "MediaCapturePauseBehavior", "MediaCaptureStopBehavior", "AdvancedPhotoCapture",
+    "LowLagPhotoCapture", "LowLagMediaRecording", "MediaCaptureVideoProfile", "MediaCaptureVideoProfileMediaDescription"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val GROOVY_CAM_WORDS = GROOVY_NAV_WORDS + setOf(
+    "CameraManager", "CameraDevice", "CameraCharacteristics", "CaptureRequest",
+    "CaptureResult", "TotalCaptureResult", "CameraCaptureSession", "ImageReader",
+    "Image", "ImageWriter", "MediaRecorder", "MediaCodec",
+    "MediaCodecList", "MediaFormat", "MediaMuxer", "MediaExtractor",
+    "AudioRecord", "AudioTrack", "AudioManager", "AudioFormat",
+    "CamcorderProfile", "Camera", "CameraInfo", "CameraParameters",
+    "SurfaceTexture", "SurfaceHolder", "PreviewView", "ProcessCameraProvider",
+    "CameraSelector", "Preview", "ImageCapture", "ImageAnalysis",
+    "VideoCapture", "Recorder", "Recording", "CameraX"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val OBJECTIVE_C_CAM_WORDS = OBJECTIVE_C_NAV_WORDS + setOf(
+    "AVCaptureSession", "AVCaptureDevice", "AVCaptureDeviceInput", "AVCapturePhotoOutput",
+    "AVCapturePhoto", "AVCaptureVideoPreviewLayer", "AVCaptureMovieFileOutput", "AVAudioRecorder",
+    "AVAudioEngine", "UIImagePickerController", "UIImagePickerControllerDelegate"
+)
+
+/** Camera and media capture words beside the previous audit set. (v0.1.311 camera and media capture audit). */
+internal val PYTHON_CAM_WORDS = PYTHON_VALID_WORDS + setOf(
+    "VideoCapture"
+)
