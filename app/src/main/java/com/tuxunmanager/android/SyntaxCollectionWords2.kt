@@ -2728,3 +2728,169 @@ internal val OBJECTIVE_C_BIO_WORDS = OBJECTIVE_C_CONTACT_WORDS + setOf(
     "ASCredential", "Passkey", "Biometric", "SecAccessControl",
     "SecKey", "SecCertificate"
 )
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val KOTLIN_SHARE_WORDS = KOTLIN_BIO_WORDS + setOf(
+    "ShareCompat", "IntentBuilder", "FileProvider", "IntentFilter",
+    "IntentSender", "IntentService", "JobIntentService", "LabeledIntent",
+    "ComponentName", "Parcelable", "Uri", "ChooserTarget",
+    "ChooserTargetService", "DirectShare", "SharingShortcut", "ShortcutInfo",
+    "ShortcutManager", "AuthorityEntry", "MalformedMimeTypeException", "PatternMatcher",
+    "SendIntentException", "CanceledException", "RemoteInput", "FileUriExposedException",
+    "DocumentsProvider", "DocumentFile", "OpenableColumns", "ActivityOptions",
+    "ActivityResult", "ActivityResultLauncher", "ActivityResultCallback", "ActivityResultRegistry",
+    "ActivityResultContract", "StartActivityForResult", "GetContent", "OpenDocument",
+    "CreateDocument", "OpenMultipleDocuments", "TakePicture", "CaptureVideo",
+    "PickContact", "RequestPermission", "RequestMultiplePermissions", "ShareTarget",
+    "IntentCompat", "NavDeepLinkBuilder", "DeepLinkBuilder", "TaskStackBuilder",
+    "PendingIntentCompat", "ContextCompat", "ContentResolver", "MimeTypeMap",
+    "IntentCategory", "IntentAction", "ShareSheet", "Chooser",
+    "ShareActionProvider", "MenuItemCompat", "ShareMenuItem", "ShareDialog",
+    "ShareContent", "ShareLinkContent", "SharePhotoContent", "ShareVideoContent",
+    "ShareMediaContent", "ShareHashtag", "ShareMedia", "SharePhoto",
+    "ShareVideo", "ShareOpenGraphContent", "ShareOpenGraphObject", "ShareOpenGraphAction",
+    "ShareOpenGraphValueContainer", "AppLinkData", "AppInviteContent", "GameRequestContent",
+    "MessageDialog", "SendButton", "ShareButton", "LikeView",
+    "LoginButton"
+)
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val JAVA_SHARE_WORDS = JAVA_BIO_WORDS + setOf(
+    "ShareCompat", "IntentBuilder", "FileProvider", "IntentFilter",
+    "IntentSender", "IntentService", "JobIntentService", "LabeledIntent",
+    "ComponentName", "Parcelable", "Uri", "ChooserTarget",
+    "ChooserTargetService", "DirectShare", "SharingShortcut", "ShortcutInfo",
+    "ShortcutManager", "AuthorityEntry", "MalformedMimeTypeException", "PatternMatcher",
+    "SendIntentException", "CanceledException", "RemoteInput", "FileUriExposedException",
+    "DocumentsProvider", "DocumentFile", "OpenableColumns", "ActivityOptions",
+    "ActivityResult", "ActivityResultLauncher", "ActivityResultCallback", "ActivityResultRegistry",
+    "ActivityResultContract", "StartActivityForResult", "GetContent", "OpenDocument",
+    "CreateDocument", "OpenMultipleDocuments", "TakePicture", "CaptureVideo",
+    "PickContact", "RequestPermission", "RequestMultiplePermissions", "ShareTarget",
+    "IntentCompat", "DeepLinkBuilder", "TaskStackBuilder", "PendingIntentCompat",
+    "ContextCompat", "ContentResolver", "MimeTypeMap", "IntentCategory",
+    "IntentAction", "ShareSheet", "Chooser", "ShareActionProvider",
+    "MenuItemCompat", "ShareMenuItem", "ShareDialog", "ShareContent",
+    "ShareLinkContent", "SharePhotoContent", "ShareVideoContent", "ShareMediaContent",
+    "ShareHashtag", "ShareMedia", "SharePhoto", "ShareVideo",
+    "ShareOpenGraphContent", "ShareOpenGraphObject", "ShareOpenGraphAction", "ShareOpenGraphValueContainer",
+    "AppLinkData", "AppInviteContent", "GameRequestContent", "MessageDialog",
+    "SendButton", "ShareButton", "LikeView", "LoginButton"
+)
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val JAVASCRIPT_SHARE_WORDS = JAVASCRIPT_BIO_WORDS + setOf(
+    "ShareData", "Share", "ShareOptions", "ShareContent",
+    "ShareAction", "ShareTarget", "WebShare", "ShareEvent",
+    "ShareSheet", "ShareDialog", "ShareButton", "ShareLink",
+    "ShareFile", "ShareResult", "ShareParams", "ShareInfo",
+    "ShareConfig", "ShareMetadata", "NavigatorShare", "CanShare",
+    "FileShare", "ShareService", "ShareModule", "SharePlugin",
+    "SocialSharing", "ShareExtension", "ShareIntent", "Intent",
+    "PendingIntent", "FileProvider", "ClipData", "Blob",
+    "File"
+)
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val SWIFT_SHARE_WORDS = SWIFT_BIO_WORDS + setOf(
+    "UIActivityViewController", "UIActivity", "UIActivityItemProvider", "UIActivityItemSource",
+    "ShareLink", "Transferable", "SharePreview", "UIActivityType",
+    "UIPopoverPresentationController", "LPLinkMetadata", "LPLinkView", "UIActivityItemsConfiguration",
+    "UIActivityItemsConfigurationReading", "ShareSheet", "UIDocumentInteractionController", "UIDocumentInteractionControllerDelegate",
+    "Share", "ActivityView", "ShareItem", "ShareContent",
+    "ShareResult", "ShareExtension", "NSExtensionContext", "NSExtensionItem",
+    "SLComposeViewController", "SLComposeSheetConfigurationItem", "SLRequest", "Social",
+    "Sharing", "ShareService", "ShareConfiguration", "ShareMetadata",
+    "LinkMetadata", "ItemProvider", "ActivityItem", "ActivityType",
+    "ShareAction", "ShareOptions", "ShareParams"
+)
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val DART_SHARE_WORDS = DART_BIO_WORDS + setOf(
+    "Share", "SharePlus", "ShareResult", "ShareResultStatus",
+    "ShareParams", "SharedMediaFile", "SharingIntent", "SharePositionOrigin",
+    "ShareFile", "ShareText", "ShareContent", "ShareOptions",
+    "ShareAction", "ShareInfo", "ShareConfig", "ShareService",
+    "SharePlugin", "ShareExtension", "SocialShare", "FlutterShare",
+    "ShareDialog", "ShareSheet", "ShareButton", "ShareLink",
+    "ShareTarget", "Intent", "PendingIntent", "FileProvider",
+    "ClipData", "IntentFilter", "ReceiveSharingIntent", "SharedMediaType",
+    "ShareResultType", "ShareStatus", "ShareException", "ShareError"
+)
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val SCALA_SHARE_WORDS = SCALA_BIO_WORDS + setOf(
+    "Intent", "ShareCompat", "IntentBuilder", "FileProvider",
+    "IntentFilter", "IntentSender", "IntentService", "JobIntentService",
+    "LabeledIntent", "ComponentName", "Parcelable", "Bundle",
+    "Uri", "ChooserTarget", "ChooserTargetService", "DirectShare",
+    "SharingShortcut", "ShortcutInfo", "ShortcutManager", "AuthorityEntry",
+    "MalformedMimeTypeException", "PatternMatcher", "SendIntentException", "CanceledException",
+    "RemoteInput", "FileUriExposedException", "DocumentsProvider", "DocumentFile",
+    "OpenableColumns", "ActivityOptions", "ActivityResult", "ActivityResultLauncher",
+    "ActivityResultCallback", "ActivityResultRegistry", "ActivityResultContract", "StartActivityForResult",
+    "GetContent", "OpenDocument", "CreateDocument", "OpenMultipleDocuments",
+    "TakePicture", "CaptureVideo", "PickContact", "RequestPermission",
+    "RequestMultiplePermissions", "ShareTarget", "IntentCompat", "DeepLinkBuilder",
+    "TaskStackBuilder", "PendingIntentCompat", "ContextCompat", "ContentResolver",
+    "MimeTypeMap", "IntentCategory", "IntentAction", "ShareSheet",
+    "Chooser", "ShareActionProvider", "MenuItemCompat", "ShareMenuItem",
+    "ShareDialog", "ShareContent", "ShareLinkContent", "SharePhotoContent",
+    "ShareVideoContent", "ShareMediaContent", "ShareHashtag", "ShareMedia",
+    "SharePhoto", "ShareVideo", "ShareOpenGraphContent", "ShareOpenGraphObject",
+    "ShareOpenGraphAction", "ShareOpenGraphValueContainer", "AppLinkData", "AppInviteContent",
+    "GameRequestContent", "MessageDialog", "SendButton", "ShareButton",
+    "LikeView", "LoginButton"
+)
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val CSHARP_SHARE_WORDS = CSHARP_BIO_WORDS + setOf(
+    "Share", "ShareFile", "ShareTextRequest", "ShareFileRequest",
+    "ShareMultipleFilesRequest", "IShare", "DataTransferManager", "DataRequest",
+    "DataPackage", "DataPackageView", "StandardDataFormats", "DataTransferOperation",
+    "DataRequestedEventArgs", "ShareUIOptions", "ShareCompletedEventArgs", "ShareTargetSelectedEventArgs",
+    "ShareProvidersRequestedEventArgs", "ShareTarget", "ShareContent", "ShareOptions",
+    "ShareAction", "ShareResult", "ShareInfo", "ShareService",
+    "SharePlugin", "ShareExtension", "ShareDialog", "ShareSheet",
+    "ShareButton", "ShareLink", "Intent", "PendingIntent",
+    "FileProvider", "ClipData", "IntentFilter", "DataPackagePropertySet",
+    "DataPackagePropertySetView", "RandomAccessStreamReference", "DataRequestedDeferral", "ShareProvider",
+    "ShareProvidersRequestedDeferral", "DataTransferManagerInterop", "ShareContract", "Sharing",
+    "ShareException"
+)
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val GROOVY_SHARE_WORDS = GROOVY_BIO_WORDS + setOf(
+    "Intent", "ShareCompat", "IntentBuilder", "FileProvider",
+    "IntentFilter", "IntentSender", "IntentService", "JobIntentService",
+    "LabeledIntent", "ComponentName", "Parcelable", "Bundle",
+    "Uri", "ChooserTarget", "ChooserTargetService", "DirectShare",
+    "SharingShortcut", "ShortcutInfo", "ShortcutManager", "AuthorityEntry",
+    "MalformedMimeTypeException", "PatternMatcher", "SendIntentException", "CanceledException",
+    "RemoteInput", "FileUriExposedException", "DocumentsProvider", "DocumentFile",
+    "OpenableColumns", "ActivityOptions", "ActivityResult", "ActivityResultLauncher",
+    "ActivityResultCallback", "ActivityResultRegistry", "ActivityResultContract", "StartActivityForResult",
+    "GetContent", "OpenDocument", "CreateDocument", "OpenMultipleDocuments",
+    "TakePicture", "CaptureVideo", "PickContact", "RequestPermission",
+    "RequestMultiplePermissions", "ShareTarget", "IntentCompat", "DeepLinkBuilder",
+    "TaskStackBuilder", "PendingIntentCompat", "ContextCompat", "ContentResolver",
+    "MimeTypeMap", "IntentCategory", "IntentAction", "ShareSheet",
+    "Chooser", "ShareActionProvider", "MenuItemCompat", "ShareMenuItem",
+    "ShareDialog", "ShareContent", "ShareLinkContent", "SharePhotoContent",
+    "ShareVideoContent", "ShareMediaContent", "ShareHashtag", "ShareMedia",
+    "SharePhoto", "ShareVideo", "ShareOpenGraphContent", "ShareOpenGraphObject",
+    "ShareOpenGraphAction", "ShareOpenGraphValueContainer", "AppLinkData", "AppInviteContent",
+    "GameRequestContent", "MessageDialog", "SendButton", "ShareButton",
+    "LikeView", "LoginButton"
+)
+
+/** File share and Intent words beside the previous audit set. (v0.1.329 share audit). */
+internal val OBJECTIVE_C_SHARE_WORDS = OBJECTIVE_C_BIO_WORDS + setOf(
+    "UIActivityViewController", "UIActivity", "UIActivityItemProvider", "UIActivityItemSource",
+    "UIDocumentInteractionController", "UIDocumentInteractionControllerDelegate", "LPLinkMetadata", "LPLinkView",
+    "UIPopoverPresentationController", "Share", "ShareSheet", "ShareItem",
+    "ShareContent", "ShareExtension", "NSExtensionContext", "NSExtensionItem",
+    "SLComposeViewController", "SLComposeSheetConfigurationItem", "SLRequest", "UIActivityType",
+    "ShareResult", "ShareAction", "ShareOptions", "ActivityView",
+    "ItemProvider", "LinkMetadata"
+)
