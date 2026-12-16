@@ -54537,7 +54537,7 @@ class SyntaxLanguageTest {
             strings("var a = Path.Combine(dir, name); var b = Path.GetFileName(p); var c = Path.GetExtension(p); var d = Path.GetDirectoryName(p); var e = Path.GetFullPath(p); var f = Path.GetFileNameWithoutExtension(p); var g = Directory.GetCurrentDirectory(); var h = File.Exists(p); var u = new Uri(spec); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("var", "Path", "GetTempPath", "var", "Path", "GetTempFileName", "var", "Path", "ChangeExtension", "var", "Path", "HasExtension", "var", "Path", "IsPathRooted", "var", "Path", "GetPathRoot", "var", "Directory", "GetParent", "var", "Environment", "CurrentDirectory", "var", "var", "AbsolutePath", "bool", "true"),
+            listOf("var", "Path", "GetTempPath", "var", "Path", "GetTempFileName", "var", "Path", "ChangeExtension", "var", "Path", "HasExtension", "var", "Path", "IsPathRooted", "var", "Path", "GetPathRoot", "var", "Directory", "GetParent", "var", "Environment", "CurrentDirectory", "var", "Host", "var", "AbsolutePath", "bool", "true"),
             keywords("var a = Path.GetTempPath(); var b = Path.GetTempFileName(); var c = Path.ChangeExtension(p, ext); var d = Path.HasExtension(p); var e = Path.IsPathRooted(p); var f = Path.GetPathRoot(p); var g = Directory.GetParent(p); var h = Environment.CurrentDirectory; var i = u.Host; var j = u.AbsolutePath; bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(

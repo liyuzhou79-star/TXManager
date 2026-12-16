@@ -1327,3 +1327,209 @@ internal val OBJECTIVE_C_IMGLOAD_WORDS = OBJECTIVE_C_HEALTH_WORDS + setOf(
     "SDImageTintTransformer", "SDImageGrayscaleTransformer", "SDImageRotationTransformer", "SDImageFlipTransformer",
     "SDImageFilterTransformer"
 )
+
+/** Dependency injection words beside the previous audit set. (v0.1.321 dependency injection audit). */
+internal val KOTLIN_DI_WORDS = KOTLIN_IMGLOAD_WORDS + setOf(
+    "HiltAndroidApp", "AndroidEntryPoint", "HiltViewModel", "InstallIn",
+    "SingletonComponent", "ActivityComponent", "FragmentComponent", "ViewModelComponent",
+    "ServiceComponent", "ActivityRetainedComponent", "Singleton", "Provides",
+    "Binds", "Module", "Component", "Subcomponent",
+    "Inject", "Named", "Qualifier", "Scope",
+    "EntryPoint", "EntryPoints", "EntryPointAccessors", "AssistedInject",
+    "AssistedFactory", "Assisted", "BindsInstance", "Multibinds",
+    "IntoSet", "IntoMap", "StringKey", "ClassKey",
+    "IntKey", "LongKey", "MapKey", "Lazy",
+    "Provider", "MembersInjector", "Produces", "ProductionComponent",
+    "ProductionSubcomponent", "ProductionModule", "ObjectGraph", "HiltAndroidTest",
+    "UninstallModules", "TestInstallIn", "BindValue", "HiltTestApplication",
+    "CustomTestApplication", "KoinApplication", "Koin", "KoinComponent",
+    "KoinJavaComponent", "GlobalContext", "KoinPlatform", "startKoin",
+    "koinApplication", "loadKoinModules", "unloadKoinModules", "getKoin",
+    "KoinAppDeclaration", "KoinApplicationDeclaration", "Definition", "InstanceFactory",
+    "SingleInstanceFactory", "FactoryInstanceFactory", "ScopedInstanceFactory", "ParametersHolder",
+    "ParameterDefinition", "StringQualifier", "TypeQualifier", "Single",
+    "Factory", "Scoped", "ComponentScan", "InjectedParam",
+    "PropertyValue", "ServiceLocator", "Injector", "DependencyGraph"
+)
+
+/** Dependency injection words beside the previous audit set. (v0.1.321 dependency injection audit). */
+internal val JAVA_DI_WORDS = JAVA_IMGLOAD_WORDS + setOf(
+    "Inject", "Singleton", "Named", "Qualifier",
+    "Scope", "Provides", "Binds", "Module",
+    "Component", "Subcomponent", "MembersInjector", "Lazy",
+    "Provider", "BindsInstance", "Multibinds", "IntoSet",
+    "IntoMap", "StringKey", "ClassKey", "IntKey",
+    "LongKey", "MapKey", "AssistedInject", "AssistedFactory",
+    "Assisted", "EntryPoint", "Produces", "ProductionComponent",
+    "ProductionModule", "ObjectGraph", "Injector", "AbstractModule",
+    "PrivateModule", "Binder", "Binding", "TypeLiteral",
+    "ServletModule", "RequestScoped", "SessionScoped", "ApplicationScoped",
+    "ConversationScoped", "Dependent", "NormalScope", "Stereotype",
+    "Alternative", "Specializes", "Producer", "Disposes",
+    "Observes", "Instance", "BeanManager", "CDI",
+    "FactoryModuleBuilder", "Multibinder", "MapBinder", "OptionalBinder",
+    "ProvisionException", "ConfigurationException", "CreationException", "Stage",
+    "InjectionPoint", "Dependency", "Scopes", "Matchers",
+    "TypeConverter", "TypeListener", "InjectionListener", "ProvisionListener",
+    "ApplicationContext", "BeanFactory", "BeanDefinition", "BeanDefinitionRegistry",
+    "BeanFactoryPostProcessor", "BeanPostProcessor", "ApplicationContextAware", "BeanFactoryAware",
+    "BeanNameAware", "InitializingBean", "DisposableBean", "FactoryBean",
+    "ObjectProvider", "ObjectFactory", "Autowired", "Service",
+    "Repository", "Controller", "RestController", "Configuration",
+    "Bean", "Primary", "DependsOn", "Conditional",
+    "Profile", "Import", "ComponentScan", "EnableAutoConfiguration",
+    "SpringBootApplication", "SpringApplication", "ApplicationContextInitializer", "ConfigurableApplicationContext",
+    "GenericApplicationContext", "AnnotationConfigApplicationContext", "ClassPathXmlApplicationContext", "FileSystemXmlApplicationContext",
+    "WebApplicationContext", "ConfigurableListableBeanFactory", "ListableBeanFactory", "HierarchicalBeanFactory",
+    "AutowireCapableBeanFactory", "DefaultListableBeanFactory", "BeanWrapper", "BeanWrapperImpl",
+    "PropertyValue", "PropertyValues", "MutablePropertyValues", "ConstructorArgumentValues",
+    "BeanDefinitionBuilder", "BeanDefinitionHolder", "RootBeanDefinition", "GenericBeanDefinition",
+    "AnnotatedBeanDefinition", "ScannedGenericBeanDefinition", "BeanExpressionResolver", "Environment",
+    "ApplicationEventPublisher", "ResourceLoader", "MessageSource", "ServiceLocator"
+)
+
+/** Dependency injection words beside the previous audit set. (v0.1.321 dependency injection audit). */
+internal val SWIFT_DI_WORDS = SWIFT_IMGLOAD_WORDS + setOf(
+    "Container", "Resolver", "ServiceEntry", "ObjectScope",
+    "Assembler", "Assembly", "AutoRegistration", "Synchronization",
+    "ServiceKey", "Factory", "ParameterFactory", "Scope",
+    "Cached", "Shared", "Unique", "Graph",
+    "Singleton", "Injected", "LazyInjected", "WeakLazyInjected",
+    "InjectedObject", "ResolverRegistering", "ResolverOptions", "ResolverScope",
+    "ResolverScopeCache", "ResolverScopeGraph", "ResolverScopeShared", "ResolverScopeApplication",
+    "ResolverScopeUnique", "ResolverScopeContainer", "Resolving", "OptionalResolving",
+    "BootstrapComponent", "DependencyProvider", "NeedleFoundation", "PluginizedComponent",
+    "PluginizedBootstrapComponent", "PluginExtensionProvider", "ServiceLocator", "DependencyInjector",
+    "InjectionContainer", "ServiceContainer", "SwinjectStoryboard"
+)
+
+/** Dependency injection words beside the previous audit set. (v0.1.321 dependency injection audit). */
+internal val DART_DI_WORDS = DART_IMGLOAD_WORDS + setOf(
+    "GetIt", "ServiceLocator", "GetItHelper", "Injectable",
+    "Inject", "LazySingleton", "Singleton", "FactoryMethod",
+    "Module", "Environment", "Named", "PreResolve",
+    "PostConstruct", "DisposeMethod", "Order", "RegistrationType",
+    "InstanceRegistration", "FactoryRegistration", "SingletonRegistration", "LazySingletonRegistration",
+    "lazySingleton", "injectable", "factoryMethod", "KiwiContainer",
+    "Injector", "Bind", "Modular", "Disposable",
+    "InheritedProvider", "ProviderScope", "ProviderContainer", "WidgetRef",
+    "ConsumerWidget"
+)
+
+/** Dependency injection words beside the previous audit set. (v0.1.321 dependency injection audit). */
+internal val SCALA_DI_WORDS = SCALA_IMGLOAD_WORDS + setOf(
+    "Inject", "Singleton", "Named", "Qualifier",
+    "Scope", "Provides", "Binds", "Module",
+    "Component", "Subcomponent", "MembersInjector", "Lazy",
+    "Provider", "BindsInstance", "Multibinds", "IntoSet",
+    "IntoMap", "StringKey", "ClassKey", "IntKey",
+    "LongKey", "MapKey", "AssistedInject", "AssistedFactory",
+    "Assisted", "EntryPoint", "Produces", "ProductionComponent",
+    "ProductionModule", "ObjectGraph", "Injector", "AbstractModule",
+    "PrivateModule", "Binder", "Binding", "TypeLiteral",
+    "ServletModule", "RequestScoped", "SessionScoped", "ApplicationScoped",
+    "ConversationScoped", "Dependent", "NormalScope", "Stereotype",
+    "Alternative", "Specializes", "Producer", "Disposes",
+    "Observes", "Instance", "BeanManager", "CDI",
+    "FactoryModuleBuilder", "Multibinder", "MapBinder", "OptionalBinder",
+    "ProvisionException", "ConfigurationException", "CreationException", "InjectionPoint",
+    "Dependency", "Scopes", "Matcher", "TypeConverter",
+    "TypeListener", "InjectionListener", "ProvisionListener", "ApplicationContext",
+    "BeanFactory", "BeanDefinition", "BeanDefinitionRegistry", "BeanFactoryPostProcessor",
+    "BeanPostProcessor", "ApplicationContextAware", "BeanFactoryAware", "BeanNameAware",
+    "InitializingBean", "DisposableBean", "FactoryBean", "ObjectProvider",
+    "ObjectFactory", "Autowired", "Service", "Repository",
+    "Controller", "RestController", "Configuration", "Bean",
+    "Primary", "DependsOn", "Conditional", "Profile",
+    "Import", "ComponentScan", "EnableAutoConfiguration", "SpringBootApplication",
+    "SpringApplication", "ApplicationContextInitializer", "ConfigurableApplicationContext", "GenericApplicationContext",
+    "AnnotationConfigApplicationContext", "ClassPathXmlApplicationContext", "FileSystemXmlApplicationContext", "WebApplicationContext",
+    "ConfigurableListableBeanFactory", "ListableBeanFactory", "HierarchicalBeanFactory", "AutowireCapableBeanFactory",
+    "DefaultListableBeanFactory", "BeanWrapper", "BeanWrapperImpl", "PropertyValue",
+    "PropertyValues", "MutablePropertyValues", "ConstructorArgumentValues", "BeanDefinitionBuilder",
+    "BeanDefinitionHolder", "RootBeanDefinition", "GenericBeanDefinition", "AnnotatedBeanDefinition",
+    "ScannedGenericBeanDefinition", "BeanExpressionResolver", "Environment", "ApplicationEventPublisher",
+    "ResourceLoader", "MessageSource", "ServiceLocator", "ZLayer",
+    "ZEnvironment", "ZIO", "ULayer", "RLayer",
+    "URLayer", "Wire", "Wired", "Wiring",
+    "ScalaModule", "GuiceApplicationBuilder", "GuiceApplicationLoader", "ApplicationLoader",
+    "BuiltInComponents", "BuiltInComponentsFromContext", "NoHttpFiltersComponents", "AssetsComponents",
+    "Layer"
+)
+
+/** Dependency injection words beside the previous audit set. (v0.1.321 dependency injection audit). */
+internal val CSHARP_DI_WORDS = CSHARP_IMGLOAD_WORDS + setOf(
+    "ServiceCollection", "ServiceProvider", "IServiceCollection", "IServiceProvider",
+    "ServiceDescriptor", "ServiceLifetime", "ServiceScope", "IServiceScope",
+    "IServiceScopeFactory", "ServiceProviderOptions", "ServiceProviderServiceExtensions", "ServiceCollectionServiceExtensions",
+    "ActivatorUtilities", "ObjectFactory", "IHost", "Host",
+    "HostBuilder", "IHostBuilder", "HostApplicationBuilder", "WebApplicationBuilder",
+    "WebApplication", "IServiceProviderFactory", "DefaultServiceProviderFactory", "ContainerBuilder",
+    "IContainer", "ILifetimeScope", "LifetimeScope", "IComponentContext",
+    "ComponentContext", "Module", "IRegistrationBuilder", "RegistrationBuilder",
+    "IActivator", "InstanceActivator", "ISharingLifetimeScope", "IResolveOperation",
+    "ResolveRequest", "TypedService", "KeyedService", "UniqueService",
+    "Parameter", "NamedParameter", "TypedParameter", "PositionalParameter",
+    "ResolvedParameter", "Owned", "Meta", "StandardKernel",
+    "IKernel", "KernelBase", "NinjectModule", "Binding",
+    "IBinding", "BindingConfiguration", "IBindingConfiguration", "ActivationContext",
+    "IContext", "Request", "IRequest", "UnityContainer",
+    "IUnityContainer", "InjectionMember", "InjectionConstructor", "InjectionMethod",
+    "InjectionProperty", "InjectionFactory", "LifetimeManager", "TransientLifetimeManager",
+    "SingletonLifetimeManager", "HierarchicalLifetimeManager", "PerThreadLifetimeManager", "ContainerControlledLifetimeManager",
+    "ExternallyControlledLifetimeManager", "Inject", "Dependency", "OptionalDependency",
+    "ServiceLocator"
+)
+
+/** Dependency injection words beside the previous audit set. (v0.1.321 dependency injection audit). */
+internal val GROOVY_DI_WORDS = GROOVY_IMGLOAD_WORDS + setOf(
+    "Inject", "Singleton", "Named", "Qualifier",
+    "Scope", "Provides", "Binds", "Module",
+    "Component", "Subcomponent", "MembersInjector", "Lazy",
+    "Provider", "BindsInstance", "Multibinds", "IntoSet",
+    "IntoMap", "StringKey", "ClassKey", "IntKey",
+    "LongKey", "MapKey", "AssistedInject", "AssistedFactory",
+    "Assisted", "EntryPoint", "Produces", "ProductionComponent",
+    "ProductionModule", "ObjectGraph", "Injector", "AbstractModule",
+    "PrivateModule", "Binder", "Binding", "TypeLiteral",
+    "ServletModule", "RequestScoped", "SessionScoped", "ApplicationScoped",
+    "ConversationScoped", "Dependent", "NormalScope", "Stereotype",
+    "Alternative", "Specializes", "Producer", "Disposes",
+    "Observes", "Instance", "BeanManager", "CDI",
+    "FactoryModuleBuilder", "Multibinder", "MapBinder", "OptionalBinder",
+    "ProvisionException", "ConfigurationException", "CreationException", "Stage",
+    "InjectionPoint", "Dependency", "Scopes", "Matchers",
+    "TypeConverter", "TypeListener", "InjectionListener", "ProvisionListener",
+    "ApplicationContext", "BeanFactory", "BeanDefinition", "BeanDefinitionRegistry",
+    "BeanFactoryPostProcessor", "BeanPostProcessor", "ApplicationContextAware", "BeanFactoryAware",
+    "BeanNameAware", "InitializingBean", "DisposableBean", "FactoryBean",
+    "ObjectProvider", "ObjectFactory", "Autowired", "Service",
+    "Repository", "Controller", "RestController", "Configuration",
+    "Bean", "Primary", "DependsOn", "Conditional",
+    "Profile", "Import", "ComponentScan", "EnableAutoConfiguration",
+    "SpringBootApplication", "SpringApplication", "ApplicationContextInitializer", "ConfigurableApplicationContext",
+    "GenericApplicationContext", "AnnotationConfigApplicationContext", "ClassPathXmlApplicationContext", "FileSystemXmlApplicationContext",
+    "WebApplicationContext", "ConfigurableListableBeanFactory", "ListableBeanFactory", "HierarchicalBeanFactory",
+    "AutowireCapableBeanFactory", "DefaultListableBeanFactory", "BeanWrapper", "BeanWrapperImpl",
+    "PropertyValue", "PropertyValues", "MutablePropertyValues", "ConstructorArgumentValues",
+    "BeanDefinitionBuilder", "BeanDefinitionHolder", "RootBeanDefinition", "GenericBeanDefinition",
+    "AnnotatedBeanDefinition", "ScannedGenericBeanDefinition", "BeanExpressionResolver", "Environment",
+    "ApplicationEventPublisher", "ResourceLoader", "MessageSource", "ServiceLocator",
+    "BeanBuilder", "RuntimeSpringConfiguration", "GrailsApplication", "GrailsApplicationContext",
+    "SpringConfig"
+)
+
+/** Dependency injection words beside the previous audit set. (v0.1.321 dependency injection audit). */
+internal val OBJECTIVE_C_DI_WORDS = OBJECTIVE_C_IMGLOAD_WORDS + setOf(
+    "TyphoonComponentFactory", "TyphoonBlockComponentFactory", "TyphoonDefinition", "TyphoonAssembly",
+    "TyphoonAssemblyActivator", "TyphoonFactoryProvider", "TyphoonInjection", "TyphoonInjectionByType",
+    "TyphoonInjectionByName", "TyphoonInjectionByReference", "TyphoonInjectionByFactoryReference", "TyphoonInjectionByCollection",
+    "TyphoonInjectionByDictionary", "TyphoonInjectionByObjectInstance", "TyphoonInjectionByObjectFromString", "TyphoonInjectionByRuntimeArgument",
+    "TyphoonInjectionByConfig", "TyphoonInjectionContext", "TyphoonMethod", "TyphoonParameter",
+    "TyphoonScope", "TyphoonDefinitionRegisterer", "TyphoonBlockDefinition", "TyphoonOptionDefinition",
+    "TyphoonPatcher", "TyphoonCollaboratingAssembliesCollector", "TyphoonTypeDescriptor", "TyphoonIntrospectionUtils",
+    "TyphoonStartup", "TyphoonAutoInjectionPostProcessor", "TyphoonInjectedProtocol", "TyphoonInjectedClass",
+    "TyphoonConfig", "TyphoonConfigPostProcessor", "JSObjection", "JSObjectionInjector",
+    "JSObjectionModule", "JSObjectionBindingEntry", "JSObjectionProviderEntry", "JSObjectionEntry",
+    "JSObjectionUtils"
+)
