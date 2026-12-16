@@ -1,0 +1,82 @@
+package com.tuxunmanager.android
+
+/**
+ * v0.1.309 state management audit word additions, kept in
+ * their own file: SyntaxCollectionWords.kt has grown so many
+ * word groups that its class initializer hit the JVM method
+ * size limit (Method too large, probe compile), so new word
+ * groups land here and the tables in SyntaxHighlight.kt union
+ * them in. Same colors, same lookup — only the storage moved.
+ */
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val KOTLIN_STATE_WORDS = KOTLIN_VALID_WORDS + setOf(
+    "ViewModel", "AndroidViewModel", "SavedStateHandle", "SavedStateRegistry",
+    "SavedStateRegistryOwner", "LifecycleOwner", "Lifecycle", "LifecycleEventObserver",
+    "LifecycleObserver", "DefaultLifecycleObserver", "LifecycleCoroutineScope", "State",
+    "MutableState", "SnapshotStateList", "SnapshotStateMap", "collectAsState",
+    "collectAsStateWithLifecycle", "StateRestorationTester"
+)
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val JAVA_STATE_WORDS = JAVA_VALID_WORDS + setOf(
+    "ViewModel", "AndroidViewModel", "SavedStateHandle", "LifecycleOwner",
+    "Lifecycle", "LifecycleObserver", "LiveData", "MutableLiveData",
+    "MediatorLiveData", "Transformations", "Observer", "ViewModelProvider",
+    "ViewModelStore", "ViewModelStoreOwner", "SavedStateViewModelFactory", "AbstractSavedStateViewModelFactory",
+    "CreationExtras", "SavedStateRegistry", "SavedStateRegistryController"
+)
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val JAVASCRIPT_STATE_WORDS = JAVASCRIPT_VALID_WORDS + setOf(
+    "Store", "Dispatch", "Action", "Reducer",
+    "Middleware"
+)
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val SWIFT_STATE_WORDS = SWIFT_VALID_WORDS + setOf(
+    "ObservableObject", "Bindable", "Observable", "ObservationRegistrar",
+    "AppStorage", "SceneStorage", "GestureState", "Namespace"
+)
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val DART_STATE_WORDS = DART_VALID_WORDS + setOf(
+    "ChangeNotifier", "ValueNotifier", "ValueListenableBuilder", "InheritedWidget",
+    "InheritedModel", "Provider", "Consumer", "Selector",
+    "MultiProvider", "ChangeNotifierProvider", "ValueListenableProvider", "ListenableProvider",
+    "StreamProvider", "FutureProvider", "ProxyProvider", "Bloc",
+    "Cubit", "BlocBuilder", "BlocListener", "BlocConsumer",
+    "BlocProvider", "MultiBlocProvider"
+)
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val SCALA_STATE_WORDS = SCALA_VALID_WORDS + setOf(
+    "ViewModel", "AndroidViewModel", "SavedStateHandle", "LifecycleOwner",
+    "Lifecycle", "LifecycleObserver", "LiveData", "MutableLiveData",
+    "MediatorLiveData", "Transformations", "Observer", "ViewModelProvider",
+    "ViewModelStore", "ViewModelStoreOwner", "SavedStateViewModelFactory", "AbstractSavedStateViewModelFactory",
+    "CreationExtras", "SavedStateRegistry", "SavedStateRegistryController"
+)
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val CSHARP_STATE_WORDS = CSHARP_VALID_WORDS + setOf(
+    "INotifyPropertyChanged", "PropertyChangedEventArgs", "PropertyChangedEventHandler", "ObservableCollection",
+    "ObservableObject", "ObservableProperty", "RelayCommand", "AsyncRelayCommand",
+    "ICommand", "BindableObject", "ViewModelBase", "INotifyCollectionChanged",
+    "NotifyCollectionChangedEventArgs", "DependencyObject", "DependencyProperty", "DependencyPropertyChangedEventArgs",
+    "FrameworkPropertyMetadata"
+)
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val GROOVY_STATE_WORDS = GROOVY_VALID_WORDS + setOf(
+    "ViewModel", "AndroidViewModel", "SavedStateHandle", "LifecycleOwner",
+    "Lifecycle", "LifecycleObserver", "LiveData", "MutableLiveData",
+    "MediatorLiveData", "Transformations", "Observer", "ViewModelProvider",
+    "ViewModelStore", "ViewModelStoreOwner", "SavedStateViewModelFactory", "AbstractSavedStateViewModelFactory",
+    "CreationExtras", "SavedStateRegistry", "SavedStateRegistryController"
+)
+
+/** State management words beside the previous audit set. (v0.1.309 state management audit). */
+internal val OBJECTIVE_C_STATE_WORDS = OBJECTIVE_C_VALID_WORDS + setOf(
+    "NSKeyValueObserving"
+)

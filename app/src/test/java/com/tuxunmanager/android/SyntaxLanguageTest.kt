@@ -64182,4 +64182,419 @@ class SyntaxLanguageTest {
             strings("Validator true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun state309KotlinJavaJsSwift() {
+        // v0.1.309 state management audit: Kotlin ViewModel and StateFlow and collectAsState, Java ViewModel and LiveData, JS Store and Middleware and useState, Swift ObservableObject and Namespace dye; create and defineStore stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "ViewModel", "val", "AndroidViewModel", "val", "SavedStateHandle", "val", "SavedStateRegistry", "val", "SavedStateRegistryOwner", "val", "LifecycleOwner", "val", "Lifecycle", "val", "LifecycleEventObserver", "val", "LifecycleObserver", "val", "DefaultLifecycleObserver", "val", "LifecycleCoroutineScope", "val", "StateFlow", "val", "MutableStateFlow", "val", "SharedFlow", "val", "MutableSharedFlow", "val", "State", "val", "MutableState", "val", "SnapshotStateList", "val", "SnapshotStateMap", "val", "rememberSaveable", "val", "collectAsState", "val", "collectAsStateWithLifecycle", "val", "StateRestorationTester", "val", "true"),
+            keywords("val a: ViewModel = v; val b: AndroidViewModel = av; val c: SavedStateHandle = h; val d: SavedStateRegistry = r; val e: SavedStateRegistryOwner = o; val f: LifecycleOwner = lo; val g: Lifecycle = lc; val h2: LifecycleEventObserver = leo; val i: LifecycleObserver = lob; val j: DefaultLifecycleObserver = dlo; val k: LifecycleCoroutineScope = lcs; val l: StateFlow = sf; val m: MutableStateFlow = msf; val n: SharedFlow = shf; val o2: MutableSharedFlow = mshf; val p: State = st; val q: MutableState = mst; val r2: SnapshotStateList = ssl; val s: SnapshotStateMap = ssm; val t = rememberSaveable { 1 }; val u = collectAsState(); val v2 = collectAsStateWithLifecycle(); val w: StateRestorationTester = srt; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: ViewModel = v; val b: AndroidViewModel = av; val c: SavedStateHandle = h; val d: SavedStateRegistry = r; val e: SavedStateRegistryOwner = o; val f: LifecycleOwner = lo; val g: Lifecycle = lc; val h2: LifecycleEventObserver = leo; val i: LifecycleObserver = lob; val j: DefaultLifecycleObserver = dlo; val k: LifecycleCoroutineScope = lcs; val l: StateFlow = sf; val m: MutableStateFlow = msf; val n: SharedFlow = shf; val o2: MutableSharedFlow = mshf; val p: State = st; val q: MutableState = mst; val r2: SnapshotStateList = ssl; val s: SnapshotStateMap = ssm; val t = rememberSaveable { 1 }; val u = collectAsState(); val v2 = collectAsStateWithLifecycle(); val w: StateRestorationTester = srt; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("class", "ViewModel", "val", "rememberSaveable", "val", "StateFlow", "val", "true"),
+            keywords("class Vm : ViewModel(); val a = rememberSaveable { 1 }; val b: StateFlow = f; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("class Vm : ViewModel(); val a = rememberSaveable { 1 }; val b: StateFlow = f; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("ViewModel", "null", "AndroidViewModel", "null", "SavedStateHandle", "null", "LifecycleOwner", "null", "Lifecycle", "null", "LifecycleObserver", "null", "LiveData", "null", "MutableLiveData", "null", "MediatorLiveData", "null", "Transformations", "null", "Observer", "null", "ViewModelProvider", "null", "ViewModelStore", "null", "ViewModelStoreOwner", "null", "SavedStateViewModelFactory", "null", "AbstractSavedStateViewModelFactory", "null", "CreationExtras", "null", "SavedStateRegistry", "null", "SavedStateRegistryController", "null", "boolean", "true"),
+            keywords("ViewModel a = null; AndroidViewModel b = null; SavedStateHandle c = null; LifecycleOwner d = null; Lifecycle e = null; LifecycleObserver f = null; LiveData g = null; MutableLiveData h = null; MediatorLiveData i = null; Transformations j = null; Observer k = null; ViewModelProvider l = null; ViewModelStore m = null; ViewModelStoreOwner n = null; SavedStateViewModelFactory o = null; AbstractSavedStateViewModelFactory p = null; CreationExtras q = null; SavedStateRegistry r = null; SavedStateRegistryController s = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ViewModel a = null; AndroidViewModel b = null; SavedStateHandle c = null; LifecycleOwner d = null; Lifecycle e = null; LifecycleObserver f = null; LiveData g = null; MutableLiveData h = null; MediatorLiveData i = null; Transformations j = null; Observer k = null; ViewModelProvider l = null; ViewModelStore m = null; ViewModelStoreOwner n = null; SavedStateViewModelFactory o = null; AbstractSavedStateViewModelFactory p = null; CreationExtras q = null; SavedStateRegistry r = null; SavedStateRegistryController s = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("MutableLiveData", "new", "MutableLiveData", "LiveData", "boolean", "true"),
+            keywords("MutableLiveData a = new MutableLiveData(); LiveData b = a; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MutableLiveData a = new MutableLiveData(); LiveData b = a; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "Store", "let", "Dispatch", "let", "Action", "let", "Reducer", "let", "Middleware", "const", "useState", "const", "useReducer", "const", "useContext", "const", "useRef", "const", "true"),
+            keywords("let a: Store = s; let b: Dispatch = d; let c: Action = ac; let d2: Reducer = r; let e: Middleware = m; const f = useState(0); const g = useReducer(r2, 0); const h = useContext(Ctx); const i = useRef(0); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Store = s; let b: Dispatch = d; let c: Action = ac; let d2: Reducer = r; let e: Middleware = m; const f = useState(0); const g = useReducer(r2, 0); const h = useContext(Ctx); const i = useRef(0); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("import", "from", "import", "from", "const", "Store", "const", "true"),
+            keywords("import { create } from \"zustand\"; import { defineStore } from \"pinia\"; const a: Store = s; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"zustand\"", "\"pinia\""),
+            strings("import { create } from \"zustand\"; import { defineStore } from \"pinia\"; const a: Store = s; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Store", "let", "Dispatch", "let", "Reducer", "const", "useState", "const", "boolean", "true"),
+            keywords("let a: Store = s; let b: Dispatch = d; let c: Reducer = r; const f = useState(0); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Store = s; let b: Dispatch = d; let c: Reducer = r; const f = useState(0); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Middleware", "let", "Action", "const", "true"),
+            keywords("let a: Middleware = m; let b: Action = ac; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Middleware = m; let b: Action = ac; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "ObservableObject", "var", "Published", "var", "StateObject", "var", "ObservedObject", "var", "EnvironmentObject", "var", "Environment", "var", "State", "var", "Binding", "var", "Bindable", "var", "Observable", "var", "ObservationRegistrar", "var", "AppStorage", "var", "SceneStorage", "var", "FocusState", "var", "GestureState", "var", "Namespace", "let", "true"),
+            keywords("var a: ObservableObject = oo; var b: Published = p; var c: StateObject = so; var d: ObservedObject = obo; var e: EnvironmentObject = eo; var f: Environment = env; var g: State = st; var h: Binding = bi; var i: Bindable = ba; var j: Observable = ob; var k: ObservationRegistrar = orr; var l: AppStorage = ast; var m: SceneStorage = sst; var n: FocusState = fs; var o: GestureState = gs; var p: Namespace = ns; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: ObservableObject = oo; var b: Published = p; var c: StateObject = so; var d: ObservedObject = obo; var e: EnvironmentObject = eo; var f: Environment = env; var g: State = st; var h: Binding = bi; var i: Bindable = ba; var j: Observable = ob; var k: ObservationRegistrar = orr; var l: AppStorage = ast; var m: SceneStorage = sst; var n: FocusState = fs; var o: GestureState = gs; var p: Namespace = ns; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("@State", "var", "@Binding", "var", "Int", "@Published", "var", "@StateObject", "var", "@ObservedObject", "var", "@EnvironmentObject", "var", "@AppStorage", "var", "@Observable", "class", "let", "true"),
+            keywords("@State var a = 0; @Binding var b: Int; @Published var c = 1; @StateObject var d = Vm(); @ObservedObject var e = Vm(); @EnvironmentObject var f: Vm; @AppStorage var g = 0; @Observable class Vm {}; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("@State var a = 0; @Binding var b: Int; @Published var c = 1; @StateObject var d = Vm(); @ObservedObject var e = Vm(); @EnvironmentObject var f: Vm; @AppStorage var g = 0; @Observable class Vm {}; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun state309DartScalaCsGroovy() {
+        // v0.1.309 state management audit: Dart ChangeNotifier and Provider and BlocBuilder, Scala ViewModel and LiveData, C# ObservableObject and RelayCommand, Groovy ViewModel and LiveData dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "ChangeNotifier", "var", "ValueNotifier", "var", "ValueListenableBuilder", "var", "InheritedWidget", "var", "InheritedModel", "var", "StatefulWidget", "var", "StatelessWidget", "var", "State", "var", "BuildContext", "var", "Provider", "var", "Consumer", "var", "Selector", "var", "MultiProvider", "var", "ChangeNotifierProvider", "var", "ValueListenableProvider", "var", "ListenableProvider", "var", "StreamProvider", "var", "FutureProvider", "var", "ProxyProvider", "var", "Bloc", "var", "Cubit", "var", "BlocBuilder", "var", "BlocListener", "var", "BlocConsumer", "var", "BlocProvider", "var", "MultiBlocProvider", "var", "true"),
+            keywords("var a: ChangeNotifier = cn; var b: ValueNotifier = vn; var c: ValueListenableBuilder = vlb; var d: InheritedWidget = iw; var e: InheritedModel = im; var f: StatefulWidget = sfw; var g: StatelessWidget = slw; var h: State = st; var i: BuildContext = bc; var j: Provider = pr; var k: Consumer = co; var l: Selector = se; var m: MultiProvider = mp; var n: ChangeNotifierProvider = cnp; var o: ValueListenableProvider = vlp; var p: ListenableProvider = lp; var q: StreamProvider = sp; var r: FutureProvider = fp; var s: ProxyProvider = pp; var t: Bloc = bl; var u: Cubit = cu; var v: BlocBuilder = bb; var w: BlocListener = bli; var x: BlocConsumer = bco; var x2: BlocProvider = bp; var x3: MultiBlocProvider = mbp; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: ChangeNotifier = cn; var b: ValueNotifier = vn; var c: ValueListenableBuilder = vlb; var d: InheritedWidget = iw; var e: InheritedModel = im; var f: StatefulWidget = sfw; var g: StatelessWidget = slw; var h: State = st; var i: BuildContext = bc; var j: Provider = pr; var k: Consumer = co; var l: Selector = se; var m: MultiProvider = mp; var n: ChangeNotifierProvider = cnp; var o: ValueListenableProvider = vlp; var p: ListenableProvider = lp; var q: StreamProvider = sp; var r: FutureProvider = fp; var s: ProxyProvider = pp; var t: Bloc = bl; var u: Cubit = cu; var v: BlocBuilder = bb; var w: BlocListener = bli; var x: BlocConsumer = bco; var x2: BlocProvider = bp; var x3: MultiBlocProvider = mbp; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "ChangeNotifierProvider", "var", "BlocBuilder", "var", "BuildContext", "var", "true"),
+            keywords("var a: ChangeNotifierProvider = p; var b: BlocBuilder = bb; var c: BuildContext = ctx; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: ChangeNotifierProvider = p; var b: BlocBuilder = bb; var c: BuildContext = ctx; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "ViewModel", "null", "val", "LiveData", "null", "val", "MutableLiveData", "null", "val", "LifecycleOwner", "null", "val", "Observer", "null", "val", "ViewModelProvider", "null", "val", "true"),
+            keywords("val a: ViewModel = null; val b: LiveData = null; val c: MutableLiveData = null; val d: LifecycleOwner = null; val e: Observer = null; val f: ViewModelProvider = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: ViewModel = null; val b: LiveData = null; val c: MutableLiveData = null; val d: LifecycleOwner = null; val e: Observer = null; val f: ViewModelProvider = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "SavedStateHandle", "null", "val", "MediatorLiveData", "null", "val", "true"),
+            keywords("val a: SavedStateHandle = null; val b: MediatorLiveData = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: SavedStateHandle = null; val b: MediatorLiveData = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("INotifyPropertyChanged", "null", "PropertyChangedEventArgs", "null", "PropertyChangedEventHandler", "null", "ObservableCollection", "null", "ObservableObject", "null", "ObservableProperty", "null", "RelayCommand", "null", "AsyncRelayCommand", "null", "ICommand", "null", "BindableObject", "null", "ViewModelBase", "null", "INotifyCollectionChanged", "null", "NotifyCollectionChangedEventArgs", "null", "DependencyObject", "null", "DependencyProperty", "null", "DependencyPropertyChangedEventArgs", "null", "FrameworkPropertyMetadata", "null", "bool", "true"),
+            keywords("INotifyPropertyChanged a = null; PropertyChangedEventArgs b = null; PropertyChangedEventHandler c = null; ObservableCollection d = null; ObservableObject e = null; ObservableProperty f = null; RelayCommand g = null; AsyncRelayCommand h = null; ICommand i = null; BindableObject j = null; ViewModelBase k = null; INotifyCollectionChanged l = null; NotifyCollectionChangedEventArgs m = null; DependencyObject n = null; DependencyProperty o = null; DependencyPropertyChangedEventArgs p = null; FrameworkPropertyMetadata q = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("INotifyPropertyChanged a = null; PropertyChangedEventArgs b = null; PropertyChangedEventHandler c = null; ObservableCollection d = null; ObservableObject e = null; ObservableProperty f = null; RelayCommand g = null; AsyncRelayCommand h = null; ICommand i = null; BindableObject j = null; ViewModelBase k = null; INotifyCollectionChanged l = null; NotifyCollectionChangedEventArgs m = null; DependencyObject n = null; DependencyProperty o = null; DependencyPropertyChangedEventArgs p = null; FrameworkPropertyMetadata q = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("ObservableProperty", "int", "RelayCommand", "void", "ObservableCollection", "null", "bool", "true"),
+            keywords("[ObservableProperty] int a; [RelayCommand] void Go() {} ObservableCollection b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("[ObservableProperty] int a; [RelayCommand] void Go() {} ObservableCollection b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("ViewModel", "null", "LiveData", "null", "MutableLiveData", "null", "LifecycleOwner", "null", "Observer", "null", "ViewModelProvider", "null", "def", "true"),
+            keywords("ViewModel a = null; LiveData b = null; MutableLiveData c = null; LifecycleOwner d = null; Observer e = null; ViewModelProvider f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ViewModel a = null; LiveData b = null; MutableLiveData c = null; LifecycleOwner d = null; Observer e = null; ViewModelProvider f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("SavedStateHandle", "null", "MediatorLiveData", "null", "def", "true"),
+            keywords("SavedStateHandle a = null; MediatorLiveData b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SavedStateHandle a = null; MediatorLiveData b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun state309ObjcHtmlPythonConfirm() {
+        // v0.1.309 state management audit: ObjC NSKeyValueObserving and NSNotificationCenter dye, NSObservable stays plain; HTML form and input and required dye as before, attrs module stays plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("NSKeyValueObserving", "nil", "nil", "NSNotificationCenter", "nil", "BOOL", "YES"),
+            keywords("NSKeyValueObserving *a = nil; NSObservable *b = nil; NSNotificationCenter *c = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSKeyValueObserving *a = nil; NSObservable *b = nil; NSNotificationCenter *c = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("NSNotificationCenter", "NSNotificationCenter", "defaultCenter", "BOOL", "YES"),
+            keywords("NSNotificationCenter *a = [NSNotificationCenter defaultCenter]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NSNotificationCenter *a = [NSNotificationCenter defaultCenter]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "dataclasses", "import", "from", "dataclasses", "import", "dataclass", "True"),
+            keywords("import dataclasses\nimport attrs\nfrom dataclasses import dataclass\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import dataclasses\nimport attrs\nfrom dataclasses import dataclass\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "dataclasses", "import", "dataclass", "import", "True"),
+            keywords("from dataclasses import dataclass\nimport attrs\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from dataclasses import dataclass\nimport attrs\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 309; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 309; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 309\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 309\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 309\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 309\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 309\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 309\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 309; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 309; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 309\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 309\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 309\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 309\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 309; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 309; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 309; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 309; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ViewModel true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ViewModel true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ViewModel true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ViewModel true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
