@@ -1190,3 +1190,140 @@ internal val OBJECTIVE_C_HEALTH_WORDS = OBJECTIVE_C_PAY_WORDS + setOf(
     "HKObserverQuery", "HKAnchoredObjectQuery", "HKWorkoutBuilder", "HKLiveWorkoutBuilder",
     "HKWorkoutConfiguration"
 )
+
+/** Image loading cache words beside the previous audit set. (v0.1.320 image loading cache audit). */
+internal val KOTLIN_IMGLOAD_WORDS = KOTLIN_HEALTH_WORDS + setOf(
+    "ImageLoader", "ImageRequest", "AsyncImage", "SubcomposeAsyncImage",
+    "AsyncImagePainter", "rememberAsyncImagePainter", "ImagePainter", "ImageLoaderFactory",
+    "SingletonImageLoader", "ImageResult", "SuccessResult", "ErrorResult",
+    "ImageSource", "MemoryCache", "DiskCache", "CachePolicy",
+    "Precision", "Scale", "Dimension", "DecodeResult",
+    "Decoder", "Fetcher", "Interceptor", "Mapper",
+    "Keyer", "Transition", "TransitionTarget", "ImageViewTarget",
+    "Target", "ViewTarget", "RequestDisposable", "Disposable",
+    "Coil", "Glide", "RequestManager", "RequestOptions",
+    "Picasso", "RequestCreator", "RequestBuilder", "DiskCacheStrategy",
+    "MemoryCategory", "Priority", "Transformation", "BitmapTransformation",
+    "RequestListener", "CustomTarget", "SimpleTarget", "NetworkPolicy",
+    "MemoryPolicy", "LruCache", "Cache", "Downloader",
+    "Fresco", "SimpleDraweeView", "DraweeView", "ImagePipeline",
+    "ImagePipelineConfig", "Drawable"
+)
+
+/** Image loading cache words beside the previous audit set. (v0.1.320 image loading cache audit). */
+internal val JAVA_IMGLOAD_WORDS = JAVA_HEALTH_WORDS + setOf(
+    "Glide", "RequestManager", "RequestOptions", "Picasso",
+    "RequestCreator", "RequestBuilder", "GlideApp", "GlideRequests",
+    "GlideRequest", "Target", "ViewTarget", "ImageViewTarget",
+    "CustomTarget", "SimpleTarget", "PreloadTarget", "RequestListener",
+    "DiskCacheStrategy", "MemoryCategory", "Priority", "DecodeFormat",
+    "DownsampleStrategy", "Transformation", "BitmapTransformation", "Resource",
+    "LruResourceCache", "MemoryCache", "BitmapPool", "ArrayPool",
+    "DiskCache", "InternalCacheDiskCacheFactory", "ExternalCacheDiskCacheFactory", "Callback",
+    "NetworkPolicy", "MemoryPolicy", "LruCache", "Cache",
+    "Downloader", "OkHttp3Downloader", "RequestHandler", "Action",
+    "ImageViewAction", "Stats", "StatsSnapshot", "ImageLoader",
+    "ImageLoaderConfiguration", "DisplayImageOptions", "ImageSize", "Fresco",
+    "SimpleDraweeView", "DraweeView", "ImageRequest", "ImageRequestBuilder",
+    "ImagePipeline", "ImagePipelineConfig", "GlideBuilder", "Registry",
+    "ModelLoader", "ResourceDecoder", "ResourceEncoder", "Encoder",
+    "Key", "ObjectKey", "AppGlideModule", "LibraryGlideModule",
+    "GlideModule", "Drawable"
+)
+
+/** Image loading cache words beside the previous audit set. (v0.1.320 image loading cache audit). */
+internal val SWIFT_IMGLOAD_WORDS = SWIFT_HEALTH_WORDS + setOf(
+    "KFImage", "KingfisherManager", "ImageCache", "ImageDownloader",
+    "KingfisherOptionsInfo", "KingfisherOptionsInfoItem", "ImageResource", "KFImageResource",
+    "ImageProcessor", "ResizingImageProcessor", "CroppingImageProcessor", "RoundCornerImageProcessor",
+    "BlurImageProcessor", "OverlayImageProcessor", "TintImageProcessor", "ColorControlsProcessor",
+    "BlackWhiteProcessor", "CompositingImageProcessor", "DefaultImageProcessor", "ImageSerializer",
+    "DefaultCacheSerializer", "FormatIndicatedCacheSerializer", "CacheSerializer", "ImageTransition",
+    "Placeholder", "MemoryStorage", "DiskStorage", "StorageExpiration",
+    "SDWebImageManager", "SDImageCache", "SDWebImageDownloader", "SDWebImagePrefetcher",
+    "SDAnimatedImageView", "SDAnimatedImage", "SDImageCodersManager", "SDImageCoder",
+    "SDWebImageContext", "SDWebImageOptions", "ImagePipeline", "ImageRequest",
+    "ImageResponse", "ImagePrefetcher", "ImageTask", "ImageDecoding",
+    "ImageEncoding", "DataCache", "KingfisherWrapper", "KF",
+    "Source", "UIImageView"
+)
+
+/** Image loading cache words beside the previous audit set. (v0.1.320 image loading cache audit). */
+internal val DART_IMGLOAD_WORDS = DART_HEALTH_WORDS + setOf(
+    "CachedNetworkImage", "CacheManager", "ImageCache", "precacheImage",
+    "CachedNetworkImageProvider", "DefaultCacheManager", "BaseCacheManager", "CacheInfo",
+    "FileService", "HttpFileService", "CacheStore", "ImageCacheManager",
+    "ExtendedImage", "ExtendedNetworkImageProvider", "OctoImage", "FadeInImage",
+    "NetworkImage", "AssetImage", "FileImage", "MemoryImage",
+    "ImageProvider", "ImageStream", "ImageInfo", "ImageChunkEvent",
+    "ImageConfiguration", "ResizeImage", "ExactAssetImage", "NetworkImageLoadException",
+    "ImageErrorListener", "PaintingBinding", "ImageStreamListener", "ImageStreamCompleter",
+    "MultiFrameImageStreamCompleter", "OneFrameImageStreamCompleter"
+)
+
+/** Image loading cache words beside the previous audit set. (v0.1.320 image loading cache audit). */
+internal val SCALA_IMGLOAD_WORDS = SCALA_HEALTH_WORDS + setOf(
+    "Glide", "RequestManager", "RequestOptions", "Picasso",
+    "RequestCreator", "RequestBuilder", "GlideApp", "GlideRequests",
+    "GlideRequest", "Target", "ViewTarget", "ImageViewTarget",
+    "CustomTarget", "SimpleTarget", "PreloadTarget", "RequestListener",
+    "DiskCacheStrategy", "MemoryCategory", "Priority", "DecodeFormat",
+    "DownsampleStrategy", "Transformation", "BitmapTransformation", "Resource",
+    "LruResourceCache", "MemoryCache", "BitmapPool", "ArrayPool",
+    "DiskCache", "InternalCacheDiskCacheFactory", "ExternalCacheDiskCacheFactory", "Callback",
+    "NetworkPolicy", "MemoryPolicy", "LruCache", "Cache",
+    "Downloader", "OkHttp3Downloader", "RequestHandler", "Action",
+    "ImageViewAction", "Stats", "StatsSnapshot", "ImageLoader",
+    "ImageLoaderConfiguration", "DisplayImageOptions", "ImageSize", "Fresco",
+    "SimpleDraweeView", "DraweeView", "ImageRequest", "ImageRequestBuilder",
+    "ImagePipeline", "ImagePipelineConfig", "GlideBuilder", "Registry",
+    "ModelLoader", "ResourceDecoder", "ResourceEncoder", "Encoder",
+    "Key", "ObjectKey", "AppGlideModule", "LibraryGlideModule",
+    "GlideModule", "Bitmap", "Drawable"
+)
+
+/** Image loading cache words beside the previous audit set. (v0.1.320 image loading cache audit). */
+internal val CSHARP_IMGLOAD_WORDS = CSHARP_HEALTH_WORDS + setOf(
+    "CachedImage", "ImageService", "CircleTransformation", "RoundedTransformation",
+    "BlurTransformation", "ColorSpaceTransformation", "GrayscaleTransformation", "SepiaTransformation",
+    "TintTransformation", "FlipTransformation", "RotateTransformation", "CropTransformation",
+    "DownSample", "ImageSource", "UriImageSource", "FileImageSource",
+    "StreamImageSource", "FontImageSource", "IImageSourceService", "BitmapImage",
+    "ImageBrush", "ImageLoader", "ImageCache", "TransformationBase",
+    "ITransformation", "TaskParameter", "DownloadCache", "CacheType",
+    "Image"
+)
+
+/** Image loading cache words beside the previous audit set. (v0.1.320 image loading cache audit). */
+internal val GROOVY_IMGLOAD_WORDS = GROOVY_HEALTH_WORDS + setOf(
+    "Glide", "RequestManager", "RequestOptions", "Picasso",
+    "RequestCreator", "RequestBuilder", "GlideApp", "GlideRequests",
+    "GlideRequest", "Target", "ViewTarget", "ImageViewTarget",
+    "CustomTarget", "SimpleTarget", "PreloadTarget", "RequestListener",
+    "DiskCacheStrategy", "MemoryCategory", "Priority", "DecodeFormat",
+    "DownsampleStrategy", "Transformation", "BitmapTransformation", "Resource",
+    "LruResourceCache", "MemoryCache", "BitmapPool", "ArrayPool",
+    "DiskCache", "InternalCacheDiskCacheFactory", "ExternalCacheDiskCacheFactory", "Callback",
+    "NetworkPolicy", "MemoryPolicy", "LruCache", "Cache",
+    "Downloader", "OkHttp3Downloader", "RequestHandler", "Action",
+    "ImageViewAction", "Stats", "StatsSnapshot", "ImageLoader",
+    "ImageLoaderConfiguration", "DisplayImageOptions", "ImageSize", "Fresco",
+    "SimpleDraweeView", "DraweeView", "ImageRequest", "ImageRequestBuilder",
+    "ImagePipeline", "ImagePipelineConfig", "GlideBuilder", "Registry",
+    "ModelLoader", "ResourceDecoder", "ResourceEncoder", "Encoder",
+    "Key", "ObjectKey", "AppGlideModule", "LibraryGlideModule",
+    "GlideModule", "Bitmap", "Drawable"
+)
+
+/** Image loading cache words beside the previous audit set. (v0.1.320 image loading cache audit). */
+internal val OBJECTIVE_C_IMGLOAD_WORDS = OBJECTIVE_C_HEALTH_WORDS + setOf(
+    "SDWebImageManager", "SDImageCache", "SDWebImageDownloader", "SDWebImagePrefetcher",
+    "SDAnimatedImageView", "SDAnimatedImage", "SDImageCodersManager", "SDImageCoder",
+    "SDWebImageContext", "SDWebImageOptions", "SDImageCacheConfig", "SDWebImageDownloaderConfig",
+    "SDWebImageManagerDelegate", "SDImageCacheDelegate", "SDWebImageDownloaderDelegate", "SDAnimatedImagePlayer",
+    "SDImageAWebPCoder", "SDImageGIFCoder", "SDImageIOCoder", "SDImageHEICCoder",
+    "SDImageSVGKCoder", "SDWebImageTransition", "SDImageTransformer", "SDImagePipelineTransformer",
+    "SDImageRoundCornerTransformer", "SDImageBlurTransformer", "SDImageResizingTransformer", "SDImageCroppingTransformer",
+    "SDImageTintTransformer", "SDImageGrayscaleTransformer", "SDImageRotationTransformer", "SDImageFlipTransformer",
+    "SDImageFilterTransformer"
+)
