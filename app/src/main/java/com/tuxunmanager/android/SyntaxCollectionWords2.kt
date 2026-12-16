@@ -1533,3 +1533,184 @@ internal val OBJECTIVE_C_DI_WORDS = OBJECTIVE_C_IMGLOAD_WORDS + setOf(
     "JSObjectionModule", "JSObjectionBindingEntry", "JSObjectionProviderEntry", "JSObjectionEntry",
     "JSObjectionUtils"
 )
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val KOTLIN_PDF_WORDS = KOTLIN_DI_WORDS + setOf(
+    "PageInfo", "PDFView", "OnPageChangeListener", "OnLoadCompleteListener",
+    "OnErrorListener", "OnPageErrorListener", "OnPageScrollListener", "OnRenderListener",
+    "OnTapListener", "OnDrawListener", "OnLongPressListener", "LinkHandler",
+    "DefaultLinkHandler", "ScrollHandle", "DefaultScrollHandle", "FitPolicy",
+    "PdfiumCore", "PdfPasswordException", "PDDocument", "PDPage",
+    "PDPageContentStream", "PDType1Font", "PDFTextStripper", "Loader",
+    "MemoryUsageSetting", "PdfReader", "PdfWriter", "PdfCanvas",
+    "PdfPage", "PdfFont", "PdfFontFactory", "PdfAcroForm",
+    "PdfAnnotation", "PdfDictionary", "PdfName", "PdfArray",
+    "PdfString", "PdfNumber", "PdfBoolean", "PdfStream",
+    "PdfObject", "PdfResources", "PdfXObject", "PdfFormXObject",
+    "PdfImageXObject", "PdfOutline", "PdfDestination", "PdfAction",
+    "PdfLinkAnnotation", "PdfTextAnnotation", "PdfFreeTextAnnotation", "PdfFileAttachmentAnnotation",
+    "PdfSignature", "PdfSigner", "Document", "Paragraph",
+    "Table", "Cell"
+)
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val JAVA_PDF_WORDS = JAVA_DI_WORDS + setOf(
+    "PDDocument", "PDDocumentCatalog", "PDDocumentInformation", "PDPage",
+    "PDPageTree", "PDPageContentStream", "PDResources", "PDAnnotation",
+    "PDAnnotationLink", "PDAction", "PDActionURI", "PDAcroForm",
+    "PDField", "PDTextField", "PDCheckBox", "PDRadioButton",
+    "PDComboBox", "PDListBox", "PDSignature", "PDImageXObject",
+    "PDFormXObject", "PDType1Font", "PDType0Font", "PDTrueTypeFont",
+    "PDType1CFont", "PDFont", "PDFontDescriptor", "PDFRenderer",
+    "PDFTextStripper", "PDFTextStripperByArea", "PDFMarkedContentExtractor", "PDFMergerUtility",
+    "Splitter", "PageExtractor", "Overlay", "Loader",
+    "MemoryUsageSetting", "FDFDocument", "PdfReader", "PdfWriter",
+    "PdfCanvas", "PdfPage", "PdfFont", "PdfFontFactory",
+    "StandardFonts", "PdfAcroForm", "PdfFormField", "PdfTextFormField",
+    "PdfButtonFormField", "PdfChoiceFormField", "PdfSignatureFormField", "PdfAnnotation",
+    "PdfLinkAnnotation", "PdfTextAnnotation", "PdfFreeTextAnnotation", "PdfSquareAnnotation",
+    "PdfCircleAnnotation", "PdfPolygonAnnotation", "PdfPolylineAnnotation", "PdfHighlightAnnotation",
+    "PdfUnderlineAnnotation", "PdfStrikeOutAnnotation", "PdfSquigglyAnnotation", "PdfStampAnnotation",
+    "PdfInkAnnotation", "PdfFileAttachmentAnnotation", "PdfWidgetAnnotation", "PdfDictionary",
+    "PdfName", "PdfArray", "PdfString", "PdfNumber",
+    "PdfBoolean", "PdfStream", "PdfObject", "PdfIndirectReference",
+    "PdfResources", "PdfXObject", "PdfFormXObject", "PdfImageXObject",
+    "PdfOutline", "PdfDestination", "PdfExplicitDestination", "PdfAction",
+    "PdfGoToAction", "PdfUriAction", "PdfSignature", "PdfSigner",
+    "SignatureUtil", "Document", "Paragraph", "Table",
+    "Cell", "AreaBreak", "XWPFDocument", "XWPFParagraph",
+    "XWPFRun", "XWPFTable", "XWPFTableRow", "XWPFTableCell",
+    "HWPFDocument", "POIFSFileSystem", "OPCPackage", "XSSFWorkbook",
+    "HSSFWorkbook", "Workbook"
+)
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val JAVASCRIPT_PDF_WORDS = JAVASCRIPT_PAY_WORDS + setOf(
+    "PDFDocumentProxy", "PDFPageProxy", "PDFDocumentLoadingTask", "PDFWorker",
+    "PDFDataRangeTransport", "PageViewport", "RenderTask", "PDFDocument",
+    "PDFPage", "PDFFont", "PDFImage", "PDFForm",
+    "PDFTextField", "PDFCheckBox", "PDFDropdown", "PDFOptionList",
+    "PDFRadioGroup", "PDFButton", "PDFSignature", "StandardFonts"
+)
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val SWIFT_PDF_WORDS = SWIFT_DI_WORDS + setOf(
+    "PDFView", "PDFDocument", "PDFPage", "PDFAnnotation",
+    "PDFOutline", "PDFDestination", "PDFSelection", "PDFThumbnailView",
+    "PDFViewDelegate", "PDFDocumentDelegate", "PDFAction", "PDFActionGoTo",
+    "PDFActionNamed", "PDFActionRemoteGoTo", "PDFActionResetForm", "PDFActionURL",
+    "PDFBorder", "UIDocument", "UIDocumentBrowserViewController", "UIDocumentPickerViewController",
+    "QLPreviewController", "QLPreviewItem"
+)
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val DART_PDF_WORDS = DART_DI_WORDS + setOf(
+    "SfPdfViewer", "PdfViewerController", "PdfTextSelectionChangedDetails", "PdfPageChangedDetails",
+    "PdfDocumentLoadedDetails", "PdfDocumentLoadFailedDetails", "PdfZoomDetails", "PdfTextSearchResult",
+    "PdfPage", "PdfGraphics", "PdfFont", "PdfStandardFont",
+    "PdfTrueTypeFont", "PdfBrush", "PdfPen", "PdfColor",
+    "PdfBitmap", "PdfTemplate", "PdfSection", "PdfPageSettings",
+    "PdfMargins", "PdfPageSize", "PdfPageOrientation", "PdfTextElement",
+    "PdfLayoutResult", "PdfStringFormat", "PdfTextAlignment", "PdfVerticalAlignment",
+    "PdfAnnotation", "PdfTextWebLink", "PdfDocumentLinkAnnotation", "PdfUriAnnotation",
+    "PdfFileLinkAnnotation", "PdfTextMarkupAnnotation", "PdfRectangleAnnotation", "PdfLineAnnotation",
+    "PdfEllipseAnnotation", "PdfPolygonAnnotation", "PdfPolylineAnnotation", "PdfInkAnnotation",
+    "PdfPopupAnnotation", "PdfWatermarkAnnotation", "PdfForm", "PdfTextBoxField",
+    "PdfCheckBoxField", "PdfComboBoxField", "PdfListBoxField", "PdfRadioButtonListField",
+    "PdfSignatureField", "PdfButtonField", "PdfSecurity", "PdfEncryptionOptions",
+    "PdfPermissionsFlags", "PdfDocumentInformation", "PdfBookmark", "PdfDestination",
+    "PdfNamedDestination", "PdfPageTemplateElement", "PdfGrid", "PdfGridRow",
+    "PdfGridCell", "PdfGridColumn", "PdfOrderedList", "PdfUnorderedList",
+    "PdfListItem", "PdfView", "PdfController", "PdfViewPinch",
+    "PdfControllerPinch", "PdfPageImage", "PDFView", "PDFViewController"
+)
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val SCALA_PDF_WORDS = SCALA_DI_WORDS + setOf(
+    "PDDocument", "PDDocumentCatalog", "PDDocumentInformation", "PDPage",
+    "PDPageTree", "PDPageContentStream", "PDResources", "PDAnnotation",
+    "PDAnnotationLink", "PDAction", "PDActionURI", "PDAcroForm",
+    "PDField", "PDTextField", "PDCheckBox", "PDRadioButton",
+    "PDComboBox", "PDListBox", "PDSignature", "PDImageXObject",
+    "PDFormXObject", "PDType1Font", "PDType0Font", "PDTrueTypeFont",
+    "PDType1CFont", "PDFont", "PDFontDescriptor", "PDFRenderer",
+    "PDFTextStripper", "PDFTextStripperByArea", "PDFMarkedContentExtractor", "PDFMergerUtility",
+    "Splitter", "PageExtractor", "Overlay", "Loader",
+    "MemoryUsageSetting", "FDFDocument", "PdfReader", "PdfWriter",
+    "PdfCanvas", "PdfPage", "PdfFont", "PdfFontFactory",
+    "StandardFonts", "PdfAcroForm", "PdfFormField", "PdfTextFormField",
+    "PdfButtonFormField", "PdfChoiceFormField", "PdfSignatureFormField", "PdfAnnotation",
+    "PdfLinkAnnotation", "PdfTextAnnotation", "PdfFreeTextAnnotation", "PdfSquareAnnotation",
+    "PdfCircleAnnotation", "PdfPolygonAnnotation", "PdfPolylineAnnotation", "PdfHighlightAnnotation",
+    "PdfUnderlineAnnotation", "PdfStrikeOutAnnotation", "PdfSquigglyAnnotation", "PdfStampAnnotation",
+    "PdfInkAnnotation", "PdfFileAttachmentAnnotation", "PdfWidgetAnnotation", "PdfDictionary",
+    "PdfName", "PdfArray", "PdfString", "PdfNumber",
+    "PdfBoolean", "PdfStream", "PdfObject", "PdfIndirectReference",
+    "PdfResources", "PdfXObject", "PdfFormXObject", "PdfImageXObject",
+    "PdfOutline", "PdfDestination", "PdfExplicitDestination", "PdfAction",
+    "PdfGoToAction", "PdfUriAction", "PdfSignature", "PdfSigner",
+    "SignatureUtil", "Document", "Paragraph", "Table",
+    "Cell", "AreaBreak", "XWPFDocument", "XWPFParagraph",
+    "XWPFRun", "XWPFTable", "XWPFTableRow", "XWPFTableCell",
+    "HWPFDocument", "POIFSFileSystem", "OPCPackage", "XSSFWorkbook",
+    "HSSFWorkbook", "Workbook"
+)
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val CSHARP_PDF_WORDS = CSHARP_DI_WORDS + setOf(
+    "PdfDocument", "PdfPage", "PdfPageRenderOptions", "PdfPageDimensions",
+    "PdfGraphics", "PdfFont", "PdfStandardFont", "PdfTrueTypeFont",
+    "PdfBrush", "PdfSolidBrush", "PdfPen", "PdfColor",
+    "PdfBitmap", "PdfTemplate", "PdfSection", "PdfPageSettings",
+    "PdfMargins", "PdfPageSize", "PdfPageOrientation", "PdfTextElement",
+    "PdfLayoutResult", "PdfStringFormat", "PdfAnnotation", "PdfReader",
+    "PdfWriter", "PdfCanvas", "PdfAcroForm", "PdfFormField",
+    "PdfLinkAnnotation", "PdfTextAnnotation", "PdfDictionary", "PdfName",
+    "PdfArray", "PdfString", "PdfStream", "PdfObject",
+    "PdfOutline", "PdfDestination", "PdfAction", "PdfSignature",
+    "PdfSigner", "XGraphics", "XFont", "XBrush",
+    "XPen", "XColor", "XImage", "XRect",
+    "SfPdfViewer", "PdfViewer", "PdfViewerControl", "WordDocument",
+    "ExcelEngine", "IWorkbook", "IWorksheet"
+)
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val GROOVY_PDF_WORDS = GROOVY_DI_WORDS + setOf(
+    "PDDocument", "PDDocumentCatalog", "PDDocumentInformation", "PDPage",
+    "PDPageTree", "PDPageContentStream", "PDResources", "PDAnnotation",
+    "PDAnnotationLink", "PDAction", "PDActionURI", "PDAcroForm",
+    "PDField", "PDTextField", "PDCheckBox", "PDRadioButton",
+    "PDComboBox", "PDListBox", "PDSignature", "PDImageXObject",
+    "PDFormXObject", "PDType1Font", "PDType0Font", "PDTrueTypeFont",
+    "PDType1CFont", "PDFont", "PDFontDescriptor", "PDFRenderer",
+    "PDFTextStripper", "PDFTextStripperByArea", "PDFMarkedContentExtractor", "PDFMergerUtility",
+    "Splitter", "PageExtractor", "Overlay", "Loader",
+    "MemoryUsageSetting", "FDFDocument", "PdfReader", "PdfWriter",
+    "PdfCanvas", "PdfPage", "PdfFont", "PdfFontFactory",
+    "StandardFonts", "PdfAcroForm", "PdfFormField", "PdfTextFormField",
+    "PdfButtonFormField", "PdfChoiceFormField", "PdfSignatureFormField", "PdfAnnotation",
+    "PdfLinkAnnotation", "PdfTextAnnotation", "PdfFreeTextAnnotation", "PdfSquareAnnotation",
+    "PdfCircleAnnotation", "PdfPolygonAnnotation", "PdfPolylineAnnotation", "PdfHighlightAnnotation",
+    "PdfUnderlineAnnotation", "PdfStrikeOutAnnotation", "PdfSquigglyAnnotation", "PdfStampAnnotation",
+    "PdfInkAnnotation", "PdfFileAttachmentAnnotation", "PdfWidgetAnnotation", "PdfDictionary",
+    "PdfName", "PdfArray", "PdfString", "PdfNumber",
+    "PdfBoolean", "PdfStream", "PdfObject", "PdfIndirectReference",
+    "PdfResources", "PdfXObject", "PdfFormXObject", "PdfImageXObject",
+    "PdfOutline", "PdfDestination", "PdfExplicitDestination", "PdfAction",
+    "PdfGoToAction", "PdfUriAction", "PdfSignature", "PdfSigner",
+    "SignatureUtil", "Document", "Paragraph", "Table",
+    "Cell", "AreaBreak", "XWPFDocument", "XWPFParagraph",
+    "XWPFRun", "XWPFTable", "XWPFTableRow", "XWPFTableCell",
+    "HWPFDocument", "POIFSFileSystem", "OPCPackage", "XSSFWorkbook",
+    "HSSFWorkbook", "Workbook"
+)
+
+/** PDF and document words beside the previous audit set. (v0.1.322 PDF and document audit). */
+internal val OBJECTIVE_C_PDF_WORDS = OBJECTIVE_C_DI_WORDS + setOf(
+    "PDFView", "PDFDocument", "PDFPage", "PDFAnnotation",
+    "PDFOutline", "PDFDestination", "PDFSelection", "PDFThumbnailView",
+    "PDFViewDelegate", "PDFDocumentDelegate", "PDFAction", "PDFActionGoTo",
+    "PDFActionNamed", "PDFActionRemoteGoTo", "PDFActionResetForm", "PDFActionURL",
+    "PDFBorder", "UIDocument", "UIDocumentBrowserViewController", "UIDocumentPickerViewController",
+    "QLPreviewController"
+)

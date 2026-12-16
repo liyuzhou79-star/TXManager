@@ -49630,7 +49630,7 @@ class SyntaxLanguageTest {
             keywords("val conn: Connection = DriverManager.getConnection(url); val ps: PreparedStatement = conn.prepareStatement(q); val rs: ResultSet = ps.executeQuery(); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("object", "val", "val", "true"),
+            listOf("object", "Table", "val", "val", "true"),
             keywords("object Users : Table() { val id = integer(n) }; transaction { Users.selectAll() }; val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
