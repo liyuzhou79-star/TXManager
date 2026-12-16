@@ -38111,7 +38111,7 @@ class SyntaxLanguageTest {
             assertTrue(word, word !in py)
         }
         assertEquals(
-            listOf("class"),
+            listOf("Component", "class"),
             keywords(
                 "@Component({})\nclass A { #x = 1; }",
                 SyntaxLanguage.JAVASCRIPT
