@@ -50840,7 +50840,7 @@ class SyntaxLanguageTest {
 
     @Test
     fun gfx279CsPhpDart() {
-        // v0.1.279 graphics audit: C# Graphics and SKCanvas, PHP imagecreate and Imagick and Dart Canvas and CustomPaint words dye; MediaPlayer form stays plain.
+        // v0.1.279 graphics audit: C# Graphics and SKCanvas, PHP imagecreate and Imagick and Dart Canvas and CustomPaint words dye; MediaPlayer dyes since the v0.1.326 audio audit.
         fun keywords(text: String, lang: SyntaxLanguage) =
             spansForLanguage(text, lang)
                 .filter { it.kind == PythonSpanKind.Keyword }
@@ -50854,7 +50854,7 @@ class SyntaxLanguageTest {
             keywords("g.DrawRectangle(pen, rect); g.FillEllipse(brush, rect); g.DrawString(text, font, brush, pt); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("SKCanvas", "SKPaint", "new", "SKPaint", "DrawRect", "new", "bool", "true"),
+            listOf("SKCanvas", "SKPaint", "new", "SKPaint", "DrawRect", "MediaPlayer", "new", "MediaPlayer", "bool", "true"),
             keywords("SKCanvas canvas = x; SKPaint paint = new SKPaint(); canvas.DrawRect(rect, paint); MediaPlayer mp = new MediaPlayer(); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(

@@ -2159,3 +2159,190 @@ internal val OBJECTIVE_C_QR_WORDS = OBJECTIVE_C_WEB_WORDS + setOf(
     "AVMetadataObjectType", "CIFilter", "CIQRCodeGenerator", "CIQRCodeFeature",
     "CIDetector", "CIFeature"
 )
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val KOTLIN_AUDIO_WORDS = KOTLIN_QR_WORDS + setOf(
+    "MediaPlayer", "SoundPool", "AudioAttributes", "AudioFocusRequest",
+    "AudioDeviceInfo", "AudioDeviceCallback", "AudioPlaybackConfiguration", "AudioRecordingConfiguration",
+    "AudioPolicy", "AudioRouting", "AudioEffect", "Equalizer",
+    "BassBoost", "Virtualizer", "PresetReverb", "EnvironmentalReverb",
+    "LoudnessEnhancer", "Visualizer", "MediaMetadata", "MediaMetadataRetriever",
+    "MediaSession", "MediaController", "MediaBrowser", "MediaBrowserService",
+    "MediaDescription", "MediaRouter", "MediaRouteSelector", "MediaRouteProvider",
+    "PlaybackState", "Rating", "VolumeProvider", "MediaScannerConnection",
+    "Ringtone", "RingtoneManager", "ToneGenerator", "AudioTimestamp",
+    "AudioPresentation", "AudioShaper", "ExoPlayer", "SimpleExoPlayer",
+    "Player", "MediaItem", "MediaSource", "ProgressiveMediaSource",
+    "DashMediaSource", "HlsMediaSource", "SmoothStreamingMediaSource", "RtspMediaSource",
+    "ConcatenatingMediaSource", "MergingMediaSource", "ClippingMediaSource", "LoopingMediaSource",
+    "DefaultDataSource", "DefaultHttpDataSource", "CacheDataSource", "SimpleCache",
+    "DefaultRenderersFactory", "DefaultTrackSelector", "TrackSelector", "LoadControl",
+    "DefaultLoadControl", "BandwidthMeter", "DefaultBandwidthMeter", "AnalyticsListener",
+    "PlayerView", "StyledPlayerView", "PlayerControlView", "MediaSessionService",
+    "MediaLibraryService", "DefaultMediaNotificationProvider", "AudioSink", "DefaultAudioSink",
+    "AudioProcessor", "SonicAudioProcessor", "SilenceSkippingAudioProcessor", "MediaCodecAudioRenderer",
+    "MediaCodecVideoRenderer", "TextRenderer", "MetadataRenderer", "Renderer",
+    "RenderersFactory", "TrackSelection", "TrackSelectionParameters", "ExoPlaybackException",
+    "PlaybackException", "Timeline", "Tracks", "TrackGroup",
+    "Format", "Cue", "Subtitle"
+)
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val JAVA_AUDIO_WORDS = JAVA_QR_WORDS + setOf(
+    "MediaPlayer", "SoundPool", "AudioAttributes", "AudioFocusRequest",
+    "AudioDeviceInfo", "AudioDeviceCallback", "AudioPlaybackConfiguration", "AudioRecordingConfiguration",
+    "AudioPolicy", "AudioRouting", "AudioEffect", "Equalizer",
+    "BassBoost", "Virtualizer", "PresetReverb", "EnvironmentalReverb",
+    "LoudnessEnhancer", "Visualizer", "MediaMetadata", "MediaMetadataRetriever",
+    "MediaSession", "MediaController", "MediaBrowser", "MediaBrowserService",
+    "MediaDescription", "MediaRouter", "MediaRouteSelector", "MediaRouteProvider",
+    "PlaybackState", "Rating", "VolumeProvider", "MediaScannerConnection",
+    "Ringtone", "RingtoneManager", "ToneGenerator", "AudioTimestamp",
+    "AudioPresentation", "AudioShaper", "ExoPlayer", "SimpleExoPlayer",
+    "Player", "MediaItem", "MediaSource", "ProgressiveMediaSource",
+    "DashMediaSource", "HlsMediaSource", "SmoothStreamingMediaSource", "RtspMediaSource",
+    "ConcatenatingMediaSource", "MergingMediaSource", "ClippingMediaSource", "LoopingMediaSource",
+    "DefaultDataSource", "DefaultHttpDataSource", "CacheDataSource", "SimpleCache",
+    "DefaultRenderersFactory", "DefaultTrackSelector", "TrackSelector", "LoadControl",
+    "DefaultLoadControl", "BandwidthMeter", "DefaultBandwidthMeter", "AnalyticsListener",
+    "PlayerView", "StyledPlayerView", "PlayerControlView", "MediaSessionService",
+    "MediaLibraryService", "DefaultMediaNotificationProvider", "AudioSink", "DefaultAudioSink",
+    "AudioProcessor", "SonicAudioProcessor", "SilenceSkippingAudioProcessor", "MediaCodecAudioRenderer",
+    "MediaCodecVideoRenderer", "TextRenderer", "MetadataRenderer", "Renderer",
+    "RenderersFactory", "TrackSelection", "TrackSelectionParameters", "ExoPlaybackException",
+    "PlaybackException", "Timeline", "Tracks", "TrackGroup",
+    "Format", "Cue", "Subtitle"
+)
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val JAVASCRIPT_AUDIO_WORDS = JAVASCRIPT_QR_WORDS + setOf(
+    "AudioContext", "OfflineAudioContext", "BaseAudioContext", "AudioNode",
+    "AudioParam", "AudioBuffer", "AudioBufferSourceNode", "AudioDestinationNode",
+    "AudioListener", "AudioScheduledSourceNode", "AudioWorklet", "AudioWorkletNode",
+    "AudioWorkletProcessor", "AnalyserNode", "BiquadFilterNode", "ChannelMergerNode",
+    "ChannelSplitterNode", "ConstantSourceNode", "ConvolverNode", "DelayNode",
+    "DynamicsCompressorNode", "GainNode", "IIRFilterNode", "MediaElementAudioSourceNode",
+    "MediaStreamAudioDestinationNode", "MediaStreamAudioSourceNode", "MediaStreamTrackAudioSourceNode", "OscillatorNode",
+    "PannerNode", "PeriodicWave", "ScriptProcessorNode", "StereoPannerNode",
+    "WaveShaperNode", "webkitAudioContext", "MediaRecorderErrorEvent", "BlobEvent",
+    "AudioProcessingEvent", "OfflineAudioCompletionEvent", "AudioTrack", "AudioTrackList",
+    "Howler", "Howl", "WaveSurfer"
+)
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val SWIFT_AUDIO_WORDS = SWIFT_QR_WORDS + setOf(
+    "AVAudioSession", "AVPlayerItem", "AVPlayerLayer", "AVQueuePlayer",
+    "AVAudioNode", "AVAudioUnit", "AVAudioUnitEffect", "AVAudioUnitEQ",
+    "AVAudioUnitReverb", "AVAudioUnitDelay", "AVAudioUnitDistortion", "AVAudioUnitTimePitch",
+    "AVAudioUnitVarispeed", "AVAudioUnitSampler", "AVAudioUnitMIDIInstrument", "AVAudioMixerNode",
+    "AVAudioInputNode", "AVAudioOutputNode", "AVAudioPlayerNode", "AVAudioPCMBuffer",
+    "AVAudioBuffer", "AVAudioCompressedBuffer", "AVAudioFormat", "AVAudioChannelLayout",
+    "AVAudioConverter", "AVAudioFile", "AVAudioTime", "AVAudioSessionRouteDescription",
+    "AVAudioSessionPortDescription", "AVAudioSessionChannelDescription", "AVAudioSessionDataSourceDescription", "AVAudioRecorderDelegate",
+    "AVAudioPlayerDelegate", "AVPlayerItemOutput", "AVPlayerItemVideoOutput", "AVPlayerItemMetadataOutput",
+    "AVPlayerItemLegibleOutput", "AVPlayerItemTrack", "AVAsset", "AVURLAsset",
+    "AVAssetTrack", "AVAssetExportSession", "AVMetadataItem", "MPMusicPlayerController",
+    "MPRemoteCommandCenter", "MPNowPlayingInfoCenter", "MPVolumeView", "AVRoutePickerView",
+    "AVPictureInPictureController", "AVPlayerViewController"
+)
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val DART_AUDIO_WORDS = DART_QR_WORDS + setOf(
+    "AudioSource", "ConcatenatingAudioSource", "ClippingAudioSource", "SilenceAudioSource",
+    "UriAudioSource", "StreamAudioSource", "LockCachingAudioSource", "AudioLoadConfiguration",
+    "AndroidLoadControl", "DarwinLoadControl", "PlayerState", "ProcessingState",
+    "LoopMode", "ShuffleMode", "PlaybackEvent", "IcyMetadata",
+    "IcyInfo", "PositionData", "AudioSession", "AudioSessionConfiguration",
+    "AndroidAudioManager", "InputDevice", "AudioEncoder", "AudioInterruptionEvent",
+    "AudioBecomingNoisyEvent", "AudioDevicesChangedEvent", "AndroidAudioFocusGainType", "AndroidAudioAttributes",
+    "AndroidAudioUsage", "AndroidAudioContentType", "AndroidAudioFlags", "AVAudioSessionCategory",
+    "AVAudioSessionMode", "AVAudioSessionCategoryOptions", "AVAudioSessionRouteSharingPolicy", "AVAudioSessionSetActiveOptions",
+    "FlutterSoundPlayer", "FlutterSoundRecorder", "AssetsAudioPlayer", "Audio",
+    "Audios", "Metas", "Playlist", "Playing",
+    "RealtimePlayingInfos"
+)
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val SCALA_AUDIO_WORDS = SCALA_QR_WORDS + setOf(
+    "MediaPlayer", "SoundPool", "AudioAttributes", "AudioFocusRequest",
+    "AudioDeviceInfo", "AudioDeviceCallback", "AudioPlaybackConfiguration", "AudioRecordingConfiguration",
+    "AudioPolicy", "AudioRouting", "AudioEffect", "Equalizer",
+    "BassBoost", "Virtualizer", "PresetReverb", "EnvironmentalReverb",
+    "LoudnessEnhancer", "Visualizer", "MediaMetadata", "MediaMetadataRetriever",
+    "MediaSession", "MediaController", "MediaBrowser", "MediaBrowserService",
+    "MediaDescription", "MediaRouter", "MediaRouteSelector", "MediaRouteProvider",
+    "PlaybackState", "Rating", "VolumeProvider", "MediaScannerConnection",
+    "Ringtone", "RingtoneManager", "ToneGenerator", "AudioTimestamp",
+    "AudioPresentation", "AudioShaper", "ExoPlayer", "SimpleExoPlayer",
+    "Player", "MediaItem", "MediaSource", "ProgressiveMediaSource",
+    "DashMediaSource", "HlsMediaSource", "SmoothStreamingMediaSource", "RtspMediaSource",
+    "ConcatenatingMediaSource", "MergingMediaSource", "ClippingMediaSource", "LoopingMediaSource",
+    "DefaultDataSource", "DefaultHttpDataSource", "CacheDataSource", "SimpleCache",
+    "DefaultRenderersFactory", "DefaultTrackSelector", "TrackSelector", "LoadControl",
+    "DefaultLoadControl", "BandwidthMeter", "DefaultBandwidthMeter", "AnalyticsListener",
+    "PlayerView", "StyledPlayerView", "PlayerControlView", "MediaSessionService",
+    "MediaLibraryService", "DefaultMediaNotificationProvider", "AudioSink", "DefaultAudioSink",
+    "AudioProcessor", "SonicAudioProcessor", "SilenceSkippingAudioProcessor", "MediaCodecAudioRenderer",
+    "MediaCodecVideoRenderer", "TextRenderer", "MetadataRenderer", "Renderer",
+    "RenderersFactory", "TrackSelection", "TrackSelectionParameters", "ExoPlaybackException",
+    "PlaybackException", "Timeline", "Tracks", "TrackGroup",
+    "Format", "Cue", "Subtitle"
+)
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val CSHARP_AUDIO_WORDS = CSHARP_QR_WORDS + setOf(
+    "MediaPlayer", "MediaElement", "WaveOutEvent", "WaveInEvent",
+    "WaveFileReader", "WaveFileWriter", "Mp3FileReader", "AudioFileReader",
+    "WaveStream", "WaveFormat", "WaveChannel32", "WaveMixerStream32",
+    "WaveOut", "WaveIn", "AsioOut", "WasapiOut",
+    "WasapiCapture", "DirectSoundOut", "BufferedWaveProvider", "MixingSampleProvider",
+    "SampleChannel", "VolumeSampleProvider", "PanningSampleProvider", "MeteringSampleProvider",
+    "ISampleProvider", "IWaveProvider", "IWavePlayer", "IWaveIn",
+    "SoundPlayer", "SystemSounds", "MediaPlayerElement", "MediaTransportControls",
+    "AudioGraph", "AudioDeviceInputNode", "AudioDeviceOutputNode", "AudioFileInputNode",
+    "AudioFileOutputNode", "AudioFrameInputNode", "AudioFrameOutputNode", "AudioSubmixNode",
+    "AudioEmitter", "AudioListener", "WindowsMediaPlayer", "AxWindowsMediaPlayer",
+    "LibVLC", "IMediaManager", "MediaItem", "MediaNotificationManager",
+    "IAudioManager", "IAudioPlayer", "IAudioRecorder", "AudioRecorderOptions",
+    "AudioStream"
+)
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val GROOVY_AUDIO_WORDS = GROOVY_QR_WORDS + setOf(
+    "MediaPlayer", "SoundPool", "AudioAttributes", "AudioFocusRequest",
+    "AudioDeviceInfo", "AudioDeviceCallback", "AudioPlaybackConfiguration", "AudioRecordingConfiguration",
+    "AudioPolicy", "AudioRouting", "AudioEffect", "Equalizer",
+    "BassBoost", "Virtualizer", "PresetReverb", "EnvironmentalReverb",
+    "LoudnessEnhancer", "Visualizer", "MediaMetadata", "MediaMetadataRetriever",
+    "MediaSession", "MediaController", "MediaBrowser", "MediaBrowserService",
+    "MediaDescription", "MediaRouter", "MediaRouteSelector", "MediaRouteProvider",
+    "PlaybackState", "Rating", "VolumeProvider", "MediaScannerConnection",
+    "Ringtone", "RingtoneManager", "ToneGenerator", "AudioTimestamp",
+    "AudioPresentation", "AudioShaper", "ExoPlayer", "SimpleExoPlayer",
+    "Player", "MediaItem", "MediaSource", "ProgressiveMediaSource",
+    "DashMediaSource", "HlsMediaSource", "SmoothStreamingMediaSource", "RtspMediaSource",
+    "ConcatenatingMediaSource", "MergingMediaSource", "ClippingMediaSource", "LoopingMediaSource",
+    "DefaultDataSource", "DefaultHttpDataSource", "CacheDataSource", "SimpleCache",
+    "DefaultRenderersFactory", "DefaultTrackSelector", "TrackSelector", "LoadControl",
+    "DefaultLoadControl", "BandwidthMeter", "DefaultBandwidthMeter", "AnalyticsListener",
+    "PlayerView", "StyledPlayerView", "PlayerControlView", "MediaSessionService",
+    "MediaLibraryService", "DefaultMediaNotificationProvider", "AudioSink", "DefaultAudioSink",
+    "AudioProcessor", "SonicAudioProcessor", "SilenceSkippingAudioProcessor", "MediaCodecAudioRenderer",
+    "MediaCodecVideoRenderer", "TextRenderer", "MetadataRenderer", "Renderer",
+    "RenderersFactory", "TrackSelection", "TrackSelectionParameters", "ExoPlaybackException",
+    "PlaybackException", "Timeline", "Tracks", "TrackGroup",
+    "Format", "Cue", "Subtitle"
+)
+
+/** Audio playback and recording words beside the previous audit set. (v0.1.326 audio audit). */
+internal val OBJECTIVE_C_AUDIO_WORDS = OBJECTIVE_C_QR_WORDS + setOf(
+    "AVAudioSession", "AVPlayerItem", "AVPlayerLayer", "AVQueuePlayer",
+    "AVAudioNode", "AVAudioUnit", "AVAudioMixerNode", "AVAudioInputNode",
+    "AVAudioOutputNode", "AVAudioPlayerNode", "AVAudioPCMBuffer", "AVAudioBuffer",
+    "AVAudioFormat", "AVAudioConverter", "AVAudioFile", "AVAudioTime",
+    "AVAudioSessionRouteDescription", "AVAudioSessionPortDescription", "AVAsset", "AVURLAsset",
+    "AVAssetTrack", "AVAssetReader", "AVAssetWriter", "AVAssetExportSession",
+    "AVMetadataItem", "MPMusicPlayerController", "MPRemoteCommandCenter", "MPNowPlayingInfoCenter",
+    "MPVolumeView", "AVRoutePickerView", "AVPictureInPictureController", "AVPlayerViewController",
+    "AVAudioPlayerDelegate", "AVAudioRecorderDelegate"
+)
