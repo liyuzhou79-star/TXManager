@@ -67917,4 +67917,419 @@ class SyntaxLanguageTest {
             strings("ARSession true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun pay318KotlinJavaJsSwift() {
+        // v0.1.318 payment audit: Kotlin BillingClient and Purchase, Java BillingClient and PaymentData, JS PaymentRequest and navigator, Swift SKProduct and PKPayment dye; BillingClientBuilder and BillingClientManager stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "BillingClient", "val", "BillingClientStateListener", "val", "BillingFlowParams", "val", "BillingResult", "val", "Purchase", "val", "PurchaseHistoryRecord", "val", "ProductDetails", "val", "SkuDetails", "val", "SkuDetailsParams", "val", "SkuDetailsResponseListener", "val", "PurchasesUpdatedListener", "val", "PurchasesResponseListener", "val", "PurchaseHistoryResponseListener", "val", "ProductDetailsResponseListener", "val", "ConsumeParams", "val", "ConsumeResponseListener", "val", "AcknowledgePurchaseParams", "val", "AcknowledgePurchaseResponseListener", "val", "BillingConfig", "val", "BillingConfigResponseListener", "val", "AlternativeBillingOnlyAvailabilityListener", "val", "AlternativeBillingOnlyReportingDetails", "val", "AlternativeBillingOnlyReportingDetailsListener", "val", "UserChoiceDetails", "val", "UserChoiceBillingListener", "val", "ExternalOfferAvailabilityListener", "val", "ExternalOfferReportingDetails", "val", "ExternalOfferReportingDetailsListener", "val", "GetBillingConfigParams", "val", "QueryProductDetailsParams", "val", "QueryPurchasesParams", "val", "QueryPurchaseHistoryParams", "val", "PendingPurchasesParams", "val", "EnablePendingPurchasesParams", "val", "val", "val", "PaymentData", "val", "PaymentDataRequest", "val", "PaymentMethodData", "val", "PaymentDetails", "val", "PaymentOptions", "val", "PaymentAddress", "val", "PaymentCurrencyAmount", "val", "PaymentItem", "val", "PaymentShippingOption", "val", "PaymentResponse", "val", "PaymentRequestUpdateEvent", "val", "MerchantInfo", "val", "TransactionInfo", "val", "CardParameters", "val", "CardRequirements", "val", "PaymentMethodTokenizationParameters", "val", "PaymentMethodTokenizationType", "val", "WalletConstants", "val", "AutoResolveHelper", "val", "PaymentsClient", "val", "Wallet", "val", "IsReadyToPayRequest", "val", "val", "true"),
+            keywords("val a0: BillingClient = x; val a1: BillingClientStateListener = x; val a2: BillingFlowParams = x; val a3: BillingResult = x; val a4: Purchase = x; val a5: PurchaseHistoryRecord = x; val a6: ProductDetails = x; val a7: SkuDetails = x; val a8: SkuDetailsParams = x; val a9: SkuDetailsResponseListener = x; val a10: PurchasesUpdatedListener = x; val a11: PurchasesResponseListener = x; val a12: PurchaseHistoryResponseListener = x; val a13: ProductDetailsResponseListener = x; val a14: ConsumeParams = x; val a15: ConsumeResponseListener = x; val a16: AcknowledgePurchaseParams = x; val a17: AcknowledgePurchaseResponseListener = x; val a18: BillingConfig = x; val a19: BillingConfigResponseListener = x; val a20: AlternativeBillingOnlyAvailabilityListener = x; val a21: AlternativeBillingOnlyReportingDetails = x; val a22: AlternativeBillingOnlyReportingDetailsListener = x; val a23: UserChoiceDetails = x; val a24: UserChoiceBillingListener = x; val a25: ExternalOfferAvailabilityListener = x; val a26: ExternalOfferReportingDetails = x; val a27: ExternalOfferReportingDetailsListener = x; val a28: GetBillingConfigParams = x; val a29: QueryProductDetailsParams = x; val a30: QueryPurchasesParams = x; val a31: QueryPurchaseHistoryParams = x; val a32: PendingPurchasesParams = x; val a33: EnablePendingPurchasesParams = x; val a34: BillingClientBuilder = x; val a35: PaymentRequest = x; val a36: PaymentData = x; val a37: PaymentDataRequest = x; val a38: PaymentMethodData = x; val a39: PaymentDetails = x; val a40: PaymentOptions = x; val a41: PaymentAddress = x; val a42: PaymentCurrencyAmount = x; val a43: PaymentItem = x; val a44: PaymentShippingOption = x; val a45: PaymentResponse = x; val a46: PaymentRequestUpdateEvent = x; val a47: MerchantInfo = x; val a48: TransactionInfo = x; val a49: CardParameters = x; val a50: CardRequirements = x; val a51: PaymentMethodTokenizationParameters = x; val a52: PaymentMethodTokenizationType = x; val a53: WalletConstants = x; val a54: AutoResolveHelper = x; val a55: PaymentsClient = x; val a56: Wallet = x; val a57: IsReadyToPayRequest = x; val a58: PaymentDataRequestBuilder = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: BillingClient = x; val a1: BillingClientStateListener = x; val a2: BillingFlowParams = x; val a3: BillingResult = x; val a4: Purchase = x; val a5: PurchaseHistoryRecord = x; val a6: ProductDetails = x; val a7: SkuDetails = x; val a8: SkuDetailsParams = x; val a9: SkuDetailsResponseListener = x; val a10: PurchasesUpdatedListener = x; val a11: PurchasesResponseListener = x; val a12: PurchaseHistoryResponseListener = x; val a13: ProductDetailsResponseListener = x; val a14: ConsumeParams = x; val a15: ConsumeResponseListener = x; val a16: AcknowledgePurchaseParams = x; val a17: AcknowledgePurchaseResponseListener = x; val a18: BillingConfig = x; val a19: BillingConfigResponseListener = x; val a20: AlternativeBillingOnlyAvailabilityListener = x; val a21: AlternativeBillingOnlyReportingDetails = x; val a22: AlternativeBillingOnlyReportingDetailsListener = x; val a23: UserChoiceDetails = x; val a24: UserChoiceBillingListener = x; val a25: ExternalOfferAvailabilityListener = x; val a26: ExternalOfferReportingDetails = x; val a27: ExternalOfferReportingDetailsListener = x; val a28: GetBillingConfigParams = x; val a29: QueryProductDetailsParams = x; val a30: QueryPurchasesParams = x; val a31: QueryPurchaseHistoryParams = x; val a32: PendingPurchasesParams = x; val a33: EnablePendingPurchasesParams = x; val a34: BillingClientBuilder = x; val a35: PaymentRequest = x; val a36: PaymentData = x; val a37: PaymentDataRequest = x; val a38: PaymentMethodData = x; val a39: PaymentDetails = x; val a40: PaymentOptions = x; val a41: PaymentAddress = x; val a42: PaymentCurrencyAmount = x; val a43: PaymentItem = x; val a44: PaymentShippingOption = x; val a45: PaymentResponse = x; val a46: PaymentRequestUpdateEvent = x; val a47: MerchantInfo = x; val a48: TransactionInfo = x; val a49: CardParameters = x; val a50: CardRequirements = x; val a51: PaymentMethodTokenizationParameters = x; val a52: PaymentMethodTokenizationType = x; val a53: WalletConstants = x; val a54: AutoResolveHelper = x; val a55: PaymentsClient = x; val a56: Wallet = x; val a57: IsReadyToPayRequest = x; val a58: PaymentDataRequestBuilder = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "BillingClient", "val", "Purchase", "val", "val", "val", "true"),
+            keywords("val a: BillingClient = ba; val b: Purchase = pm; val c: BillingClientBuilder = v; val d: PaymentDataRequestBuilder = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: BillingClient = ba; val b: Purchase = pm; val c: BillingClientBuilder = v; val d: PaymentDataRequestBuilder = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("BillingClient", "null", "BillingClientStateListener", "null", "BillingFlowParams", "null", "BillingResult", "null", "Purchase", "null", "PurchaseHistoryRecord", "null", "ProductDetails", "null", "SkuDetails", "null", "SkuDetailsParams", "null", "SkuDetailsResponseListener", "null", "PurchasesUpdatedListener", "null", "PurchasesResponseListener", "null", "PurchaseHistoryResponseListener", "null", "ProductDetailsResponseListener", "null", "ConsumeParams", "null", "ConsumeResponseListener", "null", "AcknowledgePurchaseParams", "null", "AcknowledgePurchaseResponseListener", "null", "BillingConfig", "null", "BillingConfigResponseListener", "null", "AlternativeBillingOnlyAvailabilityListener", "null", "AlternativeBillingOnlyReportingDetails", "null", "AlternativeBillingOnlyReportingDetailsListener", "null", "UserChoiceDetails", "null", "UserChoiceBillingListener", "null", "ExternalOfferAvailabilityListener", "null", "ExternalOfferReportingDetails", "null", "ExternalOfferReportingDetailsListener", "null", "GetBillingConfigParams", "null", "QueryProductDetailsParams", "null", "QueryPurchasesParams", "null", "QueryPurchaseHistoryParams", "null", "PendingPurchasesParams", "null", "EnablePendingPurchasesParams", "null", "null", "null", "PaymentData", "null", "PaymentDataRequest", "null", "PaymentMethodData", "null", "PaymentDetails", "null", "PaymentOptions", "null", "PaymentAddress", "null", "PaymentCurrencyAmount", "null", "PaymentItem", "null", "PaymentShippingOption", "null", "PaymentResponse", "null", "PaymentRequestUpdateEvent", "null", "MerchantInfo", "null", "TransactionInfo", "null", "CardParameters", "null", "CardRequirements", "null", "PaymentMethodTokenizationParameters", "null", "PaymentMethodTokenizationType", "null", "WalletConstants", "null", "AutoResolveHelper", "null", "PaymentsClient", "null", "Wallet", "null", "IsReadyToPayRequest", "null", "null", "boolean", "true"),
+            keywords("BillingClient a0 = null; BillingClientStateListener a1 = null; BillingFlowParams a2 = null; BillingResult a3 = null; Purchase a4 = null; PurchaseHistoryRecord a5 = null; ProductDetails a6 = null; SkuDetails a7 = null; SkuDetailsParams a8 = null; SkuDetailsResponseListener a9 = null; PurchasesUpdatedListener a10 = null; PurchasesResponseListener a11 = null; PurchaseHistoryResponseListener a12 = null; ProductDetailsResponseListener a13 = null; ConsumeParams a14 = null; ConsumeResponseListener a15 = null; AcknowledgePurchaseParams a16 = null; AcknowledgePurchaseResponseListener a17 = null; BillingConfig a18 = null; BillingConfigResponseListener a19 = null; AlternativeBillingOnlyAvailabilityListener a20 = null; AlternativeBillingOnlyReportingDetails a21 = null; AlternativeBillingOnlyReportingDetailsListener a22 = null; UserChoiceDetails a23 = null; UserChoiceBillingListener a24 = null; ExternalOfferAvailabilityListener a25 = null; ExternalOfferReportingDetails a26 = null; ExternalOfferReportingDetailsListener a27 = null; GetBillingConfigParams a28 = null; QueryProductDetailsParams a29 = null; QueryPurchasesParams a30 = null; QueryPurchaseHistoryParams a31 = null; PendingPurchasesParams a32 = null; EnablePendingPurchasesParams a33 = null; BillingClientBuilder a34 = null; PaymentRequest a35 = null; PaymentData a36 = null; PaymentDataRequest a37 = null; PaymentMethodData a38 = null; PaymentDetails a39 = null; PaymentOptions a40 = null; PaymentAddress a41 = null; PaymentCurrencyAmount a42 = null; PaymentItem a43 = null; PaymentShippingOption a44 = null; PaymentResponse a45 = null; PaymentRequestUpdateEvent a46 = null; MerchantInfo a47 = null; TransactionInfo a48 = null; CardParameters a49 = null; CardRequirements a50 = null; PaymentMethodTokenizationParameters a51 = null; PaymentMethodTokenizationType a52 = null; WalletConstants a53 = null; AutoResolveHelper a54 = null; PaymentsClient a55 = null; Wallet a56 = null; IsReadyToPayRequest a57 = null; PaymentDataRequestBuilder a58 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BillingClient a0 = null; BillingClientStateListener a1 = null; BillingFlowParams a2 = null; BillingResult a3 = null; Purchase a4 = null; PurchaseHistoryRecord a5 = null; ProductDetails a6 = null; SkuDetails a7 = null; SkuDetailsParams a8 = null; SkuDetailsResponseListener a9 = null; PurchasesUpdatedListener a10 = null; PurchasesResponseListener a11 = null; PurchaseHistoryResponseListener a12 = null; ProductDetailsResponseListener a13 = null; ConsumeParams a14 = null; ConsumeResponseListener a15 = null; AcknowledgePurchaseParams a16 = null; AcknowledgePurchaseResponseListener a17 = null; BillingConfig a18 = null; BillingConfigResponseListener a19 = null; AlternativeBillingOnlyAvailabilityListener a20 = null; AlternativeBillingOnlyReportingDetails a21 = null; AlternativeBillingOnlyReportingDetailsListener a22 = null; UserChoiceDetails a23 = null; UserChoiceBillingListener a24 = null; ExternalOfferAvailabilityListener a25 = null; ExternalOfferReportingDetails a26 = null; ExternalOfferReportingDetailsListener a27 = null; GetBillingConfigParams a28 = null; QueryProductDetailsParams a29 = null; QueryPurchasesParams a30 = null; QueryPurchaseHistoryParams a31 = null; PendingPurchasesParams a32 = null; EnablePendingPurchasesParams a33 = null; BillingClientBuilder a34 = null; PaymentRequest a35 = null; PaymentData a36 = null; PaymentDataRequest a37 = null; PaymentMethodData a38 = null; PaymentDetails a39 = null; PaymentOptions a40 = null; PaymentAddress a41 = null; PaymentCurrencyAmount a42 = null; PaymentItem a43 = null; PaymentShippingOption a44 = null; PaymentResponse a45 = null; PaymentRequestUpdateEvent a46 = null; MerchantInfo a47 = null; TransactionInfo a48 = null; CardParameters a49 = null; CardRequirements a50 = null; PaymentMethodTokenizationParameters a51 = null; PaymentMethodTokenizationType a52 = null; WalletConstants a53 = null; AutoResolveHelper a54 = null; PaymentsClient a55 = null; Wallet a56 = null; IsReadyToPayRequest a57 = null; PaymentDataRequestBuilder a58 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("BillingClient", "null", "Purchase", "null", "boolean", "true"),
+            keywords("BillingClient a = null; Purchase b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BillingClient a = null; Purchase b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "PaymentRequest", "let", "PaymentResponse", "let", "PaymentAddress", "let", "PaymentCurrencyAmount", "let", "PaymentDetailsBase", "let", "PaymentDetailsInit", "let", "PaymentDetailsModifier", "let", "PaymentDetailsUpdate", "let", "PaymentItem", "let", "PaymentMethodChangeEvent", "let", "PaymentMethodData", "let", "PaymentOptions", "let", "PaymentRequestUpdateEvent", "let", "PaymentShippingOption", "let", "PaymentValidationErrors", "let", "AddressErrors", "let", "PayerErrors", "let", "MerchantValidationEvent", "let", "ApplePaySession", "let", "ApplePayPayment", "let", "ApplePayPaymentRequest", "let", "ApplePayPaymentMethod", "let", "ApplePayPaymentToken", "let", "ApplePayPaymentContact", "let", "ApplePayLineItem", "let", "ApplePayShippingMethod", "let", "ApplePayShippingContactUpdate", "let", "ApplePayPaymentMethodUpdate", "let", "ApplePayPaymentAuthorizationResult", "let", "ApplePayError", "let", "ApplePayValidateMerchantEvent", "let", "ApplePayPaymentAuthorizedEvent", "let", "ApplePayPaymentMethodSelectedEvent", "let", "ApplePayShippingContactSelectedEvent", "let", "ApplePayShippingMethodSelectedEvent", "let", "ApplePayCouponCodeChangedEvent", "const", "navigator", "const", "true"),
+            keywords("let a0: PaymentRequest = x; let a1: PaymentResponse = x; let a2: PaymentAddress = x; let a3: PaymentCurrencyAmount = x; let a4: PaymentDetailsBase = x; let a5: PaymentDetailsInit = x; let a6: PaymentDetailsModifier = x; let a7: PaymentDetailsUpdate = x; let a8: PaymentItem = x; let a9: PaymentMethodChangeEvent = x; let a10: PaymentMethodData = x; let a11: PaymentOptions = x; let a12: PaymentRequestUpdateEvent = x; let a13: PaymentShippingOption = x; let a14: PaymentValidationErrors = x; let a15: AddressErrors = x; let a16: PayerErrors = x; let a17: MerchantValidationEvent = x; let a18: ApplePaySession = x; let a19: ApplePayPayment = x; let a20: ApplePayPaymentRequest = x; let a21: ApplePayPaymentMethod = x; let a22: ApplePayPaymentToken = x; let a23: ApplePayPaymentContact = x; let a24: ApplePayLineItem = x; let a25: ApplePayShippingMethod = x; let a26: ApplePayShippingContactUpdate = x; let a27: ApplePayPaymentMethodUpdate = x; let a28: ApplePayPaymentAuthorizationResult = x; let a29: ApplePayError = x; let a30: ApplePayValidateMerchantEvent = x; let a31: ApplePayPaymentAuthorizedEvent = x; let a32: ApplePayPaymentMethodSelectedEvent = x; let a33: ApplePayShippingContactSelectedEvent = x; let a34: ApplePayShippingMethodSelectedEvent = x; let a35: ApplePayCouponCodeChangedEvent = x; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a0: PaymentRequest = x; let a1: PaymentResponse = x; let a2: PaymentAddress = x; let a3: PaymentCurrencyAmount = x; let a4: PaymentDetailsBase = x; let a5: PaymentDetailsInit = x; let a6: PaymentDetailsModifier = x; let a7: PaymentDetailsUpdate = x; let a8: PaymentItem = x; let a9: PaymentMethodChangeEvent = x; let a10: PaymentMethodData = x; let a11: PaymentOptions = x; let a12: PaymentRequestUpdateEvent = x; let a13: PaymentShippingOption = x; let a14: PaymentValidationErrors = x; let a15: AddressErrors = x; let a16: PayerErrors = x; let a17: MerchantValidationEvent = x; let a18: ApplePaySession = x; let a19: ApplePayPayment = x; let a20: ApplePayPaymentRequest = x; let a21: ApplePayPaymentMethod = x; let a22: ApplePayPaymentToken = x; let a23: ApplePayPaymentContact = x; let a24: ApplePayLineItem = x; let a25: ApplePayShippingMethod = x; let a26: ApplePayShippingContactUpdate = x; let a27: ApplePayPaymentMethodUpdate = x; let a28: ApplePayPaymentAuthorizationResult = x; let a29: ApplePayError = x; let a30: ApplePayValidateMerchantEvent = x; let a31: ApplePayPaymentAuthorizedEvent = x; let a32: ApplePayPaymentMethodSelectedEvent = x; let a33: ApplePayShippingContactSelectedEvent = x; let a34: ApplePayShippingMethodSelectedEvent = x; let a35: ApplePayCouponCodeChangedEvent = x; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "PaymentRequest", "let", "ApplePaySession", "const", "navigator", "const", "true"),
+            keywords("let a: PaymentRequest = d; let b: ApplePaySession = s; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: PaymentRequest = d; let b: ApplePaySession = s; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "PaymentRequest", "let", "ApplePaySession", "const", "boolean", "true"),
+            keywords("let a: PaymentRequest = d; let b: ApplePaySession = u; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: PaymentRequest = d; let b: ApplePaySession = u; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "PaymentResponse", "let", "ApplePayPayment", "const", "true"),
+            keywords("let a: PaymentResponse = r; let b: ApplePayPayment = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: PaymentResponse = r; let b: ApplePayPayment = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "SKProduct", "var", "SKPayment", "var", "SKMutablePayment", "var", "SKPaymentQueue", "var", "SKPaymentTransaction", "var", "SKProductsRequest", "var", "SKProductsResponse", "var", "SKPaymentDiscount", "var", "SKProductDiscount", "var", "SKProductSubscriptionPeriod", "var", "SKSubscriptionPeriod", "var", "SKSubscriptionOffer", "var", "SKStorefront", "var", "SKReceiptRefreshRequest", "var", "SKRequest", "var", "SKDownload", "var", "SKPaymentTransactionObserver", "var", "SKProductsRequestDelegate", "var", "SKRequestDelegate", "var", "Product", "var", "Transaction", "var", "StoreKitError", "var", "AppStore", "var", "RenewalInfo", "var", "RenewalState", "var", "SubscriptionInfo", "var", "SubscriptionStatus", "var", "VerificationResult", "var", "JWSTransactionDecodedPayload", "var", "PKPayment", "var", "PKPaymentRequest", "var", "PKPaymentAuthorizationController", "var", "PKPaymentAuthorizationViewController", "var", "PKPaymentToken", "var", "PKPaymentMethod", "var", "PKPaymentSummaryItem", "var", "PKShippingMethod", "var", "PKContact", "var", "PKPaymentRequestShippingContactUpdate", "var", "PKPaymentRequestPaymentMethodUpdate", "var", "PKPaymentRequestCouponCodeUpdate", "var", "PKPaymentAuthorizationResult", "var", "PKPaymentError", "var", "PKPaymentPass", "var", "PKPass", "var", "PKPassLibrary", "var", "PKAddPassesViewController", "let", "true"),
+            keywords("var a0: SKProduct = x; var a1: SKPayment = x; var a2: SKMutablePayment = x; var a3: SKPaymentQueue = x; var a4: SKPaymentTransaction = x; var a5: SKProductsRequest = x; var a6: SKProductsResponse = x; var a7: SKPaymentDiscount = x; var a8: SKProductDiscount = x; var a9: SKProductSubscriptionPeriod = x; var a10: SKSubscriptionPeriod = x; var a11: SKSubscriptionOffer = x; var a12: SKStorefront = x; var a13: SKReceiptRefreshRequest = x; var a14: SKRequest = x; var a15: SKDownload = x; var a16: SKPaymentTransactionObserver = x; var a17: SKProductsRequestDelegate = x; var a18: SKRequestDelegate = x; var a19: Product = x; var a20: Transaction = x; var a21: StoreKitError = x; var a22: AppStore = x; var a23: RenewalInfo = x; var a24: RenewalState = x; var a25: SubscriptionInfo = x; var a26: SubscriptionStatus = x; var a27: VerificationResult = x; var a28: JWSTransactionDecodedPayload = x; var a29: PKPayment = x; var a30: PKPaymentRequest = x; var a31: PKPaymentAuthorizationController = x; var a32: PKPaymentAuthorizationViewController = x; var a33: PKPaymentToken = x; var a34: PKPaymentMethod = x; var a35: PKPaymentSummaryItem = x; var a36: PKShippingMethod = x; var a37: PKContact = x; var a38: PKPaymentRequestShippingContactUpdate = x; var a39: PKPaymentRequestPaymentMethodUpdate = x; var a40: PKPaymentRequestCouponCodeUpdate = x; var a41: PKPaymentAuthorizationResult = x; var a42: PKPaymentError = x; var a43: PKPaymentPass = x; var a44: PKPass = x; var a45: PKPassLibrary = x; var a46: PKAddPassesViewController = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: SKProduct = x; var a1: SKPayment = x; var a2: SKMutablePayment = x; var a3: SKPaymentQueue = x; var a4: SKPaymentTransaction = x; var a5: SKProductsRequest = x; var a6: SKProductsResponse = x; var a7: SKPaymentDiscount = x; var a8: SKProductDiscount = x; var a9: SKProductSubscriptionPeriod = x; var a10: SKSubscriptionPeriod = x; var a11: SKSubscriptionOffer = x; var a12: SKStorefront = x; var a13: SKReceiptRefreshRequest = x; var a14: SKRequest = x; var a15: SKDownload = x; var a16: SKPaymentTransactionObserver = x; var a17: SKProductsRequestDelegate = x; var a18: SKRequestDelegate = x; var a19: Product = x; var a20: Transaction = x; var a21: StoreKitError = x; var a22: AppStore = x; var a23: RenewalInfo = x; var a24: RenewalState = x; var a25: SubscriptionInfo = x; var a26: SubscriptionStatus = x; var a27: VerificationResult = x; var a28: JWSTransactionDecodedPayload = x; var a29: PKPayment = x; var a30: PKPaymentRequest = x; var a31: PKPaymentAuthorizationController = x; var a32: PKPaymentAuthorizationViewController = x; var a33: PKPaymentToken = x; var a34: PKPaymentMethod = x; var a35: PKPaymentSummaryItem = x; var a36: PKShippingMethod = x; var a37: PKContact = x; var a38: PKPaymentRequestShippingContactUpdate = x; var a39: PKPaymentRequestPaymentMethodUpdate = x; var a40: PKPaymentRequestCouponCodeUpdate = x; var a41: PKPaymentAuthorizationResult = x; var a42: PKPaymentError = x; var a43: PKPaymentPass = x; var a44: PKPass = x; var a45: PKPassLibrary = x; var a46: PKAddPassesViewController = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "SKProduct", "var", "PKPayment", "var", "Product", "var", "Transaction", "let", "true"),
+            keywords("var a: SKProduct = c; var b: PKPayment = m; var c: Product = k; var d: Transaction = q; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: SKProduct = c; var b: PKPayment = m; var c: Product = k; var d: Transaction = q; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun pay318DartScalaCsGroovy() {
+        // v0.1.318 payment audit: Dart InAppPurchase and PurchaseDetails, Scala BillingClient and Purchase, C# StoreContext and StoreProduct, Groovy BillingClient and Purchase dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "InAppPurchase", "var", "PurchaseDetails", "var", "ProductDetails", "var", "PurchaseParam", "var", "GooglePlayPurchaseParam", "var", "AppStorePurchaseParam", "var", "IAPError", "var", "PurchaseStatus", "var", "var", "GooglePlayProductDetails", "var", "AppStoreProductDetails", "var", "SKProductWrapper", "var", "SKPaymentQueueWrapper", "var", "SKPaymentTransactionWrapper", "var", "SKRequestMaker", "var", "InAppPurchaseAndroidPlatformAddition", "var", "InAppPurchaseStoreKitPlatformAddition", "var", "PriceChangeConfirmationResult", "var", "PaymentQueueDelegate", "var", "PaymentQueueDelegateWrapper", "var", "Stripe", "var", "PaymentIntent", "var", "PaymentMethod", "var", "PaymentSheet", "var", "SetupIntent", "var", "CardField", "var", "CardFormField", "var", "BillingDetails", "var", "PaymentSheetPaymentOption", "var", "ApplePayParams", "var", "GooglePayParams", "var", "PaymentSheetAppearance", "var", "true"),
+            keywords("var a0: InAppPurchase = x; var a1: PurchaseDetails = x; var a2: ProductDetails = x; var a3: PurchaseParam = x; var a4: GooglePlayPurchaseParam = x; var a5: AppStorePurchaseParam = x; var a6: IAPError = x; var a7: PurchaseStatus = x; var a8: BillingClientManager = x; var a9: GooglePlayProductDetails = x; var a10: AppStoreProductDetails = x; var a11: SKProductWrapper = x; var a12: SKPaymentQueueWrapper = x; var a13: SKPaymentTransactionWrapper = x; var a14: SKRequestMaker = x; var a15: InAppPurchaseAndroidPlatformAddition = x; var a16: InAppPurchaseStoreKitPlatformAddition = x; var a17: PriceChangeConfirmationResult = x; var a18: PaymentQueueDelegate = x; var a19: PaymentQueueDelegateWrapper = x; var a20: Stripe = x; var a21: PaymentIntent = x; var a22: PaymentMethod = x; var a23: PaymentSheet = x; var a24: SetupIntent = x; var a25: CardField = x; var a26: CardFormField = x; var a27: BillingDetails = x; var a28: PaymentSheetPaymentOption = x; var a29: ApplePayParams = x; var a30: GooglePayParams = x; var a31: PaymentSheetAppearance = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: InAppPurchase = x; var a1: PurchaseDetails = x; var a2: ProductDetails = x; var a3: PurchaseParam = x; var a4: GooglePlayPurchaseParam = x; var a5: AppStorePurchaseParam = x; var a6: IAPError = x; var a7: PurchaseStatus = x; var a8: BillingClientManager = x; var a9: GooglePlayProductDetails = x; var a10: AppStoreProductDetails = x; var a11: SKProductWrapper = x; var a12: SKPaymentQueueWrapper = x; var a13: SKPaymentTransactionWrapper = x; var a14: SKRequestMaker = x; var a15: InAppPurchaseAndroidPlatformAddition = x; var a16: InAppPurchaseStoreKitPlatformAddition = x; var a17: PriceChangeConfirmationResult = x; var a18: PaymentQueueDelegate = x; var a19: PaymentQueueDelegateWrapper = x; var a20: Stripe = x; var a21: PaymentIntent = x; var a22: PaymentMethod = x; var a23: PaymentSheet = x; var a24: SetupIntent = x; var a25: CardField = x; var a26: CardFormField = x; var a27: BillingDetails = x; var a28: PaymentSheetPaymentOption = x; var a29: ApplePayParams = x; var a30: GooglePayParams = x; var a31: PaymentSheetAppearance = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "InAppPurchase", "var", "PurchaseDetails", "var", "var", "true"),
+            keywords("var a: InAppPurchase = f; var b: PurchaseDetails = c; var c: BillingClientManager = g; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: InAppPurchase = f; var b: PurchaseDetails = c; var c: BillingClientManager = g; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "BillingClient", "null", "val", "BillingClientStateListener", "null", "val", "BillingFlowParams", "null", "val", "BillingResult", "null", "val", "Purchase", "null", "val", "PurchaseHistoryRecord", "null", "val", "ProductDetails", "null", "val", "SkuDetails", "null", "val", "SkuDetailsParams", "null", "val", "SkuDetailsResponseListener", "null", "val", "PurchasesUpdatedListener", "null", "val", "PurchasesResponseListener", "null", "val", "PurchaseHistoryResponseListener", "null", "val", "ProductDetailsResponseListener", "null", "val", "ConsumeParams", "null", "val", "ConsumeResponseListener", "null", "val", "AcknowledgePurchaseParams", "null", "val", "AcknowledgePurchaseResponseListener", "null", "val", "BillingConfig", "null", "val", "BillingConfigResponseListener", "null", "val", "AlternativeBillingOnlyAvailabilityListener", "null", "val", "AlternativeBillingOnlyReportingDetails", "null", "val", "AlternativeBillingOnlyReportingDetailsListener", "null", "val", "UserChoiceDetails", "null", "val", "UserChoiceBillingListener", "null", "val", "ExternalOfferAvailabilityListener", "null", "val", "ExternalOfferReportingDetails", "null", "val", "ExternalOfferReportingDetailsListener", "null", "val", "GetBillingConfigParams", "null", "val", "QueryProductDetailsParams", "null", "val", "QueryPurchasesParams", "null", "val", "QueryPurchaseHistoryParams", "null", "val", "PendingPurchasesParams", "null", "val", "EnablePendingPurchasesParams", "null", "val", "null", "val", "null", "val", "PaymentData", "null", "val", "PaymentDataRequest", "null", "val", "PaymentMethodData", "null", "val", "PaymentDetails", "null", "val", "PaymentOptions", "null", "val", "PaymentAddress", "null", "val", "PaymentCurrencyAmount", "null", "val", "PaymentItem", "null", "val", "PaymentShippingOption", "null", "val", "PaymentResponse", "null", "val", "PaymentRequestUpdateEvent", "null", "val", "MerchantInfo", "null", "val", "TransactionInfo", "null", "val", "CardParameters", "null", "val", "CardRequirements", "null", "val", "PaymentMethodTokenizationParameters", "null", "val", "PaymentMethodTokenizationType", "null", "val", "WalletConstants", "null", "val", "AutoResolveHelper", "null", "val", "PaymentsClient", "null", "val", "Wallet", "null", "val", "IsReadyToPayRequest", "null", "val", "null", "val", "true"),
+            keywords("val a0: BillingClient = null; val a1: BillingClientStateListener = null; val a2: BillingFlowParams = null; val a3: BillingResult = null; val a4: Purchase = null; val a5: PurchaseHistoryRecord = null; val a6: ProductDetails = null; val a7: SkuDetails = null; val a8: SkuDetailsParams = null; val a9: SkuDetailsResponseListener = null; val a10: PurchasesUpdatedListener = null; val a11: PurchasesResponseListener = null; val a12: PurchaseHistoryResponseListener = null; val a13: ProductDetailsResponseListener = null; val a14: ConsumeParams = null; val a15: ConsumeResponseListener = null; val a16: AcknowledgePurchaseParams = null; val a17: AcknowledgePurchaseResponseListener = null; val a18: BillingConfig = null; val a19: BillingConfigResponseListener = null; val a20: AlternativeBillingOnlyAvailabilityListener = null; val a21: AlternativeBillingOnlyReportingDetails = null; val a22: AlternativeBillingOnlyReportingDetailsListener = null; val a23: UserChoiceDetails = null; val a24: UserChoiceBillingListener = null; val a25: ExternalOfferAvailabilityListener = null; val a26: ExternalOfferReportingDetails = null; val a27: ExternalOfferReportingDetailsListener = null; val a28: GetBillingConfigParams = null; val a29: QueryProductDetailsParams = null; val a30: QueryPurchasesParams = null; val a31: QueryPurchaseHistoryParams = null; val a32: PendingPurchasesParams = null; val a33: EnablePendingPurchasesParams = null; val a34: BillingClientBuilder = null; val a35: PaymentRequest = null; val a36: PaymentData = null; val a37: PaymentDataRequest = null; val a38: PaymentMethodData = null; val a39: PaymentDetails = null; val a40: PaymentOptions = null; val a41: PaymentAddress = null; val a42: PaymentCurrencyAmount = null; val a43: PaymentItem = null; val a44: PaymentShippingOption = null; val a45: PaymentResponse = null; val a46: PaymentRequestUpdateEvent = null; val a47: MerchantInfo = null; val a48: TransactionInfo = null; val a49: CardParameters = null; val a50: CardRequirements = null; val a51: PaymentMethodTokenizationParameters = null; val a52: PaymentMethodTokenizationType = null; val a53: WalletConstants = null; val a54: AutoResolveHelper = null; val a55: PaymentsClient = null; val a56: Wallet = null; val a57: IsReadyToPayRequest = null; val a58: PaymentDataRequestBuilder = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: BillingClient = null; val a1: BillingClientStateListener = null; val a2: BillingFlowParams = null; val a3: BillingResult = null; val a4: Purchase = null; val a5: PurchaseHistoryRecord = null; val a6: ProductDetails = null; val a7: SkuDetails = null; val a8: SkuDetailsParams = null; val a9: SkuDetailsResponseListener = null; val a10: PurchasesUpdatedListener = null; val a11: PurchasesResponseListener = null; val a12: PurchaseHistoryResponseListener = null; val a13: ProductDetailsResponseListener = null; val a14: ConsumeParams = null; val a15: ConsumeResponseListener = null; val a16: AcknowledgePurchaseParams = null; val a17: AcknowledgePurchaseResponseListener = null; val a18: BillingConfig = null; val a19: BillingConfigResponseListener = null; val a20: AlternativeBillingOnlyAvailabilityListener = null; val a21: AlternativeBillingOnlyReportingDetails = null; val a22: AlternativeBillingOnlyReportingDetailsListener = null; val a23: UserChoiceDetails = null; val a24: UserChoiceBillingListener = null; val a25: ExternalOfferAvailabilityListener = null; val a26: ExternalOfferReportingDetails = null; val a27: ExternalOfferReportingDetailsListener = null; val a28: GetBillingConfigParams = null; val a29: QueryProductDetailsParams = null; val a30: QueryPurchasesParams = null; val a31: QueryPurchaseHistoryParams = null; val a32: PendingPurchasesParams = null; val a33: EnablePendingPurchasesParams = null; val a34: BillingClientBuilder = null; val a35: PaymentRequest = null; val a36: PaymentData = null; val a37: PaymentDataRequest = null; val a38: PaymentMethodData = null; val a39: PaymentDetails = null; val a40: PaymentOptions = null; val a41: PaymentAddress = null; val a42: PaymentCurrencyAmount = null; val a43: PaymentItem = null; val a44: PaymentShippingOption = null; val a45: PaymentResponse = null; val a46: PaymentRequestUpdateEvent = null; val a47: MerchantInfo = null; val a48: TransactionInfo = null; val a49: CardParameters = null; val a50: CardRequirements = null; val a51: PaymentMethodTokenizationParameters = null; val a52: PaymentMethodTokenizationType = null; val a53: WalletConstants = null; val a54: AutoResolveHelper = null; val a55: PaymentsClient = null; val a56: Wallet = null; val a57: IsReadyToPayRequest = null; val a58: PaymentDataRequestBuilder = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "BillingClient", "null", "val", "Purchase", "null", "val", "true"),
+            keywords("val a: BillingClient = null; val b: Purchase = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: BillingClient = null; val b: Purchase = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("StoreContext", "null", "StoreProduct", "null", "StoreProductQueryResult", "null", "StorePurchaseResult", "null", "StorePurchaseProperties", "null", "StoreAppLicense", "null", "StoreLicense", "null", "StoreSku", "null", "StorePrice", "null", "StoreCollectionData", "null", "StoreProductKind", "null", "StorePurchaseStatus", "null", "StoreConsumableResult", "null", "StoreUnconsumedConsumablesResult", "null", "StoreRateAndReviewResult", "null", "StoreSendRequestResult", "null", "StoreProductOptions", "null", "StoreQueryLicenseResult", "null", "StoreLicenseResult", "null", "PaymentRequest", "null", "PaymentMediator", "null", "PaymentMerchantInfo", "null", "PaymentDetails", "null", "PaymentItem", "null", "PaymentMethodData", "null", "PaymentOptions", "null", "PaymentShippingOption", "null", "PaymentAddress", "null", "PaymentCurrencyAmount", "null", "PaymentResponse", "null", "PaymentRequestChangedArgs", "null", "PaymentRequestChangedResult", "null", "PaymentRequestSubmitResult", "null", "PaymentRequestSubmitStatus", "null", "PaymentRequestCompletionStatus", "null", "PaymentCanMakePaymentResult", "null", "PaymentTransaction", "null", "PaymentTransactionError", "null", "PaymentToken", "null", "PaymentMethodChangeDetails", "null", "PaymentShippingAddressChangeDetails", "null", "PaymentShippingOptionChangeDetails", "null", "bool", "true"),
+            keywords("StoreContext a0 = null; StoreProduct a1 = null; StoreProductQueryResult a2 = null; StorePurchaseResult a3 = null; StorePurchaseProperties a4 = null; StoreAppLicense a5 = null; StoreLicense a6 = null; StoreSku a7 = null; StorePrice a8 = null; StoreCollectionData a9 = null; StoreProductKind a10 = null; StorePurchaseStatus a11 = null; StoreConsumableResult a12 = null; StoreUnconsumedConsumablesResult a13 = null; StoreRateAndReviewResult a14 = null; StoreSendRequestResult a15 = null; StoreProductOptions a16 = null; StoreQueryLicenseResult a17 = null; StoreLicenseResult a18 = null; PaymentRequest a19 = null; PaymentMediator a20 = null; PaymentMerchantInfo a21 = null; PaymentDetails a22 = null; PaymentItem a23 = null; PaymentMethodData a24 = null; PaymentOptions a25 = null; PaymentShippingOption a26 = null; PaymentAddress a27 = null; PaymentCurrencyAmount a28 = null; PaymentResponse a29 = null; PaymentRequestChangedArgs a30 = null; PaymentRequestChangedResult a31 = null; PaymentRequestSubmitResult a32 = null; PaymentRequestSubmitStatus a33 = null; PaymentRequestCompletionStatus a34 = null; PaymentCanMakePaymentResult a35 = null; PaymentTransaction a36 = null; PaymentTransactionError a37 = null; PaymentToken a38 = null; PaymentMethodChangeDetails a39 = null; PaymentShippingAddressChangeDetails a40 = null; PaymentShippingOptionChangeDetails a41 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("StoreContext a0 = null; StoreProduct a1 = null; StoreProductQueryResult a2 = null; StorePurchaseResult a3 = null; StorePurchaseProperties a4 = null; StoreAppLicense a5 = null; StoreLicense a6 = null; StoreSku a7 = null; StorePrice a8 = null; StoreCollectionData a9 = null; StoreProductKind a10 = null; StorePurchaseStatus a11 = null; StoreConsumableResult a12 = null; StoreUnconsumedConsumablesResult a13 = null; StoreRateAndReviewResult a14 = null; StoreSendRequestResult a15 = null; StoreProductOptions a16 = null; StoreQueryLicenseResult a17 = null; StoreLicenseResult a18 = null; PaymentRequest a19 = null; PaymentMediator a20 = null; PaymentMerchantInfo a21 = null; PaymentDetails a22 = null; PaymentItem a23 = null; PaymentMethodData a24 = null; PaymentOptions a25 = null; PaymentShippingOption a26 = null; PaymentAddress a27 = null; PaymentCurrencyAmount a28 = null; PaymentResponse a29 = null; PaymentRequestChangedArgs a30 = null; PaymentRequestChangedResult a31 = null; PaymentRequestSubmitResult a32 = null; PaymentRequestSubmitStatus a33 = null; PaymentRequestCompletionStatus a34 = null; PaymentCanMakePaymentResult a35 = null; PaymentTransaction a36 = null; PaymentTransactionError a37 = null; PaymentToken a38 = null; PaymentMethodChangeDetails a39 = null; PaymentShippingAddressChangeDetails a40 = null; PaymentShippingOptionChangeDetails a41 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("StoreContext", "null", "StoreProduct", "null", "bool", "true"),
+            keywords("StoreContext a = null; StoreProduct b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("StoreContext a = null; StoreProduct b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("BillingClient", "null", "BillingClientStateListener", "null", "BillingFlowParams", "null", "BillingResult", "null", "Purchase", "null", "PurchaseHistoryRecord", "null", "ProductDetails", "null", "SkuDetails", "null", "SkuDetailsParams", "null", "SkuDetailsResponseListener", "null", "PurchasesUpdatedListener", "null", "PurchasesResponseListener", "null", "PurchaseHistoryResponseListener", "null", "ProductDetailsResponseListener", "null", "ConsumeParams", "null", "ConsumeResponseListener", "null", "AcknowledgePurchaseParams", "null", "AcknowledgePurchaseResponseListener", "null", "BillingConfig", "null", "BillingConfigResponseListener", "null", "AlternativeBillingOnlyAvailabilityListener", "null", "AlternativeBillingOnlyReportingDetails", "null", "AlternativeBillingOnlyReportingDetailsListener", "null", "UserChoiceDetails", "null", "UserChoiceBillingListener", "null", "ExternalOfferAvailabilityListener", "null", "ExternalOfferReportingDetails", "null", "ExternalOfferReportingDetailsListener", "null", "GetBillingConfigParams", "null", "QueryProductDetailsParams", "null", "QueryPurchasesParams", "null", "QueryPurchaseHistoryParams", "null", "PendingPurchasesParams", "null", "EnablePendingPurchasesParams", "null", "null", "null", "PaymentData", "null", "PaymentDataRequest", "null", "PaymentMethodData", "null", "PaymentDetails", "null", "PaymentOptions", "null", "PaymentAddress", "null", "PaymentCurrencyAmount", "null", "PaymentItem", "null", "PaymentShippingOption", "null", "PaymentResponse", "null", "PaymentRequestUpdateEvent", "null", "MerchantInfo", "null", "TransactionInfo", "null", "CardParameters", "null", "CardRequirements", "null", "PaymentMethodTokenizationParameters", "null", "PaymentMethodTokenizationType", "null", "WalletConstants", "null", "AutoResolveHelper", "null", "PaymentsClient", "null", "Wallet", "null", "IsReadyToPayRequest", "null", "null", "def", "true"),
+            keywords("BillingClient a0 = null; BillingClientStateListener a1 = null; BillingFlowParams a2 = null; BillingResult a3 = null; Purchase a4 = null; PurchaseHistoryRecord a5 = null; ProductDetails a6 = null; SkuDetails a7 = null; SkuDetailsParams a8 = null; SkuDetailsResponseListener a9 = null; PurchasesUpdatedListener a10 = null; PurchasesResponseListener a11 = null; PurchaseHistoryResponseListener a12 = null; ProductDetailsResponseListener a13 = null; ConsumeParams a14 = null; ConsumeResponseListener a15 = null; AcknowledgePurchaseParams a16 = null; AcknowledgePurchaseResponseListener a17 = null; BillingConfig a18 = null; BillingConfigResponseListener a19 = null; AlternativeBillingOnlyAvailabilityListener a20 = null; AlternativeBillingOnlyReportingDetails a21 = null; AlternativeBillingOnlyReportingDetailsListener a22 = null; UserChoiceDetails a23 = null; UserChoiceBillingListener a24 = null; ExternalOfferAvailabilityListener a25 = null; ExternalOfferReportingDetails a26 = null; ExternalOfferReportingDetailsListener a27 = null; GetBillingConfigParams a28 = null; QueryProductDetailsParams a29 = null; QueryPurchasesParams a30 = null; QueryPurchaseHistoryParams a31 = null; PendingPurchasesParams a32 = null; EnablePendingPurchasesParams a33 = null; BillingClientBuilder a34 = null; PaymentRequest a35 = null; PaymentData a36 = null; PaymentDataRequest a37 = null; PaymentMethodData a38 = null; PaymentDetails a39 = null; PaymentOptions a40 = null; PaymentAddress a41 = null; PaymentCurrencyAmount a42 = null; PaymentItem a43 = null; PaymentShippingOption a44 = null; PaymentResponse a45 = null; PaymentRequestUpdateEvent a46 = null; MerchantInfo a47 = null; TransactionInfo a48 = null; CardParameters a49 = null; CardRequirements a50 = null; PaymentMethodTokenizationParameters a51 = null; PaymentMethodTokenizationType a52 = null; WalletConstants a53 = null; AutoResolveHelper a54 = null; PaymentsClient a55 = null; Wallet a56 = null; IsReadyToPayRequest a57 = null; PaymentDataRequestBuilder a58 = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BillingClient a0 = null; BillingClientStateListener a1 = null; BillingFlowParams a2 = null; BillingResult a3 = null; Purchase a4 = null; PurchaseHistoryRecord a5 = null; ProductDetails a6 = null; SkuDetails a7 = null; SkuDetailsParams a8 = null; SkuDetailsResponseListener a9 = null; PurchasesUpdatedListener a10 = null; PurchasesResponseListener a11 = null; PurchaseHistoryResponseListener a12 = null; ProductDetailsResponseListener a13 = null; ConsumeParams a14 = null; ConsumeResponseListener a15 = null; AcknowledgePurchaseParams a16 = null; AcknowledgePurchaseResponseListener a17 = null; BillingConfig a18 = null; BillingConfigResponseListener a19 = null; AlternativeBillingOnlyAvailabilityListener a20 = null; AlternativeBillingOnlyReportingDetails a21 = null; AlternativeBillingOnlyReportingDetailsListener a22 = null; UserChoiceDetails a23 = null; UserChoiceBillingListener a24 = null; ExternalOfferAvailabilityListener a25 = null; ExternalOfferReportingDetails a26 = null; ExternalOfferReportingDetailsListener a27 = null; GetBillingConfigParams a28 = null; QueryProductDetailsParams a29 = null; QueryPurchasesParams a30 = null; QueryPurchaseHistoryParams a31 = null; PendingPurchasesParams a32 = null; EnablePendingPurchasesParams a33 = null; BillingClientBuilder a34 = null; PaymentRequest a35 = null; PaymentData a36 = null; PaymentDataRequest a37 = null; PaymentMethodData a38 = null; PaymentDetails a39 = null; PaymentOptions a40 = null; PaymentAddress a41 = null; PaymentCurrencyAmount a42 = null; PaymentItem a43 = null; PaymentShippingOption a44 = null; PaymentResponse a45 = null; PaymentRequestUpdateEvent a46 = null; MerchantInfo a47 = null; TransactionInfo a48 = null; CardParameters a49 = null; CardRequirements a50 = null; PaymentMethodTokenizationParameters a51 = null; PaymentMethodTokenizationType a52 = null; WalletConstants a53 = null; AutoResolveHelper a54 = null; PaymentsClient a55 = null; Wallet a56 = null; IsReadyToPayRequest a57 = null; PaymentDataRequestBuilder a58 = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("BillingClient", "null", "Purchase", "null", "def", "true"),
+            keywords("BillingClient a = null; Purchase b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BillingClient a = null; Purchase b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun pay318ObjcHtmlPythonConfirm() {
+        // v0.1.318 payment audit: ObjC SKProduct and PKPayment dye; HTML form and input and required dye as before, Python PaymentIntent dyes and stripe stays plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("SKProduct", "nil", "SKPayment", "nil", "SKMutablePayment", "nil", "SKPaymentQueue", "nil", "SKPaymentTransaction", "nil", "SKProductsRequest", "nil", "SKProductsResponse", "nil", "SKPaymentDiscount", "nil", "SKProductDiscount", "nil", "SKStorefront", "nil", "SKReceiptRefreshRequest", "nil", "SKDownload", "nil", "PKPayment", "nil", "PKPaymentRequest", "nil", "PKPaymentAuthorizationController", "nil", "PKPaymentAuthorizationViewController", "nil", "PKPaymentToken", "nil", "PKPaymentMethod", "nil", "PKPaymentSummaryItem", "nil", "PKShippingMethod", "nil", "PKContact", "nil", "PKPass", "nil", "PKPassLibrary", "nil", "PKAddPassesViewController", "nil", "BOOL", "YES"),
+            keywords("SKProduct *a0 = nil; SKPayment *a1 = nil; SKMutablePayment *a2 = nil; SKPaymentQueue *a3 = nil; SKPaymentTransaction *a4 = nil; SKProductsRequest *a5 = nil; SKProductsResponse *a6 = nil; SKPaymentDiscount *a7 = nil; SKProductDiscount *a8 = nil; SKStorefront *a9 = nil; SKReceiptRefreshRequest *a10 = nil; SKDownload *a11 = nil; PKPayment *a12 = nil; PKPaymentRequest *a13 = nil; PKPaymentAuthorizationController *a14 = nil; PKPaymentAuthorizationViewController *a15 = nil; PKPaymentToken *a16 = nil; PKPaymentMethod *a17 = nil; PKPaymentSummaryItem *a18 = nil; PKShippingMethod *a19 = nil; PKContact *a20 = nil; PKPass *a21 = nil; PKPassLibrary *a22 = nil; PKAddPassesViewController *a23 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SKProduct *a0 = nil; SKPayment *a1 = nil; SKMutablePayment *a2 = nil; SKPaymentQueue *a3 = nil; SKPaymentTransaction *a4 = nil; SKProductsRequest *a5 = nil; SKProductsResponse *a6 = nil; SKPaymentDiscount *a7 = nil; SKProductDiscount *a8 = nil; SKStorefront *a9 = nil; SKReceiptRefreshRequest *a10 = nil; SKDownload *a11 = nil; PKPayment *a12 = nil; PKPaymentRequest *a13 = nil; PKPaymentAuthorizationController *a14 = nil; PKPaymentAuthorizationViewController *a15 = nil; PKPaymentToken *a16 = nil; PKPaymentMethod *a17 = nil; PKPaymentSummaryItem *a18 = nil; PKShippingMethod *a19 = nil; PKContact *a20 = nil; PKPass *a21 = nil; PKPassLibrary *a22 = nil; PKAddPassesViewController *a23 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("SKProduct", "nil", "PKPayment", "nil", "BOOL", "YES"),
+            keywords("SKProduct *a = nil; PKPayment *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SKProduct *a = nil; PKPayment *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "PaymentIntent", "True"),
+            keywords("import stripe\nx = PaymentIntent\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import stripe\nx = PaymentIntent\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "PaymentIntent", "True"),
+            keywords("import stripe\nx = PaymentIntent\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import stripe\nx = PaymentIntent\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 318; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 318; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 318\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 318\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 318\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 318\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 318\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 318\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 318; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 318; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 318\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 318\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 318\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 318\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 318; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 318; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 318; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 318; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("BillingClient true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BillingClient true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("BillingClient true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BillingClient true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

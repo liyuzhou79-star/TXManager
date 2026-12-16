@@ -909,3 +909,146 @@ internal val OBJECTIVE_C_ARVR_WORDS = OBJECTIVE_C_MAPS_WORDS + setOf(
     "ARRaycastResult", "ARSCNView", "ARSKView", "ARCoachingOverlayView",
     "ARReferenceImage", "ARReferenceObject", "ARWorldMap"
 )
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val KOTLIN_PAY_WORDS = KOTLIN_ARVR_WORDS + setOf(
+    "BillingClient", "BillingClientStateListener", "BillingFlowParams", "BillingResult",
+    "Purchase", "PurchaseHistoryRecord", "ProductDetails", "SkuDetails",
+    "SkuDetailsParams", "SkuDetailsResponseListener", "PurchasesUpdatedListener", "PurchasesResponseListener",
+    "PurchaseHistoryResponseListener", "ProductDetailsResponseListener", "ConsumeParams", "ConsumeResponseListener",
+    "AcknowledgePurchaseParams", "AcknowledgePurchaseResponseListener", "BillingConfig", "BillingConfigResponseListener",
+    "AlternativeBillingOnlyAvailabilityListener", "AlternativeBillingOnlyReportingDetails", "AlternativeBillingOnlyReportingDetailsListener", "UserChoiceDetails",
+    "UserChoiceBillingListener", "ExternalOfferAvailabilityListener", "ExternalOfferReportingDetails", "ExternalOfferReportingDetailsListener",
+    "GetBillingConfigParams", "QueryProductDetailsParams", "QueryPurchasesParams", "QueryPurchaseHistoryParams",
+    "PendingPurchasesParams", "EnablePendingPurchasesParams", "PaymentData", "PaymentDataRequest",
+    "PaymentMethodData", "PaymentDetails", "PaymentOptions", "PaymentAddress",
+    "PaymentCurrencyAmount", "PaymentItem", "PaymentShippingOption", "PaymentResponse",
+    "PaymentRequestUpdateEvent", "MerchantInfo", "TransactionInfo", "CardParameters",
+    "CardRequirements", "PaymentMethodTokenizationParameters", "PaymentMethodTokenizationType", "WalletConstants",
+    "AutoResolveHelper", "PaymentsClient", "Wallet", "IsReadyToPayRequest"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val JAVA_PAY_WORDS = JAVA_ARVR_WORDS + setOf(
+    "BillingClient", "BillingClientStateListener", "BillingFlowParams", "BillingResult",
+    "Purchase", "PurchaseHistoryRecord", "ProductDetails", "SkuDetails",
+    "SkuDetailsParams", "SkuDetailsResponseListener", "PurchasesUpdatedListener", "PurchasesResponseListener",
+    "PurchaseHistoryResponseListener", "ProductDetailsResponseListener", "ConsumeParams", "ConsumeResponseListener",
+    "AcknowledgePurchaseParams", "AcknowledgePurchaseResponseListener", "BillingConfig", "BillingConfigResponseListener",
+    "AlternativeBillingOnlyAvailabilityListener", "AlternativeBillingOnlyReportingDetails", "AlternativeBillingOnlyReportingDetailsListener", "UserChoiceDetails",
+    "UserChoiceBillingListener", "ExternalOfferAvailabilityListener", "ExternalOfferReportingDetails", "ExternalOfferReportingDetailsListener",
+    "GetBillingConfigParams", "QueryProductDetailsParams", "QueryPurchasesParams", "QueryPurchaseHistoryParams",
+    "PendingPurchasesParams", "EnablePendingPurchasesParams", "PaymentData", "PaymentDataRequest",
+    "PaymentMethodData", "PaymentDetails", "PaymentOptions", "PaymentAddress",
+    "PaymentCurrencyAmount", "PaymentItem", "PaymentShippingOption", "PaymentResponse",
+    "PaymentRequestUpdateEvent", "MerchantInfo", "TransactionInfo", "CardParameters",
+    "CardRequirements", "PaymentMethodTokenizationParameters", "PaymentMethodTokenizationType", "WalletConstants",
+    "AutoResolveHelper", "PaymentsClient", "Wallet", "IsReadyToPayRequest"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val JAVASCRIPT_PAY_WORDS = JAVASCRIPT_ARVR_WORDS + setOf(
+    "PaymentRequest", "PaymentResponse", "PaymentAddress", "PaymentCurrencyAmount",
+    "PaymentDetailsBase", "PaymentDetailsInit", "PaymentDetailsModifier", "PaymentDetailsUpdate",
+    "PaymentItem", "PaymentMethodChangeEvent", "PaymentMethodData", "PaymentOptions",
+    "PaymentRequestUpdateEvent", "PaymentShippingOption", "PaymentValidationErrors", "AddressErrors",
+    "PayerErrors", "MerchantValidationEvent", "ApplePaySession", "ApplePayPayment",
+    "ApplePayPaymentRequest", "ApplePayPaymentMethod", "ApplePayPaymentToken", "ApplePayPaymentContact",
+    "ApplePayLineItem", "ApplePayShippingMethod", "ApplePayShippingContactUpdate", "ApplePayPaymentMethodUpdate",
+    "ApplePayPaymentAuthorizationResult", "ApplePayError", "ApplePayValidateMerchantEvent", "ApplePayPaymentAuthorizedEvent",
+    "ApplePayPaymentMethodSelectedEvent", "ApplePayShippingContactSelectedEvent", "ApplePayShippingMethodSelectedEvent", "ApplePayCouponCodeChangedEvent"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val SWIFT_PAY_WORDS = SWIFT_ARVR_WORDS + setOf(
+    "SKProduct", "SKPayment", "SKMutablePayment", "SKPaymentQueue",
+    "SKPaymentTransaction", "SKProductsRequest", "SKProductsResponse", "SKPaymentDiscount",
+    "SKProductDiscount", "SKProductSubscriptionPeriod", "SKSubscriptionPeriod", "SKSubscriptionOffer",
+    "SKStorefront", "SKReceiptRefreshRequest", "SKRequest", "SKDownload",
+    "SKPaymentTransactionObserver", "SKProductsRequestDelegate", "SKRequestDelegate", "Product",
+    "Transaction", "StoreKitError", "AppStore", "RenewalInfo",
+    "RenewalState", "SubscriptionInfo", "SubscriptionStatus", "VerificationResult",
+    "JWSTransactionDecodedPayload", "PKPayment", "PKPaymentRequest", "PKPaymentAuthorizationController",
+    "PKPaymentAuthorizationViewController", "PKPaymentToken", "PKPaymentMethod", "PKPaymentSummaryItem",
+    "PKShippingMethod", "PKContact", "PKPaymentRequestShippingContactUpdate", "PKPaymentRequestPaymentMethodUpdate",
+    "PKPaymentRequestCouponCodeUpdate", "PKPaymentAuthorizationResult", "PKPaymentError", "PKPaymentPass",
+    "PKPass", "PKPassLibrary", "PKAddPassesViewController"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val DART_PAY_WORDS = DART_ARVR_WORDS + setOf(
+    "InAppPurchase", "PurchaseDetails", "ProductDetails", "PurchaseParam",
+    "GooglePlayPurchaseParam", "AppStorePurchaseParam", "IAPError", "PurchaseStatus",
+    "GooglePlayProductDetails", "AppStoreProductDetails", "SKProductWrapper", "SKPaymentQueueWrapper",
+    "SKPaymentTransactionWrapper", "SKRequestMaker", "InAppPurchaseAndroidPlatformAddition", "InAppPurchaseStoreKitPlatformAddition",
+    "PriceChangeConfirmationResult", "PaymentQueueDelegate", "PaymentQueueDelegateWrapper", "Stripe",
+    "PaymentIntent", "PaymentMethod", "PaymentSheet", "SetupIntent",
+    "CardField", "CardFormField", "BillingDetails", "PaymentSheetPaymentOption",
+    "ApplePayParams", "GooglePayParams", "PaymentSheetAppearance"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val SCALA_PAY_WORDS = SCALA_ARVR_WORDS + setOf(
+    "BillingClient", "BillingClientStateListener", "BillingFlowParams", "BillingResult",
+    "Purchase", "PurchaseHistoryRecord", "ProductDetails", "SkuDetails",
+    "SkuDetailsParams", "SkuDetailsResponseListener", "PurchasesUpdatedListener", "PurchasesResponseListener",
+    "PurchaseHistoryResponseListener", "ProductDetailsResponseListener", "ConsumeParams", "ConsumeResponseListener",
+    "AcknowledgePurchaseParams", "AcknowledgePurchaseResponseListener", "BillingConfig", "BillingConfigResponseListener",
+    "AlternativeBillingOnlyAvailabilityListener", "AlternativeBillingOnlyReportingDetails", "AlternativeBillingOnlyReportingDetailsListener", "UserChoiceDetails",
+    "UserChoiceBillingListener", "ExternalOfferAvailabilityListener", "ExternalOfferReportingDetails", "ExternalOfferReportingDetailsListener",
+    "GetBillingConfigParams", "QueryProductDetailsParams", "QueryPurchasesParams", "QueryPurchaseHistoryParams",
+    "PendingPurchasesParams", "EnablePendingPurchasesParams", "PaymentData", "PaymentDataRequest",
+    "PaymentMethodData", "PaymentDetails", "PaymentOptions", "PaymentAddress",
+    "PaymentCurrencyAmount", "PaymentItem", "PaymentShippingOption", "PaymentResponse",
+    "PaymentRequestUpdateEvent", "MerchantInfo", "TransactionInfo", "CardParameters",
+    "CardRequirements", "PaymentMethodTokenizationParameters", "PaymentMethodTokenizationType", "WalletConstants",
+    "AutoResolveHelper", "PaymentsClient", "Wallet", "IsReadyToPayRequest"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val CSHARP_PAY_WORDS = CSHARP_ARVR_WORDS + setOf(
+    "StoreContext", "StoreProduct", "StoreProductQueryResult", "StorePurchaseResult",
+    "StorePurchaseProperties", "StoreAppLicense", "StoreLicense", "StoreSku",
+    "StorePrice", "StoreCollectionData", "StoreProductKind", "StorePurchaseStatus",
+    "StoreConsumableResult", "StoreUnconsumedConsumablesResult", "StoreRateAndReviewResult", "StoreSendRequestResult",
+    "StoreProductOptions", "StoreQueryLicenseResult", "StoreLicenseResult", "PaymentRequest",
+    "PaymentMediator", "PaymentMerchantInfo", "PaymentDetails", "PaymentItem",
+    "PaymentMethodData", "PaymentOptions", "PaymentShippingOption", "PaymentAddress",
+    "PaymentCurrencyAmount", "PaymentResponse", "PaymentRequestChangedArgs", "PaymentRequestChangedResult",
+    "PaymentRequestSubmitResult", "PaymentRequestSubmitStatus", "PaymentRequestCompletionStatus", "PaymentCanMakePaymentResult",
+    "PaymentTransaction", "PaymentTransactionError", "PaymentToken", "PaymentMethodChangeDetails",
+    "PaymentShippingAddressChangeDetails", "PaymentShippingOptionChangeDetails"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val GROOVY_PAY_WORDS = GROOVY_ARVR_WORDS + setOf(
+    "BillingClient", "BillingClientStateListener", "BillingFlowParams", "BillingResult",
+    "Purchase", "PurchaseHistoryRecord", "ProductDetails", "SkuDetails",
+    "SkuDetailsParams", "SkuDetailsResponseListener", "PurchasesUpdatedListener", "PurchasesResponseListener",
+    "PurchaseHistoryResponseListener", "ProductDetailsResponseListener", "ConsumeParams", "ConsumeResponseListener",
+    "AcknowledgePurchaseParams", "AcknowledgePurchaseResponseListener", "BillingConfig", "BillingConfigResponseListener",
+    "AlternativeBillingOnlyAvailabilityListener", "AlternativeBillingOnlyReportingDetails", "AlternativeBillingOnlyReportingDetailsListener", "UserChoiceDetails",
+    "UserChoiceBillingListener", "ExternalOfferAvailabilityListener", "ExternalOfferReportingDetails", "ExternalOfferReportingDetailsListener",
+    "GetBillingConfigParams", "QueryProductDetailsParams", "QueryPurchasesParams", "QueryPurchaseHistoryParams",
+    "PendingPurchasesParams", "EnablePendingPurchasesParams", "PaymentData", "PaymentDataRequest",
+    "PaymentMethodData", "PaymentDetails", "PaymentOptions", "PaymentAddress",
+    "PaymentCurrencyAmount", "PaymentItem", "PaymentShippingOption", "PaymentResponse",
+    "PaymentRequestUpdateEvent", "MerchantInfo", "TransactionInfo", "CardParameters",
+    "CardRequirements", "PaymentMethodTokenizationParameters", "PaymentMethodTokenizationType", "WalletConstants",
+    "AutoResolveHelper", "PaymentsClient", "Wallet", "IsReadyToPayRequest"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val OBJECTIVE_C_PAY_WORDS = OBJECTIVE_C_ARVR_WORDS + setOf(
+    "SKProduct", "SKPayment", "SKMutablePayment", "SKPaymentQueue",
+    "SKPaymentTransaction", "SKProductsRequest", "SKProductsResponse", "SKPaymentDiscount",
+    "SKProductDiscount", "SKStorefront", "SKReceiptRefreshRequest", "SKDownload",
+    "PKPayment", "PKPaymentRequest", "PKPaymentAuthorizationController", "PKPaymentAuthorizationViewController",
+    "PKPaymentToken", "PKPaymentMethod", "PKPaymentSummaryItem", "PKShippingMethod",
+    "PKContact", "PKPass", "PKPassLibrary", "PKAddPassesViewController"
+)
+
+/** Payment words beside the previous audit set. (v0.1.318 payment audit). */
+internal val PYTHON_PAY_WORDS = PYTHON_MAPS_WORDS + setOf(
+    "PaymentIntent"
+)
