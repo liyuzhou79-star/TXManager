@@ -67503,4 +67503,418 @@ class SyntaxLanguageTest {
             strings("GoogleMap true", SyntaxLanguage.PLAIN)
         )
     }
+    @Test
+    fun arvr317KotlinJavaJsSwift() {
+        // v0.1.317 AR VR audit: Kotlin Session and Anchor, Java Session and Point, JS XRSession and navigator, Swift ARSession and ARView dye; SessionConfig and ARSceneUnderstanding stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Session", "val", "Config", "val", "Frame", "val", "Camera", "val", "Pose", "val", "Anchor", "val", "Trackable", "val", "Plane", "val", "Point", "val", "PointCloud", "val", "HitResult", "val", "AugmentedImage", "val", "AugmentedImageDatabase", "val", "AugmentedFace", "val", "AugmentedFaceRegion", "val", "DepthImage", "val", "LightEstimate", "val", "ImageMetadata", "val", "CameraConfig", "val", "CameraConfigFilter", "val", "SharedCamera", "val", "RecordingConfig", "val", "PlaybackStatus", "val", "RecordingStatus", "val", "ArCoreApk", "val", "AnchorCloudState", "val", "GeospatialPose", "val", "Earth", "val", "VpsAvailability", "val", "StreetscapeGeometry", "val", "TerrainAnchor", "val", "RooftopAnchor", "val", "SemanticLabel", "val", "DepthMode", "val", "FocusMode", "val", "UpdateMode", "val", "PlaneFindingMode", "val", "LightEstimationMode", "val", "InstantPlacementMode", "val", "AugmentedFaceMode", "val", "CloudAnchorMode", "val", "GeospatialMode", "val", "StreetscapeGeometryMode", "val", "val", "val", "true"),
+            keywords("val a0: Session = x; val a1: Config = x; val a2: Frame = x; val a3: Camera = x; val a4: Pose = x; val a5: Anchor = x; val a6: Trackable = x; val a7: Plane = x; val a8: Point = x; val a9: PointCloud = x; val a10: HitResult = x; val a11: AugmentedImage = x; val a12: AugmentedImageDatabase = x; val a13: AugmentedFace = x; val a14: AugmentedFaceRegion = x; val a15: DepthImage = x; val a16: LightEstimate = x; val a17: ImageMetadata = x; val a18: CameraConfig = x; val a19: CameraConfigFilter = x; val a20: SharedCamera = x; val a21: RecordingConfig = x; val a22: PlaybackStatus = x; val a23: RecordingStatus = x; val a24: ArCoreApk = x; val a25: AnchorCloudState = x; val a26: GeospatialPose = x; val a27: Earth = x; val a28: VpsAvailability = x; val a29: StreetscapeGeometry = x; val a30: TerrainAnchor = x; val a31: RooftopAnchor = x; val a32: SemanticLabel = x; val a33: DepthMode = x; val a34: FocusMode = x; val a35: UpdateMode = x; val a36: PlaneFindingMode = x; val a37: LightEstimationMode = x; val a38: InstantPlacementMode = x; val a39: AugmentedFaceMode = x; val a40: CloudAnchorMode = x; val a41: GeospatialMode = x; val a42: StreetscapeGeometryMode = x; val a43: SessionConfig = x; val a44: InstallActivity = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: Session = x; val a1: Config = x; val a2: Frame = x; val a3: Camera = x; val a4: Pose = x; val a5: Anchor = x; val a6: Trackable = x; val a7: Plane = x; val a8: Point = x; val a9: PointCloud = x; val a10: HitResult = x; val a11: AugmentedImage = x; val a12: AugmentedImageDatabase = x; val a13: AugmentedFace = x; val a14: AugmentedFaceRegion = x; val a15: DepthImage = x; val a16: LightEstimate = x; val a17: ImageMetadata = x; val a18: CameraConfig = x; val a19: CameraConfigFilter = x; val a20: SharedCamera = x; val a21: RecordingConfig = x; val a22: PlaybackStatus = x; val a23: RecordingStatus = x; val a24: ArCoreApk = x; val a25: AnchorCloudState = x; val a26: GeospatialPose = x; val a27: Earth = x; val a28: VpsAvailability = x; val a29: StreetscapeGeometry = x; val a30: TerrainAnchor = x; val a31: RooftopAnchor = x; val a32: SemanticLabel = x; val a33: DepthMode = x; val a34: FocusMode = x; val a35: UpdateMode = x; val a36: PlaneFindingMode = x; val a37: LightEstimationMode = x; val a38: InstantPlacementMode = x; val a39: AugmentedFaceMode = x; val a40: CloudAnchorMode = x; val a41: GeospatialMode = x; val a42: StreetscapeGeometryMode = x; val a43: SessionConfig = x; val a44: InstallActivity = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Session", "val", "Anchor", "val", "val", "val", "true"),
+            keywords("val a: Session = ba; val b: Anchor = pm; val c: SessionConfig = v; val d: InstallActivity = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Session = ba; val b: Anchor = pm; val c: SessionConfig = v; val d: InstallActivity = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Session", "null", "Config", "null", "Frame", "null", "Camera", "null", "Pose", "null", "Anchor", "null", "Trackable", "null", "Plane", "null", "Point", "null", "PointCloud", "null", "HitResult", "null", "AugmentedImage", "null", "AugmentedImageDatabase", "null", "AugmentedFace", "null", "AugmentedFaceRegion", "null", "DepthImage", "null", "LightEstimate", "null", "ImageMetadata", "null", "CameraConfig", "null", "CameraConfigFilter", "null", "SharedCamera", "null", "RecordingConfig", "null", "PlaybackStatus", "null", "RecordingStatus", "null", "ArCoreApk", "null", "AnchorCloudState", "null", "GeospatialPose", "null", "Earth", "null", "VpsAvailability", "null", "StreetscapeGeometry", "null", "TerrainAnchor", "null", "RooftopAnchor", "null", "SemanticLabel", "null", "DepthMode", "null", "FocusMode", "null", "UpdateMode", "null", "PlaneFindingMode", "null", "LightEstimationMode", "null", "InstantPlacementMode", "null", "AugmentedFaceMode", "null", "CloudAnchorMode", "null", "GeospatialMode", "null", "StreetscapeGeometryMode", "null", "null", "null", "boolean", "true"),
+            keywords("Session a0 = null; Config a1 = null; Frame a2 = null; Camera a3 = null; Pose a4 = null; Anchor a5 = null; Trackable a6 = null; Plane a7 = null; Point a8 = null; PointCloud a9 = null; HitResult a10 = null; AugmentedImage a11 = null; AugmentedImageDatabase a12 = null; AugmentedFace a13 = null; AugmentedFaceRegion a14 = null; DepthImage a15 = null; LightEstimate a16 = null; ImageMetadata a17 = null; CameraConfig a18 = null; CameraConfigFilter a19 = null; SharedCamera a20 = null; RecordingConfig a21 = null; PlaybackStatus a22 = null; RecordingStatus a23 = null; ArCoreApk a24 = null; AnchorCloudState a25 = null; GeospatialPose a26 = null; Earth a27 = null; VpsAvailability a28 = null; StreetscapeGeometry a29 = null; TerrainAnchor a30 = null; RooftopAnchor a31 = null; SemanticLabel a32 = null; DepthMode a33 = null; FocusMode a34 = null; UpdateMode a35 = null; PlaneFindingMode a36 = null; LightEstimationMode a37 = null; InstantPlacementMode a38 = null; AugmentedFaceMode a39 = null; CloudAnchorMode a40 = null; GeospatialMode a41 = null; StreetscapeGeometryMode a42 = null; SessionConfig a43 = null; InstallActivity a44 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Session a0 = null; Config a1 = null; Frame a2 = null; Camera a3 = null; Pose a4 = null; Anchor a5 = null; Trackable a6 = null; Plane a7 = null; Point a8 = null; PointCloud a9 = null; HitResult a10 = null; AugmentedImage a11 = null; AugmentedImageDatabase a12 = null; AugmentedFace a13 = null; AugmentedFaceRegion a14 = null; DepthImage a15 = null; LightEstimate a16 = null; ImageMetadata a17 = null; CameraConfig a18 = null; CameraConfigFilter a19 = null; SharedCamera a20 = null; RecordingConfig a21 = null; PlaybackStatus a22 = null; RecordingStatus a23 = null; ArCoreApk a24 = null; AnchorCloudState a25 = null; GeospatialPose a26 = null; Earth a27 = null; VpsAvailability a28 = null; StreetscapeGeometry a29 = null; TerrainAnchor a30 = null; RooftopAnchor a31 = null; SemanticLabel a32 = null; DepthMode a33 = null; FocusMode a34 = null; UpdateMode a35 = null; PlaneFindingMode a36 = null; LightEstimationMode a37 = null; InstantPlacementMode a38 = null; AugmentedFaceMode a39 = null; CloudAnchorMode a40 = null; GeospatialMode a41 = null; StreetscapeGeometryMode a42 = null; SessionConfig a43 = null; InstallActivity a44 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Session", "null", "Anchor", "null", "boolean", "true"),
+            keywords("Session a = null; Anchor b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Session a = null; Anchor b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "XRSystem", "let", "XRSession", "let", "XRFrame", "let", "XRReferenceSpace", "let", "XRBoundedReferenceSpace", "let", "XRView", "let", "XRViewerPose", "let", "XRPose", "let", "XRRigidTransform", "let", "XRInputSource", "let", "XRInputSourceArray", "let", "XRInputSourcesChangeEvent", "let", "XRSessionEvent", "let", "XRReferenceSpaceEvent", "let", "XRHitTestSource", "let", "XRHitTestResult", "let", "XRTransientInputHitTestSource", "let", "XRTransientInputHitTestResult", "let", "XRRay", "let", "XRAnchor", "let", "XRAnchorSet", "let", "XRPlane", "let", "XRPlaneSet", "let", "XRMesh", "let", "XRMeshSet", "let", "XRDepthInformation", "let", "XRCPUDepthInformation", "let", "XRWebGLDepthInformation", "let", "XRWebGLBinding", "let", "XRWebGLLayer", "let", "XRProjectionLayer", "let", "XRQuadLayer", "let", "XRCylinderLayer", "let", "XREquirectLayer", "let", "XRCubeLayer", "let", "XRCompositionLayer", "let", "XRLayerEvent", "let", "XRRenderState", "let", "XRSessionInit", "let", "XRHitTestOptionsInit", "let", "XRTransientInputHitTestOptionsInit", "const", "navigator", "const", "true"),
+            keywords("let a0: XRSystem = x; let a1: XRSession = x; let a2: XRFrame = x; let a3: XRReferenceSpace = x; let a4: XRBoundedReferenceSpace = x; let a5: XRView = x; let a6: XRViewerPose = x; let a7: XRPose = x; let a8: XRRigidTransform = x; let a9: XRInputSource = x; let a10: XRInputSourceArray = x; let a11: XRInputSourcesChangeEvent = x; let a12: XRSessionEvent = x; let a13: XRReferenceSpaceEvent = x; let a14: XRHitTestSource = x; let a15: XRHitTestResult = x; let a16: XRTransientInputHitTestSource = x; let a17: XRTransientInputHitTestResult = x; let a18: XRRay = x; let a19: XRAnchor = x; let a20: XRAnchorSet = x; let a21: XRPlane = x; let a22: XRPlaneSet = x; let a23: XRMesh = x; let a24: XRMeshSet = x; let a25: XRDepthInformation = x; let a26: XRCPUDepthInformation = x; let a27: XRWebGLDepthInformation = x; let a28: XRWebGLBinding = x; let a29: XRWebGLLayer = x; let a30: XRProjectionLayer = x; let a31: XRQuadLayer = x; let a32: XRCylinderLayer = x; let a33: XREquirectLayer = x; let a34: XRCubeLayer = x; let a35: XRCompositionLayer = x; let a36: XRLayerEvent = x; let a37: XRRenderState = x; let a38: XRSessionInit = x; let a39: XRHitTestOptionsInit = x; let a40: XRTransientInputHitTestOptionsInit = x; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a0: XRSystem = x; let a1: XRSession = x; let a2: XRFrame = x; let a3: XRReferenceSpace = x; let a4: XRBoundedReferenceSpace = x; let a5: XRView = x; let a6: XRViewerPose = x; let a7: XRPose = x; let a8: XRRigidTransform = x; let a9: XRInputSource = x; let a10: XRInputSourceArray = x; let a11: XRInputSourcesChangeEvent = x; let a12: XRSessionEvent = x; let a13: XRReferenceSpaceEvent = x; let a14: XRHitTestSource = x; let a15: XRHitTestResult = x; let a16: XRTransientInputHitTestSource = x; let a17: XRTransientInputHitTestResult = x; let a18: XRRay = x; let a19: XRAnchor = x; let a20: XRAnchorSet = x; let a21: XRPlane = x; let a22: XRPlaneSet = x; let a23: XRMesh = x; let a24: XRMeshSet = x; let a25: XRDepthInformation = x; let a26: XRCPUDepthInformation = x; let a27: XRWebGLDepthInformation = x; let a28: XRWebGLBinding = x; let a29: XRWebGLLayer = x; let a30: XRProjectionLayer = x; let a31: XRQuadLayer = x; let a32: XRCylinderLayer = x; let a33: XREquirectLayer = x; let a34: XRCubeLayer = x; let a35: XRCompositionLayer = x; let a36: XRLayerEvent = x; let a37: XRRenderState = x; let a38: XRSessionInit = x; let a39: XRHitTestOptionsInit = x; let a40: XRTransientInputHitTestOptionsInit = x; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "XRSession", "let", "XRFrame", "const", "navigator", "const", "true"),
+            keywords("let a: XRSession = d; let b: XRFrame = s; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: XRSession = d; let b: XRFrame = s; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "XRSession", "let", "XRFrame", "const", "boolean", "true"),
+            keywords("let a: XRSession = d; let b: XRFrame = u; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: XRSession = d; let b: XRFrame = u; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "XRAnchor", "let", "XRPlane", "const", "true"),
+            keywords("let a: XRAnchor = r; let b: XRPlane = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: XRAnchor = r; let b: XRPlane = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "ARSession", "var", "ARConfiguration", "var", "ARWorldTrackingConfiguration", "var", "AROrientationTrackingConfiguration", "var", "ARImageTrackingConfiguration", "var", "ARObjectScanningConfiguration", "var", "ARFaceTrackingConfiguration", "var", "ARBodyTrackingConfiguration", "var", "ARGeoTrackingConfiguration", "var", "ARPositionalTrackingConfiguration", "var", "ARFrame", "var", "ARCamera", "var", "ARAnchor", "var", "ARPlaneAnchor", "var", "ARImageAnchor", "var", "ARObjectAnchor", "var", "ARFaceAnchor", "var", "ARBodyAnchor", "var", "ARGeoAnchor", "var", "ARMeshAnchor", "var", "ARParticipantAnchor", "var", "ARRaycastQuery", "var", "ARRaycastResult", "var", "ARHitTestResult", "var", "ARPointCloud", "var", "ARDepthData", "var", "ARLightEstimate", "var", "ARDirectionalLightEstimate", "var", "ARCoachingOverlayView", "var", "ARSCNView", "var", "ARSKView", "var", "ARView", "var", "ARSessionDelegate", "var", "ARSessionObserver", "var", "ARReferenceImage", "var", "ARReferenceObject", "var", "ARWorldMap", "var", "ARCollaborationData", "var", "ARBody2D", "var", "ARSkeleton2D", "var", "ARSkeleton3D", "var", "ARSkeletonDefinition", "var", "ARJointTransform", "var", "ARFaceGeometry", "var", "ARMeshGeometry", "var", "ARMeshClassification", "var", "ARGeometrySource", "var", "ARGeometryElement", "var", "ARMatteGenerator", "var", "RealityView", "var", "Entity", "var", "ModelEntity", "var", "AnchorEntity", "var", "PerspectiveCamera", "var", "OrthographicCamera", "var", "MeshResource", "var", "Material", "var", "SimpleMaterial", "var", "PhysicallyBasedMaterial", "var", "UnlitMaterial", "var", "OcclusionMaterial", "var", "VideoMaterial", "var", "EnvironmentResource", "var", "TextureResource", "var", "AudioResource", "var", "AnimationResource", "var", "Scene", "var", "var", "let", "true"),
+            keywords("var a0: ARSession = x; var a1: ARConfiguration = x; var a2: ARWorldTrackingConfiguration = x; var a3: AROrientationTrackingConfiguration = x; var a4: ARImageTrackingConfiguration = x; var a5: ARObjectScanningConfiguration = x; var a6: ARFaceTrackingConfiguration = x; var a7: ARBodyTrackingConfiguration = x; var a8: ARGeoTrackingConfiguration = x; var a9: ARPositionalTrackingConfiguration = x; var a10: ARFrame = x; var a11: ARCamera = x; var a12: ARAnchor = x; var a13: ARPlaneAnchor = x; var a14: ARImageAnchor = x; var a15: ARObjectAnchor = x; var a16: ARFaceAnchor = x; var a17: ARBodyAnchor = x; var a18: ARGeoAnchor = x; var a19: ARMeshAnchor = x; var a20: ARParticipantAnchor = x; var a21: ARRaycastQuery = x; var a22: ARRaycastResult = x; var a23: ARHitTestResult = x; var a24: ARPointCloud = x; var a25: ARDepthData = x; var a26: ARLightEstimate = x; var a27: ARDirectionalLightEstimate = x; var a28: ARCoachingOverlayView = x; var a29: ARSCNView = x; var a30: ARSKView = x; var a31: ARView = x; var a32: ARSessionDelegate = x; var a33: ARSessionObserver = x; var a34: ARReferenceImage = x; var a35: ARReferenceObject = x; var a36: ARWorldMap = x; var a37: ARCollaborationData = x; var a38: ARBody2D = x; var a39: ARSkeleton2D = x; var a40: ARSkeleton3D = x; var a41: ARSkeletonDefinition = x; var a42: ARJointTransform = x; var a43: ARFaceGeometry = x; var a44: ARMeshGeometry = x; var a45: ARMeshClassification = x; var a46: ARGeometrySource = x; var a47: ARGeometryElement = x; var a48: ARMatteGenerator = x; var a49: RealityView = x; var a50: Entity = x; var a51: ModelEntity = x; var a52: AnchorEntity = x; var a53: PerspectiveCamera = x; var a54: OrthographicCamera = x; var a55: MeshResource = x; var a56: Material = x; var a57: SimpleMaterial = x; var a58: PhysicallyBasedMaterial = x; var a59: UnlitMaterial = x; var a60: OcclusionMaterial = x; var a61: VideoMaterial = x; var a62: EnvironmentResource = x; var a63: TextureResource = x; var a64: AudioResource = x; var a65: AnimationResource = x; var a66: Scene = x; var a67: ARSceneUnderstanding = x; var a68: ARViewContent = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: ARSession = x; var a1: ARConfiguration = x; var a2: ARWorldTrackingConfiguration = x; var a3: AROrientationTrackingConfiguration = x; var a4: ARImageTrackingConfiguration = x; var a5: ARObjectScanningConfiguration = x; var a6: ARFaceTrackingConfiguration = x; var a7: ARBodyTrackingConfiguration = x; var a8: ARGeoTrackingConfiguration = x; var a9: ARPositionalTrackingConfiguration = x; var a10: ARFrame = x; var a11: ARCamera = x; var a12: ARAnchor = x; var a13: ARPlaneAnchor = x; var a14: ARImageAnchor = x; var a15: ARObjectAnchor = x; var a16: ARFaceAnchor = x; var a17: ARBodyAnchor = x; var a18: ARGeoAnchor = x; var a19: ARMeshAnchor = x; var a20: ARParticipantAnchor = x; var a21: ARRaycastQuery = x; var a22: ARRaycastResult = x; var a23: ARHitTestResult = x; var a24: ARPointCloud = x; var a25: ARDepthData = x; var a26: ARLightEstimate = x; var a27: ARDirectionalLightEstimate = x; var a28: ARCoachingOverlayView = x; var a29: ARSCNView = x; var a30: ARSKView = x; var a31: ARView = x; var a32: ARSessionDelegate = x; var a33: ARSessionObserver = x; var a34: ARReferenceImage = x; var a35: ARReferenceObject = x; var a36: ARWorldMap = x; var a37: ARCollaborationData = x; var a38: ARBody2D = x; var a39: ARSkeleton2D = x; var a40: ARSkeleton3D = x; var a41: ARSkeletonDefinition = x; var a42: ARJointTransform = x; var a43: ARFaceGeometry = x; var a44: ARMeshGeometry = x; var a45: ARMeshClassification = x; var a46: ARGeometrySource = x; var a47: ARGeometryElement = x; var a48: ARMatteGenerator = x; var a49: RealityView = x; var a50: Entity = x; var a51: ModelEntity = x; var a52: AnchorEntity = x; var a53: PerspectiveCamera = x; var a54: OrthographicCamera = x; var a55: MeshResource = x; var a56: Material = x; var a57: SimpleMaterial = x; var a58: PhysicallyBasedMaterial = x; var a59: UnlitMaterial = x; var a60: OcclusionMaterial = x; var a61: VideoMaterial = x; var a62: EnvironmentResource = x; var a63: TextureResource = x; var a64: AudioResource = x; var a65: AnimationResource = x; var a66: Scene = x; var a67: ARSceneUnderstanding = x; var a68: ARViewContent = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "ARSession", "var", "ARView", "var", "var", "let", "true"),
+            keywords("var a: ARSession = c; var b: ARView = m; var c: ARSceneUnderstanding = k; var d: ARViewContent = q; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: ARSession = c; var b: ARView = m; var c: ARSceneUnderstanding = k; var d: ARViewContent = q; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun arvr317DartScalaCsGroovy() {
+        // v0.1.317 AR VR audit: Dart ARSessionManager and ArCoreController, Scala Session and Point, C# ARSession and ARPlane, Groovy Session and Anchor dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "ARSessionManager", "var", "ARObjectManager", "var", "ARAnchorManager", "var", "ARLocationManager", "var", "ARNode", "var", "ARAnchor", "var", "ARPlaneAnchor", "var", "ARImageAnchor", "var", "ARHitTestResult", "var", "ARView", "var", "ARKitView", "var", "ARCoreView", "var", "ArCoreController", "var", "ArCoreNode", "var", "ArCorePlane", "var", "ArCoreHitTestResult", "var", "ArCoreAugmentedImage", "var", "ArCoreFace", "var", "ArCoreMaterial", "var", "ArCoreMesh", "var", "ArCoreReferenceNode", "var", "ArCoreRotatingNode", "var", "ArCoreSphere", "var", "ArCoreCube", "var", "ArCoreCylinder", "var", "ArCoreLine", "var", "ArCoreText", "var", "ArCoreAugmentedFace", "var", "ArCoreFaceController", "var", "var", "true"),
+            keywords("var a0: ARSessionManager = x; var a1: ARObjectManager = x; var a2: ARAnchorManager = x; var a3: ARLocationManager = x; var a4: ARNode = x; var a5: ARAnchor = x; var a6: ARPlaneAnchor = x; var a7: ARImageAnchor = x; var a8: ARHitTestResult = x; var a9: ARView = x; var a10: ARKitView = x; var a11: ARCoreView = x; var a12: ArCoreController = x; var a13: ArCoreNode = x; var a14: ArCorePlane = x; var a15: ArCoreHitTestResult = x; var a16: ArCoreAugmentedImage = x; var a17: ArCoreFace = x; var a18: ArCoreMaterial = x; var a19: ArCoreMesh = x; var a20: ArCoreReferenceNode = x; var a21: ArCoreRotatingNode = x; var a22: ArCoreSphere = x; var a23: ArCoreCube = x; var a24: ArCoreCylinder = x; var a25: ArCoreLine = x; var a26: ArCoreText = x; var a27: ArCoreAugmentedFace = x; var a28: ArCoreFaceController = x; var a29: ARFaceManager = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: ARSessionManager = x; var a1: ARObjectManager = x; var a2: ARAnchorManager = x; var a3: ARLocationManager = x; var a4: ARNode = x; var a5: ARAnchor = x; var a6: ARPlaneAnchor = x; var a7: ARImageAnchor = x; var a8: ARHitTestResult = x; var a9: ARView = x; var a10: ARKitView = x; var a11: ARCoreView = x; var a12: ArCoreController = x; var a13: ArCoreNode = x; var a14: ArCorePlane = x; var a15: ArCoreHitTestResult = x; var a16: ArCoreAugmentedImage = x; var a17: ArCoreFace = x; var a18: ArCoreMaterial = x; var a19: ArCoreMesh = x; var a20: ArCoreReferenceNode = x; var a21: ArCoreRotatingNode = x; var a22: ArCoreSphere = x; var a23: ArCoreCube = x; var a24: ArCoreCylinder = x; var a25: ArCoreLine = x; var a26: ArCoreText = x; var a27: ArCoreAugmentedFace = x; var a28: ArCoreFaceController = x; var a29: ARFaceManager = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "ARSessionManager", "var", "ArCoreController", "var", "var", "true"),
+            keywords("var a: ARSessionManager = f; var b: ArCoreController = c; var c: ARFaceManager = g; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: ARSessionManager = f; var b: ArCoreController = c; var c: ARFaceManager = g; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Session", "null", "val", "Config", "null", "val", "Frame", "null", "val", "Camera", "null", "val", "Pose", "null", "val", "Anchor", "null", "val", "Trackable", "null", "val", "Plane", "null", "val", "Point", "null", "val", "PointCloud", "null", "val", "HitResult", "null", "val", "AugmentedImage", "null", "val", "AugmentedImageDatabase", "null", "val", "AugmentedFace", "null", "val", "AugmentedFaceRegion", "null", "val", "DepthImage", "null", "val", "LightEstimate", "null", "val", "ImageMetadata", "null", "val", "CameraConfig", "null", "val", "CameraConfigFilter", "null", "val", "SharedCamera", "null", "val", "RecordingConfig", "null", "val", "PlaybackStatus", "null", "val", "RecordingStatus", "null", "val", "ArCoreApk", "null", "val", "AnchorCloudState", "null", "val", "GeospatialPose", "null", "val", "Earth", "null", "val", "VpsAvailability", "null", "val", "StreetscapeGeometry", "null", "val", "TerrainAnchor", "null", "val", "RooftopAnchor", "null", "val", "SemanticLabel", "null", "val", "DepthMode", "null", "val", "FocusMode", "null", "val", "UpdateMode", "null", "val", "PlaneFindingMode", "null", "val", "LightEstimationMode", "null", "val", "InstantPlacementMode", "null", "val", "AugmentedFaceMode", "null", "val", "CloudAnchorMode", "null", "val", "GeospatialMode", "null", "val", "StreetscapeGeometryMode", "null", "val", "null", "val", "null", "val", "true"),
+            keywords("val a0: Session = null; val a1: Config = null; val a2: Frame = null; val a3: Camera = null; val a4: Pose = null; val a5: Anchor = null; val a6: Trackable = null; val a7: Plane = null; val a8: Point = null; val a9: PointCloud = null; val a10: HitResult = null; val a11: AugmentedImage = null; val a12: AugmentedImageDatabase = null; val a13: AugmentedFace = null; val a14: AugmentedFaceRegion = null; val a15: DepthImage = null; val a16: LightEstimate = null; val a17: ImageMetadata = null; val a18: CameraConfig = null; val a19: CameraConfigFilter = null; val a20: SharedCamera = null; val a21: RecordingConfig = null; val a22: PlaybackStatus = null; val a23: RecordingStatus = null; val a24: ArCoreApk = null; val a25: AnchorCloudState = null; val a26: GeospatialPose = null; val a27: Earth = null; val a28: VpsAvailability = null; val a29: StreetscapeGeometry = null; val a30: TerrainAnchor = null; val a31: RooftopAnchor = null; val a32: SemanticLabel = null; val a33: DepthMode = null; val a34: FocusMode = null; val a35: UpdateMode = null; val a36: PlaneFindingMode = null; val a37: LightEstimationMode = null; val a38: InstantPlacementMode = null; val a39: AugmentedFaceMode = null; val a40: CloudAnchorMode = null; val a41: GeospatialMode = null; val a42: StreetscapeGeometryMode = null; val a43: SessionConfig = null; val a44: InstallActivity = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: Session = null; val a1: Config = null; val a2: Frame = null; val a3: Camera = null; val a4: Pose = null; val a5: Anchor = null; val a6: Trackable = null; val a7: Plane = null; val a8: Point = null; val a9: PointCloud = null; val a10: HitResult = null; val a11: AugmentedImage = null; val a12: AugmentedImageDatabase = null; val a13: AugmentedFace = null; val a14: AugmentedFaceRegion = null; val a15: DepthImage = null; val a16: LightEstimate = null; val a17: ImageMetadata = null; val a18: CameraConfig = null; val a19: CameraConfigFilter = null; val a20: SharedCamera = null; val a21: RecordingConfig = null; val a22: PlaybackStatus = null; val a23: RecordingStatus = null; val a24: ArCoreApk = null; val a25: AnchorCloudState = null; val a26: GeospatialPose = null; val a27: Earth = null; val a28: VpsAvailability = null; val a29: StreetscapeGeometry = null; val a30: TerrainAnchor = null; val a31: RooftopAnchor = null; val a32: SemanticLabel = null; val a33: DepthMode = null; val a34: FocusMode = null; val a35: UpdateMode = null; val a36: PlaneFindingMode = null; val a37: LightEstimationMode = null; val a38: InstantPlacementMode = null; val a39: AugmentedFaceMode = null; val a40: CloudAnchorMode = null; val a41: GeospatialMode = null; val a42: StreetscapeGeometryMode = null; val a43: SessionConfig = null; val a44: InstallActivity = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "Session", "null", "val", "Anchor", "null", "val", "true"),
+            keywords("val a: Session = null; val b: Anchor = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Session = null; val b: Anchor = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("ARSession", "null", "ARSessionOrigin", "null", "ARRaycastManager", "null", "ARPlaneManager", "null", "ARPointCloudManager", "null", "ARAnchorManager", "null", "ARFaceManager", "null", "ARHumanBodyManager", "null", "ARObjectTrackingManager", "null", "ARImageTrackingManager", "null", "ARTrackedImageManager", "null", "AREnvironmentProbeManager", "null", "AROcclusionManager", "null", "ARCameraManager", "null", "ARCameraBackground", "null", "ARInputManager", "null", "ARParticipantManager", "null", "ARMeshManager", "null", "ARBoundingBoxManager", "null", "ARCollaborationData", "null", "ARWorldMap", "null", "TrackableId", "null", "TrackableType", "null", "TrackableCollection", "null", "ARTrackable", "null", "ARPlane", "null", "ARPointCloud", "null", "ARAnchor", "null", "ARFace", "null", "ARHumanBody", "null", "ARTrackedImage", "null", "ARTrackedObject", "null", "ARReferencePoint", "null", "AREnvironmentProbe", "null", "ARMesh", "null", "ARBoundingBox", "null", "ARRaycastHit", "null", "Pose", "null", "XRSessionSubsystem", "null", "XRPlaneSubsystem", "null", "XRRaycastSubsystem", "null", "XRAnchorSubsystem", "null", "XRFaceSubsystem", "null", "XRHumanBodySubsystem", "null", "XRImageTrackingSubsystem", "null", "XRObjectTrackingSubsystem", "null", "XROcclusionSubsystem", "null", "XREnvironmentProbeSubsystem", "null", "XRMeshSubsystem", "null", "XRParticipantSubsystem", "null", "XRCameraSubsystem", "null", "XRInputSubsystem", "null", "XRDisplaySubsystem", "null", "XRLoader", "null", "XRManagerSettings", "null", "XRGeneralSettings", "null", "XRManagementSettings", "null", "bool", "true"),
+            keywords("ARSession a0 = null; ARSessionOrigin a1 = null; ARRaycastManager a2 = null; ARPlaneManager a3 = null; ARPointCloudManager a4 = null; ARAnchorManager a5 = null; ARFaceManager a6 = null; ARHumanBodyManager a7 = null; ARObjectTrackingManager a8 = null; ARImageTrackingManager a9 = null; ARTrackedImageManager a10 = null; AREnvironmentProbeManager a11 = null; AROcclusionManager a12 = null; ARCameraManager a13 = null; ARCameraBackground a14 = null; ARInputManager a15 = null; ARParticipantManager a16 = null; ARMeshManager a17 = null; ARBoundingBoxManager a18 = null; ARCollaborationData a19 = null; ARWorldMap a20 = null; TrackableId a21 = null; TrackableType a22 = null; TrackableCollection a23 = null; ARTrackable a24 = null; ARPlane a25 = null; ARPointCloud a26 = null; ARAnchor a27 = null; ARFace a28 = null; ARHumanBody a29 = null; ARTrackedImage a30 = null; ARTrackedObject a31 = null; ARReferencePoint a32 = null; AREnvironmentProbe a33 = null; ARMesh a34 = null; ARBoundingBox a35 = null; ARRaycastHit a36 = null; Pose a37 = null; XRSessionSubsystem a38 = null; XRPlaneSubsystem a39 = null; XRRaycastSubsystem a40 = null; XRAnchorSubsystem a41 = null; XRFaceSubsystem a42 = null; XRHumanBodySubsystem a43 = null; XRImageTrackingSubsystem a44 = null; XRObjectTrackingSubsystem a45 = null; XROcclusionSubsystem a46 = null; XREnvironmentProbeSubsystem a47 = null; XRMeshSubsystem a48 = null; XRParticipantSubsystem a49 = null; XRCameraSubsystem a50 = null; XRInputSubsystem a51 = null; XRDisplaySubsystem a52 = null; XRLoader a53 = null; XRManagerSettings a54 = null; XRGeneralSettings a55 = null; XRManagementSettings a56 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ARSession a0 = null; ARSessionOrigin a1 = null; ARRaycastManager a2 = null; ARPlaneManager a3 = null; ARPointCloudManager a4 = null; ARAnchorManager a5 = null; ARFaceManager a6 = null; ARHumanBodyManager a7 = null; ARObjectTrackingManager a8 = null; ARImageTrackingManager a9 = null; ARTrackedImageManager a10 = null; AREnvironmentProbeManager a11 = null; AROcclusionManager a12 = null; ARCameraManager a13 = null; ARCameraBackground a14 = null; ARInputManager a15 = null; ARParticipantManager a16 = null; ARMeshManager a17 = null; ARBoundingBoxManager a18 = null; ARCollaborationData a19 = null; ARWorldMap a20 = null; TrackableId a21 = null; TrackableType a22 = null; TrackableCollection a23 = null; ARTrackable a24 = null; ARPlane a25 = null; ARPointCloud a26 = null; ARAnchor a27 = null; ARFace a28 = null; ARHumanBody a29 = null; ARTrackedImage a30 = null; ARTrackedObject a31 = null; ARReferencePoint a32 = null; AREnvironmentProbe a33 = null; ARMesh a34 = null; ARBoundingBox a35 = null; ARRaycastHit a36 = null; Pose a37 = null; XRSessionSubsystem a38 = null; XRPlaneSubsystem a39 = null; XRRaycastSubsystem a40 = null; XRAnchorSubsystem a41 = null; XRFaceSubsystem a42 = null; XRHumanBodySubsystem a43 = null; XRImageTrackingSubsystem a44 = null; XRObjectTrackingSubsystem a45 = null; XROcclusionSubsystem a46 = null; XREnvironmentProbeSubsystem a47 = null; XRMeshSubsystem a48 = null; XRParticipantSubsystem a49 = null; XRCameraSubsystem a50 = null; XRInputSubsystem a51 = null; XRDisplaySubsystem a52 = null; XRLoader a53 = null; XRManagerSettings a54 = null; XRGeneralSettings a55 = null; XRManagementSettings a56 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("ARSession", "null", "ARPlane", "null", "bool", "true"),
+            keywords("ARSession a = null; ARPlane b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ARSession a = null; ARPlane b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Session", "null", "Config", "null", "Frame", "null", "Camera", "null", "Pose", "null", "Anchor", "null", "Trackable", "null", "Plane", "null", "Point", "null", "PointCloud", "null", "HitResult", "null", "AugmentedImage", "null", "AugmentedImageDatabase", "null", "AugmentedFace", "null", "AugmentedFaceRegion", "null", "DepthImage", "null", "LightEstimate", "null", "ImageMetadata", "null", "CameraConfig", "null", "CameraConfigFilter", "null", "SharedCamera", "null", "RecordingConfig", "null", "PlaybackStatus", "null", "RecordingStatus", "null", "ArCoreApk", "null", "AnchorCloudState", "null", "GeospatialPose", "null", "Earth", "null", "VpsAvailability", "null", "StreetscapeGeometry", "null", "TerrainAnchor", "null", "RooftopAnchor", "null", "SemanticLabel", "null", "DepthMode", "null", "FocusMode", "null", "UpdateMode", "null", "PlaneFindingMode", "null", "LightEstimationMode", "null", "InstantPlacementMode", "null", "AugmentedFaceMode", "null", "CloudAnchorMode", "null", "GeospatialMode", "null", "StreetscapeGeometryMode", "null", "null", "null", "def", "true"),
+            keywords("Session a0 = null; Config a1 = null; Frame a2 = null; Camera a3 = null; Pose a4 = null; Anchor a5 = null; Trackable a6 = null; Plane a7 = null; Point a8 = null; PointCloud a9 = null; HitResult a10 = null; AugmentedImage a11 = null; AugmentedImageDatabase a12 = null; AugmentedFace a13 = null; AugmentedFaceRegion a14 = null; DepthImage a15 = null; LightEstimate a16 = null; ImageMetadata a17 = null; CameraConfig a18 = null; CameraConfigFilter a19 = null; SharedCamera a20 = null; RecordingConfig a21 = null; PlaybackStatus a22 = null; RecordingStatus a23 = null; ArCoreApk a24 = null; AnchorCloudState a25 = null; GeospatialPose a26 = null; Earth a27 = null; VpsAvailability a28 = null; StreetscapeGeometry a29 = null; TerrainAnchor a30 = null; RooftopAnchor a31 = null; SemanticLabel a32 = null; DepthMode a33 = null; FocusMode a34 = null; UpdateMode a35 = null; PlaneFindingMode a36 = null; LightEstimationMode a37 = null; InstantPlacementMode a38 = null; AugmentedFaceMode a39 = null; CloudAnchorMode a40 = null; GeospatialMode a41 = null; StreetscapeGeometryMode a42 = null; SessionConfig a43 = null; InstallActivity a44 = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Session a0 = null; Config a1 = null; Frame a2 = null; Camera a3 = null; Pose a4 = null; Anchor a5 = null; Trackable a6 = null; Plane a7 = null; Point a8 = null; PointCloud a9 = null; HitResult a10 = null; AugmentedImage a11 = null; AugmentedImageDatabase a12 = null; AugmentedFace a13 = null; AugmentedFaceRegion a14 = null; DepthImage a15 = null; LightEstimate a16 = null; ImageMetadata a17 = null; CameraConfig a18 = null; CameraConfigFilter a19 = null; SharedCamera a20 = null; RecordingConfig a21 = null; PlaybackStatus a22 = null; RecordingStatus a23 = null; ArCoreApk a24 = null; AnchorCloudState a25 = null; GeospatialPose a26 = null; Earth a27 = null; VpsAvailability a28 = null; StreetscapeGeometry a29 = null; TerrainAnchor a30 = null; RooftopAnchor a31 = null; SemanticLabel a32 = null; DepthMode a33 = null; FocusMode a34 = null; UpdateMode a35 = null; PlaneFindingMode a36 = null; LightEstimationMode a37 = null; InstantPlacementMode a38 = null; AugmentedFaceMode a39 = null; CloudAnchorMode a40 = null; GeospatialMode a41 = null; StreetscapeGeometryMode a42 = null; SessionConfig a43 = null; InstallActivity a44 = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("Session", "null", "Anchor", "null", "def", "true"),
+            keywords("Session a = null; Anchor b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Session a = null; Anchor b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun arvr317ObjcHtmlPythonConfirm() {
+        // v0.1.317 AR VR audit: ObjC ARSession and ARWorldMap dye; HTML form and input and required dye as before, Python openxr and pyrender stay plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("ARSession", "nil", "ARConfiguration", "nil", "ARWorldTrackingConfiguration", "nil", "ARFrame", "nil", "ARCamera", "nil", "ARAnchor", "nil", "ARPlaneAnchor", "nil", "ARImageAnchor", "nil", "ARFaceAnchor", "nil", "ARBodyAnchor", "nil", "ARMeshAnchor", "nil", "ARRaycastQuery", "nil", "ARRaycastResult", "nil", "ARSCNView", "nil", "ARSKView", "nil", "ARCoachingOverlayView", "nil", "ARReferenceImage", "nil", "ARReferenceObject", "nil", "ARWorldMap", "nil", "BOOL", "YES"),
+            keywords("ARSession *a0 = nil; ARConfiguration *a1 = nil; ARWorldTrackingConfiguration *a2 = nil; ARFrame *a3 = nil; ARCamera *a4 = nil; ARAnchor *a5 = nil; ARPlaneAnchor *a6 = nil; ARImageAnchor *a7 = nil; ARFaceAnchor *a8 = nil; ARBodyAnchor *a9 = nil; ARMeshAnchor *a10 = nil; ARRaycastQuery *a11 = nil; ARRaycastResult *a12 = nil; ARSCNView *a13 = nil; ARSKView *a14 = nil; ARCoachingOverlayView *a15 = nil; ARReferenceImage *a16 = nil; ARReferenceObject *a17 = nil; ARWorldMap *a18 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ARSession *a0 = nil; ARConfiguration *a1 = nil; ARWorldTrackingConfiguration *a2 = nil; ARFrame *a3 = nil; ARCamera *a4 = nil; ARAnchor *a5 = nil; ARPlaneAnchor *a6 = nil; ARImageAnchor *a7 = nil; ARFaceAnchor *a8 = nil; ARBodyAnchor *a9 = nil; ARMeshAnchor *a10 = nil; ARRaycastQuery *a11 = nil; ARRaycastResult *a12 = nil; ARSCNView *a13 = nil; ARSKView *a14 = nil; ARCoachingOverlayView *a15 = nil; ARReferenceImage *a16 = nil; ARReferenceObject *a17 = nil; ARWorldMap *a18 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("ARSession", "nil", "ARWorldMap", "nil", "BOOL", "YES"),
+            keywords("ARSession *a = nil; ARWorldMap *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ARSession *a = nil; ARWorldMap *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "import", "True"),
+            keywords("import openxr\nimport pyrender\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import openxr\nimport pyrender\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import openxr\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import openxr\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 317; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 317; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 317\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 317\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 317\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 317\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 317\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 317\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 317; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 317; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 317\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 317\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 317\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 317\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 317; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 317; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 317; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 317; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ARSession true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ARSession true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("ARSession true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("ARSession true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

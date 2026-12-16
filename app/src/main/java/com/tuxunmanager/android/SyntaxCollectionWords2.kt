@@ -773,3 +773,139 @@ internal val OBJECTIVE_C_MAPS_WORDS = OBJECTIVE_C_ML_WORDS + setOf(
 internal val PYTHON_MAPS_WORDS = PYTHON_ML_WORDS + setOf(
     "Map", "Marker"
 )
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val KOTLIN_ARVR_WORDS = KOTLIN_MAPS_WORDS + setOf(
+    "Session", "Config", "Frame", "Pose",
+    "Anchor", "Trackable", "Plane", "PointCloud",
+    "HitResult", "AugmentedImage", "AugmentedImageDatabase", "AugmentedFace",
+    "AugmentedFaceRegion", "DepthImage", "LightEstimate", "ImageMetadata",
+    "CameraConfig", "CameraConfigFilter", "SharedCamera", "RecordingConfig",
+    "PlaybackStatus", "RecordingStatus", "ArCoreApk", "AnchorCloudState",
+    "GeospatialPose", "Earth", "VpsAvailability", "StreetscapeGeometry",
+    "TerrainAnchor", "RooftopAnchor", "SemanticLabel", "DepthMode",
+    "FocusMode", "UpdateMode", "PlaneFindingMode", "LightEstimationMode",
+    "InstantPlacementMode", "AugmentedFaceMode", "CloudAnchorMode", "GeospatialMode",
+    "StreetscapeGeometryMode"
+)
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val JAVA_ARVR_WORDS = JAVA_MAPS_WORDS + setOf(
+    "Session", "Config", "Frame", "Pose",
+    "Anchor", "Trackable", "Plane", "PointCloud",
+    "HitResult", "AugmentedImage", "AugmentedImageDatabase", "AugmentedFace",
+    "AugmentedFaceRegion", "DepthImage", "LightEstimate", "ImageMetadata",
+    "CameraConfig", "CameraConfigFilter", "SharedCamera", "RecordingConfig",
+    "PlaybackStatus", "RecordingStatus", "ArCoreApk", "AnchorCloudState",
+    "GeospatialPose", "Earth", "VpsAvailability", "StreetscapeGeometry",
+    "TerrainAnchor", "RooftopAnchor", "SemanticLabel", "DepthMode",
+    "FocusMode", "UpdateMode", "PlaneFindingMode", "LightEstimationMode",
+    "InstantPlacementMode", "AugmentedFaceMode", "CloudAnchorMode", "GeospatialMode",
+    "StreetscapeGeometryMode"
+)
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val JAVASCRIPT_ARVR_WORDS = JAVASCRIPT_MAPS_WORDS + setOf(
+    "XRSystem", "XRSession", "XRFrame", "XRReferenceSpace",
+    "XRBoundedReferenceSpace", "XRView", "XRViewerPose", "XRPose",
+    "XRRigidTransform", "XRInputSource", "XRInputSourceArray", "XRInputSourcesChangeEvent",
+    "XRSessionEvent", "XRReferenceSpaceEvent", "XRHitTestSource", "XRHitTestResult",
+    "XRTransientInputHitTestSource", "XRTransientInputHitTestResult", "XRRay", "XRAnchor",
+    "XRAnchorSet", "XRPlane", "XRPlaneSet", "XRMesh",
+    "XRMeshSet", "XRDepthInformation", "XRCPUDepthInformation", "XRWebGLDepthInformation",
+    "XRWebGLBinding", "XRWebGLLayer", "XRProjectionLayer", "XRQuadLayer",
+    "XRCylinderLayer", "XREquirectLayer", "XRCubeLayer", "XRCompositionLayer",
+    "XRLayerEvent", "XRRenderState", "XRSessionInit", "XRHitTestOptionsInit",
+    "XRTransientInputHitTestOptionsInit"
+)
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val SWIFT_ARVR_WORDS = SWIFT_MAPS_WORDS + setOf(
+    "ARSession", "ARConfiguration", "ARWorldTrackingConfiguration", "AROrientationTrackingConfiguration",
+    "ARImageTrackingConfiguration", "ARObjectScanningConfiguration", "ARFaceTrackingConfiguration", "ARBodyTrackingConfiguration",
+    "ARGeoTrackingConfiguration", "ARPositionalTrackingConfiguration", "ARFrame", "ARCamera",
+    "ARAnchor", "ARPlaneAnchor", "ARImageAnchor", "ARObjectAnchor",
+    "ARFaceAnchor", "ARBodyAnchor", "ARGeoAnchor", "ARMeshAnchor",
+    "ARParticipantAnchor", "ARRaycastQuery", "ARRaycastResult", "ARHitTestResult",
+    "ARPointCloud", "ARDepthData", "ARLightEstimate", "ARDirectionalLightEstimate",
+    "ARCoachingOverlayView", "ARSCNView", "ARSKView", "ARView",
+    "ARSessionDelegate", "ARSessionObserver", "ARReferenceImage", "ARReferenceObject",
+    "ARWorldMap", "ARCollaborationData", "ARBody2D", "ARSkeleton2D",
+    "ARSkeleton3D", "ARSkeletonDefinition", "ARJointTransform", "ARFaceGeometry",
+    "ARMeshGeometry", "ARMeshClassification", "ARGeometrySource", "ARGeometryElement",
+    "ARMatteGenerator", "RealityView", "Entity", "ModelEntity",
+    "AnchorEntity", "PerspectiveCamera", "OrthographicCamera", "MeshResource",
+    "Material", "SimpleMaterial", "PhysicallyBasedMaterial", "UnlitMaterial",
+    "OcclusionMaterial", "VideoMaterial", "EnvironmentResource", "TextureResource",
+    "AudioResource", "AnimationResource", "Scene"
+)
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val DART_ARVR_WORDS = DART_MAPS_WORDS + setOf(
+    "ARSessionManager", "ARObjectManager", "ARAnchorManager", "ARLocationManager",
+    "ARNode", "ARAnchor", "ARPlaneAnchor", "ARImageAnchor",
+    "ARHitTestResult", "ARView", "ARKitView", "ARCoreView",
+    "ArCoreController", "ArCoreNode", "ArCorePlane", "ArCoreHitTestResult",
+    "ArCoreAugmentedImage", "ArCoreFace", "ArCoreMaterial", "ArCoreMesh",
+    "ArCoreReferenceNode", "ArCoreRotatingNode", "ArCoreSphere", "ArCoreCube",
+    "ArCoreCylinder", "ArCoreLine", "ArCoreText", "ArCoreAugmentedFace",
+    "ArCoreFaceController"
+)
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val SCALA_ARVR_WORDS = SCALA_MAPS_WORDS + setOf(
+    "Session", "Config", "Frame", "Pose",
+    "Anchor", "Trackable", "Plane", "Point",
+    "PointCloud", "HitResult", "AugmentedImage", "AugmentedImageDatabase",
+    "AugmentedFace", "AugmentedFaceRegion", "DepthImage", "LightEstimate",
+    "ImageMetadata", "CameraConfig", "CameraConfigFilter", "SharedCamera",
+    "RecordingConfig", "PlaybackStatus", "RecordingStatus", "ArCoreApk",
+    "AnchorCloudState", "GeospatialPose", "Earth", "VpsAvailability",
+    "StreetscapeGeometry", "TerrainAnchor", "RooftopAnchor", "SemanticLabel",
+    "DepthMode", "FocusMode", "UpdateMode", "PlaneFindingMode",
+    "LightEstimationMode", "InstantPlacementMode", "AugmentedFaceMode", "CloudAnchorMode",
+    "GeospatialMode", "StreetscapeGeometryMode"
+)
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val CSHARP_ARVR_WORDS = CSHARP_MAPS_WORDS + setOf(
+    "ARSession", "ARSessionOrigin", "ARRaycastManager", "ARPlaneManager",
+    "ARPointCloudManager", "ARAnchorManager", "ARFaceManager", "ARHumanBodyManager",
+    "ARObjectTrackingManager", "ARImageTrackingManager", "ARTrackedImageManager", "AREnvironmentProbeManager",
+    "AROcclusionManager", "ARCameraManager", "ARCameraBackground", "ARInputManager",
+    "ARParticipantManager", "ARMeshManager", "ARBoundingBoxManager", "ARCollaborationData",
+    "ARWorldMap", "TrackableId", "TrackableType", "TrackableCollection",
+    "ARTrackable", "ARPlane", "ARPointCloud", "ARAnchor",
+    "ARFace", "ARHumanBody", "ARTrackedImage", "ARTrackedObject",
+    "ARReferencePoint", "AREnvironmentProbe", "ARMesh", "ARBoundingBox",
+    "ARRaycastHit", "Pose", "XRSessionSubsystem", "XRPlaneSubsystem",
+    "XRRaycastSubsystem", "XRAnchorSubsystem", "XRFaceSubsystem", "XRHumanBodySubsystem",
+    "XRImageTrackingSubsystem", "XRObjectTrackingSubsystem", "XROcclusionSubsystem", "XREnvironmentProbeSubsystem",
+    "XRMeshSubsystem", "XRParticipantSubsystem", "XRCameraSubsystem", "XRInputSubsystem",
+    "XRDisplaySubsystem", "XRLoader", "XRManagerSettings", "XRGeneralSettings",
+    "XRManagementSettings"
+)
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val GROOVY_ARVR_WORDS = GROOVY_MAPS_WORDS + setOf(
+    "Session", "Config", "Frame", "Pose",
+    "Anchor", "Trackable", "Plane", "PointCloud",
+    "HitResult", "AugmentedImage", "AugmentedImageDatabase", "AugmentedFace",
+    "AugmentedFaceRegion", "DepthImage", "LightEstimate", "ImageMetadata",
+    "CameraConfig", "CameraConfigFilter", "SharedCamera", "RecordingConfig",
+    "PlaybackStatus", "RecordingStatus", "ArCoreApk", "AnchorCloudState",
+    "GeospatialPose", "Earth", "VpsAvailability", "StreetscapeGeometry",
+    "TerrainAnchor", "RooftopAnchor", "SemanticLabel", "DepthMode",
+    "FocusMode", "UpdateMode", "PlaneFindingMode", "LightEstimationMode",
+    "InstantPlacementMode", "AugmentedFaceMode", "CloudAnchorMode", "GeospatialMode",
+    "StreetscapeGeometryMode"
+)
+
+/** AR VR words beside the previous audit set. (v0.1.317 AR VR audit). */
+internal val OBJECTIVE_C_ARVR_WORDS = OBJECTIVE_C_MAPS_WORDS + setOf(
+    "ARSession", "ARConfiguration", "ARWorldTrackingConfiguration", "ARFrame",
+    "ARCamera", "ARAnchor", "ARPlaneAnchor", "ARImageAnchor",
+    "ARFaceAnchor", "ARBodyAnchor", "ARMeshAnchor", "ARRaycastQuery",
+    "ARRaycastResult", "ARSCNView", "ARSKView", "ARCoachingOverlayView",
+    "ARReferenceImage", "ARReferenceObject", "ARWorldMap"
+)
