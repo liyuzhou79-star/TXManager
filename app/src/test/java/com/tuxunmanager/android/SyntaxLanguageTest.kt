@@ -47738,11 +47738,11 @@ class SyntaxLanguageTest {
             keywords("NSData *data = [NSJSONSerialization dataWithJSONObject:dict options:0 error:nil]; id obj = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("struct", "Codable", "var", "String", "enum", "CodingKeys", "String", "CodingKey", "case", "let", "true"),
+            listOf("struct", "User", "Codable", "var", "String", "enum", "CodingKeys", "String", "CodingKey", "case", "let", "true"),
             keywords("struct User: Codable { var name: String; enum CodingKeys: String, CodingKey { case name } } let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("let", "try", "JSONEncoder", "let", "try", "JSONDecoder", "self", "let", "true"),
+            listOf("let", "try", "JSONEncoder", "let", "try", "JSONDecoder", "User", "self", "let", "true"),
             keywords("let data = try JSONEncoder().encode(user); let u = try JSONDecoder().decode(User.self, from: data); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -47815,7 +47815,7 @@ class SyntaxLanguageTest {
             keywords("var s = jsonEncode(user); var u = jsonDecode(s); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
-            listOf("@JsonSerializable", "class", "fromJson", "Map", "String", "dynamic", "Map", "String", "dynamic", "toJson", "var", "true"),
+            listOf("@JsonSerializable", "class", "User", "User", "fromJson", "Map", "String", "dynamic", "Map", "String", "dynamic", "toJson", "var", "true"),
             keywords("@JsonSerializable() class User { User.fromJson(Map<String, dynamic> json) {} Map<String, dynamic> toJson() => {}; } var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
@@ -49745,11 +49745,11 @@ class SyntaxLanguageTest {
             keywords("FMDatabase *db = [FMDatabase databaseWithPath:path]; [db open]; FMResultSet *rs = [db executeQuery:q]; sqlite3 *raw; sqlite3_open(path, &raw); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("@Model", "final", "class", "var", "String", "@Query", "var", "let", "true"),
+            listOf("@Model", "final", "class", "User", "var", "String", "@Query", "var", "User", "let", "true"),
             keywords("@Model final class User { var name: String }; @Query var users: [User]; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("let", "NSManagedObjectContext", "let", "NSFetchRequest", "let", "true"),
+            listOf("let", "NSManagedObjectContext", "let", "NSFetchRequest", "User", "let", "true"),
             keywords("let ctx: NSManagedObjectContext = container.viewContext; let req = NSFetchRequest<User>(entityName: name); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
