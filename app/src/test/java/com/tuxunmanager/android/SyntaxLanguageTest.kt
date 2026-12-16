@@ -65427,4 +65427,419 @@ class SyntaxLanguageTest {
             strings("CameraManager true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun conn312KotlinJavaJsSwift() {
+        // v0.1.312 connectivity audit: Kotlin BluetoothAdapter and NfcAdapter, Java BluetoothAdapter and UsbDevice, JS BluetoothDevice and navigator, Swift CBCentralManager and NWConnection dye; bluetooth and usb stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "BluetoothAdapter", "val", "BluetoothDevice", "val", "BluetoothSocket", "val", "BluetoothServerSocket", "val", "BluetoothGatt", "val", "BluetoothGattCharacteristic", "val", "BluetoothGattService", "val", "BluetoothGattDescriptor", "val", "BluetoothGattCallback", "val", "BluetoothGattServer", "val", "BluetoothGattServerCallback", "val", "BluetoothManager", "val", "BluetoothProfile", "val", "BluetoothClass", "val", "BluetoothHeadset", "val", "BluetoothA2dp", "val", "BluetoothHidDevice", "val", "BluetoothLeScanner", "val", "ScanCallback", "val", "ScanResult", "val", "ScanSettings", "val", "ScanFilter", "val", "AdvertiseData", "val", "AdvertiseSettings", "val", "BluetoothLeAdvertiser", "val", "NfcAdapter", "val", "NdefMessage", "val", "NdefRecord", "val", "Tag", "val", "IsoDep", "val", "MifareClassic", "val", "MifareUltralight", "val", "NfcA", "val", "NfcB", "val", "NfcF", "val", "NfcV", "val", "UsbManager", "val", "UsbDevice", "val", "UsbInterface", "val", "UsbEndpoint", "val", "UsbDeviceConnection", "val", "UsbRequest", "val", "UsbAccessory", "val", "WifiManager", "val", "WifiInfo", "val", "WifiConfiguration", "val", "WifiNetworkSpecifier", "val", "WifiNetworkSuggestion", "val", "ConnectivityManager", "val", "Network", "val", "NetworkCapabilities", "val", "NetworkRequest", "val", "NetworkCallback", "val", "true"),
+            keywords("val a0: BluetoothAdapter = x; val a1: BluetoothDevice = x; val a2: BluetoothSocket = x; val a3: BluetoothServerSocket = x; val a4: BluetoothGatt = x; val a5: BluetoothGattCharacteristic = x; val a6: BluetoothGattService = x; val a7: BluetoothGattDescriptor = x; val a8: BluetoothGattCallback = x; val a9: BluetoothGattServer = x; val a10: BluetoothGattServerCallback = x; val a11: BluetoothManager = x; val a12: BluetoothProfile = x; val a13: BluetoothClass = x; val a14: BluetoothHeadset = x; val a15: BluetoothA2dp = x; val a16: BluetoothHidDevice = x; val a17: BluetoothLeScanner = x; val a18: ScanCallback = x; val a19: ScanResult = x; val a20: ScanSettings = x; val a21: ScanFilter = x; val a22: AdvertiseData = x; val a23: AdvertiseSettings = x; val a24: BluetoothLeAdvertiser = x; val a25: NfcAdapter = x; val a26: NdefMessage = x; val a27: NdefRecord = x; val a28: Tag = x; val a29: IsoDep = x; val a30: MifareClassic = x; val a31: MifareUltralight = x; val a32: NfcA = x; val a33: NfcB = x; val a34: NfcF = x; val a35: NfcV = x; val a36: UsbManager = x; val a37: UsbDevice = x; val a38: UsbInterface = x; val a39: UsbEndpoint = x; val a40: UsbDeviceConnection = x; val a41: UsbRequest = x; val a42: UsbAccessory = x; val a43: WifiManager = x; val a44: WifiInfo = x; val a45: WifiConfiguration = x; val a46: WifiNetworkSpecifier = x; val a47: WifiNetworkSuggestion = x; val a48: ConnectivityManager = x; val a49: Network = x; val a50: NetworkCapabilities = x; val a51: NetworkRequest = x; val a52: NetworkCallback = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: BluetoothAdapter = x; val a1: BluetoothDevice = x; val a2: BluetoothSocket = x; val a3: BluetoothServerSocket = x; val a4: BluetoothGatt = x; val a5: BluetoothGattCharacteristic = x; val a6: BluetoothGattService = x; val a7: BluetoothGattDescriptor = x; val a8: BluetoothGattCallback = x; val a9: BluetoothGattServer = x; val a10: BluetoothGattServerCallback = x; val a11: BluetoothManager = x; val a12: BluetoothProfile = x; val a13: BluetoothClass = x; val a14: BluetoothHeadset = x; val a15: BluetoothA2dp = x; val a16: BluetoothHidDevice = x; val a17: BluetoothLeScanner = x; val a18: ScanCallback = x; val a19: ScanResult = x; val a20: ScanSettings = x; val a21: ScanFilter = x; val a22: AdvertiseData = x; val a23: AdvertiseSettings = x; val a24: BluetoothLeAdvertiser = x; val a25: NfcAdapter = x; val a26: NdefMessage = x; val a27: NdefRecord = x; val a28: Tag = x; val a29: IsoDep = x; val a30: MifareClassic = x; val a31: MifareUltralight = x; val a32: NfcA = x; val a33: NfcB = x; val a34: NfcF = x; val a35: NfcV = x; val a36: UsbManager = x; val a37: UsbDevice = x; val a38: UsbInterface = x; val a39: UsbEndpoint = x; val a40: UsbDeviceConnection = x; val a41: UsbRequest = x; val a42: UsbAccessory = x; val a43: WifiManager = x; val a44: WifiInfo = x; val a45: WifiConfiguration = x; val a46: WifiNetworkSpecifier = x; val a47: WifiNetworkSuggestion = x; val a48: ConnectivityManager = x; val a49: Network = x; val a50: NetworkCapabilities = x; val a51: NetworkRequest = x; val a52: NetworkCallback = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "BluetoothAdapter", "val", "NfcAdapter", "val", "UsbManager", "val", "ConnectivityManager", "val", "true"),
+            keywords("val a: BluetoothAdapter = ba; val b: NfcAdapter = na; val c: UsbManager = um; val d: ConnectivityManager = cm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: BluetoothAdapter = ba; val b: NfcAdapter = na; val c: UsbManager = um; val d: ConnectivityManager = cm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("BluetoothAdapter", "null", "BluetoothDevice", "null", "BluetoothSocket", "null", "BluetoothServerSocket", "null", "BluetoothGatt", "null", "BluetoothGattCharacteristic", "null", "BluetoothGattService", "null", "BluetoothGattDescriptor", "null", "BluetoothGattCallback", "null", "BluetoothGattServer", "null", "BluetoothGattServerCallback", "null", "BluetoothManager", "null", "BluetoothProfile", "null", "BluetoothClass", "null", "BluetoothHeadset", "null", "BluetoothA2dp", "null", "BluetoothHidDevice", "null", "BluetoothLeScanner", "null", "ScanCallback", "null", "ScanResult", "null", "ScanSettings", "null", "ScanFilter", "null", "AdvertiseData", "null", "AdvertiseSettings", "null", "BluetoothLeAdvertiser", "null", "NfcAdapter", "null", "NdefMessage", "null", "NdefRecord", "null", "Tag", "null", "IsoDep", "null", "MifareClassic", "null", "MifareUltralight", "null", "NfcA", "null", "NfcB", "null", "NfcF", "null", "NfcV", "null", "UsbManager", "null", "UsbDevice", "null", "UsbInterface", "null", "UsbEndpoint", "null", "UsbDeviceConnection", "null", "UsbRequest", "null", "UsbAccessory", "null", "WifiManager", "null", "WifiInfo", "null", "WifiConfiguration", "null", "WifiNetworkSpecifier", "null", "WifiNetworkSuggestion", "null", "ConnectivityManager", "null", "Network", "null", "NetworkCapabilities", "null", "NetworkRequest", "null", "NetworkCallback", "null", "boolean", "true"),
+            keywords("BluetoothAdapter a0 = null; BluetoothDevice a1 = null; BluetoothSocket a2 = null; BluetoothServerSocket a3 = null; BluetoothGatt a4 = null; BluetoothGattCharacteristic a5 = null; BluetoothGattService a6 = null; BluetoothGattDescriptor a7 = null; BluetoothGattCallback a8 = null; BluetoothGattServer a9 = null; BluetoothGattServerCallback a10 = null; BluetoothManager a11 = null; BluetoothProfile a12 = null; BluetoothClass a13 = null; BluetoothHeadset a14 = null; BluetoothA2dp a15 = null; BluetoothHidDevice a16 = null; BluetoothLeScanner a17 = null; ScanCallback a18 = null; ScanResult a19 = null; ScanSettings a20 = null; ScanFilter a21 = null; AdvertiseData a22 = null; AdvertiseSettings a23 = null; BluetoothLeAdvertiser a24 = null; NfcAdapter a25 = null; NdefMessage a26 = null; NdefRecord a27 = null; Tag a28 = null; IsoDep a29 = null; MifareClassic a30 = null; MifareUltralight a31 = null; NfcA a32 = null; NfcB a33 = null; NfcF a34 = null; NfcV a35 = null; UsbManager a36 = null; UsbDevice a37 = null; UsbInterface a38 = null; UsbEndpoint a39 = null; UsbDeviceConnection a40 = null; UsbRequest a41 = null; UsbAccessory a42 = null; WifiManager a43 = null; WifiInfo a44 = null; WifiConfiguration a45 = null; WifiNetworkSpecifier a46 = null; WifiNetworkSuggestion a47 = null; ConnectivityManager a48 = null; Network a49 = null; NetworkCapabilities a50 = null; NetworkRequest a51 = null; NetworkCallback a52 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BluetoothAdapter a0 = null; BluetoothDevice a1 = null; BluetoothSocket a2 = null; BluetoothServerSocket a3 = null; BluetoothGatt a4 = null; BluetoothGattCharacteristic a5 = null; BluetoothGattService a6 = null; BluetoothGattDescriptor a7 = null; BluetoothGattCallback a8 = null; BluetoothGattServer a9 = null; BluetoothGattServerCallback a10 = null; BluetoothManager a11 = null; BluetoothProfile a12 = null; BluetoothClass a13 = null; BluetoothHeadset a14 = null; BluetoothA2dp a15 = null; BluetoothHidDevice a16 = null; BluetoothLeScanner a17 = null; ScanCallback a18 = null; ScanResult a19 = null; ScanSettings a20 = null; ScanFilter a21 = null; AdvertiseData a22 = null; AdvertiseSettings a23 = null; BluetoothLeAdvertiser a24 = null; NfcAdapter a25 = null; NdefMessage a26 = null; NdefRecord a27 = null; Tag a28 = null; IsoDep a29 = null; MifareClassic a30 = null; MifareUltralight a31 = null; NfcA a32 = null; NfcB a33 = null; NfcF a34 = null; NfcV a35 = null; UsbManager a36 = null; UsbDevice a37 = null; UsbInterface a38 = null; UsbEndpoint a39 = null; UsbDeviceConnection a40 = null; UsbRequest a41 = null; UsbAccessory a42 = null; WifiManager a43 = null; WifiInfo a44 = null; WifiConfiguration a45 = null; WifiNetworkSpecifier a46 = null; WifiNetworkSuggestion a47 = null; ConnectivityManager a48 = null; Network a49 = null; NetworkCapabilities a50 = null; NetworkRequest a51 = null; NetworkCallback a52 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("BluetoothAdapter", "null", "UsbDevice", "null", "boolean", "true"),
+            keywords("BluetoothAdapter a = null; UsbDevice b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BluetoothAdapter a = null; UsbDevice b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "Bluetooth", "let", "BluetoothDevice", "let", "BluetoothRemoteGATTServer", "let", "BluetoothRemoteGATTService", "let", "BluetoothRemoteGATTCharacteristic", "let", "BluetoothRemoteGATTDescriptor", "let", "BluetoothAdvertisingEvent", "let", "NDEFReader", "let", "NDEFWriter", "let", "NDEFMessage", "let", "NDEFRecord", "let", "USB", "let", "USBDevice", "let", "USBConfiguration", "let", "USBInterface", "let", "USBEndpoint", "let", "USBAlternateInterface", "let", "USBInTransferResult", "let", "USBOutTransferResult", "let", "USBIsochronousInTransferResult", "let", "NetworkInformation", "const", "navigator", "const", "navigator", "const", "true"),
+            keywords("let a0: Bluetooth = x; let a1: BluetoothDevice = x; let a2: BluetoothRemoteGATTServer = x; let a3: BluetoothRemoteGATTService = x; let a4: BluetoothRemoteGATTCharacteristic = x; let a5: BluetoothRemoteGATTDescriptor = x; let a6: BluetoothAdvertisingEvent = x; let a7: NDEFReader = x; let a8: NDEFWriter = x; let a9: NDEFMessage = x; let a10: NDEFRecord = x; let a11: USB = x; let a12: USBDevice = x; let a13: USBConfiguration = x; let a14: USBInterface = x; let a15: USBEndpoint = x; let a16: USBAlternateInterface = x; let a17: USBInTransferResult = x; let a18: USBOutTransferResult = x; let a19: USBIsochronousInTransferResult = x; let a20: NetworkInformation = x; const b = navigator.bluetooth; const u = navigator.usb; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a0: Bluetooth = x; let a1: BluetoothDevice = x; let a2: BluetoothRemoteGATTServer = x; let a3: BluetoothRemoteGATTService = x; let a4: BluetoothRemoteGATTCharacteristic = x; let a5: BluetoothRemoteGATTDescriptor = x; let a6: BluetoothAdvertisingEvent = x; let a7: NDEFReader = x; let a8: NDEFWriter = x; let a9: NDEFMessage = x; let a10: NDEFRecord = x; let a11: USB = x; let a12: USBDevice = x; let a13: USBConfiguration = x; let a14: USBInterface = x; let a15: USBEndpoint = x; let a16: USBAlternateInterface = x; let a17: USBInTransferResult = x; let a18: USBOutTransferResult = x; let a19: USBIsochronousInTransferResult = x; let a20: NetworkInformation = x; const b = navigator.bluetooth; const u = navigator.usb; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "await", "navigator", "const", "await", "navigator", "let", "BluetoothDevice", "const", "true"),
+            keywords("const b = await navigator.bluetooth.requestDevice(o); const u = await navigator.usb.requestDevice(o); let a: BluetoothDevice = d; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("const b = await navigator.bluetooth.requestDevice(o); const u = await navigator.usb.requestDevice(o); let a: BluetoothDevice = d; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "BluetoothDevice", "let", "USBDevice", "const", "navigator", "const", "navigator", "const", "boolean", "true"),
+            keywords("let a: BluetoothDevice = d; let b: USBDevice = u; const b2 = navigator.bluetooth; const u2 = navigator.usb; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: BluetoothDevice = d; let b: USBDevice = u; const b2 = navigator.bluetooth; const u2 = navigator.usb; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "NDEFReader", "let", "USBDevice", "const", "true"),
+            keywords("let a: NDEFReader = r; let b: USBDevice = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: NDEFReader = r; let b: USBDevice = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "CBCentralManager", "var", "CBPeripheral", "var", "CBPeripheralManager", "var", "CBService", "var", "CBCharacteristic", "var", "CBDescriptor", "var", "CBUUID", "var", "CBAdvertisementData", "var", "NFCNDEFReaderSession", "var", "NFCTagReaderSession", "var", "NFCNDEFMessage", "var", "NFCNDEFPayload", "var", "NWPathMonitor", "var", "NWPath", "var", "NWInterface", "var", "NWConnection", "var", "NWEndpoint", "var", "NWListener", "var", "NWParameters", "let", "true"),
+            keywords("var a0: CBCentralManager = x; var a1: CBPeripheral = x; var a2: CBPeripheralManager = x; var a3: CBService = x; var a4: CBCharacteristic = x; var a5: CBDescriptor = x; var a6: CBUUID = x; var a7: CBAdvertisementData = x; var a8: NFCNDEFReaderSession = x; var a9: NFCTagReaderSession = x; var a10: NFCNDEFMessage = x; var a11: NFCNDEFPayload = x; var a12: NWPathMonitor = x; var a13: NWPath = x; var a14: NWInterface = x; var a15: NWConnection = x; var a16: NWEndpoint = x; var a17: NWListener = x; var a18: NWParameters = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: CBCentralManager = x; var a1: CBPeripheral = x; var a2: CBPeripheralManager = x; var a3: CBService = x; var a4: CBCharacteristic = x; var a5: CBDescriptor = x; var a6: CBUUID = x; var a7: CBAdvertisementData = x; var a8: NFCNDEFReaderSession = x; var a9: NFCTagReaderSession = x; var a10: NFCNDEFMessage = x; var a11: NFCNDEFPayload = x; var a12: NWPathMonitor = x; var a13: NWPath = x; var a14: NWInterface = x; var a15: NWConnection = x; var a16: NWEndpoint = x; var a17: NWListener = x; var a18: NWParameters = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "CBCentralManager", "var", "NWPathMonitor", "let", "true"),
+            keywords("var a: CBCentralManager = c; var b: NWPathMonitor = m; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: CBCentralManager = c; var b: NWPathMonitor = m; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun conn312DartScalaCsGroovy() {
+        // v0.1.312 connectivity audit: Dart FlutterBluePlus and Connectivity, Scala BluetoothAdapter and NfcAdapter, C# BluetoothLEDevice and UsbDevice, Groovy BluetoothAdapter and NfcAdapter dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "BluetoothAdapterState", "var", "BluetoothDevice", "var", "BluetoothCharacteristic", "var", "BluetoothService", "var", "BluetoothDescriptor", "var", "ScanResult", "var", "AdvertisementData", "var", "FlutterBluePlus", "var", "NfcManager", "var", "NfcTag", "var", "Ndef", "var", "NdefMessage", "var", "NdefRecord", "var", "Connectivity", "var", "ConnectivityResult", "var", "NetworkInfo", "var", "UsbDevice", "var", "UsbEvent", "var", "UsbPort", "var", "true"),
+            keywords("var a0: BluetoothAdapterState = x; var a1: BluetoothDevice = x; var a2: BluetoothCharacteristic = x; var a3: BluetoothService = x; var a4: BluetoothDescriptor = x; var a5: ScanResult = x; var a6: AdvertisementData = x; var a7: FlutterBluePlus = x; var a8: NfcManager = x; var a9: NfcTag = x; var a10: Ndef = x; var a11: NdefMessage = x; var a12: NdefRecord = x; var a13: Connectivity = x; var a14: ConnectivityResult = x; var a15: NetworkInfo = x; var a16: UsbDevice = x; var a17: UsbEvent = x; var a18: UsbPort = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: BluetoothAdapterState = x; var a1: BluetoothDevice = x; var a2: BluetoothCharacteristic = x; var a3: BluetoothService = x; var a4: BluetoothDescriptor = x; var a5: ScanResult = x; var a6: AdvertisementData = x; var a7: FlutterBluePlus = x; var a8: NfcManager = x; var a9: NfcTag = x; var a10: Ndef = x; var a11: NdefMessage = x; var a12: NdefRecord = x; var a13: Connectivity = x; var a14: ConnectivityResult = x; var a15: NetworkInfo = x; var a16: UsbDevice = x; var a17: UsbEvent = x; var a18: UsbPort = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "FlutterBluePlus", "var", "Connectivity", "var", "true"),
+            keywords("var a: FlutterBluePlus = f; var b: Connectivity = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: FlutterBluePlus = f; var b: Connectivity = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "BluetoothAdapter", "null", "val", "NfcAdapter", "null", "val", "UsbManager", "null", "val", "WifiManager", "null", "val", "ConnectivityManager", "null", "val", "Network", "null", "val", "true"),
+            keywords("val a: BluetoothAdapter = null; val b: NfcAdapter = null; val c: UsbManager = null; val d: WifiManager = null; val e: ConnectivityManager = null; val f: Network = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: BluetoothAdapter = null; val b: NfcAdapter = null; val c: UsbManager = null; val d: WifiManager = null; val e: ConnectivityManager = null; val f: Network = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "BluetoothGatt", "null", "val", "WifiManager", "null", "val", "true"),
+            keywords("val a: BluetoothGatt = null; val b: WifiManager = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: BluetoothGatt = null; val b: WifiManager = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("BluetoothDevice", "null", "BluetoothLEDevice", "null", "GattDeviceService", "null", "GattCharacteristic", "null", "GattDescriptor", "null", "GattSession", "null", "GattValueChangedEventArgs", "null", "DeviceInformation", "null", "DeviceWatcher", "null", "DevicePicker", "null", "ProximityDevice", "null", "PeerFinder", "null", "PeerInformation", "null", "NdefMessage", "null", "NdefRecord", "null", "UsbDevice", "null", "UsbBulkInPipe", "null", "UsbBulkOutPipe", "null", "UsbControlRequestType", "null", "UsbEndpointDescriptor", "null", "UsbInterfaceDescriptor", "null", "UsbConfigurationDescriptor", "null", "NetworkInformation", "null", "ConnectionProfile", "null", "NetworkAdapter", "null", "LanIdentifier", "null", "bool", "true"),
+            keywords("BluetoothDevice a0 = null; BluetoothLEDevice a1 = null; GattDeviceService a2 = null; GattCharacteristic a3 = null; GattDescriptor a4 = null; GattSession a5 = null; GattValueChangedEventArgs a6 = null; DeviceInformation a7 = null; DeviceWatcher a8 = null; DevicePicker a9 = null; ProximityDevice a10 = null; PeerFinder a11 = null; PeerInformation a12 = null; NdefMessage a13 = null; NdefRecord a14 = null; UsbDevice a15 = null; UsbBulkInPipe a16 = null; UsbBulkOutPipe a17 = null; UsbControlRequestType a18 = null; UsbEndpointDescriptor a19 = null; UsbInterfaceDescriptor a20 = null; UsbConfigurationDescriptor a21 = null; NetworkInformation a22 = null; ConnectionProfile a23 = null; NetworkAdapter a24 = null; LanIdentifier a25 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BluetoothDevice a0 = null; BluetoothLEDevice a1 = null; GattDeviceService a2 = null; GattCharacteristic a3 = null; GattDescriptor a4 = null; GattSession a5 = null; GattValueChangedEventArgs a6 = null; DeviceInformation a7 = null; DeviceWatcher a8 = null; DevicePicker a9 = null; ProximityDevice a10 = null; PeerFinder a11 = null; PeerInformation a12 = null; NdefMessage a13 = null; NdefRecord a14 = null; UsbDevice a15 = null; UsbBulkInPipe a16 = null; UsbBulkOutPipe a17 = null; UsbControlRequestType a18 = null; UsbEndpointDescriptor a19 = null; UsbInterfaceDescriptor a20 = null; UsbConfigurationDescriptor a21 = null; NetworkInformation a22 = null; ConnectionProfile a23 = null; NetworkAdapter a24 = null; LanIdentifier a25 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("BluetoothLEDevice", "null", "UsbDevice", "null", "bool", "true"),
+            keywords("BluetoothLEDevice a = null; UsbDevice b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BluetoothLEDevice a = null; UsbDevice b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("BluetoothAdapter", "null", "NfcAdapter", "null", "UsbManager", "null", "WifiManager", "null", "ConnectivityManager", "null", "Network", "null", "def", "true"),
+            keywords("BluetoothAdapter a = null; NfcAdapter b = null; UsbManager c = null; WifiManager d = null; ConnectivityManager e = null; Network f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BluetoothAdapter a = null; NfcAdapter b = null; UsbManager c = null; WifiManager d = null; ConnectivityManager e = null; Network f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("BluetoothGatt", "null", "WifiManager", "null", "def", "true"),
+            keywords("BluetoothGatt a = null; WifiManager b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BluetoothGatt a = null; WifiManager b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun conn312ObjcHtmlPythonConfirm() {
+        // v0.1.312 connectivity audit: ObjC CBCentralManager and NFCNDEFReaderSession dye; HTML form and input and required dye as before, Python bleak and serial and nfcpy stay plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("CBCentralManager", "nil", "CBPeripheral", "nil", "CBPeripheralManager", "nil", "CBService", "nil", "CBCharacteristic", "nil", "CBDescriptor", "nil", "CBUUID", "nil", "NFCNDEFReaderSession", "nil", "NFCTagReaderSession", "nil", "NFCNDEFMessage", "nil", "NWPathMonitor", "nil", "BOOL", "YES"),
+            keywords("CBCentralManager *a0 = nil; CBPeripheral *a1 = nil; CBPeripheralManager *a2 = nil; CBService *a3 = nil; CBCharacteristic *a4 = nil; CBDescriptor *a5 = nil; CBUUID *a6 = nil; NFCNDEFReaderSession *a7 = nil; NFCTagReaderSession *a8 = nil; NFCNDEFMessage *a9 = nil; NWPathMonitor *a10 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CBCentralManager *a0 = nil; CBPeripheral *a1 = nil; CBPeripheralManager *a2 = nil; CBService *a3 = nil; CBCharacteristic *a4 = nil; CBDescriptor *a5 = nil; CBUUID *a6 = nil; NFCNDEFReaderSession *a7 = nil; NFCTagReaderSession *a8 = nil; NFCNDEFMessage *a9 = nil; NWPathMonitor *a10 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("CBCentralManager", "nil", "NFCNDEFReaderSession", "nil", "BOOL", "YES"),
+            keywords("CBCentralManager *a = nil; NFCNDEFReaderSession *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("CBCentralManager *a = nil; NFCNDEFReaderSession *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "import", "import", "True"),
+            keywords("import bleak\nimport serial\nimport nfcpy\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import bleak\nimport serial\nimport nfcpy\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "import", "True"),
+            keywords("import bleak\nimport serial\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import bleak\nimport serial\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 312; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 312; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 312\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 312\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 312\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 312\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 312\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 312\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 312; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 312; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 312\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 312\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 312\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 312\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 312; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 312; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 312; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 312; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("BluetoothAdapter true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BluetoothAdapter true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("BluetoothAdapter true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BluetoothAdapter true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

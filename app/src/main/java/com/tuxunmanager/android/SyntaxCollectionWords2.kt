@@ -258,3 +258,120 @@ internal val OBJECTIVE_C_CAM_WORDS = OBJECTIVE_C_NAV_WORDS + setOf(
 internal val PYTHON_CAM_WORDS = PYTHON_VALID_WORDS + setOf(
     "VideoCapture"
 )
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val KOTLIN_CONN_WORDS = KOTLIN_CAM_WORDS + setOf(
+    "BluetoothAdapter", "BluetoothDevice", "BluetoothSocket", "BluetoothServerSocket",
+    "BluetoothGatt", "BluetoothGattCharacteristic", "BluetoothGattService", "BluetoothGattDescriptor",
+    "BluetoothGattCallback", "BluetoothGattServer", "BluetoothGattServerCallback", "BluetoothManager",
+    "BluetoothProfile", "BluetoothClass", "BluetoothHeadset", "BluetoothA2dp",
+    "BluetoothHidDevice", "BluetoothLeScanner", "ScanCallback", "ScanResult",
+    "ScanSettings", "ScanFilter", "AdvertiseData", "AdvertiseSettings",
+    "BluetoothLeAdvertiser", "NfcAdapter", "NdefMessage", "NdefRecord",
+    "Tag", "IsoDep", "MifareClassic", "MifareUltralight",
+    "NfcA", "NfcB", "NfcF", "NfcV",
+    "UsbManager", "UsbDevice", "UsbInterface", "UsbEndpoint",
+    "UsbDeviceConnection", "UsbRequest", "UsbAccessory", "WifiManager",
+    "WifiInfo", "WifiConfiguration", "WifiNetworkSpecifier", "WifiNetworkSuggestion",
+    "ConnectivityManager", "Network", "NetworkCapabilities", "NetworkRequest",
+    "NetworkCallback"
+)
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val JAVA_CONN_WORDS = JAVA_CAM_WORDS + setOf(
+    "BluetoothAdapter", "BluetoothDevice", "BluetoothSocket", "BluetoothServerSocket",
+    "BluetoothGatt", "BluetoothGattCharacteristic", "BluetoothGattService", "BluetoothGattDescriptor",
+    "BluetoothGattCallback", "BluetoothGattServer", "BluetoothGattServerCallback", "BluetoothManager",
+    "BluetoothProfile", "BluetoothClass", "BluetoothHeadset", "BluetoothA2dp",
+    "BluetoothHidDevice", "BluetoothLeScanner", "ScanCallback", "ScanResult",
+    "ScanSettings", "ScanFilter", "AdvertiseData", "AdvertiseSettings",
+    "BluetoothLeAdvertiser", "NfcAdapter", "NdefMessage", "NdefRecord",
+    "Tag", "IsoDep", "MifareClassic", "MifareUltralight",
+    "NfcA", "NfcB", "NfcF", "NfcV",
+    "UsbManager", "UsbDevice", "UsbInterface", "UsbEndpoint",
+    "UsbDeviceConnection", "UsbRequest", "UsbAccessory", "WifiManager",
+    "WifiInfo", "WifiConfiguration", "WifiNetworkSpecifier", "WifiNetworkSuggestion",
+    "ConnectivityManager", "Network", "NetworkCapabilities", "NetworkRequest",
+    "NetworkCallback"
+)
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val JAVASCRIPT_CONN_WORDS = JAVASCRIPT_CAM_WORDS + setOf(
+    "Bluetooth", "BluetoothDevice", "BluetoothRemoteGATTServer", "BluetoothRemoteGATTService",
+    "BluetoothRemoteGATTCharacteristic", "BluetoothRemoteGATTDescriptor", "BluetoothAdvertisingEvent", "NDEFReader",
+    "NDEFWriter", "NDEFMessage", "NDEFRecord", "USB",
+    "USBDevice", "USBConfiguration", "USBInterface", "USBEndpoint",
+    "USBAlternateInterface", "USBInTransferResult", "USBOutTransferResult", "USBIsochronousInTransferResult",
+    "NetworkInformation"
+)
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val SWIFT_CONN_WORDS = SWIFT_CAM_WORDS + setOf(
+    "CBCentralManager", "CBPeripheral", "CBPeripheralManager", "CBService",
+    "CBCharacteristic", "CBDescriptor", "CBUUID", "CBAdvertisementData",
+    "NFCNDEFReaderSession", "NFCTagReaderSession", "NFCNDEFMessage", "NFCNDEFPayload",
+    "NWPathMonitor", "NWPath", "NWInterface", "NWParameters"
+)
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val DART_CONN_WORDS = DART_CAM_WORDS + setOf(
+    "BluetoothAdapterState", "BluetoothDevice", "BluetoothCharacteristic", "BluetoothService",
+    "BluetoothDescriptor", "ScanResult", "AdvertisementData", "FlutterBluePlus",
+    "NfcManager", "NfcTag", "Ndef", "NdefMessage",
+    "NdefRecord", "Connectivity", "ConnectivityResult", "NetworkInfo",
+    "UsbDevice", "UsbEvent", "UsbPort"
+)
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val SCALA_CONN_WORDS = SCALA_CAM_WORDS + setOf(
+    "BluetoothAdapter", "BluetoothDevice", "BluetoothSocket", "BluetoothServerSocket",
+    "BluetoothGatt", "BluetoothGattCharacteristic", "BluetoothGattService", "BluetoothGattDescriptor",
+    "BluetoothGattCallback", "BluetoothGattServer", "BluetoothGattServerCallback", "BluetoothManager",
+    "BluetoothProfile", "BluetoothClass", "BluetoothHeadset", "BluetoothA2dp",
+    "BluetoothHidDevice", "BluetoothLeScanner", "ScanCallback", "ScanResult",
+    "ScanSettings", "ScanFilter", "AdvertiseData", "AdvertiseSettings",
+    "BluetoothLeAdvertiser", "NfcAdapter", "NdefMessage", "NdefRecord",
+    "Tag", "IsoDep", "MifareClassic", "MifareUltralight",
+    "NfcA", "NfcB", "NfcF", "NfcV",
+    "UsbManager", "UsbDevice", "UsbInterface", "UsbEndpoint",
+    "UsbDeviceConnection", "UsbRequest", "UsbAccessory", "WifiManager",
+    "WifiInfo", "WifiConfiguration", "WifiNetworkSpecifier", "WifiNetworkSuggestion",
+    "ConnectivityManager", "Network", "NetworkCapabilities", "NetworkRequest",
+    "NetworkCallback"
+)
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val CSHARP_CONN_WORDS = CSHARP_CAM_WORDS + setOf(
+    "BluetoothDevice", "BluetoothLEDevice", "GattDeviceService", "GattCharacteristic",
+    "GattDescriptor", "GattSession", "GattValueChangedEventArgs", "DeviceInformation",
+    "DeviceWatcher", "DevicePicker", "ProximityDevice", "PeerFinder",
+    "PeerInformation", "NdefMessage", "NdefRecord", "UsbDevice",
+    "UsbBulkInPipe", "UsbBulkOutPipe", "UsbControlRequestType", "UsbEndpointDescriptor",
+    "UsbInterfaceDescriptor", "UsbConfigurationDescriptor", "NetworkInformation", "ConnectionProfile",
+    "NetworkAdapter", "LanIdentifier"
+)
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val GROOVY_CONN_WORDS = GROOVY_CAM_WORDS + setOf(
+    "BluetoothAdapter", "BluetoothDevice", "BluetoothSocket", "BluetoothServerSocket",
+    "BluetoothGatt", "BluetoothGattCharacteristic", "BluetoothGattService", "BluetoothGattDescriptor",
+    "BluetoothGattCallback", "BluetoothGattServer", "BluetoothGattServerCallback", "BluetoothManager",
+    "BluetoothProfile", "BluetoothClass", "BluetoothHeadset", "BluetoothA2dp",
+    "BluetoothHidDevice", "BluetoothLeScanner", "ScanCallback", "ScanResult",
+    "ScanSettings", "ScanFilter", "AdvertiseData", "AdvertiseSettings",
+    "BluetoothLeAdvertiser", "NfcAdapter", "NdefMessage", "NdefRecord",
+    "Tag", "IsoDep", "MifareClassic", "MifareUltralight",
+    "NfcA", "NfcB", "NfcF", "NfcV",
+    "UsbManager", "UsbDevice", "UsbInterface", "UsbEndpoint",
+    "UsbDeviceConnection", "UsbRequest", "UsbAccessory", "WifiManager",
+    "WifiInfo", "WifiConfiguration", "WifiNetworkSpecifier", "WifiNetworkSuggestion",
+    "ConnectivityManager", "Network", "NetworkCapabilities", "NetworkRequest",
+    "NetworkCallback"
+)
+
+/** Connectivity words beside the previous audit set. (v0.1.312 connectivity audit). */
+internal val OBJECTIVE_C_CONN_WORDS = OBJECTIVE_C_CAM_WORDS + setOf(
+    "CBCentralManager", "CBPeripheral", "CBPeripheralManager", "CBService",
+    "CBCharacteristic", "CBDescriptor", "CBUUID", "NFCNDEFReaderSession",
+    "NFCTagReaderSession", "NFCNDEFMessage", "NWPathMonitor"
+)
