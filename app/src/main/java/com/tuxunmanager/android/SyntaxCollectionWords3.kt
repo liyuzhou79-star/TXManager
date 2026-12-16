@@ -422,3 +422,204 @@ internal val OBJECTIVE_C_UPDATE_WORDS = OBJECTIVE_C_LINK_WORDS + setOf(
     "ForceUpdateManager", "AppUpdateManager", "AppUpdateInfo", "InstallState",
     "ReviewManager", "InAppUpdate"
 )
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val KOTLIN_CRASH_WORDS = KOTLIN_UPDATE_WORDS + setOf(
+    "FirebaseCrashlytics", "FirebaseAnalytics", "FirebasePerformance", "Crashlytics",
+    "Analytics", "Sentry", "SentryOptions", "SentryEvent",
+    "SentryLevel", "SentryAndroid", "SentryAndroidOptions", "SentryFragmentLifecycleCallbacks",
+    "SentryOkHttpInterceptor", "SentryTimberTree", "Breadcrumb", "Hub",
+    "Bugsnag", "BugsnagClient", "OnErrorCallback", "OnBreadcrumbCallback",
+    "AppCenter", "Crashes", "AppCenterLog", "ErrorReport",
+    "ErrorAttachmentLog", "CrashesListener", "AbstractCrashesListener", "ACRA",
+    "AcraCore", "AcraHttpSender", "AcraMailSender", "AcraToast",
+    "ReportSender", "ReportSenderFactory", "CrashReportData", "CrashReport",
+    "CrashHandler", "CrashReporter", "CrashListener", "CrashInfo",
+    "UncaughtExceptionHandler", "Instabug", "InstabugLog", "Embrace",
+    "Datadog", "DatadogConfig", "RumMonitor", "NewRelic",
+    "Amplitude", "AmplitudeClient", "Mixpanel", "MixpanelAPI",
+    "Segment", "AnalyticsClient", "GoogleAnalytics", "Tracker",
+    "HitBuilders", "Flurry", "FlurryAgent", "Countly",
+    "Matomo", "MobclickAgent", "UMConfigure", "UMCrash",
+    "Bugly", "UserStrategy", "BuglyStrategy", "SensorsData",
+    "SensorsDataAPI", "SAConfigOptions", "AppMetrica", "YandexMetrica",
+    "Adjust", "AdjustConfig", "AdjustEvent", "AnalyticsEvent",
+    "AnalyticsManager", "AnalyticsTracker", "EventTracker", "ScreenTracker",
+    "Performance", "Trace", "HttpMetric", "CustomKeysAndValues",
+    "LeakCanary", "AppWatcher", "Rollbar", "RaygunClient",
+    "Airbrake", "Honeybadger", "LogRocket"
+)
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val JAVA_CRASH_WORDS = JAVA_UPDATE_WORDS + setOf(
+    "FirebaseCrashlytics", "FirebaseAnalytics", "FirebasePerformance", "Crashlytics",
+    "Analytics", "Sentry", "SentryOptions", "SentryEvent",
+    "SentryLevel", "SentryAndroid", "SentryAndroidOptions", "SentryFragmentLifecycleCallbacks",
+    "SentryOkHttpInterceptor", "SentryTimberTree", "Breadcrumb", "Hub",
+    "Bugsnag", "BugsnagClient", "OnErrorCallback", "OnBreadcrumbCallback",
+    "AppCenter", "Crashes", "AppCenterLog", "ErrorReport",
+    "ErrorAttachmentLog", "CrashesListener", "AbstractCrashesListener", "ACRA",
+    "AcraCore", "AcraHttpSender", "AcraMailSender", "AcraToast",
+    "ReportSender", "ReportSenderFactory", "CrashReportData", "CrashReport",
+    "CrashHandler", "CrashReporter", "CrashListener", "CrashInfo",
+    "UncaughtExceptionHandler", "Instabug", "InstabugLog", "Embrace",
+    "Datadog", "DatadogConfig", "RumMonitor", "NewRelic",
+    "Amplitude", "AmplitudeClient", "Mixpanel", "MixpanelAPI",
+    "Segment", "AnalyticsClient", "GoogleAnalytics", "Tracker",
+    "HitBuilders", "Flurry", "FlurryAgent", "Countly",
+    "Matomo", "MobclickAgent", "UMConfigure", "UMCrash",
+    "Bugly", "UserStrategy", "BuglyStrategy", "SensorsData",
+    "SensorsDataAPI", "SAConfigOptions", "AppMetrica", "YandexMetrica",
+    "Adjust", "AdjustConfig", "AdjustEvent", "AnalyticsEvent",
+    "AnalyticsManager", "AnalyticsTracker", "EventTracker", "ScreenTracker",
+    "Performance", "Trace", "HttpMetric", "CustomKeysAndValues",
+    "LeakCanary", "AppWatcher", "Rollbar", "RaygunClient",
+    "Airbrake", "Honeybadger", "LogRocket"
+)
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val JAVASCRIPT_CRASH_WORDS = JAVASCRIPT_PERM_WORDS + setOf(
+    "Sentry", "SentryClient", "BrowserClient", "NodeClient",
+    "Hub", "Scope", "Breadcrumb", "SentryEvent",
+    "EventHint", "CaptureContext", "BrowserTracing", "Replay",
+    "ReplayIntegration", "FeedbackIntegration", "ProfilingIntegration", "HttpContext",
+    "ExtraErrorData", "CaptureConsole", "Dedupe", "LinkedErrors",
+    "RewriteFrames", "GlobalHandlers", "TryCatch", "Breadcrumbs",
+    "InboundFilters", "FunctionToString", "OnUncaughtException", "OnUnhandledRejection",
+    "ContextLines", "LocalVariables", "RequestData", "Bugsnag",
+    "Amplitude", "Mixpanel", "Segment", "Analytics",
+    "AnalyticsBrowser", "GoogleAnalytics", "ReactGA", "FirebaseAnalytics",
+    "FirebaseCrashlytics", "Crashlytics", "AppCenter", "Crashes",
+    "Datadog", "datadogRum", "NewRelic", "Rollbar",
+    "Airbrake", "Honeybadger", "LogRocket", "FullStory",
+    "Hotjar", "Clarity", "Plausible", "Matomo",
+    "Countly", "Adjust", "Instabug", "Embrace"
+)
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val SWIFT_CRASH_WORDS = SWIFT_UPDATE_WORDS + setOf(
+    "Crashlytics", "Analytics", "FirebaseCrashlytics", "FirebaseAnalytics",
+    "FirebasePerformance", "Sentry", "SentrySDK", "SentryOptions",
+    "SentryEvent", "Breadcrumb", "Hub", "Bugsnag",
+    "BugsnagConfiguration", "BugsnagBreadcrumb", "BugsnagError", "BugsnagSession",
+    "AppCenter", "Crashes", "ErrorReport", "Instabug",
+    "Embrace", "Datadog", "RUMMonitor", "Amplitude",
+    "Mixpanel", "MixpanelInstance", "Segment", "GAI",
+    "GAITracker", "Flurry", "Countly", "Matomo",
+    "Adjust", "ADJConfig", "ADJEvent", "AppMetrica",
+    "AMAAppMetrica", "NewRelic", "NRLogger", "Performance",
+    "Trace", "HTTPMetric", "MetricKit", "MXMetricManager",
+    "MXMetricPayload", "MXDiagnosticPayload", "MXCrashDiagnostic", "MXHangDiagnostic",
+    "MXCPUExceptionDiagnostic", "MXDiskWriteExceptionDiagnostic", "PLCrashReporter", "PLCrashReport",
+    "KSCrash", "KSCrashInstallation", "CrashReporter", "CrashReport",
+    "AnalyticsManager", "AnalyticsTracker", "EventTracker", "Rollbar",
+    "Airbrake", "Honeybadger"
+)
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val DART_CRASH_WORDS = DART_UPDATE_WORDS + setOf(
+    "FirebaseCrashlytics", "FirebaseAnalytics", "FirebasePerformance", "Crashlytics",
+    "Analytics", "Sentry", "SentryOptions", "SentryEvent",
+    "Breadcrumb", "Scope", "Hub", "SentryNavigatorObserver",
+    "SentryHttpClient", "Bugsnag", "AppCenter", "Instabug",
+    "Mixpanel", "Segment", "Adjust", "AdjustConfig",
+    "AdjustEvent", "Countly", "Matomo", "Flurry",
+    "NewRelic", "Datadog", "DatadogSdk", "FirebaseAnalyticsObserver",
+    "AnalyticsObserver", "CrashReport", "ErrorReport", "FlutterErrorDetails",
+    "Catcher", "CatcherOptions", "CatcherLogger", "ReportMode",
+    "DialogReportMode", "PageReportMode", "SilentReportMode", "ConsoleHandler",
+    "HttpHandler", "EmailManualHandler", "AnalyticsManager", "AnalyticsTracker",
+    "EventTracker", "Rollbar", "Honeybadger", "LogRocket"
+)
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val SCALA_CRASH_WORDS = SCALA_UPDATE_WORDS + setOf(
+    "FirebaseCrashlytics", "FirebaseAnalytics", "FirebasePerformance", "Crashlytics",
+    "Analytics", "Sentry", "SentryOptions", "SentryEvent",
+    "SentryLevel", "SentryAndroid", "SentryAndroidOptions", "SentryFragmentLifecycleCallbacks",
+    "SentryOkHttpInterceptor", "SentryTimberTree", "Breadcrumb", "Hub",
+    "Bugsnag", "BugsnagClient", "OnErrorCallback", "OnBreadcrumbCallback",
+    "AppCenter", "Crashes", "AppCenterLog", "ErrorReport",
+    "ErrorAttachmentLog", "CrashesListener", "AbstractCrashesListener", "ACRA",
+    "AcraCore", "AcraHttpSender", "AcraMailSender", "AcraToast",
+    "ReportSender", "ReportSenderFactory", "CrashReportData", "CrashReport",
+    "CrashHandler", "CrashReporter", "CrashListener", "CrashInfo",
+    "UncaughtExceptionHandler", "Instabug", "InstabugLog", "Embrace",
+    "Datadog", "DatadogConfig", "RumMonitor", "NewRelic",
+    "Amplitude", "AmplitudeClient", "Mixpanel", "MixpanelAPI",
+    "Segment", "AnalyticsClient", "GoogleAnalytics", "Tracker",
+    "HitBuilders", "Flurry", "FlurryAgent", "Countly",
+    "Matomo", "MobclickAgent", "UMConfigure", "UMCrash",
+    "Bugly", "UserStrategy", "BuglyStrategy", "SensorsData",
+    "SensorsDataAPI", "SAConfigOptions", "AppMetrica", "YandexMetrica",
+    "Adjust", "AdjustConfig", "AdjustEvent", "AnalyticsEvent",
+    "AnalyticsManager", "AnalyticsTracker", "EventTracker", "ScreenTracker",
+    "Performance", "Trace", "HttpMetric", "CustomKeysAndValues",
+    "LeakCanary", "AppWatcher", "Rollbar", "RaygunClient",
+    "Airbrake", "Honeybadger", "LogRocket"
+)
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val CSHARP_CRASH_WORDS = CSHARP_UPDATE_WORDS + setOf(
+    "AppCenter", "Crashes", "Analytics", "ErrorReport",
+    "ErrorAttachmentLog", "AppCenterLog", "SentrySdk", "SentryOptions",
+    "SentryEvent", "Breadcrumb", "Scope", "Hub",
+    "Bugsnag", "Amplitude", "Mixpanel", "Segment",
+    "AnalyticsClient", "GoogleAnalytics", "Tracker", "Flurry",
+    "Countly", "Matomo", "Adjust", "AdjustConfig",
+    "AdjustEvent", "AppMetrica", "YandexMetrica", "NewRelic",
+    "Datadog", "Instabug", "Embrace", "FirebaseCrashlytics",
+    "FirebaseAnalytics", "Crashlytics", "CrashReport", "CrashHandler",
+    "UnhandledExceptionEventArgs", "FirstChanceExceptionEventArgs", "ApplicationInsights", "TelemetryClient",
+    "TelemetryConfiguration", "ExceptionTelemetry", "EventTelemetry", "TraceTelemetry",
+    "MetricTelemetry", "PageViewTelemetry", "RequestTelemetry", "DependencyTelemetry",
+    "AvailabilityTelemetry", "HockeyClient", "HockeyApp", "RaygunClient",
+    "RaygunMessage", "Rollbar", "RollbarConfig", "Airbrake",
+    "Honeybadger", "AnalyticsManager", "AnalyticsTracker", "EventTracker",
+    "LogRocket"
+)
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val GROOVY_CRASH_WORDS = GROOVY_UPDATE_WORDS + setOf(
+    "FirebaseCrashlytics", "FirebaseAnalytics", "FirebasePerformance", "Crashlytics",
+    "Analytics", "Sentry", "SentryOptions", "SentryEvent",
+    "SentryLevel", "SentryAndroid", "SentryAndroidOptions", "SentryFragmentLifecycleCallbacks",
+    "SentryOkHttpInterceptor", "SentryTimberTree", "Breadcrumb", "Hub",
+    "Bugsnag", "BugsnagClient", "OnErrorCallback", "OnBreadcrumbCallback",
+    "AppCenter", "Crashes", "AppCenterLog", "ErrorReport",
+    "ErrorAttachmentLog", "CrashesListener", "AbstractCrashesListener", "ACRA",
+    "AcraCore", "AcraHttpSender", "AcraMailSender", "AcraToast",
+    "ReportSender", "ReportSenderFactory", "CrashReportData", "CrashReport",
+    "CrashHandler", "CrashReporter", "CrashListener", "CrashInfo",
+    "UncaughtExceptionHandler", "Instabug", "InstabugLog", "Embrace",
+    "Datadog", "DatadogConfig", "RumMonitor", "NewRelic",
+    "Amplitude", "AmplitudeClient", "Mixpanel", "MixpanelAPI",
+    "Segment", "AnalyticsClient", "GoogleAnalytics", "Tracker",
+    "HitBuilders", "Flurry", "FlurryAgent", "Countly",
+    "Matomo", "MobclickAgent", "UMConfigure", "UMCrash",
+    "Bugly", "UserStrategy", "BuglyStrategy", "SensorsData",
+    "SensorsDataAPI", "SAConfigOptions", "AppMetrica", "YandexMetrica",
+    "Adjust", "AdjustConfig", "AdjustEvent", "AnalyticsEvent",
+    "AnalyticsManager", "AnalyticsTracker", "EventTracker", "ScreenTracker",
+    "Performance", "Trace", "HttpMetric", "CustomKeysAndValues",
+    "LeakCanary", "AppWatcher", "Rollbar", "RaygunClient",
+    "Airbrake", "Honeybadger", "LogRocket"
+)
+
+/** Crash-reporting words beside the previous audit set. (v0.1.334 crash audit). */
+internal val OBJECTIVE_C_CRASH_WORDS = OBJECTIVE_C_UPDATE_WORDS + setOf(
+    "FIRCrashlytics", "FIRAnalytics", "FIRPerformance", "FIRTrace",
+    "FIRHTTPMetric", "FIRApp", "Crashlytics", "Analytics",
+    "Sentry", "SentrySDK", "SentryOptions", "SentryEvent",
+    "SentryBreadcrumb", "SentryScope", "SentryHub", "Bugsnag",
+    "BugsnagConfiguration", "BugsnagBreadcrumb", "BugsnagError", "AppCenter",
+    "MSAppCenter", "MSCrashes", "MSAnalytics", "MSErrorReport",
+    "Instabug", "Embrace", "Datadog", "Amplitude",
+    "Mixpanel", "SEGAnalytics", "GAI", "GAITracker",
+    "Flurry", "Countly", "Matomo", "Adjust",
+    "ADJConfig", "ADJEvent", "AppMetrica", "AMAAppMetrica",
+    "NewRelic", "MetricKit", "MXMetricManager", "MXMetricPayload",
+    "MXDiagnosticPayload", "MXCrashDiagnostic", "PLCrashReporter", "PLCrashReport",
+    "KSCrash", "CrashReporter", "CrashReport", "Rollbar",
+    "Airbrake", "Honeybadger"
+)
