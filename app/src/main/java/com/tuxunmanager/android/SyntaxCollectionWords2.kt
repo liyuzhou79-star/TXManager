@@ -375,3 +375,83 @@ internal val OBJECTIVE_C_CONN_WORDS = OBJECTIVE_C_CAM_WORDS + setOf(
     "CBCharacteristic", "CBDescriptor", "CBUUID", "NFCNDEFReaderSession",
     "NFCTagReaderSession", "NFCNDEFMessage", "NWPathMonitor"
 )
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val KOTLIN_POWER_WORDS = KOTLIN_CONN_WORDS + setOf(
+    "BatteryManager", "PowerManager", "WakeLock", "Vibrator",
+    "VibrationEffect", "VibrationAttributes", "VibratorManager", "HapticFeedbackConstants",
+    "BatteryStats", "PowerStats", "ThermalService", "PowerManagerInternal",
+    "DeviceIdleManager", "JobScheduler", "WorkManager", "WorkRequest",
+    "OneTimeWorkRequest", "PeriodicWorkRequest", "Worker", "CoroutineWorker",
+    "ListenableWorker", "WorkInfo", "Constraints", "BackoffPolicy",
+    "LocalHapticFeedback", "HapticFeedback", "HapticFeedbackType"
+)
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val JAVA_POWER_WORDS = JAVA_CONN_WORDS + setOf(
+    "BatteryManager", "PowerManager", "WakeLock", "Vibrator",
+    "VibrationEffect", "VibrationAttributes", "VibratorManager", "HapticFeedbackConstants",
+    "BatteryStats", "PowerStats", "ThermalService", "PowerManagerInternal",
+    "DeviceIdleManager", "JobScheduler", "WorkManager", "WorkRequest",
+    "OneTimeWorkRequest", "PeriodicWorkRequest", "Worker", "CoroutineWorker",
+    "ListenableWorker", "WorkInfo", "Constraints", "BackoffPolicy",
+    "LocalHapticFeedback", "HapticFeedback", "HapticFeedbackType"
+)
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val JAVASCRIPT_POWER_WORDS = JAVASCRIPT_CONN_WORDS + setOf(
+    "BatteryManager", "VibrationPattern", "GamepadHapticActuator", "Gamepad",
+    "GamepadButton", "GamepadEvent", "GamepadPose"
+)
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val SWIFT_POWER_WORDS = SWIFT_CONN_WORDS + setOf(
+    "UIDevice", "CHHapticEngine", "CHHapticPattern", "CHHapticEvent",
+    "CHHapticPatternPlayer", "CHHapticAdvancedPatternPlayer", "CHHapticDynamicParameter", "CHHapticParameterCurve",
+    "UINotificationFeedbackGenerator", "UIImpactFeedbackGenerator", "UISelectionFeedbackGenerator", "UIFeedbackGenerator"
+)
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val DART_POWER_WORDS = DART_CONN_WORDS + setOf(
+    "Battery", "BatteryState", "BatteryPlus", "Vibration",
+    "HapticFeedback", "SystemSound", "WakelockPlus", "Wakelock",
+    "DeviceInfoPlugin", "AndroidDeviceInfo", "IosDeviceInfo", "PackageInfo",
+    "PackageInfoPlus"
+)
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val SCALA_POWER_WORDS = SCALA_CONN_WORDS + setOf(
+    "BatteryManager", "PowerManager", "WakeLock", "Vibrator",
+    "VibrationEffect", "VibrationAttributes", "VibratorManager", "HapticFeedbackConstants",
+    "BatteryStats", "PowerStats", "ThermalService", "PowerManagerInternal",
+    "DeviceIdleManager", "JobScheduler", "WorkManager", "WorkRequest",
+    "OneTimeWorkRequest", "PeriodicWorkRequest", "Worker", "CoroutineWorker",
+    "ListenableWorker", "WorkInfo", "Constraints", "BackoffPolicy",
+    "LocalHapticFeedback", "HapticFeedback", "HapticFeedbackType"
+)
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val CSHARP_POWER_WORDS = CSHARP_CONN_WORDS + setOf(
+    "Battery", "BatteryStatus", "PowerStatus", "PowerLineStatus",
+    "BatteryChargeStatus", "VibrationDevice", "VibrationAccessStatus", "Gamepad",
+    "GamepadReading", "GamepadVibration", "RawGameController", "ForceFeedbackMotor",
+    "HapticFeedback", "SimpleHapticsController", "SimpleHapticsControllerFeedback", "PowerManager",
+    "EnergySaverStatus", "BatteryReport", "AggregateBattery", "BatteryAggregateReport"
+)
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val GROOVY_POWER_WORDS = GROOVY_CONN_WORDS + setOf(
+    "BatteryManager", "PowerManager", "WakeLock", "Vibrator",
+    "VibrationEffect", "VibrationAttributes", "VibratorManager", "HapticFeedbackConstants",
+    "BatteryStats", "PowerStats", "ThermalService", "PowerManagerInternal",
+    "DeviceIdleManager", "JobScheduler", "WorkManager", "WorkRequest",
+    "OneTimeWorkRequest", "PeriodicWorkRequest", "Worker", "CoroutineWorker",
+    "ListenableWorker", "WorkInfo", "Constraints", "BackoffPolicy",
+    "LocalHapticFeedback", "HapticFeedback", "HapticFeedbackType"
+)
+
+/** Battery and power and vibration words beside the previous audit set. (v0.1.313 battery and power and vibration audit). */
+internal val OBJECTIVE_C_POWER_WORDS = OBJECTIVE_C_CONN_WORDS + setOf(
+    "UIDevice", "CHHapticEngine", "CHHapticPattern", "CHHapticEvent",
+    "UINotificationFeedbackGenerator", "UIImpactFeedbackGenerator", "UISelectionFeedbackGenerator"
+)

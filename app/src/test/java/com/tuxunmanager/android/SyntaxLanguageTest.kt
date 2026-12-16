@@ -65842,4 +65842,419 @@ class SyntaxLanguageTest {
             strings("BluetoothAdapter true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun power313KotlinJavaJsSwift() {
+        // v0.1.313 battery and power and vibration audit: Kotlin BatteryManager and PowerManager, Java BatteryManager and Vibrator, JS BatteryManager and navigator, Swift UIDevice and ProcessInfo dye; getBattery and vibrate stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "BatteryManager", "val", "PowerManager", "val", "WakeLock", "val", "Vibrator", "val", "VibrationEffect", "val", "VibrationAttributes", "val", "VibratorManager", "val", "HapticFeedbackConstants", "val", "BatteryStats", "val", "PowerStats", "val", "ThermalService", "val", "PowerManagerInternal", "val", "DeviceIdleManager", "val", "AlarmManager", "val", "JobScheduler", "val", "WorkManager", "val", "WorkRequest", "val", "OneTimeWorkRequest", "val", "PeriodicWorkRequest", "val", "Worker", "val", "CoroutineWorker", "val", "ListenableWorker", "val", "WorkInfo", "val", "Constraints", "val", "BackoffPolicy", "val", "LocalHapticFeedback", "val", "HapticFeedback", "val", "HapticFeedbackType", "val", "true"),
+            keywords("val a0: BatteryManager = x; val a1: PowerManager = x; val a2: WakeLock = x; val a3: Vibrator = x; val a4: VibrationEffect = x; val a5: VibrationAttributes = x; val a6: VibratorManager = x; val a7: HapticFeedbackConstants = x; val a8: BatteryStats = x; val a9: PowerStats = x; val a10: ThermalService = x; val a11: PowerManagerInternal = x; val a12: DeviceIdleManager = x; val a13: AlarmManager = x; val a14: JobScheduler = x; val a15: WorkManager = x; val a16: WorkRequest = x; val a17: OneTimeWorkRequest = x; val a18: PeriodicWorkRequest = x; val a19: Worker = x; val a20: CoroutineWorker = x; val a21: ListenableWorker = x; val a22: WorkInfo = x; val a23: Constraints = x; val a24: BackoffPolicy = x; val a25: LocalHapticFeedback = x; val a26: HapticFeedback = x; val a27: HapticFeedbackType = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: BatteryManager = x; val a1: PowerManager = x; val a2: WakeLock = x; val a3: Vibrator = x; val a4: VibrationEffect = x; val a5: VibrationAttributes = x; val a6: VibratorManager = x; val a7: HapticFeedbackConstants = x; val a8: BatteryStats = x; val a9: PowerStats = x; val a10: ThermalService = x; val a11: PowerManagerInternal = x; val a12: DeviceIdleManager = x; val a13: AlarmManager = x; val a14: JobScheduler = x; val a15: WorkManager = x; val a16: WorkRequest = x; val a17: OneTimeWorkRequest = x; val a18: PeriodicWorkRequest = x; val a19: Worker = x; val a20: CoroutineWorker = x; val a21: ListenableWorker = x; val a22: WorkInfo = x; val a23: Constraints = x; val a24: BackoffPolicy = x; val a25: LocalHapticFeedback = x; val a26: HapticFeedback = x; val a27: HapticFeedbackType = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "BatteryManager", "val", "PowerManager", "val", "Vibrator", "val", "WorkManager", "val", "true"),
+            keywords("val a: BatteryManager = ba; val b: PowerManager = pm; val c: Vibrator = v; val d: WorkManager = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: BatteryManager = ba; val b: PowerManager = pm; val c: Vibrator = v; val d: WorkManager = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("BatteryManager", "null", "PowerManager", "null", "WakeLock", "null", "Vibrator", "null", "VibrationEffect", "null", "VibrationAttributes", "null", "VibratorManager", "null", "HapticFeedbackConstants", "null", "BatteryStats", "null", "PowerStats", "null", "ThermalService", "null", "PowerManagerInternal", "null", "DeviceIdleManager", "null", "AlarmManager", "null", "JobScheduler", "null", "WorkManager", "null", "WorkRequest", "null", "OneTimeWorkRequest", "null", "PeriodicWorkRequest", "null", "Worker", "null", "CoroutineWorker", "null", "ListenableWorker", "null", "WorkInfo", "null", "Constraints", "null", "BackoffPolicy", "null", "LocalHapticFeedback", "null", "HapticFeedback", "null", "HapticFeedbackType", "null", "boolean", "true"),
+            keywords("BatteryManager a0 = null; PowerManager a1 = null; WakeLock a2 = null; Vibrator a3 = null; VibrationEffect a4 = null; VibrationAttributes a5 = null; VibratorManager a6 = null; HapticFeedbackConstants a7 = null; BatteryStats a8 = null; PowerStats a9 = null; ThermalService a10 = null; PowerManagerInternal a11 = null; DeviceIdleManager a12 = null; AlarmManager a13 = null; JobScheduler a14 = null; WorkManager a15 = null; WorkRequest a16 = null; OneTimeWorkRequest a17 = null; PeriodicWorkRequest a18 = null; Worker a19 = null; CoroutineWorker a20 = null; ListenableWorker a21 = null; WorkInfo a22 = null; Constraints a23 = null; BackoffPolicy a24 = null; LocalHapticFeedback a25 = null; HapticFeedback a26 = null; HapticFeedbackType a27 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BatteryManager a0 = null; PowerManager a1 = null; WakeLock a2 = null; Vibrator a3 = null; VibrationEffect a4 = null; VibrationAttributes a5 = null; VibratorManager a6 = null; HapticFeedbackConstants a7 = null; BatteryStats a8 = null; PowerStats a9 = null; ThermalService a10 = null; PowerManagerInternal a11 = null; DeviceIdleManager a12 = null; AlarmManager a13 = null; JobScheduler a14 = null; WorkManager a15 = null; WorkRequest a16 = null; OneTimeWorkRequest a17 = null; PeriodicWorkRequest a18 = null; Worker a19 = null; CoroutineWorker a20 = null; ListenableWorker a21 = null; WorkInfo a22 = null; Constraints a23 = null; BackoffPolicy a24 = null; LocalHapticFeedback a25 = null; HapticFeedback a26 = null; HapticFeedbackType a27 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("BatteryManager", "null", "Vibrator", "null", "boolean", "true"),
+            keywords("BatteryManager a = null; Vibrator b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BatteryManager a = null; Vibrator b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "BatteryManager", "let", "let", "VibrationPattern", "let", "GamepadHapticActuator", "let", "Gamepad", "let", "GamepadButton", "let", "GamepadEvent", "let", "GamepadPose", "const", "navigator", "const", "navigator", "const", "true"),
+            keywords("let a0: BatteryManager = x; let a1: BatteryStatusEvent = x; let a2: VibrationPattern = x; let a3: GamepadHapticActuator = x; let a4: Gamepad = x; let a5: GamepadButton = x; let a6: GamepadEvent = x; let a7: GamepadPose = x; const b = navigator.getBattery; const v = navigator.vibrate; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a0: BatteryManager = x; let a1: BatteryStatusEvent = x; let a2: VibrationPattern = x; let a3: GamepadHapticActuator = x; let a4: Gamepad = x; let a5: GamepadButton = x; let a6: GamepadEvent = x; let a7: GamepadPose = x; const b = navigator.getBattery; const v = navigator.vibrate; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("const", "await", "navigator", "navigator", "let", "BatteryManager", "const", "true"),
+            keywords("const b = await navigator.getBattery; navigator.vibrate; let a: BatteryManager = d; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("const b = await navigator.getBattery; navigator.vibrate; let a: BatteryManager = d; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "BatteryManager", "let", "Gamepad", "const", "navigator", "const", "navigator", "const", "boolean", "true"),
+            keywords("let a: BatteryManager = d; let b: Gamepad = u; const b2 = navigator.getBattery; const v2 = navigator.vibrate; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: BatteryManager = d; let b: Gamepad = u; const b2 = navigator.getBattery; const v2 = navigator.vibrate; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Gamepad", "let", "BatteryManager", "const", "true"),
+            keywords("let a: Gamepad = r; let b: BatteryManager = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Gamepad = r; let b: BatteryManager = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "UIDevice", "var", "ProcessInfo", "var", "CHHapticEngine", "var", "CHHapticPattern", "var", "CHHapticEvent", "var", "CHHapticPatternPlayer", "var", "CHHapticAdvancedPatternPlayer", "var", "CHHapticDynamicParameter", "var", "CHHapticParameterCurve", "var", "UINotificationFeedbackGenerator", "var", "UIImpactFeedbackGenerator", "var", "UISelectionFeedbackGenerator", "var", "UIFeedbackGenerator", "var", "var", "let", "true"),
+            keywords("var a0: UIDevice = x; var a1: ProcessInfo = x; var a2: CHHapticEngine = x; var a3: CHHapticPattern = x; var a4: CHHapticEvent = x; var a5: CHHapticPatternPlayer = x; var a6: CHHapticAdvancedPatternPlayer = x; var a7: CHHapticDynamicParameter = x; var a8: CHHapticParameterCurve = x; var a9: UINotificationFeedbackGenerator = x; var a10: UIImpactFeedbackGenerator = x; var a11: UISelectionFeedbackGenerator = x; var a12: UIFeedbackGenerator = x; var a13: NSProcessInfo = x; var a14: IOPowerSources = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: UIDevice = x; var a1: ProcessInfo = x; var a2: CHHapticEngine = x; var a3: CHHapticPattern = x; var a4: CHHapticEvent = x; var a5: CHHapticPatternPlayer = x; var a6: CHHapticAdvancedPatternPlayer = x; var a7: CHHapticDynamicParameter = x; var a8: CHHapticParameterCurve = x; var a9: UINotificationFeedbackGenerator = x; var a10: UIImpactFeedbackGenerator = x; var a11: UISelectionFeedbackGenerator = x; var a12: UIFeedbackGenerator = x; var a13: NSProcessInfo = x; var a14: IOPowerSources = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "UIDevice", "var", "CHHapticEngine", "let", "true"),
+            keywords("var a: UIDevice = c; var b: CHHapticEngine = m; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: UIDevice = c; var b: CHHapticEngine = m; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun power313DartScalaCsGroovy() {
+        // v0.1.313 battery and power and vibration audit: Dart Battery and HapticFeedback, Scala BatteryManager and Vibrator, C# Battery and Gamepad, Groovy BatteryManager and Vibrator dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Battery", "var", "BatteryState", "var", "BatteryPlus", "var", "Vibration", "var", "HapticFeedback", "var", "SystemSound", "var", "WakelockPlus", "var", "Wakelock", "var", "DeviceInfoPlugin", "var", "AndroidDeviceInfo", "var", "IosDeviceInfo", "var", "PackageInfo", "var", "PackageInfoPlus", "var", "true"),
+            keywords("var a0: Battery = x; var a1: BatteryState = x; var a2: BatteryPlus = x; var a3: Vibration = x; var a4: HapticFeedback = x; var a5: SystemSound = x; var a6: WakelockPlus = x; var a7: Wakelock = x; var a8: DeviceInfoPlugin = x; var a9: AndroidDeviceInfo = x; var a10: IosDeviceInfo = x; var a11: PackageInfo = x; var a12: PackageInfoPlus = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: Battery = x; var a1: BatteryState = x; var a2: BatteryPlus = x; var a3: Vibration = x; var a4: HapticFeedback = x; var a5: SystemSound = x; var a6: WakelockPlus = x; var a7: Wakelock = x; var a8: DeviceInfoPlugin = x; var a9: AndroidDeviceInfo = x; var a10: IosDeviceInfo = x; var a11: PackageInfo = x; var a12: PackageInfoPlus = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Battery", "var", "HapticFeedback", "var", "true"),
+            keywords("var a: Battery = f; var b: HapticFeedback = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Battery = f; var b: HapticFeedback = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "BatteryManager", "null", "val", "PowerManager", "null", "val", "Vibrator", "null", "val", "AlarmManager", "null", "val", "WorkManager", "null", "val", "Worker", "null", "val", "true"),
+            keywords("val a: BatteryManager = null; val b: PowerManager = null; val c: Vibrator = null; val d: AlarmManager = null; val e: WorkManager = null; val f: Worker = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: BatteryManager = null; val b: PowerManager = null; val c: Vibrator = null; val d: AlarmManager = null; val e: WorkManager = null; val f: Worker = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "VibrationEffect", "null", "val", "AlarmManager", "null", "val", "true"),
+            keywords("val a: VibrationEffect = null; val b: AlarmManager = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: VibrationEffect = null; val b: AlarmManager = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("Battery", "null", "BatteryStatus", "null", "PowerStatus", "null", "PowerLineStatus", "null", "BatteryChargeStatus", "null", "VibrationDevice", "null", "VibrationAccessStatus", "null", "Gamepad", "null", "GamepadReading", "null", "GamepadVibration", "null", "RawGameController", "null", "ForceFeedbackMotor", "null", "HapticFeedback", "null", "SimpleHapticsController", "null", "SimpleHapticsControllerFeedback", "null", "PowerManager", "null", "EnergySaverStatus", "null", "BatteryReport", "null", "AggregateBattery", "null", "BatteryAggregateReport", "null", "bool", "true"),
+            keywords("Battery a0 = null; BatteryStatus a1 = null; PowerStatus a2 = null; PowerLineStatus a3 = null; BatteryChargeStatus a4 = null; VibrationDevice a5 = null; VibrationAccessStatus a6 = null; Gamepad a7 = null; GamepadReading a8 = null; GamepadVibration a9 = null; RawGameController a10 = null; ForceFeedbackMotor a11 = null; HapticFeedback a12 = null; SimpleHapticsController a13 = null; SimpleHapticsControllerFeedback a14 = null; PowerManager a15 = null; EnergySaverStatus a16 = null; BatteryReport a17 = null; AggregateBattery a18 = null; BatteryAggregateReport a19 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Battery a0 = null; BatteryStatus a1 = null; PowerStatus a2 = null; PowerLineStatus a3 = null; BatteryChargeStatus a4 = null; VibrationDevice a5 = null; VibrationAccessStatus a6 = null; Gamepad a7 = null; GamepadReading a8 = null; GamepadVibration a9 = null; RawGameController a10 = null; ForceFeedbackMotor a11 = null; HapticFeedback a12 = null; SimpleHapticsController a13 = null; SimpleHapticsControllerFeedback a14 = null; PowerManager a15 = null; EnergySaverStatus a16 = null; BatteryReport a17 = null; AggregateBattery a18 = null; BatteryAggregateReport a19 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Battery", "null", "Gamepad", "null", "bool", "true"),
+            keywords("Battery a = null; Gamepad b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Battery a = null; Gamepad b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("BatteryManager", "null", "PowerManager", "null", "Vibrator", "null", "AlarmManager", "null", "WorkManager", "null", "Worker", "null", "def", "true"),
+            keywords("BatteryManager a = null; PowerManager b = null; Vibrator c = null; AlarmManager d = null; WorkManager e = null; Worker f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BatteryManager a = null; PowerManager b = null; Vibrator c = null; AlarmManager d = null; WorkManager e = null; Worker f = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("VibrationEffect", "null", "AlarmManager", "null", "def", "true"),
+            keywords("VibrationEffect a = null; AlarmManager b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("VibrationEffect a = null; AlarmManager b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun power313ObjcHtmlPythonConfirm() {
+        // v0.1.313 battery and power and vibration audit: ObjC UIDevice and CHHapticEngine dye; HTML form and input and required dye as before, Python psutil and sensors_battery stay plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("UIDevice", "nil", "CHHapticEngine", "nil", "CHHapticPattern", "nil", "CHHapticEvent", "nil", "UINotificationFeedbackGenerator", "nil", "UIImpactFeedbackGenerator", "nil", "UISelectionFeedbackGenerator", "nil", "NSProcessInfo", "nil", "BOOL", "YES"),
+            keywords("UIDevice *a0 = nil; CHHapticEngine *a1 = nil; CHHapticPattern *a2 = nil; CHHapticEvent *a3 = nil; UINotificationFeedbackGenerator *a4 = nil; UIImpactFeedbackGenerator *a5 = nil; UISelectionFeedbackGenerator *a6 = nil; NSProcessInfo *a7 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UIDevice *a0 = nil; CHHapticEngine *a1 = nil; CHHapticPattern *a2 = nil; CHHapticEvent *a3 = nil; UINotificationFeedbackGenerator *a4 = nil; UIImpactFeedbackGenerator *a5 = nil; UISelectionFeedbackGenerator *a6 = nil; NSProcessInfo *a7 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("UIDevice", "nil", "CHHapticEngine", "nil", "BOOL", "YES"),
+            keywords("UIDevice *a = nil; CHHapticEngine *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UIDevice *a = nil; CHHapticEngine *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import psutil\nb = psutil.sensors_battery\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import psutil\nb = psutil.sensors_battery\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "True"),
+            keywords("import psutil\nb = psutil.sensors_battery\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import psutil\nb = psutil.sensors_battery\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 313; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 313; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 313\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 313\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 313\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 313\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 313\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 313\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 313; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 313; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 313\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 313\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 313\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 313\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 313; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 313; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 313; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 313; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("BatteryManager true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BatteryManager true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("BatteryManager true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("BatteryManager true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
