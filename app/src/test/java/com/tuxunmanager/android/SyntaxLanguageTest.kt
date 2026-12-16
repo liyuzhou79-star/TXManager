@@ -8818,7 +8818,8 @@ class SyntaxLanguageTest {
         }
         // Type names stay plain this version, like Swift types —
         // except the built-in types in the table.
-        assertTrue(!words.contains("Shape"))
+        // Shape dyes since v0.1.323 (reactive stream audit).
+        assertTrue(words.contains("Shape"))
         // Circle dyes since v0.1.316 (map audit).
         assertTrue(words.contains("Circle"))
         assertTrue(!words.contains("Main"))

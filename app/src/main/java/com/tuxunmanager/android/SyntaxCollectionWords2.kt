@@ -1714,3 +1714,148 @@ internal val OBJECTIVE_C_PDF_WORDS = OBJECTIVE_C_DI_WORDS + setOf(
     "PDFBorder", "UIDocument", "UIDocumentBrowserViewController", "UIDocumentPickerViewController",
     "QLPreviewController"
 )
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val KOTLIN_RX_WORDS = KOTLIN_PDF_WORDS + setOf(
+    "FlowCollector", "AbstractFlow", "ChannelFlow", "CancellableFlow",
+    "FlowPreview", "ExperimentalCoroutinesApi", "ReceiveChannel", "SendChannel",
+    "BroadcastChannel", "ConflatedBroadcastChannel", "ChannelIterator", "ChannelResult",
+    "channelFlow", "asFlow", "stateIn", "shareIn",
+    "SharingStarted", "SharingCommand", "WhileSubscribed", "Eagerly",
+    "Lazily", "Observable", "Flowable", "Maybe",
+    "Completable", "CompositeDisposable", "PublishSubject", "BehaviorSubject",
+    "ReplaySubject", "AsyncSubject", "Scheduler", "Schedulers",
+    "Observer", "Subscriber", "Subscription", "Emitter",
+    "FlowableEmitter", "ObservableEmitter", "SingleEmitter", "MaybeEmitter",
+    "CompletableEmitter", "DisposableObserver", "DisposableSingleObserver", "Mono",
+    "Flux", "Publisher", "Processor"
+)
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val JAVA_RX_WORDS = JAVA_PDF_WORDS + setOf(
+    "Observable", "Flowable", "Single", "Maybe",
+    "Completable", "Disposable", "CompositeDisposable", "Mono",
+    "Flux", "PublishSubject", "BehaviorSubject", "ReplaySubject",
+    "AsyncSubject", "UnicastSubject", "PublishProcessor", "BehaviorProcessor",
+    "ReplayProcessor", "UnicastProcessor", "Emitter", "FlowableEmitter",
+    "ObservableEmitter", "SingleEmitter", "MaybeEmitter", "CompletableEmitter",
+    "Subscriber", "Subscription", "Scheduler", "Schedulers",
+    "DisposableObserver", "DisposableSingleObserver", "DisposableMaybeObserver", "DisposableCompletableObserver",
+    "ResourceObserver", "ResourceSubscriber", "FlowableSubscriber", "FlowableObserver",
+    "SingleObserver", "MaybeObserver", "CompletableObserver", "ParallelFlowable",
+    "ConnectableObservable", "ConnectableFlowable", "GroupedObservable", "GroupedFlowable",
+    "TestObserver", "TestSubscriber", "TestScheduler", "VirtualTimeScheduler",
+    "BackpressureStrategy", "BackpressureKind", "FlowableOnSubscribe", "ObservableOnSubscribe",
+    "SingleOnSubscribe", "MaybeOnSubscribe", "CompletableOnSubscribe", "DisposableContainer",
+    "Publisher", "Processor", "SubmissionPublisher", "Hooks",
+    "ContextView", "Signal", "SignalType", "Fuseable",
+    "Scannable", "CorePublisher", "CoreSubscriber", "Flow"
+)
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val JAVASCRIPT_RX_WORDS = JAVASCRIPT_PDF_WORDS + setOf(
+    "Observable", "Subject", "BehaviorSubject", "ReplaySubject",
+    "AsyncSubject", "Subscription", "Subscriber", "Observer",
+    "Scheduler", "VirtualTimeScheduler", "TestScheduler", "ConnectableObservable",
+    "GroupedObservable", "EMPTY", "NEVER", "AsyncScheduler",
+    "QueueScheduler", "AnimationFrameScheduler", "AsapScheduler", "combineLatest",
+    "forkJoin", "throwError", "switchMap", "mergeMap",
+    "concatMap", "debounceTime", "distinctUntilChanged", "takeUntil",
+    "catchError"
+)
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val SWIFT_RX_WORDS = SWIFT_PDF_WORDS + setOf(
+    "AnyPublisher", "AnyCancellable", "Cancellable", "Subscriber",
+    "Subscription", "Subscribers", "Publishers", "Subject",
+    "Future", "Deferred", "Just", "Empty",
+    "Fail", "Record", "BehaviorSubject", "PublishSubject",
+    "ReplaySubject", "AsyncSubject", "Disposable", "CompositeDisposable",
+    "DisposeBag", "SchedulerType", "MainScheduler", "ConcurrentDispatchQueueScheduler",
+    "SerialDispatchQueueScheduler", "OperationQueueScheduler", "HistoricalScheduler", "VirtualTimeScheduler",
+    "TestScheduler", "AnyObserver", "ObserverType", "ObservableType",
+    "SubjectType", "ConnectableObservable", "GroupedObservable", "PrimitiveSequence",
+    "Single", "Maybe", "Completable", "Infallible",
+    "Driver", "Signal", "ControlProperty", "ControlEvent",
+    "Binder", "Reactive", "CombineLatest", "Zip",
+    "Merge", "Filter"
+)
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val DART_RX_WORDS = DART_PDF_WORDS + setOf(
+    "StreamConsumer", "BehaviorSubject", "PublishSubject", "ReplaySubject",
+    "Subject", "ValueStream", "ValueConnectableStream", "ConnectableStream",
+    "Rx", "CompositeSubscription", "StreamBuilder", "MergeStream",
+    "ConcatStream", "CombineLatestStream", "ZipStream", "RaceStream",
+    "ForkJoinStream", "SwitchLatestStream", "TimerStream", "IntervalStream",
+    "DeferStream", "NeverStream", "RepeatStream", "RetryStream",
+    "RangeStream", "SequenceStream", "UsingStream", "GroupByStream",
+    "FlatMapStream", "FutureBuilder"
+)
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val SCALA_RX_WORDS = SCALA_PDF_WORDS + setOf(
+    "Sink", "Flow", "ZStream", "ZSink",
+    "ZChannel", "ZPipeline", "ZTransducer", "RunnableGraph",
+    "Graph", "GraphDSL", "BidiFlow", "FanOutShape",
+    "FanInShape", "UniformFanInShape", "UniformFanOutShape", "Merge",
+    "Broadcast", "Balance", "Zip", "Unzip",
+    "Concat", "Partition", "KillSwitch", "UniqueKillSwitch",
+    "SharedKillSwitch", "KillSwitches", "Materializer", "ActorMaterializer",
+    "SystemMaterializer", "StreamRefs", "SourceRef", "SinkRef",
+    "FlowShape", "SourceShape", "SinkShape", "Shape",
+    "Inlet", "Outlet", "Attributes", "ActorAttributes",
+    "Supervision", "RestartSource", "RestartSink", "RestartFlow",
+    "SourceQueueWithComplete", "SinkQueueWithCancel", "QueueOfferResult", "Stream",
+    "Pipe", "Signal", "Topic", "Channel",
+    "Pull", "Chunk", "Subscriber", "Subscription",
+    "Subject", "PublishSubject", "BehaviorSubject", "ReplaySubject",
+    "AsyncSubject", "Scheduler", "CompositeSubscription", "SerialSubscription",
+    "MultipleAssignmentSubscription", "BooleanSubscription", "Cancelable", "Ack",
+    "Consumer", "ZQueue"
+)
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val CSHARP_RX_WORDS = CSHARP_PDF_WORDS + setOf(
+    "IObservable", "IObserver", "Subject", "BehaviorSubject",
+    "ReplaySubject", "AsyncSubject", "ConnectableObservable", "GroupedObservable",
+    "IConnectableObservable", "IGroupedObservable", "Disposable", "CompositeDisposable",
+    "SerialDisposable", "SingleAssignmentDisposable", "MultipleAssignmentDisposable", "CancellationDisposable",
+    "BooleanDisposable", "ScheduledDisposable", "RefCountDisposable", "StableCompositeDisposable",
+    "IScheduler", "Scheduler", "ImmediateScheduler", "CurrentThreadScheduler",
+    "DefaultScheduler", "ThreadPoolScheduler", "TaskPoolScheduler", "NewThreadScheduler",
+    "EventLoopScheduler", "HistoricalScheduler", "VirtualTimeScheduler", "TestScheduler",
+    "Observer", "Observable", "Notification", "ISubject"
+)
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val GROOVY_RX_WORDS = GROOVY_PDF_WORDS + setOf(
+    "Flowable", "Single", "Maybe", "Completable",
+    "Disposable", "CompositeDisposable", "Mono", "Flux",
+    "PublishSubject", "BehaviorSubject", "ReplaySubject", "AsyncSubject",
+    "UnicastSubject", "PublishProcessor", "BehaviorProcessor", "ReplayProcessor",
+    "UnicastProcessor", "Emitter", "FlowableEmitter", "ObservableEmitter",
+    "SingleEmitter", "MaybeEmitter", "CompletableEmitter", "Subscriber",
+    "Subscription", "Scheduler", "Schedulers", "DisposableObserver",
+    "DisposableSingleObserver", "DisposableMaybeObserver", "DisposableCompletableObserver", "ResourceObserver",
+    "ResourceSubscriber", "FlowableSubscriber", "FlowableObserver", "SingleObserver",
+    "MaybeObserver", "CompletableObserver", "ParallelFlowable", "ConnectableObservable",
+    "ConnectableFlowable", "GroupedObservable", "GroupedFlowable", "TestObserver",
+    "TestSubscriber", "TestScheduler", "VirtualTimeScheduler", "BackpressureStrategy",
+    "BackpressureKind", "FlowableOnSubscribe", "ObservableOnSubscribe", "SingleOnSubscribe",
+    "MaybeOnSubscribe", "CompletableOnSubscribe", "DisposableContainer", "Publisher",
+    "Processor", "SubmissionPublisher", "Hooks", "Context",
+    "ContextView", "Signal", "SignalType", "Fuseable",
+    "Scannable", "CorePublisher", "CoreSubscriber", "Flow"
+)
+
+/** Reactive stream words beside the previous audit set. (v0.1.323 reactive stream audit). */
+internal val OBJECTIVE_C_RX_WORDS = OBJECTIVE_C_PDF_WORDS + setOf(
+    "RACSignal", "RACSubject", "RACDisposable", "RACCompoundDisposable",
+    "RACScheduler", "RACSubscriber", "RACStream", "RACSequence",
+    "RACMulticastConnection", "RACGroupedSignal", "RACCommand", "RACChannel",
+    "RACChannelTerminal", "RACTuple", "RACKVOChannel", "RACEvent",
+    "RACDelegateProxy", "RACBacktrace", "RACReplaySubject", "RACSerialDisposable",
+    "RACScopedDisposable", "RACUnit", "RACSignalProvider", "RACSchedulerProtocol",
+    "RACSubscriberProtocol"
+)
