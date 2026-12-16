@@ -2527,3 +2527,204 @@ internal val OBJECTIVE_C_CONTACT_WORDS = OBJECTIVE_C_AUDIO_WORDS + setOf(
     "Calendar", "Event", "Attendee", "Reminder",
     "Contact"
 )
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val KOTLIN_BIO_WORDS = KOTLIN_CONTACT_WORDS + setOf(
+    "BiometricPrompt", "BiometricManager", "Biometric", "Authenticators",
+    "PromptInfo", "CryptoObject", "AuthenticationCallback", "AuthenticationResult",
+    "FingerprintManager", "Fingerprint", "FaceManager", "BiometricStateListener",
+    "CredentialManager", "GetCredentialRequest", "GetCredentialResponse", "CreateCredentialRequest",
+    "CreateCredentialResponse", "PrepareGetCredentialResponse", "GetPasswordOption", "GetPublicKeyCredentialOption",
+    "GetGoogleIdOption", "GetSignInWithGoogleOption", "CreatePasswordRequest", "CreatePublicKeyCredentialRequest",
+    "CreatePublicKeyCredentialResponse", "PublicKeyCredential", "PasswordCredential", "CustomCredential",
+    "Credential", "CredentialOption", "GetCredentialException", "CreateCredentialException",
+    "GetCredentialCancellationException", "GetCredentialInterruptedException", "GetCredentialProviderConfigurationException", "GetCredentialUnsupportedException",
+    "GetCredentialUnknownException", "NoCredentialException", "CreateCredentialCancellationException", "CreateCredentialInterruptedException",
+    "CreateCredentialProviderConfigurationException", "CreateCredentialUnsupportedException", "CreateCredentialUnknownException", "CreateCredentialCustomException",
+    "CreateCustomCredentialRequest", "CreateCustomCredentialResponse", "GetCustomCredentialOption", "CredentialManagerCallback",
+    "BeginGetCredentialRequest", "BeginGetCredentialResponse", "BeginCreateCredentialRequest", "BeginCreateCredentialResponse",
+    "ClearCredentialStateRequest", "ClearCredentialStateException", "CredentialProviderService", "ProviderGetCredentialRequest",
+    "ProviderCreateCredentialRequest", "BeginGetPasswordOption", "BeginGetPublicKeyCredentialOption", "BeginGetCustomCredentialOption",
+    "BeginCreatePasswordRequest", "BeginCreatePublicKeyCredentialRequest", "CallingAppInfo", "CredentialEntry",
+    "PasswordCredentialEntry", "PublicKeyCredentialEntry", "CustomCredentialEntry", "AuthenticationAction",
+    "CreateEntry", "RemoteEntry", "CredentialDescription", "KeyguardManager",
+    "KeyguardDismissCallback", "Fido2ApiClient", "PublicKeyCredentialCreationOptions", "PublicKeyCredentialRequestOptions",
+    "AuthenticatorAttestationResponse", "AuthenticatorAssertionResponse", "AuthenticatorResponse", "PublicKeyCredentialDescriptor",
+    "PublicKeyCredentialRpEntity", "PublicKeyCredentialUserEntity", "PublicKeyCredentialParameters", "PublicKeyCredentialType",
+    "AuthenticatorSelectionCriteria", "AuthenticatorTransport", "AttestationConveyancePreference", "UserVerificationRequirement",
+    "ResidentKeyRequirement", "SignalAllAcceptedCredentialsRequest", "SignalCurrentUserDetailsRequest", "SignalUnknownCredentialRequest",
+    "AccountManager", "AccountAuthenticatorResponse", "AccountManagerCallback", "AccountManagerFuture",
+    "AbstractAccountAuthenticator", "AuthenticatorDescription", "Account", "BiometricType",
+    "BiometricStatus", "BiometricError", "BiometricException", "BiometricNotAvailableException",
+    "BiometricNotEnrolledException", "BiometricLockoutException", "Passkey", "Authenticator"
+)
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val JAVA_BIO_WORDS = JAVA_CONTACT_WORDS + setOf(
+    "BiometricPrompt", "BiometricManager", "Biometric", "Authenticators",
+    "PromptInfo", "CryptoObject", "AuthenticationCallback", "AuthenticationResult",
+    "FingerprintManager", "Fingerprint", "FaceManager", "BiometricStateListener",
+    "CredentialManager", "GetCredentialRequest", "GetCredentialResponse", "CreateCredentialRequest",
+    "CreateCredentialResponse", "PrepareGetCredentialResponse", "GetPasswordOption", "GetPublicKeyCredentialOption",
+    "GetGoogleIdOption", "GetSignInWithGoogleOption", "CreatePasswordRequest", "CreatePublicKeyCredentialRequest",
+    "CreatePublicKeyCredentialResponse", "PublicKeyCredential", "PasswordCredential", "CustomCredential",
+    "Credential", "CredentialOption", "GetCredentialException", "CreateCredentialException",
+    "GetCredentialCancellationException", "GetCredentialInterruptedException", "GetCredentialProviderConfigurationException", "GetCredentialUnsupportedException",
+    "GetCredentialUnknownException", "NoCredentialException", "CreateCredentialCancellationException", "CreateCredentialInterruptedException",
+    "CreateCredentialProviderConfigurationException", "CreateCredentialUnsupportedException", "CreateCredentialUnknownException", "CreateCredentialCustomException",
+    "CreateCustomCredentialRequest", "CreateCustomCredentialResponse", "GetCustomCredentialOption", "CredentialManagerCallback",
+    "BeginGetCredentialRequest", "BeginGetCredentialResponse", "BeginCreateCredentialRequest", "BeginCreateCredentialResponse",
+    "ClearCredentialStateRequest", "ClearCredentialStateException", "CredentialProviderService", "ProviderGetCredentialRequest",
+    "ProviderCreateCredentialRequest", "BeginGetPasswordOption", "BeginGetPublicKeyCredentialOption", "BeginGetCustomCredentialOption",
+    "BeginCreatePasswordRequest", "BeginCreatePublicKeyCredentialRequest", "CallingAppInfo", "CredentialEntry",
+    "PasswordCredentialEntry", "PublicKeyCredentialEntry", "CustomCredentialEntry", "AuthenticationAction",
+    "CreateEntry", "RemoteEntry", "CredentialDescription", "KeyguardManager",
+    "KeyguardDismissCallback", "Fido2ApiClient", "PublicKeyCredentialCreationOptions", "PublicKeyCredentialRequestOptions",
+    "AuthenticatorAttestationResponse", "AuthenticatorAssertionResponse", "AuthenticatorResponse", "PublicKeyCredentialDescriptor",
+    "PublicKeyCredentialRpEntity", "PublicKeyCredentialUserEntity", "PublicKeyCredentialParameters", "PublicKeyCredentialType",
+    "AuthenticatorSelectionCriteria", "AuthenticatorTransport", "AttestationConveyancePreference", "UserVerificationRequirement",
+    "ResidentKeyRequirement", "SignalAllAcceptedCredentialsRequest", "SignalCurrentUserDetailsRequest", "SignalUnknownCredentialRequest",
+    "AccountManager", "AccountAuthenticatorResponse", "AccountManagerCallback", "AccountManagerFuture",
+    "AbstractAccountAuthenticator", "AuthenticatorDescription", "Account", "BiometricType",
+    "BiometricStatus", "BiometricError", "BiometricException", "BiometricNotAvailableException",
+    "BiometricNotEnrolledException", "BiometricLockoutException", "Passkey", "Authenticator"
+)
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val JAVASCRIPT_BIO_WORDS = JAVASCRIPT_CONTACT_WORDS + setOf(
+    "PublicKeyCredential", "AuthenticatorAttestationResponse", "AuthenticatorAssertionResponse", "AuthenticatorResponse",
+    "Credential", "PasswordCredential", "FederatedCredential", "IdentityCredential",
+    "CredentialsContainer", "CredentialRequestOptions", "CredentialCreationOptions", "PublicKeyCredentialCreationOptions",
+    "PublicKeyCredentialRequestOptions", "PublicKeyCredentialDescriptor", "PublicKeyCredentialRpEntity", "PublicKeyCredentialUserEntity",
+    "PublicKeyCredentialParameters", "AuthenticatorSelectionCriteria", "AuthenticatorTransport", "AttestationConveyancePreference",
+    "UserVerificationRequirement", "ResidentKeyRequirement", "PublicKeyCredentialType", "AuthenticationExtensionsClientInputs",
+    "AuthenticationExtensionsClientOutputs", "CollectedClientData", "CredentialMediationRequirement", "DigitalCredential",
+    "DigitalCredentialRequestOptions", "OTPCredential", "WebAuthn", "Authenticator",
+    "Passkey", "Biometric", "Fingerprint", "CredentialManagementOptions",
+    "SignalAllAcceptedCredentialsRequest", "SignalCurrentUserDetailsRequest", "SignalUnknownCredentialRequest"
+)
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val SWIFT_BIO_WORDS = SWIFT_CONTACT_WORDS + setOf(
+    "LAContext", "LAPolicy", "LAError", "LABiometryType",
+    "LACredentialType", "LAErrorCode", "ASAuthorizationController", "ASAuthorization",
+    "ASAuthorizationAppleIDCredential", "ASAuthorizationAppleIDProvider", "ASAuthorizationAppleIDRequest", "ASAuthorizationPasswordCredential",
+    "ASAuthorizationPlatformPublicKeyCredentialProvider", "ASAuthorizationPlatformPublicKeyCredentialRegistration", "ASAuthorizationPlatformPublicKeyCredentialAssertion", "ASAuthorizationPublicKeyCredentialAttachment",
+    "ASAuthorizationPublicKeyCredentialLargeBlobAssertionInput", "ASAuthorizationPublicKeyCredentialLargeBlobAssertionOutput", "ASAuthorizationPublicKeyCredentialLargeBlobRegistrationInput", "ASAuthorizationPublicKeyCredentialLargeBlobRegistrationOutput",
+    "ASAuthorizationPublicKeyCredentialPRFAssertionInput", "ASAuthorizationPublicKeyCredentialPRFAssertionOutput", "ASAuthorizationPublicKeyCredentialPRFRegistrationInput", "ASAuthorizationPublicKeyCredentialPRFRegistrationOutput",
+    "ASAuthorizationPublicKeyCredentialDescriptor", "ASAuthorizationPlatformPublicKeyCredentialDescriptor", "ASAuthorizationSecurityKeyPublicKeyCredentialProvider", "ASAuthorizationSecurityKeyPublicKeyCredentialRegistration",
+    "ASAuthorizationSecurityKeyPublicKeyCredentialAssertion", "ASAuthorizationSecurityKeyPublicKeyCredentialDescriptor", "ASCredentialIdentity", "ASCredentialIdentityStore",
+    "ASCredentialIdentityStoreState", "ASPasswordCredentialIdentity", "ASPasskeyCredentialIdentity", "ASAccountAuthenticationModificationController",
+    "ASAccountAuthenticationModificationViewController", "ASWebAuthenticationPresentationContextProviding", "ASAuthorizationControllerDelegate", "ASAuthorizationControllerPresentationContextProviding",
+    "ASAuthorizationError", "ASAuthorizationErrorCode", "ASAuthorizationScope", "ASAuthorizationAppleIDButton",
+    "ASAuthorizationAppleIDButtonType", "ASAuthorizationAppleIDButtonStyle", "ASAuthorizationProvider", "ASAuthorizationRequest",
+    "ASAuthorizationCredential", "ASAuthorizationPasswordRequest", "ASCredential", "Passkey",
+    "Biometric", "SecAccessControl", "SecAccessControlCreateFlags", "SecKey",
+    "SecCertificate"
+)
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val DART_BIO_WORDS = DART_CONTACT_WORDS + setOf(
+    "LocalAuthentication", "BiometricType", "AuthenticationOptions", "AuthenticationMessages",
+    "AndroidAuthMessages", "IOSAuthMessages", "WindowsAuthMessages", "AuthException",
+    "LocalAuthException", "LocalAuthExceptionCode", "BiometricStorage", "BiometricStorageFile",
+    "CanAuthenticateResponse", "PasskeyAuthenticator", "RegisterRequestType", "AuthenticateRequestType",
+    "CredentialType", "RegisterResponseType", "AuthenticateResponseType", "RelyingParty",
+    "AuthenticatorSelectionType", "PubKeyCredParamType", "ExcludeCredentialsType", "AllowCredentialsType",
+    "AuthenticatorAttachment", "UserVerification", "Attestation", "ResidentKey",
+    "Credential", "Passkey", "Passkeys", "Authenticator",
+    "PublicKeyCredential", "FlutterSecureStorage", "SecureStorage", "Biometric",
+    "Fingerprint"
+)
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val SCALA_BIO_WORDS = SCALA_CONTACT_WORDS + setOf(
+    "BiometricPrompt", "BiometricManager", "Biometric", "Authenticators",
+    "PromptInfo", "CryptoObject", "AuthenticationCallback", "AuthenticationResult",
+    "FingerprintManager", "Fingerprint", "FaceManager", "BiometricStateListener",
+    "CredentialManager", "GetCredentialRequest", "GetCredentialResponse", "CreateCredentialRequest",
+    "CreateCredentialResponse", "PrepareGetCredentialResponse", "GetPasswordOption", "GetPublicKeyCredentialOption",
+    "GetGoogleIdOption", "GetSignInWithGoogleOption", "CreatePasswordRequest", "CreatePublicKeyCredentialRequest",
+    "CreatePublicKeyCredentialResponse", "PublicKeyCredential", "PasswordCredential", "CustomCredential",
+    "Credential", "CredentialOption", "GetCredentialException", "CreateCredentialException",
+    "GetCredentialCancellationException", "GetCredentialInterruptedException", "GetCredentialProviderConfigurationException", "GetCredentialUnsupportedException",
+    "GetCredentialUnknownException", "NoCredentialException", "CreateCredentialCancellationException", "CreateCredentialInterruptedException",
+    "CreateCredentialProviderConfigurationException", "CreateCredentialUnsupportedException", "CreateCredentialUnknownException", "CreateCredentialCustomException",
+    "CreateCustomCredentialRequest", "CreateCustomCredentialResponse", "GetCustomCredentialOption", "CredentialManagerCallback",
+    "BeginGetCredentialRequest", "BeginGetCredentialResponse", "BeginCreateCredentialRequest", "BeginCreateCredentialResponse",
+    "ClearCredentialStateRequest", "ClearCredentialStateException", "CredentialProviderService", "ProviderGetCredentialRequest",
+    "ProviderCreateCredentialRequest", "BeginGetPasswordOption", "BeginGetPublicKeyCredentialOption", "BeginGetCustomCredentialOption",
+    "BeginCreatePasswordRequest", "BeginCreatePublicKeyCredentialRequest", "CallingAppInfo", "CredentialEntry",
+    "PasswordCredentialEntry", "PublicKeyCredentialEntry", "CustomCredentialEntry", "AuthenticationAction",
+    "CreateEntry", "RemoteEntry", "CredentialDescription", "KeyguardManager",
+    "KeyguardDismissCallback", "Fido2ApiClient", "PublicKeyCredentialCreationOptions", "PublicKeyCredentialRequestOptions",
+    "AuthenticatorAttestationResponse", "AuthenticatorAssertionResponse", "AuthenticatorResponse", "PublicKeyCredentialDescriptor",
+    "PublicKeyCredentialRpEntity", "PublicKeyCredentialUserEntity", "PublicKeyCredentialParameters", "PublicKeyCredentialType",
+    "AuthenticatorSelectionCriteria", "AuthenticatorTransport", "AttestationConveyancePreference", "UserVerificationRequirement",
+    "ResidentKeyRequirement", "SignalAllAcceptedCredentialsRequest", "SignalCurrentUserDetailsRequest", "SignalUnknownCredentialRequest",
+    "AccountManager", "AccountAuthenticatorResponse", "AccountManagerCallback", "AccountManagerFuture",
+    "AbstractAccountAuthenticator", "AuthenticatorDescription", "Account", "BiometricType",
+    "BiometricStatus", "BiometricError", "BiometricException", "BiometricNotAvailableException",
+    "BiometricNotEnrolledException", "BiometricLockoutException", "Passkey", "Authenticator"
+)
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val CSHARP_BIO_WORDS = CSHARP_CONTACT_WORDS + setOf(
+    "Fingerprint", "CrossFingerprint", "FingerprintImplementation", "AuthenticationRequestConfiguration",
+    "AuthenticationResult", "FingerprintAvailability", "AuthenticationType", "AuthenticationFailureReason",
+    "WebAuthenticator", "WebAuthenticatorResult", "WebAuthenticatorOptions", "SecureStorage",
+    "ISecureStorage", "Credential", "Credentials", "PasswordCredential",
+    "CredentialManager", "CredentialPicker", "CredentialPickerOptions", "CredentialPickerResults",
+    "UserConsentVerifier", "UserConsentVerificationResult", "KeyCredentialManager", "KeyCredential",
+    "KeyCredentialRetrievalResult", "KeyCredentialCreationResult", "KeyCredentialStatus", "KeyCredentialAttestationResult",
+    "KeyCredentialAttestationStatus", "IBiometric", "Biometric", "BiometricService",
+    "BiometricAuthenticationService", "BiometricOptions", "BiometricResult", "BiometricType",
+    "BiometricError", "BiometricAuthenticationStatus", "BiometricStrength", "BiometricAuthenticationType",
+    "BiometricEnrolledType", "AuthenticationStatus", "PromptInfo", "BiometricPrompt",
+    "BiometricManager", "Passkey", "Authenticator", "PublicKeyCredential"
+)
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val GROOVY_BIO_WORDS = GROOVY_CONTACT_WORDS + setOf(
+    "BiometricPrompt", "BiometricManager", "Biometric", "Authenticators",
+    "PromptInfo", "CryptoObject", "AuthenticationCallback", "AuthenticationResult",
+    "FingerprintManager", "Fingerprint", "FaceManager", "BiometricStateListener",
+    "CredentialManager", "GetCredentialRequest", "GetCredentialResponse", "CreateCredentialRequest",
+    "CreateCredentialResponse", "PrepareGetCredentialResponse", "GetPasswordOption", "GetPublicKeyCredentialOption",
+    "GetGoogleIdOption", "GetSignInWithGoogleOption", "CreatePasswordRequest", "CreatePublicKeyCredentialRequest",
+    "CreatePublicKeyCredentialResponse", "PublicKeyCredential", "PasswordCredential", "CustomCredential",
+    "Credential", "CredentialOption", "GetCredentialException", "CreateCredentialException",
+    "GetCredentialCancellationException", "GetCredentialInterruptedException", "GetCredentialProviderConfigurationException", "GetCredentialUnsupportedException",
+    "GetCredentialUnknownException", "NoCredentialException", "CreateCredentialCancellationException", "CreateCredentialInterruptedException",
+    "CreateCredentialProviderConfigurationException", "CreateCredentialUnsupportedException", "CreateCredentialUnknownException", "CreateCredentialCustomException",
+    "CreateCustomCredentialRequest", "CreateCustomCredentialResponse", "GetCustomCredentialOption", "CredentialManagerCallback",
+    "BeginGetCredentialRequest", "BeginGetCredentialResponse", "BeginCreateCredentialRequest", "BeginCreateCredentialResponse",
+    "ClearCredentialStateRequest", "ClearCredentialStateException", "CredentialProviderService", "ProviderGetCredentialRequest",
+    "ProviderCreateCredentialRequest", "BeginGetPasswordOption", "BeginGetPublicKeyCredentialOption", "BeginGetCustomCredentialOption",
+    "BeginCreatePasswordRequest", "BeginCreatePublicKeyCredentialRequest", "CallingAppInfo", "CredentialEntry",
+    "PasswordCredentialEntry", "PublicKeyCredentialEntry", "CustomCredentialEntry", "AuthenticationAction",
+    "CreateEntry", "RemoteEntry", "CredentialDescription", "KeyguardManager",
+    "KeyguardDismissCallback", "Fido2ApiClient", "PublicKeyCredentialCreationOptions", "PublicKeyCredentialRequestOptions",
+    "AuthenticatorAttestationResponse", "AuthenticatorAssertionResponse", "AuthenticatorResponse", "PublicKeyCredentialDescriptor",
+    "PublicKeyCredentialRpEntity", "PublicKeyCredentialUserEntity", "PublicKeyCredentialParameters", "PublicKeyCredentialType",
+    "AuthenticatorSelectionCriteria", "AuthenticatorTransport", "AttestationConveyancePreference", "UserVerificationRequirement",
+    "ResidentKeyRequirement", "SignalAllAcceptedCredentialsRequest", "SignalCurrentUserDetailsRequest", "SignalUnknownCredentialRequest",
+    "AccountManager", "AccountAuthenticatorResponse", "AccountManagerCallback", "AccountManagerFuture",
+    "AbstractAccountAuthenticator", "AuthenticatorDescription", "Account", "BiometricType",
+    "BiometricStatus", "BiometricError", "BiometricException", "BiometricNotAvailableException",
+    "BiometricNotEnrolledException", "BiometricLockoutException", "Passkey", "Authenticator"
+)
+
+/** Biometric and credential words beside the previous audit set. (v0.1.328 bio audit). */
+internal val OBJECTIVE_C_BIO_WORDS = OBJECTIVE_C_CONTACT_WORDS + setOf(
+    "LAContext", "LAPolicy", "LAError", "LABiometryType",
+    "LACredentialType", "ASAuthorizationController", "ASAuthorization", "ASAuthorizationAppleIDCredential",
+    "ASAuthorizationAppleIDProvider", "ASAuthorizationAppleIDRequest", "ASAuthorizationPasswordCredential", "ASAuthorizationPlatformPublicKeyCredentialProvider",
+    "ASAuthorizationPlatformPublicKeyCredentialRegistration", "ASAuthorizationPlatformPublicKeyCredentialAssertion", "ASAuthorizationPublicKeyCredentialDescriptor", "ASAuthorizationPlatformPublicKeyCredentialDescriptor",
+    "ASAuthorizationSecurityKeyPublicKeyCredentialProvider", "ASAuthorizationSecurityKeyPublicKeyCredentialRegistration", "ASAuthorizationSecurityKeyPublicKeyCredentialAssertion", "ASCredentialIdentity",
+    "ASCredentialIdentityStore", "ASCredentialIdentityStoreState", "ASPasswordCredentialIdentity", "ASPasskeyCredentialIdentity",
+    "ASAuthorizationControllerDelegate", "ASAuthorizationError", "ASAuthorizationScope", "ASAuthorizationAppleIDButton",
+    "ASAuthorizationProvider", "ASAuthorizationRequest", "ASAuthorizationCredential", "ASAuthorizationPasswordRequest",
+    "ASCredential", "Passkey", "Biometric", "SecAccessControl",
+    "SecKey", "SecCertificate"
+)
