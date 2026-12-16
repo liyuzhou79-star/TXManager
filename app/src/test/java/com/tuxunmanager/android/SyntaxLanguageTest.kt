@@ -64597,4 +64597,419 @@ class SyntaxLanguageTest {
             strings("ViewModel true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun nav310KotlinJavaJsSwift() {
+        // v0.1.310 navigation and routing audit: Kotlin NavController and rememberNavController, Java NavController and Navigation, JS BrowserRouter and useNavigate, Swift NavigationLink and TabView dye; SavedStateNavController stays plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "NavController", "val", "NavHost", "val", "NavGraph", "val", "NavDestination", "val", "NavBackStackEntry", "val", "NavOptions", "val", "NavOptionsBuilder", "val", "NavType", "val", "NavArgument", "val", "NavDeepLink", "val", "NavDeepLinkRequest", "val", "NavAction", "val", "NavInflater", "val", "rememberNavController", "val", "NavHostController", "val", "NavGraphBuilder", "val", "NavControllerViewModel", "val", "val", "true"),
+            keywords("val a: NavController = nc; val b: NavHost = nh; val c: NavGraph = ng; val d: NavDestination = nd; val e: NavBackStackEntry = nbe; val f: NavOptions = no; val g: NavOptionsBuilder = nob; val h2: NavType = nt; val i: NavArgument = na; val j: NavDeepLink = ndl; val k: NavDeepLinkRequest = ndlr; val l: NavAction = nac; val m: NavInflater = ni; val n = rememberNavController(); val o: NavHostController = nhc; val p: NavGraphBuilder = ngb; val q: NavControllerViewModel = ncvm; val r2: SavedStateNavController = ssnc; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: NavController = nc; val b: NavHost = nh; val c: NavGraph = ng; val d: NavDestination = nd; val e: NavBackStackEntry = nbe; val f: NavOptions = no; val g: NavOptionsBuilder = nob; val h2: NavType = nt; val i: NavArgument = na; val j: NavDeepLink = ndl; val k: NavDeepLinkRequest = ndlr; val l: NavAction = nac; val m: NavInflater = ni; val n = rememberNavController(); val o: NavHostController = nhc; val p: NavGraphBuilder = ngb; val q: NavControllerViewModel = ncvm; val r2: SavedStateNavController = ssnc; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "rememberNavController", "val", "NavHostController", "val", "NavController", "val", "true"),
+            keywords("val a = rememberNavController(); val b: NavHostController = a; val c: NavController = a; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a = rememberNavController(); val b: NavHostController = a; val c: NavController = a; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("NavController", "null", "NavGraph", "null", "NavDestination", "null", "NavBackStackEntry", "null", "NavOptions", "null", "NavType", "null", "NavArgument", "null", "NavDeepLink", "null", "NavDeepLinkRequest", "null", "NavAction", "null", "NavInflater", "null", "Navigation", "null", "FragmentNavigator", "null", "ActivityNavigator", "null", "DialogFragmentNavigator", "null", "NavHostFragment", "null", "NavDeepLinkBuilder", "null", "boolean", "true"),
+            keywords("NavController a = null; NavGraph b = null; NavDestination c = null; NavBackStackEntry d = null; NavOptions e = null; NavType f = null; NavArgument g = null; NavDeepLink h = null; NavDeepLinkRequest i = null; NavAction j = null; NavInflater k = null; Navigation l = null; FragmentNavigator m = null; ActivityNavigator n = null; DialogFragmentNavigator o = null; NavHostFragment p = null; NavDeepLinkBuilder q = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NavController a = null; NavGraph b = null; NavDestination c = null; NavBackStackEntry d = null; NavOptions e = null; NavType f = null; NavArgument g = null; NavDeepLink h = null; NavDeepLinkRequest i = null; NavAction j = null; NavInflater k = null; Navigation l = null; FragmentNavigator m = null; ActivityNavigator n = null; DialogFragmentNavigator o = null; NavHostFragment p = null; NavDeepLinkBuilder q = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("NavController", "Navigation", "NavHostFragment", "null", "boolean", "true"),
+            keywords("NavController a = Navigation.findNavController(v); NavHostFragment b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NavController a = Navigation.findNavController(v); NavHostFragment b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "BrowserRouter", "let", "HashRouter", "let", "Routes", "let", "Route", "let", "Link", "let", "NavLink", "let", "Navigate", "let", "Outlet", "const", "useNavigate", "const", "useLocation", "const", "useParams", "const", "useSearchParams", "const", "createRouter", "const", "createWebHistory", "let", "RouterLink", "let", "RouterView", "const", "true"),
+            keywords("let a: BrowserRouter = br; let b: HashRouter = hr; let c: Routes = rs; let d2: Route = r; let e: Link = li; let f: NavLink = nl; let g: Navigate = nav; let h: Outlet = out; const i = useNavigate(); const j = useLocation(); const k = useParams(); const l = useSearchParams(); const m = createRouter(cfg); const n = createWebHistory(); let o: RouterLink = rl; let p: RouterView = rv; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: BrowserRouter = br; let b: HashRouter = hr; let c: Routes = rs; let d2: Route = r; let e: Link = li; let f: NavLink = nl; let g: Navigate = nav; let h: Outlet = out; const i = useNavigate(); const j = useLocation(); const k = useParams(); const l = useSearchParams(); const m = createRouter(cfg); const n = createWebHistory(); let o: RouterLink = rl; let p: RouterView = rv; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("import", "BrowserRouter", "Routes", "Route", "from", "import", "createRouter", "createWebHistory", "from", "const", "useNavigate", "const", "true"),
+            keywords("import { BrowserRouter, Routes, Route } from \"react-router-dom\"; import { createRouter, createWebHistory } from \"vue-router\"; const a = useNavigate(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("\"react-router-dom\"", "\"vue-router\""),
+            strings("import { BrowserRouter, Routes, Route } from \"react-router-dom\"; import { createRouter, createWebHistory } from \"vue-router\"; const a = useNavigate(); const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "BrowserRouter", "let", "Route", "const", "useNavigate", "const", "boolean", "true"),
+            keywords("let a: BrowserRouter = br; let b: Route = r; const i = useNavigate(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: BrowserRouter = br; let b: Route = r; const i = useNavigate(); const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "NavLink", "let", "Outlet", "out", "const", "true"),
+            keywords("let a: NavLink = nl; let b: Outlet = out; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: NavLink = nl; let b: Outlet = out; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "NavigationStack", "var", "NavigationSplitView", "var", "NavigationLink", "var", "NavigationPath", "var", "NavigationView", "var", "TabView", "var", "Tab", "var", "NavigationBarTitleDisplayMode", "var", "NavigationSplitViewVisibility", "var", "NavigationSplitViewStyle", "var", "BalancedNavigationSplitViewStyle", "var", "ProminentDetailNavigationSplitViewStyle", "var", "NavigationBarItem", "var", "UINavigationController", "var", "UINavigationBar", "var", "UINavigationItem", "var", "UITabBarController", "var", "UITabBar", "var", "UITabBarItem", "let", "true"),
+            keywords("var a: NavigationStack = ns; var b: NavigationSplitView = nsv; var c: NavigationLink = nl; var d: NavigationPath = np; var e: NavigationView = nv; var f: TabView = tv; var g: Tab = tb; var h: NavigationBarTitleDisplayMode = nbt; var i: NavigationSplitViewVisibility = nsvv; var j: NavigationSplitViewStyle = nsvs; var k: BalancedNavigationSplitViewStyle = bns; var l: ProminentDetailNavigationSplitViewStyle = pns; var m: NavigationBarItem = nbi; var n: UINavigationController = unc; var o: UINavigationBar = unb; var p: UINavigationItem = uni; var q: UITabBarController = utc; var r2: UITabBar = utb; var s: UITabBarItem = uti; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: NavigationStack = ns; var b: NavigationSplitView = nsv; var c: NavigationLink = nl; var d: NavigationPath = np; var e: NavigationView = nv; var f: TabView = tv; var g: Tab = tb; var h: NavigationBarTitleDisplayMode = nbt; var i: NavigationSplitViewVisibility = nsvv; var j: NavigationSplitViewStyle = nsvs; var k: BalancedNavigationSplitViewStyle = bns; var l: ProminentDetailNavigationSplitViewStyle = pns; var m: NavigationBarItem = nbi; var n: UINavigationController = unc; var o: UINavigationBar = unb; var p: UINavigationItem = uni; var q: UITabBarController = utc; var r2: UITabBar = utb; var s: UITabBarItem = uti; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "NavigationStack", "var", "TabView", "var", "UINavigationController", "let", "true"),
+            keywords("var a: NavigationStack = ns; var b: TabView = tv; var c: UINavigationController = unc; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: NavigationStack = ns; var b: TabView = tv; var c: UINavigationController = unc; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun nav310DartScalaCsGroovy() {
+        // v0.1.310 navigation and routing audit: Dart MaterialPageRoute and GoRouter, Scala NavController and Navigation, C# NavigationManager and Shell, Groovy NavController and Navigation dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Navigator", "var", "NavigatorState", "var", "Route", "var", "MaterialPageRoute", "var", "CupertinoPageRoute", "var", "PageRouteBuilder", "var", "RouteSettings", "var", "RouteObserver", "var", "RouteAware", "var", "PageRoute", "var", "ModalRoute", "var", "TransitionRoute", "var", "OverlayRoute", "var", "LocalHistoryRoute", "var", "GoRouter", "var", "GoRoute", "var", "ShellRoute", "var", "StatefulShellRoute", "var", "GoRouterState", "var", "RouteMatch", "var", "RouteMatchList", "var", "true"),
+            keywords("var a: Navigator = nav; var b: NavigatorState = ns; var c: Route = r; var d: MaterialPageRoute = mpr; var e: CupertinoPageRoute = cpr; var f: PageRouteBuilder = prb; var g: RouteSettings = rs; var h: RouteObserver = ro; var i: RouteAware = ra; var j: PageRoute = pr; var k: ModalRoute = mr; var l: TransitionRoute = tr; var m: OverlayRoute = orr; var n: LocalHistoryRoute = lhr; var o: GoRouter = gr; var p: GoRoute = gro; var q: ShellRoute = sr; var r2: StatefulShellRoute = ssr; var s: GoRouterState = grs; var t: RouteMatch = rm; var u: RouteMatchList = rml; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Navigator = nav; var b: NavigatorState = ns; var c: Route = r; var d: MaterialPageRoute = mpr; var e: CupertinoPageRoute = cpr; var f: PageRouteBuilder = prb; var g: RouteSettings = rs; var h: RouteObserver = ro; var i: RouteAware = ra; var j: PageRoute = pr; var k: ModalRoute = mr; var l: TransitionRoute = tr; var m: OverlayRoute = orr; var n: LocalHistoryRoute = lhr; var o: GoRouter = gr; var p: GoRoute = gro; var q: ShellRoute = sr; var r2: StatefulShellRoute = ssr; var s: GoRouterState = grs; var t: RouteMatch = rm; var u: RouteMatchList = rml; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "GoRouter", "var", "MaterialPageRoute", "var", "Navigator", "var", "true"),
+            keywords("var a: GoRouter = gr; var b: MaterialPageRoute = mpr; var c: Navigator = nav; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: GoRouter = gr; var b: MaterialPageRoute = mpr; var c: Navigator = nav; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "NavController", "null", "val", "NavGraph", "null", "val", "Navigation", "null", "val", "NavHostFragment", "null", "val", "true"),
+            keywords("val a: NavController = null; val b: NavGraph = null; val c: Navigation = null; val d: NavHostFragment = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: NavController = null; val b: NavGraph = null; val c: Navigation = null; val d: NavHostFragment = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "NavDeepLinkBuilder", "null", "val", "FragmentNavigator", "null", "val", "true"),
+            keywords("val a: NavDeepLinkBuilder = null; val b: FragmentNavigator = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: NavDeepLinkBuilder = null; val b: FragmentNavigator = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("NavigationManager", "null", "NavigationContext", "null", "NavigationService", "null", "NavigationPage", "null", "Shell", "null", "ShellContent", "null", "ShellItem", "null", "ShellSection", "null", "TabBar", "null", "FlyoutItem", "null", "MenuItem", "null", "Routing", "null", "RouteFactory", "null", "NavigationEventArgs", "null", "NavigatingCancelEventArgs", "null", "NavigatedEventArgs", "null", "UriMapper", "null", "NavigationView", "null", "NavigationViewItem", "null", "BreadcrumbBar", "null", "BreadcrumbBarItem", "null", "bool", "true"),
+            keywords("NavigationManager a = null; NavigationContext b = null; NavigationService c = null; NavigationPage d = null; Shell e = null; ShellContent f = null; ShellItem g = null; ShellSection h = null; TabBar i = null; FlyoutItem j = null; MenuItem k = null; Routing l = null; RouteFactory m = null; NavigationEventArgs n = null; NavigatingCancelEventArgs o = null; NavigatedEventArgs p = null; UriMapper q = null; NavigationView r2 = null; NavigationViewItem s = null; BreadcrumbBar t = null; BreadcrumbBarItem u = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NavigationManager a = null; NavigationContext b = null; NavigationService c = null; NavigationPage d = null; Shell e = null; ShellContent f = null; ShellItem g = null; ShellSection h = null; TabBar i = null; FlyoutItem j = null; MenuItem k = null; Routing l = null; RouteFactory m = null; NavigationEventArgs n = null; NavigatingCancelEventArgs o = null; NavigatedEventArgs p = null; UriMapper q = null; NavigationView r2 = null; NavigationViewItem s = null; BreadcrumbBar t = null; BreadcrumbBarItem u = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("NavigationManager", "null", "Shell", "null", "BreadcrumbBar", "null", "bool", "true"),
+            keywords("NavigationManager a = null; Shell b = null; BreadcrumbBar c = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NavigationManager a = null; Shell b = null; BreadcrumbBar c = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("NavController", "null", "NavGraph", "null", "Navigation", "null", "NavHostFragment", "null", "def", "true"),
+            keywords("NavController a = null; NavGraph b = null; Navigation c = null; NavHostFragment d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NavController a = null; NavGraph b = null; Navigation c = null; NavHostFragment d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("NavDeepLinkBuilder", "null", "FragmentNavigator", "null", "def", "true"),
+            keywords("NavDeepLinkBuilder a = null; FragmentNavigator b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NavDeepLinkBuilder a = null; FragmentNavigator b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun nav310ObjcHtmlPythonConfirm() {
+        // v0.1.310 navigation and routing audit: ObjC UINavigationController and UITabBarItem dye, NSNavigation stays plain; HTML form and input and required dye as before, django urls and path stay plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("UINavigationController", "nil", "UINavigationBar", "nil", "UINavigationItem", "nil", "UITabBarController", "nil", "UITabBar", "nil", "UITabBarItem", "nil", "nil", "BOOL", "YES"),
+            keywords("UINavigationController *a = nil; UINavigationBar *b = nil; UINavigationItem *c = nil; UITabBarController *d = nil; UITabBar *e = nil; UITabBarItem *f = nil; NSNavigation *g = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UINavigationController *a = nil; UINavigationBar *b = nil; UINavigationItem *c = nil; UITabBarController *d = nil; UITabBar *e = nil; UITabBarItem *f = nil; NSNavigation *g = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("UINavigationController", "nil", "UITabBarItem", "nil", "BOOL", "YES"),
+            keywords("UINavigationController *a = nil; UITabBarItem *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("UINavigationController *a = nil; UITabBarItem *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("from", "import", "import", "True"),
+            keywords("from django.urls import path, re_path\nimport django.urls\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("from django.urls import path, re_path\nimport django.urls\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("from", "import", "True"),
+            keywords("from django.urls import path\nurlpatterns = [path(\"x/\", v)]\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("\"x/\""),
+            strings("from django.urls import path\nurlpatterns = [path(\"x/\", v)]\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 310; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 310; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 310\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 310\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 310\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 310\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 310\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 310\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 310; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 310; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 310\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 310\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 310\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 310\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 310; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 310; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 310; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 310; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("NavController true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NavController true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("NavController true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("NavController true", SyntaxLanguage.PLAIN)
+        )
+    }
 }

@@ -80,3 +80,81 @@ internal val GROOVY_STATE_WORDS = GROOVY_VALID_WORDS + setOf(
 internal val OBJECTIVE_C_STATE_WORDS = OBJECTIVE_C_VALID_WORDS + setOf(
     "NSKeyValueObserving"
 )
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val KOTLIN_NAV_WORDS = KOTLIN_STATE_WORDS + setOf(
+    "NavController", "NavHost", "NavGraph", "NavDestination",
+    "NavBackStackEntry", "NavOptions", "NavOptionsBuilder", "NavType",
+    "NavArgument", "NavDeepLink", "NavDeepLinkRequest", "NavAction",
+    "NavInflater", "rememberNavController", "NavHostController", "NavGraphBuilder",
+    "NavControllerViewModel"
+)
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val JAVA_NAV_WORDS = JAVA_STATE_WORDS + setOf(
+    "NavController", "NavGraph", "NavDestination", "NavBackStackEntry",
+    "NavOptions", "NavType", "NavArgument", "NavDeepLink",
+    "NavDeepLinkRequest", "NavAction", "NavInflater", "Navigation",
+    "FragmentNavigator", "ActivityNavigator", "DialogFragmentNavigator", "NavHostFragment",
+    "NavDeepLinkBuilder"
+)
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val JAVASCRIPT_NAV_WORDS = JAVASCRIPT_STATE_WORDS + setOf(
+    "BrowserRouter", "HashRouter", "Routes", "Route",
+    "Link", "NavLink", "Navigate", "Outlet",
+    "useNavigate", "useLocation", "useParams", "useSearchParams",
+    "createRouter", "createWebHistory", "RouterLink", "RouterView"
+)
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val SWIFT_NAV_WORDS = SWIFT_STATE_WORDS + setOf(
+    "NavigationSplitView", "NavigationLink", "NavigationPath", "TabView",
+    "Tab", "NavigationBarTitleDisplayMode", "NavigationSplitViewVisibility", "NavigationSplitViewStyle",
+    "BalancedNavigationSplitViewStyle", "ProminentDetailNavigationSplitViewStyle", "NavigationBarItem", "UINavigationController",
+    "UINavigationBar", "UINavigationItem", "UITabBarController", "UITabBar",
+    "UITabBarItem"
+)
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val DART_NAV_WORDS = DART_STATE_WORDS + setOf(
+    "NavigatorState", "Route", "MaterialPageRoute", "CupertinoPageRoute",
+    "PageRouteBuilder", "RouteSettings", "RouteObserver", "RouteAware",
+    "PageRoute", "ModalRoute", "TransitionRoute", "OverlayRoute",
+    "LocalHistoryRoute", "GoRouter", "GoRoute", "ShellRoute",
+    "StatefulShellRoute", "GoRouterState", "RouteMatch", "RouteMatchList"
+)
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val SCALA_NAV_WORDS = SCALA_STATE_WORDS + setOf(
+    "NavController", "NavGraph", "NavDestination", "NavBackStackEntry",
+    "NavOptions", "NavType", "NavArgument", "NavDeepLink",
+    "NavDeepLinkRequest", "NavAction", "NavInflater", "Navigation",
+    "FragmentNavigator", "ActivityNavigator", "DialogFragmentNavigator", "NavHostFragment",
+    "NavDeepLinkBuilder"
+)
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val CSHARP_NAV_WORDS = CSHARP_STATE_WORDS + setOf(
+    "NavigationManager", "NavigationContext", "NavigationService", "NavigationPage",
+    "Shell", "ShellContent", "ShellItem", "ShellSection",
+    "TabBar", "FlyoutItem", "MenuItem", "Routing",
+    "RouteFactory", "NavigationEventArgs", "NavigatingCancelEventArgs", "NavigatedEventArgs",
+    "UriMapper", "NavigationView", "NavigationViewItem", "BreadcrumbBar",
+    "BreadcrumbBarItem"
+)
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val GROOVY_NAV_WORDS = GROOVY_STATE_WORDS + setOf(
+    "NavController", "NavGraph", "NavDestination", "NavBackStackEntry",
+    "NavOptions", "NavType", "NavArgument", "NavDeepLink",
+    "NavDeepLinkRequest", "NavAction", "NavInflater", "Navigation",
+    "FragmentNavigator", "ActivityNavigator", "DialogFragmentNavigator", "NavHostFragment",
+    "NavDeepLinkBuilder"
+)
+
+/** Navigation and routing words beside the previous audit set. (v0.1.310 navigation and routing audit). */
+internal val OBJECTIVE_C_NAV_WORDS = OBJECTIVE_C_STATE_WORDS + setOf(
+    "UINavigationController", "UINavigationBar", "UINavigationItem", "UITabBarController",
+    "UITabBar", "UITabBarItem"
+)
