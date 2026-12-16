@@ -173,3 +173,123 @@ internal val OBJECTIVE_C_PERM_WORDS = OBJECTIVE_C_WORK_WORDS + setOf(
     "PermissionStatus", "PermissionManager", "LocationPermission", "CameraPermission",
     "NotificationPermission"
 )
+
+/** Deep-link words beside the previous audit set. (v0.1.332 link audit). */
+internal val KOTLIN_LINK_WORDS = KOTLIN_PERM_WORDS + setOf(
+    "NavDirections", "NavArgs", "NavHostFragment", "DeepLink",
+    "DeepLinks", "DeepLinkEntry", "DeepLinkHandler", "DeepLinkMethodResult",
+    "DeepLinkParamType", "DeepLinkDelegate", "DeepLinkActivity", "DeepLinkUri",
+    "DeepLinkConfig", "DeepLinkHandlerResult", "DeepLinkResult", "DeepLinkManager",
+    "DeepLinkRequest", "DeepLinkCallback", "DeepLinkListener", "DeepLinkParser",
+    "DeepLinkRouter", "DeepLinkRegistry", "DeepLinker", "AppLink",
+    "AppLinks", "AppLinkResolver", "AppLinkNavigation", "AppLinksManager",
+    "UniversalLink", "UniversalLinks", "FirebaseDynamicLinks", "DynamicLink",
+    "DynamicLinkParameters", "DynamicLinkComponents", "ShortDynamicLink", "PendingDynamicLinkData",
+    "Branch", "BranchUniversalObject", "BranchLinkProperties", "BranchEvent",
+    "AppsFlyerLib", "UriMatcher"
+)
+
+/** Deep-link words beside the previous audit set. (v0.1.332 link audit). */
+internal val JAVA_LINK_WORDS = JAVA_PERM_WORDS + setOf(
+    "NavHostController", "NavOptionsBuilder", "NavDirections", "NavArgs",
+    "NavGraphBuilder", "DeepLink", "DeepLinks", "DeepLinkEntry",
+    "DeepLinkHandler", "DeepLinkMethodResult", "DeepLinkParamType", "DeepLinkDelegate",
+    "DeepLinkActivity", "DeepLinkUri", "DeepLinkConfig", "DeepLinkHandlerResult",
+    "DeepLinkResult", "DeepLinkManager", "DeepLinkRequest", "DeepLinkCallback",
+    "DeepLinkListener", "DeepLinkParser", "DeepLinkRouter", "DeepLinkRegistry",
+    "DeepLinker", "AppLink", "AppLinks", "AppLinkResolver",
+    "AppLinkNavigation", "AppLinksManager", "UniversalLink", "UniversalLinks",
+    "FirebaseDynamicLinks", "DynamicLink", "DynamicLinkParameters", "DynamicLinkComponents",
+    "ShortDynamicLink", "PendingDynamicLinkData", "Branch", "BranchUniversalObject",
+    "BranchLinkProperties", "BranchEvent", "AppsFlyerLib", "UriMatcher"
+)
+
+/** Deep-link words beside the previous audit set. (v0.1.332 link audit). */
+internal val SWIFT_LINK_WORDS = SWIFT_PERM_WORDS + setOf(
+    "NSUserActivity", "UIApplication", "UIApplicationDelegate", "UIScene",
+    "UISceneSession", "UISceneConnectionOptions", "UIOpenURLContext", "UIWindowScene",
+    "UIWindowSceneDelegate", "UISceneDelegate", "CSSearchableItem", "CSSearchableItemAttributeSet",
+    "INInteraction", "INIntent", "UniversalLink", "UniversalLinks",
+    "DeepLink", "DeepLinks", "DeepLinkHandler", "DeepLinkManager",
+    "DeepLinkRouter", "DeepLinkParser", "DeepLinkConfig", "DeepLinkEntry",
+    "DeepLinkResult", "DeepLinkCallback", "DeepLinkListener", "DeepLinkDelegate",
+    "DeepLinkRequest", "AppLink", "AppLinks", "DynamicLinks",
+    "DynamicLink", "DynamicLinkComponents", "DynamicLinkParameters", "DynamicLinkOptions",
+    "DynamicLinkSocialMetaTagParameters", "DynamicLinkIOSParameters", "DynamicLinkAndroidParameters", "DynamicLinkNavigationInfoParameters",
+    "DynamicLinkGoogleAnalyticsParameters", "DynamicLinkITunesConnectAnalyticsParameters", "ShortDynamicLink", "PendingDynamicLinkData",
+    "Branch", "BranchUniversalObject", "BranchLinkProperties", "BranchEvent",
+    "BranchSession", "AppsFlyerLib", "DeepLinkStatus"
+)
+
+/** Deep-link words beside the previous audit set. (v0.1.332 link audit). */
+internal val DART_LINK_WORDS = DART_PERM_WORDS + setOf(
+    "AppLinks", "AppLink", "DeepLink", "DeepLinks",
+    "DeepLinkHandler", "DeepLinkManager", "DeepLinkRouter", "DeepLinkParser",
+    "DeepLinkConfig", "DeepLinkEntry", "DeepLinkResult", "DeepLinkCallback",
+    "DeepLinkListener", "DeepLinkDelegate", "DeepLinkRequest", "UniversalLink",
+    "UniversalLinks", "FirebaseDynamicLinks", "PendingDynamicLinkData", "DynamicLinkParameters",
+    "ShortDynamicLink", "DynamicLink", "Branch", "BranchUniversalObject",
+    "BranchLinkProperties", "AppsFlyer", "AppsFlyerOptions", "OneLink",
+    "RouteInformation", "RouteInformationParser", "RouterDelegate", "AppLinksPlatform",
+    "MethodChannelAppLinks", "UniLinks", "Link"
+)
+
+/** Deep-link words beside the previous audit set. (v0.1.332 link audit). */
+internal val SCALA_LINK_WORDS = SCALA_PERM_WORDS + setOf(
+    "NavHostController", "NavOptionsBuilder", "NavDirections", "NavArgs",
+    "NavGraphBuilder", "DeepLink", "DeepLinks", "DeepLinkEntry",
+    "DeepLinkHandler", "DeepLinkMethodResult", "DeepLinkParamType", "DeepLinkDelegate",
+    "DeepLinkActivity", "DeepLinkUri", "DeepLinkConfig", "DeepLinkHandlerResult",
+    "DeepLinkResult", "DeepLinkManager", "DeepLinkRequest", "DeepLinkCallback",
+    "DeepLinkListener", "DeepLinkParser", "DeepLinkRouter", "DeepLinkRegistry",
+    "DeepLinker", "AppLink", "AppLinks", "AppLinkResolver",
+    "AppLinkNavigation", "AppLinksManager", "UniversalLink", "UniversalLinks",
+    "FirebaseDynamicLinks", "DynamicLink", "DynamicLinkParameters", "DynamicLinkComponents",
+    "ShortDynamicLink", "PendingDynamicLinkData", "Branch", "BranchUniversalObject",
+    "BranchLinkProperties", "BranchEvent", "AppsFlyerLib", "UriMatcher"
+)
+
+/** Deep-link words beside the previous audit set. (v0.1.332 link audit). */
+internal val CSHARP_LINK_WORDS = CSHARP_PERM_WORDS + setOf(
+    "AppLinkEntry", "AppLinks", "IAppLinks", "AppLink",
+    "DeepLink", "DeepLinks", "DeepLinkHandler", "DeepLinkManager",
+    "DeepLinkRouter", "DeepLinkParser", "DeepLinkConfig", "DeepLinkEntry",
+    "DeepLinkResult", "DeepLinkCallback", "DeepLinkListener", "DeepLinkDelegate",
+    "DeepLinkRequest", "UniversalLink", "UniversalLinks", "FirebaseDynamicLinks",
+    "DynamicLink", "DynamicLinkParameters", "ShortDynamicLink", "PendingDynamicLinkData",
+    "Branch", "BranchUniversalObject", "BranchLinkProperties", "AppsFlyerLib",
+    "NavDeepLink", "NavDeepLinkBuilder", "NavDeepLinkRequest", "NSUserActivity",
+    "UIOpenURLContext", "UISceneConnectionOptions", "ProtocolActivatedEventArgs", "IProtocolActivatedEventArgs",
+    "LaunchActivatedEventArgs", "Link", "Hyperlink"
+)
+
+/** Deep-link words beside the previous audit set. (v0.1.332 link audit). */
+internal val GROOVY_LINK_WORDS = GROOVY_PERM_WORDS + setOf(
+    "NavHostController", "NavOptionsBuilder", "NavDirections", "NavArgs",
+    "NavGraphBuilder", "DeepLink", "DeepLinks", "DeepLinkEntry",
+    "DeepLinkHandler", "DeepLinkMethodResult", "DeepLinkParamType", "DeepLinkDelegate",
+    "DeepLinkActivity", "DeepLinkUri", "DeepLinkConfig", "DeepLinkHandlerResult",
+    "DeepLinkResult", "DeepLinkManager", "DeepLinkRequest", "DeepLinkCallback",
+    "DeepLinkListener", "DeepLinkParser", "DeepLinkRouter", "DeepLinkRegistry",
+    "DeepLinker", "AppLink", "AppLinks", "AppLinkResolver",
+    "AppLinkNavigation", "AppLinksManager", "UniversalLink", "UniversalLinks",
+    "FirebaseDynamicLinks", "DynamicLink", "DynamicLinkParameters", "DynamicLinkComponents",
+    "ShortDynamicLink", "PendingDynamicLinkData", "Branch", "BranchUniversalObject",
+    "BranchLinkProperties", "BranchEvent", "AppsFlyerLib", "UriMatcher"
+)
+
+/** Deep-link words beside the previous audit set. (v0.1.332 link audit). */
+internal val OBJECTIVE_C_LINK_WORDS = OBJECTIVE_C_PERM_WORDS + setOf(
+    "NSUserActivity", "UIApplicationDelegate", "UIScene", "UISceneSession",
+    "UISceneConnectionOptions", "UIOpenURLContext", "UIWindowScene", "CSSearchableItem",
+    "CSSearchableItemAttributeSet", "INInteraction", "INIntent", "UniversalLink",
+    "UniversalLinks", "DeepLink", "DeepLinks", "DeepLinkHandler",
+    "DeepLinkManager", "DeepLinkRouter", "DeepLinkParser", "DeepLinkConfig",
+    "DeepLinkEntry", "DeepLinkResult", "DeepLinkCallback", "DeepLinkListener",
+    "DeepLinkDelegate", "DeepLinkRequest", "AppLink", "AppLinks",
+    "FIRDynamicLinks", "FIRDynamicLink", "FIRDynamicLinkComponents", "FIRDynamicLinkParameters",
+    "FIRDynamicLinkOptions", "FIRShortDynamicLink", "FIRPendingDynamicLinkData", "DynamicLinks",
+    "DynamicLink", "ShortDynamicLink", "PendingDynamicLinkData", "Branch",
+    "BranchUniversalObject", "BranchLinkProperties", "BranchEvent", "AppsFlyerLib",
+    "DeepLinkStatus"
+)
