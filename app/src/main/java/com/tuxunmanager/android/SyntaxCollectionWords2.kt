@@ -2346,3 +2346,184 @@ internal val OBJECTIVE_C_AUDIO_WORDS = OBJECTIVE_C_QR_WORDS + setOf(
     "MPVolumeView", "AVRoutePickerView", "AVPictureInPictureController", "AVPlayerViewController",
     "AVAudioPlayerDelegate", "AVAudioRecorderDelegate"
 )
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val KOTLIN_CONTACT_WORDS = KOTLIN_AUDIO_WORDS + setOf(
+    "ContactsContract", "CalendarContract", "Contacts", "CommonDataKinds",
+    "Phone", "StructuredName", "StructuredPostal", "Organization",
+    "Im", "Nickname", "Note", "Photo",
+    "Website", "Identity", "SipAddress", "GroupMembership",
+    "RawContacts", "RawContact", "DataKinds", "Groups",
+    "ContactGroup", "QuickContact", "AggregationExceptions", "DeletedContacts",
+    "DisplayPhoto", "StatusUpdates", "Presence", "StreamItems",
+    "StreamItemPhotos", "ContactOptionsColumns", "ContactColumns", "Calendars",
+    "Events", "Instances", "Attendees", "Reminders",
+    "ExtendedProperties", "CalendarAlerts", "CalendarCache", "Event",
+    "Attendee", "Reminder", "Contact", "VCard",
+    "VCardProperty", "Telephone", "Birthday", "Anniversary",
+    "Title", "Categories", "Geo", "Kind",
+    "Gender", "Related", "VEvent", "VTodo",
+    "VJournal", "VFreeBusy", "VTimeZone", "VAlarm",
+    "Organizer", "RecurrenceRule", "EventAttendee", "EventReminder",
+    "EventDateTime", "CalendarList", "CalendarListEntry", "FreeBusyRequest",
+    "FreeBusyResponse", "AclRule", "ContactInfo", "ContactField",
+    "ContactName", "ContactOrganization", "ContactAddress"
+)
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val JAVA_CONTACT_WORDS = JAVA_AUDIO_WORDS + setOf(
+    "ContactsContract", "CalendarContract", "Contacts", "CommonDataKinds",
+    "Phone", "StructuredName", "StructuredPostal", "Organization",
+    "Im", "Nickname", "Note", "Photo",
+    "Website", "Identity", "SipAddress", "GroupMembership",
+    "RawContacts", "RawContact", "DataKinds", "Groups",
+    "ContactGroup", "QuickContact", "AggregationExceptions", "DeletedContacts",
+    "DisplayPhoto", "StatusUpdates", "Presence", "StreamItems",
+    "StreamItemPhotos", "ContactOptionsColumns", "ContactColumns", "Calendars",
+    "Events", "Instances", "Attendees", "Reminders",
+    "ExtendedProperties", "CalendarAlerts", "CalendarCache", "Event",
+    "Attendee", "Reminder", "Contact", "VCard",
+    "VCardProperty", "Telephone", "Birthday", "Anniversary",
+    "Title", "Role", "Categories", "Geo",
+    "Kind", "Gender", "Related", "VEvent",
+    "VTodo", "VJournal", "VFreeBusy", "VTimeZone",
+    "VAlarm", "Organizer", "RecurrenceRule", "EventAttendee",
+    "EventReminder", "EventDateTime", "CalendarList", "CalendarListEntry",
+    "FreeBusyRequest", "FreeBusyResponse", "AclRule", "ContactInfo",
+    "ContactField", "ContactName", "ContactOrganization", "ContactAddress"
+)
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val JAVASCRIPT_CONTACT_WORDS = JAVASCRIPT_AUDIO_WORDS + setOf(
+    "ContactsManager", "ContactInfo", "ContactAddress", "ContactProperty",
+    "Contact", "ContactField", "ContactName", "ContactOrganization",
+    "PhoneNumber", "EmailAddress", "PostalAddress", "InstantMessageAddress",
+    "Calendar", "EventApi", "EventInput", "EventSourceInput",
+    "CalendarOptions", "DateSelectArg", "EventClickArg", "EventDropArg",
+    "ViewApi", "DayCellContentArg", "Attendee", "Reminder",
+    "RRule", "RRuleSet", "Frequency", "Weekday",
+    "VCard", "ICalendar", "CalendarEvent", "EventAttendee",
+    "EventReminder"
+)
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val SWIFT_CONTACT_WORDS = SWIFT_AUDIO_WORDS + setOf(
+    "CNContact", "CNMutableContact", "CNContactStore", "CNContactFetchRequest",
+    "CNContactFormatter", "CNContactProperty", "CNLabeledValue", "CNPhoneNumber",
+    "CNPostalAddress", "CNMutablePostalAddress", "CNPostalAddressFormatter", "CNContactRelation",
+    "CNSocialProfile", "CNInstantMessageAddress", "CNGroup", "CNMutableGroup",
+    "CNContainer", "CNSaveRequest", "CNContactVCardSerialization", "CNContactViewController",
+    "CNContactPickerViewController", "CNContactPickerDelegate", "CNContactViewControllerDelegate", "CNAuthorizationStatus",
+    "CNEntityType", "CNContactType", "EKEvent", "EKEventStore",
+    "EKCalendar", "EKCalendarItem", "EKReminder", "EKAlarm",
+    "EKParticipant", "EKAttendee", "EKOrganizer", "EKRecurrenceRule",
+    "EKRecurrenceEnd", "EKRecurrenceDayOfWeek", "EKStructuredLocation", "EKSource",
+    "EKCalendarChooser", "EKEventViewController", "EKEventEditViewController", "EKEventEditViewDelegate",
+    "EKEventViewDelegate", "EKCalendarChooserDelegate", "EKEventAvailability", "EKEventStatus",
+    "EKParticipantRole", "EKParticipantStatus", "EKParticipantType", "EKSpan",
+    "EKEntityType", "EKAuthorizationStatus", "EKSourceType", "EKCalendarType",
+    "EKReminderPriority", "ABAddressBook", "ABRecord", "ABPerson",
+    "ABGroup", "ABMultiValue", "Event", "Attendee",
+    "Reminder", "Contact"
+)
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val DART_CONTACT_WORDS = DART_AUDIO_WORDS + setOf(
+    "Contact", "FlutterContacts", "Phone", "Email",
+    "Address", "Organization", "Website", "SocialMedia",
+    "Event", "Note", "Name", "Account",
+    "Group", "FastContacts", "StructuredName", "Item",
+    "PostalAddress", "DeviceCalendarPlugin", "Calendar", "Attendee",
+    "Reminder", "RecurrenceRule", "RecurrenceFrequency", "DaysOfWeek",
+    "WeekOfMonth", "EventStatus", "AttendeeStatus", "AttendeeRole",
+    "AttendeeType", "Add2Calendar", "IOSParams", "AndroidParams",
+    "Recurrence", "Frequency", "TableCalendar", "CalendarBuilders",
+    "CalendarStyle", "HeaderStyle", "DaysOfWeekStyle", "CalendarFormat",
+    "StartingDayOfWeek"
+)
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val SCALA_CONTACT_WORDS = SCALA_AUDIO_WORDS + setOf(
+    "ContactsContract", "CalendarContract", "Contacts", "CommonDataKinds",
+    "Phone", "StructuredName", "StructuredPostal", "Organization",
+    "Im", "Nickname", "Note", "Photo",
+    "Website", "Identity", "SipAddress", "GroupMembership",
+    "RawContacts", "RawContact", "DataKinds", "Groups",
+    "ContactGroup", "QuickContact", "AggregationExceptions", "DeletedContacts",
+    "DisplayPhoto", "StatusUpdates", "Presence", "StreamItems",
+    "StreamItemPhotos", "ContactOptionsColumns", "ContactColumns", "Calendars",
+    "Events", "Instances", "Attendees", "Reminders",
+    "ExtendedProperties", "CalendarAlerts", "CalendarCache", "Event",
+    "Attendee", "Reminder", "Calendar", "Contact",
+    "VCard", "VCardProperty", "Telephone", "Birthday",
+    "Anniversary", "Title", "Role", "Categories",
+    "Geo", "Kind", "Gender", "Related",
+    "VEvent", "VTodo", "VJournal", "VFreeBusy",
+    "VTimeZone", "VAlarm", "Organizer", "RecurrenceRule",
+    "EventAttendee", "EventReminder", "EventDateTime", "CalendarList",
+    "CalendarListEntry", "FreeBusyRequest", "FreeBusyResponse", "AclRule",
+    "ContactInfo", "ContactField", "ContactName", "ContactOrganization",
+    "ContactAddress"
+)
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val CSHARP_CONTACT_WORDS = CSHARP_AUDIO_WORDS + setOf(
+    "Contact", "ContactStore", "ContactManager", "ContactInformation",
+    "ContactPhone", "ContactEmail", "ContactAddress", "ContactJobInfo",
+    "ContactSignificantOther", "ContactWebsite", "ContactDate", "ContactInstantMessage",
+    "ContactAnnotation", "ContactAnnotationStore", "ContactList", "ContactPanel",
+    "ContactFieldType", "ContactFieldCategory", "ContactPhoneKind", "ContactEmailKind",
+    "ContactAddressKind", "ContactWebsiteKind", "ContactDateKind", "Appointment",
+    "AppointmentStore", "AppointmentManager", "AppointmentCalendar", "AppointmentInvitee",
+    "AppointmentRecurrence", "AppointmentProperties", "AppointmentDetailsKind", "AppointmentBusyStatus",
+    "AppointmentSensitivity", "AppointmentParticipantRole", "AppointmentParticipantResponse", "AppointmentDayOfWeek",
+    "AppointmentRecurrenceUnit", "AppointmentWeekOfMonth", "AppointmentStoreAccessType", "Calendar",
+    "CalendarEvent", "CalendarReminder", "CalendarEventAttendee", "ICalendars",
+    "Attendee", "Organizer", "Alarm", "RecurrencePattern",
+    "FreeBusy", "Todo", "Journal", "CalDateTime",
+    "Event", "EventAttendee", "EventReminder", "EventDateTime",
+    "CalendarList", "CalendarListEntry", "AppointmentItem", "ContactItem",
+    "DistListItem", "MeetingItem", "Recipients", "Recipient",
+    "AddressEntry", "AddressEntries", "ExchangeUser"
+)
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val GROOVY_CONTACT_WORDS = GROOVY_AUDIO_WORDS + setOf(
+    "ContactsContract", "CalendarContract", "Contacts", "CommonDataKinds",
+    "Phone", "StructuredName", "StructuredPostal", "Organization",
+    "Im", "Nickname", "Note", "Photo",
+    "Website", "Identity", "SipAddress", "GroupMembership",
+    "RawContacts", "RawContact", "DataKinds", "Groups",
+    "ContactGroup", "QuickContact", "AggregationExceptions", "DeletedContacts",
+    "DisplayPhoto", "StatusUpdates", "Presence", "StreamItems",
+    "StreamItemPhotos", "ContactOptionsColumns", "ContactColumns", "Calendars",
+    "Events", "Instances", "Attendees", "Reminders",
+    "ExtendedProperties", "CalendarAlerts", "CalendarCache", "Event",
+    "Attendee", "Reminder", "Contact", "VCard",
+    "VCardProperty", "Telephone", "Birthday", "Anniversary",
+    "Title", "Role", "Categories", "Geo",
+    "Kind", "Gender", "Related", "VEvent",
+    "VTodo", "VJournal", "VFreeBusy", "VTimeZone",
+    "VAlarm", "Organizer", "RecurrenceRule", "EventAttendee",
+    "EventReminder", "EventDateTime", "CalendarList", "CalendarListEntry",
+    "FreeBusyRequest", "FreeBusyResponse", "AclRule", "ContactInfo",
+    "ContactField", "ContactName", "ContactOrganization", "ContactAddress"
+)
+
+/** Contacts and calendar words beside the previous audit set. (v0.1.327 contact audit). */
+internal val OBJECTIVE_C_CONTACT_WORDS = OBJECTIVE_C_AUDIO_WORDS + setOf(
+    "CNContact", "CNMutableContact", "CNContactStore", "CNContactFetchRequest",
+    "CNContactFormatter", "CNContactProperty", "CNLabeledValue", "CNPhoneNumber",
+    "CNPostalAddress", "CNMutablePostalAddress", "CNPostalAddressFormatter", "CNContactRelation",
+    "CNSocialProfile", "CNInstantMessageAddress", "CNGroup", "CNMutableGroup",
+    "CNContainer", "CNSaveRequest", "CNContactVCardSerialization", "CNContactViewController",
+    "CNContactPickerViewController", "CNContactPickerDelegate", "CNContactViewControllerDelegate", "EKEvent",
+    "EKEventStore", "EKCalendar", "EKCalendarItem", "EKReminder",
+    "EKAlarm", "EKParticipant", "EKAttendee", "EKOrganizer",
+    "EKRecurrenceRule", "EKRecurrenceEnd", "EKRecurrenceDayOfWeek", "EKStructuredLocation",
+    "EKSource", "EKCalendarChooser", "EKEventViewController", "EKEventEditViewController",
+    "EKEventEditViewDelegate", "EKEventViewDelegate", "EKCalendarChooserDelegate", "ABAddressBook",
+    "ABRecord", "ABPerson", "ABGroup", "ABMultiValue",
+    "Calendar", "Event", "Attendee", "Reminder",
+    "Contact"
+)
