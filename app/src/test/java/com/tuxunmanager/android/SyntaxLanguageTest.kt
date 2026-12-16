@@ -8819,7 +8819,8 @@ class SyntaxLanguageTest {
         // Type names stay plain this version, like Swift types —
         // except the built-in types in the table.
         assertTrue(!words.contains("Shape"))
-        assertTrue(!words.contains("Circle"))
+        // Circle dyes since v0.1.316 (map audit).
+        assertTrue(words.contains("Circle"))
         assertTrue(!words.contains("Main"))
         // RuntimeException dyes since v0.1.252 (error audit).
         assertTrue(words.contains("RuntimeException"))
@@ -67085,6 +67086,421 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf<String>(),
             strings("Interpreter true", SyntaxLanguage.PLAIN)
+        )
+    }
+
+    @Test
+    fun map316KotlinJavaJsSwift() {
+        // v0.1.316 map audit: Kotlin GoogleMap and LatLng, Java GoogleMap and Polygon, JS Map and Marker and navigator, Swift MKMapView and Map dye; MapboxMap and google stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "GoogleMap", "val", "MapView", "val", "SupportMapFragment", "val", "MapFragment", "val", "LatLng", "val", "LatLngBounds", "val", "Marker", "val", "MarkerOptions", "val", "Polyline", "val", "PolylineOptions", "val", "Polygon", "val", "PolygonOptions", "val", "Circle", "val", "CircleOptions", "val", "GroundOverlay", "val", "GroundOverlayOptions", "val", "TileOverlay", "val", "TileOverlayOptions", "val", "TileProvider", "val", "UrlTileProvider", "val", "CameraPosition", "val", "CameraUpdate", "val", "CameraUpdateFactory", "val", "UiSettings", "val", "Projection", "val", "VisibleRegion", "val", "BitmapDescriptor", "val", "BitmapDescriptorFactory", "val", "InfoWindowAdapter", "val", "OnMapReadyCallback", "val", "OnMarkerClickListener", "val", "OnMapClickListener", "val", "OnCameraMoveListener", "val", "ClusterManager", "val", "ClusterItem", "val", "ClusterRenderer", "val", "DefaultClusterRenderer", "val", "HeatmapTileProvider", "val", "KmlLayer", "val", "GeoJsonLayer", "val", "StreetViewPanorama", "val", "StreetViewPanoramaView", "val", "StreetViewPanoramaFragment", "val", "IndoorBuilding", "val", "IndoorLevel", "val", "true"),
+            keywords("val a0: GoogleMap = x; val a1: MapView = x; val a2: SupportMapFragment = x; val a3: MapFragment = x; val a4: LatLng = x; val a5: LatLngBounds = x; val a6: Marker = x; val a7: MarkerOptions = x; val a8: Polyline = x; val a9: PolylineOptions = x; val a10: Polygon = x; val a11: PolygonOptions = x; val a12: Circle = x; val a13: CircleOptions = x; val a14: GroundOverlay = x; val a15: GroundOverlayOptions = x; val a16: TileOverlay = x; val a17: TileOverlayOptions = x; val a18: TileProvider = x; val a19: UrlTileProvider = x; val a20: CameraPosition = x; val a21: CameraUpdate = x; val a22: CameraUpdateFactory = x; val a23: UiSettings = x; val a24: Projection = x; val a25: VisibleRegion = x; val a26: BitmapDescriptor = x; val a27: BitmapDescriptorFactory = x; val a28: InfoWindowAdapter = x; val a29: OnMapReadyCallback = x; val a30: OnMarkerClickListener = x; val a31: OnMapClickListener = x; val a32: OnCameraMoveListener = x; val a33: ClusterManager = x; val a34: ClusterItem = x; val a35: ClusterRenderer = x; val a36: DefaultClusterRenderer = x; val a37: HeatmapTileProvider = x; val a38: KmlLayer = x; val a39: GeoJsonLayer = x; val a40: StreetViewPanorama = x; val a41: StreetViewPanoramaView = x; val a42: StreetViewPanoramaFragment = x; val a43: IndoorBuilding = x; val a44: IndoorLevel = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: GoogleMap = x; val a1: MapView = x; val a2: SupportMapFragment = x; val a3: MapFragment = x; val a4: LatLng = x; val a5: LatLngBounds = x; val a6: Marker = x; val a7: MarkerOptions = x; val a8: Polyline = x; val a9: PolylineOptions = x; val a10: Polygon = x; val a11: PolygonOptions = x; val a12: Circle = x; val a13: CircleOptions = x; val a14: GroundOverlay = x; val a15: GroundOverlayOptions = x; val a16: TileOverlay = x; val a17: TileOverlayOptions = x; val a18: TileProvider = x; val a19: UrlTileProvider = x; val a20: CameraPosition = x; val a21: CameraUpdate = x; val a22: CameraUpdateFactory = x; val a23: UiSettings = x; val a24: Projection = x; val a25: VisibleRegion = x; val a26: BitmapDescriptor = x; val a27: BitmapDescriptorFactory = x; val a28: InfoWindowAdapter = x; val a29: OnMapReadyCallback = x; val a30: OnMarkerClickListener = x; val a31: OnMapClickListener = x; val a32: OnCameraMoveListener = x; val a33: ClusterManager = x; val a34: ClusterItem = x; val a35: ClusterRenderer = x; val a36: DefaultClusterRenderer = x; val a37: HeatmapTileProvider = x; val a38: KmlLayer = x; val a39: GeoJsonLayer = x; val a40: StreetViewPanorama = x; val a41: StreetViewPanoramaView = x; val a42: StreetViewPanoramaFragment = x; val a43: IndoorBuilding = x; val a44: IndoorLevel = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "GoogleMap", "val", "LatLng", "val", "Marker", "val", "CameraPosition", "val", "true"),
+            keywords("val a: GoogleMap = ba; val b: LatLng = pm; val c: Marker = v; val d: CameraPosition = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: GoogleMap = ba; val b: LatLng = pm; val c: Marker = v; val d: CameraPosition = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("GoogleMap", "null", "MapView", "null", "SupportMapFragment", "null", "MapFragment", "null", "LatLng", "null", "LatLngBounds", "null", "Marker", "null", "MarkerOptions", "null", "Polyline", "null", "PolylineOptions", "null", "Polygon", "null", "PolygonOptions", "null", "Circle", "null", "CircleOptions", "null", "GroundOverlay", "null", "GroundOverlayOptions", "null", "TileOverlay", "null", "TileOverlayOptions", "null", "TileProvider", "null", "UrlTileProvider", "null", "CameraPosition", "null", "CameraUpdate", "null", "CameraUpdateFactory", "null", "UiSettings", "null", "Projection", "null", "VisibleRegion", "null", "BitmapDescriptor", "null", "BitmapDescriptorFactory", "null", "InfoWindowAdapter", "null", "OnMapReadyCallback", "null", "OnMarkerClickListener", "null", "OnMapClickListener", "null", "OnCameraMoveListener", "null", "ClusterManager", "null", "ClusterItem", "null", "ClusterRenderer", "null", "DefaultClusterRenderer", "null", "HeatmapTileProvider", "null", "KmlLayer", "null", "GeoJsonLayer", "null", "StreetViewPanorama", "null", "StreetViewPanoramaView", "null", "StreetViewPanoramaFragment", "null", "IndoorBuilding", "null", "IndoorLevel", "null", "boolean", "true"),
+            keywords("GoogleMap a0 = null; MapView a1 = null; SupportMapFragment a2 = null; MapFragment a3 = null; LatLng a4 = null; LatLngBounds a5 = null; Marker a6 = null; MarkerOptions a7 = null; Polyline a8 = null; PolylineOptions a9 = null; Polygon a10 = null; PolygonOptions a11 = null; Circle a12 = null; CircleOptions a13 = null; GroundOverlay a14 = null; GroundOverlayOptions a15 = null; TileOverlay a16 = null; TileOverlayOptions a17 = null; TileProvider a18 = null; UrlTileProvider a19 = null; CameraPosition a20 = null; CameraUpdate a21 = null; CameraUpdateFactory a22 = null; UiSettings a23 = null; Projection a24 = null; VisibleRegion a25 = null; BitmapDescriptor a26 = null; BitmapDescriptorFactory a27 = null; InfoWindowAdapter a28 = null; OnMapReadyCallback a29 = null; OnMarkerClickListener a30 = null; OnMapClickListener a31 = null; OnCameraMoveListener a32 = null; ClusterManager a33 = null; ClusterItem a34 = null; ClusterRenderer a35 = null; DefaultClusterRenderer a36 = null; HeatmapTileProvider a37 = null; KmlLayer a38 = null; GeoJsonLayer a39 = null; StreetViewPanorama a40 = null; StreetViewPanoramaView a41 = null; StreetViewPanoramaFragment a42 = null; IndoorBuilding a43 = null; IndoorLevel a44 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("GoogleMap a0 = null; MapView a1 = null; SupportMapFragment a2 = null; MapFragment a3 = null; LatLng a4 = null; LatLngBounds a5 = null; Marker a6 = null; MarkerOptions a7 = null; Polyline a8 = null; PolylineOptions a9 = null; Polygon a10 = null; PolygonOptions a11 = null; Circle a12 = null; CircleOptions a13 = null; GroundOverlay a14 = null; GroundOverlayOptions a15 = null; TileOverlay a16 = null; TileOverlayOptions a17 = null; TileProvider a18 = null; UrlTileProvider a19 = null; CameraPosition a20 = null; CameraUpdate a21 = null; CameraUpdateFactory a22 = null; UiSettings a23 = null; Projection a24 = null; VisibleRegion a25 = null; BitmapDescriptor a26 = null; BitmapDescriptorFactory a27 = null; InfoWindowAdapter a28 = null; OnMapReadyCallback a29 = null; OnMarkerClickListener a30 = null; OnMapClickListener a31 = null; OnCameraMoveListener a32 = null; ClusterManager a33 = null; ClusterItem a34 = null; ClusterRenderer a35 = null; DefaultClusterRenderer a36 = null; HeatmapTileProvider a37 = null; KmlLayer a38 = null; GeoJsonLayer a39 = null; StreetViewPanorama a40 = null; StreetViewPanoramaView a41 = null; StreetViewPanoramaFragment a42 = null; IndoorBuilding a43 = null; IndoorLevel a44 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("GoogleMap", "null", "LatLng", "null", "boolean", "true"),
+            keywords("GoogleMap a = null; LatLng b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("GoogleMap a = null; LatLng b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "Map", "let", "LatLng", "let", "Marker", "let", "Polyline", "let", "Polygon", "let", "Circle", "let", "LayerGroup", "let", "GeoJSON", "let", "DivIcon", "let", "Icon", "let", "TileLayer", "let", "GridLayer", "let", "ImageOverlay", "let", "Control", "let", "Popup", "let", "Tooltip", "let", "let", "const", "navigator", "const", "true"),
+            keywords("let a0: Map = x; let a1: LatLng = x; let a2: Marker = x; let a3: Polyline = x; let a4: Polygon = x; let a5: Circle = x; let a6: LayerGroup = x; let a7: GeoJSON = x; let a8: DivIcon = x; let a9: Icon = x; let a10: TileLayer = x; let a11: GridLayer = x; let a12: ImageOverlay = x; let a13: Control = x; let a14: Popup = x; let a15: Tooltip = x; let a16: MapboxMap = x; let a17: google = x; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a0: Map = x; let a1: LatLng = x; let a2: Marker = x; let a3: Polyline = x; let a4: Polygon = x; let a5: Circle = x; let a6: LayerGroup = x; let a7: GeoJSON = x; let a8: DivIcon = x; let a9: Icon = x; let a10: TileLayer = x; let a11: GridLayer = x; let a12: ImageOverlay = x; let a13: Control = x; let a14: Popup = x; let a15: Tooltip = x; let a16: MapboxMap = x; let a17: google = x; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Map", "let", "Marker", "let", "const", "true"),
+            keywords("let a: Map = d; let b: Marker = s; let c: MapboxMap = t; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Map = d; let b: Marker = s; let c: MapboxMap = t; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Map", "let", "Marker", "let", "const", "boolean", "true"),
+            keywords("let a: Map = d; let b: Marker = u; let c: MapboxMap = v; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Map = d; let b: Marker = u; let c: MapboxMap = v; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "TileLayer", "let", "GeoJSON", "const", "true"),
+            keywords("let a: TileLayer = r; let b: GeoJSON = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: TileLayer = r; let b: GeoJSON = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "MKMapView", "var", "MKMapCamera", "var", "MKMapRect", "var", "MKMapPoint", "var", "MKCoordinateRegion", "var", "MKCoordinateSpan", "var", "MKAnnotation", "var", "MKPointAnnotation", "var", "MKPolyline", "var", "MKPolygon", "var", "MKCircle", "var", "MKOverlay", "var", "MKOverlayRenderer", "var", "MKPolylineRenderer", "var", "MKPolygonRenderer", "var", "MKCircleRenderer", "var", "MKTileOverlay", "var", "MKTileOverlayRenderer", "var", "MKAnnotationView", "var", "MKMarkerAnnotationView", "var", "MKPinAnnotationView", "var", "MKClusterAnnotation", "var", "MKUserLocation", "var", "MKMapSnapshotter", "var", "MKMapSnapshot", "var", "MKDirections", "var", "MKDirectionsRequest", "var", "MKRoute", "var", "MKRouteStep", "var", "MKLocalSearch", "var", "MKLocalSearchRequest", "var", "MKLocalSearchResponse", "var", "MKMapItem", "var", "MKPlacemark", "var", "MKDistanceFormatter", "var", "Map", "var", "MapCameraPosition", "var", "MapStyle", "var", "Annotation", "var", "Marker", "var", "MapCircle", "var", "MapPolygon", "var", "MapPolyline", "var", "MapContentBuilder", "let", "true"),
+            keywords("var a0: MKMapView = x; var a1: MKMapCamera = x; var a2: MKMapRect = x; var a3: MKMapPoint = x; var a4: MKCoordinateRegion = x; var a5: MKCoordinateSpan = x; var a6: MKAnnotation = x; var a7: MKPointAnnotation = x; var a8: MKPolyline = x; var a9: MKPolygon = x; var a10: MKCircle = x; var a11: MKOverlay = x; var a12: MKOverlayRenderer = x; var a13: MKPolylineRenderer = x; var a14: MKPolygonRenderer = x; var a15: MKCircleRenderer = x; var a16: MKTileOverlay = x; var a17: MKTileOverlayRenderer = x; var a18: MKAnnotationView = x; var a19: MKMarkerAnnotationView = x; var a20: MKPinAnnotationView = x; var a21: MKClusterAnnotation = x; var a22: MKUserLocation = x; var a23: MKMapSnapshotter = x; var a24: MKMapSnapshot = x; var a25: MKDirections = x; var a26: MKDirectionsRequest = x; var a27: MKRoute = x; var a28: MKRouteStep = x; var a29: MKLocalSearch = x; var a30: MKLocalSearchRequest = x; var a31: MKLocalSearchResponse = x; var a32: MKMapItem = x; var a33: MKPlacemark = x; var a34: MKDistanceFormatter = x; var a35: Map = x; var a36: MapCameraPosition = x; var a37: MapStyle = x; var a38: Annotation = x; var a39: Marker = x; var a40: MapCircle = x; var a41: MapPolygon = x; var a42: MapPolyline = x; var a43: MapContentBuilder = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: MKMapView = x; var a1: MKMapCamera = x; var a2: MKMapRect = x; var a3: MKMapPoint = x; var a4: MKCoordinateRegion = x; var a5: MKCoordinateSpan = x; var a6: MKAnnotation = x; var a7: MKPointAnnotation = x; var a8: MKPolyline = x; var a9: MKPolygon = x; var a10: MKCircle = x; var a11: MKOverlay = x; var a12: MKOverlayRenderer = x; var a13: MKPolylineRenderer = x; var a14: MKPolygonRenderer = x; var a15: MKCircleRenderer = x; var a16: MKTileOverlay = x; var a17: MKTileOverlayRenderer = x; var a18: MKAnnotationView = x; var a19: MKMarkerAnnotationView = x; var a20: MKPinAnnotationView = x; var a21: MKClusterAnnotation = x; var a22: MKUserLocation = x; var a23: MKMapSnapshotter = x; var a24: MKMapSnapshot = x; var a25: MKDirections = x; var a26: MKDirectionsRequest = x; var a27: MKRoute = x; var a28: MKRouteStep = x; var a29: MKLocalSearch = x; var a30: MKLocalSearchRequest = x; var a31: MKLocalSearchResponse = x; var a32: MKMapItem = x; var a33: MKPlacemark = x; var a34: MKDistanceFormatter = x; var a35: Map = x; var a36: MapCameraPosition = x; var a37: MapStyle = x; var a38: Annotation = x; var a39: Marker = x; var a40: MapCircle = x; var a41: MapPolygon = x; var a42: MapPolyline = x; var a43: MapContentBuilder = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "MKMapView", "var", "Map", "var", "Marker", "let", "true"),
+            keywords("var a: MKMapView = c; var b: Map = m; var c: Marker = k; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: MKMapView = c; var b: Map = m; var c: Marker = k; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun map316DartScalaCsGroovy() {
+        // v0.1.316 map audit: Dart GoogleMap and FlutterMap, Scala MapView and Polygon, C# MapControl and Geoposition, Groovy MapView and Polygon dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "GoogleMap", "var", "GoogleMapController", "var", "CameraPosition", "var", "LatLng", "var", "LatLngBounds", "var", "Marker", "var", "MarkerId", "var", "InfoWindow", "var", "Polyline", "var", "PolylineId", "var", "Polygon", "var", "PolygonId", "var", "Circle", "var", "CircleId", "var", "TileOverlay", "var", "TileOverlayId", "var", "BitmapDescriptor", "var", "CameraUpdate", "var", "MapType", "var", "MinMaxZoomPreference", "var", "ScreenCoordinate", "var", "ClusterManagerId", "var", "FlutterMap", "var", "MapController", "var", "MapOptions", "var", "TileLayer", "var", "MarkerLayer", "var", "PolylineLayer", "var", "PolygonLayer", "var", "CircleLayer", "var", "AttributionWidget", "var", "RichAttributionWidget", "var", "MapCamera", "var", "MapEvent", "var", "MapEventTap", "var", "MapEventMove", "var", "MapEventRotate", "var", "true"),
+            keywords("var a0: GoogleMap = x; var a1: GoogleMapController = x; var a2: CameraPosition = x; var a3: LatLng = x; var a4: LatLngBounds = x; var a5: Marker = x; var a6: MarkerId = x; var a7: InfoWindow = x; var a8: Polyline = x; var a9: PolylineId = x; var a10: Polygon = x; var a11: PolygonId = x; var a12: Circle = x; var a13: CircleId = x; var a14: TileOverlay = x; var a15: TileOverlayId = x; var a16: BitmapDescriptor = x; var a17: CameraUpdate = x; var a18: MapType = x; var a19: MinMaxZoomPreference = x; var a20: ScreenCoordinate = x; var a21: ClusterManagerId = x; var a22: FlutterMap = x; var a23: MapController = x; var a24: MapOptions = x; var a25: TileLayer = x; var a26: MarkerLayer = x; var a27: PolylineLayer = x; var a28: PolygonLayer = x; var a29: CircleLayer = x; var a30: AttributionWidget = x; var a31: RichAttributionWidget = x; var a32: MapCamera = x; var a33: MapEvent = x; var a34: MapEventTap = x; var a35: MapEventMove = x; var a36: MapEventRotate = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: GoogleMap = x; var a1: GoogleMapController = x; var a2: CameraPosition = x; var a3: LatLng = x; var a4: LatLngBounds = x; var a5: Marker = x; var a6: MarkerId = x; var a7: InfoWindow = x; var a8: Polyline = x; var a9: PolylineId = x; var a10: Polygon = x; var a11: PolygonId = x; var a12: Circle = x; var a13: CircleId = x; var a14: TileOverlay = x; var a15: TileOverlayId = x; var a16: BitmapDescriptor = x; var a17: CameraUpdate = x; var a18: MapType = x; var a19: MinMaxZoomPreference = x; var a20: ScreenCoordinate = x; var a21: ClusterManagerId = x; var a22: FlutterMap = x; var a23: MapController = x; var a24: MapOptions = x; var a25: TileLayer = x; var a26: MarkerLayer = x; var a27: PolylineLayer = x; var a28: PolygonLayer = x; var a29: CircleLayer = x; var a30: AttributionWidget = x; var a31: RichAttributionWidget = x; var a32: MapCamera = x; var a33: MapEvent = x; var a34: MapEventTap = x; var a35: MapEventMove = x; var a36: MapEventRotate = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "GoogleMap", "var", "FlutterMap", "var", "true"),
+            keywords("var a: GoogleMap = f; var b: FlutterMap = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: GoogleMap = f; var b: FlutterMap = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "GoogleMap", "null", "val", "LatLng", "null", "val", "Marker", "null", "val", "CameraPosition", "null", "val", "true"),
+            keywords("val a: GoogleMap = null; val b: LatLng = null; val c: Marker = null; val d: CameraPosition = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: GoogleMap = null; val b: LatLng = null; val c: Marker = null; val d: CameraPosition = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "MapView", "null", "val", "Polygon", "null", "val", "true"),
+            keywords("val a: MapView = null; val b: Polygon = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: MapView = null; val b: Polygon = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("MapControl", "null", "MapElement", "null", "MapIcon", "null", "MapPolyline", "null", "MapPolygon", "null", "MapRouteView", "null", "MapTileSource", "null", "MapTileDataSource", "null", "HttpMapTileDataSource", "null", "LocalMapTileDataSource", "null", "GeoboundingBox", "null", "Geopoint", "null", "Geocircle", "null", "Geopath", "null", "Geoposition", "null", "Geocoordinate", "null", "BasicGeoposition", "null", "MapStyleSheet", "null", "MapProjection", "null", "MapScene", "null", "MapCamera", "null", "MapLocationFinder", "null", "MapLocationFinderResult", "null", "MapRouteFinder", "null", "MapRouteFinderResult", "null", "MapRoute", "null", "MapRouteLeg", "null", "MapRouteManeuver", "null", "MapStyleSheetEntry", "null", "MapElement3D", "null", "MapModel3D", "null", "MapBillboard", "null", "MapPolygon3D", "null", "bool", "true"),
+            keywords("MapControl a0 = null; MapElement a1 = null; MapIcon a2 = null; MapPolyline a3 = null; MapPolygon a4 = null; MapRouteView a5 = null; MapTileSource a6 = null; MapTileDataSource a7 = null; HttpMapTileDataSource a8 = null; LocalMapTileDataSource a9 = null; GeoboundingBox a10 = null; Geopoint a11 = null; Geocircle a12 = null; Geopath a13 = null; Geoposition a14 = null; Geocoordinate a15 = null; BasicGeoposition a16 = null; MapStyleSheet a17 = null; MapProjection a18 = null; MapScene a19 = null; MapCamera a20 = null; MapLocationFinder a21 = null; MapLocationFinderResult a22 = null; MapRouteFinder a23 = null; MapRouteFinderResult a24 = null; MapRoute a25 = null; MapRouteLeg a26 = null; MapRouteManeuver a27 = null; MapStyleSheetEntry a28 = null; MapElement3D a29 = null; MapModel3D a30 = null; MapBillboard a31 = null; MapPolygon3D a32 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MapControl a0 = null; MapElement a1 = null; MapIcon a2 = null; MapPolyline a3 = null; MapPolygon a4 = null; MapRouteView a5 = null; MapTileSource a6 = null; MapTileDataSource a7 = null; HttpMapTileDataSource a8 = null; LocalMapTileDataSource a9 = null; GeoboundingBox a10 = null; Geopoint a11 = null; Geocircle a12 = null; Geopath a13 = null; Geoposition a14 = null; Geocoordinate a15 = null; BasicGeoposition a16 = null; MapStyleSheet a17 = null; MapProjection a18 = null; MapScene a19 = null; MapCamera a20 = null; MapLocationFinder a21 = null; MapLocationFinderResult a22 = null; MapRouteFinder a23 = null; MapRouteFinderResult a24 = null; MapRoute a25 = null; MapRouteLeg a26 = null; MapRouteManeuver a27 = null; MapStyleSheetEntry a28 = null; MapElement3D a29 = null; MapModel3D a30 = null; MapBillboard a31 = null; MapPolygon3D a32 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("MapControl", "null", "Geopoint", "null", "bool", "true"),
+            keywords("MapControl a = null; Geopoint b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MapControl a = null; Geopoint b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("GoogleMap", "null", "LatLng", "null", "Marker", "null", "CameraPosition", "null", "def", "true"),
+            keywords("GoogleMap a = null; LatLng b = null; Marker c = null; CameraPosition d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("GoogleMap a = null; LatLng b = null; Marker c = null; CameraPosition d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("MapView", "null", "Polygon", "null", "def", "true"),
+            keywords("MapView a = null; Polygon b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MapView a = null; Polygon b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun map316ObjcHtmlPythonConfirm() {
+        // v0.1.316 map audit: ObjC MKMapView and MKMapItem dye; HTML form and input and required dye as before, Python Map and Marker dye and folium and leafmap stay plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("MKMapView", "nil", "MKMapCamera", "nil", "MKAnnotation", "nil", "MKPointAnnotation", "nil", "MKPolyline", "nil", "MKPolygon", "nil", "MKCircle", "nil", "MKOverlayRenderer", "nil", "MKTileOverlay", "nil", "MKAnnotationView", "nil", "MKMarkerAnnotationView", "nil", "MKUserLocation", "nil", "MKMapSnapshotter", "nil", "MKDirections", "nil", "MKLocalSearch", "nil", "MKMapItem", "nil", "MKPlacemark", "nil", "BOOL", "YES"),
+            keywords("MKMapView *a0 = nil; MKMapCamera *a1 = nil; MKAnnotation *a2 = nil; MKPointAnnotation *a3 = nil; MKPolyline *a4 = nil; MKPolygon *a5 = nil; MKCircle *a6 = nil; MKOverlayRenderer *a7 = nil; MKTileOverlay *a8 = nil; MKAnnotationView *a9 = nil; MKMarkerAnnotationView *a10 = nil; MKUserLocation *a11 = nil; MKMapSnapshotter *a12 = nil; MKDirections *a13 = nil; MKLocalSearch *a14 = nil; MKMapItem *a15 = nil; MKPlacemark *a16 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MKMapView *a0 = nil; MKMapCamera *a1 = nil; MKAnnotation *a2 = nil; MKPointAnnotation *a3 = nil; MKPolyline *a4 = nil; MKPolygon *a5 = nil; MKCircle *a6 = nil; MKOverlayRenderer *a7 = nil; MKTileOverlay *a8 = nil; MKAnnotationView *a9 = nil; MKMarkerAnnotationView *a10 = nil; MKUserLocation *a11 = nil; MKMapSnapshotter *a12 = nil; MKDirections *a13 = nil; MKLocalSearch *a14 = nil; MKMapItem *a15 = nil; MKPlacemark *a16 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("MKMapView", "nil", "MKMapItem", "nil", "BOOL", "YES"),
+            keywords("MKMapView *a = nil; MKMapItem *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MKMapView *a = nil; MKMapItem *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "import", "Map", "Marker", "True"),
+            keywords("import folium\nimport leafmap\nm = Map\nk = Marker\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import folium\nimport leafmap\nm = Map\nk = Marker\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "Map", "Marker", "True"),
+            keywords("import folium\nm = Map\nk = Marker\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import folium\nm = Map\nk = Marker\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 316; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 316; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 316\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 316\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 316\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 316\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 316\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 316\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 316; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 316; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 316\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 316\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 316\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 316\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 316; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 316; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 316; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 316; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("GoogleMap true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("GoogleMap true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("GoogleMap true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("GoogleMap true", SyntaxLanguage.PLAIN)
         )
     }
 }

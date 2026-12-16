@@ -648,3 +648,128 @@ internal val OBJECTIVE_C_ML_WORDS = OBJECTIVE_C_SPEECH_WORDS + setOf(
 internal val PYTHON_ML_WORDS = PYTHON_SPEECH_WORDS + setOf(
     "Tensor", "Model"
 )
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val KOTLIN_MAPS_WORDS = KOTLIN_ML_WORDS + setOf(
+    "GoogleMap", "MapView", "SupportMapFragment", "MapFragment",
+    "LatLng", "LatLngBounds", "Marker", "MarkerOptions",
+    "Polyline", "PolylineOptions", "Polygon", "PolygonOptions",
+    "Circle", "CircleOptions", "GroundOverlay", "GroundOverlayOptions",
+    "TileOverlay", "TileOverlayOptions", "TileProvider", "UrlTileProvider",
+    "CameraPosition", "CameraUpdate", "CameraUpdateFactory", "UiSettings",
+    "Projection", "VisibleRegion", "BitmapDescriptor", "BitmapDescriptorFactory",
+    "InfoWindowAdapter", "OnMapReadyCallback", "OnMarkerClickListener", "OnMapClickListener",
+    "OnCameraMoveListener", "ClusterManager", "ClusterItem", "ClusterRenderer",
+    "DefaultClusterRenderer", "HeatmapTileProvider", "KmlLayer", "GeoJsonLayer",
+    "StreetViewPanorama", "StreetViewPanoramaView", "StreetViewPanoramaFragment", "IndoorBuilding",
+    "IndoorLevel"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val JAVA_MAPS_WORDS = JAVA_ML_WORDS + setOf(
+    "GoogleMap", "MapView", "SupportMapFragment", "MapFragment",
+    "LatLng", "LatLngBounds", "Marker", "MarkerOptions",
+    "Polyline", "PolylineOptions", "PolygonOptions", "Circle",
+    "CircleOptions", "GroundOverlay", "GroundOverlayOptions", "TileOverlay",
+    "TileOverlayOptions", "TileProvider", "UrlTileProvider", "CameraPosition",
+    "CameraUpdate", "CameraUpdateFactory", "UiSettings", "Projection",
+    "VisibleRegion", "BitmapDescriptor", "BitmapDescriptorFactory", "InfoWindowAdapter",
+    "OnMapReadyCallback", "OnMarkerClickListener", "OnMapClickListener", "OnCameraMoveListener",
+    "ClusterManager", "ClusterItem", "ClusterRenderer", "DefaultClusterRenderer",
+    "HeatmapTileProvider", "KmlLayer", "GeoJsonLayer", "StreetViewPanorama",
+    "StreetViewPanoramaView", "StreetViewPanoramaFragment", "IndoorBuilding", "IndoorLevel"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val JAVASCRIPT_MAPS_WORDS = JAVASCRIPT_ML_WORDS + setOf(
+    "LatLng", "Marker", "Polyline", "Polygon",
+    "Circle", "LayerGroup", "GeoJSON", "DivIcon",
+    "Icon", "TileLayer", "GridLayer", "ImageOverlay",
+    "Control", "Popup", "Tooltip"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val SWIFT_MAPS_WORDS = SWIFT_ML_WORDS + setOf(
+    "MKMapView", "MKMapCamera", "MKMapRect", "MKMapPoint",
+    "MKCoordinateRegion", "MKCoordinateSpan", "MKAnnotation", "MKPointAnnotation",
+    "MKPolyline", "MKPolygon", "MKCircle", "MKOverlay",
+    "MKOverlayRenderer", "MKPolylineRenderer", "MKPolygonRenderer", "MKCircleRenderer",
+    "MKTileOverlay", "MKTileOverlayRenderer", "MKAnnotationView", "MKMarkerAnnotationView",
+    "MKPinAnnotationView", "MKClusterAnnotation", "MKUserLocation", "MKMapSnapshotter",
+    "MKMapSnapshot", "MKDirections", "MKDirectionsRequest", "MKRoute",
+    "MKRouteStep", "MKLocalSearch", "MKLocalSearchRequest", "MKLocalSearchResponse",
+    "MKMapItem", "MKPlacemark", "MKDistanceFormatter", "Map",
+    "MapCameraPosition", "MapStyle", "Annotation", "Marker",
+    "MapCircle", "MapPolygon", "MapPolyline", "MapContentBuilder"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val DART_MAPS_WORDS = DART_ML_WORDS + setOf(
+    "GoogleMap", "GoogleMapController", "CameraPosition", "LatLng",
+    "LatLngBounds", "Marker", "MarkerId", "InfoWindow",
+    "Polyline", "PolylineId", "Polygon", "PolygonId",
+    "Circle", "CircleId", "TileOverlay", "TileOverlayId",
+    "BitmapDescriptor", "CameraUpdate", "MapType", "MinMaxZoomPreference",
+    "ScreenCoordinate", "ClusterManagerId", "FlutterMap", "MapController",
+    "MapOptions", "TileLayer", "MarkerLayer", "PolylineLayer",
+    "PolygonLayer", "CircleLayer", "AttributionWidget", "RichAttributionWidget",
+    "MapCamera", "MapEvent", "MapEventTap", "MapEventMove",
+    "MapEventRotate"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val SCALA_MAPS_WORDS = SCALA_ML_WORDS + setOf(
+    "GoogleMap", "MapView", "SupportMapFragment", "MapFragment",
+    "LatLng", "LatLngBounds", "Marker", "MarkerOptions",
+    "Polyline", "PolylineOptions", "Polygon", "PolygonOptions",
+    "Circle", "CircleOptions", "GroundOverlay", "GroundOverlayOptions",
+    "TileOverlay", "TileOverlayOptions", "TileProvider", "UrlTileProvider",
+    "CameraPosition", "CameraUpdate", "CameraUpdateFactory", "UiSettings",
+    "Projection", "VisibleRegion", "BitmapDescriptor", "BitmapDescriptorFactory",
+    "InfoWindowAdapter", "OnMapReadyCallback", "OnMarkerClickListener", "OnMapClickListener",
+    "OnCameraMoveListener", "ClusterManager", "ClusterItem", "ClusterRenderer",
+    "DefaultClusterRenderer", "HeatmapTileProvider", "KmlLayer", "GeoJsonLayer",
+    "StreetViewPanorama", "StreetViewPanoramaView", "StreetViewPanoramaFragment", "IndoorBuilding",
+    "IndoorLevel"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val CSHARP_MAPS_WORDS = CSHARP_ML_WORDS + setOf(
+    "MapControl", "MapElement", "MapIcon", "MapPolyline",
+    "MapPolygon", "MapRouteView", "MapTileSource", "MapTileDataSource",
+    "HttpMapTileDataSource", "LocalMapTileDataSource", "GeoboundingBox", "Geopoint",
+    "Geocircle", "Geopath", "BasicGeoposition", "MapStyleSheet",
+    "MapProjection", "MapScene", "MapCamera", "MapLocationFinder",
+    "MapLocationFinderResult", "MapRouteFinder", "MapRouteFinderResult", "MapRoute",
+    "MapRouteLeg", "MapRouteManeuver", "MapStyleSheetEntry", "MapElement3D",
+    "MapModel3D", "MapBillboard", "MapPolygon3D"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val GROOVY_MAPS_WORDS = GROOVY_ML_WORDS + setOf(
+    "GoogleMap", "MapView", "SupportMapFragment", "MapFragment",
+    "LatLng", "LatLngBounds", "Marker", "MarkerOptions",
+    "Polyline", "PolylineOptions", "PolygonOptions", "Circle",
+    "CircleOptions", "GroundOverlay", "GroundOverlayOptions", "TileOverlay",
+    "TileOverlayOptions", "TileProvider", "UrlTileProvider", "CameraPosition",
+    "CameraUpdate", "CameraUpdateFactory", "UiSettings", "Projection",
+    "VisibleRegion", "BitmapDescriptor", "BitmapDescriptorFactory", "InfoWindowAdapter",
+    "OnMapReadyCallback", "OnMarkerClickListener", "OnMapClickListener", "OnCameraMoveListener",
+    "ClusterManager", "ClusterItem", "ClusterRenderer", "DefaultClusterRenderer",
+    "HeatmapTileProvider", "KmlLayer", "GeoJsonLayer", "StreetViewPanorama",
+    "StreetViewPanoramaView", "StreetViewPanoramaFragment", "IndoorBuilding", "IndoorLevel"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val OBJECTIVE_C_MAPS_WORDS = OBJECTIVE_C_ML_WORDS + setOf(
+    "MKMapView", "MKMapCamera", "MKAnnotation", "MKPointAnnotation",
+    "MKPolyline", "MKPolygon", "MKCircle", "MKOverlayRenderer",
+    "MKTileOverlay", "MKAnnotationView", "MKMarkerAnnotationView", "MKUserLocation",
+    "MKMapSnapshotter", "MKDirections", "MKLocalSearch", "MKMapItem",
+    "MKPlacemark"
+)
+
+/** Map words beside the previous audit set. (v0.1.316 map audit). */
+internal val PYTHON_MAPS_WORDS = PYTHON_ML_WORDS + setOf(
+    "Map", "Marker"
+)
