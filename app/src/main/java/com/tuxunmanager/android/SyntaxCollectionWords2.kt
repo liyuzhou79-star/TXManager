@@ -2030,3 +2030,132 @@ internal val OBJECTIVE_C_WEB_WORDS = OBJECTIVE_C_RX_WORDS + setOf(
     "WKDownloadDelegate", "SFSafariViewControllerDelegate", "WKURLSchemeHandler", "WKWebsiteDataRecord",
     "SFContentBlockerManager"
 )
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val KOTLIN_QR_WORDS = KOTLIN_WEB_WORDS + setOf(
+    "BarcodeScanner", "BarcodeScannerOptions", "BarcodeScanning", "Barcode",
+    "BarcodeFormat", "BarcodeDetector", "MultiFormatWriter", "MultiFormatReader",
+    "QRCodeWriter", "QRCodeReader", "Code128Writer", "Code39Writer",
+    "Code93Writer", "EAN13Writer", "EAN8Writer", "UPCAWriter",
+    "UPCEWriter", "ITFWriter", "PDF417Writer", "DataMatrixWriter",
+    "AztecWriter", "CodaBarWriter", "ResultPoint", "ResultMetadataType",
+    "BinaryBitmap", "LuminanceSource", "RGBLuminanceSource", "PlanarYUVLuminanceSource",
+    "HybridBinarizer", "GlobalHistogramBinarizer", "Binarizer", "BitMatrix",
+    "BitArray", "EncodeHintType", "DecodeHintType", "MultiFormatOneDReader",
+    "OneDReader", "Detector", "GenericGF", "ReedSolomonEncoder",
+    "ReedSolomonDecoder", "ScanOptions", "ScanContract", "IntentIntegrator",
+    "IntentResult", "DecoratedBarcodeView", "BarcodeView", "BarcodeCallback",
+    "BarcodeResult", "CompoundBarcodeView", "CameraPreview", "InputImage",
+    "rememberQrCodePainter"
+)
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val JAVA_QR_WORDS = JAVA_WEB_WORDS + setOf(
+    "BarcodeScanner", "BarcodeScannerOptions", "BarcodeScanning", "Barcode",
+    "BarcodeFormat", "BarcodeDetector", "MultiFormatWriter", "MultiFormatReader",
+    "QRCodeWriter", "QRCodeReader", "Code128Writer", "Code39Writer",
+    "Code93Writer", "EAN13Writer", "EAN8Writer", "UPCAWriter",
+    "UPCEWriter", "ITFWriter", "PDF417Writer", "DataMatrixWriter",
+    "AztecWriter", "CodaBarWriter", "Result", "ResultPoint",
+    "ResultMetadataType", "BinaryBitmap", "LuminanceSource", "RGBLuminanceSource",
+    "PlanarYUVLuminanceSource", "HybridBinarizer", "GlobalHistogramBinarizer", "Binarizer",
+    "BitMatrix", "BitArray", "EncodeHintType", "DecodeHintType",
+    "MultiFormatOneDReader", "OneDReader", "Detector", "Decoder",
+    "GenericGF", "ReedSolomonEncoder", "ReedSolomonDecoder", "ScanOptions",
+    "ScanContract", "IntentIntegrator", "IntentResult", "DecoratedBarcodeView",
+    "BarcodeView", "BarcodeCallback", "BarcodeResult", "CompoundBarcodeView",
+    "CameraPreview", "InputImage"
+)
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val JAVASCRIPT_QR_WORDS = JAVASCRIPT_WEB_WORDS + setOf(
+    "BrowserMultiFormatReader", "BrowserQRCodeReader", "BrowserBarcodeReader", "BrowserCodeReader",
+    "BrowserAztecCodeReader", "BrowserDatamatrixCodeReader", "BrowserPDF417Reader", "MultiFormatReader",
+    "MultiFormatWriter", "QRCodeReader", "QRCodeWriter", "BarcodeFormat",
+    "DecodeHintType", "EncodeHintType", "Result", "ResultPoint",
+    "ResultMetadataType", "BinaryBitmap", "HybridBinarizer", "GlobalHistogramBinarizer",
+    "LuminanceSource", "RGBLuminanceSource", "HTMLCanvasElementLuminanceSource", "BitMatrix",
+    "BitArray", "AztecCodeReader", "DataMatrixReader", "PDF417Reader",
+    "Code128Reader", "Code39Reader", "Code93Reader", "EAN13Reader",
+    "EAN8Reader", "UPCAReader", "UPCEReader", "ITFReader",
+    "OneDReader", "Html5Qrcode", "Html5QrcodeScanner", "Html5QrcodeSupportedFormats",
+    "Html5QrcodeScannerState", "BarcodeDetector", "DetectedBarcode", "jsQR",
+    "QRCode", "Quagga"
+)
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val SWIFT_QR_WORDS = SWIFT_WEB_WORDS + setOf(
+    "AVCaptureMetadataOutputObjectsDelegate", "AVMetadataObject", "AVMetadataMachineReadableCodeObject", "CIFilter",
+    "CIQRCodeGenerator", "CodeScanner", "CodeScannerView", "ScanResult",
+    "VNDetectBarcodesRequest", "VNBarcodeObservation", "VNBarcodeSymbology", "EFQRCode",
+    "QRCode", "QRCodeGenerator", "BarcodeScanner"
+)
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val DART_QR_WORDS = DART_WEB_WORDS + setOf(
+    "MobileScanner", "MobileScannerController", "BarcodeCapture", "Barcode",
+    "BarcodeFormat", "BarcodeType", "QrImageView", "QrPainter",
+    "QrCode", "QrImage", "QrValidator", "QrValidationResult",
+    "QrError", "QrEyeStyle", "QrDataModuleStyle", "QrEmbeddedImageStyle",
+    "QrEyeShape", "QrDataModuleShape", "QRView", "QRViewController",
+    "AiBarcodeScanner", "BarcodeScanner", "ScanOptions", "AndroidOptions",
+    "IosOptions", "FlutterBarcodeScanner", "PrettyQrView", "PrettyQrDecoration",
+    "PrettyQrShape"
+)
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val SCALA_QR_WORDS = SCALA_WEB_WORDS + setOf(
+    "BarcodeScanner", "BarcodeScannerOptions", "BarcodeScanning", "Barcode",
+    "BarcodeFormat", "BarcodeDetector", "MultiFormatWriter", "MultiFormatReader",
+    "QRCodeWriter", "QRCodeReader", "Code128Writer", "Code39Writer",
+    "Code93Writer", "EAN13Writer", "EAN8Writer", "UPCAWriter",
+    "UPCEWriter", "ITFWriter", "PDF417Writer", "DataMatrixWriter",
+    "AztecWriter", "CodaBarWriter", "Result", "ResultPoint",
+    "ResultMetadataType", "BinaryBitmap", "LuminanceSource", "RGBLuminanceSource",
+    "PlanarYUVLuminanceSource", "HybridBinarizer", "GlobalHistogramBinarizer", "Binarizer",
+    "BitMatrix", "BitArray", "EncodeHintType", "DecodeHintType",
+    "Writer", "Reader", "MultiFormatOneDReader", "OneDReader",
+    "Detector", "Decoder", "GenericGF", "ReedSolomonEncoder",
+    "ReedSolomonDecoder", "ScanOptions", "ScanContract", "IntentIntegrator",
+    "IntentResult", "DecoratedBarcodeView", "BarcodeView", "BarcodeCallback",
+    "BarcodeResult", "CompoundBarcodeView", "CameraPreview", "InputImage"
+)
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val CSHARP_QR_WORDS = CSHARP_WEB_WORDS + setOf(
+    "BarcodeReader", "BarcodeWriter", "BarcodeFormat", "Result",
+    "ResultPoint", "BinaryBitmap", "HybridBinarizer", "GlobalHistogramBinarizer",
+    "LuminanceSource", "RGBLuminanceSource", "BitMatrix", "MultiFormatWriter",
+    "MultiFormatReader", "QRCodeWriter", "QRCodeReader", "DecodeHintType",
+    "EncodeHintType", "ZXingScannerPage", "ZXingScannerView", "ZXingBarcodeImageView",
+    "IBarcodeReader", "IBarcodeWriter", "BarcodeReaderGeneric", "BarcodeWriterGeneric",
+    "QRCodeGenerator", "QRCodeData", "QRCode", "PayloadGenerator",
+    "MobileBarcodeScanner", "MobileBarcodeScanningOptions", "ZXingDefaultOverlay", "ZXingOverlay",
+    "BarcodeGeneratorView", "BarcodeDetectionEventArgs", "BarcodeResult", "CameraBarcodeReaderView",
+    "CameraBarcodeReaderViewOptions"
+)
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val GROOVY_QR_WORDS = GROOVY_WEB_WORDS + setOf(
+    "BarcodeScanner", "BarcodeScannerOptions", "BarcodeScanning", "Barcode",
+    "BarcodeFormat", "BarcodeDetector", "MultiFormatWriter", "MultiFormatReader",
+    "QRCodeWriter", "QRCodeReader", "Code128Writer", "Code39Writer",
+    "Code93Writer", "EAN13Writer", "EAN8Writer", "UPCAWriter",
+    "UPCEWriter", "ITFWriter", "PDF417Writer", "DataMatrixWriter",
+    "AztecWriter", "CodaBarWriter", "Result", "ResultPoint",
+    "ResultMetadataType", "BinaryBitmap", "LuminanceSource", "RGBLuminanceSource",
+    "PlanarYUVLuminanceSource", "HybridBinarizer", "GlobalHistogramBinarizer", "Binarizer",
+    "BitMatrix", "BitArray", "EncodeHintType", "DecodeHintType",
+    "MultiFormatOneDReader", "OneDReader", "Detector", "Decoder",
+    "GenericGF", "ReedSolomonEncoder", "ReedSolomonDecoder", "ScanOptions",
+    "ScanContract", "IntentIntegrator", "IntentResult", "DecoratedBarcodeView",
+    "BarcodeView", "BarcodeCallback", "BarcodeResult", "CompoundBarcodeView",
+    "CameraPreview", "InputImage"
+)
+
+/** QR and barcode words beside the previous audit set. (v0.1.325 QR and barcode audit). */
+internal val OBJECTIVE_C_QR_WORDS = OBJECTIVE_C_WEB_WORDS + setOf(
+    "AVCaptureMetadataOutput", "AVCaptureMetadataOutputObjectsDelegate", "AVMetadataObject", "AVMetadataMachineReadableCodeObject",
+    "AVMetadataObjectType", "CIFilter", "CIQRCodeGenerator", "CIQRCodeFeature",
+    "CIDetector", "CIFeature"
+)
