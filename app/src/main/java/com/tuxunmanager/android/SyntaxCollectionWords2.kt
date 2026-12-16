@@ -1052,3 +1052,141 @@ internal val OBJECTIVE_C_PAY_WORDS = OBJECTIVE_C_ARVR_WORDS + setOf(
 internal val PYTHON_PAY_WORDS = PYTHON_MAPS_WORDS + setOf(
     "PaymentIntent"
 )
+
+/** Health fitness words beside the previous audit set. (v0.1.319 health fitness audit). */
+internal val KOTLIN_HEALTH_WORDS = KOTLIN_PAY_WORDS + setOf(
+    "HealthConnectClient", "HealthPermission", "HealthPermissions", "Record",
+    "StepsRecord", "DistanceRecord", "TotalCaloriesBurnedRecord", "ActiveCaloriesBurnedRecord",
+    "HeartRateRecord", "HeartRateVariabilityRmssdRecord", "BloodPressureRecord", "BloodGlucoseRecord",
+    "BodyTemperatureRecord", "WeightRecord", "HeightRecord", "BodyFatRecord",
+    "LeanBodyMassRecord", "BoneMassRecord", "BodyWaterMassRecord", "RespiratoryRateRecord",
+    "OxygenSaturationRecord", "RestingHeartRateRecord", "Vo2MaxRecord", "SleepSessionRecord",
+    "ExerciseSessionRecord", "ExerciseLapRecord", "ExerciseRoute", "NutritionRecord",
+    "HydrationRecord", "MenstruationFlowRecord", "MenstruationPeriodRecord", "OvulationTestRecord",
+    "SexualActivityRecord", "IntermenstrualBleedingRecord", "CervicalMucusRecord", "SkinTemperatureRecord",
+    "PowerRecord", "SpeedRecord", "CyclingPedalingCadenceRecord", "StepsCadenceRecord",
+    "WheelchairPushesRecord", "FloorsClimbedRecord", "ElevationGainedRecord", "Metadata",
+    "DataOrigin", "Device", "TimeRangeFilter", "ReadRecordsRequest",
+    "ReadRecordsResponse", "InsertRecordsResponse", "AggregateRequest", "AggregationResult",
+    "AggregationResultGroupedByDuration", "AggregationResultGroupedByPeriod", "ChangesResponse", "UpsertionChange",
+    "DeletionChange", "Fitness", "FitnessOptions", "DataSource",
+    "DataSet", "DataPoint", "Value", "SessionInsertRequest",
+    "SessionReadRequest", "SessionReadResponse", "HistoryClient", "RecordingClient",
+    "SensorsClient", "ConfigClient", "GoalsClient", "BleClient"
+)
+
+/** Health fitness words beside the previous audit set. (v0.1.319 health fitness audit). */
+internal val JAVA_HEALTH_WORDS = JAVA_PAY_WORDS + setOf(
+    "HealthConnectClient", "HealthPermission", "HealthPermissions", "Record",
+    "StepsRecord", "DistanceRecord", "TotalCaloriesBurnedRecord", "ActiveCaloriesBurnedRecord",
+    "HeartRateRecord", "HeartRateVariabilityRmssdRecord", "BloodPressureRecord", "BloodGlucoseRecord",
+    "BodyTemperatureRecord", "WeightRecord", "HeightRecord", "BodyFatRecord",
+    "LeanBodyMassRecord", "BoneMassRecord", "BodyWaterMassRecord", "RespiratoryRateRecord",
+    "OxygenSaturationRecord", "RestingHeartRateRecord", "Vo2MaxRecord", "SleepSessionRecord",
+    "ExerciseSessionRecord", "ExerciseLapRecord", "ExerciseRoute", "NutritionRecord",
+    "HydrationRecord", "MenstruationFlowRecord", "MenstruationPeriodRecord", "OvulationTestRecord",
+    "SexualActivityRecord", "IntermenstrualBleedingRecord", "CervicalMucusRecord", "SkinTemperatureRecord",
+    "PowerRecord", "SpeedRecord", "CyclingPedalingCadenceRecord", "StepsCadenceRecord",
+    "WheelchairPushesRecord", "FloorsClimbedRecord", "ElevationGainedRecord", "Metadata",
+    "DataOrigin", "Device", "TimeRangeFilter", "ReadRecordsRequest",
+    "ReadRecordsResponse", "InsertRecordsResponse", "AggregateRequest", "AggregationResult",
+    "AggregationResultGroupedByDuration", "AggregationResultGroupedByPeriod", "ChangesResponse", "UpsertionChange",
+    "DeletionChange", "Fitness", "FitnessOptions", "DataSource",
+    "DataSet", "DataPoint", "Value", "SessionInsertRequest",
+    "SessionReadRequest", "SessionReadResponse", "HistoryClient", "RecordingClient",
+    "SensorsClient", "ConfigClient", "GoalsClient", "BleClient"
+)
+
+/** Health fitness words beside the previous audit set. (v0.1.319 health fitness audit). */
+internal val SWIFT_HEALTH_WORDS = SWIFT_PAY_WORDS + setOf(
+    "HKHealthStore", "HKObjectType", "HKQuantityType", "HKCategoryType",
+    "HKCharacteristicType", "HKCorrelationType", "HKDocumentType", "HKActivitySummaryType",
+    "HKSeriesType", "HKQuantity", "HKUnit", "HKQuantitySample",
+    "HKCategorySample", "HKCorrelation", "HKWorkout", "HKWorkoutEvent",
+    "HKWorkoutRoute", "HKActivitySummary", "HKStatistics", "HKStatisticsCollection",
+    "HKSource", "HKSourceRevision", "HKDevice", "HKSampleType",
+    "HKSample", "HKObject", "HKQuery", "HKSampleQuery",
+    "HKStatisticsQuery", "HKStatisticsCollectionQuery", "HKObserverQuery", "HKAnchoredObjectQuery",
+    "HKCorrelationQuery", "HKActivitySummaryQuery", "HKSourceQuery", "HKWorkoutRouteQuery",
+    "HKQueryAnchor", "HKQueryDescriptor", "HKSampleQueryDescriptor", "HKStatisticsQueryDescriptor",
+    "HKCorrelationQueryDescriptor", "HKWorkoutBuilder", "HKLiveWorkoutBuilder", "HKLiveWorkoutDataSource",
+    "HKWorkoutConfiguration", "HKWorkoutActivityType", "HKQuantityTypeIdentifier", "HKCategoryTypeIdentifier",
+    "HKCharacteristicTypeIdentifier", "HKCorrelationTypeIdentifier", "HKDocumentTypeIdentifier", "HKAuthorizationStatus",
+    "HKBiologicalSexObject", "HKBloodTypeObject", "HKFitzpatrickSkinTypeObject", "HKWheelchairUseObject",
+    "HKActivityMoveModeObject", "HKStateOfMind", "HKStateOfMindSample", "HKMedicationDoseEvent",
+    "HKMedicationConcept", "HKClinicalRecord", "HKFHIRResource", "HKVerifiableClinicalRecord",
+    "HKDeletedObject"
+)
+
+/** Health fitness words beside the previous audit set. (v0.1.319 health fitness audit). */
+internal val DART_HEALTH_WORDS = DART_PAY_WORDS + setOf(
+    "Health", "HealthDataPoint", "HealthDataType", "HealthDataAccess",
+    "HealthDataUnit", "HealthConnectSdkStatus", "WorkoutSummary", "WorkoutType",
+    "Pedometer", "StepCount", "PedestrianStatus"
+)
+
+/** Health fitness words beside the previous audit set. (v0.1.319 health fitness audit). */
+internal val SCALA_HEALTH_WORDS = SCALA_PAY_WORDS + setOf(
+    "HealthConnectClient", "HealthPermission", "HealthPermissions", "Record",
+    "StepsRecord", "DistanceRecord", "TotalCaloriesBurnedRecord", "ActiveCaloriesBurnedRecord",
+    "HeartRateRecord", "HeartRateVariabilityRmssdRecord", "BloodPressureRecord", "BloodGlucoseRecord",
+    "BodyTemperatureRecord", "WeightRecord", "HeightRecord", "BodyFatRecord",
+    "LeanBodyMassRecord", "BoneMassRecord", "BodyWaterMassRecord", "RespiratoryRateRecord",
+    "OxygenSaturationRecord", "RestingHeartRateRecord", "Vo2MaxRecord", "SleepSessionRecord",
+    "ExerciseSessionRecord", "ExerciseLapRecord", "ExerciseRoute", "NutritionRecord",
+    "HydrationRecord", "MenstruationFlowRecord", "MenstruationPeriodRecord", "OvulationTestRecord",
+    "SexualActivityRecord", "IntermenstrualBleedingRecord", "CervicalMucusRecord", "SkinTemperatureRecord",
+    "PowerRecord", "SpeedRecord", "CyclingPedalingCadenceRecord", "StepsCadenceRecord",
+    "WheelchairPushesRecord", "FloorsClimbedRecord", "ElevationGainedRecord", "Metadata",
+    "DataOrigin", "Device", "TimeRangeFilter", "ReadRecordsRequest",
+    "ReadRecordsResponse", "InsertRecordsResponse", "AggregateRequest", "AggregationResult",
+    "AggregationResultGroupedByDuration", "AggregationResultGroupedByPeriod", "ChangesResponse", "UpsertionChange",
+    "DeletionChange", "Fitness", "FitnessOptions", "DataSource",
+    "DataSet", "DataPoint", "Field", "Value",
+    "SessionInsertRequest", "SessionReadRequest", "SessionReadResponse", "HistoryClient",
+    "RecordingClient", "SensorsClient", "ConfigClient", "GoalsClient",
+    "BleClient"
+)
+
+/** Health fitness words beside the previous audit set. (v0.1.319 health fitness audit). */
+internal val CSHARP_HEALTH_WORDS = CSHARP_PAY_WORDS + setOf(
+    "Fitness", "Activity", "ActivityType", "ActivityHistory",
+    "ActivityHistoryRecord", "ActivitySensor", "ActivitySensorReading", "HeartRateSensor",
+    "HeartRateReading", "Pedometer", "PedometerReading", "StepCounter",
+    "StepCounterReading", "UserActivitySensor", "UserActivityReading", "FitnessDevice",
+    "FitnessSession", "Workout", "WorkoutSession"
+)
+
+/** Health fitness words beside the previous audit set. (v0.1.319 health fitness audit). */
+internal val GROOVY_HEALTH_WORDS = GROOVY_PAY_WORDS + setOf(
+    "HealthConnectClient", "HealthPermission", "HealthPermissions", "Record",
+    "StepsRecord", "DistanceRecord", "TotalCaloriesBurnedRecord", "ActiveCaloriesBurnedRecord",
+    "HeartRateRecord", "HeartRateVariabilityRmssdRecord", "BloodPressureRecord", "BloodGlucoseRecord",
+    "BodyTemperatureRecord", "WeightRecord", "HeightRecord", "BodyFatRecord",
+    "LeanBodyMassRecord", "BoneMassRecord", "BodyWaterMassRecord", "RespiratoryRateRecord",
+    "OxygenSaturationRecord", "RestingHeartRateRecord", "Vo2MaxRecord", "SleepSessionRecord",
+    "ExerciseSessionRecord", "ExerciseLapRecord", "ExerciseRoute", "NutritionRecord",
+    "HydrationRecord", "MenstruationFlowRecord", "MenstruationPeriodRecord", "OvulationTestRecord",
+    "SexualActivityRecord", "IntermenstrualBleedingRecord", "CervicalMucusRecord", "SkinTemperatureRecord",
+    "PowerRecord", "SpeedRecord", "CyclingPedalingCadenceRecord", "StepsCadenceRecord",
+    "WheelchairPushesRecord", "FloorsClimbedRecord", "ElevationGainedRecord", "Metadata",
+    "DataOrigin", "Device", "TimeRangeFilter", "ReadRecordsRequest",
+    "ReadRecordsResponse", "InsertRecordsResponse", "AggregateRequest", "AggregationResult",
+    "AggregationResultGroupedByDuration", "AggregationResultGroupedByPeriod", "ChangesResponse", "UpsertionChange",
+    "DeletionChange", "Fitness", "FitnessOptions", "DataSource",
+    "DataSet", "DataPoint", "Field", "Value",
+    "SessionInsertRequest", "SessionReadRequest", "SessionReadResponse", "HistoryClient",
+    "RecordingClient", "SensorsClient", "ConfigClient", "GoalsClient",
+    "BleClient"
+)
+
+/** Health fitness words beside the previous audit set. (v0.1.319 health fitness audit). */
+internal val OBJECTIVE_C_HEALTH_WORDS = OBJECTIVE_C_PAY_WORDS + setOf(
+    "HKHealthStore", "HKObjectType", "HKQuantityType", "HKCategoryType",
+    "HKCharacteristicType", "HKCorrelationType", "HKQuantity", "HKUnit",
+    "HKQuantitySample", "HKCategorySample", "HKCorrelation", "HKWorkout",
+    "HKActivitySummary", "HKStatistics", "HKStatisticsCollection", "HKSource",
+    "HKDevice", "HKQuery", "HKSampleQuery", "HKStatisticsQuery",
+    "HKObserverQuery", "HKAnchoredObjectQuery", "HKWorkoutBuilder", "HKLiveWorkoutBuilder",
+    "HKWorkoutConfiguration"
+)
