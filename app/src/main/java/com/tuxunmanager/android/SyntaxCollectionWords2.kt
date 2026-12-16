@@ -534,3 +534,117 @@ internal val OBJECTIVE_C_SPEECH_WORDS = OBJECTIVE_C_POWER_WORDS + setOf(
 internal val PYTHON_SPEECH_WORDS = PYTHON_CAM_WORDS + setOf(
     "Recognizer"
 )
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val KOTLIN_ML_WORDS = KOTLIN_SPEECH_WORDS + setOf(
+    "Interpreter", "Tensor", "TensorBuffer", "DataType",
+    "Model", "CompiledModel", "GpuDelegate", "NnApiDelegate",
+    "HexagonDelegate", "SignatureRunner", "TensorFlowLite", "MlModel",
+    "OnDeviceModel", "GenerativeModel", "Content", "Part",
+    "TextPart", "ImagePart", "BlobPart", "FunctionCallPart",
+    "FunctionResponsePart", "GenerateContentResponse", "Candidate", "SafetyRating",
+    "PromptFeedback", "CitationMetadata", "UsageMetadata", "FunctionDeclaration",
+    "Tool", "ToolConfig", "GenerationConfig", "SafetySetting",
+    "HarmCategory", "BlockThreshold", "Chat", "ChatSession",
+    "FirebaseVertexAI", "VertexAI", "GenerativeAIException"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val JAVA_ML_WORDS = JAVA_SPEECH_WORDS + setOf(
+    "Interpreter", "Tensor", "TensorBuffer", "DataType",
+    "Model", "CompiledModel", "GpuDelegate", "NnApiDelegate",
+    "HexagonDelegate", "SignatureRunner", "TensorFlowLite", "MlModel",
+    "OnDeviceModel", "GenerativeModel", "Content", "Part",
+    "TextPart", "ImagePart", "BlobPart", "FunctionCallPart",
+    "FunctionResponsePart", "GenerateContentResponse", "Candidate", "SafetyRating",
+    "PromptFeedback", "CitationMetadata", "UsageMetadata", "FunctionDeclaration",
+    "Tool", "ToolConfig", "GenerationConfig", "SafetySetting",
+    "HarmCategory", "BlockThreshold", "Chat", "ChatSession",
+    "FirebaseVertexAI", "VertexAI", "GenerativeAIException"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val JAVASCRIPT_ML_WORDS = JAVASCRIPT_SPEECH_WORDS + setOf(
+    "Tensor", "Variable", "Scalar", "Tensor1D",
+    "Tensor2D", "Tensor3D", "Tensor4D", "Tensor5D",
+    "Tensor6D", "Rank", "LayersModel", "GraphModel",
+    "Sequential", "SymbolicTensor", "TensorContainer", "DataDataset",
+    "Memory", "Environment", "InferenceSession", "OrtValue",
+    "GPUDevice"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val SWIFT_ML_WORDS = SWIFT_SPEECH_WORDS + setOf(
+    "MLModel", "MLModelConfiguration", "MLFeatureProvider", "MLDictionaryFeatureProvider",
+    "MLFeatureValue", "MLMultiArray", "MLFeatureType", "MLFeatureDescription",
+    "MLModelDescription", "MLPredictionOptions", "MLUpdateTask", "MLArrayBatchProvider",
+    "MLBatchProvider", "MLModelCollection", "MLModelCollectionEntry", "MLModelError",
+    "MLComputeUnits", "MLModelAsset", "VNCoreMLModel", "VNCoreMLRequest",
+    "VNRequest", "VNImageRequestHandler", "VNClassificationObservation", "VNDetectedObjectObservation",
+    "VNFaceObservation", "VNRecognizedTextObservation"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val DART_ML_WORDS = DART_SPEECH_WORDS + setOf(
+    "Interpreter", "Tensor", "IsolateInterpreter", "InterpreterOptions",
+    "Delegate", "GpuDelegateV2", "XNNPackDelegate", "CoreMlDelegate",
+    "MetalDelegate", "NnApiDelegate", "FlexDelegate", "QuantizationParams",
+    "MlImageLabeler", "ImageLabeler", "ImageLabel", "ImageLabelerOptions",
+    "ObjectDetector", "DetectedObject", "FaceDetector", "Face",
+    "FaceLandmark", "FaceContour", "TextRecognizer", "RecognizedText",
+    "TextBlock", "TextLine", "TextElement", "PoseDetector",
+    "Pose", "PoseLandmark", "Segmenter", "SegmentationMask",
+    "DigitalInkRecognizer", "LanguageIdentifier", "IdentifiedLanguage", "OnDeviceTranslator",
+    "TranslateLanguage"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val SCALA_ML_WORDS = SCALA_SPEECH_WORDS + setOf(
+    "Interpreter", "Tensor", "TensorBuffer", "DataType",
+    "Model", "CompiledModel", "GpuDelegate", "NnApiDelegate",
+    "HexagonDelegate", "SignatureRunner", "TensorFlowLite", "MlModel",
+    "OnDeviceModel", "GenerativeModel", "Content", "Part",
+    "TextPart", "ImagePart", "BlobPart", "FunctionCallPart",
+    "FunctionResponsePart", "GenerateContentResponse", "Candidate", "SafetyRating",
+    "PromptFeedback", "CitationMetadata", "UsageMetadata", "FunctionDeclaration",
+    "Tool", "ToolConfig", "GenerationConfig", "SafetySetting",
+    "HarmCategory", "BlockThreshold", "Chat", "ChatSession",
+    "FirebaseVertexAI", "VertexAI", "GenerativeAIException"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val CSHARP_ML_WORDS = CSHARP_SPEECH_WORDS + setOf(
+    "LearningModel", "LearningModelSession", "LearningModelBinding", "LearningModelDevice",
+    "LearningModelEvaluationResult", "LearningModelFeatureValue", "TensorFloat", "TensorFloat16Bit",
+    "TensorDouble", "TensorInt64Bit", "TensorInt32Bit", "TensorInt16Bit",
+    "TensorInt8Bit", "TensorUInt8Bit", "TensorString", "TensorBoolean",
+    "ImageFeatureValue", "MapFeatureValue", "SequenceFeatureValue", "LearningModelDeviceKind",
+    "InferenceSession", "OrtValue", "OrtSessionOptions", "OrtMemoryInfo",
+    "OrtAllocator", "TensorElementType", "NamedOnnxValue", "DisposableNamedOnnxValue"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val GROOVY_ML_WORDS = GROOVY_SPEECH_WORDS + setOf(
+    "Interpreter", "Tensor", "TensorBuffer", "DataType",
+    "Model", "CompiledModel", "GpuDelegate", "NnApiDelegate",
+    "HexagonDelegate", "SignatureRunner", "TensorFlowLite", "MlModel",
+    "OnDeviceModel", "GenerativeModel", "Content", "Part",
+    "TextPart", "ImagePart", "BlobPart", "FunctionCallPart",
+    "FunctionResponsePart", "GenerateContentResponse", "Candidate", "SafetyRating",
+    "PromptFeedback", "CitationMetadata", "UsageMetadata", "FunctionDeclaration",
+    "Tool", "ToolConfig", "GenerationConfig", "SafetySetting",
+    "HarmCategory", "BlockThreshold", "Chat", "ChatSession",
+    "FirebaseVertexAI", "VertexAI", "GenerativeAIException"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val OBJECTIVE_C_ML_WORDS = OBJECTIVE_C_SPEECH_WORDS + setOf(
+    "MLModel", "MLModelConfiguration", "MLFeatureProvider", "MLDictionaryFeatureProvider",
+    "MLFeatureValue", "MLMultiArray", "MLPredictionOptions", "VNCoreMLModel",
+    "VNCoreMLRequest", "VNImageRequestHandler", "VNClassificationObservation"
+)
+
+/** Machine learning and AI words beside the previous audit set. (v0.1.315 machine learning and AI audit). */
+internal val PYTHON_ML_WORDS = PYTHON_SPEECH_WORDS + setOf(
+    "Tensor", "Model"
+)

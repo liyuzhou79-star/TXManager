@@ -66672,4 +66672,419 @@ class SyntaxLanguageTest {
             strings("SpeechRecognizer true", SyntaxLanguage.PLAIN)
         )
     }
+
+    @Test
+    fun ml315KotlinJavaJsSwift() {
+        // v0.1.315 machine learning and AI audit: Kotlin Interpreter and GenerativeModel, Java Interpreter and GenerativeModel, JS Tensor and InferenceSession and navigator, Swift MLModel and VNCoreMLModel dye; CoreMlDelegate and TensorRT and WebGPU stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("val", "Interpreter", "val", "Tensor", "val", "TensorBuffer", "val", "DataType", "val", "Model", "val", "CompiledModel", "val", "GpuDelegate", "val", "NnApiDelegate", "val", "HexagonDelegate", "val", "val", "SignatureRunner", "val", "TensorFlowLite", "val", "MlModel", "val", "OnDeviceModel", "val", "GenerativeModel", "val", "Content", "val", "Part", "val", "TextPart", "val", "ImagePart", "val", "BlobPart", "val", "FunctionCallPart", "val", "FunctionResponsePart", "val", "GenerateContentResponse", "val", "Candidate", "val", "SafetyRating", "val", "PromptFeedback", "val", "CitationMetadata", "val", "UsageMetadata", "val", "FunctionDeclaration", "val", "Tool", "val", "ToolConfig", "val", "GenerationConfig", "val", "SafetySetting", "val", "HarmCategory", "val", "BlockThreshold", "val", "Chat", "val", "ChatSession", "val", "FirebaseVertexAI", "val", "VertexAI", "val", "GenerativeAIException", "val", "true"),
+            keywords("val a0: Interpreter = x; val a1: Tensor = x; val a2: TensorBuffer = x; val a3: DataType = x; val a4: Model = x; val a5: CompiledModel = x; val a6: GpuDelegate = x; val a7: NnApiDelegate = x; val a8: HexagonDelegate = x; val a9: CoreMlDelegate = x; val a10: SignatureRunner = x; val a11: TensorFlowLite = x; val a12: MlModel = x; val a13: OnDeviceModel = x; val a14: GenerativeModel = x; val a15: Content = x; val a16: Part = x; val a17: TextPart = x; val a18: ImagePart = x; val a19: BlobPart = x; val a20: FunctionCallPart = x; val a21: FunctionResponsePart = x; val a22: GenerateContentResponse = x; val a23: Candidate = x; val a24: SafetyRating = x; val a25: PromptFeedback = x; val a26: CitationMetadata = x; val a27: UsageMetadata = x; val a28: FunctionDeclaration = x; val a29: Tool = x; val a30: ToolConfig = x; val a31: GenerationConfig = x; val a32: SafetySetting = x; val a33: HarmCategory = x; val a34: BlockThreshold = x; val a35: Chat = x; val a36: ChatSession = x; val a37: FirebaseVertexAI = x; val a38: VertexAI = x; val a39: GenerativeAIException = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a0: Interpreter = x; val a1: Tensor = x; val a2: TensorBuffer = x; val a3: DataType = x; val a4: Model = x; val a5: CompiledModel = x; val a6: GpuDelegate = x; val a7: NnApiDelegate = x; val a8: HexagonDelegate = x; val a9: CoreMlDelegate = x; val a10: SignatureRunner = x; val a11: TensorFlowLite = x; val a12: MlModel = x; val a13: OnDeviceModel = x; val a14: GenerativeModel = x; val a15: Content = x; val a16: Part = x; val a17: TextPart = x; val a18: ImagePart = x; val a19: BlobPart = x; val a20: FunctionCallPart = x; val a21: FunctionResponsePart = x; val a22: GenerateContentResponse = x; val a23: Candidate = x; val a24: SafetyRating = x; val a25: PromptFeedback = x; val a26: CitationMetadata = x; val a27: UsageMetadata = x; val a28: FunctionDeclaration = x; val a29: Tool = x; val a30: ToolConfig = x; val a31: GenerationConfig = x; val a32: SafetySetting = x; val a33: HarmCategory = x; val a34: BlockThreshold = x; val a35: Chat = x; val a36: ChatSession = x; val a37: FirebaseVertexAI = x; val a38: VertexAI = x; val a39: GenerativeAIException = x; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("val", "Interpreter", "val", "GenerativeModel", "val", "Tensor", "val", "Model", "val", "true"),
+            keywords("val a: Interpreter = ba; val b: GenerativeModel = pm; val c: Tensor = v; val d: Model = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Interpreter = ba; val b: GenerativeModel = pm; val c: Tensor = v; val d: Model = wm; val y = true", SyntaxLanguage.KOTLIN)
+        )
+        assertEquals(
+            listOf("Interpreter", "null", "Tensor", "null", "TensorBuffer", "null", "DataType", "null", "Model", "null", "CompiledModel", "null", "GpuDelegate", "null", "NnApiDelegate", "null", "HexagonDelegate", "null", "null", "SignatureRunner", "null", "TensorFlowLite", "null", "MlModel", "null", "OnDeviceModel", "null", "GenerativeModel", "null", "Content", "null", "Part", "null", "TextPart", "null", "ImagePart", "null", "BlobPart", "null", "FunctionCallPart", "null", "FunctionResponsePart", "null", "GenerateContentResponse", "null", "Candidate", "null", "SafetyRating", "null", "PromptFeedback", "null", "CitationMetadata", "null", "UsageMetadata", "null", "FunctionDeclaration", "null", "Tool", "null", "ToolConfig", "null", "GenerationConfig", "null", "SafetySetting", "null", "HarmCategory", "null", "BlockThreshold", "null", "Chat", "null", "ChatSession", "null", "FirebaseVertexAI", "null", "VertexAI", "null", "GenerativeAIException", "null", "boolean", "true"),
+            keywords("Interpreter a0 = null; Tensor a1 = null; TensorBuffer a2 = null; DataType a3 = null; Model a4 = null; CompiledModel a5 = null; GpuDelegate a6 = null; NnApiDelegate a7 = null; HexagonDelegate a8 = null; CoreMlDelegate a9 = null; SignatureRunner a10 = null; TensorFlowLite a11 = null; MlModel a12 = null; OnDeviceModel a13 = null; GenerativeModel a14 = null; Content a15 = null; Part a16 = null; TextPart a17 = null; ImagePart a18 = null; BlobPart a19 = null; FunctionCallPart a20 = null; FunctionResponsePart a21 = null; GenerateContentResponse a22 = null; Candidate a23 = null; SafetyRating a24 = null; PromptFeedback a25 = null; CitationMetadata a26 = null; UsageMetadata a27 = null; FunctionDeclaration a28 = null; Tool a29 = null; ToolConfig a30 = null; GenerationConfig a31 = null; SafetySetting a32 = null; HarmCategory a33 = null; BlockThreshold a34 = null; Chat a35 = null; ChatSession a36 = null; FirebaseVertexAI a37 = null; VertexAI a38 = null; GenerativeAIException a39 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Interpreter a0 = null; Tensor a1 = null; TensorBuffer a2 = null; DataType a3 = null; Model a4 = null; CompiledModel a5 = null; GpuDelegate a6 = null; NnApiDelegate a7 = null; HexagonDelegate a8 = null; CoreMlDelegate a9 = null; SignatureRunner a10 = null; TensorFlowLite a11 = null; MlModel a12 = null; OnDeviceModel a13 = null; GenerativeModel a14 = null; Content a15 = null; Part a16 = null; TextPart a17 = null; ImagePart a18 = null; BlobPart a19 = null; FunctionCallPart a20 = null; FunctionResponsePart a21 = null; GenerateContentResponse a22 = null; Candidate a23 = null; SafetyRating a24 = null; PromptFeedback a25 = null; CitationMetadata a26 = null; UsageMetadata a27 = null; FunctionDeclaration a28 = null; Tool a29 = null; ToolConfig a30 = null; GenerationConfig a31 = null; SafetySetting a32 = null; HarmCategory a33 = null; BlockThreshold a34 = null; Chat a35 = null; ChatSession a36 = null; FirebaseVertexAI a37 = null; VertexAI a38 = null; GenerativeAIException a39 = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("Interpreter", "null", "GenerativeModel", "null", "boolean", "true"),
+            keywords("Interpreter a = null; GenerativeModel b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Interpreter a = null; GenerativeModel b = null; boolean y = true;", SyntaxLanguage.JAVA)
+        )
+        assertEquals(
+            listOf("let", "Tensor", "let", "Variable", "let", "Scalar", "let", "Tensor1D", "let", "Tensor2D", "let", "Tensor3D", "let", "Tensor4D", "let", "Tensor5D", "let", "Tensor6D", "let", "Rank", "let", "LayersModel", "let", "GraphModel", "let", "Sequential", "let", "SymbolicTensor", "let", "TensorContainer", "let", "DataDataset", "let", "Memory", "let", "Environment", "let", "InferenceSession", "let", "let", "OrtValue", "let", "let", "GPUDevice", "const", "navigator", "const", "true"),
+            keywords("let a0: Tensor = x; let a1: Variable = x; let a2: Scalar = x; let a3: Tensor1D = x; let a4: Tensor2D = x; let a5: Tensor3D = x; let a6: Tensor4D = x; let a7: Tensor5D = x; let a8: Tensor6D = x; let a9: Rank = x; let a10: LayersModel = x; let a11: GraphModel = x; let a12: Sequential = x; let a13: SymbolicTensor = x; let a14: TensorContainer = x; let a15: DataDataset = x; let a16: Memory = x; let a17: Environment = x; let a18: InferenceSession = x; let a19: TensorRT = x; let a20: OrtValue = x; let a21: WebGPU = x; let a22: GPUDevice = x; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a0: Tensor = x; let a1: Variable = x; let a2: Scalar = x; let a3: Tensor1D = x; let a4: Tensor2D = x; let a5: Tensor3D = x; let a6: Tensor4D = x; let a7: Tensor5D = x; let a8: Tensor6D = x; let a9: Rank = x; let a10: LayersModel = x; let a11: GraphModel = x; let a12: Sequential = x; let a13: SymbolicTensor = x; let a14: TensorContainer = x; let a15: DataDataset = x; let a16: Memory = x; let a17: Environment = x; let a18: InferenceSession = x; let a19: TensorRT = x; let a20: OrtValue = x; let a21: WebGPU = x; let a22: GPUDevice = x; const n = navigator; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Tensor", "let", "InferenceSession", "const", "true"),
+            keywords("let a: Tensor = d; let b: InferenceSession = s; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Tensor = d; let b: InferenceSession = s; const y = true;", SyntaxLanguage.JAVASCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Tensor", "let", "InferenceSession", "const", "boolean", "true"),
+            keywords("let a: Tensor = d; let b: InferenceSession = u; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Tensor = d; let b: InferenceSession = u; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("let", "Tensor2D", "let", "LayersModel", "const", "true"),
+            keywords("let a: Tensor2D = r; let b: LayersModel = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a: Tensor2D = r; let b: LayersModel = u; const y = true;", SyntaxLanguage.TYPESCRIPT)
+        )
+        assertEquals(
+            listOf("var", "MLModel", "var", "MLModelConfiguration", "var", "MLFeatureProvider", "var", "MLDictionaryFeatureProvider", "var", "MLFeatureValue", "var", "MLMultiArray", "var", "MLFeatureType", "var", "MLFeatureDescription", "var", "MLModelDescription", "var", "MLPredictionOptions", "var", "MLUpdateTask", "var", "MLArrayBatchProvider", "var", "MLBatchProvider", "var", "MLModelCollection", "var", "MLModelCollectionEntry", "var", "MLModelError", "var", "MLComputeUnits", "var", "MLModelAsset", "var", "VNCoreMLModel", "var", "VNCoreMLRequest", "var", "VNRequest", "var", "VNImageRequestHandler", "var", "VNClassificationObservation", "var", "VNDetectedObjectObservation", "var", "VNFaceObservation", "var", "VNRecognizedTextObservation", "let", "true"),
+            keywords("var a0: MLModel = x; var a1: MLModelConfiguration = x; var a2: MLFeatureProvider = x; var a3: MLDictionaryFeatureProvider = x; var a4: MLFeatureValue = x; var a5: MLMultiArray = x; var a6: MLFeatureType = x; var a7: MLFeatureDescription = x; var a8: MLModelDescription = x; var a9: MLPredictionOptions = x; var a10: MLUpdateTask = x; var a11: MLArrayBatchProvider = x; var a12: MLBatchProvider = x; var a13: MLModelCollection = x; var a14: MLModelCollectionEntry = x; var a15: MLModelError = x; var a16: MLComputeUnits = x; var a17: MLModelAsset = x; var a18: VNCoreMLModel = x; var a19: VNCoreMLRequest = x; var a20: VNRequest = x; var a21: VNImageRequestHandler = x; var a22: VNClassificationObservation = x; var a23: VNDetectedObjectObservation = x; var a24: VNFaceObservation = x; var a25: VNRecognizedTextObservation = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: MLModel = x; var a1: MLModelConfiguration = x; var a2: MLFeatureProvider = x; var a3: MLDictionaryFeatureProvider = x; var a4: MLFeatureValue = x; var a5: MLMultiArray = x; var a6: MLFeatureType = x; var a7: MLFeatureDescription = x; var a8: MLModelDescription = x; var a9: MLPredictionOptions = x; var a10: MLUpdateTask = x; var a11: MLArrayBatchProvider = x; var a12: MLBatchProvider = x; var a13: MLModelCollection = x; var a14: MLModelCollectionEntry = x; var a15: MLModelError = x; var a16: MLComputeUnits = x; var a17: MLModelAsset = x; var a18: VNCoreMLModel = x; var a19: VNCoreMLRequest = x; var a20: VNRequest = x; var a21: VNImageRequestHandler = x; var a22: VNClassificationObservation = x; var a23: VNDetectedObjectObservation = x; var a24: VNFaceObservation = x; var a25: VNRecognizedTextObservation = x; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf("var", "MLModel", "var", "VNCoreMLModel", "let", "true"),
+            keywords("var a: MLModel = c; var b: VNCoreMLModel = m; let y = true", SyntaxLanguage.SWIFT)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: MLModel = c; var b: VNCoreMLModel = m; let y = true", SyntaxLanguage.SWIFT)
+        )
+    }
+
+    @Test
+    fun ml315DartScalaCsGroovy() {
+        // v0.1.315 machine learning and AI audit: Dart Interpreter and ImageLabeler, Scala Interpreter and Tensor, C# LearningModel and InferenceSession, Groovy Interpreter and Tensor dye.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("var", "Interpreter", "var", "Tensor", "var", "IsolateInterpreter", "var", "InterpreterOptions", "var", "Delegate", "var", "GpuDelegateV2", "var", "XNNPackDelegate", "var", "CoreMlDelegate", "var", "MetalDelegate", "var", "NnApiDelegate", "var", "FlexDelegate", "var", "QuantizationParams", "var", "MlImageLabeler", "var", "ImageLabeler", "var", "ImageLabel", "var", "ImageLabelerOptions", "var", "ObjectDetector", "var", "DetectedObject", "var", "FaceDetector", "var", "Face", "var", "FaceLandmark", "var", "FaceContour", "var", "TextRecognizer", "var", "RecognizedText", "var", "TextBlock", "var", "TextLine", "var", "TextElement", "var", "PoseDetector", "var", "Pose", "var", "PoseLandmark", "var", "Segmenter", "var", "SegmentationMask", "var", "DigitalInkRecognizer", "var", "LanguageIdentifier", "var", "IdentifiedLanguage", "var", "OnDeviceTranslator", "var", "TranslateLanguage", "var", "true"),
+            keywords("var a0: Interpreter = x; var a1: Tensor = x; var a2: IsolateInterpreter = x; var a3: InterpreterOptions = x; var a4: Delegate = x; var a5: GpuDelegateV2 = x; var a6: XNNPackDelegate = x; var a7: CoreMlDelegate = x; var a8: MetalDelegate = x; var a9: NnApiDelegate = x; var a10: FlexDelegate = x; var a11: QuantizationParams = x; var a12: MlImageLabeler = x; var a13: ImageLabeler = x; var a14: ImageLabel = x; var a15: ImageLabelerOptions = x; var a16: ObjectDetector = x; var a17: DetectedObject = x; var a18: FaceDetector = x; var a19: Face = x; var a20: FaceLandmark = x; var a21: FaceContour = x; var a22: TextRecognizer = x; var a23: RecognizedText = x; var a24: TextBlock = x; var a25: TextLine = x; var a26: TextElement = x; var a27: PoseDetector = x; var a28: Pose = x; var a29: PoseLandmark = x; var a30: Segmenter = x; var a31: SegmentationMask = x; var a32: DigitalInkRecognizer = x; var a33: LanguageIdentifier = x; var a34: IdentifiedLanguage = x; var a35: OnDeviceTranslator = x; var a36: TranslateLanguage = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a0: Interpreter = x; var a1: Tensor = x; var a2: IsolateInterpreter = x; var a3: InterpreterOptions = x; var a4: Delegate = x; var a5: GpuDelegateV2 = x; var a6: XNNPackDelegate = x; var a7: CoreMlDelegate = x; var a8: MetalDelegate = x; var a9: NnApiDelegate = x; var a10: FlexDelegate = x; var a11: QuantizationParams = x; var a12: MlImageLabeler = x; var a13: ImageLabeler = x; var a14: ImageLabel = x; var a15: ImageLabelerOptions = x; var a16: ObjectDetector = x; var a17: DetectedObject = x; var a18: FaceDetector = x; var a19: Face = x; var a20: FaceLandmark = x; var a21: FaceContour = x; var a22: TextRecognizer = x; var a23: RecognizedText = x; var a24: TextBlock = x; var a25: TextLine = x; var a26: TextElement = x; var a27: PoseDetector = x; var a28: Pose = x; var a29: PoseLandmark = x; var a30: Segmenter = x; var a31: SegmentationMask = x; var a32: DigitalInkRecognizer = x; var a33: LanguageIdentifier = x; var a34: IdentifiedLanguage = x; var a35: OnDeviceTranslator = x; var a36: TranslateLanguage = x; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("var", "Interpreter", "var", "ImageLabeler", "var", "true"),
+            keywords("var a: Interpreter = f; var b: ImageLabeler = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a: Interpreter = f; var b: ImageLabeler = c; var y = true;", SyntaxLanguage.DART)
+        )
+        assertEquals(
+            listOf("val", "Interpreter", "null", "val", "Tensor", "null", "val", "GenerativeModel", "null", "val", "Model", "null", "val", "true"),
+            keywords("val a: Interpreter = null; val b: Tensor = null; val c: GenerativeModel = null; val d: Model = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: Interpreter = null; val b: Tensor = null; val c: GenerativeModel = null; val d: Model = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("val", "TensorBuffer", "null", "val", "Chat", "null", "val", "true"),
+            keywords("val a: TensorBuffer = null; val b: Chat = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("val a: TensorBuffer = null; val b: Chat = null; val y = true", SyntaxLanguage.SCALA)
+        )
+        assertEquals(
+            listOf("LearningModel", "null", "LearningModelSession", "null", "LearningModelBinding", "null", "LearningModelDevice", "null", "LearningModelEvaluationResult", "null", "LearningModelFeatureValue", "null", "TensorFloat", "null", "TensorFloat16Bit", "null", "TensorDouble", "null", "TensorInt64Bit", "null", "TensorInt32Bit", "null", "TensorInt16Bit", "null", "TensorInt8Bit", "null", "TensorUInt8Bit", "null", "TensorString", "null", "TensorBoolean", "null", "ImageFeatureValue", "null", "MapFeatureValue", "null", "SequenceFeatureValue", "null", "LearningModelDeviceKind", "null", "InferenceSession", "null", "OrtValue", "null", "OrtSessionOptions", "null", "OrtMemoryInfo", "null", "OrtAllocator", "null", "TensorElementType", "null", "NamedOnnxValue", "null", "DisposableNamedOnnxValue", "null", "bool", "true"),
+            keywords("LearningModel a0 = null; LearningModelSession a1 = null; LearningModelBinding a2 = null; LearningModelDevice a3 = null; LearningModelEvaluationResult a4 = null; LearningModelFeatureValue a5 = null; TensorFloat a6 = null; TensorFloat16Bit a7 = null; TensorDouble a8 = null; TensorInt64Bit a9 = null; TensorInt32Bit a10 = null; TensorInt16Bit a11 = null; TensorInt8Bit a12 = null; TensorUInt8Bit a13 = null; TensorString a14 = null; TensorBoolean a15 = null; ImageFeatureValue a16 = null; MapFeatureValue a17 = null; SequenceFeatureValue a18 = null; LearningModelDeviceKind a19 = null; InferenceSession a20 = null; OrtValue a21 = null; OrtSessionOptions a22 = null; OrtMemoryInfo a23 = null; OrtAllocator a24 = null; TensorElementType a25 = null; NamedOnnxValue a26 = null; DisposableNamedOnnxValue a27 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("LearningModel a0 = null; LearningModelSession a1 = null; LearningModelBinding a2 = null; LearningModelDevice a3 = null; LearningModelEvaluationResult a4 = null; LearningModelFeatureValue a5 = null; TensorFloat a6 = null; TensorFloat16Bit a7 = null; TensorDouble a8 = null; TensorInt64Bit a9 = null; TensorInt32Bit a10 = null; TensorInt16Bit a11 = null; TensorInt8Bit a12 = null; TensorUInt8Bit a13 = null; TensorString a14 = null; TensorBoolean a15 = null; ImageFeatureValue a16 = null; MapFeatureValue a17 = null; SequenceFeatureValue a18 = null; LearningModelDeviceKind a19 = null; InferenceSession a20 = null; OrtValue a21 = null; OrtSessionOptions a22 = null; OrtMemoryInfo a23 = null; OrtAllocator a24 = null; TensorElementType a25 = null; NamedOnnxValue a26 = null; DisposableNamedOnnxValue a27 = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("LearningModel", "null", "InferenceSession", "null", "bool", "true"),
+            keywords("LearningModel a = null; InferenceSession b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("LearningModel a = null; InferenceSession b = null; bool y = true;", SyntaxLanguage.CSHARP)
+        )
+        assertEquals(
+            listOf("Interpreter", "null", "Tensor", "null", "GenerativeModel", "null", "Model", "null", "def", "true"),
+            keywords("Interpreter a = null; Tensor b = null; GenerativeModel c = null; Model d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Interpreter a = null; Tensor b = null; GenerativeModel c = null; Model d = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf("TensorBuffer", "null", "Chat", "null", "def", "true"),
+            keywords("TensorBuffer a = null; Chat b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("TensorBuffer a = null; Chat b = null; def y = true", SyntaxLanguage.GROOVY)
+        )
+    }
+
+    @Test
+    fun ml315ObjcHtmlPythonConfirm() {
+        // v0.1.315 machine learning and AI audit: ObjC MLModel and VNCoreMLModel dye; HTML form and input and required dye as before, Python Tensor and Model dye and torch and tensorflow and sklearn and onnxruntime stay plain, assembly fsin and fcos stay plain.
+        fun keywords(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.Keyword }
+                .map { text.substring(it.start, it.end) }
+        fun strings(text: String, lang: SyntaxLanguage) =
+            spansForLanguage(text, lang)
+                .filter { it.kind == PythonSpanKind.String }
+                .map { text.substring(it.start, it.end) }
+        assertEquals(
+            listOf("MLModel", "nil", "MLModelConfiguration", "nil", "MLFeatureProvider", "nil", "MLDictionaryFeatureProvider", "nil", "MLFeatureValue", "nil", "MLMultiArray", "nil", "MLPredictionOptions", "nil", "VNCoreMLModel", "nil", "VNCoreMLRequest", "nil", "VNImageRequestHandler", "nil", "VNClassificationObservation", "nil", "BOOL", "YES"),
+            keywords("MLModel *a0 = nil; MLModelConfiguration *a1 = nil; MLFeatureProvider *a2 = nil; MLDictionaryFeatureProvider *a3 = nil; MLFeatureValue *a4 = nil; MLMultiArray *a5 = nil; MLPredictionOptions *a6 = nil; VNCoreMLModel *a7 = nil; VNCoreMLRequest *a8 = nil; VNImageRequestHandler *a9 = nil; VNClassificationObservation *a10 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MLModel *a0 = nil; MLModelConfiguration *a1 = nil; MLFeatureProvider *a2 = nil; MLDictionaryFeatureProvider *a3 = nil; MLFeatureValue *a4 = nil; MLMultiArray *a5 = nil; MLPredictionOptions *a6 = nil; VNCoreMLModel *a7 = nil; VNCoreMLRequest *a8 = nil; VNImageRequestHandler *a9 = nil; VNClassificationObservation *a10 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("MLModel", "nil", "VNCoreMLModel", "nil", "BOOL", "YES"),
+            keywords("MLModel *a = nil; VNCoreMLModel *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("MLModel *a = nil; VNCoreMLModel *b = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
+        )
+        assertEquals(
+            listOf("<form", "<input", "required", "</form"),
+            keywords("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<form><input required></form>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("<input", "type", "required"),
+            keywords("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("\"text\""),
+            strings("<input type=\"text\" required>", SyntaxLanguage.HTML)
+        )
+        assertEquals(
+            listOf("import", "import", "import", "import", "Tensor", "Model", "True"),
+            keywords("import torch\nimport tensorflow\nimport sklearn\nimport onnxruntime\nt = Tensor\nm = Model\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import torch\nimport tensorflow\nimport sklearn\nimport onnxruntime\nt = Tensor\nm = Model\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("import", "Tensor", "True"),
+            keywords("import torch\nt = Tensor\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("import torch\nt = Tensor\ny = True", SyntaxLanguage.PYTHON)
+        )
+        assertEquals(
+            listOf("let", "let", "true"),
+            keywords("let a = 315; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("let a = 315; let y = true;", SyntaxLanguage.RUST)
+        )
+        assertEquals(
+            listOf("var", "var", "true"),
+            keywords("var a = 315\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("var a = 315\nvar y = true", SyntaxLanguage.GO)
+        )
+        assertEquals(
+            listOf("True"),
+            keywords("a = 315\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 315\nz = True", SyntaxLanguage.HASKELL)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 315\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 315\ny = true", SyntaxLanguage.RUBY)
+        )
+        assertEquals(
+            listOf("<?php", "\$a", "\$y", "true"),
+            keywords("<?php \$a = 315; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("<?php \$a = 315; \$y = true;", SyntaxLanguage.PHP)
+        )
+        assertEquals(
+            listOf("local", "local", "true"),
+            keywords("local a = 315\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("local a = 315\nlocal y = true", SyntaxLanguage.LUA)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("a = 315\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a = 315\ny = true", SyntaxLanguage.ELIXIR)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 315; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 315; bool y = true;", SyntaxLanguage.C)
+        )
+        assertEquals(
+            listOf("int", "bool", "true"),
+            keywords("int a = 315; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("int a = 315; bool y = true;", SyntaxLanguage.CPLUSPLUS)
+        )
+        assertEquals(
+            listOf("SELECT", "FROM", "WHERE", "TRUE"),
+            keywords("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("SELECT name FROM t WHERE flag = TRUE;", SyntaxLanguage.SQL)
+        )
+        assertEquals(
+            listOf("printf"),
+            keywords("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("printf \"x\"\nz=true", SyntaxLanguage.SHELL)
+        )
+        assertEquals(
+            listOf("a", "color"),
+            keywords("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("a { color: black; }", SyntaxLanguage.CSS)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label: x\nflag: true", SyntaxLanguage.YAML)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("label = \"x\"\nflag = true", SyntaxLanguage.TOML)
+        )
+        assertEquals(
+            listOf("true"),
+            keywords("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("\"label\"", "\"x\"", "\"flag\""),
+            strings("{\"label\": \"x\", \"flag\": true}", SyntaxLanguage.JSON)
+        )
+        assertEquals(
+            listOf("<config", "label", "</config"),
+            keywords("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("\"x\""),
+            strings("<config label=\"x\">true</config>", SyntaxLanguage.XML)
+        )
+        assertEquals(
+            listOf("**bold**"),
+            keywords("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Label **bold** true", SyntaxLanguage.MARKDOWN)
+        )
+        assertEquals(
+            listOf("--- a/src/Main.kt", "+++ b/src/Main.kt"),
+            keywords("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("--- a/src/Main.kt\n+++ b/src/Main.kt\n+val y = true", SyntaxLanguage.DIFF)
+        )
+        assertEquals(
+            listOf("label", "flag", "true"),
+            keywords("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("label=x\nflag=true", SyntaxLanguage.INI)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf("inc", "eax", "ret"),
+            keywords("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("lock inc %eax\nfsin\nfcos\nret", SyntaxLanguage.ASSEMBLY)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Interpreter true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Interpreter true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            keywords("Interpreter true", SyntaxLanguage.PLAIN)
+        )
+        assertEquals(
+            listOf<String>(),
+            strings("Interpreter true", SyntaxLanguage.PLAIN)
+        )
+    }
 }
