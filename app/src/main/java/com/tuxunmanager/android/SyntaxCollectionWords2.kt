@@ -2894,3 +2894,165 @@ internal val OBJECTIVE_C_SHARE_WORDS = OBJECTIVE_C_BIO_WORDS + setOf(
     "ShareResult", "ShareAction", "ShareOptions", "ActivityView",
     "ItemProvider", "LinkMetadata"
 )
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val KOTLIN_WORK_WORDS = KOTLIN_SHARE_WORDS + setOf(
+    "RxWorker", "WorkerFactory", "WorkerParameters", "WorkQuery",
+    "ExistingWorkPolicy", "ExistingPeriodicWorkPolicy", "NetworkType", "OutOfQuotaPolicy",
+    "OneTimeWorkRequestBuilder", "PeriodicWorkRequestBuilder", "WorkContinuation", "Operation",
+    "ForegroundInfo", "SystemForegroundService", "WorkManagerTestInitHelper", "TestDriver",
+    "TestListenableWorkerBuilder", "DelegatingWorkerFactory", "InputMerger", "ArrayCreatingInputMerger",
+    "OverwritingInputMerger", "ConfigurationProvider", "WorkManagerImpl", "AlarmClockInfo",
+    "JobInfo", "JobService", "JobParameters", "JobWorkItem",
+    "PersistableBundle", "TriggerContentUri", "ScheduledExecutorService", "ScheduledThreadPoolExecutor",
+    "ScheduledFuture", "Timer", "TimerTask", "JobDetail",
+    "Trigger", "CronTrigger", "SimpleTrigger", "JobBuilder",
+    "TriggerBuilder", "CronScheduleBuilder", "ScheduleBuilder", "JobKey",
+    "TriggerKey", "SchedulerFactory", "StdSchedulerFactory", "JobExecutionContext",
+    "JobDataMap", "DisallowConcurrentExecution", "PersistJobDataAfterExecution", "TaskScheduler",
+    "ThreadPoolTaskScheduler", "TaskExecutor", "ThreadPoolTaskExecutor", "ScheduledTask",
+    "CronTask", "PeriodicTrigger", "AsyncTaskExecutor", "SyncTaskExecutor",
+    "SimpleAsyncTaskExecutor", "BackgroundTask", "BackgroundService", "BackgroundWorker",
+    "ForegroundService", "Data", "Configuration"
+)
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val JAVA_WORK_WORDS = JAVA_SHARE_WORDS + setOf(
+    "RxWorker", "WorkerFactory", "WorkerParameters", "WorkQuery",
+    "ExistingWorkPolicy", "ExistingPeriodicWorkPolicy", "NetworkType", "OutOfQuotaPolicy",
+    "OneTimeWorkRequestBuilder", "PeriodicWorkRequestBuilder", "WorkContinuation", "Operation",
+    "ForegroundInfo", "SystemForegroundService", "WorkManagerTestInitHelper", "TestDriver",
+    "TestListenableWorkerBuilder", "DelegatingWorkerFactory", "InputMerger", "ArrayCreatingInputMerger",
+    "OverwritingInputMerger", "ConfigurationProvider", "WorkManagerImpl", "AlarmClockInfo",
+    "JobInfo", "JobService", "JobParameters", "JobWorkItem",
+    "PersistableBundle", "TriggerContentUri", "ScheduledExecutorService", "ScheduledThreadPoolExecutor",
+    "ScheduledFuture", "Timer", "TimerTask", "Job",
+    "JobDetail", "Trigger", "CronTrigger", "SimpleTrigger",
+    "JobBuilder", "TriggerBuilder", "CronScheduleBuilder", "ScheduleBuilder",
+    "JobKey", "TriggerKey", "SchedulerFactory", "StdSchedulerFactory",
+    "JobExecutionContext", "JobDataMap", "DisallowConcurrentExecution", "PersistJobDataAfterExecution",
+    "TaskScheduler", "ThreadPoolTaskScheduler", "TaskExecutor", "ThreadPoolTaskExecutor",
+    "ScheduledTask", "CronTask", "PeriodicTrigger", "AsyncTaskExecutor",
+    "SyncTaskExecutor", "SimpleAsyncTaskExecutor", "BackgroundTask", "BackgroundService",
+    "BackgroundWorker", "ForegroundService", "Data", "State"
+)
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val JAVASCRIPT_WORK_WORDS = JAVASCRIPT_SHARE_WORDS + setOf(
+    "SharedWorker", "Worker", "DedicatedWorkerGlobalScope", "SharedWorkerGlobalScope",
+    "ServiceWorkerGlobalScope", "Worklet", "PaintWorklet", "AnimationWorklet",
+    "LayoutWorklet", "WorkerGlobalScope", "WorkerNavigator", "WorkerLocation",
+    "WorkerOptions", "BackgroundFetchManager", "BackgroundFetchRegistration", "BackgroundFetchRecord",
+    "BackgroundFetchFailEvent", "BackgroundFetchUpdateUIEvent", "CacheStorage", "Cache",
+    "PeriodicSyncManager", "SyncManager", "Workbox", "ServiceWorkerState",
+    "NavigationPreloadManager", "Client", "Clients", "WindowClient",
+    "MessageEvent", "WorkerType", "BackgroundTask", "BackgroundSync",
+    "PeriodicBackgroundSync", "WebWorker", "ServiceWorkerInfo", "WorkerInfo",
+    "BackgroundFetchOptions", "BackgroundFetchUIEvent", "ExtendableMessageEvent", "InstallEvent",
+    "ActivateEvent"
+)
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val SWIFT_WORK_WORDS = SWIFT_SHARE_WORDS + setOf(
+    "BGTaskScheduler", "BGTask", "BGAppRefreshTask", "BGProcessingTask",
+    "BGTaskRequest", "BGAppRefreshTaskRequest", "BGProcessingTaskRequest", "BGContinuedProcessingTask",
+    "BGContinuedProcessingTaskRequest", "UIApplicationBackgroundTaskIdentifier", "UIBackgroundTaskIdentifier", "WKRefreshBackgroundTask",
+    "WKApplicationRefreshBackgroundTask", "WKSnapshotRefreshBackgroundTask", "WKURLSessionRefreshBackgroundTask", "WKWatchConnectivityRefreshBackgroundTask",
+    "WKBackgroundRefreshTask", "Operation", "BlockOperation", "DispatchWorkItem",
+    "Timer", "BackgroundRefreshStatus", "UIBackgroundRefreshStatus", "ProcessingTask",
+    "AppRefreshTask", "BackgroundTask", "BackgroundWorker", "TaskScheduler",
+    "BGTaskLaunchHandler", "BGHealthResearchTask", "BGHealthResearchTaskRequest", "BackgroundSessionConfiguration",
+    "WatchConnectivityRefreshBackgroundTask", "ApplicationRefreshBackgroundTask", "SnapshotRefreshBackgroundTask", "URLSessionRefreshBackgroundTask",
+    "BackgroundRefreshTask", "BackgroundProcessingTask", "BGTaskSchedulerPermittedIdentifiers"
+)
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val DART_WORK_WORDS = DART_SHARE_WORDS + setOf(
+    "Workmanager", "BackgroundTask", "FlutterBackgroundService", "BackgroundService",
+    "AndroidService", "BackgroundFetch", "HeadlessTask", "BackgroundFetchConfig",
+    "BackgroundFetchStatus", "AndroidAlarmManager", "AlarmManager", "PeriodicTask",
+    "OneOffTask", "ExistingWorkPolicy", "NetworkType", "Constraints",
+    "BackoffPolicy", "OutOfQuotaPolicy", "WorkManager", "FlutterWorkmanager",
+    "BackgroundTaskHandler", "TaskHandler", "ForegroundTask", "FlutterForegroundTask",
+    "ForegroundTaskOptions", "ForegroundTaskEventAction", "ServiceRequestAction", "NotificationOptions",
+    "IOSNotificationOptions", "AndroidNotificationOptions", "BackgroundIsolateBinaryMessenger", "IsolateNameServer",
+    "CallbackDispatcher", "Worker", "CoroutineWorker", "WorkRequest",
+    "OneTimeWorkRequest", "PeriodicWorkRequest", "JobScheduler", "BackgroundWorker",
+    "ScheduledTask", "BackgroundFetchTask", "HeadlessEvent", "AndroidBackgroundService",
+    "IosBackgroundService", "BackgroundServiceInstance", "ServiceInstance"
+)
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val SCALA_WORK_WORDS = SCALA_SHARE_WORDS + setOf(
+    "RxWorker", "WorkerFactory", "WorkerParameters", "WorkQuery",
+    "ExistingWorkPolicy", "ExistingPeriodicWorkPolicy", "NetworkType", "OutOfQuotaPolicy",
+    "OneTimeWorkRequestBuilder", "PeriodicWorkRequestBuilder", "WorkContinuation", "Operation",
+    "ForegroundInfo", "SystemForegroundService", "WorkManagerTestInitHelper", "TestDriver",
+    "TestListenableWorkerBuilder", "DelegatingWorkerFactory", "InputMerger", "ArrayCreatingInputMerger",
+    "OverwritingInputMerger", "ConfigurationProvider", "WorkManagerImpl", "AlarmClockInfo",
+    "JobInfo", "JobService", "JobParameters", "JobWorkItem",
+    "PersistableBundle", "TriggerContentUri", "ScheduledExecutorService", "ScheduledThreadPoolExecutor",
+    "ScheduledFuture", "Timer", "TimerTask", "Job",
+    "JobDetail", "Trigger", "CronTrigger", "SimpleTrigger",
+    "JobBuilder", "TriggerBuilder", "CronScheduleBuilder", "ScheduleBuilder",
+    "JobKey", "TriggerKey", "SchedulerFactory", "StdSchedulerFactory",
+    "JobExecutionContext", "JobDataMap", "DisallowConcurrentExecution", "PersistJobDataAfterExecution",
+    "TaskScheduler", "ThreadPoolTaskScheduler", "TaskExecutor", "ThreadPoolTaskExecutor",
+    "ScheduledTask", "CronTask", "PeriodicTrigger", "AsyncTaskExecutor",
+    "SyncTaskExecutor", "SimpleAsyncTaskExecutor", "BackgroundTask", "BackgroundService",
+    "BackgroundWorker", "ForegroundService", "Data", "State"
+)
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val CSHARP_WORK_WORDS = CSHARP_SHARE_WORDS + setOf(
+    "BackgroundService", "BackgroundWorker", "IHostedService", "HostedService",
+    "WorkerService", "IWorker", "IJob", "JobDetail",
+    "ITrigger", "TriggerBuilder", "JobBuilder", "CronTrigger",
+    "SimpleTrigger", "Hangfire", "BackgroundJob", "BackgroundJobClient",
+    "RecurringJob", "IBackgroundJobClient", "IRecurringJobManager", "BackgroundProcessingServer",
+    "JobActivator", "IJobActivator", "ApplicationTrigger", "TimeTrigger",
+    "SystemTrigger", "MaintenanceTrigger", "BackgroundTaskBuilder", "IBackgroundTask",
+    "BackgroundTaskRegistration", "BackgroundTaskDeferral", "BackgroundAccessStatus", "BackgroundExecutionManager",
+    "DeviceUseTrigger", "LocationTrigger", "PushNotificationTrigger", "ToastNotificationActionTrigger",
+    "SocketActivityTrigger", "ControlChannelTrigger", "BluetoothLEAdvertisementWatcherTrigger", "GattCharacteristicNotificationTrigger",
+    "RfcommConnectionTrigger", "SensorDataThresholdTrigger", "SmartCardTrigger", "StorageLibraryContentChangedTrigger",
+    "UserNotificationChangedTrigger", "ActivitySensorTrigger", "AppointmentStoreNotificationTrigger", "ContactStoreNotificationTrigger",
+    "EmailStoreNotificationTrigger", "PhoneCallHistoryStoreNotificationTrigger", "UserDataAccountProviderTrigger", "BackgroundTaskCancellationReason",
+    "BackgroundTaskCompletedEventArgs", "BackgroundTaskProgressEventArgs", "BackgroundTaskCanceledEventArgs", "IHostedLifecycleService",
+    "BackgroundServiceExceptionBehavior", "HostOptions", "Timer", "Worker",
+    "Job", "Trigger", "Quartz", "BackgroundTask",
+    "ScheduledTask", "CronJob", "RecurringJobManager", "BackgroundJobServer",
+    "JobStorage"
+)
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val GROOVY_WORK_WORDS = GROOVY_SHARE_WORDS + setOf(
+    "RxWorker", "WorkerFactory", "WorkerParameters", "WorkQuery",
+    "ExistingWorkPolicy", "ExistingPeriodicWorkPolicy", "NetworkType", "OutOfQuotaPolicy",
+    "OneTimeWorkRequestBuilder", "PeriodicWorkRequestBuilder", "WorkContinuation", "Operation",
+    "ForegroundInfo", "SystemForegroundService", "WorkManagerTestInitHelper", "TestDriver",
+    "TestListenableWorkerBuilder", "DelegatingWorkerFactory", "InputMerger", "ArrayCreatingInputMerger",
+    "OverwritingInputMerger", "ConfigurationProvider", "WorkManagerImpl", "AlarmClockInfo",
+    "JobInfo", "JobService", "JobParameters", "JobWorkItem",
+    "PersistableBundle", "TriggerContentUri", "ScheduledExecutorService", "ScheduledThreadPoolExecutor",
+    "ScheduledFuture", "Timer", "TimerTask", "Job",
+    "JobDetail", "Trigger", "CronTrigger", "SimpleTrigger",
+    "JobBuilder", "TriggerBuilder", "CronScheduleBuilder", "ScheduleBuilder",
+    "JobKey", "TriggerKey", "SchedulerFactory", "StdSchedulerFactory",
+    "JobExecutionContext", "JobDataMap", "DisallowConcurrentExecution", "PersistJobDataAfterExecution",
+    "TaskScheduler", "ThreadPoolTaskScheduler", "TaskExecutor", "ThreadPoolTaskExecutor",
+    "ScheduledTask", "CronTask", "PeriodicTrigger", "AsyncTaskExecutor",
+    "SyncTaskExecutor", "SimpleAsyncTaskExecutor", "BackgroundTask", "BackgroundService",
+    "BackgroundWorker", "ForegroundService", "Data", "State"
+)
+
+/** Background task and Worker words beside the previous audit set. (v0.1.330 work audit). */
+internal val OBJECTIVE_C_WORK_WORDS = OBJECTIVE_C_SHARE_WORDS + setOf(
+    "BGTaskScheduler", "BGTask", "BGAppRefreshTask", "BGProcessingTask",
+    "BGTaskRequest", "BGAppRefreshTaskRequest", "BGProcessingTaskRequest", "UIApplicationBackgroundTaskIdentifier",
+    "UIBackgroundTaskIdentifier", "WKRefreshBackgroundTask", "WKApplicationRefreshBackgroundTask", "WKSnapshotRefreshBackgroundTask",
+    "WKURLSessionRefreshBackgroundTask", "WKWatchConnectivityRefreshBackgroundTask", "WKBackgroundRefreshTask", "NSOperation",
+    "NSBlockOperation", "NSTimer", "BackgroundTask", "ProcessingTask",
+    "AppRefreshTask", "BackgroundRefreshStatus", "UIBackgroundRefreshStatus", "URLSessionConfiguration",
+    "BackgroundWorker", "TaskScheduler", "BGContinuedProcessingTask", "BGContinuedProcessingTaskRequest"
+)
