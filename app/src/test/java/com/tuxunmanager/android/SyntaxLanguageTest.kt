@@ -61018,7 +61018,7 @@ class SyntaxLanguageTest {
             strings("var a = UIFont.systemFont(ofSize: 16); var b = NSFont.systemFont(ofSize: 16); var c = Font.system(size: 16); var d = UIFontDescriptor(); var e = NSFontDescriptor(); var f = UIFontMetrics.default; var g = CTFontCreateWithName(\"x\" as CFString, 16, nil); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("var", "UIFontTextStyle", "var", "NSFontManager", "var", "CTFontDescriptorCreateWithNameAndSize", "as", "var", "Font", "var", "Font", "let", "true"),
+            listOf("var", "UIFontTextStyle", "var", "NSFontManager", "var", "CTFontDescriptorCreateWithNameAndSize", "as", "var", "Font", "Weight", "var", "Font", "let", "true"),
             keywords("var a = UIFontTextStyle.body; var b = NSFontManager.shared; var c = CTFontDescriptorCreateWithNameAndSize(\"x\" as CFString, 16); var d = Font.Weight.bold; var e = Font.Design.serif; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
