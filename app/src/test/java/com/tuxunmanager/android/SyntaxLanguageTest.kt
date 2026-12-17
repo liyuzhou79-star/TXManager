@@ -46335,11 +46335,11 @@ class SyntaxLanguageTest {
             keywords("let a = Date(); let b = DateFormatter(); let c = Calendar.current; let d: TimeInterval = 1.0; let e = DispatchTime.now(); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("let", "Date", "let", "DateComponents", "let", "let", "TimeZone", "let", "true"),
+            listOf("let", "Date", "let", "DateComponents", "let", "Locale", "let", "TimeZone", "let", "true"),
             keywords("let a = Date.now; let b = DateComponents(); let c = Locale.current; let d = TimeZone.current; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("let", "let", "TimeZone", "let", "DateComponents", "let", "true"),
+            listOf("let", "Locale", "let", "TimeZone", "let", "DateComponents", "let", "true"),
             keywords("let a = Locale.current; let b = TimeZone.current; let c = DateComponents(); let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -52912,7 +52912,7 @@ class SyntaxLanguageTest {
             strings("fscanf(fp, \"%d\", &n); vscanf(fmt, ap); vfscanf(fp, fmt, ap); vsscanf(s, fmt, ap); asprintf(&p, \"%d\", n); dprintf(fd, \"%d\", n); bool y = true;", SyntaxLanguage.C)
         )
         assertEquals(
-            listOf("String", "String", "format", "String", "String", "format", "Formatter", "new", "Formatter", "format", "System", "printf", "PrintStream", "System", "printf", "String", "formatted", "boolean", "true"),
+            listOf("String", "String", "format", "String", "String", "format", "Locale", "Formatter", "new", "Formatter", "format", "System", "printf", "PrintStream", "System", "printf", "String", "formatted", "boolean", "true"),
             keywords("String a = String.format(\"%d %.2f %s\", n, x, s); String b = String.format(Locale.US, \"%05d\", n); Formatter f = new Formatter(); f.format(\"%d\", n); System.out.printf(\"%d %.2f%n\", n, x); PrintStream p = System.out; p.printf(\"%s\", s); String c = \"%d\".formatted(n); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -52968,7 +52968,7 @@ class SyntaxLanguageTest {
             strings("a := fmt.Sprint(n)\nb := fmt.Sprintln(n)\nfmt.Fprint(w, n)\nfmt.Fprintln(w, n)\nc := fmt.Appendf(buf, \"%d\", n)\nfmt.Scanf(\"%d\", &n)\nfmt.Sscanf(s, \"%d\", &n)\nfmt.Fscanf(r, \"%d\", &n)\nvar y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("val", "String", "format", "val", "format", "val", "format", "val", "String", "format", "val", "true"),
+            listOf("val", "String", "format", "val", "format", "val", "format", "val", "String", "format", "Locale", "val", "true"),
             keywords("val a = String.format(\"%d %.2f %s\", n, x, s); val b = \"%05d\".format(n); val c = \"%.2f\".format(x); val d = String.format(Locale.US, \"%d\", n); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -55409,7 +55409,7 @@ class SyntaxLanguageTest {
             strings("let a = ProcessInfo.processInfo.environment; let b = CommandLine.arguments; let c = ProcessInfo.processInfo; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("let", "UserDefaults", "let", "infoDictionary", "let", "ProcessInfo", "processInfo", "arguments", "let", "true"),
+            listOf("let", "UserDefaults", "let", "Bundle", "infoDictionary", "let", "ProcessInfo", "processInfo", "arguments", "let", "true"),
             keywords("let a = UserDefaults.standard; let b = Bundle.main.infoDictionary; let c = ProcessInfo.processInfo.arguments; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -65885,7 +65885,7 @@ class SyntaxLanguageTest {
             strings("BatteryManager a = null; Vibrator b = null; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("let", "BatteryManager", "let", "let", "VibrationPattern", "let", "GamepadHapticActuator", "let", "Gamepad", "let", "GamepadButton", "let", "GamepadEvent", "let", "GamepadPose", "const", "navigator", "const", "navigator", "const", "true"),
+            listOf("let", "BatteryManager", "let", "let", "VibrationPattern", "let", "GamepadHapticActuator", "let", "Gamepad", "let", "GamepadButton", "let", "GamepadEvent", "let", "GamepadPose", "const", "navigator", "getBattery", "const", "navigator", "const", "true"),
             keywords("let a0: BatteryManager = x; let a1: BatteryStatusEvent = x; let a2: VibrationPattern = x; let a3: GamepadHapticActuator = x; let a4: Gamepad = x; let a5: GamepadButton = x; let a6: GamepadEvent = x; let a7: GamepadPose = x; const b = navigator.getBattery; const v = navigator.vibrate; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -65893,7 +65893,7 @@ class SyntaxLanguageTest {
             strings("let a0: BatteryManager = x; let a1: BatteryStatusEvent = x; let a2: VibrationPattern = x; let a3: GamepadHapticActuator = x; let a4: Gamepad = x; let a5: GamepadButton = x; let a6: GamepadEvent = x; let a7: GamepadPose = x; const b = navigator.getBattery; const v = navigator.vibrate; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "await", "navigator", "navigator", "let", "BatteryManager", "const", "true"),
+            listOf("const", "await", "navigator", "getBattery", "navigator", "let", "BatteryManager", "const", "true"),
             keywords("const b = await navigator.getBattery; navigator.vibrate; let a: BatteryManager = d; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -65901,7 +65901,7 @@ class SyntaxLanguageTest {
             strings("const b = await navigator.getBattery; navigator.vibrate; let a: BatteryManager = d; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("let", "BatteryManager", "let", "Gamepad", "const", "navigator", "const", "navigator", "const", "boolean", "true"),
+            listOf("let", "BatteryManager", "let", "Gamepad", "const", "navigator", "getBattery", "const", "navigator", "const", "boolean", "true"),
             keywords("let a: BatteryManager = d; let b: Gamepad = u; const b2 = navigator.getBattery; const v2 = navigator.vibrate; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
