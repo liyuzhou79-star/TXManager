@@ -49964,7 +49964,7 @@ class SyntaxLanguageTest {
             keywords("const el = document.querySelector(sel); const all = document.querySelectorAll(sel); const byId = document.getElementById(id); const div = document.createElement(tag); div.appendChild(el); document.body.appendChild(div); const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "window", "window", "addEventListener", "const", "window", "const", "true"),
+            listOf("const", "window", "innerWidth", "window", "addEventListener", "const", "window", "const", "true"),
             keywords("const w = window.innerWidth; window.addEventListener(ev, f); const loc = window.location.href; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
@@ -50037,7 +50037,7 @@ class SyntaxLanguageTest {
             keywords("UITableView *table; UICollectionView *grid; UITextField *field; UIImageView *image; UIScrollView *scroll; - (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; } BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("BOOL", "YES"),
+            listOf("NSWindow", "BOOL", "YES"),
             keywords("NSWindow *window; NSView *view; NSButton *button; NSTextField *field; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
@@ -50053,7 +50053,7 @@ class SyntaxLanguageTest {
             keywords("class MyController: UIViewController { override func viewDidLoad() { super.viewDidLoad(); let label = UILabel(); let button = UIButton(type: .system); view.addSubview(label) } }; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("class", "NSObject", "var", "let", "let", "let", "true"),
+            listOf("class", "NSObject", "var", "NSWindow", "let", "let", "let", "true"),
             keywords("class AppDelegate: NSObject { var window: NSWindow?; let view = NSView(); let button = NSButton() }; let y = true", SyntaxLanguage.SWIFT)
         )
     }
