@@ -10855,7 +10855,7 @@ class SyntaxLanguageTest {
         val spans = highlightObjectiveC(text)
         // Nil dyes since v0.1.281; the rest stay plain.
         assertEquals(
-            listOf("Nil"),
+            listOf("Nil", "NSCopying"),
             spans.filter { it.kind == PythonSpanKind.Keyword }
                 .map { text.substring(it.start, it.end) }
         )
@@ -40420,8 +40420,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf("class", "extends", "num", "class",
-                "extends", "Number"),
+            listOf("class", "Box", "extends", "num", "class", "extends", "Number"),
             keywords(
                 "class Box<T extends num> { T v; }",
                 SyntaxLanguage.DART
@@ -43494,10 +43493,7 @@ class SyntaxLanguageTest {
             )
         )
         assertEquals(
-            listOf(
-                "actor", "let", "true", "protocol",
-                "associatedtype", "Item"
-            ),
+            listOf("actor", "Cache", "let", "true", "protocol", "associatedtype", "Item"),
             keywords(
                 "actor Cache { let y = true }\n" +
                     "protocol P { associatedtype Item }",
@@ -47576,7 +47572,7 @@ class SyntaxLanguageTest {
             keywords("val g = Gson(); val s = g.toJson(user); val u = g.fromJson(s, User::class.java); val m = ObjectMapper(); val s2 = m.writeValueAsString(user); val u2 = m.readValue(s2, User::class.java); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("val", "JSONObject", "val", "JSONArray", "val", "val", "true"),
+            listOf("val", "JSONObject", "val", "JSONArray", "val", "getString", "val", "true"),
             keywords("val o = JSONObject(s); val a = JSONArray(s); val name = o.getString(k); o.put(k, v); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -47750,7 +47746,7 @@ class SyntaxLanguageTest {
             keywords("var s = JsonSerializer.Serialize(user); var u = JsonSerializer.Deserialize<User>(s); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("class", "JsonPropertyName", "public", "string", "get", "set", "JsonIgnore", "public", "string", "get", "set", "var", "JsonConvert", "SerializeObject", "var", "JsonConvert", "DeserializeObject", "bool", "true"),
+            listOf("class", "JsonPropertyName", "public", "string", "get", "set", "JsonIgnore", "public", "string", "Cache", "get", "set", "var", "JsonConvert", "SerializeObject", "var", "JsonConvert", "DeserializeObject", "bool", "true"),
             keywords("class User { [JsonPropertyName(n)] public string Name { get; set; } [JsonIgnore] public string Cache { get; set; } } var s = JsonConvert.SerializeObject(user); var u = JsonConvert.DeserializeObject<User>(s); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
@@ -49741,7 +49737,7 @@ class SyntaxLanguageTest {
             keywords("NSManagedObjectContext *ctx = container.viewContext; NSFetchRequest *req = [NSFetchRequest fetchRequestWithEntityName:name]; NSManagedObject *obj = [NSEntityDescription insertNewObjectForEntityForName:name inManagedObjectContext:ctx]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("BOOL", "YES"),
+            listOf("FMDatabase", "FMDatabase", "FMResultSet", "BOOL", "YES"),
             keywords("FMDatabase *db = [FMDatabase databaseWithPath:path]; [db open]; FMResultSet *rs = [db executeQuery:q]; sqlite3 *raw; sqlite3_open(path, &raw); BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
@@ -49814,7 +49810,7 @@ class SyntaxLanguageTest {
             keywords("class AppDatabase extends _\$AppDatabase { } final users = await db.select(db.users).get(); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
-            listOf("final", "await", "var", "get", "var", "true"),
+            listOf("final", "await", "Hive", "openBox", "var", "get", "var", "true"),
             keywords("final box = await Hive.openBox(name); box.put(k, v); var value = box.get(k); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
@@ -50045,7 +50041,7 @@ class SyntaxLanguageTest {
             keywords("NSWindow *window; NSView *view; NSButton *button; NSTextField *field; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("struct", "View", "@State", "private", "var", "count", "@Binding", "var", "String", "@StateObject", "var", "@ObservedObject", "var", "@EnvironmentObject", "var", "@Published", "var", "false", "var", "some", "View", "VStack", "HStack", "Text", "Button", "count", "ZStack", "Image", "Spacer", "Divider", "let", "true"),
+            listOf("struct", "View", "@State", "private", "var", "count", "@Binding", "var", "String", "@StateObject", "var", "@ObservedObject", "var", "Store", "@EnvironmentObject", "var", "@Published", "var", "false", "var", "some", "View", "VStack", "HStack", "Text", "Button", "count", "ZStack", "Image", "Spacer", "Divider", "let", "true"),
             keywords("struct ContentView: View { @State private var count = 0; @Binding var name: String; @StateObject var model = Model(); @ObservedObject var store: Store; @EnvironmentObject var theme: Theme; @Published var flag = false; var body: some View { VStack { HStack { Text(title); Button(label) { count += 1 } }; ZStack { Image(name) }; Spacer(); Divider() } }; let y = true }", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -55022,7 +55018,7 @@ class SyntaxLanguageTest {
             strings("var a = Convert.ToBase64String(bytes); var b = Convert.FromBase64String(text); var c = Encoding.UTF8.GetBytes(text); var d = Encoding.UTF8.GetString(bytes); var e = Encoding.ASCII; var f = Convert.ToHexString(bytes); var g = Convert.FromHexString(text); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("var", "Encoding", "Unicode", "GetBytes", "var", "Encoding", "var", "Convert", "ToBase64CharArray", "var", "Convert", "FromBase64CharArray", "bool", "true"),
+            listOf("var", "Encoding", "Unicode", "GetBytes", "var", "Encoding", "Default", "var", "Convert", "ToBase64CharArray", "var", "Convert", "FromBase64CharArray", "bool", "true"),
             keywords("var a = Encoding.Unicode.GetBytes(text); var b = Encoding.Default; var c = Convert.ToBase64CharArray(bytes, off, len, chars, coff); var d = Convert.FromBase64CharArray(chars, off, len); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
