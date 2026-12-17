@@ -1471,3 +1471,213 @@ internal val OBJECTIVE_C_IME_WORDS = OBJECTIVE_C_PICKER_WORDS + setOf(
     "UIKeyboardWillHideNotification", "UIKeyboardDidHideNotification", "UIKeyboardWillChangeFrameNotification", "UIKeyboardDidChangeFrameNotification",
     "UITextInputModeInputModeDidChangeNotification", "UIKeyboardAnimationDurationUserInfoKey", "UIKeyboardFrameEndUserInfoKey"
 )
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val KOTLIN_THEME_WORDS = KOTLIN_IME_WORDS + setOf(
+    "AppCompatDelegate", "UiModeManager", "ColorScheme", "Theme",
+    "ContextThemeWrapper", "TypedValue", "NightMode", "DynamicColors",
+    "DynamicColor", "Scheme", "TonalPalette", "Hct",
+    "Contrast", "MaterialDynamicColors", "DynamicScheme", "WindowInsetsController",
+    "WindowInsetsControllerCompat", "Typography", "Shapes", "LocalContentColor",
+    "LocalTextStyle", "LocalIndication", "dynamicLightColorScheme", "dynamicDarkColorScheme",
+    "lightColorScheme", "darkColorScheme", "isSystemInDarkTheme", "dynamicColor",
+    "colorScheme", "darkTheme", "useDarkTheme", "isDarkTheme",
+    "contentColorFor", "setDefaultNightMode", "getDefaultNightMode", "setApplicationNightMode",
+    "getApplicationNightMode", "setLocalNightMode", "getLocalNightMode", "applyDayNight",
+    "setNightMode", "getNightMode", "isNightModeActive", "setTheme",
+    "getTheme", "applyStyle", "obtainStyledAttributes", "resolveAttribute",
+    "getColorStateList", "isDynamicColorAvailable", "applyToActivitiesIfAvailable", "applyToActivityIfAvailable",
+    "wrapContextIfAvailable", "statusBarColor", "navigationBarColor", "isAppearanceLightStatusBars",
+    "isAppearanceLightNavigationBars", "MODE_NIGHT_UNSPECIFIED", "MODE_NIGHT_FOLLOW_SYSTEM", "MODE_NIGHT_AUTO_TIME",
+    "MODE_NIGHT_AUTO_BATTERY", "MODE_NIGHT_NO", "MODE_NIGHT_YES", "UI_MODE_NIGHT_UNDEFINED",
+    "UI_MODE_NIGHT_NO", "UI_MODE_NIGHT_YES", "UI_MODE_NIGHT_MASK", "UI_MODE_TYPE_MASK",
+    "APPEARANCE_LIGHT_STATUS_BARS", "APPEARANCE_LIGHT_NAVIGATION_BARS", "MaterialColors", "ColorRoles",
+    "ThemeOverlay", "DayNight", "AppCompatTheme", "DynamicTheme",
+    "LocalConfiguration", "StyleRes", "AttrRes", "ColorRes",
+    "DrawableRes", "Window", "DecorView", "ThemeMode",
+    "DarkThemeConfig", "uiMode", "isNight", "setStatusBarColor",
+    "setNavigationBarColor", "getStatusBarColor", "getNavigationBarColor"
+)
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val JAVA_THEME_WORDS = JAVA_IME_WORDS + setOf(
+    "AppCompatDelegate", "UiModeManager", "MaterialTheme", "ColorScheme",
+    "Theme", "ContextThemeWrapper", "TypedValue", "ColorStateList",
+    "NightMode", "DynamicColors", "DynamicColor", "Scheme",
+    "TonalPalette", "Hct", "Contrast", "MaterialDynamicColors",
+    "DynamicScheme", "WindowInsetsController", "WindowInsetsControllerCompat", "Typography",
+    "Shapes", "LocalContentColor", "LocalTextStyle", "LocalIndication",
+    "dynamicLightColorScheme", "dynamicDarkColorScheme", "lightColorScheme", "darkColorScheme",
+    "isSystemInDarkTheme", "dynamicColor", "colorScheme", "darkTheme",
+    "useDarkTheme", "isDarkTheme", "contentColorFor", "setDefaultNightMode",
+    "getDefaultNightMode", "setApplicationNightMode", "getApplicationNightMode", "setLocalNightMode",
+    "getLocalNightMode", "applyDayNight", "setNightMode", "getNightMode",
+    "isNightModeActive", "setTheme", "getTheme", "applyStyle",
+    "obtainStyledAttributes", "resolveAttribute", "getColorStateList", "isDynamicColorAvailable",
+    "applyToActivitiesIfAvailable", "applyToActivityIfAvailable", "wrapContextIfAvailable", "statusBarColor",
+    "navigationBarColor", "isAppearanceLightStatusBars", "isAppearanceLightNavigationBars", "MODE_NIGHT_UNSPECIFIED",
+    "MODE_NIGHT_FOLLOW_SYSTEM", "MODE_NIGHT_AUTO_TIME", "MODE_NIGHT_AUTO_BATTERY", "MODE_NIGHT_NO",
+    "MODE_NIGHT_YES", "UI_MODE_NIGHT_UNDEFINED", "UI_MODE_NIGHT_NO", "UI_MODE_NIGHT_YES",
+    "UI_MODE_NIGHT_MASK", "UI_MODE_TYPE_MASK", "APPEARANCE_LIGHT_STATUS_BARS", "APPEARANCE_LIGHT_NAVIGATION_BARS",
+    "MaterialColors", "ColorRoles", "ThemeOverlay", "DayNight",
+    "AppCompatTheme", "DynamicTheme", "LocalConfiguration", "StyleRes",
+    "AttrRes", "ColorRes", "DrawableRes", "Window",
+    "DecorView", "ThemeMode", "DarkThemeConfig", "uiMode",
+    "isNight", "setStatusBarColor", "setNavigationBarColor", "getStatusBarColor",
+    "getNavigationBarColor"
+)
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val JAVASCRIPT_THEME_WORDS = JAVASCRIPT_IME_WORDS + setOf(
+    "matchMedia", "MediaQueryListEvent", "MediaQuery", "useMediaQuery",
+    "useTheme", "ThemeProvider", "ThemeContext", "createTheme",
+    "CssBaseline", "DefaultTheme", "ColorModeProvider", "useColorMode",
+    "useColorModeValue", "ColorModeScript", "ThemeScript", "useColorScheme",
+    "Appearance", "ColorSchemeName", "useColorSchemeName", "ThemeOptions",
+    "Palette", "PaletteMode", "PaletteOptions", "CssVarsTheme",
+    "ThemeProviderProps", "StyledEngineProvider", "InitColorSchemeScript", "getInitColorSchemeScript",
+    "ThemePalette", "MatTheme", "ColorMode", "DarkModeToggle",
+    "colorScheme", "darkMode", "isDarkMode", "toggleColorMode",
+    "setColorMode", "forcedTheme", "resolvedTheme", "systemTheme",
+    "setTheme", "enableSystem", "prefersColorScheme", "DarkMode",
+    "LightMode", "Brightness4", "Brightness7", "SettingsBrightness",
+    "Contrast", "ThemeToggle", "usePrefersDarkMode", "prefersDarkMode",
+    "isDark", "toggleTheme", "ThemeSwitcher", "ColorSchemeProvider",
+    "MantineProvider", "MantineTheme", "useMantineColorScheme", "setColorScheme",
+    "ColorScheme", "ThemeConfig", "ConfigProvider", "darkAlgorithm",
+    "defaultAlgorithm", "compactAlgorithm", "useToken", "GlobalToken",
+    "SeedToken", "MapToken", "AliasToken"
+)
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val SWIFT_THEME_WORDS = SWIFT_IME_WORDS + setOf(
+    "UIUserInterfaceStyle", "ColorScheme", "UITraitCollection", "UIUserInterfaceLevel",
+    "ColorSchemeContrast", "NSAppearance", "NSAppearanceName", "UITraitUserInterfaceStyle",
+    "UITraitUserInterfaceLevel", "UITraitOverrides", "overrideUserInterfaceStyle", "preferredColorScheme",
+    "colorScheme", "userInterfaceStyle", "traitCollection", "accessibilityContrast",
+    "colorSchemeContrast", "appearance", "effectiveAppearance", "traitCollectionDidChange",
+    "registerForTraitChanges", "traitOverrides", "allowsVibrancy", "currentDrawingAppearance",
+    "NSAppearanceNameDarkAqua", "NSAppearanceNameAqua", "NSAppearanceNameVibrantDark", "NSAppearanceNameVibrantLight",
+    "NSAppearanceNameAccessibilityHighContrastDarkAqua", "NSAppearanceNameAccessibilityHighContrastAqua", "NSAppearanceCustomization", "isDarkMode",
+    "toggleDarkMode", "darkMode"
+)
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val DART_THEME_WORDS = DART_IME_WORDS + setOf(
+    "Brightness", "ThemeMode", "ColorScheme", "TextTheme",
+    "Theme", "CupertinoTheme", "CupertinoThemeData", "DynamicColorBuilder",
+    "Typography", "ThemeExtension", "AppBarTheme", "AppBarThemeData",
+    "BadgeTheme", "BannerTheme", "BottomAppBarTheme", "BottomNavigationBarTheme",
+    "BottomSheetTheme", "ButtonTheme", "CardTheme", "CheckboxTheme",
+    "ChipTheme", "DataTableTheme", "DatePickerTheme", "DialogTheme",
+    "DividerTheme", "DrawerTheme", "DropdownMenuTheme", "ElevatedButtonTheme",
+    "ExpansionTileTheme", "FilledButtonTheme", "FloatingActionButtonTheme", "IconButtonTheme",
+    "IconTheme", "InputDecorationTheme", "ListTileTheme", "MenuBarTheme",
+    "MenuButtonTheme", "MenuTheme", "NavigationBarTheme", "NavigationDrawerTheme",
+    "NavigationRailTheme", "OutlinedButtonTheme", "PopupMenuTheme", "ProgressIndicatorTheme",
+    "RadioTheme", "ScrollbarTheme", "SearchBarTheme", "SearchViewTheme",
+    "SegmentedButtonTheme", "SliderTheme", "SnackBarTheme", "SwitchTheme",
+    "TabBarTheme", "TextButtonTheme", "TextSelectionTheme", "TimePickerTheme",
+    "ToggleButtonsTheme", "TooltipTheme", "seedColor", "useMaterial3",
+    "darkTheme", "themeMode", "brightness", "colorScheme",
+    "textTheme", "primaryColor", "scaffoldBackgroundColor", "canvasColor",
+    "cardColor", "dividerColor", "focusColor", "hoverColor",
+    "highlightColor", "splashColor", "disabledColor", "hintColor",
+    "shadowColor", "dialogBackgroundColor", "indicatorColor", "fromSeed",
+    "fromSwatch", "highContrastLight", "highContrastDark", "AdaptiveTheme",
+    "AdaptiveThemeMode", "EasyDynamicTheme", "DynamicTheme", "FlexThemeData",
+    "FlexColorScheme", "MaterialTheme", "Hct", "TonalPalette",
+    "DynamicScheme", "Scheme", "Contrast", "ColorRoles",
+    "MaterialDynamicColors", "DynamicColor"
+)
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val SCALA_THEME_WORDS = SCALA_IME_WORDS + setOf(
+    "AppCompatDelegate", "UiModeManager", "MaterialTheme", "ColorScheme",
+    "Theme", "ContextThemeWrapper", "TypedValue", "ColorStateList",
+    "NightMode", "DynamicColors", "DynamicColor", "Scheme",
+    "TonalPalette", "Hct", "Contrast", "MaterialDynamicColors",
+    "DynamicScheme", "WindowInsetsController", "WindowInsetsControllerCompat", "AppCompatActivity",
+    "Typography", "Shapes", "LocalContentColor", "LocalTextStyle",
+    "LocalIndication", "dynamicLightColorScheme", "dynamicDarkColorScheme", "lightColorScheme",
+    "darkColorScheme", "isSystemInDarkTheme", "dynamicColor", "colorScheme",
+    "darkTheme", "useDarkTheme", "isDarkTheme", "contentColorFor",
+    "setDefaultNightMode", "getDefaultNightMode", "setApplicationNightMode", "getApplicationNightMode",
+    "setLocalNightMode", "getLocalNightMode", "applyDayNight", "setNightMode",
+    "getNightMode", "isNightModeActive", "setTheme", "getTheme",
+    "applyStyle", "obtainStyledAttributes", "resolveAttribute", "getColorStateList",
+    "isDynamicColorAvailable", "applyToActivitiesIfAvailable", "applyToActivityIfAvailable", "wrapContextIfAvailable",
+    "statusBarColor", "navigationBarColor", "isAppearanceLightStatusBars", "isAppearanceLightNavigationBars",
+    "MODE_NIGHT_UNSPECIFIED", "MODE_NIGHT_FOLLOW_SYSTEM", "MODE_NIGHT_AUTO_TIME", "MODE_NIGHT_AUTO_BATTERY",
+    "MODE_NIGHT_NO", "MODE_NIGHT_YES", "UI_MODE_NIGHT_UNDEFINED", "UI_MODE_NIGHT_NO",
+    "UI_MODE_NIGHT_YES", "UI_MODE_NIGHT_MASK", "UI_MODE_TYPE_MASK", "APPEARANCE_LIGHT_STATUS_BARS",
+    "APPEARANCE_LIGHT_NAVIGATION_BARS", "MaterialColors", "ColorRoles", "ThemeOverlay",
+    "DayNight", "AppCompatTheme", "DynamicTheme", "LocalConfiguration",
+    "StyleRes", "AttrRes", "ColorRes", "DrawableRes",
+    "Window", "DecorView", "ThemeMode", "DarkThemeConfig",
+    "uiMode", "isNight", "setStatusBarColor", "setNavigationBarColor",
+    "getStatusBarColor", "getNavigationBarColor"
+)
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val CSHARP_THEME_WORDS = CSHARP_IME_WORDS + setOf(
+    "AppTheme", "RequestedTheme", "ElementTheme", "ApplicationTheme",
+    "OSAppTheme", "ThemeMode", "ThemeVariant", "ThemeVariantScope",
+    "ThemeManager", "ThemeDictionary", "ResourceDictionary", "DynamicResource",
+    "StaticResource", "MudThemeProvider", "MudTheme", "PaletteLight",
+    "PaletteDark", "Palette", "FluentTheme", "DesignTheme",
+    "DefaultTheme", "DarkModeToggle", "ThemeProvider", "Theme",
+    "ColorScheme", "Styles", "StyleInclude", "SimpleTheme",
+    "UserAppTheme", "PlatformAppTheme", "ActualTheme", "RequestedThemeVariant",
+    "ActualThemeVariant", "IsDarkMode", "ToggleDarkMode", "SetTheme",
+    "GetTheme", "ActualThemeChanged", "RequestedThemeChanged", "HighContrast",
+    "ForcedColors", "ThemeSettings", "DarkMode", "LightMode",
+    "SystemTheme", "ThemeResource", "AccentColor", "SystemAccentColor"
+)
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val GROOVY_THEME_WORDS = GROOVY_IME_WORDS + setOf(
+    "AppCompatDelegate", "UiModeManager", "MaterialTheme", "ColorScheme",
+    "Theme", "ContextThemeWrapper", "TypedValue", "ColorStateList",
+    "NightMode", "DynamicColors", "DynamicColor", "Scheme",
+    "TonalPalette", "Hct", "Contrast", "MaterialDynamicColors",
+    "DynamicScheme", "WindowInsetsController", "WindowInsetsControllerCompat", "AppCompatActivity",
+    "Typography", "Shapes", "LocalContentColor", "LocalTextStyle",
+    "LocalIndication", "dynamicLightColorScheme", "dynamicDarkColorScheme", "lightColorScheme",
+    "darkColorScheme", "isSystemInDarkTheme", "dynamicColor", "colorScheme",
+    "darkTheme", "useDarkTheme", "isDarkTheme", "contentColorFor",
+    "setDefaultNightMode", "getDefaultNightMode", "setApplicationNightMode", "getApplicationNightMode",
+    "setLocalNightMode", "getLocalNightMode", "applyDayNight", "setNightMode",
+    "getNightMode", "isNightModeActive", "setTheme", "getTheme",
+    "applyStyle", "obtainStyledAttributes", "resolveAttribute", "getColorStateList",
+    "isDynamicColorAvailable", "applyToActivitiesIfAvailable", "applyToActivityIfAvailable", "wrapContextIfAvailable",
+    "statusBarColor", "navigationBarColor", "isAppearanceLightStatusBars", "isAppearanceLightNavigationBars",
+    "MODE_NIGHT_UNSPECIFIED", "MODE_NIGHT_FOLLOW_SYSTEM", "MODE_NIGHT_AUTO_TIME", "MODE_NIGHT_AUTO_BATTERY",
+    "MODE_NIGHT_NO", "MODE_NIGHT_YES", "UI_MODE_NIGHT_UNDEFINED", "UI_MODE_NIGHT_NO",
+    "UI_MODE_NIGHT_YES", "UI_MODE_NIGHT_MASK", "UI_MODE_TYPE_MASK", "APPEARANCE_LIGHT_STATUS_BARS",
+    "APPEARANCE_LIGHT_NAVIGATION_BARS", "MaterialColors", "ColorRoles", "ThemeOverlay",
+    "DayNight", "AppCompatTheme", "DynamicTheme", "LocalConfiguration",
+    "StyleRes", "AttrRes", "ColorRes", "DrawableRes",
+    "Window", "DecorView", "ThemeMode", "DarkThemeConfig",
+    "uiMode", "isNight", "setStatusBarColor", "setNavigationBarColor",
+    "getStatusBarColor", "getNavigationBarColor"
+)
+
+/** Theme words beside the previous audit set. (v0.1.344 theme audit). */
+internal val OBJECTIVE_C_THEME_WORDS = OBJECTIVE_C_IME_WORDS + setOf(
+    "UIUserInterfaceStyle", "UITraitCollection", "UIUserInterfaceLevel", "NSAppearance",
+    "NSAppearanceName", "UITraitUserInterfaceStyle", "UITraitUserInterfaceLevel", "UITraitOverrides",
+    "overrideUserInterfaceStyle", "userInterfaceStyle", "traitCollection", "traitCollectionDidChange",
+    "appearance", "effectiveAppearance", "allowsVibrancy", "currentDrawingAppearance",
+    "setAppearance", "traitOverrides", "registerForTraitChanges", "resolvedColorWithTraitCollection",
+    "colorWithDynamicProvider", "dynamicProvider", "systemBackgroundColor", "secondarySystemBackgroundColor",
+    "tertiarySystemBackgroundColor", "systemGroupedBackgroundColor", "secondarySystemGroupedBackgroundColor", "secondaryLabelColor",
+    "tertiaryLabelColor", "quaternaryLabelColor", "separatorColor", "opaqueSeparatorColor",
+    "linkColor", "placeholderTextColor", "systemFillColor", "secondarySystemFillColor",
+    "UIUserInterfaceStyleUnspecified", "UIUserInterfaceStyleLight", "UIUserInterfaceStyleDark", "UIUserInterfaceLevelBase",
+    "UIUserInterfaceLevelElevated", "NSAppearanceNameAqua", "NSAppearanceNameDarkAqua", "NSAppearanceNameVibrantLight",
+    "NSAppearanceNameVibrantDark", "NSAppearanceNameAccessibilityHighContrastAqua", "NSAppearanceNameAccessibilityHighContrastDarkAqua", "NSAppearanceNameAccessibilityHighContrastVibrantLight",
+    "NSAppearanceNameAccessibilityHighContrastVibrantDark", "NSAppearanceCustomization", "systemGrayColor", "systemGray2Color",
+    "systemGray3Color", "systemGray4Color", "systemGray5Color", "systemGray6Color",
+    "tertiarySystemFillColor", "quaternarySystemFillColor"
+)
