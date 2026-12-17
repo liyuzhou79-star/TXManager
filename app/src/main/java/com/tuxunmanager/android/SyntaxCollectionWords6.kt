@@ -1661,3 +1661,169 @@ internal val OBJECTIVE_C_STYLUS_WORDS = OBJECTIVE_C_TV_WORDS + setOf(
     "PKEraserToolTypeFixedWidthBitmap", "pencilInteractionDidTap", "preferredTapAction", "drawingPolicy",
     "allowsFingerDrawing"
 )
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val KOTLIN_GAMEPAD_WORDS = KOTLIN_STYLUS_WORDS + setOf(
+    "GameActivity", "GameTextInput", "InputDeviceListener", "getDeviceIds",
+    "getInputDevice", "registerInputDeviceListener", "unregisterInputDeviceListener", "onInputDeviceAdded",
+    "onInputDeviceRemoved", "onInputDeviceChanged", "dispatchKeyEvent", "dispatchGenericMotionEvent",
+    "onGenericMotionEvent", "getControllerNumber", "getVendorId", "getProductId",
+    "getDescriptor", "hasKeys", "getKeyCodeState", "getMotionRanges",
+    "getSources", "SOURCE_GAMEPAD", "SOURCE_JOYSTICK", "SOURCE_DPAD",
+    "SOURCE_KEYBOARD", "SOURCE_TRACKBALL", "AXIS_Z", "AXIS_RZ",
+    "AXIS_HAT_X", "AXIS_HAT_Y", "AXIS_LTRIGGER", "AXIS_RTRIGGER",
+    "AXIS_THROTTLE", "AXIS_RUDDER", "AXIS_WHEEL", "AXIS_GAS",
+    "AXIS_BRAKE", "AXIS_GENERIC_1", "AXIS_GENERIC_2", "BUTTON_A",
+    "BUTTON_B", "BUTTON_X", "BUTTON_Y", "BUTTON_L1",
+    "BUTTON_R1", "BUTTON_L2", "BUTTON_R2", "BUTTON_THUMBL",
+    "BUTTON_THUMBR", "BUTTON_START", "BUTTON_SELECT", "BUTTON_MODE",
+    "BUTTON_C", "BUTTON_Z", "BUTTON_1", "BUTTON_2",
+    "BUTTON_3", "BUTTON_4", "KEYCODE_BUTTON_A", "KEYCODE_BUTTON_B",
+    "KEYCODE_BUTTON_X", "KEYCODE_BUTTON_Y", "KEYCODE_BUTTON_L1", "KEYCODE_BUTTON_R1",
+    "KEYCODE_BUTTON_L2", "KEYCODE_BUTTON_R2", "KEYCODE_BUTTON_THUMBL", "KEYCODE_BUTTON_THUMBR",
+    "KEYCODE_BUTTON_START", "KEYCODE_BUTTON_SELECT", "KEYCODE_BUTTON_MODE", "KEYCODE_BUTTON_C",
+    "KEYCODE_BUTTON_Z", "KEYCODE_BUTTON_1", "KEYCODE_BUTTON_2", "KEYCODE_DPAD_CENTER"
+)
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val JAVA_GAMEPAD_WORDS = JAVA_STYLUS_WORDS + setOf(
+    "GameActivity", "GameTextInput", "InputDeviceListener", "getDeviceIds",
+    "getInputDevice", "registerInputDeviceListener", "unregisterInputDeviceListener", "onInputDeviceAdded",
+    "onInputDeviceRemoved", "onInputDeviceChanged", "dispatchKeyEvent", "dispatchGenericMotionEvent",
+    "onGenericMotionEvent", "getControllerNumber", "getVendorId", "getProductId",
+    "getDescriptor", "hasKeys", "getKeyCodeState", "getMotionRanges",
+    "getSources", "SOURCE_GAMEPAD", "SOURCE_JOYSTICK", "SOURCE_DPAD",
+    "SOURCE_KEYBOARD", "SOURCE_TRACKBALL", "AXIS_Z", "AXIS_RZ",
+    "AXIS_HAT_X", "AXIS_HAT_Y", "AXIS_LTRIGGER", "AXIS_RTRIGGER",
+    "AXIS_THROTTLE", "AXIS_RUDDER", "AXIS_WHEEL", "AXIS_GAS",
+    "AXIS_BRAKE", "AXIS_GENERIC_1", "AXIS_GENERIC_2", "BUTTON_A",
+    "BUTTON_B", "BUTTON_X", "BUTTON_Y", "BUTTON_L1",
+    "BUTTON_R1", "BUTTON_L2", "BUTTON_R2", "BUTTON_THUMBL",
+    "BUTTON_THUMBR", "BUTTON_START", "BUTTON_SELECT", "BUTTON_MODE",
+    "BUTTON_C", "BUTTON_Z", "BUTTON_1", "BUTTON_2",
+    "BUTTON_3", "BUTTON_4", "KEYCODE_BUTTON_A", "KEYCODE_BUTTON_B",
+    "KEYCODE_BUTTON_X", "KEYCODE_BUTTON_Y", "KEYCODE_BUTTON_L1", "KEYCODE_BUTTON_R1",
+    "KEYCODE_BUTTON_L2", "KEYCODE_BUTTON_R2", "KEYCODE_BUTTON_THUMBL", "KEYCODE_BUTTON_THUMBR",
+    "KEYCODE_BUTTON_START", "KEYCODE_BUTTON_SELECT", "KEYCODE_BUTTON_MODE", "KEYCODE_BUTTON_C",
+    "KEYCODE_BUTTON_Z", "KEYCODE_BUTTON_1", "KEYCODE_BUTTON_2", "KEYCODE_DPAD_CENTER"
+)
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val JAVASCRIPT_GAMEPAD_WORDS = JAVASCRIPT_STYLUS_WORDS + setOf(
+    "GamepadMappingType", "GamepadHand", "GamepadEffectParameters", "GamepadHapticsResult",
+    "getGamepads", "ongamepadconnected", "ongamepaddisconnected", "gamepadconnected",
+    "gamepaddisconnected", "vibrationActuator", "hapticActuators", "playEffect"
+)
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val SWIFT_GAMEPAD_WORDS = SWIFT_STYLUS_WORDS + setOf(
+    "GCExtendedGamepad", "GCMicroGamepad", "GCDirectionalGamepad", "GCGamepad",
+    "GCControllerButtonInput", "GCControllerAxisInput", "GCControllerDirectionPad", "GCControllerElement",
+    "GCPhysicalInputProfile", "GCControllerLiveInput", "GCDevice", "GCDeviceHaptics",
+    "GCDeviceBattery", "GCControllerHaptics", "GCMotion", "GCRacingWheel",
+    "GCArcadeStick", "GCDualShockGamepad", "GCDualSenseGamepad", "GCDualSenseAdaptiveTrigger",
+    "GCAdaptiveTrigger", "GCControllerPlayerIndex", "GCInputButtonName", "GCInputAxisName",
+    "GCInputDirectionPadName", "GCInputSwitchName", "extendedGamepad", "microGamepad",
+    "directionalGamepad", "controllerPausedHandler", "playerIndex", "vendorName",
+    "productCategory", "isAttachedToDevice", "startWirelessControllerDiscovery", "stopWirelessControllerDiscovery",
+    "buttonA", "buttonB", "buttonX", "buttonY",
+    "leftShoulder", "rightShoulder", "leftTrigger", "rightTrigger",
+    "leftThumbstick", "rightThumbstick", "leftThumbstickButton", "rightThumbstickButton",
+    "buttonMenu", "buttonOptions", "buttonHome", "reportsAbsoluteDpadValues",
+    "valueChangedHandler", "pressedChangedHandler", "touchedChangedHandler", "isPressed",
+    "isTouched", "xAxis", "yAxis"
+)
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val DART_GAMEPAD_WORDS = DART_ASSISTANT_WORDS + setOf(
+    "Gamepads", "GamepadEvent", "GamepadInfo", "GamepadEventType",
+    "gameButtonA", "gameButtonB", "gameButtonC", "gameButtonX",
+    "gameButtonY", "gameButtonZ", "gameButtonLeft1", "gameButtonLeft2",
+    "gameButtonRight1", "gameButtonRight2", "gameButtonMode", "gameButtonSelect",
+    "gameButtonStart", "gameButtonThumbLeft", "gameButtonThumbRight", "gameButton1",
+    "gameButton2"
+)
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val SCALA_GAMEPAD_WORDS = SCALA_STYLUS_WORDS + setOf(
+    "GameActivity", "GameTextInput", "InputDeviceListener", "getDeviceIds",
+    "getInputDevice", "registerInputDeviceListener", "unregisterInputDeviceListener", "onInputDeviceAdded",
+    "onInputDeviceRemoved", "onInputDeviceChanged", "dispatchKeyEvent", "dispatchGenericMotionEvent",
+    "onGenericMotionEvent", "getControllerNumber", "getVendorId", "getProductId",
+    "getDescriptor", "hasKeys", "getKeyCodeState", "getMotionRanges",
+    "getSources", "SOURCE_GAMEPAD", "SOURCE_JOYSTICK", "SOURCE_DPAD",
+    "SOURCE_KEYBOARD", "SOURCE_TRACKBALL", "AXIS_Z", "AXIS_RZ",
+    "AXIS_HAT_X", "AXIS_HAT_Y", "AXIS_LTRIGGER", "AXIS_RTRIGGER",
+    "AXIS_THROTTLE", "AXIS_RUDDER", "AXIS_WHEEL", "AXIS_GAS",
+    "AXIS_BRAKE", "AXIS_GENERIC_1", "AXIS_GENERIC_2", "BUTTON_A",
+    "BUTTON_B", "BUTTON_X", "BUTTON_Y", "BUTTON_L1",
+    "BUTTON_R1", "BUTTON_L2", "BUTTON_R2", "BUTTON_THUMBL",
+    "BUTTON_THUMBR", "BUTTON_START", "BUTTON_SELECT", "BUTTON_MODE",
+    "BUTTON_C", "BUTTON_Z", "BUTTON_1", "BUTTON_2",
+    "BUTTON_3", "BUTTON_4", "KEYCODE_BUTTON_A", "KEYCODE_BUTTON_B",
+    "KEYCODE_BUTTON_X", "KEYCODE_BUTTON_Y", "KEYCODE_BUTTON_L1", "KEYCODE_BUTTON_R1",
+    "KEYCODE_BUTTON_L2", "KEYCODE_BUTTON_R2", "KEYCODE_BUTTON_THUMBL", "KEYCODE_BUTTON_THUMBR",
+    "KEYCODE_BUTTON_START", "KEYCODE_BUTTON_SELECT", "KEYCODE_BUTTON_MODE", "KEYCODE_BUTTON_C",
+    "KEYCODE_BUTTON_Z", "KEYCODE_BUTTON_1", "KEYCODE_BUTTON_2", "KEYCODE_DPAD_CENTER"
+)
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val CSHARP_GAMEPAD_WORDS = CSHARP_STYLUS_WORDS + setOf(
+    "GamepadButtons", "ArcadeStick", "FlightStick", "RacingWheel",
+    "ArcadeStickReading", "FlightStickReading", "RacingWheelReading", "IGameController",
+    "IGameControllerBatteryInfo", "GameControllerBatteryReport", "LeftThumbstickX", "LeftThumbstickY",
+    "RightThumbstickX", "RightThumbstickY", "LeftTrigger", "RightTrigger",
+    "LeftMotor", "RightMotor", "LeftTriggerMotor", "RightTriggerMotor",
+    "GetCurrentReading", "SetVibration", "Gamepads", "ArcadeSticks",
+    "FlightSticks", "RacingWheels", "RawGameControllers", "NonRoamableId",
+    "IsWireless", "DPadUp", "DPadDown", "DPadLeft",
+    "DPadRight", "Paddle1", "Paddle2", "Paddle3",
+    "Paddle4", "LeftShoulder", "RightShoulder"
+)
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val GROOVY_GAMEPAD_WORDS = GROOVY_STYLUS_WORDS + setOf(
+    "GameActivity", "GameTextInput", "InputDeviceListener", "getDeviceIds",
+    "getInputDevice", "registerInputDeviceListener", "unregisterInputDeviceListener", "onInputDeviceAdded",
+    "onInputDeviceRemoved", "onInputDeviceChanged", "dispatchKeyEvent", "dispatchGenericMotionEvent",
+    "onGenericMotionEvent", "getControllerNumber", "getVendorId", "getProductId",
+    "getDescriptor", "hasKeys", "getKeyCodeState", "getMotionRanges",
+    "getSources", "SOURCE_GAMEPAD", "SOURCE_JOYSTICK", "SOURCE_DPAD",
+    "SOURCE_KEYBOARD", "SOURCE_TRACKBALL", "AXIS_Z", "AXIS_RZ",
+    "AXIS_HAT_X", "AXIS_HAT_Y", "AXIS_LTRIGGER", "AXIS_RTRIGGER",
+    "AXIS_THROTTLE", "AXIS_RUDDER", "AXIS_WHEEL", "AXIS_GAS",
+    "AXIS_BRAKE", "AXIS_GENERIC_1", "AXIS_GENERIC_2", "BUTTON_A",
+    "BUTTON_B", "BUTTON_X", "BUTTON_Y", "BUTTON_L1",
+    "BUTTON_R1", "BUTTON_L2", "BUTTON_R2", "BUTTON_THUMBL",
+    "BUTTON_THUMBR", "BUTTON_START", "BUTTON_SELECT", "BUTTON_MODE",
+    "BUTTON_C", "BUTTON_Z", "BUTTON_1", "BUTTON_2",
+    "BUTTON_3", "BUTTON_4", "KEYCODE_BUTTON_A", "KEYCODE_BUTTON_B",
+    "KEYCODE_BUTTON_X", "KEYCODE_BUTTON_Y", "KEYCODE_BUTTON_L1", "KEYCODE_BUTTON_R1",
+    "KEYCODE_BUTTON_L2", "KEYCODE_BUTTON_R2", "KEYCODE_BUTTON_THUMBL", "KEYCODE_BUTTON_THUMBR",
+    "KEYCODE_BUTTON_START", "KEYCODE_BUTTON_SELECT", "KEYCODE_BUTTON_MODE", "KEYCODE_BUTTON_C",
+    "KEYCODE_BUTTON_Z", "KEYCODE_BUTTON_1", "KEYCODE_BUTTON_2", "KEYCODE_DPAD_CENTER"
+)
+
+/** Gamepad words beside the previous audit set. (v0.1.364 gamepad audit). */
+internal val OBJECTIVE_C_GAMEPAD_WORDS = OBJECTIVE_C_STYLUS_WORDS + setOf(
+    "GCExtendedGamepad", "GCMicroGamepad", "GCDirectionalGamepad", "GCGamepad",
+    "GCControllerButtonInput", "GCControllerAxisInput", "GCControllerDirectionPad", "GCControllerElement",
+    "GCPhysicalInputProfile", "GCControllerLiveInput", "GCDevice", "GCDeviceHaptics",
+    "GCDeviceBattery", "GCControllerHaptics", "GCMotion", "GCRacingWheel",
+    "GCArcadeStick", "GCDualShockGamepad", "GCDualSenseGamepad", "GCDualSenseAdaptiveTrigger",
+    "GCAdaptiveTrigger", "GCControllerPlayerIndex", "GCControllerDidConnectNotification", "GCControllerDidDisconnectNotification",
+    "GCControllerDidBecomeCurrentNotification", "GCControllerDidStopBeingCurrentNotification", "GCControllerPlayerIndexUnset", "GCControllerPlayerIndex1",
+    "GCControllerPlayerIndex2", "GCControllerPlayerIndex3", "GCControllerPlayerIndex4", "GCInputButtonA",
+    "GCInputButtonB", "GCInputButtonX", "GCInputButtonY", "GCInputButtonMenu",
+    "GCInputButtonOptions", "GCInputButtonHome", "GCInputLeftShoulder", "GCInputRightShoulder",
+    "GCInputLeftTrigger", "GCInputRightTrigger", "GCInputLeftThumbstick", "GCInputRightThumbstick",
+    "extendedGamepad", "microGamepad", "directionalGamepad", "controllerPausedHandler",
+    "playerIndex", "vendorName", "productCategory", "isAttachedToDevice",
+    "startWirelessControllerDiscovery", "stopWirelessControllerDiscovery", "buttonA", "buttonB",
+    "buttonX", "buttonY", "leftShoulder", "rightShoulder",
+    "leftTrigger", "rightTrigger", "leftThumbstick", "rightThumbstick",
+    "leftThumbstickButton", "rightThumbstickButton", "buttonMenu", "buttonOptions",
+    "buttonHome", "reportsAbsoluteDpadValues", "valueChangedHandler", "pressedChangedHandler",
+    "touchedChangedHandler", "isPressed", "isTouched", "xAxis",
+    "yAxis"
+)
