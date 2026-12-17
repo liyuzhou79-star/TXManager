@@ -47230,11 +47230,11 @@ class SyntaxLanguageTest {
             keywords("int fd = socket(domain, type, protocol); connect(fd, addr, len); CURL *curl = curl_easy_init(); curl_easy_perform(curl); bool y = true;", SyntaxLanguage.CPLUSPLUS)
         )
         assertEquals(
-            listOf("val", "DatagramSocket", "val", "InetAddress", "val", "HttpClient", "val", "HttpRequest", "val", "Retrofit", "Builder", "val", "true"),
+            listOf("val", "DatagramSocket", "val", "InetAddress", "getByName", "val", "HttpClient", "val", "HttpRequest", "val", "Retrofit", "Builder", "val", "true"),
             keywords("val a = DatagramSocket(); val b = InetAddress.getByName(host); val c = HttpClient.newHttpClient(); val d = HttpRequest.newBuilder(uri); val e = Retrofit.Builder(); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("InetAddress", "InetAddress", "DatagramSocket", "new", "DatagramSocket", "URLConnection", "openConnection", "HttpResponse", "boolean", "true"),
+            listOf("InetAddress", "InetAddress", "getByName", "DatagramSocket", "new", "DatagramSocket", "URLConnection", "openConnection", "HttpResponse", "boolean", "true"),
             keywords("InetAddress a = InetAddress.getByName(host); DatagramSocket b = new DatagramSocket(); URLConnection c = url.openConnection(); HttpResponse d; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -47331,7 +47331,7 @@ class SyntaxLanguageTest {
             keywords("NSURL *url = [NSURL URLWithString:s]; NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("const", "navigator", "const", "const", "document", "const", "true"),
+            listOf("const", "navigator", "onLine", "const", "const", "document", "const", "true"),
             keywords("const a = navigator.onLine; const b = location.href; const c = document.cookie; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
