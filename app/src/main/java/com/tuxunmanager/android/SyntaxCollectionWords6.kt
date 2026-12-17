@@ -1827,3 +1827,95 @@ internal val OBJECTIVE_C_GAMEPAD_WORDS = OBJECTIVE_C_STYLUS_WORDS + setOf(
     "touchedChangedHandler", "isPressed", "isTouched", "xAxis",
     "yAxis"
 )
+
+/** Document scanner words beside the previous audit set. (v0.1.365 scanner audit). */
+internal val KOTLIN_SCANNER_WORDS = KOTLIN_GAMEPAD_WORDS + setOf(
+    "GmsDocumentScanner", "GmsDocumentScannerOptions", "GmsDocumentScanning", "GmsDocumentScanningResult",
+    "DocumentScanner", "DocumentScannerOptions", "DocumentScanningResult", "ScannerMode",
+    "ResultFormat", "getStartScanIntent", "setGalleryImportAllowed", "setPageLimit",
+    "setResultFormats", "setScannerMode", "fromActivityResultIntent", "getPages",
+    "getPdf", "getImageUri", "getPageCount", "SCANNER_MODE_FULL",
+    "SCANNER_MODE_BASE", "SCANNER_MODE_BASE_WITH_FILTER", "RESULT_FORMAT_JPEG", "RESULT_FORMAT_PDF",
+    "DocumentScanning", "getScannerMode", "isGalleryImportAllowed", "getResultFormats",
+    "getPageLimit"
+)
+
+/** Document scanner words beside the previous audit set. (v0.1.365 scanner audit). */
+internal val JAVA_SCANNER_WORDS = JAVA_GAMEPAD_WORDS + setOf(
+    "GmsDocumentScanner", "GmsDocumentScannerOptions", "GmsDocumentScanning", "GmsDocumentScanningResult",
+    "DocumentScanner", "DocumentScannerOptions", "DocumentScanningResult", "ScannerMode",
+    "ResultFormat", "getStartScanIntent", "setGalleryImportAllowed", "setPageLimit",
+    "setResultFormats", "setScannerMode", "fromActivityResultIntent", "getPages",
+    "getPdf", "getImageUri", "getPageCount", "SCANNER_MODE_FULL",
+    "SCANNER_MODE_BASE", "SCANNER_MODE_BASE_WITH_FILTER", "RESULT_FORMAT_JPEG", "RESULT_FORMAT_PDF",
+    "DocumentScanning", "getScannerMode", "isGalleryImportAllowed", "getResultFormats",
+    "getPageLimit"
+)
+
+/** Document scanner words beside the previous audit set. (v0.1.365 scanner audit). */
+internal val SWIFT_SCANNER_WORDS = SWIFT_GAMEPAD_WORDS + setOf(
+    "VNDocumentCameraViewController", "VNDocumentCameraScan", "VNDocumentCameraViewControllerDelegate", "VNDetectDocumentSegmentationRequest",
+    "VNDocumentObservation", "DataScannerViewController", "documentCameraViewController", "documentCameraViewControllerDidCancel",
+    "didFinishWith", "didFailWithError", "pageCount", "imageOfPage",
+    "DataScannerViewControllerDelegate", "recognizedItems", "isAvailable", "isScanning",
+    "startScanning", "stopScanning"
+)
+
+/** Document scanner words beside the previous audit set. (v0.1.365 scanner audit). */
+internal val DART_SCANNER_WORDS = DART_GAMEPAD_WORDS + setOf(
+    "DocumentScanner", "DocumentScannerOptions", "DocumentScanningResult", "DocumentFormat",
+    "DocumentScannerMode", "CunningDocumentScanner", "CunningDocumentScannerException", "FlutterDocScanner",
+    "ImageScanResult", "PdfScanResult", "DocScanException", "ScannerSource",
+    "AndroidScannerMode", "IosScannerOptions", "IosImageFormat", "ScanOutput",
+    "scanDocument", "scanDocuments", "getPictures", "getScanDocuments",
+    "getScannedDocumentAsImages", "getScannedDocumentAsPdf", "noOfPages", "isGalleryImportAllowed",
+    "scannerSource", "androidScannerMode", "iosScannerOptions", "asPdf",
+    "discardedPages", "imagesAndPdf", "cameraAndGallery", "documentFormats",
+    "pageLimit", "isGalleryImport", "DocumentScannerController", "DocumentScannerException",
+    "ScannedDocument", "launchDocumentScanner"
+)
+
+/** Document scanner words beside the previous audit set. (v0.1.365 scanner audit). */
+internal val SCALA_SCANNER_WORDS = SCALA_GAMEPAD_WORDS + setOf(
+    "GmsDocumentScanner", "GmsDocumentScannerOptions", "GmsDocumentScanning", "GmsDocumentScanningResult",
+    "DocumentScanner", "DocumentScannerOptions", "DocumentScanningResult", "ScannerMode",
+    "ResultFormat", "getStartScanIntent", "setGalleryImportAllowed", "setPageLimit",
+    "setResultFormats", "setScannerMode", "fromActivityResultIntent", "getPages",
+    "getPdf", "getImageUri", "getPageCount", "SCANNER_MODE_FULL",
+    "SCANNER_MODE_BASE", "SCANNER_MODE_BASE_WITH_FILTER", "RESULT_FORMAT_JPEG", "RESULT_FORMAT_PDF",
+    "DocumentScanning", "getScannerMode", "isGalleryImportAllowed", "getResultFormats",
+    "getPageLimit"
+)
+
+/** Document scanner words beside the previous audit set. (v0.1.365 scanner audit). */
+internal val CSHARP_SCANNER_WORDS = CSHARP_GAMEPAD_WORDS + setOf(
+    "ImageScanner", "ImageScannerFormat", "ImageScannerScanSource", "ImageScannerAutoConfiguration",
+    "ImageScannerFlatbedConfiguration", "ImageScannerFeederConfiguration", "ImageScannerPreviewResult", "ImageScannerScanResult",
+    "ImageScannerResolution", "IImageScannerFormatConfiguration", "IImageScannerSourceConfiguration", "ScannerDeviceContract",
+    "ImageScannerColorMode", "ImageScannerAutoCropMode", "IsPreviewSupported", "IsScanSourceSupported",
+    "ScanFilesToFolderAsync", "ScanPreviewToStreamAsync", "AutoConfiguration", "FlatbedConfiguration",
+    "FeederConfiguration", "DefaultScanSource", "DefaultFormat", "DeviceIndependentBitmap",
+    "AutoConfigured", "SelectedScanRegion", "OriginalScanRegion", "MaxScanRegion",
+    "MinScanRegion", "MaxNumberOfPages", "ScannedFiles"
+)
+
+/** Document scanner words beside the previous audit set. (v0.1.365 scanner audit). */
+internal val GROOVY_SCANNER_WORDS = GROOVY_GAMEPAD_WORDS + setOf(
+    "GmsDocumentScanner", "GmsDocumentScannerOptions", "GmsDocumentScanning", "GmsDocumentScanningResult",
+    "DocumentScanner", "DocumentScannerOptions", "DocumentScanningResult", "ScannerMode",
+    "ResultFormat", "getStartScanIntent", "setGalleryImportAllowed", "setPageLimit",
+    "setResultFormats", "setScannerMode", "fromActivityResultIntent", "getPages",
+    "getPdf", "getImageUri", "getPageCount", "SCANNER_MODE_FULL",
+    "SCANNER_MODE_BASE", "SCANNER_MODE_BASE_WITH_FILTER", "RESULT_FORMAT_JPEG", "RESULT_FORMAT_PDF",
+    "DocumentScanning", "getScannerMode", "isGalleryImportAllowed", "getResultFormats",
+    "getPageLimit"
+)
+
+/** Document scanner words beside the previous audit set. (v0.1.365 scanner audit). */
+internal val OBJECTIVE_C_SCANNER_WORDS = OBJECTIVE_C_GAMEPAD_WORDS + setOf(
+    "VNDocumentCameraViewController", "VNDocumentCameraScan", "VNDocumentCameraViewControllerDelegate", "VNDetectDocumentSegmentationRequest",
+    "VNDocumentObservation", "DataScannerViewController", "documentCameraViewController", "documentCameraViewControllerDidCancel",
+    "didFinishWithScan", "didFailWithError", "pageCount", "imageOfPage",
+    "DataScannerViewControllerDelegate", "recognizedItems", "isAvailable", "isScanning",
+    "startScanning", "stopScanning"
+)
