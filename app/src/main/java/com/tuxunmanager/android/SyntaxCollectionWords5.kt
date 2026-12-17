@@ -2242,3 +2242,173 @@ internal val OBJECTIVE_C_MEDIASESSION_WORDS = OBJECTIVE_C_I18N_WORDS + setOf(
     "MPMusicShuffleModeSongs", "MPMusicShuffleModeAlbums", "MPMusicShuffleModeDefault", "MPMediaLibraryAuthorizationStatusNotDetermined",
     "MPMediaLibraryAuthorizationStatusDenied", "MPMediaLibraryAuthorizationStatusRestricted", "MPMediaLibraryAuthorizationStatusAuthorized"
 )
+
+/** Widget words beside the previous audit set. (v0.1.353 widget audit). */
+internal val KOTLIN_WIDGET_WORDS = KOTLIN_MEDIASESSION_WORDS + setOf(
+    "AppWidgetProvider", "AppWidgetManager", "AppWidgetHost", "AppWidgetHostView",
+    "AppWidgetProviderInfo", "RemoteViewsService", "RemoteViewsFactory", "GlanceAppWidget",
+    "GlanceAppWidgetReceiver", "GlanceAppWidgetManager", "GlanceId", "GlanceModifier",
+    "GlanceTheme", "ImageProvider", "onUpdate", "onEnabled",
+    "onDisabled", "onDeleted", "onAppWidgetOptionsChanged", "onRestored",
+    "provideGlance", "updateAll", "getAppWidgetIds", "updateAppWidget",
+    "partiallyUpdateAppWidget", "notifyAppWidgetViewDataChanged", "bindAppWidgetIdIfAllowed", "getAppWidgetInfo",
+    "getInstalledProviders", "getInstalledProvidersForPackage", "requestPinAppWidget", "isRequestPinAppWidgetSupported",
+    "getAppWidgetOptions", "updateAppWidgetOptions", "allocateAppWidgetId", "deleteAppWidgetId",
+    "setTextViewText", "setImageViewResource", "setImageViewBitmap", "setImageViewUri",
+    "setOnClickPendingIntent", "setPendingIntentTemplate", "setOnClickFillInIntent", "setChronometer",
+    "setChronometerCountDown", "setProgressBar", "setRemoteAdapter", "setEmptyView",
+    "setTextViewTextSize", "setTextViewCompoundDrawables", "removeAllViews", "setDisplayedChild",
+    "setScrollPosition", "setRelativeScrollPosition", "setLightBackgroundLayoutId", "setDarkBackgroundLayoutId",
+    "ACTION_APPWIDGET_UPDATE", "ACTION_APPWIDGET_DELETED", "ACTION_APPWIDGET_ENABLED", "ACTION_APPWIDGET_DISABLED",
+    "ACTION_APPWIDGET_OPTIONS_CHANGED", "ACTION_APPWIDGET_RESTORED", "ACTION_APPWIDGET_CONFIGURE", "EXTRA_APPWIDGET_ID",
+    "EXTRA_APPWIDGET_IDS", "EXTRA_APPWIDGET_PROVIDER", "EXTRA_APPWIDGET_OPTIONS", "OPTION_APPWIDGET_MIN_WIDTH",
+    "OPTION_APPWIDGET_MIN_HEIGHT", "OPTION_APPWIDGET_MAX_WIDTH", "OPTION_APPWIDGET_MAX_HEIGHT", "OPTION_APPWIDGET_HOST_CATEGORY",
+    "OPTION_APPWIDGET_RESIZE_MODE", "INVALID_APPWIDGET_ID", "WIDGET_CATEGORY_HOME_SCREEN", "WIDGET_CATEGORY_KEYGUARD",
+    "WIDGET_CATEGORY_SEARCHBOX", "WIDGET_FEATURE_RECONFIGURABLE", "WIDGET_FEATURE_HIDE_FROM_PICKER", "WIDGET_FEATURE_CONFIGURATION_OPTIONAL",
+    "targetCellWidth", "targetCellHeight", "maxResizeWidth", "maxResizeHeight",
+    "minResizeWidth", "minResizeHeight", "updatePeriodMillis", "initialLayout",
+    "initialKeyguardLayout", "previewImage", "previewLayout", "descriptionRes",
+    "widgetCategory", "widgetFeatures", "autoAdvanceViewId", "GlanceStateDefinition",
+    "PreferencesGlanceStateDefinition", "SingleFileGlanceStateDefinition", "ActionCallback", "ActionParameters",
+    "SizeMode", "LocalSize", "LocalState", "provideContent",
+    "getGlanceIds", "getGlanceIdBy", "updateAppWidgetState", "getAppWidgetState",
+    "deleteAppWidgetState", "actionRunCallback", "actionStartActivity", "actionSendBroadcast",
+    "setColorStateList", "setViewOutlinePreferredRadius", "setViewOutlinePreferredRadiusDimen"
+)
+
+/** Widget words beside the previous audit set. (v0.1.353 widget audit). */
+internal val JAVA_WIDGET_WORDS = JAVA_MEDIASESSION_WORDS + setOf(
+    "AppWidgetProvider", "AppWidgetManager", "AppWidgetHost", "AppWidgetHostView",
+    "AppWidgetProviderInfo", "RemoteViewsService", "RemoteViewsFactory", "GlanceAppWidget",
+    "GlanceAppWidgetReceiver", "GlanceAppWidgetManager", "GlanceId", "GlanceModifier",
+    "GlanceTheme", "ImageProvider", "onUpdate", "onEnabled",
+    "onDisabled", "onDeleted", "onAppWidgetOptionsChanged", "onRestored",
+    "provideGlance", "updateAll", "getAppWidgetIds", "updateAppWidget",
+    "partiallyUpdateAppWidget", "notifyAppWidgetViewDataChanged", "bindAppWidgetIdIfAllowed", "getAppWidgetInfo",
+    "getInstalledProviders", "getInstalledProvidersForPackage", "requestPinAppWidget", "isRequestPinAppWidgetSupported",
+    "getAppWidgetOptions", "updateAppWidgetOptions", "allocateAppWidgetId", "deleteAppWidgetId",
+    "setTextViewText", "setImageViewResource", "setImageViewBitmap", "setImageViewUri",
+    "setOnClickPendingIntent", "setPendingIntentTemplate", "setOnClickFillInIntent", "setChronometer",
+    "setChronometerCountDown", "setProgressBar", "setRemoteAdapter", "setEmptyView",
+    "setTextViewTextSize", "setTextViewCompoundDrawables", "removeAllViews", "setDisplayedChild",
+    "setScrollPosition", "setRelativeScrollPosition", "setLightBackgroundLayoutId", "setDarkBackgroundLayoutId",
+    "ACTION_APPWIDGET_UPDATE", "ACTION_APPWIDGET_DELETED", "ACTION_APPWIDGET_ENABLED", "ACTION_APPWIDGET_DISABLED",
+    "ACTION_APPWIDGET_OPTIONS_CHANGED", "ACTION_APPWIDGET_RESTORED", "ACTION_APPWIDGET_CONFIGURE", "EXTRA_APPWIDGET_ID",
+    "EXTRA_APPWIDGET_IDS", "EXTRA_APPWIDGET_PROVIDER", "EXTRA_APPWIDGET_OPTIONS", "OPTION_APPWIDGET_MIN_WIDTH",
+    "OPTION_APPWIDGET_MIN_HEIGHT", "OPTION_APPWIDGET_MAX_WIDTH", "OPTION_APPWIDGET_MAX_HEIGHT", "OPTION_APPWIDGET_HOST_CATEGORY",
+    "OPTION_APPWIDGET_RESIZE_MODE", "INVALID_APPWIDGET_ID", "WIDGET_CATEGORY_HOME_SCREEN", "WIDGET_CATEGORY_KEYGUARD",
+    "WIDGET_CATEGORY_SEARCHBOX", "WIDGET_FEATURE_RECONFIGURABLE", "WIDGET_FEATURE_HIDE_FROM_PICKER", "WIDGET_FEATURE_CONFIGURATION_OPTIONAL",
+    "targetCellWidth", "targetCellHeight", "maxResizeWidth", "maxResizeHeight",
+    "minResizeWidth", "minResizeHeight", "updatePeriodMillis", "initialLayout",
+    "initialKeyguardLayout", "previewImage", "previewLayout", "descriptionRes",
+    "widgetCategory", "widgetFeatures", "autoAdvanceViewId", "GlanceStateDefinition",
+    "PreferencesGlanceStateDefinition", "SingleFileGlanceStateDefinition", "ActionCallback", "ActionParameters",
+    "SizeMode", "DpSize", "LocalSize", "LocalState",
+    "provideContent", "getGlanceIds", "getGlanceIdBy", "updateAppWidgetState",
+    "getAppWidgetState", "deleteAppWidgetState", "actionRunCallback", "actionStartActivity",
+    "actionSendBroadcast", "setColorStateList", "setViewOutlinePreferredRadius", "setViewOutlinePreferredRadiusDimen"
+)
+
+/** Widget words beside the previous audit set. (v0.1.353 widget audit). */
+internal val JAVASCRIPT_WIDGET_WORDS = JAVASCRIPT_MEDIASESSION_WORDS + setOf(
+    "WidgetDefinition", "WidgetInstance", "getByTag", "updateByTag",
+    "getByHostId", "updateByInstanceId"
+)
+
+/** Widget words beside the previous audit set. (v0.1.353 widget audit). */
+internal val SWIFT_WIDGET_WORDS = SWIFT_MEDIASESSION_WORDS + setOf(
+    "Widget", "WidgetBundle", "WidgetConfiguration", "StaticConfiguration",
+    "IntentConfiguration", "AppIntentConfiguration", "TimelineProvider", "AppIntentTimelineProvider",
+    "IntentTimelineProvider", "Timeline", "TimelineEntry", "TimelineReloadPolicy",
+    "WidgetCenter", "WidgetFamily", "WidgetPreviewContext", "WidgetInfo",
+    "getSnapshot", "getTimeline", "supportedFamilies", "configurationDisplayName",
+    "reloadAllTimelines", "reloadTimelines", "getCurrentConfigurations", "containerBackground",
+    "widgetURL", "widgetAccentable", "systemSmall", "systemMedium",
+    "systemLarge", "systemExtraLarge", "accessoryCircular", "accessoryRectangular",
+    "accessoryInline", "accessoryCorner", "ControlWidget", "ControlWidgetButton",
+    "ControlWidgetToggle", "ControlWidgetConfiguration", "StaticControlConfiguration", "AppIntentControlConfiguration",
+    "AppIntentControlValueProvider", "ControlValueProvider", "WidgetPushHandler", "WidgetPushInfo",
+    "promptsForUserConfiguration", "contentMarginsDisabled", "disfavoredLocations"
+)
+
+/** Widget words beside the previous audit set. (v0.1.353 widget audit). */
+internal val DART_WIDGET_WORDS = DART_MEDIASESSION_WORDS + setOf(
+    "HomeWidget", "saveWidgetData", "getWidgetData", "updateWidget",
+    "setAppGroupId", "registerInteractivityCallback", "initiallyLaunchedFromHomeWidget", "widgetClicked",
+    "setBackgroundCallback", "HomeWidgetBackgroundIntent", "HomeWidgetBackgroundReceiver", "HomeWidgetLaunchIntent",
+    "HomeWidgetProvider", "HomeWidgetGlanceWidgetReceiver", "HomeWidgetGlanceState"
+)
+
+/** Widget words beside the previous audit set. (v0.1.353 widget audit). */
+internal val SCALA_WIDGET_WORDS = SCALA_MEDIASESSION_WORDS + setOf(
+    "AppWidgetProvider", "AppWidgetManager", "AppWidgetHost", "AppWidgetHostView",
+    "AppWidgetProviderInfo", "RemoteViewsService", "RemoteViewsFactory", "GlanceAppWidget",
+    "GlanceAppWidgetReceiver", "GlanceAppWidgetManager", "GlanceId", "GlanceModifier",
+    "GlanceTheme", "ImageProvider", "onUpdate", "onEnabled",
+    "onDisabled", "onDeleted", "onAppWidgetOptionsChanged", "onRestored",
+    "provideGlance", "updateAll", "getAppWidgetIds", "updateAppWidget",
+    "partiallyUpdateAppWidget", "notifyAppWidgetViewDataChanged", "bindAppWidgetIdIfAllowed", "getAppWidgetInfo",
+    "getInstalledProviders", "getInstalledProvidersForPackage", "requestPinAppWidget", "isRequestPinAppWidgetSupported",
+    "getAppWidgetOptions", "updateAppWidgetOptions", "allocateAppWidgetId", "deleteAppWidgetId",
+    "setTextViewText", "setImageViewResource", "setImageViewBitmap", "setImageViewUri",
+    "setOnClickPendingIntent", "setPendingIntentTemplate", "setOnClickFillInIntent", "setChronometer",
+    "setChronometerCountDown", "setProgressBar", "setRemoteAdapter", "setEmptyView",
+    "setTextViewTextSize", "setTextViewCompoundDrawables", "removeAllViews", "setDisplayedChild",
+    "setScrollPosition", "setRelativeScrollPosition", "setLightBackgroundLayoutId", "setDarkBackgroundLayoutId",
+    "ACTION_APPWIDGET_UPDATE", "ACTION_APPWIDGET_DELETED", "ACTION_APPWIDGET_ENABLED", "ACTION_APPWIDGET_DISABLED",
+    "ACTION_APPWIDGET_OPTIONS_CHANGED", "ACTION_APPWIDGET_RESTORED", "ACTION_APPWIDGET_CONFIGURE", "EXTRA_APPWIDGET_ID",
+    "EXTRA_APPWIDGET_IDS", "EXTRA_APPWIDGET_PROVIDER", "EXTRA_APPWIDGET_OPTIONS", "OPTION_APPWIDGET_MIN_WIDTH",
+    "OPTION_APPWIDGET_MIN_HEIGHT", "OPTION_APPWIDGET_MAX_WIDTH", "OPTION_APPWIDGET_MAX_HEIGHT", "OPTION_APPWIDGET_HOST_CATEGORY",
+    "OPTION_APPWIDGET_RESIZE_MODE", "INVALID_APPWIDGET_ID", "WIDGET_CATEGORY_HOME_SCREEN", "WIDGET_CATEGORY_KEYGUARD",
+    "WIDGET_CATEGORY_SEARCHBOX", "WIDGET_FEATURE_RECONFIGURABLE", "WIDGET_FEATURE_HIDE_FROM_PICKER", "WIDGET_FEATURE_CONFIGURATION_OPTIONAL",
+    "targetCellWidth", "targetCellHeight", "maxResizeWidth", "maxResizeHeight",
+    "minResizeWidth", "minResizeHeight", "updatePeriodMillis", "initialLayout",
+    "initialKeyguardLayout", "previewImage", "previewLayout", "descriptionRes",
+    "widgetCategory", "widgetFeatures", "autoAdvanceViewId", "GlanceStateDefinition",
+    "PreferencesGlanceStateDefinition", "SingleFileGlanceStateDefinition", "ActionCallback", "ActionParameters",
+    "SizeMode", "DpSize", "LocalSize", "LocalState",
+    "provideContent", "getGlanceIds", "getGlanceIdBy", "updateAppWidgetState",
+    "getAppWidgetState", "deleteAppWidgetState", "actionRunCallback", "actionStartActivity",
+    "actionSendBroadcast", "setColorStateList", "setViewOutlinePreferredRadius", "setViewOutlinePreferredRadiusDimen"
+)
+
+/** Widget words beside the previous audit set. (v0.1.353 widget audit). */
+internal val GROOVY_WIDGET_WORDS = GROOVY_MEDIASESSION_WORDS + setOf(
+    "AppWidgetProvider", "AppWidgetManager", "AppWidgetHost", "AppWidgetHostView",
+    "AppWidgetProviderInfo", "RemoteViewsService", "RemoteViewsFactory", "GlanceAppWidget",
+    "GlanceAppWidgetReceiver", "GlanceAppWidgetManager", "GlanceId", "GlanceModifier",
+    "GlanceTheme", "ImageProvider", "onUpdate", "onEnabled",
+    "onDisabled", "onDeleted", "onAppWidgetOptionsChanged", "onRestored",
+    "provideGlance", "updateAll", "getAppWidgetIds", "updateAppWidget",
+    "partiallyUpdateAppWidget", "notifyAppWidgetViewDataChanged", "bindAppWidgetIdIfAllowed", "getAppWidgetInfo",
+    "getInstalledProviders", "getInstalledProvidersForPackage", "requestPinAppWidget", "isRequestPinAppWidgetSupported",
+    "getAppWidgetOptions", "updateAppWidgetOptions", "allocateAppWidgetId", "deleteAppWidgetId",
+    "setTextViewText", "setImageViewResource", "setImageViewBitmap", "setImageViewUri",
+    "setOnClickPendingIntent", "setPendingIntentTemplate", "setOnClickFillInIntent", "setChronometer",
+    "setChronometerCountDown", "setProgressBar", "setRemoteAdapter", "setEmptyView",
+    "setTextViewTextSize", "setTextViewCompoundDrawables", "removeAllViews", "setDisplayedChild",
+    "setScrollPosition", "setRelativeScrollPosition", "setLightBackgroundLayoutId", "setDarkBackgroundLayoutId",
+    "ACTION_APPWIDGET_UPDATE", "ACTION_APPWIDGET_DELETED", "ACTION_APPWIDGET_ENABLED", "ACTION_APPWIDGET_DISABLED",
+    "ACTION_APPWIDGET_OPTIONS_CHANGED", "ACTION_APPWIDGET_RESTORED", "ACTION_APPWIDGET_CONFIGURE", "EXTRA_APPWIDGET_ID",
+    "EXTRA_APPWIDGET_IDS", "EXTRA_APPWIDGET_PROVIDER", "EXTRA_APPWIDGET_OPTIONS", "OPTION_APPWIDGET_MIN_WIDTH",
+    "OPTION_APPWIDGET_MIN_HEIGHT", "OPTION_APPWIDGET_MAX_WIDTH", "OPTION_APPWIDGET_MAX_HEIGHT", "OPTION_APPWIDGET_HOST_CATEGORY",
+    "OPTION_APPWIDGET_RESIZE_MODE", "INVALID_APPWIDGET_ID", "WIDGET_CATEGORY_HOME_SCREEN", "WIDGET_CATEGORY_KEYGUARD",
+    "WIDGET_CATEGORY_SEARCHBOX", "WIDGET_FEATURE_RECONFIGURABLE", "WIDGET_FEATURE_HIDE_FROM_PICKER", "WIDGET_FEATURE_CONFIGURATION_OPTIONAL",
+    "targetCellWidth", "targetCellHeight", "maxResizeWidth", "maxResizeHeight",
+    "minResizeWidth", "minResizeHeight", "updatePeriodMillis", "initialLayout",
+    "initialKeyguardLayout", "previewImage", "previewLayout", "descriptionRes",
+    "widgetCategory", "widgetFeatures", "autoAdvanceViewId", "GlanceStateDefinition",
+    "PreferencesGlanceStateDefinition", "SingleFileGlanceStateDefinition", "ActionCallback", "ActionParameters",
+    "SizeMode", "DpSize", "LocalSize", "LocalState",
+    "provideContent", "getGlanceIds", "getGlanceIdBy", "updateAppWidgetState",
+    "getAppWidgetState", "deleteAppWidgetState", "actionRunCallback", "actionStartActivity",
+    "actionSendBroadcast", "setColorStateList", "setViewOutlinePreferredRadius", "setViewOutlinePreferredRadiusDimen"
+)
+
+/** Widget words beside the previous audit set. (v0.1.353 widget audit). */
+internal val OBJECTIVE_C_WIDGET_WORDS = OBJECTIVE_C_MEDIASESSION_WORDS + setOf(
+    "NCWidgetProviding", "NCUpdateResult", "NCWidgetDisplayMode", "widgetPerformUpdateWithCompletionHandler",
+    "widgetActiveDisplayModeDidChange", "widgetMarginInsetsForProposedMarginInsets", "setHasContent", "NCUpdateResultNewData",
+    "NCUpdateResultNoData", "NCUpdateResultFailed", "NCWidgetDisplayModeCompact", "NCWidgetDisplayModeExpanded",
+    "activeDisplayMode", "largestAvailableDisplayMode", "setLargestAvailableDisplayMode", "NCWidgetController"
+)
