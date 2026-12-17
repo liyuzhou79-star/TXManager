@@ -46327,7 +46327,7 @@ class SyntaxLanguageTest {
             keywords("NSDate *a = [NSDate date]; NSDateFormatter *b = [[NSDateFormatter alloc] init]; NSTimeInterval c = 1.0; NSCalendar *d = [NSCalendar currentCalendar]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("NSTimeZone", "NSTimeZone", "NSDateComponents", "NSDateComponents", "alloc", "init", "BOOL", "YES"),
+            listOf("NSTimeZone", "NSTimeZone", "localTimeZone", "NSDateComponents", "NSDateComponents", "alloc", "init", "BOOL", "YES"),
             keywords("NSTimeZone *a = [NSTimeZone localTimeZone]; NSDateComponents *b = [[NSDateComponents alloc] init]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
@@ -52912,7 +52912,7 @@ class SyntaxLanguageTest {
             strings("fscanf(fp, \"%d\", &n); vscanf(fmt, ap); vfscanf(fp, fmt, ap); vsscanf(s, fmt, ap); asprintf(&p, \"%d\", n); dprintf(fd, \"%d\", n); bool y = true;", SyntaxLanguage.C)
         )
         assertEquals(
-            listOf("String", "String", "format", "String", "String", "format", "Locale", "Formatter", "new", "Formatter", "format", "System", "printf", "PrintStream", "System", "printf", "String", "formatted", "boolean", "true"),
+            listOf("String", "String", "format", "String", "String", "format", "Locale", "US", "Formatter", "new", "Formatter", "format", "System", "printf", "PrintStream", "System", "printf", "String", "formatted", "boolean", "true"),
             keywords("String a = String.format(\"%d %.2f %s\", n, x, s); String b = String.format(Locale.US, \"%05d\", n); Formatter f = new Formatter(); f.format(\"%d\", n); System.out.printf(\"%d %.2f%n\", n, x); PrintStream p = System.out; p.printf(\"%s\", s); String c = \"%d\".formatted(n); boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
@@ -52968,7 +52968,7 @@ class SyntaxLanguageTest {
             strings("a := fmt.Sprint(n)\nb := fmt.Sprintln(n)\nfmt.Fprint(w, n)\nfmt.Fprintln(w, n)\nc := fmt.Appendf(buf, \"%d\", n)\nfmt.Scanf(\"%d\", &n)\nfmt.Sscanf(s, \"%d\", &n)\nfmt.Fscanf(r, \"%d\", &n)\nvar y = true", SyntaxLanguage.GO)
         )
         assertEquals(
-            listOf("val", "String", "format", "val", "format", "val", "format", "val", "String", "format", "Locale", "val", "true"),
+            listOf("val", "String", "format", "val", "format", "val", "format", "val", "String", "format", "Locale", "US", "val", "true"),
             keywords("val a = String.format(\"%d %.2f %s\", n, x, s); val b = \"%05d\".format(n); val c = \"%.2f\".format(x); val d = String.format(Locale.US, \"%d\", n); val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -53130,7 +53130,7 @@ class SyntaxLanguageTest {
             strings("var a = x.toStringAsFixed(2); var b = x.toStringAsPrecision(3); var c = x.toStringAsExponential(2); var d = n.toString(); var e = n.toRadixString(16); print(a); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
-            listOf("var", "var", "toStringAsFixed", "var", "true"),
+            listOf("var", "NumberFormat", "decimalPattern", "var", "toStringAsFixed", "var", "true"),
             keywords("var a = NumberFormat.decimalPattern().format(n); var b = x.toStringAsFixed(2); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
