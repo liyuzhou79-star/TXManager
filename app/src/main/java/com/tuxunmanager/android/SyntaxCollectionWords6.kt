@@ -1857,7 +1857,7 @@ internal val SWIFT_SCANNER_WORDS = SWIFT_GAMEPAD_WORDS + setOf(
     "VNDocumentCameraViewController", "VNDocumentCameraScan", "VNDocumentCameraViewControllerDelegate", "VNDetectDocumentSegmentationRequest",
     "VNDocumentObservation", "DataScannerViewController", "documentCameraViewController", "documentCameraViewControllerDidCancel",
     "didFinishWith", "didFailWithError", "pageCount", "imageOfPage",
-    "DataScannerViewControllerDelegate", "recognizedItems", "isAvailable", "isScanning",
+    "DataScannerViewControllerDelegate", "recognizedItems", "isScanning",
     "startScanning", "stopScanning"
 )
 
@@ -1916,6 +1916,6 @@ internal val OBJECTIVE_C_SCANNER_WORDS = OBJECTIVE_C_GAMEPAD_WORDS + setOf(
     "VNDocumentCameraViewController", "VNDocumentCameraScan", "VNDocumentCameraViewControllerDelegate", "VNDetectDocumentSegmentationRequest",
     "VNDocumentObservation", "DataScannerViewController", "documentCameraViewController", "documentCameraViewControllerDidCancel",
     "didFinishWithScan", "didFailWithError", "pageCount", "imageOfPage",
-    "DataScannerViewControllerDelegate", "recognizedItems", "isAvailable", "isScanning",
+    "DataScannerViewControllerDelegate", "recognizedItems", "isScanning",
     "startScanning", "stopScanning"
 )
