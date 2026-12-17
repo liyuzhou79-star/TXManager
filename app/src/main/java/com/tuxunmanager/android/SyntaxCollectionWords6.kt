@@ -424,3 +424,185 @@ internal val OBJECTIVE_C_SCREENRECORD_WORDS = OBJECTIVE_C_ALARM_WORDS + setOf(
     "broadcastFinishedWithError", "AVRouteDetector", "showsRouteButton", "isWirelessRouteActive",
     "multipleRoutesDetected", "routeDetectionEnabled", "UIScreenOverscanCompensationNone", "UIScreenOverscanCompensationInsetBounds"
 )
+
+/** Assistant words beside the previous audit set. (v0.1.357 assistant audit). */
+internal val KOTLIN_ASSISTANT_WORDS = KOTLIN_SCREENRECORD_WORDS + setOf(
+    "VoiceInteractor", "AssistStructure", "AssistContent", "RecognitionSupport",
+    "RecognitionSupportCallback", "ModelDownloadListener", "onHandleAssist", "onHandleScreenshot",
+    "onHandleAssistSecondary", "onLockscreenShown", "setUiEnabled", "showSession",
+    "hideSession", "onVoiceAssistFromKeyguard", "onGetSupportedVoiceActions", "onVoiceActionsSupported",
+    "createVoiceInteractionSession", "startVoiceActivity", "submitRequest", "getActiveVoiceInteractionSession",
+    "CompleteVoiceRequest", "AbortVoiceRequest", "ConfirmationRequest", "PickOptionRequest",
+    "CommandRequest", "createSpeechRecognizer", "createOnDeviceSpeechRecognizer", "isRecognitionAvailable",
+    "isOnDeviceRecognitionAvailable", "startListening", "stopListening", "setRecognitionListener",
+    "checkRecognitionSupport", "triggerModelDownload", "onReadyForSpeech", "onBeginningOfSpeech",
+    "onRmsChanged", "onBufferReceived", "onEndOfSpeech", "onPartialResults",
+    "onSegmentResults", "onEndOfSegmentedSession", "onLanguageDetection", "onLanguageSwitch",
+    "ACTION_RECOGNIZE_SPEECH", "ACTION_VOICE_SEARCH_HANDS_FREE", "ACTION_ASSIST", "ACTION_VOICE_COMMAND",
+    "ACTION_SEARCH_LONG_PRESS", "EXTRA_LANGUAGE_MODEL", "LANGUAGE_MODEL_FREE_FORM", "LANGUAGE_MODEL_WEB_SEARCH",
+    "EXTRA_PROMPT", "EXTRA_LANGUAGE_PREFERENCE", "EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE", "EXTRA_MAX_RESULTS",
+    "EXTRA_RESULTS", "EXTRA_CONFIDENCE_SCORES", "EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", "EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS",
+    "EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", "EXTRA_PARTIAL_RESULTS", "EXTRA_WEB_SEARCH_ONLY", "EXTRA_ENABLE_FORMATTING",
+    "FORMATTING_OPTIMIZE_LATENCY", "FORMATTING_OPTIMIZE_QUALITY", "EXTRA_MASK_OFFENSIVE_WORDS", "EXTRA_ENABLE_LANGUAGE_DETECTION",
+    "EXTRA_ENABLE_LANGUAGE_SWITCH", "EXTRA_SEGMENTED_SESSION", "ERROR_AUDIO", "ERROR_CLIENT",
+    "ERROR_INSUFFICIENT_PERMISSIONS", "ERROR_NETWORK", "ERROR_NETWORK_TIMEOUT", "ERROR_NO_MATCH",
+    "ERROR_RECOGNIZER_BUSY", "ERROR_SERVER", "ERROR_SPEECH_TIMEOUT", "ERROR_TOO_MANY_REQUESTS",
+    "ERROR_SERVER_DISCONNECTED", "ERROR_LANGUAGE_NOT_SUPPORTED", "ERROR_LANGUAGE_UNAVAILABLE", "AppFunctionManager",
+    "AppFunctionService", "AppFunctionContext", "AppFunctionMetadata", "AppFunctionPackageMetadata",
+    "AppFunctionSearchSpec", "ExecuteAppFunctionRequest", "ExecuteAppFunctionResponse", "AppFunctionException",
+    "executeAppFunction", "searchAppFunctions", "isAppFunctionEnabled", "setAppFunctionEnabled",
+    "synthesizeToFile", "playSilentUtterance", "setSpeechRate", "QUEUE_ADD",
+    "QUEUE_FLUSH"
+)
+
+/** Assistant words beside the previous audit set. (v0.1.357 assistant audit). */
+internal val JAVA_ASSISTANT_WORDS = JAVA_SCREENRECORD_WORDS + setOf(
+    "VoiceInteractor", "AssistStructure", "AssistContent", "RecognitionSupport",
+    "RecognitionSupportCallback", "ModelDownloadListener", "onHandleAssist", "onHandleScreenshot",
+    "onHandleAssistSecondary", "onLockscreenShown", "setUiEnabled", "showSession",
+    "hideSession", "onVoiceAssistFromKeyguard", "onGetSupportedVoiceActions", "onVoiceActionsSupported",
+    "createVoiceInteractionSession", "startVoiceActivity", "submitRequest", "getActiveVoiceInteractionSession",
+    "CompleteVoiceRequest", "AbortVoiceRequest", "ConfirmationRequest", "PickOptionRequest",
+    "CommandRequest", "createSpeechRecognizer", "createOnDeviceSpeechRecognizer", "isRecognitionAvailable",
+    "isOnDeviceRecognitionAvailable", "startListening", "stopListening", "setRecognitionListener",
+    "checkRecognitionSupport", "triggerModelDownload", "onReadyForSpeech", "onBeginningOfSpeech",
+    "onRmsChanged", "onBufferReceived", "onEndOfSpeech", "onPartialResults",
+    "onSegmentResults", "onEndOfSegmentedSession", "onLanguageDetection", "onLanguageSwitch",
+    "ACTION_RECOGNIZE_SPEECH", "ACTION_VOICE_SEARCH_HANDS_FREE", "ACTION_ASSIST", "ACTION_VOICE_COMMAND",
+    "ACTION_SEARCH_LONG_PRESS", "EXTRA_LANGUAGE_MODEL", "LANGUAGE_MODEL_FREE_FORM", "LANGUAGE_MODEL_WEB_SEARCH",
+    "EXTRA_PROMPT", "EXTRA_LANGUAGE_PREFERENCE", "EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE", "EXTRA_MAX_RESULTS",
+    "EXTRA_RESULTS", "EXTRA_CONFIDENCE_SCORES", "EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", "EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS",
+    "EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", "EXTRA_PARTIAL_RESULTS", "EXTRA_WEB_SEARCH_ONLY", "EXTRA_ENABLE_FORMATTING",
+    "FORMATTING_OPTIMIZE_LATENCY", "FORMATTING_OPTIMIZE_QUALITY", "EXTRA_MASK_OFFENSIVE_WORDS", "EXTRA_ENABLE_LANGUAGE_DETECTION",
+    "EXTRA_ENABLE_LANGUAGE_SWITCH", "EXTRA_SEGMENTED_SESSION", "ERROR_AUDIO", "ERROR_CLIENT",
+    "ERROR_INSUFFICIENT_PERMISSIONS", "ERROR_NETWORK", "ERROR_NETWORK_TIMEOUT", "ERROR_NO_MATCH",
+    "ERROR_RECOGNIZER_BUSY", "ERROR_SERVER", "ERROR_SPEECH_TIMEOUT", "ERROR_TOO_MANY_REQUESTS",
+    "ERROR_SERVER_DISCONNECTED", "ERROR_LANGUAGE_NOT_SUPPORTED", "ERROR_LANGUAGE_UNAVAILABLE", "AppFunctionManager",
+    "AppFunctionService", "AppFunctionContext", "AppFunctionMetadata", "AppFunctionPackageMetadata",
+    "AppFunctionSearchSpec", "ExecuteAppFunctionRequest", "ExecuteAppFunctionResponse", "AppFunctionException",
+    "executeAppFunction", "searchAppFunctions", "isAppFunctionEnabled", "setAppFunctionEnabled",
+    "synthesizeToFile", "playSilentUtterance", "setSpeechRate", "QUEUE_ADD",
+    "QUEUE_FLUSH"
+)
+
+/** Assistant words beside the previous audit set. (v0.1.357 assistant audit). */
+internal val JAVASCRIPT_ASSISTANT_WORDS = JAVASCRIPT_SCREENRECORD_WORDS + setOf(
+    "getVoices", "continuous", "interimResults", "maxAlternatives",
+    "grammars", "serviceURI", "onresult", "onnomatch",
+    "onspeechstart", "onspeechend", "onaudiostart", "onaudioend",
+    "onsoundstart", "onsoundend", "KeyboardLayoutMap"
+)
+
+/** Assistant words beside the previous audit set. (v0.1.357 assistant audit). */
+internal val SWIFT_ASSISTANT_WORDS = SWIFT_SCREENRECORD_WORDS + setOf(
+    "AppIntent", "AppIntentDescription", "AppEntity", "EntityQuery",
+    "EntityPropertyQuery", "AppEnum", "IntentParameter", "IntentDescription",
+    "IntentResult", "IntentDialog", "ReturnsValue", "ProvidesDialog",
+    "OpensIntent", "SnippetIntent", "AudioPlaybackIntent", "LiveActivityIntent",
+    "WidgetConfigurationIntent", "ControlConfigurationIntent", "SystemIntent", "URLRepresentableEntity",
+    "TransientEntity", "IndexedEntity", "EntityIdentifierQuery", "EntityStringQuery",
+    "IntentModes", "parameterSummary", "openAppWhenRun", "authenticationPolicy",
+    "isDiscoverable", "suggestedInvocationPhrase", "shortcutTileColor", "donateAndReturn",
+    "requestValue", "requestConfirmation", "requestDisambiguation", "needsValueError",
+    "INIntentResponse", "INIntentHandlerProviding", "INExtension", "INVocabulary",
+    "INPerson", "INImage", "INSpeakableString", "INObject",
+    "INObjectCollection", "INIntentHandlingStatus", "INIntentResponseCode", "requestSiriAuthorization",
+    "siriAuthorizationStatus", "donateInteraction", "deleteInteractions", "deleteAllInteractions",
+    "INSendMessageIntent", "INStartCallIntent", "INSearchForMessagesIntent", "INSetMessageAttributeIntent",
+    "INRequestRideIntent", "INBookRestaurantReservationIntent", "INSendPaymentIntent", "INRequestPaymentIntent",
+    "INSearchForNotebookItemsIntent", "INCreateTaskListIntent", "INAddTasksIntent", "INSetTaskAttributeIntent",
+    "INStartWorkoutIntent", "INPauseWorkoutIntent", "INResumeWorkoutIntent", "INEndWorkoutIntent",
+    "INCancelWorkoutIntent", "INSetRadioStationIntent", "INPlayMediaIntent", "INAddMediaIntent",
+    "INSearchForMediaIntent", "INUpdateMediaAffinityIntent", "INSetProfileInCarIntent", "INSetClimateSettingsInCarIntent",
+    "INSetDefrosterSettingsInCarIntent", "INSetSeatSettingsInCarIntent", "INSaveProfileInCarIntent", "INListRideOptionsIntent",
+    "INGetRideStatusIntent", "INSendRideFeedbackIntent", "INShareETAIntent", "INRequestUnlockCarIntent",
+    "INRequestLockCarIntent", "INFindCarIntent", "INActivateCarSignalIntent", "INGetCarLockStatusIntent",
+    "INGetCarPowerLevelStatusIntent", "INGetCarChargingStatusIntent", "getVoiceShortcuts", "SFSpeechTranscription",
+    "supportsOnDeviceRecognition", "recognitionTask"
+)
+
+/** Assistant words beside the previous audit set. (v0.1.357 assistant audit). */
+internal val DART_ASSISTANT_WORDS = DART_SCREENRECORD_WORDS + setOf(
+    "SpeechRecognitionOptions", "LocaleName", "SoundLevelChange", "hasPermission",
+    "isListening", "locales", "lastStatus", "lastError",
+    "errorListener", "statusListener", "onResult", "onError",
+    "onStatus", "onSoundLevelChange", "recognizedWords", "finalResult",
+    "alternates", "listenFor", "pauseFor", "partialResults",
+    "cancelOnError", "listenMode", "dictation", "confirmation",
+    "getLaunchAction", "CallbackAction", "ContextAction", "DoNothingAction",
+    "PrioritizedIntents", "ShortcutActivator", "SingleActivator", "CharacterActivator",
+    "LogicalKeySet", "FocusableActionDetector", "ActionDispatcher"
+)
+
+/** Assistant words beside the previous audit set. (v0.1.357 assistant audit). */
+internal val SCALA_ASSISTANT_WORDS = SCALA_SCREENRECORD_WORDS + setOf(
+    "VoiceInteractor", "AssistStructure", "AssistContent", "RecognitionSupport",
+    "RecognitionSupportCallback", "ModelDownloadListener", "onHandleAssist", "onHandleScreenshot",
+    "onHandleAssistSecondary", "onLockscreenShown", "setUiEnabled", "showSession",
+    "hideSession", "onVoiceAssistFromKeyguard", "onGetSupportedVoiceActions", "onVoiceActionsSupported",
+    "createVoiceInteractionSession", "startVoiceActivity", "submitRequest", "getActiveVoiceInteractionSession",
+    "CompleteVoiceRequest", "AbortVoiceRequest", "ConfirmationRequest", "PickOptionRequest",
+    "CommandRequest", "createSpeechRecognizer", "createOnDeviceSpeechRecognizer", "isRecognitionAvailable",
+    "isOnDeviceRecognitionAvailable", "startListening", "stopListening", "setRecognitionListener",
+    "checkRecognitionSupport", "triggerModelDownload", "onReadyForSpeech", "onBeginningOfSpeech",
+    "onRmsChanged", "onBufferReceived", "onEndOfSpeech", "onPartialResults",
+    "onSegmentResults", "onEndOfSegmentedSession", "onLanguageDetection", "onLanguageSwitch",
+    "ACTION_RECOGNIZE_SPEECH", "ACTION_VOICE_SEARCH_HANDS_FREE", "ACTION_ASSIST", "ACTION_VOICE_COMMAND",
+    "ACTION_SEARCH_LONG_PRESS", "EXTRA_LANGUAGE_MODEL", "LANGUAGE_MODEL_FREE_FORM", "LANGUAGE_MODEL_WEB_SEARCH",
+    "EXTRA_PROMPT", "EXTRA_LANGUAGE_PREFERENCE", "EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE", "EXTRA_MAX_RESULTS",
+    "EXTRA_RESULTS", "EXTRA_CONFIDENCE_SCORES", "EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", "EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS",
+    "EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", "EXTRA_PARTIAL_RESULTS", "EXTRA_WEB_SEARCH_ONLY", "EXTRA_ENABLE_FORMATTING",
+    "FORMATTING_OPTIMIZE_LATENCY", "FORMATTING_OPTIMIZE_QUALITY", "EXTRA_MASK_OFFENSIVE_WORDS", "EXTRA_ENABLE_LANGUAGE_DETECTION",
+    "EXTRA_ENABLE_LANGUAGE_SWITCH", "EXTRA_SEGMENTED_SESSION", "ERROR_AUDIO", "ERROR_CLIENT",
+    "ERROR_INSUFFICIENT_PERMISSIONS", "ERROR_NETWORK", "ERROR_NETWORK_TIMEOUT", "ERROR_NO_MATCH",
+    "ERROR_RECOGNIZER_BUSY", "ERROR_SERVER", "ERROR_SPEECH_TIMEOUT", "ERROR_TOO_MANY_REQUESTS",
+    "ERROR_SERVER_DISCONNECTED", "ERROR_LANGUAGE_NOT_SUPPORTED", "ERROR_LANGUAGE_UNAVAILABLE", "AppFunctionManager",
+    "AppFunctionService", "AppFunctionContext", "AppFunctionMetadata", "AppFunctionPackageMetadata",
+    "AppFunctionSearchSpec", "ExecuteAppFunctionRequest", "ExecuteAppFunctionResponse", "AppFunctionException",
+    "executeAppFunction", "searchAppFunctions", "isAppFunctionEnabled", "setAppFunctionEnabled",
+    "synthesizeToFile", "playSilentUtterance", "setSpeechRate", "QUEUE_ADD",
+    "QUEUE_FLUSH"
+)
+
+/** Assistant words beside the previous audit set. (v0.1.357 assistant audit). */
+internal val GROOVY_ASSISTANT_WORDS = GROOVY_SCREENRECORD_WORDS + setOf(
+    "VoiceInteractor", "AssistStructure", "AssistContent", "RecognitionSupport",
+    "RecognitionSupportCallback", "ModelDownloadListener", "onHandleAssist", "onHandleScreenshot",
+    "onHandleAssistSecondary", "onLockscreenShown", "setUiEnabled", "showSession",
+    "hideSession", "onVoiceAssistFromKeyguard", "onGetSupportedVoiceActions", "onVoiceActionsSupported",
+    "createVoiceInteractionSession", "startVoiceActivity", "submitRequest", "getActiveVoiceInteractionSession",
+    "CompleteVoiceRequest", "AbortVoiceRequest", "ConfirmationRequest", "PickOptionRequest",
+    "CommandRequest", "createSpeechRecognizer", "createOnDeviceSpeechRecognizer", "isRecognitionAvailable",
+    "isOnDeviceRecognitionAvailable", "startListening", "stopListening", "setRecognitionListener",
+    "checkRecognitionSupport", "triggerModelDownload", "onReadyForSpeech", "onBeginningOfSpeech",
+    "onRmsChanged", "onBufferReceived", "onEndOfSpeech", "onPartialResults",
+    "onSegmentResults", "onEndOfSegmentedSession", "onLanguageDetection", "onLanguageSwitch",
+    "ACTION_RECOGNIZE_SPEECH", "ACTION_VOICE_SEARCH_HANDS_FREE", "ACTION_ASSIST", "ACTION_VOICE_COMMAND",
+    "ACTION_SEARCH_LONG_PRESS", "EXTRA_LANGUAGE_MODEL", "LANGUAGE_MODEL_FREE_FORM", "LANGUAGE_MODEL_WEB_SEARCH",
+    "EXTRA_PROMPT", "EXTRA_LANGUAGE_PREFERENCE", "EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE", "EXTRA_MAX_RESULTS",
+    "EXTRA_RESULTS", "EXTRA_CONFIDENCE_SCORES", "EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", "EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS",
+    "EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", "EXTRA_PARTIAL_RESULTS", "EXTRA_WEB_SEARCH_ONLY", "EXTRA_ENABLE_FORMATTING",
+    "FORMATTING_OPTIMIZE_LATENCY", "FORMATTING_OPTIMIZE_QUALITY", "EXTRA_MASK_OFFENSIVE_WORDS", "EXTRA_ENABLE_LANGUAGE_DETECTION",
+    "EXTRA_ENABLE_LANGUAGE_SWITCH", "EXTRA_SEGMENTED_SESSION", "ERROR_AUDIO", "ERROR_CLIENT",
+    "ERROR_INSUFFICIENT_PERMISSIONS", "ERROR_NETWORK", "ERROR_NETWORK_TIMEOUT", "ERROR_NO_MATCH",
+    "ERROR_RECOGNIZER_BUSY", "ERROR_SERVER", "ERROR_SPEECH_TIMEOUT", "ERROR_TOO_MANY_REQUESTS",
+    "ERROR_SERVER_DISCONNECTED", "ERROR_LANGUAGE_NOT_SUPPORTED", "ERROR_LANGUAGE_UNAVAILABLE", "AppFunctionManager",
+    "AppFunctionService", "AppFunctionContext", "AppFunctionMetadata", "AppFunctionPackageMetadata",
+    "AppFunctionSearchSpec", "ExecuteAppFunctionRequest", "ExecuteAppFunctionResponse", "AppFunctionException",
+    "executeAppFunction", "searchAppFunctions", "isAppFunctionEnabled", "setAppFunctionEnabled",
+    "synthesizeToFile", "playSilentUtterance", "setSpeechRate", "QUEUE_ADD",
+    "QUEUE_FLUSH"
+)
+
+/** Assistant words beside the previous audit set. (v0.1.357 assistant audit). */
+internal val OBJECTIVE_C_ASSISTANT_WORDS = OBJECTIVE_C_SCREENRECORD_WORDS + setOf(
+    "INIntentResponse", "INIntentHandlerProviding", "INExtension", "INVocabulary",
+    "INPerson", "INImage", "INSpeakableString", "INObject",
+    "INObjectCollection", "INIntentHandlingStatus", "INIntentResponseCode", "requestSiriAuthorization",
+    "siriAuthorizationStatus", "donateInteractionWithCompletion", "deleteInteractionsWithIdentifiers", "deleteAllInteractionsWithCompletion",
+    "handleIntent", "INSendMessageIntent", "INStartCallIntent", "INSearchForMessagesIntent",
+    "INRequestRideIntent", "INSendPaymentIntent", "INStartWorkoutIntent", "INPlayMediaIntent",
+    "INShareETAIntent", "setRelevantShortcuts", "SFSpeechRecognitionRequest", "SFSpeechTranscription",
+    "SFTranscriptionSegment", "supportsOnDeviceRecognition", "recognitionTaskWithRequest", "requestAuthorizationWithHandler",
+    "authorizationStatus", "AVSpeechSynthesizerDelegate", "speakUtterance"
+)
