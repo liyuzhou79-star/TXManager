@@ -38089,7 +38089,7 @@ class SyntaxLanguageTest {
             .filter { it.kind == PythonSpanKind.Keyword }
             .map { text.substring(it.start, it.end) }
         assertEquals(
-            listOf("@Composable", "fun"),
+            listOf("@Composable", "fun", "App"),
             keywords(
                 "@Composable fun App() {}",
                 SyntaxLanguage.KOTLIN
@@ -43496,7 +43496,7 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf(
                 "actor", "let", "true", "protocol",
-                "associatedtype"
+                "associatedtype", "Item"
             ),
             keywords(
                 "actor Cache { let y = true }\n" +
@@ -44404,7 +44404,7 @@ class SyntaxLanguageTest {
         assertEquals(
             listOf(
                 "extern", "alias", "using", "global",
-                "using", "namespace", "class", "bool",
+                "using", "namespace", "App", "class", "bool",
                 "true"
             ),
             keywords(
@@ -49818,7 +49818,7 @@ class SyntaxLanguageTest {
             keywords("final box = await Hive.openBox(name); box.put(k, v); var value = box.get(k); var y = true;", SyntaxLanguage.DART)
         )
         assertEquals(
-            listOf("val", "val", "val", "filter", "val", "true"),
+            listOf("val", "Database", "val", "val", "filter", "val", "true"),
             keywords("val db = Database.forConfig(path); val users = TableQuery[Users]; val q = users.filter(_.active); val y = true", SyntaxLanguage.SCALA)
         )
         assertEquals(
@@ -49932,15 +49932,15 @@ class SyntaxLanguageTest {
                 .filter { it.kind == PythonSpanKind.Keyword }
                 .map { text.substring(it.start, it.end) }
         assertEquals(
-            listOf("@Composable", "fun", "var", "by", "remember", "mutableStateOf", "val", "remember", "mutableIntStateOf", "val", "by", "derivedStateOf", "LaunchedEffect", "DisposableEffect", "Unit", "onDispose", "SideEffect", "val", "true"),
+            listOf("@Composable", "fun", "App", "var", "by", "remember", "mutableStateOf", "val", "remember", "mutableIntStateOf", "val", "by", "derivedStateOf", "LaunchedEffect", "DisposableEffect", "Unit", "onDispose", "SideEffect", "val", "true"),
             keywords("@Composable fun App() { var n by remember { mutableStateOf(0) }; val m = remember { mutableIntStateOf(1) }; val d by derivedStateOf { n + 1 }; LaunchedEffect(n) { }; DisposableEffect(Unit) { onDispose { } }; SideEffect { }; val y = true }", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("@Composable", "fun", "MaterialTheme", "Scaffold", "TopAppBar", "Text", "Column", "Modifier", "Row", "Box", "Text", "Button", "onClick", "Text", "Spacer", "Card", "Surface", "Icon", "null", "LazyColumn", "LazyRow", "TextField", "OutlinedTextField", "val", "true"),
+            listOf("@Composable", "fun", "App", "MaterialTheme", "Scaffold", "TopAppBar", "Text", "Column", "Modifier", "Row", "Box", "Text", "Button", "onClick", "Text", "Spacer", "Card", "Surface", "Icon", "null", "LazyColumn", "LazyRow", "TextField", "OutlinedTextField", "val", "true"),
             keywords("@Composable fun App() { MaterialTheme { Scaffold(topBar = { TopAppBar(title = { Text(t) }) }) { p -> Column(Modifier.padding(p)) { Row { Box { Text(a) }; Button(onClick = f) { Text(b) } }; Spacer(modifier); Card { Surface { Icon(icon, null) } }; LazyColumn { }; LazyRow { }; TextField(v, f); OutlinedTextField(v, f) } } }; val y = true }", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
-            listOf("class", "ComponentActivity", "override", "fun", "onCreate", "Bundle", "setContent", "val", "true"),
+            listOf("class", "ComponentActivity", "override", "fun", "onCreate", "Bundle", "setContent", "App", "val", "true"),
             keywords("class MainActivity : ComponentActivity() { override fun onCreate(s: Bundle?) { setContent { App() } } }; val y = true", SyntaxLanguage.KOTLIN)
         )
         assertEquals(
@@ -49960,7 +49960,7 @@ class SyntaxLanguageTest {
             keywords("Activity a; Context ctx; View v; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("function", "const", "useState", "const", "useRef", "null", "useEffect", "const", "useMemo", "const", "useCallback", "const", "useContext", "const", "useReducer", "return", "null", "const", "true"),
+            listOf("function", "App", "const", "useState", "const", "useRef", "null", "useEffect", "const", "useMemo", "const", "useCallback", "const", "useContext", "const", "useReducer", "return", "null", "const", "true"),
             keywords("function App() { const [n, setN] = useState(0); const ref = useRef(null); useEffect(() => { }, []); const memo = useMemo(() => n + 1, [n]); const cb = useCallback(() => setN(n + 1), [n]); const theme = useContext(ThemeCtx); const [s, dispatch] = useReducer(reducer, init); return null; } const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
