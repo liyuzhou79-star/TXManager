@@ -1525,3 +1525,139 @@ internal val GROOVY_FOLD_WORDS = GROOVY_TV_WORDS + setOf(
     "OCCLUSION_TYPE_FULL", "LOCK_MODE_UNLOCKED", "LOCK_MODE_LOCKED_CLOSED", "LOCK_MODE_LOCKED_OPEN",
     "WIDTH_DP_MEDIUM_LOWER_BOUND", "WIDTH_DP_EXPANDED_LOWER_BOUND", "HEIGHT_DP_MEDIUM_LOWER_BOUND", "HEIGHT_DP_EXPANDED_LOWER_BOUND"
 )
+
+/** Stylus words beside the previous audit set. (v0.1.363 stylus audit). */
+internal val KOTLIN_STYLUS_WORDS = KOTLIN_FOLD_WORDS + setOf(
+    "MotionRange", "DigitalInkRecognizer", "InkStrokeModeler", "StrokeModelerParams",
+    "WobbleSmoother", "PositionModeler", "StylusStateModeler", "StrokeInput",
+    "StrokeInputBatch", "ImmutableStrokeInputBatch", "MutableStrokeInputBatch", "MotionEventPredictor",
+    "InProgressStrokes", "InProgressStroke", "InProgressStrokesView", "InProgressStrokesFinishedListener",
+    "LatencyDataCallback", "BrushFamily", "BrushPaint", "BrushCoat",
+    "StockBrushes", "InputToolType", "SelfOverlap", "CanvasStrokeRenderer",
+    "GlStrokeRenderer", "StrokeRenderer", "FrontBufferRenderer", "CanvasFrontBufferRenderer",
+    "GLFrontBufferRenderer", "MultiBufferInputConsumer", "HandwritingInitiator", "DigitalInkRecognizerOptions",
+    "DigitalInkRecognitionModel", "DigitalInkRecognitionModelIdentifier", "RecognitionCandidate", "StrokeBuilder",
+    "ExperimentalInkCustomShapeWorkflowApi", "BrushBehavior", "TargetNode", "EasingFunction",
+    "ColorFunction", "TextureBitmapStore", "PartitionedMesh", "MeshFormat",
+    "ImmutableVec", "MutableVec", "ImmutableBox", "MutableBox",
+    "AffineTransform", "Parallelogram", "ImmutableParallelogram", "getToolType",
+    "getToolMajor", "getToolMinor", "getHistoricalToolMajor", "getHistoricalToolMinor",
+    "getMotionRange", "hasSource", "supportsSource", "startStylusHandwriting",
+    "isStylusHandwritingAvailable", "startHandwriting", "setHandwritingBoundsOffsets", "setHandwritingDelegatorCallback",
+    "setHandwritingDelegateFlags", "SOURCE_STYLUS", "SOURCE_BLUETOOTH_STYLUS", "SOURCE_TOUCHSCREEN",
+    "SOURCE_MOUSE", "SOURCE_TOUCHPAD", "HANDWRITING_DELEGATE_FLAG_HOME_DELEGATOR_ALLOWED", "HANDWRITING_DELEGATE_FLAG_NO_IME"
+)
+
+/** Stylus words beside the previous audit set. (v0.1.363 stylus audit). */
+internal val JAVA_STYLUS_WORDS = JAVA_FOLD_WORDS + setOf(
+    "MotionRange", "DigitalInkRecognizer", "InkStrokeModeler", "StrokeModelerParams",
+    "WobbleSmoother", "PositionModeler", "StylusStateModeler", "StrokeInput",
+    "StrokeInputBatch", "ImmutableStrokeInputBatch", "MutableStrokeInputBatch", "MotionEventPredictor",
+    "InProgressStrokes", "InProgressStroke", "InProgressStrokesView", "InProgressStrokesFinishedListener",
+    "LatencyDataCallback", "BrushFamily", "BrushPaint", "BrushCoat",
+    "StockBrushes", "InputToolType", "SelfOverlap", "CanvasStrokeRenderer",
+    "GlStrokeRenderer", "StrokeRenderer", "FrontBufferRenderer", "CanvasFrontBufferRenderer",
+    "GLFrontBufferRenderer", "MultiBufferInputConsumer", "HandwritingInitiator", "DigitalInkRecognizerOptions",
+    "DigitalInkRecognitionModel", "DigitalInkRecognitionModelIdentifier", "RecognitionCandidate", "StrokeBuilder",
+    "ExperimentalInkCustomShapeWorkflowApi", "BrushBehavior", "TargetNode", "EasingFunction",
+    "ColorFunction", "TextureBitmapStore", "PartitionedMesh", "MeshFormat",
+    "ImmutableVec", "MutableVec", "ImmutableBox", "MutableBox",
+    "AffineTransform", "Parallelogram", "ImmutableParallelogram", "getToolType",
+    "getToolMajor", "getToolMinor", "getHistoricalToolMajor", "getHistoricalToolMinor",
+    "getMotionRange", "hasSource", "supportsSource", "startStylusHandwriting",
+    "isStylusHandwritingAvailable", "startHandwriting", "setHandwritingBoundsOffsets", "setHandwritingDelegatorCallback",
+    "setHandwritingDelegateFlags", "SOURCE_STYLUS", "SOURCE_BLUETOOTH_STYLUS", "SOURCE_TOUCHSCREEN",
+    "SOURCE_MOUSE", "SOURCE_TOUCHPAD", "HANDWRITING_DELEGATE_FLAG_HOME_DELEGATOR_ALLOWED", "HANDWRITING_DELEGATE_FLAG_NO_IME"
+)
+
+/** Stylus words beside the previous audit set. (v0.1.363 stylus audit). */
+internal val JAVASCRIPT_STYLUS_WORDS = JAVASCRIPT_ASSISTANT_WORDS + setOf(
+    "pointerrawupdate", "onpointerrawupdate", "gotpointercapture", "lostpointercapture",
+    "ongotpointercapture", "onlostpointercapture", "DelegatedInkTrailPresenter", "requestPresenter",
+    "updateInkTrailStartPoint", "InkTrailStartPoint"
+)
+
+/** Stylus words beside the previous audit set. (v0.1.363 stylus audit). */
+internal val SWIFT_STYLUS_WORDS = SWIFT_TV_WORDS + setOf(
+    "PKCanvasView", "PKCanvasViewDelegate", "PKDrawing", "PKStroke",
+    "PKStrokePoint", "PKStrokePath", "PKInkingTool", "PKEraserTool",
+    "PKLassoTool", "PKToolPicker", "PKTool", "PKToolPickerObserver",
+    "PKInk", "PKCanvasDrawingPolicy", "UIPencilPreferredAction", "UIPencilSqueezeAction",
+    "UIPencilInteractionSqueeze", "UIPencilHoverPose", "pencilInteractionDidTap", "didReceiveSqueeze",
+    "preferredTapAction", "preferredSqueezeAction", "drawingPolicy", "allowsFingerDrawing",
+    "isPencilOnly", "rollAngle", "estimatedProperties"
+)
+
+/** Stylus words beside the previous audit set. (v0.1.363 stylus audit). */
+internal val SCALA_STYLUS_WORDS = SCALA_FOLD_WORDS + setOf(
+    "MotionRange", "DigitalInkRecognizer", "InkStrokeModeler", "StrokeModelerParams",
+    "WobbleSmoother", "PositionModeler", "StylusStateModeler", "StrokeInput",
+    "StrokeInputBatch", "ImmutableStrokeInputBatch", "MutableStrokeInputBatch", "MotionEventPredictor",
+    "InProgressStrokes", "InProgressStroke", "InProgressStrokesView", "InProgressStrokesFinishedListener",
+    "LatencyDataCallback", "BrushFamily", "BrushPaint", "BrushCoat",
+    "StockBrushes", "InputToolType", "SelfOverlap", "CanvasStrokeRenderer",
+    "GlStrokeRenderer", "StrokeRenderer", "FrontBufferRenderer", "CanvasFrontBufferRenderer",
+    "GLFrontBufferRenderer", "MultiBufferInputConsumer", "HandwritingInitiator", "DigitalInkRecognizerOptions",
+    "DigitalInkRecognitionModel", "DigitalInkRecognitionModelIdentifier", "RecognitionCandidate", "StrokeBuilder",
+    "ExperimentalInkCustomShapeWorkflowApi", "BrushBehavior", "TargetNode", "EasingFunction",
+    "ColorFunction", "TextureBitmapStore", "PartitionedMesh", "MeshFormat",
+    "ImmutableVec", "MutableVec", "ImmutableBox", "MutableBox",
+    "AffineTransform", "Parallelogram", "ImmutableParallelogram", "getToolType",
+    "getToolMajor", "getToolMinor", "getHistoricalToolMajor", "getHistoricalToolMinor",
+    "getMotionRange", "hasSource", "supportsSource", "startStylusHandwriting",
+    "isStylusHandwritingAvailable", "startHandwriting", "setHandwritingBoundsOffsets", "setHandwritingDelegatorCallback",
+    "setHandwritingDelegateFlags", "SOURCE_STYLUS", "SOURCE_BLUETOOTH_STYLUS", "SOURCE_TOUCHSCREEN",
+    "SOURCE_MOUSE", "SOURCE_TOUCHPAD", "HANDWRITING_DELEGATE_FLAG_HOME_DELEGATOR_ALLOWED", "HANDWRITING_DELEGATE_FLAG_NO_IME"
+)
+
+/** Stylus words beside the previous audit set. (v0.1.363 stylus audit). */
+internal val CSHARP_STYLUS_WORDS = CSHARP_ALARM_WORDS + setOf(
+    "InkCanvas", "InkPresenter", "InkStroke", "InkStrokeBuilder",
+    "InkDrawingAttributes", "InkToolbar", "InkToolbarBallpointPenButton", "InkToolbarPencilButton",
+    "InkToolbarHighlighterButton", "InkToolbarEraserButton", "InkToolbarRulerButton", "InkToolbarStencilButton",
+    "InkToolbarCustomPenButton", "InkToolbarCustomToolButton", "InkToolbarToggleButton", "InkToolbarFlyoutItem",
+    "InkInputDeviceTypes", "InkInputProcessingMode", "InkManipulationMode", "InkStrokeContainer",
+    "InkStrokeRenderingSegment", "InkPoint", "InkRecognizer", "InkRecognizerContainer",
+    "InkRecognitionResult", "InkAnalysisRoot", "InkAnalyzer", "InkWordNode",
+    "InkLineNode", "InkParagraphNode", "InkDrawingNode", "InkListNode",
+    "InkNodeKind", "StrokeCollection", "DrawingAttributes", "InkCanvasEditingMode",
+    "InkCanvasStrokeCollectedEventArgs", "InkCanvasSelectionChangingEventArgs", "InkCanvasGestureEventArgs", "InkCanvasStrokeErasingEventArgs",
+    "InkPresenterStrokesCollectedEventArgs", "InkPresenterStrokesErasedEventArgs", "InkStrokeInput", "InkUnprocessedInput",
+    "InkInputConfiguration", "InkSynchronizer"
+)
+
+/** Stylus words beside the previous audit set. (v0.1.363 stylus audit). */
+internal val GROOVY_STYLUS_WORDS = GROOVY_FOLD_WORDS + setOf(
+    "MotionRange", "DigitalInkRecognizer", "InkStrokeModeler", "StrokeModelerParams",
+    "WobbleSmoother", "PositionModeler", "StylusStateModeler", "StrokeInput",
+    "StrokeInputBatch", "ImmutableStrokeInputBatch", "MutableStrokeInputBatch", "MotionEventPredictor",
+    "InProgressStrokes", "InProgressStroke", "InProgressStrokesView", "InProgressStrokesFinishedListener",
+    "LatencyDataCallback", "BrushFamily", "BrushPaint", "BrushCoat",
+    "StockBrushes", "InputToolType", "SelfOverlap", "CanvasStrokeRenderer",
+    "GlStrokeRenderer", "StrokeRenderer", "FrontBufferRenderer", "CanvasFrontBufferRenderer",
+    "GLFrontBufferRenderer", "MultiBufferInputConsumer", "HandwritingInitiator", "DigitalInkRecognizerOptions",
+    "DigitalInkRecognitionModel", "DigitalInkRecognitionModelIdentifier", "RecognitionCandidate", "StrokeBuilder",
+    "ExperimentalInkCustomShapeWorkflowApi", "BrushBehavior", "TargetNode", "EasingFunction",
+    "ColorFunction", "TextureBitmapStore", "PartitionedMesh", "MeshFormat",
+    "ImmutableVec", "MutableVec", "ImmutableBox", "MutableBox",
+    "AffineTransform", "Parallelogram", "ImmutableParallelogram", "getToolType",
+    "getToolMajor", "getToolMinor", "getHistoricalToolMajor", "getHistoricalToolMinor",
+    "getMotionRange", "hasSource", "supportsSource", "startStylusHandwriting",
+    "isStylusHandwritingAvailable", "startHandwriting", "setHandwritingBoundsOffsets", "setHandwritingDelegatorCallback",
+    "setHandwritingDelegateFlags", "SOURCE_STYLUS", "SOURCE_BLUETOOTH_STYLUS", "SOURCE_TOUCHSCREEN",
+    "SOURCE_MOUSE", "SOURCE_TOUCHPAD", "HANDWRITING_DELEGATE_FLAG_HOME_DELEGATOR_ALLOWED", "HANDWRITING_DELEGATE_FLAG_NO_IME"
+)
+
+/** Stylus words beside the previous audit set. (v0.1.363 stylus audit). */
+internal val OBJECTIVE_C_STYLUS_WORDS = OBJECTIVE_C_TV_WORDS + setOf(
+    "PKCanvasView", "PKCanvasViewDelegate", "PKDrawing", "PKStroke",
+    "PKStrokePoint", "PKStrokePath", "PKInkingTool", "PKEraserTool",
+    "PKLassoTool", "PKToolPicker", "PKTool", "PKToolPickerObserver",
+    "PKInk", "UIPencilPreferredActionIgnore", "UIPencilPreferredActionSwitchPrevious", "UIPencilPreferredActionSwitchEraser",
+    "UIPencilPreferredActionShowColorPalette", "UIPencilPreferredActionShowInkAttributes", "UIPencilPreferredActionShowContextualPalette", "UIPencilPreferredActionRunSystemShortcut",
+    "PKInkTypePen", "PKInkTypeMarker", "PKInkTypePencil", "PKInkTypeMonoline",
+    "PKInkTypeFountainPen", "PKInkTypeWatercolor", "PKInkTypeCrayon", "PKCanvasDrawingPolicyDefault",
+    "PKCanvasDrawingPolicyAnyInput", "PKCanvasDrawingPolicyPencilOnly", "PKEraserToolTypeBitmap", "PKEraserToolTypeVector",
+    "PKEraserToolTypeFixedWidthBitmap", "pencilInteractionDidTap", "preferredTapAction", "drawingPolicy",
+    "allowsFingerDrawing"
+)
