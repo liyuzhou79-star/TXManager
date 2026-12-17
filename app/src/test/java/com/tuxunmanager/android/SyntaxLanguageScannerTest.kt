@@ -60,7 +60,7 @@ class SyntaxLanguageScannerTest {
             strings("var a0: VNDocumentCameraViewController = x; var a1: VNDocumentCameraScan = x; var a2: VNDocumentCameraViewControllerDelegate = x; var a3: VNDetectDocumentSegmentationRequest = x; var a4: VNDocumentObservation = x; var a5: DataScannerViewController = x; var a6: documentCameraViewController = x; var a7: documentCameraViewControllerDidCancel = x; var a8: didFinishWith = x; var a9: didFailWithError = x; var a10: pageCount = x; var a11: imageOfPage = x; var a12: isSupported = x; var a13: Scanner = x; var a14: Document = x; var a15: Page = x; var a16: Scan = x; var a17: title = x; var a18: delegate = x; var a19: visionkit = x; var a20: vision = x; var a21: scanner = x; var a22: document = x; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("var", "VNDocumentCameraViewController", "var", "VNDocumentCameraScan", "var", "DataScannerViewControllerDelegate", "var", "recognizedItems", "var", "isAvailable", "var", "isScanning", "var", "startScanning", "var", "stopScanning", "var", "var", "var", "let", "true"),
+            listOf("var", "VNDocumentCameraViewController", "var", "VNDocumentCameraScan", "var", "DataScannerViewControllerDelegate", "var", "recognizedItems", "var", "var", "isScanning", "var", "startScanning", "var", "stopScanning", "var", "var", "var", "let", "true"),
             keywords("var a0: VNDocumentCameraViewController = x; var a1: VNDocumentCameraScan = x; var a2: DataScannerViewControllerDelegate = x; var a3: recognizedItems = x; var a4: isAvailable = x; var a5: isScanning = x; var a6: startScanning = x; var a7: stopScanning = x; var a8: visionkit = x; var a9: vision = x; var a10: scanner = x; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -169,7 +169,7 @@ class SyntaxLanguageScannerTest {
             strings("VNDocumentCameraViewController *a0 = nil; VNDocumentCameraScan *a1 = nil; VNDocumentCameraViewControllerDelegate *a2 = nil; VNDetectDocumentSegmentationRequest *a3 = nil; VNDocumentObservation *a4 = nil; DataScannerViewController *a5 = nil; documentCameraViewController *a6 = nil; documentCameraViewControllerDidCancel *a7 = nil; didFinishWithScan *a8 = nil; didFailWithError *a9 = nil; pageCount *a10 = nil; imageOfPage *a11 = nil; isSupported *a12 = nil; Scanner *a13 = nil; Document *a14 = nil; Page *a15 = nil; Scan *a16 = nil; title *a17 = nil; delegate *a18 = nil; visionkit *a19 = nil; vision *a20 = nil; scanner *a21 = nil; document *a22 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("VNDocumentCameraViewController", "nil", "VNDocumentCameraScan", "nil", "DataScannerViewControllerDelegate", "nil", "recognizedItems", "nil", "isAvailable", "nil", "isScanning", "nil", "startScanning", "nil", "stopScanning", "nil", "nil", "nil", "nil", "BOOL", "YES"),
+            listOf("VNDocumentCameraViewController", "nil", "VNDocumentCameraScan", "nil", "DataScannerViewControllerDelegate", "nil", "recognizedItems", "nil", "nil", "isScanning", "nil", "startScanning", "nil", "stopScanning", "nil", "nil", "nil", "nil", "BOOL", "YES"),
             keywords("VNDocumentCameraViewController *a0 = nil; VNDocumentCameraScan *a1 = nil; DataScannerViewControllerDelegate *a2 = nil; recognizedItems *a3 = nil; isAvailable *a4 = nil; isScanning *a5 = nil; startScanning *a6 = nil; stopScanning *a7 = nil; visionkit *a8 = nil; vision *a9 = nil; scanner *a10 = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
