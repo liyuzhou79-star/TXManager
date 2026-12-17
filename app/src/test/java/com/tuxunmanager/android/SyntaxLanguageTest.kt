@@ -65063,7 +65063,7 @@ class SyntaxLanguageTest {
             strings("let a0: MediaDevices = x; let a1: MediaStream = x; let a2: MediaStreamTrack = x; let a3: MediaRecorder = x; let a4: MediaSource = x; let a5: SourceBuffer = x; let a6: ImageCapture = x; let a7: MediaCapabilities = x; let a8: MediaSettingsRange = x; let a9: ConstrainBoolean = x; let a10: ConstrainDOMString = x; let a11: ConstrainDouble = x; let a12: ConstrainLong = x; let a13: ConstrainULong = x; let a14: MediaTrackConstraints = x; let a15: MediaTrackSettings = x; let a16: MediaTrackSupportedConstraints = x; let a17: MediaDeviceInfo = x; let a18: InputDeviceInfo = x; let a19: OverconstrainedError = x; const n = navigator.mediaDevices; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
-            listOf("const", "await", "navigator", "let", "MediaStream", "const", "true"),
+            listOf("const", "await", "navigator", "getUserMedia", "let", "MediaStream", "const", "true"),
             keywords("const s = await navigator.mediaDevices.getUserMedia(c); let a: MediaStream = ms; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(

@@ -255,3 +255,172 @@ internal val OBJECTIVE_C_ALARM_WORDS = OBJECTIVE_C_SHORTCUT_WORDS + setOf(
     "UNTextInputNotificationResponse", "defaultActionIdentifier", "dismissActionIdentifier", "UNNotificationDismissActionIdentifier",
     "UNNotificationDefaultActionIdentifier"
 )
+
+/** Screen record words beside the previous audit set. (v0.1.356 screen record audit). */
+internal val KOTLIN_SCREENRECORD_WORDS = KOTLIN_ALARM_WORDS + setOf(
+    "MediaProjectionConfig", "createScreenCaptureIntent", "getMediaProjection", "createConfigForDefaultDisplay",
+    "createConfigForUserChoice", "onCapturedContentResize", "onCapturedContentVisibilityChanged", "setSurface",
+    "getSurface", "VIRTUAL_DISPLAY_FLAG_PUBLIC", "VIRTUAL_DISPLAY_FLAG_PRESENTATION", "VIRTUAL_DISPLAY_FLAG_SECURE",
+    "VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY", "VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR", "VIRTUAL_DISPLAY_FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD", "VIRTUAL_DISPLAY_FLAG_SUPPORTS_TOUCH",
+    "VIRTUAL_DISPLAY_FLAG_ROTATES_WITH_CONTENT", "VIRTUAL_DISPLAY_FLAG_DESTROY_CONTENT_ON_REMOVAL", "VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS", "VIRTUAL_DISPLAY_FLAG_TRUSTED",
+    "VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP", "VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED", "VIRTUAL_DISPLAY_FLAG_TOUCH_FEEDBACK_DISABLED", "FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION",
+    "MEDIA_PROJECTION_SERVICE", "CAPTURE_VIDEO_OUTPUT", "CAPTURE_SECURE_VIDEO_OUTPUT", "CAPTURE_AUDIO_OUTPUT",
+    "VideoSource", "AudioSource", "setVideoSource", "setAudioSource",
+    "setVideoEncoder", "setVideoSize", "setVideoFrameRate", "setVideoEncodingBitRate",
+    "acquireLatestImage", "acquireNextImage", "PixelCopy", "OnPixelCopyFinishedListener",
+    "getPresentationDisplays", "MediaRouteChooserDialog", "MediaRouteControllerDialog", "MediaRouteDiscoveryRequest",
+    "MediaRouteProviderDescriptor", "MediaRouterParams", "RouteGroup", "CastState",
+    "CastStateListener", "SessionManagerListener", "WebImage", "CastDevice",
+    "CastMediaOptions", "NotificationOptions", "addControlCategory", "removeControlCategory",
+    "hasControlCategory", "getControlCategories", "CATEGORY_LIVE_AUDIO", "CATEGORY_LIVE_VIDEO",
+    "CATEGORY_REMOTE_PLAYBACK", "getSelectedRoute", "getRoutes", "selectRoute",
+    "isRouteAvailable", "getDefaultRoute", "onRouteSelected", "onRouteUnselected",
+    "onRouteAdded", "onRouteRemoved", "onRouteChanged", "setMediaRouteSelector",
+    "getCastSession", "getSessionManager", "addSessionManagerListener", "removeSessionManagerListener",
+    "endCurrentSession", "onVirtualDisplayPaused", "onVirtualDisplayResumed", "onVirtualDisplayStopped",
+    "VirtualDisplayConfig", "VirtualDisplayConfigBuilder", "setDisplayIdToMirror", "setRequestedRefreshRate",
+    "setDensityDpi", "onCastStateChanged", "onSessionStarted", "onSessionEnded",
+    "onSessionStarting", "onSessionEnding", "RemoteMediaClientListener", "onStatusUpdated",
+    "onMetadataUpdated", "getMediaQueue"
+)
+
+/** Screen record words beside the previous audit set. (v0.1.356 screen record audit). */
+internal val JAVA_SCREENRECORD_WORDS = JAVA_ALARM_WORDS + setOf(
+    "MediaProjectionConfig", "createScreenCaptureIntent", "getMediaProjection", "createConfigForDefaultDisplay",
+    "createConfigForUserChoice", "onCapturedContentResize", "onCapturedContentVisibilityChanged", "setSurface",
+    "getSurface", "VIRTUAL_DISPLAY_FLAG_PUBLIC", "VIRTUAL_DISPLAY_FLAG_PRESENTATION", "VIRTUAL_DISPLAY_FLAG_SECURE",
+    "VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY", "VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR", "VIRTUAL_DISPLAY_FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD", "VIRTUAL_DISPLAY_FLAG_SUPPORTS_TOUCH",
+    "VIRTUAL_DISPLAY_FLAG_ROTATES_WITH_CONTENT", "VIRTUAL_DISPLAY_FLAG_DESTROY_CONTENT_ON_REMOVAL", "VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS", "VIRTUAL_DISPLAY_FLAG_TRUSTED",
+    "VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP", "VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED", "VIRTUAL_DISPLAY_FLAG_TOUCH_FEEDBACK_DISABLED", "FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION",
+    "MEDIA_PROJECTION_SERVICE", "CAPTURE_VIDEO_OUTPUT", "CAPTURE_SECURE_VIDEO_OUTPUT", "CAPTURE_AUDIO_OUTPUT",
+    "VideoSource", "AudioSource", "setVideoSource", "setAudioSource",
+    "setVideoEncoder", "setVideoSize", "setVideoFrameRate", "setVideoEncodingBitRate",
+    "acquireLatestImage", "acquireNextImage", "PixelCopy", "OnPixelCopyFinishedListener",
+    "getPresentationDisplays", "MediaRouteChooserDialog", "MediaRouteControllerDialog", "MediaRouteDiscoveryRequest",
+    "MediaRouteProviderDescriptor", "MediaRouterParams", "RouteGroup", "CastState",
+    "CastStateListener", "SessionManagerListener", "WebImage", "CastDevice",
+    "CastMediaOptions", "NotificationOptions", "addControlCategory", "removeControlCategory",
+    "hasControlCategory", "getControlCategories", "CATEGORY_LIVE_AUDIO", "CATEGORY_LIVE_VIDEO",
+    "CATEGORY_REMOTE_PLAYBACK", "getSelectedRoute", "getRoutes", "selectRoute",
+    "isRouteAvailable", "getDefaultRoute", "onRouteSelected", "onRouteUnselected",
+    "onRouteAdded", "onRouteRemoved", "onRouteChanged", "setMediaRouteSelector",
+    "getCastSession", "getSessionManager", "addSessionManagerListener", "removeSessionManagerListener",
+    "endCurrentSession", "onVirtualDisplayPaused", "onVirtualDisplayResumed", "onVirtualDisplayStopped",
+    "VirtualDisplayConfig", "VirtualDisplayConfigBuilder", "setDisplayIdToMirror", "setRequestedRefreshRate",
+    "setDensityDpi", "onCastStateChanged", "onSessionStarted", "onSessionEnded",
+    "onSessionStarting", "onSessionEnding", "RemoteMediaClientListener", "onStatusUpdated",
+    "onMetadataUpdated", "getMediaQueue"
+)
+
+/** Screen record words beside the previous audit set. (v0.1.356 screen record audit). */
+internal val JAVASCRIPT_SCREENRECORD_WORDS = JAVASCRIPT_WIDGET_WORDS + setOf(
+    "getUserMedia", "displaySurface", "cursor", "logicalSurface",
+    "restrictOwnAudio", "systemAudio", "setFocusBehavior", "focusBehavior",
+    "Presentation", "PresentationRequest", "PresentationConnection", "PresentationConnectionList",
+    "PresentationReceiver", "PresentationAvailability", "PresentationConnectionState", "PresentationConnectionCloseEvent",
+    "PresentationConnectionAvailableEvent", "reconnect", "disableRemotePlayback", "CastContext",
+    "CastSession", "RemotePlayer", "RemotePlayerController", "SessionRequest",
+    "ApiConfig", "MediaInfo", "LoadRequest", "requestSession",
+    "onconnectionavailable", "onterminate"
+)
+
+/** Screen record words beside the previous audit set. (v0.1.356 screen record audit). */
+internal val SWIFT_SCREENRECORD_WORDS = SWIFT_ALARM_WORDS + setOf(
+    "RPScreenRecorder", "RPBroadcastController", "RPBroadcastActivityViewController", "RPBroadcastActivityViewControllerDelegate",
+    "RPBroadcastHandler", "RPBroadcastSampleHandler", "RPScreenRecorderDelegate", "RPPreviewViewController",
+    "RPPreviewViewControllerDelegate", "RPSystemBroadcastPickerView", "RPBroadcastConfiguration", "RPBroadcastExtensionMode",
+    "RPSampleBufferType", "RPBroadcastError", "isRecording", "isCameraEnabled",
+    "isMicrophoneEnabled", "cameraPosition", "startRecording", "stopRecording",
+    "startCapture", "stopCapture", "discardRecording", "loadBroadcastingApplicationInfo",
+    "startBroadcast", "finishBroadcast", "pauseBroadcast", "resumeBroadcast",
+    "broadcastURL", "serviceInfo", "broadcastExtensionBundleID", "preferredExtension",
+    "showsMicrophoneButton", "didFinishRecording", "didStopRecording", "previewControllerDidFinish",
+    "broadcastActivityViewController", "broadcastController", "didUpdateServiceInfo", "didUpdateBroadcastURL",
+    "processSampleBuffer", "broadcastStarted", "broadcastPaused", "broadcastResumed",
+    "broadcastFinished", "broadcastAnnotated", "AVRouteDetector", "showsRouteButton",
+    "isWirelessRouteActive", "multipleRoutesDetected", "routeDetectionEnabled", "mirroredScreen"
+)
+
+/** Screen record words beside the previous audit set. (v0.1.356 screen record audit). */
+internal val DART_SCREENRECORD_WORDS = DART_ALARM_WORDS + setOf(
+    "FlutterScreenRecording", "startRecordScreen", "stopRecordScreen", "startRecordScreenAndAudio",
+    "stopRecordScreenAndAudio", "ScreenRecorder", "ScreenRecorderController", "ScreenRecorderExporter",
+    "GifExporter", "startScreenRecording", "stopScreenRecording", "EdScreenRecorder",
+    "MediaDevices", "getDisplayMedia", "MediaStream", "MediaStreamTrack",
+    "RTCVideoRenderer", "srcObject", "getUserMedia", "GoogleCast",
+    "CastDevice", "CastContext", "CastSession", "RemoteMediaClient",
+    "discoverDevices", "connectToDevice", "disconnectFromDevice", "loadMedia"
+)
+
+/** Screen record words beside the previous audit set. (v0.1.356 screen record audit). */
+internal val SCALA_SCREENRECORD_WORDS = SCALA_ALARM_WORDS + setOf(
+    "MediaProjectionConfig", "createScreenCaptureIntent", "getMediaProjection", "createConfigForDefaultDisplay",
+    "createConfigForUserChoice", "onCapturedContentResize", "onCapturedContentVisibilityChanged", "setSurface",
+    "getSurface", "VIRTUAL_DISPLAY_FLAG_PUBLIC", "VIRTUAL_DISPLAY_FLAG_PRESENTATION", "VIRTUAL_DISPLAY_FLAG_SECURE",
+    "VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY", "VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR", "VIRTUAL_DISPLAY_FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD", "VIRTUAL_DISPLAY_FLAG_SUPPORTS_TOUCH",
+    "VIRTUAL_DISPLAY_FLAG_ROTATES_WITH_CONTENT", "VIRTUAL_DISPLAY_FLAG_DESTROY_CONTENT_ON_REMOVAL", "VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS", "VIRTUAL_DISPLAY_FLAG_TRUSTED",
+    "VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP", "VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED", "VIRTUAL_DISPLAY_FLAG_TOUCH_FEEDBACK_DISABLED", "FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION",
+    "MEDIA_PROJECTION_SERVICE", "CAPTURE_VIDEO_OUTPUT", "CAPTURE_SECURE_VIDEO_OUTPUT", "CAPTURE_AUDIO_OUTPUT",
+    "VideoSource", "AudioSource", "setVideoSource", "setAudioSource",
+    "setVideoEncoder", "setVideoSize", "setVideoFrameRate", "setVideoEncodingBitRate",
+    "acquireLatestImage", "acquireNextImage", "PixelCopy", "OnPixelCopyFinishedListener",
+    "getPresentationDisplays", "MediaRouteChooserDialog", "MediaRouteControllerDialog", "MediaRouteDiscoveryRequest",
+    "MediaRouteProviderDescriptor", "MediaRouterParams", "RouteGroup", "CastState",
+    "CastStateListener", "SessionManagerListener", "WebImage", "CastDevice",
+    "CastMediaOptions", "NotificationOptions", "addControlCategory", "removeControlCategory",
+    "hasControlCategory", "getControlCategories", "CATEGORY_LIVE_AUDIO", "CATEGORY_LIVE_VIDEO",
+    "CATEGORY_REMOTE_PLAYBACK", "getSelectedRoute", "getRoutes", "selectRoute",
+    "isRouteAvailable", "getDefaultRoute", "onRouteSelected", "onRouteUnselected",
+    "onRouteAdded", "onRouteRemoved", "onRouteChanged", "setMediaRouteSelector",
+    "getCastSession", "getSessionManager", "addSessionManagerListener", "removeSessionManagerListener",
+    "endCurrentSession", "onVirtualDisplayPaused", "onVirtualDisplayResumed", "onVirtualDisplayStopped",
+    "VirtualDisplayConfig", "VirtualDisplayConfigBuilder", "setDisplayIdToMirror", "setRequestedRefreshRate",
+    "setDensityDpi", "onCastStateChanged", "onSessionStarted", "onSessionEnded",
+    "onSessionStarting", "onSessionEnding", "RemoteMediaClientListener", "onStatusUpdated",
+    "onMetadataUpdated", "getMediaQueue"
+)
+
+/** Screen record words beside the previous audit set. (v0.1.356 screen record audit). */
+internal val GROOVY_SCREENRECORD_WORDS = GROOVY_ALARM_WORDS + setOf(
+    "MediaProjectionConfig", "createScreenCaptureIntent", "getMediaProjection", "createConfigForDefaultDisplay",
+    "createConfigForUserChoice", "onCapturedContentResize", "onCapturedContentVisibilityChanged", "setSurface",
+    "getSurface", "VIRTUAL_DISPLAY_FLAG_PUBLIC", "VIRTUAL_DISPLAY_FLAG_PRESENTATION", "VIRTUAL_DISPLAY_FLAG_SECURE",
+    "VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY", "VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR", "VIRTUAL_DISPLAY_FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD", "VIRTUAL_DISPLAY_FLAG_SUPPORTS_TOUCH",
+    "VIRTUAL_DISPLAY_FLAG_ROTATES_WITH_CONTENT", "VIRTUAL_DISPLAY_FLAG_DESTROY_CONTENT_ON_REMOVAL", "VIRTUAL_DISPLAY_FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS", "VIRTUAL_DISPLAY_FLAG_TRUSTED",
+    "VIRTUAL_DISPLAY_FLAG_OWN_DISPLAY_GROUP", "VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED", "VIRTUAL_DISPLAY_FLAG_TOUCH_FEEDBACK_DISABLED", "FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION",
+    "MEDIA_PROJECTION_SERVICE", "CAPTURE_VIDEO_OUTPUT", "CAPTURE_SECURE_VIDEO_OUTPUT", "CAPTURE_AUDIO_OUTPUT",
+    "VideoSource", "AudioSource", "setVideoSource", "setAudioSource",
+    "setVideoEncoder", "setVideoSize", "setVideoFrameRate", "setVideoEncodingBitRate",
+    "acquireLatestImage", "acquireNextImage", "PixelCopy", "OnPixelCopyFinishedListener",
+    "getPresentationDisplays", "MediaRouteChooserDialog", "MediaRouteControllerDialog", "MediaRouteDiscoveryRequest",
+    "MediaRouteProviderDescriptor", "MediaRouterParams", "RouteGroup", "CastState",
+    "CastStateListener", "SessionManagerListener", "WebImage", "CastDevice",
+    "CastMediaOptions", "NotificationOptions", "addControlCategory", "removeControlCategory",
+    "hasControlCategory", "getControlCategories", "CATEGORY_LIVE_AUDIO", "CATEGORY_LIVE_VIDEO",
+    "CATEGORY_REMOTE_PLAYBACK", "getSelectedRoute", "getRoutes", "selectRoute",
+    "isRouteAvailable", "getDefaultRoute", "onRouteSelected", "onRouteUnselected",
+    "onRouteAdded", "onRouteRemoved", "onRouteChanged", "setMediaRouteSelector",
+    "getCastSession", "getSessionManager", "addSessionManagerListener", "removeSessionManagerListener",
+    "endCurrentSession", "onVirtualDisplayPaused", "onVirtualDisplayResumed", "onVirtualDisplayStopped",
+    "VirtualDisplayConfig", "VirtualDisplayConfigBuilder", "setDisplayIdToMirror", "setRequestedRefreshRate",
+    "setDensityDpi", "onCastStateChanged", "onSessionStarted", "onSessionEnded",
+    "onSessionStarting", "onSessionEnding", "RemoteMediaClientListener", "onStatusUpdated",
+    "onMetadataUpdated", "getMediaQueue"
+)
+
+/** Screen record words beside the previous audit set. (v0.1.356 screen record audit). */
+internal val OBJECTIVE_C_SCREENRECORD_WORDS = OBJECTIVE_C_ALARM_WORDS + setOf(
+    "RPScreenRecorder", "RPBroadcastController", "RPBroadcastActivityViewController", "RPBroadcastActivityViewControllerDelegate",
+    "RPBroadcastHandler", "RPBroadcastSampleHandler", "RPScreenRecorderDelegate", "RPPreviewViewController",
+    "RPPreviewViewControllerDelegate", "RPSystemBroadcastPickerView", "RPBroadcastConfiguration", "RPBroadcastExtensionMode",
+    "RPSampleBufferType", "RPBroadcastError", "RPSampleBufferTypeVideo", "RPSampleBufferTypeAudioApp",
+    "RPSampleBufferTypeAudioMic", "sharedRecorder", "isRecording", "cameraEnabled",
+    "microphoneEnabled", "cameraPosition", "startRecordingWithHandler", "stopRecordingWithHandler",
+    "startCaptureWithHandler", "stopCaptureWithHandler", "discardRecordingWithHandler", "loadBroadcastingApplicationInfoWithCompletion",
+    "startBroadcastWithHandler", "finishBroadcastWithHandler", "pauseBroadcastWithHandler", "resumeBroadcastWithHandler",
+    "broadcastURL", "serviceInfo", "broadcastExtensionBundleID", "preferredExtension",
+    "showsMicrophoneButton", "broadcastActivityViewControllerWithPreferredExtension", "didFinishRecordingWithPreviewViewController", "previewControllerDidFinish",
+    "processSampleBufferOfType", "broadcastStartedWithSetupInfo", "broadcastPaused", "broadcastResumed",
+    "broadcastFinishedWithError", "AVRouteDetector", "showsRouteButton", "isWirelessRouteActive",
+    "multipleRoutesDetected", "routeDetectionEnabled", "UIScreenOverscanCompensationNone", "UIScreenOverscanCompensationInsetBounds"
+)
