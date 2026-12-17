@@ -1429,3 +1429,99 @@ internal val OBJECTIVE_C_TV_WORDS = OBJECTIVE_C_WEAR_WORDS + setOf(
     "pressesCancelled", "TVTopShelfContentStyleSectioned", "TVTopShelfContentStyleInsetBanner", "TVTopShelfItemImageShapePoster",
     "TVTopShelfItemImageShapeHDTV", "TVTopShelfItemImageShapeSquare"
 )
+
+/** Fold words beside the previous audit set. (v0.1.362 fold audit). */
+internal val KOTLIN_FOLD_WORDS = KOTLIN_TV_WORDS + setOf(
+    "DisplayFeature", "FoldingFeature", "WindowInfoTrackerCallbackAdapter", "ExperimentalWindowApi",
+    "ExperimentalMaterial3WindowSizeClassApi", "ExperimentalMaterial3AdaptiveApi", "ListDetailPaneScaffold", "SupportingPaneScaffold",
+    "ThreePaneScaffold", "NavigableListDetailPaneScaffold", "NavigableSupportingPaneScaffold", "ListDetailPaneScaffoldRole",
+    "SupportingPaneScaffoldRole", "ThreePaneScaffoldRole", "PaneScaffoldDirective", "PaneScaffoldValue",
+    "ThreePaneScaffoldValue", "ListDetailPaneScaffoldNavigator", "SupportingPaneScaffoldNavigator", "ThreePaneScaffoldNavigator",
+    "PaneScaffoldNavigator", "BackNavigationBehavior", "PaneAdaptedValue", "NavigationSuiteScaffold",
+    "NavigationSuiteScaffoldLayout", "NavigationSuiteType", "NavigationSuiteItem", "NavigationSuiteItemColors",
+    "NavigationSuiteColors", "NavigationSuiteDefaults", "AdaptiveNavigationSuiteScaffold", "NavigationRail",
+    "NavigationDrawer", "ModalNavigationDrawer", "PermanentNavigationDrawer", "DismissibleNavigationDrawer",
+    "NavigationRailItem", "NavigationDrawerItem", "NavigationBarItem", "SlidingPaneLayout",
+    "PanelSlideListener", "DevicePosture", "BookPosture", "TabletopPosture",
+    "SplitPairFilter", "ActivityRule", "SplitAttributesCalculator", "SplitAttributesCalculatorParams",
+    "SplitPinRule", "currentWindowAdaptiveInfo", "windowLayoutInfo", "currentWindowMetrics",
+    "maximumWindowMetrics", "calculatePaneScaffoldDirective", "rememberListDetailPaneScaffoldNavigator", "rememberSupportingPaneScaffoldNavigator",
+    "isSeparating", "occlusionType", "isBookPosture", "isTabletopPosture",
+    "setSplitAttributesCalculator", "clearSplitAttributesCalculator", "isActivityEmbedded", "openPane",
+    "closePane", "isSlideable", "setPanelSlideListener", "STATE_FLAT",
+    "STATE_HALF_OPENED", "ORIENTATION_HORIZONTAL", "ORIENTATION_VERTICAL", "OCCLUSION_TYPE_NONE",
+    "OCCLUSION_TYPE_FULL", "LOCK_MODE_UNLOCKED", "LOCK_MODE_LOCKED_CLOSED", "LOCK_MODE_LOCKED_OPEN",
+    "WIDTH_DP_MEDIUM_LOWER_BOUND", "WIDTH_DP_EXPANDED_LOWER_BOUND", "HEIGHT_DP_MEDIUM_LOWER_BOUND", "HEIGHT_DP_EXPANDED_LOWER_BOUND"
+)
+
+/** Fold words beside the previous audit set. (v0.1.362 fold audit). */
+internal val JAVA_FOLD_WORDS = JAVA_TV_WORDS + setOf(
+    "DisplayFeature", "FoldingFeature", "WindowInfoTrackerCallbackAdapter", "ExperimentalWindowApi",
+    "ExperimentalMaterial3WindowSizeClassApi", "ExperimentalMaterial3AdaptiveApi", "ListDetailPaneScaffold", "SupportingPaneScaffold",
+    "ThreePaneScaffold", "NavigableListDetailPaneScaffold", "NavigableSupportingPaneScaffold", "ListDetailPaneScaffoldRole",
+    "SupportingPaneScaffoldRole", "ThreePaneScaffoldRole", "PaneScaffoldDirective", "PaneScaffoldValue",
+    "ThreePaneScaffoldValue", "ListDetailPaneScaffoldNavigator", "SupportingPaneScaffoldNavigator", "ThreePaneScaffoldNavigator",
+    "PaneScaffoldNavigator", "BackNavigationBehavior", "PaneAdaptedValue", "NavigationSuiteScaffold",
+    "NavigationSuiteScaffoldLayout", "NavigationSuiteType", "NavigationSuiteItem", "NavigationSuiteItemColors",
+    "NavigationSuiteColors", "NavigationSuiteDefaults", "AdaptiveNavigationSuiteScaffold", "NavigationRail",
+    "NavigationDrawer", "ModalNavigationDrawer", "PermanentNavigationDrawer", "DismissibleNavigationDrawer",
+    "NavigationRailItem", "NavigationDrawerItem", "NavigationBarItem", "SlidingPaneLayout",
+    "PanelSlideListener", "DevicePosture", "BookPosture", "TabletopPosture",
+    "SplitPairFilter", "ActivityRule", "SplitAttributesCalculator", "SplitAttributesCalculatorParams",
+    "SplitPinRule", "currentWindowAdaptiveInfo", "windowLayoutInfo", "currentWindowMetrics",
+    "maximumWindowMetrics", "calculatePaneScaffoldDirective", "rememberListDetailPaneScaffoldNavigator", "rememberSupportingPaneScaffoldNavigator",
+    "isSeparating", "occlusionType", "isBookPosture", "isTabletopPosture",
+    "setSplitAttributesCalculator", "clearSplitAttributesCalculator", "isActivityEmbedded", "openPane",
+    "closePane", "isSlideable", "setPanelSlideListener", "STATE_FLAT",
+    "STATE_HALF_OPENED", "ORIENTATION_HORIZONTAL", "ORIENTATION_VERTICAL", "OCCLUSION_TYPE_NONE",
+    "OCCLUSION_TYPE_FULL", "LOCK_MODE_UNLOCKED", "LOCK_MODE_LOCKED_CLOSED", "LOCK_MODE_LOCKED_OPEN",
+    "WIDTH_DP_MEDIUM_LOWER_BOUND", "WIDTH_DP_EXPANDED_LOWER_BOUND", "HEIGHT_DP_MEDIUM_LOWER_BOUND", "HEIGHT_DP_EXPANDED_LOWER_BOUND"
+)
+
+/** Fold words beside the previous audit set. (v0.1.362 fold audit). */
+internal val SCALA_FOLD_WORDS = SCALA_TV_WORDS + setOf(
+    "DisplayFeature", "FoldingFeature", "WindowInfoTrackerCallbackAdapter", "ExperimentalWindowApi",
+    "ExperimentalMaterial3WindowSizeClassApi", "ExperimentalMaterial3AdaptiveApi", "ListDetailPaneScaffold", "SupportingPaneScaffold",
+    "ThreePaneScaffold", "NavigableListDetailPaneScaffold", "NavigableSupportingPaneScaffold", "ListDetailPaneScaffoldRole",
+    "SupportingPaneScaffoldRole", "ThreePaneScaffoldRole", "PaneScaffoldDirective", "PaneScaffoldValue",
+    "ThreePaneScaffoldValue", "ListDetailPaneScaffoldNavigator", "SupportingPaneScaffoldNavigator", "ThreePaneScaffoldNavigator",
+    "PaneScaffoldNavigator", "BackNavigationBehavior", "PaneAdaptedValue", "NavigationSuiteScaffold",
+    "NavigationSuiteScaffoldLayout", "NavigationSuiteType", "NavigationSuiteItem", "NavigationSuiteItemColors",
+    "NavigationSuiteColors", "NavigationSuiteDefaults", "AdaptiveNavigationSuiteScaffold", "NavigationRail",
+    "NavigationDrawer", "ModalNavigationDrawer", "PermanentNavigationDrawer", "DismissibleNavigationDrawer",
+    "NavigationRailItem", "NavigationDrawerItem", "NavigationBarItem", "SlidingPaneLayout",
+    "PanelSlideListener", "DevicePosture", "BookPosture", "TabletopPosture",
+    "SplitPairFilter", "ActivityRule", "SplitAttributesCalculator", "SplitAttributesCalculatorParams",
+    "SplitPinRule", "currentWindowAdaptiveInfo", "windowLayoutInfo", "currentWindowMetrics",
+    "maximumWindowMetrics", "calculatePaneScaffoldDirective", "rememberListDetailPaneScaffoldNavigator", "rememberSupportingPaneScaffoldNavigator",
+    "isSeparating", "occlusionType", "isBookPosture", "isTabletopPosture",
+    "setSplitAttributesCalculator", "clearSplitAttributesCalculator", "isActivityEmbedded", "openPane",
+    "closePane", "isSlideable", "setPanelSlideListener", "STATE_FLAT",
+    "STATE_HALF_OPENED", "ORIENTATION_HORIZONTAL", "ORIENTATION_VERTICAL", "OCCLUSION_TYPE_NONE",
+    "OCCLUSION_TYPE_FULL", "LOCK_MODE_UNLOCKED", "LOCK_MODE_LOCKED_CLOSED", "LOCK_MODE_LOCKED_OPEN",
+    "WIDTH_DP_MEDIUM_LOWER_BOUND", "WIDTH_DP_EXPANDED_LOWER_BOUND", "HEIGHT_DP_MEDIUM_LOWER_BOUND", "HEIGHT_DP_EXPANDED_LOWER_BOUND"
+)
+
+/** Fold words beside the previous audit set. (v0.1.362 fold audit). */
+internal val GROOVY_FOLD_WORDS = GROOVY_TV_WORDS + setOf(
+    "DisplayFeature", "FoldingFeature", "WindowInfoTrackerCallbackAdapter", "ExperimentalWindowApi",
+    "ExperimentalMaterial3WindowSizeClassApi", "ExperimentalMaterial3AdaptiveApi", "ListDetailPaneScaffold", "SupportingPaneScaffold",
+    "ThreePaneScaffold", "NavigableListDetailPaneScaffold", "NavigableSupportingPaneScaffold", "ListDetailPaneScaffoldRole",
+    "SupportingPaneScaffoldRole", "ThreePaneScaffoldRole", "PaneScaffoldDirective", "PaneScaffoldValue",
+    "ThreePaneScaffoldValue", "ListDetailPaneScaffoldNavigator", "SupportingPaneScaffoldNavigator", "ThreePaneScaffoldNavigator",
+    "PaneScaffoldNavigator", "BackNavigationBehavior", "PaneAdaptedValue", "NavigationSuiteScaffold",
+    "NavigationSuiteScaffoldLayout", "NavigationSuiteType", "NavigationSuiteItem", "NavigationSuiteItemColors",
+    "NavigationSuiteColors", "NavigationSuiteDefaults", "AdaptiveNavigationSuiteScaffold", "NavigationRail",
+    "NavigationDrawer", "ModalNavigationDrawer", "PermanentNavigationDrawer", "DismissibleNavigationDrawer",
+    "NavigationRailItem", "NavigationDrawerItem", "NavigationBarItem", "SlidingPaneLayout",
+    "PanelSlideListener", "DevicePosture", "BookPosture", "TabletopPosture",
+    "SplitPairFilter", "ActivityRule", "SplitAttributesCalculator", "SplitAttributesCalculatorParams",
+    "SplitPinRule", "currentWindowAdaptiveInfo", "windowLayoutInfo", "currentWindowMetrics",
+    "maximumWindowMetrics", "calculatePaneScaffoldDirective", "rememberListDetailPaneScaffoldNavigator", "rememberSupportingPaneScaffoldNavigator",
+    "isSeparating", "occlusionType", "isBookPosture", "isTabletopPosture",
+    "setSplitAttributesCalculator", "clearSplitAttributesCalculator", "isActivityEmbedded", "openPane",
+    "closePane", "isSlideable", "setPanelSlideListener", "STATE_FLAT",
+    "STATE_HALF_OPENED", "ORIENTATION_HORIZONTAL", "ORIENTATION_VERTICAL", "OCCLUSION_TYPE_NONE",
+    "OCCLUSION_TYPE_FULL", "LOCK_MODE_UNLOCKED", "LOCK_MODE_LOCKED_CLOSED", "LOCK_MODE_LOCKED_OPEN",
+    "WIDTH_DP_MEDIUM_LOWER_BOUND", "WIDTH_DP_EXPANDED_LOWER_BOUND", "HEIGHT_DP_MEDIUM_LOWER_BOUND", "HEIGHT_DP_EXPANDED_LOWER_BOUND"
+)
