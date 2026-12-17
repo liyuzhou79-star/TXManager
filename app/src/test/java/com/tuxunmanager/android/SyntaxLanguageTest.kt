@@ -63012,7 +63012,7 @@ class SyntaxLanguageTest {
             strings("let a: Notification = n; let b: PushSubscription = s; let c: ServiceWorkerRegistration = r; let d: NotificationPermission = p; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
-            listOf("var", "UNUserNotificationCenter", "var", "UNNotificationRequest", "var", "UNNotificationContent", "var", "UNMutableNotificationContent", "var", "UNNotificationTrigger", "var", "UNTimeIntervalNotificationTrigger", "false", "var", "UNCalendarNotificationTrigger", "var", "UNLocationNotificationTrigger", "var", "UNNotificationAction", "var", "UNNotificationCategory", "var", "UNNotificationResponse", "var", "UNNotification", "var", "UNNotificationSettings", "var", "UNAuthorizationOptions", "var", "UNNotificationAttachment", "var", "UNNotificationSound", "default", "let", "true"),
+            listOf("var", "UNUserNotificationCenter", "var", "UNNotificationRequest", "var", "UNNotificationContent", "var", "UNMutableNotificationContent", "var", "UNNotificationTrigger", "var", "UNTimeIntervalNotificationTrigger", "timeInterval", "repeats", "false", "var", "UNCalendarNotificationTrigger", "var", "UNLocationNotificationTrigger", "var", "UNNotificationAction", "var", "UNNotificationCategory", "var", "UNNotificationResponse", "var", "UNNotification", "var", "UNNotificationSettings", "var", "UNAuthorizationOptions", "var", "UNNotificationAttachment", "var", "UNNotificationSound", "default", "let", "true"),
             keywords("var a = UNUserNotificationCenter.current(); var b: UNNotificationRequest = r; var c: UNNotificationContent = c2; var d = UNMutableNotificationContent(); var e: UNNotificationTrigger = t; var f = UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: false); var g: UNCalendarNotificationTrigger = t2; var h: UNLocationNotificationTrigger = t3; var i = UNNotificationAction(identifier: \"a\", title: \"t\"); var j = UNNotificationCategory(identifier: \"c\", actions: []); var k: UNNotificationResponse = r2; var l: UNNotification = n; var m: UNNotificationSettings = s; var n: UNAuthorizationOptions = o; var o: UNNotificationAttachment = a2; var p = UNNotificationSound.default; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -63081,7 +63081,7 @@ class SyntaxLanguageTest {
             strings("ToastNotification a = null; ToastNotificationManager b = null; ToastContentBuilder c = null; ScheduledToastNotification d = null; PushNotificationChannel e = null; PushNotificationChannelManager f = null; WnsPushNotificationChannel g = null; BadgeNotification h = null; TileNotification i = null; TileUpdater j = null; BadgeUpdater k = null; NotificationData l = null; NotificationReceivedEventArgs m = null; bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
-            listOf("var", "ToastNotificationManager", "bool", "true"),
+            listOf("var", "ToastNotificationManager", "CreateToastNotifier", "bool", "true"),
             keywords("var a = ToastNotificationManager.CreateToastNotifier(); bool y = true;", SyntaxLanguage.CSHARP)
         )
         assertEquals(
@@ -63126,7 +63126,7 @@ class SyntaxLanguageTest {
             strings("UNUserNotificationCenter *a = nil; UNNotificationRequest *b = nil; UNMutableNotificationContent *c = nil; UNNotificationTrigger *d = nil; UNTimeIntervalNotificationTrigger *e = nil; UNCalendarNotificationTrigger *f = nil; UNNotificationAction *g = nil; UNNotificationCategory *h = nil; UNNotificationResponse *i = nil; UNNotificationSettings *j = nil; UILocalNotification *k = nil; UIUserNotificationSettings *l = nil; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("UNUserNotificationCenter", "UNUserNotificationCenter", "BOOL", "YES"),
+            listOf("UNUserNotificationCenter", "UNUserNotificationCenter", "currentNotificationCenter", "BOOL", "YES"),
             keywords("UNUserNotificationCenter *a = [UNUserNotificationCenter currentNotificationCenter]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(

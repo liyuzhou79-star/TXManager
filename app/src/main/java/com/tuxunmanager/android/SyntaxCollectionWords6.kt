@@ -134,3 +134,124 @@ internal val OBJECTIVE_C_SHORTCUT_WORDS = OBJECTIVE_C_WIDGET_WORDS + setOf(
     "INUIEditVoiceShortcutViewControllerDelegate", "voiceShortcut", "relevantShortcut", "shortcutSuggestions",
     "deleteDonatedShortcutWithCompletion", "deleteAllDonatedShortcutsWithCompletion"
 )
+
+/** Alarm words beside the previous audit set. (v0.1.355 alarm audit). */
+internal val KOTLIN_ALARM_WORDS = KOTLIN_SHORTCUT_WORDS + setOf(
+    "OnAlarmListener", "AlarmClock", "setExact", "setExactAndAllowWhileIdle",
+    "setAndAllowWhileIdle", "setInexactRepeating", "setRepeating", "setWindow",
+    "setAlarmClock", "getNextAlarmClock", "canScheduleExactAlarms", "getTriggerTime",
+    "getShowIntent", "RTC", "RTC_WAKEUP", "ELAPSED_REALTIME",
+    "ELAPSED_REALTIME_WAKEUP", "INTERVAL_FIFTEEN_MINUTES", "INTERVAL_HALF_HOUR", "INTERVAL_HOUR",
+    "INTERVAL_HALF_DAY", "INTERVAL_DAY", "ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED", "ACTION_NEXT_ALARM_CLOCK_CHANGED",
+    "ACTION_SET_ALARM", "ACTION_SET_TIMER", "ACTION_SHOW_ALARMS", "ACTION_DISMISS_ALARM",
+    "ACTION_SNOOZE_ALARM", "ACTION_SHOW_TIMERS", "EXTRA_HOUR", "EXTRA_MINUTES",
+    "EXTRA_MESSAGE", "EXTRA_SKIP_UI", "EXTRA_LENGTH", "EXTRA_RINGTONE",
+    "EXTRA_VIBRATE", "EXTRA_ALARM_SEARCH_MODE", "EXTRA_ALARM_SEARCH_TIME", "EXTRA_ALARM_SEARCH_LABEL",
+    "VALUE_RINGTONE_SILENT", "VALUE_RINGTONE_DEFAULT", "FLAG_IMMUTABLE", "FLAG_MUTABLE",
+    "FLAG_UPDATE_CURRENT", "FLAG_CANCEL_CURRENT", "FLAG_NO_CREATE", "FLAG_ONE_SHOT",
+    "CountDownTimer", "Chronometer", "scheduleAtFixedRate", "scheduleWithFixedDelay",
+    "getForegroundService", "getBroadcast", "getService", "getActivities",
+    "getIntentSender", "SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "AlarmManagerCompat"
+)
+
+/** Alarm words beside the previous audit set. (v0.1.355 alarm audit). */
+internal val JAVA_ALARM_WORDS = JAVA_SHORTCUT_WORDS + setOf(
+    "OnAlarmListener", "AlarmClock", "setExact", "setExactAndAllowWhileIdle",
+    "setAndAllowWhileIdle", "setInexactRepeating", "setRepeating", "setWindow",
+    "setAlarmClock", "getNextAlarmClock", "canScheduleExactAlarms", "getTriggerTime",
+    "getShowIntent", "RTC", "RTC_WAKEUP", "ELAPSED_REALTIME",
+    "ELAPSED_REALTIME_WAKEUP", "INTERVAL_FIFTEEN_MINUTES", "INTERVAL_HALF_HOUR", "INTERVAL_HOUR",
+    "INTERVAL_HALF_DAY", "INTERVAL_DAY", "ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED", "ACTION_NEXT_ALARM_CLOCK_CHANGED",
+    "ACTION_SET_ALARM", "ACTION_SET_TIMER", "ACTION_SHOW_ALARMS", "ACTION_DISMISS_ALARM",
+    "ACTION_SNOOZE_ALARM", "ACTION_SHOW_TIMERS", "EXTRA_HOUR", "EXTRA_MINUTES",
+    "EXTRA_MESSAGE", "EXTRA_SKIP_UI", "EXTRA_LENGTH", "EXTRA_RINGTONE",
+    "EXTRA_VIBRATE", "EXTRA_ALARM_SEARCH_MODE", "EXTRA_ALARM_SEARCH_TIME", "EXTRA_ALARM_SEARCH_LABEL",
+    "VALUE_RINGTONE_SILENT", "VALUE_RINGTONE_DEFAULT", "FLAG_IMMUTABLE", "FLAG_MUTABLE",
+    "FLAG_UPDATE_CURRENT", "FLAG_CANCEL_CURRENT", "FLAG_NO_CREATE", "FLAG_ONE_SHOT",
+    "CountDownTimer", "Chronometer", "scheduleAtFixedRate", "scheduleWithFixedDelay",
+    "getForegroundService", "getBroadcast", "getService", "getActivities",
+    "getIntentSender", "SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "AlarmManagerCompat"
+)
+
+/** Alarm words beside the previous audit set. (v0.1.355 alarm audit). */
+internal val SWIFT_ALARM_WORDS = SWIFT_SHORTCUT_WORDS + setOf(
+    "UNPushNotificationTrigger", "UNTextInputNotificationAction", "UNNotificationPresentationOptions", "UNNotificationInterruptionLevel",
+    "dateComponents", "repeats", "timeInterval", "nextTriggerDate",
+    "getPendingNotificationRequests", "removePendingNotificationRequests", "removeAllPendingNotificationRequests", "getDeliveredNotifications",
+    "removeDeliveredNotifications", "removeAllDeliveredNotifications", "requestAuthorization", "getNotificationSettings",
+    "setNotificationCategories", "getNotificationCategories", "authorizationStatus", "alertSetting",
+    "badgeSetting", "soundSetting", "notificationCenterSettings", "lockScreenSetting",
+    "carPlaySetting", "criticalAlertSetting", "timeSensitiveSetting", "scheduledDeliverySetting",
+    "UNNotificationSoundName", "defaultCriticalSound", "criticalSoundNamed", "soundNamed",
+    "UNNotificationCategoryOptions", "UNNotificationActionOptions", "UNTextInputNotificationResponse", "defaultActionIdentifier",
+    "dismissActionIdentifier", "UNNotificationDismissActionIdentifier", "UNNotificationDefaultActionIdentifier"
+)
+
+/** Alarm words beside the previous audit set. (v0.1.355 alarm audit). */
+internal val DART_ALARM_WORDS = DART_SHORTCUT_WORDS + setOf(
+    "oneShot", "oneShotAt", "periodic", "alarmClock",
+    "allowWhileIdle", "wakeup", "rescheduleOnReboot", "zonedSchedule",
+    "periodicallyShow", "periodicallyShowWithDuration", "matchDateTimeComponents", "DateTimeComponents",
+    "pendingNotificationRequests", "canScheduleExactAlarms"
+)
+
+/** Alarm words beside the previous audit set. (v0.1.355 alarm audit). */
+internal val CSHARP_ALARM_WORDS = CSHARP_MEDIASESSION_WORDS + setOf(
+    "ScheduledTileNotification", "ToastNotifier", "AddToSchedule", "RemoveFromSchedule",
+    "GetScheduledToastNotifications", "CreateToastNotifier", "DeliveryTime", "SnoozeInterval",
+    "MaximumSnoozeCount", "SuppressPopup", "ExpirationTime", "ScheduledActionService",
+    "PeriodicTask", "ResourceIntensiveTask", "RecurrenceInterval", "ScheduledAction",
+    "ToastNotificationHistory", "ToastNotificationActivatedEventArgs"
+)
+
+/** Alarm words beside the previous audit set. (v0.1.355 alarm audit). */
+internal val SCALA_ALARM_WORDS = SCALA_SHORTCUT_WORDS + setOf(
+    "OnAlarmListener", "AlarmClock", "setExact", "setExactAndAllowWhileIdle",
+    "setAndAllowWhileIdle", "setInexactRepeating", "setRepeating", "setWindow",
+    "setAlarmClock", "getNextAlarmClock", "canScheduleExactAlarms", "getTriggerTime",
+    "getShowIntent", "RTC", "RTC_WAKEUP", "ELAPSED_REALTIME",
+    "ELAPSED_REALTIME_WAKEUP", "INTERVAL_FIFTEEN_MINUTES", "INTERVAL_HALF_HOUR", "INTERVAL_HOUR",
+    "INTERVAL_HALF_DAY", "INTERVAL_DAY", "ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED", "ACTION_NEXT_ALARM_CLOCK_CHANGED",
+    "ACTION_SET_ALARM", "ACTION_SET_TIMER", "ACTION_SHOW_ALARMS", "ACTION_DISMISS_ALARM",
+    "ACTION_SNOOZE_ALARM", "ACTION_SHOW_TIMERS", "EXTRA_HOUR", "EXTRA_MINUTES",
+    "EXTRA_MESSAGE", "EXTRA_SKIP_UI", "EXTRA_LENGTH", "EXTRA_RINGTONE",
+    "EXTRA_VIBRATE", "EXTRA_ALARM_SEARCH_MODE", "EXTRA_ALARM_SEARCH_TIME", "EXTRA_ALARM_SEARCH_LABEL",
+    "VALUE_RINGTONE_SILENT", "VALUE_RINGTONE_DEFAULT", "FLAG_IMMUTABLE", "FLAG_MUTABLE",
+    "FLAG_UPDATE_CURRENT", "FLAG_CANCEL_CURRENT", "FLAG_NO_CREATE", "FLAG_ONE_SHOT",
+    "CountDownTimer", "Chronometer", "scheduleAtFixedRate", "scheduleWithFixedDelay",
+    "getForegroundService", "getBroadcast", "getService", "getActivities",
+    "getIntentSender", "SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "AlarmManagerCompat"
+)
+
+/** Alarm words beside the previous audit set. (v0.1.355 alarm audit). */
+internal val GROOVY_ALARM_WORDS = GROOVY_SHORTCUT_WORDS + setOf(
+    "OnAlarmListener", "AlarmClock", "setExact", "setExactAndAllowWhileIdle",
+    "setAndAllowWhileIdle", "setInexactRepeating", "setRepeating", "setWindow",
+    "setAlarmClock", "getNextAlarmClock", "canScheduleExactAlarms", "getTriggerTime",
+    "getShowIntent", "RTC", "RTC_WAKEUP", "ELAPSED_REALTIME",
+    "ELAPSED_REALTIME_WAKEUP", "INTERVAL_FIFTEEN_MINUTES", "INTERVAL_HALF_HOUR", "INTERVAL_HOUR",
+    "INTERVAL_HALF_DAY", "INTERVAL_DAY", "ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED", "ACTION_NEXT_ALARM_CLOCK_CHANGED",
+    "ACTION_SET_ALARM", "ACTION_SET_TIMER", "ACTION_SHOW_ALARMS", "ACTION_DISMISS_ALARM",
+    "ACTION_SNOOZE_ALARM", "ACTION_SHOW_TIMERS", "EXTRA_HOUR", "EXTRA_MINUTES",
+    "EXTRA_MESSAGE", "EXTRA_SKIP_UI", "EXTRA_LENGTH", "EXTRA_RINGTONE",
+    "EXTRA_VIBRATE", "EXTRA_ALARM_SEARCH_MODE", "EXTRA_ALARM_SEARCH_TIME", "EXTRA_ALARM_SEARCH_LABEL",
+    "VALUE_RINGTONE_SILENT", "VALUE_RINGTONE_DEFAULT", "FLAG_IMMUTABLE", "FLAG_MUTABLE",
+    "FLAG_UPDATE_CURRENT", "FLAG_CANCEL_CURRENT", "FLAG_NO_CREATE", "FLAG_ONE_SHOT",
+    "CountDownTimer", "Chronometer", "scheduleAtFixedRate", "scheduleWithFixedDelay",
+    "getForegroundService", "getBroadcast", "getService", "getActivities",
+    "getIntentSender", "SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "AlarmManagerCompat"
+)
+
+/** Alarm words beside the previous audit set. (v0.1.355 alarm audit). */
+internal val OBJECTIVE_C_ALARM_WORDS = OBJECTIVE_C_SHORTCUT_WORDS + setOf(
+    "UNLocationNotificationTrigger", "UNPushNotificationTrigger", "UNNotificationContent", "UNNotification",
+    "UNTextInputNotificationAction", "UNNotificationAttachment", "UNNotificationSound", "triggerWithDateMatchingComponents",
+    "triggerWithTimeInterval", "dateComponents", "repeats", "timeInterval",
+    "nextTriggerDate", "requestWithIdentifier", "getPendingNotificationRequestsWithCompletionHandler", "removePendingNotificationRequestsWithIdentifiers",
+    "removeAllPendingNotificationRequests", "getDeliveredNotificationsWithCompletionHandler", "removeDeliveredNotificationsWithIdentifiers", "removeAllDeliveredNotifications",
+    "requestAuthorizationWithOptions", "getNotificationSettingsWithCompletionHandler", "setNotificationCategories", "getNotificationCategoriesWithCompletionHandler",
+    "currentNotificationCenter", "UNAuthorizationStatusAuthorized", "UNAuthorizationOptionAlert", "UNNotificationPresentationOptionBanner",
+    "UNNotificationSoundName", "defaultCriticalSound", "criticalSoundNamed", "soundNamed",
+    "UNTextInputNotificationResponse", "defaultActionIdentifier", "dismissActionIdentifier", "UNNotificationDismissActionIdentifier",
+    "UNNotificationDefaultActionIdentifier"
+)
