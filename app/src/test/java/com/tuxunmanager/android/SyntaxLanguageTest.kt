@@ -50053,7 +50053,7 @@ class SyntaxLanguageTest {
             keywords("class MyController: UIViewController { override func viewDidLoad() { super.viewDidLoad(); let label = UILabel(); let button = UIButton(type: .system); view.addSubview(label) } }; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("class", "NSObject", "var", "NSWindow", "let", "let", "let", "true"),
+            listOf("class", "AppDelegate", "NSObject", "var", "NSWindow", "let", "let", "let", "true"),
             keywords("class AppDelegate: NSObject { var window: NSWindow?; let view = NSView(); let button = NSButton() }; let y = true", SyntaxLanguage.SWIFT)
         )
     }
