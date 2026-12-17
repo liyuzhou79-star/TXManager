@@ -62174,7 +62174,7 @@ class SyntaxLanguageTest {
             strings("View.OnDragListener a = null; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("let", "navigator", "let", "new", "ClipboardItem", "let", "new", "ClipboardEvent", "let", "let", "DataTransfer", "null", "let", "DataTransferItem", "null", "let", "DataTransferItemList", "null", "let", "new", "DragEvent", "let", "Clipboard", "null", "const", "true"),
+            listOf("let", "navigator", "let", "new", "ClipboardItem", "let", "new", "ClipboardEvent", "let", "dataTransfer", "let", "DataTransfer", "null", "let", "DataTransferItem", "null", "let", "DataTransferItemList", "null", "let", "new", "DragEvent", "let", "Clipboard", "null", "const", "true"),
             keywords("let a = navigator.clipboard; let b = new ClipboardItem({}); let c = new ClipboardEvent(\"paste\"); let d = e.dataTransfer; let f: DataTransfer = null; let g: DataTransferItem = null; let h: DataTransferItemList = null; let i = new DragEvent(\"drop\"); let j: Clipboard = null; const y = true;", SyntaxLanguage.JAVASCRIPT)
         )
         assertEquals(
