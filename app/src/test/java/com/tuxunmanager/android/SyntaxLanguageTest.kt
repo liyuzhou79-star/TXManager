@@ -60302,7 +60302,7 @@ class SyntaxLanguageTest {
             strings("UIColor *a = [UIColor redColor]; NSColor *b = [NSColor blueColor]; CGColorRef c = a.CGColor; UIColor *d = [UIColor colorWithRed:1 green:0 blue:0 alpha:1]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
-            listOf("CGColorRef", "CGColorCreate", "CGColorSpaceRef", "CGColorSpaceCreateDeviceRGB", "UIColor", "UIColor", "systemRedColor", "UIColor", "UIColor", "colorWithWhite", "UIColor", "UIColor", "colorWithHue", "NSColor", "NSColor", "labelColor", "BOOL", "YES"),
+            listOf("CGColorRef", "CGColorCreate", "CGColorSpaceRef", "CGColorSpaceCreateDeviceRGB", "UIColor", "UIColor", "systemRedColor", "UIColor", "UIColor", "colorWithWhite", "UIColor", "UIColor", "colorWithHue", "brightness", "NSColor", "NSColor", "labelColor", "BOOL", "YES"),
             keywords("CGColorRef a = CGColorCreate(s, comps); CGColorSpaceRef b = CGColorSpaceCreateDeviceRGB(); UIColor *c = [UIColor systemRedColor]; UIColor *d = [UIColor colorWithWhite:1 alpha:1]; UIColor *e = [UIColor colorWithHue:0 saturation:1 brightness:1 alpha:1]; NSColor *f = [NSColor labelColor]; BOOL y = YES;", SyntaxLanguage.OBJECTIVE_C)
         )
         assertEquals(
