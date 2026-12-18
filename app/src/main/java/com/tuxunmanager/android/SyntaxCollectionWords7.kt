@@ -1396,3 +1396,115 @@ internal val GROOVY_DREAM_WORDS = GROOVY_DEVICEADMIN_WORDS + setOf(
     "onExitRequested", "onWakeUpComplete", "requestExitDream", "EXTRA_DREAM_OVERLAY_COMPONENT",
     "DREAM_SERVICE"
 )
+
+/** Notification-listener and ranking words beside the previous audit set. (v0.1.379 notiflistener audit). */
+internal val KOTLIN_NOTIFLISTENER_WORDS = KOTLIN_DREAM_WORDS + setOf(
+    "RankingMap", "onNotificationPosted", "onNotificationRemoved", "onNotificationRankingUpdate",
+    "onListenerConnected", "onListenerDisconnected", "onNotificationChannelModified", "onNotificationChannelGroupModified",
+    "onInterruptionFilterChanged", "onListenerHintsChanged", "getActiveNotifications", "getSnoozedNotifications",
+    "getCurrentRanking", "cancelNotification", "cancelAllNotifications", "snoozeNotification",
+    "requestListenerHints", "requestRebind", "requestUnbind", "getNotificationChannel",
+    "getNotificationChannels", "getNotificationChannelGroups", "updateNotificationChannelFromPrivilegedListener", "BIND_NOTIFICATION_LISTENER_SERVICE",
+    "ACTION_NOTIFICATION_LISTENER_SETTINGS", "ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS", "HINT_HOST_DISABLE_EFFECTS", "HINT_HOST_DISABLE_CALL_EFFECTS",
+    "HINT_HOST_DISABLE_NOTIFICATION_EFFECTS", "REASON_CLICK", "REASON_CANCEL", "REASON_CANCEL_ALL",
+    "REASON_ERROR", "REASON_PACKAGE_CHANGED", "REASON_USER_STOPPED", "REASON_PACKAGE_BANNED",
+    "REASON_APP_CANCEL", "REASON_APP_CANCEL_ALL", "REASON_LISTENER_CANCEL", "REASON_LISTENER_CANCEL_ALL",
+    "REASON_GROUP_SUMMARY_CANCELED", "REASON_GROUP_OPTIMIZATION", "REASON_PACKAGE_SUSPENDED", "REASON_PROFILE_TURNED_OFF",
+    "REASON_UNAUTOBUNDLED", "REASON_CHANNEL_BANNED", "REASON_SNOOZED", "REASON_TIMEOUT",
+    "REASON_CHANNEL_REMOVED", "REASON_CLEAR_DATA", "REASON_ASSISTANT_CANCEL", "SUPPRESSED_EFFECT_SCREEN_OFF",
+    "SUPPRESSED_EFFECT_SCREEN_ON", "SUPPRESSED_EFFECT_STATUS_BAR", "SUPPRESSED_EFFECT_PEEK", "SUPPRESSED_EFFECT_AMBIENT",
+    "SUPPRESSED_EFFECT_NOTIFICATION_LIST", "SUPPRESSED_EFFECT_BADGE", "SUPPRESSED_EFFECT_LIGHTS", "SUPPRESSED_EFFECTS_ALL",
+    "INTERRUPTION_FILTER_NONE", "INTERRUPTION_FILTER_PRIORITY", "INTERRUPTION_FILTER_ALL", "INTERRUPTION_FILTER_ALARMS",
+    "INTERRUPTION_FILTER_UNKNOWN", "getImportance", "getImportanceExplanation", "getOverrideGroupKey",
+    "getVisibilityOverride", "getSuppressedVisualEffects", "getLastAudiblyAlertedMillis", "getUserSentiment",
+    "getRankingAdjustment", "canShowBadge", "getSmartActions", "getPostTime",
+    "isClearable", "getInitialPid", "ConditionProviderService", "NotificationAssistantService",
+    "INotificationManager", "INotificationListener", "NotificationManagerService", "NotificationListeners",
+    "NotificationEntry", "NotificationRecord", "NotificationHistory", "NotificationStats",
+    "setInterruptionFilter", "getNotificationPolicy", "setNotificationPolicy", "isNotificationPolicyAccessGranted",
+    "ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS"
+)
+
+/** Notification-listener and ranking words beside the previous audit set. (v0.1.379 notiflistener audit). */
+internal val JAVA_NOTIFLISTENER_WORDS = JAVA_DREAM_WORDS + setOf(
+    "RankingMap", "onNotificationPosted", "onNotificationRemoved", "onNotificationRankingUpdate",
+    "onListenerConnected", "onListenerDisconnected", "onNotificationChannelModified", "onNotificationChannelGroupModified",
+    "onInterruptionFilterChanged", "onListenerHintsChanged", "getActiveNotifications", "getSnoozedNotifications",
+    "getCurrentRanking", "cancelNotification", "cancelAllNotifications", "snoozeNotification",
+    "requestListenerHints", "requestRebind", "requestUnbind", "getNotificationChannel",
+    "getNotificationChannels", "getNotificationChannelGroups", "updateNotificationChannelFromPrivilegedListener", "BIND_NOTIFICATION_LISTENER_SERVICE",
+    "ACTION_NOTIFICATION_LISTENER_SETTINGS", "ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS", "HINT_HOST_DISABLE_EFFECTS", "HINT_HOST_DISABLE_CALL_EFFECTS",
+    "HINT_HOST_DISABLE_NOTIFICATION_EFFECTS", "REASON_CLICK", "REASON_CANCEL", "REASON_CANCEL_ALL",
+    "REASON_ERROR", "REASON_PACKAGE_CHANGED", "REASON_USER_STOPPED", "REASON_PACKAGE_BANNED",
+    "REASON_APP_CANCEL", "REASON_APP_CANCEL_ALL", "REASON_LISTENER_CANCEL", "REASON_LISTENER_CANCEL_ALL",
+    "REASON_GROUP_SUMMARY_CANCELED", "REASON_GROUP_OPTIMIZATION", "REASON_PACKAGE_SUSPENDED", "REASON_PROFILE_TURNED_OFF",
+    "REASON_UNAUTOBUNDLED", "REASON_CHANNEL_BANNED", "REASON_SNOOZED", "REASON_TIMEOUT",
+    "REASON_CHANNEL_REMOVED", "REASON_CLEAR_DATA", "REASON_ASSISTANT_CANCEL", "SUPPRESSED_EFFECT_SCREEN_OFF",
+    "SUPPRESSED_EFFECT_SCREEN_ON", "SUPPRESSED_EFFECT_STATUS_BAR", "SUPPRESSED_EFFECT_PEEK", "SUPPRESSED_EFFECT_AMBIENT",
+    "SUPPRESSED_EFFECT_NOTIFICATION_LIST", "SUPPRESSED_EFFECT_BADGE", "SUPPRESSED_EFFECT_LIGHTS", "SUPPRESSED_EFFECTS_ALL",
+    "INTERRUPTION_FILTER_NONE", "INTERRUPTION_FILTER_PRIORITY", "INTERRUPTION_FILTER_ALL", "INTERRUPTION_FILTER_ALARMS",
+    "INTERRUPTION_FILTER_UNKNOWN", "getImportance", "getImportanceExplanation", "getOverrideGroupKey",
+    "getVisibilityOverride", "getSuppressedVisualEffects", "getLastAudiblyAlertedMillis", "getUserSentiment",
+    "getRankingAdjustment", "canShowBadge", "getSmartActions", "getPostTime",
+    "isClearable", "getInitialPid", "ConditionProviderService", "NotificationAssistantService",
+    "INotificationManager", "INotificationListener", "NotificationManagerService", "NotificationListeners",
+    "NotificationEntry", "NotificationRecord", "NotificationHistory", "NotificationStats",
+    "setInterruptionFilter", "getNotificationPolicy", "setNotificationPolicy", "isNotificationPolicyAccessGranted",
+    "ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS"
+)
+
+/** Notification-listener and ranking words beside the previous audit set. (v0.1.379 notiflistener audit). */
+internal val SCALA_NOTIFLISTENER_WORDS = SCALA_DREAM_WORDS + setOf(
+    "RankingMap", "onNotificationPosted", "onNotificationRemoved", "onNotificationRankingUpdate",
+    "onListenerConnected", "onListenerDisconnected", "onNotificationChannelModified", "onNotificationChannelGroupModified",
+    "onInterruptionFilterChanged", "onListenerHintsChanged", "getActiveNotifications", "getSnoozedNotifications",
+    "getCurrentRanking", "cancelNotification", "cancelAllNotifications", "snoozeNotification",
+    "requestListenerHints", "requestRebind", "requestUnbind", "getNotificationChannel",
+    "getNotificationChannels", "getNotificationChannelGroups", "updateNotificationChannelFromPrivilegedListener", "BIND_NOTIFICATION_LISTENER_SERVICE",
+    "ACTION_NOTIFICATION_LISTENER_SETTINGS", "ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS", "HINT_HOST_DISABLE_EFFECTS", "HINT_HOST_DISABLE_CALL_EFFECTS",
+    "HINT_HOST_DISABLE_NOTIFICATION_EFFECTS", "REASON_CLICK", "REASON_CANCEL", "REASON_CANCEL_ALL",
+    "REASON_ERROR", "REASON_PACKAGE_CHANGED", "REASON_USER_STOPPED", "REASON_PACKAGE_BANNED",
+    "REASON_APP_CANCEL", "REASON_APP_CANCEL_ALL", "REASON_LISTENER_CANCEL", "REASON_LISTENER_CANCEL_ALL",
+    "REASON_GROUP_SUMMARY_CANCELED", "REASON_GROUP_OPTIMIZATION", "REASON_PACKAGE_SUSPENDED", "REASON_PROFILE_TURNED_OFF",
+    "REASON_UNAUTOBUNDLED", "REASON_CHANNEL_BANNED", "REASON_SNOOZED", "REASON_TIMEOUT",
+    "REASON_CHANNEL_REMOVED", "REASON_CLEAR_DATA", "REASON_ASSISTANT_CANCEL", "SUPPRESSED_EFFECT_SCREEN_OFF",
+    "SUPPRESSED_EFFECT_SCREEN_ON", "SUPPRESSED_EFFECT_STATUS_BAR", "SUPPRESSED_EFFECT_PEEK", "SUPPRESSED_EFFECT_AMBIENT",
+    "SUPPRESSED_EFFECT_NOTIFICATION_LIST", "SUPPRESSED_EFFECT_BADGE", "SUPPRESSED_EFFECT_LIGHTS", "SUPPRESSED_EFFECTS_ALL",
+    "INTERRUPTION_FILTER_NONE", "INTERRUPTION_FILTER_PRIORITY", "INTERRUPTION_FILTER_ALL", "INTERRUPTION_FILTER_ALARMS",
+    "INTERRUPTION_FILTER_UNKNOWN", "getImportance", "getImportanceExplanation", "getOverrideGroupKey",
+    "getVisibilityOverride", "getSuppressedVisualEffects", "getLastAudiblyAlertedMillis", "getUserSentiment",
+    "getRankingAdjustment", "canShowBadge", "getSmartActions", "getPostTime",
+    "isClearable", "getInitialPid", "ConditionProviderService", "NotificationAssistantService",
+    "INotificationManager", "INotificationListener", "NotificationManagerService", "NotificationListeners",
+    "NotificationEntry", "NotificationRecord", "NotificationHistory", "NotificationStats",
+    "setInterruptionFilter", "getNotificationPolicy", "setNotificationPolicy", "isNotificationPolicyAccessGranted",
+    "ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS"
+)
+
+/** Notification-listener and ranking words beside the previous audit set. (v0.1.379 notiflistener audit). */
+internal val GROOVY_NOTIFLISTENER_WORDS = GROOVY_DREAM_WORDS + setOf(
+    "RankingMap", "onNotificationPosted", "onNotificationRemoved", "onNotificationRankingUpdate",
+    "onListenerConnected", "onListenerDisconnected", "onNotificationChannelModified", "onNotificationChannelGroupModified",
+    "onInterruptionFilterChanged", "onListenerHintsChanged", "getActiveNotifications", "getSnoozedNotifications",
+    "getCurrentRanking", "cancelNotification", "cancelAllNotifications", "snoozeNotification",
+    "requestListenerHints", "requestRebind", "requestUnbind", "getNotificationChannel",
+    "getNotificationChannels", "getNotificationChannelGroups", "updateNotificationChannelFromPrivilegedListener", "BIND_NOTIFICATION_LISTENER_SERVICE",
+    "ACTION_NOTIFICATION_LISTENER_SETTINGS", "ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS", "HINT_HOST_DISABLE_EFFECTS", "HINT_HOST_DISABLE_CALL_EFFECTS",
+    "HINT_HOST_DISABLE_NOTIFICATION_EFFECTS", "REASON_CLICK", "REASON_CANCEL", "REASON_CANCEL_ALL",
+    "REASON_ERROR", "REASON_PACKAGE_CHANGED", "REASON_USER_STOPPED", "REASON_PACKAGE_BANNED",
+    "REASON_APP_CANCEL", "REASON_APP_CANCEL_ALL", "REASON_LISTENER_CANCEL", "REASON_LISTENER_CANCEL_ALL",
+    "REASON_GROUP_SUMMARY_CANCELED", "REASON_GROUP_OPTIMIZATION", "REASON_PACKAGE_SUSPENDED", "REASON_PROFILE_TURNED_OFF",
+    "REASON_UNAUTOBUNDLED", "REASON_CHANNEL_BANNED", "REASON_SNOOZED", "REASON_TIMEOUT",
+    "REASON_CHANNEL_REMOVED", "REASON_CLEAR_DATA", "REASON_ASSISTANT_CANCEL", "SUPPRESSED_EFFECT_SCREEN_OFF",
+    "SUPPRESSED_EFFECT_SCREEN_ON", "SUPPRESSED_EFFECT_STATUS_BAR", "SUPPRESSED_EFFECT_PEEK", "SUPPRESSED_EFFECT_AMBIENT",
+    "SUPPRESSED_EFFECT_NOTIFICATION_LIST", "SUPPRESSED_EFFECT_BADGE", "SUPPRESSED_EFFECT_LIGHTS", "SUPPRESSED_EFFECTS_ALL",
+    "INTERRUPTION_FILTER_NONE", "INTERRUPTION_FILTER_PRIORITY", "INTERRUPTION_FILTER_ALL", "INTERRUPTION_FILTER_ALARMS",
+    "INTERRUPTION_FILTER_UNKNOWN", "getImportance", "getImportanceExplanation", "getOverrideGroupKey",
+    "getVisibilityOverride", "getSuppressedVisualEffects", "getLastAudiblyAlertedMillis", "getUserSentiment",
+    "getRankingAdjustment", "canShowBadge", "getSmartActions", "getPostTime",
+    "isClearable", "getInitialPid", "ConditionProviderService", "NotificationAssistantService",
+    "INotificationManager", "INotificationListener", "NotificationManagerService", "NotificationListeners",
+    "NotificationEntry", "NotificationRecord", "NotificationHistory", "NotificationStats",
+    "setInterruptionFilter", "getNotificationPolicy", "setNotificationPolicy", "isNotificationPolicyAccessGranted",
+    "ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS"
+)
