@@ -2410,3 +2410,131 @@ internal val OBJECTIVE_C_NEARBY_WORDS = OBJECTIVE_C_TELEPHONY_WORDS + setOf(
     "MCSessionStateConnecting", "MCSessionStateConnected", "MCEncryptionNone", "MCEncryptionOptional",
     "MCEncryptionRequired"
 )
+
+/** Autofill framework words beside the previous audit set. (v0.1.370 autofill audit). */
+internal val KOTLIN_AUTOFILL_WORDS = KOTLIN_NEARBY_WORDS + setOf(
+    "AutofillManager", "AutofillService", "AutofillCallback", "AutofillId",
+    "AutofillValue", "FillRequest", "FillResponse", "FillContext",
+    "FillCallback", "FillEventHistory", "SaveRequest", "SaveInfo",
+    "SaveCallback", "Dataset", "InlinePresentation", "UserData",
+    "FieldClassification", "ViewStructure", "ViewNode", "WindowNode",
+    "HtmlInfo", "HintConstants", "AutofillNode", "AutofillTree",
+    "AutofillType", "LocalAutofill", "LocalAutofillTree", "onFillRequest",
+    "onSaveRequest", "getFillEventHistory", "requestAutofill", "notifyViewEntered",
+    "notifyViewExited", "notifyValueChanged", "hasEnabledAutofillServices", "isAutofillSupported",
+    "disableAutofillServices", "getAutofillServiceComponentName", "setAutofillHints", "getAutofillHints",
+    "setImportantForAutofill", "addDataset", "setSaveInfo", "getFillContexts",
+    "getInlineSuggestionsRequest", "AUTOFILL_HINT_USERNAME", "AUTOFILL_HINT_PASSWORD", "AUTOFILL_HINT_NEW_USERNAME",
+    "AUTOFILL_HINT_NEW_PASSWORD", "AUTOFILL_HINT_EMAIL_ADDRESS", "AUTOFILL_HINT_PERSON_NAME", "AUTOFILL_HINT_PHONE",
+    "AUTOFILL_HINT_POSTAL_ADDRESS", "AUTOFILL_HINT_POSTAL_CODE", "AUTOFILL_HINT_CREDIT_CARD_NUMBER", "AUTOFILL_HINT_CREDIT_CARD_SECURITY_CODE",
+    "AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_DATE", "AUTOFILL_HINT_SMS_OTP", "IMPORTANT_FOR_AUTOFILL_AUTO", "IMPORTANT_FOR_AUTOFILL_YES",
+    "IMPORTANT_FOR_AUTOFILL_NO", "IMPORTANT_FOR_AUTOFILL_YES_EXCLUDE_DESCENDANTS", "IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS", "AUTOFILL_TYPE_TEXT",
+    "AUTOFILL_TYPE_LIST", "AUTOFILL_TYPE_DATE", "AUTOFILL_TYPE_TOGGLE", "SAVE_DATA_TYPE_USERNAME",
+    "SAVE_DATA_TYPE_PASSWORD", "RegexValidator", "LuhnChecksumValidator", "CharSequenceTransformation",
+    "DateTransformation", "TextValueSanitizer", "LocalAutofillManager", "ContentType",
+    "ContentDataType", "FillableData", "requestAutofillForNode", "cancelAutofillForNode",
+    "performAutofill", "EXTRA_FILL_RESPONSE", "EXTRA_AUTHENTICATION_RESULT", "EXTRA_ASSIST_STRUCTURE",
+    "ACTION_REQUEST_SET_AUTOFILL_SERVICE", "BIND_AUTOFILL_SERVICE", "FLAG_MANUAL_REQUEST", "FLAG_COMPATIBILITY_MODE_REQUEST",
+    "SAVE_DATA_TYPE_EMAIL_ADDRESS", "SAVE_DATA_TYPE_CREDIT_CARD", "SAVE_DATA_TYPE_ADDRESS", "SAVE_DATA_TYPE_GENERIC"
+)
+
+/** Autofill framework words beside the previous audit set. (v0.1.370 autofill audit). */
+internal val JAVA_AUTOFILL_WORDS = JAVA_NEARBY_WORDS + setOf(
+    "AutofillManager", "AutofillService", "AutofillCallback", "AutofillId",
+    "AutofillValue", "FillRequest", "FillResponse", "FillContext",
+    "FillCallback", "FillEventHistory", "SaveRequest", "SaveInfo",
+    "SaveCallback", "Dataset", "InlinePresentation", "UserData",
+    "FieldClassification", "ViewStructure", "ViewNode", "WindowNode",
+    "HtmlInfo", "HintConstants", "AutofillNode", "AutofillTree",
+    "AutofillType", "LocalAutofill", "LocalAutofillTree", "onFillRequest",
+    "onSaveRequest", "getFillEventHistory", "requestAutofill", "notifyViewEntered",
+    "notifyViewExited", "notifyValueChanged", "hasEnabledAutofillServices", "isAutofillSupported",
+    "disableAutofillServices", "getAutofillServiceComponentName", "setAutofillHints", "getAutofillHints",
+    "setImportantForAutofill", "addDataset", "setSaveInfo", "getFillContexts",
+    "getInlineSuggestionsRequest", "AUTOFILL_HINT_USERNAME", "AUTOFILL_HINT_PASSWORD", "AUTOFILL_HINT_NEW_USERNAME",
+    "AUTOFILL_HINT_NEW_PASSWORD", "AUTOFILL_HINT_EMAIL_ADDRESS", "AUTOFILL_HINT_PERSON_NAME", "AUTOFILL_HINT_PHONE",
+    "AUTOFILL_HINT_POSTAL_ADDRESS", "AUTOFILL_HINT_POSTAL_CODE", "AUTOFILL_HINT_CREDIT_CARD_NUMBER", "AUTOFILL_HINT_CREDIT_CARD_SECURITY_CODE",
+    "AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_DATE", "AUTOFILL_HINT_SMS_OTP", "IMPORTANT_FOR_AUTOFILL_AUTO", "IMPORTANT_FOR_AUTOFILL_YES",
+    "IMPORTANT_FOR_AUTOFILL_NO", "IMPORTANT_FOR_AUTOFILL_YES_EXCLUDE_DESCENDANTS", "IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS", "AUTOFILL_TYPE_TEXT",
+    "AUTOFILL_TYPE_LIST", "AUTOFILL_TYPE_DATE", "AUTOFILL_TYPE_TOGGLE", "SAVE_DATA_TYPE_USERNAME",
+    "SAVE_DATA_TYPE_PASSWORD", "RegexValidator", "LuhnChecksumValidator", "CharSequenceTransformation",
+    "DateTransformation", "TextValueSanitizer", "LocalAutofillManager", "ContentType",
+    "ContentDataType", "FillableData", "requestAutofillForNode", "cancelAutofillForNode",
+    "performAutofill", "EXTRA_FILL_RESPONSE", "EXTRA_AUTHENTICATION_RESULT", "EXTRA_ASSIST_STRUCTURE",
+    "ACTION_REQUEST_SET_AUTOFILL_SERVICE", "BIND_AUTOFILL_SERVICE", "FLAG_MANUAL_REQUEST", "FLAG_COMPATIBILITY_MODE_REQUEST",
+    "SAVE_DATA_TYPE_EMAIL_ADDRESS", "SAVE_DATA_TYPE_CREDIT_CARD", "SAVE_DATA_TYPE_ADDRESS", "SAVE_DATA_TYPE_GENERIC"
+)
+
+/** Autofill framework words beside the previous audit set. (v0.1.370 autofill audit). */
+internal val SWIFT_AUTOFILL_WORDS = SWIFT_NEARBY_WORDS + setOf(
+    "ASAuthorizationPasswordProvider", "ASCredentialProviderViewController", "ASCredentialProviderExtensionContext", "ASPasswordCredential",
+    "prepareCredentialList", "provideCredentialWithoutUserInteraction", "prepareInterfaceToProvideCredential", "prepareInterfaceForExtensionConfiguration",
+    "saveCredentialIdentities", "removeCredentialIdentities", "removeAllCredentialIdentities", "replaceCredentialIdentities",
+    "completeExtensionConfigurationRequest", "completeAssertionRequest", "completeRegistrationRequest", "completeOneTimeCodeRequest",
+    "ASCredentialUpdater", "ASSettingsHelper", "ASExtensionErrorDomain", "ASOneTimeCodeCredentialIdentity",
+    "supportsIncrementalAuthorization"
+)
+
+/** Autofill framework words beside the previous audit set. (v0.1.370 autofill audit). */
+internal val SCALA_AUTOFILL_WORDS = SCALA_NEARBY_WORDS + setOf(
+    "AutofillManager", "AutofillService", "AutofillCallback", "AutofillId",
+    "AutofillValue", "FillRequest", "FillResponse", "FillContext",
+    "FillCallback", "FillEventHistory", "SaveRequest", "SaveInfo",
+    "SaveCallback", "Dataset", "InlinePresentation", "UserData",
+    "FieldClassification", "ViewStructure", "ViewNode", "WindowNode",
+    "HtmlInfo", "HintConstants", "AutofillNode", "AutofillTree",
+    "AutofillType", "LocalAutofill", "LocalAutofillTree", "onFillRequest",
+    "onSaveRequest", "getFillEventHistory", "requestAutofill", "notifyViewEntered",
+    "notifyViewExited", "notifyValueChanged", "hasEnabledAutofillServices", "isAutofillSupported",
+    "disableAutofillServices", "getAutofillServiceComponentName", "setAutofillHints", "getAutofillHints",
+    "setImportantForAutofill", "addDataset", "setSaveInfo", "getFillContexts",
+    "getInlineSuggestionsRequest", "AUTOFILL_HINT_USERNAME", "AUTOFILL_HINT_PASSWORD", "AUTOFILL_HINT_NEW_USERNAME",
+    "AUTOFILL_HINT_NEW_PASSWORD", "AUTOFILL_HINT_EMAIL_ADDRESS", "AUTOFILL_HINT_PERSON_NAME", "AUTOFILL_HINT_PHONE",
+    "AUTOFILL_HINT_POSTAL_ADDRESS", "AUTOFILL_HINT_POSTAL_CODE", "AUTOFILL_HINT_CREDIT_CARD_NUMBER", "AUTOFILL_HINT_CREDIT_CARD_SECURITY_CODE",
+    "AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_DATE", "AUTOFILL_HINT_SMS_OTP", "IMPORTANT_FOR_AUTOFILL_AUTO", "IMPORTANT_FOR_AUTOFILL_YES",
+    "IMPORTANT_FOR_AUTOFILL_NO", "IMPORTANT_FOR_AUTOFILL_YES_EXCLUDE_DESCENDANTS", "IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS", "AUTOFILL_TYPE_TEXT",
+    "AUTOFILL_TYPE_LIST", "AUTOFILL_TYPE_DATE", "AUTOFILL_TYPE_TOGGLE", "SAVE_DATA_TYPE_USERNAME",
+    "SAVE_DATA_TYPE_PASSWORD", "RegexValidator", "LuhnChecksumValidator", "CharSequenceTransformation",
+    "DateTransformation", "TextValueSanitizer", "LocalAutofillManager", "ContentType",
+    "ContentDataType", "FillableData", "requestAutofillForNode", "cancelAutofillForNode",
+    "performAutofill", "EXTRA_FILL_RESPONSE", "EXTRA_AUTHENTICATION_RESULT", "EXTRA_ASSIST_STRUCTURE",
+    "ACTION_REQUEST_SET_AUTOFILL_SERVICE", "BIND_AUTOFILL_SERVICE", "FLAG_MANUAL_REQUEST", "FLAG_COMPATIBILITY_MODE_REQUEST",
+    "SAVE_DATA_TYPE_EMAIL_ADDRESS", "SAVE_DATA_TYPE_CREDIT_CARD", "SAVE_DATA_TYPE_ADDRESS", "SAVE_DATA_TYPE_GENERIC"
+)
+
+/** Autofill framework words beside the previous audit set. (v0.1.370 autofill audit). */
+internal val GROOVY_AUTOFILL_WORDS = GROOVY_NEARBY_WORDS + setOf(
+    "AutofillManager", "AutofillService", "AutofillCallback", "AutofillId",
+    "AutofillValue", "FillRequest", "FillResponse", "FillContext",
+    "FillCallback", "FillEventHistory", "SaveRequest", "SaveInfo",
+    "SaveCallback", "Dataset", "InlinePresentation", "UserData",
+    "FieldClassification", "ViewStructure", "ViewNode", "WindowNode",
+    "HtmlInfo", "HintConstants", "AutofillNode", "AutofillTree",
+    "AutofillType", "LocalAutofill", "LocalAutofillTree", "onFillRequest",
+    "onSaveRequest", "getFillEventHistory", "requestAutofill", "notifyViewEntered",
+    "notifyViewExited", "notifyValueChanged", "hasEnabledAutofillServices", "isAutofillSupported",
+    "disableAutofillServices", "getAutofillServiceComponentName", "setAutofillHints", "getAutofillHints",
+    "setImportantForAutofill", "addDataset", "setSaveInfo", "getFillContexts",
+    "getInlineSuggestionsRequest", "AUTOFILL_HINT_USERNAME", "AUTOFILL_HINT_PASSWORD", "AUTOFILL_HINT_NEW_USERNAME",
+    "AUTOFILL_HINT_NEW_PASSWORD", "AUTOFILL_HINT_EMAIL_ADDRESS", "AUTOFILL_HINT_PERSON_NAME", "AUTOFILL_HINT_PHONE",
+    "AUTOFILL_HINT_POSTAL_ADDRESS", "AUTOFILL_HINT_POSTAL_CODE", "AUTOFILL_HINT_CREDIT_CARD_NUMBER", "AUTOFILL_HINT_CREDIT_CARD_SECURITY_CODE",
+    "AUTOFILL_HINT_CREDIT_CARD_EXPIRATION_DATE", "AUTOFILL_HINT_SMS_OTP", "IMPORTANT_FOR_AUTOFILL_AUTO", "IMPORTANT_FOR_AUTOFILL_YES",
+    "IMPORTANT_FOR_AUTOFILL_NO", "IMPORTANT_FOR_AUTOFILL_YES_EXCLUDE_DESCENDANTS", "IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS", "AUTOFILL_TYPE_TEXT",
+    "AUTOFILL_TYPE_LIST", "AUTOFILL_TYPE_DATE", "AUTOFILL_TYPE_TOGGLE", "SAVE_DATA_TYPE_USERNAME",
+    "SAVE_DATA_TYPE_PASSWORD", "RegexValidator", "LuhnChecksumValidator", "CharSequenceTransformation",
+    "DateTransformation", "TextValueSanitizer", "LocalAutofillManager", "ContentType",
+    "ContentDataType", "FillableData", "requestAutofillForNode", "cancelAutofillForNode",
+    "performAutofill", "EXTRA_FILL_RESPONSE", "EXTRA_AUTHENTICATION_RESULT", "EXTRA_ASSIST_STRUCTURE",
+    "ACTION_REQUEST_SET_AUTOFILL_SERVICE", "BIND_AUTOFILL_SERVICE", "FLAG_MANUAL_REQUEST", "FLAG_COMPATIBILITY_MODE_REQUEST",
+    "SAVE_DATA_TYPE_EMAIL_ADDRESS", "SAVE_DATA_TYPE_CREDIT_CARD", "SAVE_DATA_TYPE_ADDRESS", "SAVE_DATA_TYPE_GENERIC"
+)
+
+/** Autofill framework words beside the previous audit set. (v0.1.370 autofill audit). */
+internal val OBJECTIVE_C_AUTOFILL_WORDS = OBJECTIVE_C_NEARBY_WORDS + setOf(
+    "ASAuthorizationPasswordProvider", "ASCredentialProviderViewController", "ASCredentialProviderExtensionContext", "ASPasswordCredential",
+    "prepareCredentialListForServiceIdentifiers", "provideCredentialWithoutUserInteractionForCredentialIdentity", "prepareInterfaceToProvideCredentialForCredentialIdentity", "prepareInterfaceForExtensionConfiguration",
+    "completeRequestWithSelectedCredential", "cancelRequestWithError", "completeExtensionConfigurationRequest", "sharedStore",
+    "getStateWithCompletionHandler", "saveCredentialIdentities", "removeCredentialIdentities", "removeAllCredentialIdentities",
+    "replaceCredentialIdentities", "ASCredentialUpdater", "ASSettingsHelper", "ASExtensionErrorDomain",
+    "ASOneTimeCodeCredentialIdentity", "supportsIncrementalAuthorization"
+)
