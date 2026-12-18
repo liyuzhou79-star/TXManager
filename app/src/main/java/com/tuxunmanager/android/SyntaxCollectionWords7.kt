@@ -170,3 +170,113 @@ internal val OBJECTIVE_C_INPUT_WORDS = OBJECTIVE_C_AUTOFILL_WORDS + setOf(
     "mouseDown", "mouseUp", "mouseDragged", "rightMouseDown",
     "scrollWheel", "pointerInteraction", "regionForRequest", "styleForRegion"
 )
+
+/** Geofence and activity-recognition words beside the previous audit set. (v0.1.373 geofence audit). */
+internal val KOTLIN_GEOFENCE_WORDS = KOTLIN_INPUT_WORDS + setOf(
+    "GeofencingEvent", "GeofenceStatusCodes", "LocationServices", "ActivityRecognition",
+    "DetectedActivity", "ActivityTransition", "ActivityTransitionRequest", "ActivityTransitionEvent",
+    "ActivityTransitionResult", "ActivityRecognitionResult", "getGeofencingClient", "addGeofences",
+    "removeGeofences", "addGeofence", "setInitialTrigger", "setNotificationResponsiveness",
+    "setLoiteringDelay", "setExpirationDuration", "setCircularRegion", "setRequestId",
+    "setTransitionTypes", "getTriggeringGeofences", "getTriggeringLocation", "getGeofenceTransition",
+    "requestActivityUpdates", "removeActivityUpdates", "requestActivityTransitionUpdates", "removeActivityTransitionUpdates",
+    "getMostProbableActivity", "getProbableActivities", "getConfidence", "getActivityType",
+    "getTransitionType", "getElapsedRealTimeNanos", "getElapsedRealtimeMillis", "getTransitionEvents",
+    "getActivityTransitions", "setActivityType", "setActivityTransition", "GEOFENCE_TRANSITION_ENTER",
+    "GEOFENCE_TRANSITION_EXIT", "GEOFENCE_TRANSITION_DWELL", "INITIAL_TRIGGER_ENTER", "INITIAL_TRIGGER_EXIT",
+    "INITIAL_TRIGGER_DWELL", "NEVER_EXPIRE", "GEOFENCE_NOT_AVAILABLE", "GEOFENCE_TOO_MANY_GEOFENCES",
+    "GEOFENCE_TOO_MANY_PENDING_INTENTS", "IN_VEHICLE", "ON_BICYCLE", "ON_FOOT",
+    "STILL", "UNKNOWN", "TILTING", "WALKING",
+    "RUNNING", "ACTIVITY_TRANSITION_ENTER", "ACTIVITY_TRANSITION_EXIT", "GeofencingApi",
+    "ActivityRecognitionApi", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
+    "ACTIVITY_RECOGNITION", "BODY_SENSORS", "GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION", "getFusedLocationProviderClient",
+    "getSettingsClient", "SettingsClient", "getActivityRecognitionClient"
+)
+
+/** Geofence and activity-recognition words beside the previous audit set. (v0.1.373 geofence audit). */
+internal val JAVA_GEOFENCE_WORDS = JAVA_INPUT_WORDS + setOf(
+    "GeofencingEvent", "GeofenceStatusCodes", "LocationServices", "ActivityRecognition",
+    "DetectedActivity", "ActivityTransition", "ActivityTransitionRequest", "ActivityTransitionEvent",
+    "ActivityTransitionResult", "ActivityRecognitionResult", "getGeofencingClient", "addGeofences",
+    "removeGeofences", "addGeofence", "setInitialTrigger", "setNotificationResponsiveness",
+    "setLoiteringDelay", "setExpirationDuration", "setCircularRegion", "setRequestId",
+    "setTransitionTypes", "getTriggeringGeofences", "getTriggeringLocation", "getGeofenceTransition",
+    "requestActivityUpdates", "removeActivityUpdates", "requestActivityTransitionUpdates", "removeActivityTransitionUpdates",
+    "getMostProbableActivity", "getProbableActivities", "getConfidence", "getActivityType",
+    "getTransitionType", "getElapsedRealTimeNanos", "getElapsedRealtimeMillis", "getTransitionEvents",
+    "getActivityTransitions", "setActivityType", "setActivityTransition", "GEOFENCE_TRANSITION_ENTER",
+    "GEOFENCE_TRANSITION_EXIT", "GEOFENCE_TRANSITION_DWELL", "INITIAL_TRIGGER_ENTER", "INITIAL_TRIGGER_EXIT",
+    "INITIAL_TRIGGER_DWELL", "NEVER_EXPIRE", "GEOFENCE_NOT_AVAILABLE", "GEOFENCE_TOO_MANY_GEOFENCES",
+    "GEOFENCE_TOO_MANY_PENDING_INTENTS", "IN_VEHICLE", "ON_BICYCLE", "ON_FOOT",
+    "STILL", "UNKNOWN", "TILTING", "WALKING",
+    "RUNNING", "ACTIVITY_TRANSITION_ENTER", "ACTIVITY_TRANSITION_EXIT", "GeofencingApi",
+    "ActivityRecognitionApi", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
+    "ACTIVITY_RECOGNITION", "BODY_SENSORS", "GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION", "getFusedLocationProviderClient",
+    "getSettingsClient", "SettingsClient", "getActivityRecognitionClient"
+)
+
+/** Geofence and activity-recognition words beside the previous audit set. (v0.1.373 geofence audit). */
+internal val SWIFT_GEOFENCE_WORDS = SWIFT_INPUT_WORDS + setOf(
+    "CLMonitor", "CLServiceSession", "CLBackgroundActivitySession", "CMMotionActivity",
+    "CLRegionState", "CMMotionActivityConfidence", "startMonitoring", "stopMonitoring",
+    "monitoredRegions", "maximumRegionMonitoringDistance", "requestState", "didEnterRegion",
+    "didExitRegion", "didStartMonitoringFor", "monitoringDidFailFor", "didDetermineState",
+    "notifyOnEntry", "notifyOnExit", "queryActivityStarting", "startActivityUpdates",
+    "stopActivityUpdates", "isActivityAvailable", "isMonitoringAvailable", "deferredLocationUpdatesAvailable",
+    "locationManagerDidChangeAuthorization"
+)
+
+/** Geofence and activity-recognition words beside the previous audit set. (v0.1.373 geofence audit). */
+internal val SCALA_GEOFENCE_WORDS = SCALA_INPUT_WORDS + setOf(
+    "GeofencingEvent", "GeofenceStatusCodes", "LocationServices", "ActivityRecognition",
+    "DetectedActivity", "ActivityTransition", "ActivityTransitionRequest", "ActivityTransitionEvent",
+    "ActivityTransitionResult", "ActivityRecognitionResult", "getGeofencingClient", "addGeofences",
+    "removeGeofences", "addGeofence", "setInitialTrigger", "setNotificationResponsiveness",
+    "setLoiteringDelay", "setExpirationDuration", "setCircularRegion", "setRequestId",
+    "setTransitionTypes", "getTriggeringGeofences", "getTriggeringLocation", "getGeofenceTransition",
+    "requestActivityUpdates", "removeActivityUpdates", "requestActivityTransitionUpdates", "removeActivityTransitionUpdates",
+    "getMostProbableActivity", "getProbableActivities", "getConfidence", "getActivityType",
+    "getTransitionType", "getElapsedRealTimeNanos", "getElapsedRealtimeMillis", "getTransitionEvents",
+    "getActivityTransitions", "setActivityType", "setActivityTransition", "GEOFENCE_TRANSITION_ENTER",
+    "GEOFENCE_TRANSITION_EXIT", "GEOFENCE_TRANSITION_DWELL", "INITIAL_TRIGGER_ENTER", "INITIAL_TRIGGER_EXIT",
+    "INITIAL_TRIGGER_DWELL", "NEVER_EXPIRE", "GEOFENCE_NOT_AVAILABLE", "GEOFENCE_TOO_MANY_GEOFENCES",
+    "GEOFENCE_TOO_MANY_PENDING_INTENTS", "IN_VEHICLE", "ON_BICYCLE", "ON_FOOT",
+    "STILL", "UNKNOWN", "TILTING", "WALKING",
+    "RUNNING", "ACTIVITY_TRANSITION_ENTER", "ACTIVITY_TRANSITION_EXIT", "GeofencingApi",
+    "ActivityRecognitionApi", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
+    "ACTIVITY_RECOGNITION", "BODY_SENSORS", "GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION", "getFusedLocationProviderClient",
+    "getSettingsClient", "SettingsClient", "getActivityRecognitionClient"
+)
+
+/** Geofence and activity-recognition words beside the previous audit set. (v0.1.373 geofence audit). */
+internal val GROOVY_GEOFENCE_WORDS = GROOVY_INPUT_WORDS + setOf(
+    "GeofencingEvent", "GeofenceStatusCodes", "LocationServices", "ActivityRecognition",
+    "DetectedActivity", "ActivityTransition", "ActivityTransitionRequest", "ActivityTransitionEvent",
+    "ActivityTransitionResult", "ActivityRecognitionResult", "getGeofencingClient", "addGeofences",
+    "removeGeofences", "addGeofence", "setInitialTrigger", "setNotificationResponsiveness",
+    "setLoiteringDelay", "setExpirationDuration", "setCircularRegion", "setRequestId",
+    "setTransitionTypes", "getTriggeringGeofences", "getTriggeringLocation", "getGeofenceTransition",
+    "requestActivityUpdates", "removeActivityUpdates", "requestActivityTransitionUpdates", "removeActivityTransitionUpdates",
+    "getMostProbableActivity", "getProbableActivities", "getConfidence", "getActivityType",
+    "getTransitionType", "getElapsedRealTimeNanos", "getElapsedRealtimeMillis", "getTransitionEvents",
+    "getActivityTransitions", "setActivityType", "setActivityTransition", "GEOFENCE_TRANSITION_ENTER",
+    "GEOFENCE_TRANSITION_EXIT", "GEOFENCE_TRANSITION_DWELL", "INITIAL_TRIGGER_ENTER", "INITIAL_TRIGGER_EXIT",
+    "INITIAL_TRIGGER_DWELL", "NEVER_EXPIRE", "GEOFENCE_NOT_AVAILABLE", "GEOFENCE_TOO_MANY_GEOFENCES",
+    "GEOFENCE_TOO_MANY_PENDING_INTENTS", "IN_VEHICLE", "ON_BICYCLE", "ON_FOOT",
+    "STILL", "UNKNOWN", "TILTING", "WALKING",
+    "RUNNING", "ACTIVITY_TRANSITION_ENTER", "ACTIVITY_TRANSITION_EXIT", "GeofencingApi",
+    "ActivityRecognitionApi", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION",
+    "ACTIVITY_RECOGNITION", "BODY_SENSORS", "GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION", "getFusedLocationProviderClient",
+    "getSettingsClient", "SettingsClient", "getActivityRecognitionClient"
+)
+
+/** Geofence and activity-recognition words beside the previous audit set. (v0.1.373 geofence audit). */
+internal val OBJECTIVE_C_GEOFENCE_WORDS = OBJECTIVE_C_INPUT_WORDS + setOf(
+    "CLBeaconRegion", "CLMonitor", "CLServiceSession", "CLBackgroundActivitySession",
+    "CMMotionActivity", "CLRegionState", "CMMotionActivityConfidence", "startMonitoringForRegion",
+    "stopMonitoringForRegion", "monitoredRegions", "maximumRegionMonitoringDistance", "requestStateForRegion",
+    "didEnterRegion", "didExitRegion", "didStartMonitoringForRegion", "monitoringDidFailForRegion",
+    "didDetermineState", "notifyOnEntry", "notifyOnExit", "containsCoordinate",
+    "queryActivityStartingFromDate", "startActivityUpdatesToQueue", "stopActivityUpdates", "isActivityAvailable",
+    "isMonitoringAvailable", "deferredLocationUpdatesAvailable", "locationManagerDidChangeAuthorization"
+)
