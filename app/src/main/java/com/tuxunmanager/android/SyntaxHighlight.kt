@@ -765,7 +765,7 @@ fun highlightPython(text: String): List<PythonSpan> {
  * on the Scala / Dart built-ins precedent. A user type name
  * stays black — there is no capital-letter rule. */
 private val KOTLIN_KEYWORDS = KOTLIN_COLLECTION_WORDS +
-    KOTLIN_REGEX_WORDS + KOTLIN_USAGE_WORDS + setOf(
+    KOTLIN_REGEX_WORDS + KOTLIN_TELECOM_WORDS + setOf(
     "as", "break", "class", "continue", "do", "else", "false", "for",
     "fun", "if", "in", "interface", "is", "null", "object", "package",
     "return", "super", "this", "throw", "true", "try", "typealias",
@@ -1063,7 +1063,7 @@ fun highlightKotlin(text: String): List<PythonSpan> {
  * Map, the wrapper classes and friends, v0.1.237) on the
  * Groovy built-ins precedent. A user type name stays black. */
 private val JAVA_KEYWORDS = JAVA_COLLECTION_WORDS +
-    JAVA_REGEX_WORDS + JAVA_USAGE_WORDS + setOf(
+    JAVA_REGEX_WORDS + JAVA_TELECOM_WORDS + setOf(
     "abstract", "assert", "boolean", "break", "byte", "case",
     "catch", "char", "class", "const", "continue", "default", "do",
     "double", "else", "enum", "extends", "final", "finally",
@@ -2205,7 +2205,7 @@ private val OBJECTIVE_C_DIRECTIVES = setOf(
  * identifiers and stay out of this table.
  */
 private val OBJECTIVE_C_KEYWORDS = OBJECTIVE_C_REGEX_WORDS +
-    OBJECTIVE_C_VPN_WORDS + setOf(
+    OBJECTIVE_C_TELECOM_WORDS + setOf(
     "auto", "break", "case", "char", "const", "continue",
     "default", "do", "double", "else", "enum", "extern",
     "float", "for", "goto", "if", "inline", "int", "long",
@@ -11543,7 +11543,7 @@ fun highlightPhp(text: String): List<PythonSpan> {
  * friends, v0.1.237) on the Scala / Dart built-ins
  * precedent. A user type name stays black.
  */
-private val SWIFT_KEYWORDS = SWIFT_REGEX_WORDS + SWIFT_VPN_WORDS + setOf(
+private val SWIFT_KEYWORDS = SWIFT_REGEX_WORDS + SWIFT_TELECOM_WORDS + setOf(
     "associatedtype", "class", "deinit", "enum", "extension",
     "fileprivate", "func", "import", "init", "inout",
     "internal", "let", "open", "operator", "private",
@@ -13929,7 +13929,7 @@ fun highlightDart(text: String): List<PythonSpan> {
  * just stays black, it never dyes wrong.
  */
 private val GROOVY_KEYWORDS = GROOVY_REGEX_WORDS +
-    GROOVY_USAGE_WORDS + setOf(
+    GROOVY_TELECOM_WORDS + setOf(
     "abstract", "as", "assert", "boolean", "break",
     "byte", "case", "catch", "char", "class",
     "const", "continue", "def", "default", "do",
@@ -14369,7 +14369,7 @@ fun highlightGroovy(text: String): List<PythonSpan> {
  * stays black, it never dyes wrong.
  */
 private val SCALA_KEYWORDS = SCALA_REGEX_WORDS +
-    SCALA_USAGE_WORDS + setOf(
+    SCALA_TELECOM_WORDS + setOf(
     "abstract", "case", "catch", "class", "def",
     "do", "else", "enum", "export", "extends",
     "false", "final", "finally", "for", "given",
