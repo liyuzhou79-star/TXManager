@@ -1919,3 +1919,104 @@ internal val OBJECTIVE_C_SCANNER_WORDS = OBJECTIVE_C_GAMEPAD_WORDS + setOf(
     "DataScannerViewControllerDelegate", "recognizedItems", "isScanning",
     "startScanning", "stopScanning"
 )
+
+/** Wallet and pass words beside the previous audit set. (v0.1.366 wallet audit). */
+internal val KOTLIN_WALLET_WORDS = KOTLIN_SCANNER_WORDS + setOf(
+    "WalletClient", "WalletOptions", "PaymentMethodToken", "ShippingAddressParameters",
+    "BillingAddressParameters", "PaymentRequest", "loadPaymentData", "isReadyToPay",
+    "setTransactionInfo", "setMerchantInfo", "setAllowedPaymentMethods", "setShippingAddressRequired",
+    "setShippingAddressParameters", "setEmailRequired", "setBillingAddressRequired", "setBillingAddressParameters",
+    "setCardRequirements", "setPaymentMethodTokenizationParameters", "getPaymentMethodToken", "getCardInfo",
+    "getShippingAddress", "ENVIRONMENT_TEST", "ENVIRONMENT_PRODUCTION", "PAYMENT_METHOD_CARD",
+    "PAYMENT_METHOD_TOKENIZED_CARD", "GenericObject", "OfferObject", "LoyaltyObject",
+    "GiftCardObject", "EventTicketObject", "FlightObject", "TransitObject",
+    "WalletObjectsClient", "PassObject", "createWalletObjects", "saveToWallet",
+    "getPaymentData"
+)
+
+/** Wallet and pass words beside the previous audit set. (v0.1.366 wallet audit). */
+internal val JAVA_WALLET_WORDS = JAVA_SCANNER_WORDS + setOf(
+    "WalletClient", "WalletOptions", "PaymentMethodToken", "ShippingAddressParameters",
+    "BillingAddressParameters", "PaymentRequest", "loadPaymentData", "isReadyToPay",
+    "setTransactionInfo", "setMerchantInfo", "setAllowedPaymentMethods", "setShippingAddressRequired",
+    "setShippingAddressParameters", "setEmailRequired", "setBillingAddressRequired", "setBillingAddressParameters",
+    "setCardRequirements", "setPaymentMethodTokenizationParameters", "getPaymentMethodToken", "getCardInfo",
+    "getShippingAddress", "ENVIRONMENT_TEST", "ENVIRONMENT_PRODUCTION", "PAYMENT_METHOD_CARD",
+    "PAYMENT_METHOD_TOKENIZED_CARD", "GenericObject", "OfferObject", "LoyaltyObject",
+    "GiftCardObject", "EventTicketObject", "FlightObject", "TransitObject",
+    "WalletObjectsClient", "PassObject", "createWalletObjects", "saveToWallet",
+    "getPaymentData"
+)
+
+/** Wallet and pass words beside the previous audit set. (v0.1.366 wallet audit). */
+internal val JAVASCRIPT_WALLET_WORDS = JAVASCRIPT_GAMEPAD_WORDS + setOf(
+    "ApplePayCancelEvent", "canMakePayment", "completeMerchantValidation", "completePayment",
+    "completeShippingMethodSelection", "completeShippingContactSelection", "completePaymentMethodSelection", "canMakePayments",
+    "canMakePaymentsWithActiveCard", "openPaymentSetup", "onvalidatemerchant", "onpaymentauthorized",
+    "onshippingmethodselected", "onshippingcontactselected", "onpaymentmethodselected", "onpaymentmethodchange",
+    "onshippingoptionchange", "onshippingaddresschange", "PaymentCredential", "PaymentManager",
+    "PaymentHandler", "PaymentRequestEvent", "CanMakePaymentEvent", "PaymentRequestDetailsUpdate"
+)
+
+/** Wallet and pass words beside the previous audit set. (v0.1.366 wallet audit). */
+internal val SWIFT_WALLET_WORDS = SWIFT_SCANNER_WORDS + setOf(
+    "PKPaymentAuthorizationControllerDelegate", "PKPaymentAuthorizationViewControllerDelegate", "PKAddPassesViewControllerDelegate", "PKAddPaymentPassViewController",
+    "PKAddPaymentPassRequest", "PKAddPaymentPassViewControllerDelegate", "PKPaymentButton", "PKPaymentNetwork",
+    "PKMerchantCapability", "PKPaymentMethodType", "PKPassType", "PKBarcode",
+    "PKLabeledValue", "PKPassField", "PKSecureElementPass", "PKPaymentOrderDetails",
+    "PKRecurringPaymentRequest", "PKDeferredPaymentRequest", "PKAutomaticReloadPaymentRequest", "canMakePayments",
+    "canMakePaymentsUsingNetworks", "addPasses", "containsPass", "openPaymentSetup",
+    "isPassLibraryAvailable", "paymentAuthorizationControllerDidFinish", "didAuthorizePayment", "didSelectShippingMethod",
+    "didSelectPaymentMethod", "didSelectShippingContact", "passTypeIdentifier", "paymentToken",
+    "transactionIdentifier", "paymentData", "paymentMethod", "shippingMethod",
+    "billingContact", "shippingContact", "merchantIdentifier", "supportedNetworks",
+    "merchantCapabilities", "requiredBillingContactFields", "requiredShippingContactFields", "paymentSummaryItems",
+    "PKIdentityPass", "PKAddIdentityDocumentViewController", "PKPaymentMerchantSession", "PKPaymentTokenContext",
+    "PKDisbursementVoucher", "PKPaymentDisbursement", "PKPassLibraryDelegate"
+)
+
+/** Wallet and pass words beside the previous audit set. (v0.1.366 wallet audit). */
+internal val SCALA_WALLET_WORDS = SCALA_SCANNER_WORDS + setOf(
+    "WalletClient", "WalletOptions", "PaymentMethodToken", "ShippingAddressParameters",
+    "BillingAddressParameters", "PaymentRequest", "loadPaymentData", "isReadyToPay",
+    "setTransactionInfo", "setMerchantInfo", "setAllowedPaymentMethods", "setShippingAddressRequired",
+    "setShippingAddressParameters", "setEmailRequired", "setBillingAddressRequired", "setBillingAddressParameters",
+    "setCardRequirements", "setPaymentMethodTokenizationParameters", "getPaymentMethodToken", "getCardInfo",
+    "getShippingAddress", "ENVIRONMENT_TEST", "ENVIRONMENT_PRODUCTION", "PAYMENT_METHOD_CARD",
+    "PAYMENT_METHOD_TOKENIZED_CARD", "GenericObject", "OfferObject", "LoyaltyObject",
+    "GiftCardObject", "EventTicketObject", "FlightObject", "TransitObject",
+    "WalletObjectsClient", "PassObject", "createWalletObjects", "saveToWallet",
+    "getPaymentData"
+)
+
+/** Wallet and pass words beside the previous audit set. (v0.1.366 wallet audit). */
+internal val GROOVY_WALLET_WORDS = GROOVY_SCANNER_WORDS + setOf(
+    "WalletClient", "WalletOptions", "PaymentMethodToken", "ShippingAddressParameters",
+    "BillingAddressParameters", "PaymentRequest", "loadPaymentData", "isReadyToPay",
+    "setTransactionInfo", "setMerchantInfo", "setAllowedPaymentMethods", "setShippingAddressRequired",
+    "setShippingAddressParameters", "setEmailRequired", "setBillingAddressRequired", "setBillingAddressParameters",
+    "setCardRequirements", "setPaymentMethodTokenizationParameters", "getPaymentMethodToken", "getCardInfo",
+    "getShippingAddress", "ENVIRONMENT_TEST", "ENVIRONMENT_PRODUCTION", "PAYMENT_METHOD_CARD",
+    "PAYMENT_METHOD_TOKENIZED_CARD", "GenericObject", "OfferObject", "LoyaltyObject",
+    "GiftCardObject", "EventTicketObject", "FlightObject", "TransitObject",
+    "WalletObjectsClient", "PassObject", "createWalletObjects", "saveToWallet",
+    "getPaymentData"
+)
+
+/** Wallet and pass words beside the previous audit set. (v0.1.366 wallet audit). */
+internal val OBJECTIVE_C_WALLET_WORDS = OBJECTIVE_C_SCANNER_WORDS + setOf(
+    "PKPaymentAuthorizationControllerDelegate", "PKPaymentAuthorizationViewControllerDelegate", "PKAddPassesViewControllerDelegate", "PKAddPaymentPassViewController",
+    "PKAddPaymentPassRequest", "PKAddPaymentPassViewControllerDelegate", "PKPaymentButton", "PKPaymentNetwork",
+    "PKMerchantCapability", "PKPaymentMethodType", "PKPassType", "PKBarcode",
+    "PKLabeledValue", "PKPassField", "PKSecureElementPass", "PKPaymentPass",
+    "PKPaymentOrderDetails", "PKRecurringPaymentRequest", "PKDeferredPaymentRequest", "PKAutomaticReloadPaymentRequest",
+    "canMakePayments", "canMakePaymentsUsingNetworks", "addPasses", "containsPass",
+    "openPaymentSetup", "isPassLibraryAvailable", "paymentAuthorizationControllerDidFinish", "paymentAuthorizationViewControllerDidFinish",
+    "didAuthorizePayment", "didSelectShippingMethod", "didSelectPaymentMethod", "didSelectShippingContact",
+    "addPassesViewControllerDidFinish", "passTypeIdentifier", "paymentToken", "transactionIdentifier",
+    "paymentData", "paymentMethod", "shippingMethod", "billingContact",
+    "shippingContact", "merchantIdentifier", "supportedNetworks", "merchantCapabilities",
+    "requiredBillingContactFields", "requiredShippingContactFields", "paymentSummaryItems", "PKIdentityPass",
+    "PKAddIdentityDocumentViewController", "PKPaymentMerchantSession", "PKPaymentTokenContext", "PKDisbursementVoucher",
+    "PKPaymentDisbursement", "PKPassLibraryDelegate"
+)
