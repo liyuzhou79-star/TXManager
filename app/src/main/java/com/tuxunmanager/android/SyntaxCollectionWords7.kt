@@ -1594,3 +1594,63 @@ internal val GROOVY_CAPTURE_WORDS = GROOVY_NOTIFLISTENER_WORDS + setOf(
     "downloadModelIfNeeded", "setSourceLanguage", "setTargetLanguage", "getSourceLanguage",
     "getTargetLanguage", "identifyLanguage", "identifyPossibleLanguages"
 )
+
+/** Role-management words beside the previous audit set. (v0.1.381 role audit). */
+internal val KOTLIN_ROLE_WORDS = KOTLIN_CAPTURE_WORDS + setOf(
+    "RoleManagerCompat", "OnRoleHoldersChangedListener", "IRoleManager", "IOnRoleHoldersChangedListener",
+    "RoleControllerService", "RoleControllerManager", "IRoleController", "ROLE_ASSISTANT",
+    "ROLE_BROWSER", "ROLE_CALL_REDIRECTION", "ROLE_EMERGENCY", "ROLE_HOME",
+    "ROLE_SMS", "ROLE_WALLET", "ROLE_NOTES", "isRoleAvailable",
+    "isRoleHeld", "createRequestRoleIntent", "getRoleHolders", "addOnRoleHoldersChangedListener",
+    "removeOnRoleHoldersChangedListener", "onRoleHoldersChanged", "EXTRA_ROLE_NAME", "ROLE_SERVICE",
+    "MANAGE_ROLE_HOLDERS", "OBSERVE_ROLE_HOLDERS", "getRoleHoldersAsUser", "addRoleHolderAsUser",
+    "removeRoleHolderAsUser", "clearRoleHoldersAsUser", "addOnRoleHoldersChangedListenerAsUser", "removeOnRoleHoldersChangedListenerAsUser",
+    "MANAGE_ROLES_FROM_CONTROLLER", "BIND_ROLE_CONTROLLER_SERVICE", "MANAGE_HOLDERS_FLAG_DONT_KILL_APP", "ManageHoldersFlags",
+    "isApplicationVisibleForRole", "isRoleVisible", "grantDefaultRoles", "onAddRoleHolder",
+    "onRemoveRoleHolder", "onClearRoleHolders"
+)
+
+/** Role-management words beside the previous audit set. (v0.1.381 role audit). */
+internal val JAVA_ROLE_WORDS = JAVA_CAPTURE_WORDS + setOf(
+    "RoleManagerCompat", "OnRoleHoldersChangedListener", "IRoleManager", "IOnRoleHoldersChangedListener",
+    "RoleControllerService", "RoleControllerManager", "IRoleController", "ROLE_ASSISTANT",
+    "ROLE_BROWSER", "ROLE_CALL_REDIRECTION", "ROLE_EMERGENCY", "ROLE_HOME",
+    "ROLE_SMS", "ROLE_WALLET", "ROLE_NOTES", "isRoleAvailable",
+    "isRoleHeld", "createRequestRoleIntent", "getRoleHolders", "addOnRoleHoldersChangedListener",
+    "removeOnRoleHoldersChangedListener", "onRoleHoldersChanged", "EXTRA_ROLE_NAME", "ROLE_SERVICE",
+    "MANAGE_ROLE_HOLDERS", "OBSERVE_ROLE_HOLDERS", "getRoleHoldersAsUser", "addRoleHolderAsUser",
+    "removeRoleHolderAsUser", "clearRoleHoldersAsUser", "addOnRoleHoldersChangedListenerAsUser", "removeOnRoleHoldersChangedListenerAsUser",
+    "MANAGE_ROLES_FROM_CONTROLLER", "BIND_ROLE_CONTROLLER_SERVICE", "MANAGE_HOLDERS_FLAG_DONT_KILL_APP", "ManageHoldersFlags",
+    "isApplicationVisibleForRole", "isRoleVisible", "grantDefaultRoles", "onAddRoleHolder",
+    "onRemoveRoleHolder", "onClearRoleHolders"
+)
+
+/** Role-management words beside the previous audit set. (v0.1.381 role audit). */
+internal val SCALA_ROLE_WORDS = SCALA_CAPTURE_WORDS + setOf(
+    "RoleManagerCompat", "OnRoleHoldersChangedListener", "IRoleManager", "IOnRoleHoldersChangedListener",
+    "RoleControllerService", "RoleControllerManager", "IRoleController", "ROLE_ASSISTANT",
+    "ROLE_BROWSER", "ROLE_CALL_REDIRECTION", "ROLE_EMERGENCY", "ROLE_HOME",
+    "ROLE_SMS", "ROLE_WALLET", "ROLE_NOTES", "isRoleAvailable",
+    "isRoleHeld", "createRequestRoleIntent", "getRoleHolders", "addOnRoleHoldersChangedListener",
+    "removeOnRoleHoldersChangedListener", "onRoleHoldersChanged", "EXTRA_ROLE_NAME", "ROLE_SERVICE",
+    "MANAGE_ROLE_HOLDERS", "OBSERVE_ROLE_HOLDERS", "getRoleHoldersAsUser", "addRoleHolderAsUser",
+    "removeRoleHolderAsUser", "clearRoleHoldersAsUser", "addOnRoleHoldersChangedListenerAsUser", "removeOnRoleHoldersChangedListenerAsUser",
+    "MANAGE_ROLES_FROM_CONTROLLER", "BIND_ROLE_CONTROLLER_SERVICE", "MANAGE_HOLDERS_FLAG_DONT_KILL_APP", "ManageHoldersFlags",
+    "isApplicationVisibleForRole", "isRoleVisible", "grantDefaultRoles", "onAddRoleHolder",
+    "onRemoveRoleHolder", "onClearRoleHolders"
+)
+
+/** Role-management words beside the previous audit set. (v0.1.381 role audit). */
+internal val GROOVY_ROLE_WORDS = GROOVY_CAPTURE_WORDS + setOf(
+    "RoleManagerCompat", "OnRoleHoldersChangedListener", "IRoleManager", "IOnRoleHoldersChangedListener",
+    "RoleControllerService", "RoleControllerManager", "IRoleController", "ROLE_ASSISTANT",
+    "ROLE_BROWSER", "ROLE_CALL_REDIRECTION", "ROLE_EMERGENCY", "ROLE_HOME",
+    "ROLE_SMS", "ROLE_WALLET", "ROLE_NOTES", "isRoleAvailable",
+    "isRoleHeld", "createRequestRoleIntent", "getRoleHolders", "addOnRoleHoldersChangedListener",
+    "removeOnRoleHoldersChangedListener", "onRoleHoldersChanged", "EXTRA_ROLE_NAME", "ROLE_SERVICE",
+    "MANAGE_ROLE_HOLDERS", "OBSERVE_ROLE_HOLDERS", "getRoleHoldersAsUser", "addRoleHolderAsUser",
+    "removeRoleHolderAsUser", "clearRoleHoldersAsUser", "addOnRoleHoldersChangedListenerAsUser", "removeOnRoleHoldersChangedListenerAsUser",
+    "MANAGE_ROLES_FROM_CONTROLLER", "BIND_ROLE_CONTROLLER_SERVICE", "MANAGE_HOLDERS_FLAG_DONT_KILL_APP", "ManageHoldersFlags",
+    "isApplicationVisibleForRole", "isRoleVisible", "grantDefaultRoles", "onAddRoleHolder",
+    "onRemoveRoleHolder", "onClearRoleHolders"
+)
