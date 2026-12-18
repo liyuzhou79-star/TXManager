@@ -2020,3 +2020,95 @@ internal val OBJECTIVE_C_WALLET_WORDS = OBJECTIVE_C_SCANNER_WORDS + setOf(
     "PKAddIdentityDocumentViewController", "PKPaymentMerchantSession", "PKPaymentTokenContext", "PKDisbursementVoucher",
     "PKPaymentDisbursement", "PKPassLibraryDelegate"
 )
+
+/** Backup and restore words beside the previous audit set. (v0.1.367 backup audit). */
+internal val KOTLIN_BACKUP_WORDS = KOTLIN_WALLET_WORDS + setOf(
+    "BackupDataInputStream", "BackupDataOutputStream", "BackupTransport", "BackupQuotaExceededException",
+    "BackupManagerMonitor", "BackupRestoreEventLogger", "RestoreSet", "DataMigration",
+    "SharedPreferencesMigration", "AutoMigration", "AutoMigrationSpec", "MigrationContainer",
+    "dataChanged", "requestBackup", "requestRestore", "getAvailableRestoreToken",
+    "getCurrentTransport", "selectBackupTransport", "beginRestoreSession", "getAvailableRestoreSets",
+    "restoreAll", "restorePackage", "restorePackages", "restoreSome",
+    "onBackup", "onRestore", "onFullBackup", "onRestoreFile",
+    "onQuotaExceeded", "onRestoreFinished", "restoreStarting", "restoreProgress",
+    "restoreFinished", "addHelper", "readNextHeader", "readEntityData",
+    "writeEntityHeader", "writeEntityData", "getDataSize", "TRANSPORT_OK",
+    "TRANSPORT_ERROR", "TRANSPORT_PACKAGE_REJECTED", "TRANSPORT_NOT_INITIALIZED", "TRANSPORT_QUOTA_EXCEEDED",
+    "FLAG_NON_INCREMENTAL", "FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED", "FLAG_DEVICE_TO_DEVICE_TRANSFER", "FLAG_USER_INITIATED",
+    "ERROR_BACKUP_NOT_ALLOWED", "ERROR_TRANSPORT_ABORTED", "ERROR_PACKAGE_NOT_FOUND", "ERROR_AGENT_FAILURE",
+    "ERROR_TRANSPORT_QUOTA_EXCEEDED", "ERROR_TRANSPORT_PACKAGE_REJECTED"
+)
+
+/** Backup and restore words beside the previous audit set. (v0.1.367 backup audit). */
+internal val JAVA_BACKUP_WORDS = JAVA_WALLET_WORDS + setOf(
+    "BackupDataInputStream", "BackupDataOutputStream", "BackupTransport", "BackupQuotaExceededException",
+    "BackupManagerMonitor", "BackupRestoreEventLogger", "RestoreSet", "DataMigration",
+    "SharedPreferencesMigration", "AutoMigration", "AutoMigrationSpec", "MigrationContainer",
+    "dataChanged", "requestBackup", "requestRestore", "getAvailableRestoreToken",
+    "getCurrentTransport", "selectBackupTransport", "beginRestoreSession", "getAvailableRestoreSets",
+    "restoreAll", "restorePackage", "restorePackages", "restoreSome",
+    "onBackup", "onRestore", "onFullBackup", "onRestoreFile",
+    "onQuotaExceeded", "onRestoreFinished", "restoreStarting", "restoreProgress",
+    "restoreFinished", "addHelper", "readNextHeader", "readEntityData",
+    "writeEntityHeader", "writeEntityData", "getDataSize", "TRANSPORT_OK",
+    "TRANSPORT_ERROR", "TRANSPORT_PACKAGE_REJECTED", "TRANSPORT_NOT_INITIALIZED", "TRANSPORT_QUOTA_EXCEEDED",
+    "FLAG_NON_INCREMENTAL", "FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED", "FLAG_DEVICE_TO_DEVICE_TRANSFER", "FLAG_USER_INITIATED",
+    "ERROR_BACKUP_NOT_ALLOWED", "ERROR_TRANSPORT_ABORTED", "ERROR_PACKAGE_NOT_FOUND", "ERROR_AGENT_FAILURE",
+    "ERROR_TRANSPORT_QUOTA_EXCEEDED", "ERROR_TRANSPORT_PACKAGE_REJECTED"
+)
+
+/** Backup and restore words beside the previous audit set. (v0.1.367 backup audit). */
+internal val SWIFT_BACKUP_WORDS = SWIFT_WALLET_WORDS + setOf(
+    "CKSyncEngine", "CKParticipant", "CKDatabaseNotification", "ubiquityIdentityToken",
+    "urlForUbiquityContainerIdentifier", "setUbiquitous", "isUbiquitousItem", "startDownloadingUbiquitousItem",
+    "evictUbiquitousItem", "isExcludedFromBackupKey", "privateCloudDatabase", "publicCloudDatabase",
+    "sharedCloudDatabase", "accountStatus", "fetchUserRecordID", "recordType",
+    "recordID", "subscriptionID", "desiredKeys", "resultsLimit",
+    "NSUbiquitousKeyValueStoreDidChangeExternallyNotification"
+)
+
+/** Backup and restore words beside the previous audit set. (v0.1.367 backup audit). */
+internal val SCALA_BACKUP_WORDS = SCALA_WALLET_WORDS + setOf(
+    "BackupDataInputStream", "BackupDataOutputStream", "BackupTransport", "BackupQuotaExceededException",
+    "BackupManagerMonitor", "BackupRestoreEventLogger", "RestoreSet", "DataMigration",
+    "SharedPreferencesMigration", "AutoMigration", "AutoMigrationSpec", "MigrationContainer",
+    "dataChanged", "requestBackup", "requestRestore", "getAvailableRestoreToken",
+    "getCurrentTransport", "selectBackupTransport", "beginRestoreSession", "getAvailableRestoreSets",
+    "restoreAll", "restorePackage", "restorePackages", "restoreSome",
+    "onBackup", "onRestore", "onFullBackup", "onRestoreFile",
+    "onQuotaExceeded", "onRestoreFinished", "restoreStarting", "restoreProgress",
+    "restoreFinished", "addHelper", "readNextHeader", "readEntityData",
+    "writeEntityHeader", "writeEntityData", "getDataSize", "TRANSPORT_OK",
+    "TRANSPORT_ERROR", "TRANSPORT_PACKAGE_REJECTED", "TRANSPORT_NOT_INITIALIZED", "TRANSPORT_QUOTA_EXCEEDED",
+    "FLAG_NON_INCREMENTAL", "FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED", "FLAG_DEVICE_TO_DEVICE_TRANSFER", "FLAG_USER_INITIATED",
+    "ERROR_BACKUP_NOT_ALLOWED", "ERROR_TRANSPORT_ABORTED", "ERROR_PACKAGE_NOT_FOUND", "ERROR_AGENT_FAILURE",
+    "ERROR_TRANSPORT_QUOTA_EXCEEDED", "ERROR_TRANSPORT_PACKAGE_REJECTED"
+)
+
+/** Backup and restore words beside the previous audit set. (v0.1.367 backup audit). */
+internal val GROOVY_BACKUP_WORDS = GROOVY_WALLET_WORDS + setOf(
+    "BackupDataInputStream", "BackupDataOutputStream", "BackupTransport", "BackupQuotaExceededException",
+    "BackupManagerMonitor", "BackupRestoreEventLogger", "RestoreSet", "DataMigration",
+    "SharedPreferencesMigration", "AutoMigration", "AutoMigrationSpec", "MigrationContainer",
+    "dataChanged", "requestBackup", "requestRestore", "getAvailableRestoreToken",
+    "getCurrentTransport", "selectBackupTransport", "beginRestoreSession", "getAvailableRestoreSets",
+    "restoreAll", "restorePackage", "restorePackages", "restoreSome",
+    "onBackup", "onRestore", "onFullBackup", "onRestoreFile",
+    "onQuotaExceeded", "onRestoreFinished", "restoreStarting", "restoreProgress",
+    "restoreFinished", "addHelper", "readNextHeader", "readEntityData",
+    "writeEntityHeader", "writeEntityData", "getDataSize", "TRANSPORT_OK",
+    "TRANSPORT_ERROR", "TRANSPORT_PACKAGE_REJECTED", "TRANSPORT_NOT_INITIALIZED", "TRANSPORT_QUOTA_EXCEEDED",
+    "FLAG_NON_INCREMENTAL", "FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED", "FLAG_DEVICE_TO_DEVICE_TRANSFER", "FLAG_USER_INITIATED",
+    "ERROR_BACKUP_NOT_ALLOWED", "ERROR_TRANSPORT_ABORTED", "ERROR_PACKAGE_NOT_FOUND", "ERROR_AGENT_FAILURE",
+    "ERROR_TRANSPORT_QUOTA_EXCEEDED", "ERROR_TRANSPORT_PACKAGE_REJECTED"
+)
+
+/** Backup and restore words beside the previous audit set. (v0.1.367 backup audit). */
+internal val OBJECTIVE_C_BACKUP_WORDS = OBJECTIVE_C_WALLET_WORDS + setOf(
+    "CKParticipant", "CKDatabaseNotification", "defaultStore", "ubiquityIdentityToken",
+    "URLForUbiquityContainerIdentifier", "setUbiquitous", "isUbiquitousItemAtURL", "startDownloadingUbiquitousItemAtURL",
+    "evictUbiquitousItemAtURL", "privateCloudDatabase", "publicCloudDatabase", "sharedCloudDatabase",
+    "accountStatusWithCompletionHandler", "fetchUserRecordIDWithCompletionHandler", "saveRecord", "fetchRecordWithID",
+    "deleteRecordWithID", "performQuery", "NSUbiquitousKeyValueStoreDidChangeExternallyNotification", "NSMetadataQueryDidFinishGatheringNotification",
+    "NSMetadataQueryDidUpdateNotification"
+)
