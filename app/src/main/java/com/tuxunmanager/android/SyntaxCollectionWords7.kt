@@ -1508,3 +1508,89 @@ internal val GROOVY_NOTIFLISTENER_WORDS = GROOVY_DREAM_WORDS + setOf(
     "setInterruptionFilter", "getNotificationPolicy", "setNotificationPolicy", "isNotificationPolicyAccessGranted",
     "ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS"
 )
+
+/** Content-capture and translation words beside the previous audit set. (v0.1.380 capture audit). */
+internal val KOTLIN_CAPTURE_WORDS = KOTLIN_NOTIFLISTENER_WORDS + setOf(
+    "ContentCaptureManager", "ContentCaptureSession", "ContentCaptureContext", "ContentCaptureCondition",
+    "ContentCaptureService", "ContentCaptureEvent", "DataRemovalRequest", "DataShareRequest",
+    "DataShareRequestAdapter", "TranslationManager", "Translator", "TranslationContext",
+    "TranslationRequest", "TranslationResponse", "TranslationSpec", "TranslationCapability",
+    "TranslationResponseValue", "UiTranslationStateCallback", "ViewTranslationCallback", "ViewTranslationRequest",
+    "ViewTranslationResponse", "getMainContentCaptureSession", "createContentCaptureSession", "isContentCaptureEnabled",
+    "setContentCaptureEnabled", "getContentCaptureConditions", "setContentCaptureConditions", "getContentCaptureContext",
+    "setContentCaptureContext", "notifyViewAppeared", "notifyViewDisappeared", "notifyViewTextChanged",
+    "notifyContentCaptureEvent", "onCreateContentCaptureSession", "onDestroyContentCaptureSession", "onContentCaptureEvent",
+    "onDataRemovalRequest", "onDataShareRequest", "forLocusId", "isForEverything",
+    "addLocusId", "getBlob", "setBlob", "createOnDeviceTranslator",
+    "getOnDeviceTranslationCapabilities", "addOnDeviceTranslationCapabilityChangedListener", "removeOnDeviceTranslationCapabilityChangedListener", "onUiTranslationStateChanged",
+    "DATA_FORMAT_TEXT", "TranslatorOptions", "TranslateLanguage", "LanguageIdentification",
+    "LanguageIdentifier", "IdentifiedLanguage", "RemoteModelManager", "TranslateRemoteModel",
+    "downloadModelIfNeeded", "setSourceLanguage", "setTargetLanguage", "getSourceLanguage",
+    "getTargetLanguage", "identifyLanguage", "identifyPossibleLanguages"
+)
+
+/** Content-capture and translation words beside the previous audit set. (v0.1.380 capture audit). */
+internal val JAVA_CAPTURE_WORDS = JAVA_NOTIFLISTENER_WORDS + setOf(
+    "ContentCaptureManager", "ContentCaptureSession", "ContentCaptureContext", "ContentCaptureCondition",
+    "ContentCaptureService", "ContentCaptureEvent", "DataRemovalRequest", "DataShareRequest",
+    "DataShareRequestAdapter", "TranslationManager", "Translator", "TranslationContext",
+    "TranslationRequest", "TranslationResponse", "TranslationSpec", "TranslationCapability",
+    "TranslationResponseValue", "UiTranslationStateCallback", "ViewTranslationCallback", "ViewTranslationRequest",
+    "ViewTranslationResponse", "getMainContentCaptureSession", "createContentCaptureSession", "isContentCaptureEnabled",
+    "setContentCaptureEnabled", "getContentCaptureConditions", "setContentCaptureConditions", "getContentCaptureContext",
+    "setContentCaptureContext", "notifyViewAppeared", "notifyViewDisappeared", "notifyViewTextChanged",
+    "notifyContentCaptureEvent", "onCreateContentCaptureSession", "onDestroyContentCaptureSession", "onContentCaptureEvent",
+    "onDataRemovalRequest", "onDataShareRequest", "forLocusId", "isForEverything",
+    "addLocusId", "getBlob", "setBlob", "createOnDeviceTranslator",
+    "getOnDeviceTranslationCapabilities", "addOnDeviceTranslationCapabilityChangedListener", "removeOnDeviceTranslationCapabilityChangedListener", "onUiTranslationStateChanged",
+    "DATA_FORMAT_TEXT", "TranslatorOptions", "TranslateLanguage", "LanguageIdentification",
+    "LanguageIdentifier", "IdentifiedLanguage", "RemoteModelManager", "TranslateRemoteModel",
+    "downloadModelIfNeeded", "setSourceLanguage", "setTargetLanguage", "getSourceLanguage",
+    "getTargetLanguage", "identifyLanguage", "identifyPossibleLanguages"
+)
+
+/** Content-capture and translation words beside the previous audit set. (v0.1.380 capture audit). */
+internal val SWIFT_CAPTURE_WORDS = SWIFT_TELECOM_WORDS + setOf(
+    "TranslationSession", "LanguageAvailability", "translationTask", "translationPresentation",
+    "prepareTranslation"
+)
+
+/** Content-capture and translation words beside the previous audit set. (v0.1.380 capture audit). */
+internal val SCALA_CAPTURE_WORDS = SCALA_NOTIFLISTENER_WORDS + setOf(
+    "ContentCaptureManager", "ContentCaptureSession", "ContentCaptureContext", "ContentCaptureCondition",
+    "ContentCaptureService", "ContentCaptureEvent", "DataRemovalRequest", "DataShareRequest",
+    "DataShareRequestAdapter", "TranslationManager", "Translator", "TranslationContext",
+    "TranslationRequest", "TranslationResponse", "TranslationSpec", "TranslationCapability",
+    "TranslationResponseValue", "UiTranslationStateCallback", "ViewTranslationCallback", "ViewTranslationRequest",
+    "ViewTranslationResponse", "getMainContentCaptureSession", "createContentCaptureSession", "isContentCaptureEnabled",
+    "setContentCaptureEnabled", "getContentCaptureConditions", "setContentCaptureConditions", "getContentCaptureContext",
+    "setContentCaptureContext", "notifyViewAppeared", "notifyViewDisappeared", "notifyViewTextChanged",
+    "notifyContentCaptureEvent", "onCreateContentCaptureSession", "onDestroyContentCaptureSession", "onContentCaptureEvent",
+    "onDataRemovalRequest", "onDataShareRequest", "forLocusId", "isForEverything",
+    "addLocusId", "getBlob", "setBlob", "createOnDeviceTranslator",
+    "getOnDeviceTranslationCapabilities", "addOnDeviceTranslationCapabilityChangedListener", "removeOnDeviceTranslationCapabilityChangedListener", "onUiTranslationStateChanged",
+    "DATA_FORMAT_TEXT", "TranslatorOptions", "TranslateLanguage", "LanguageIdentification",
+    "LanguageIdentifier", "IdentifiedLanguage", "RemoteModelManager", "TranslateRemoteModel",
+    "downloadModelIfNeeded", "setSourceLanguage", "setTargetLanguage", "getSourceLanguage",
+    "getTargetLanguage", "identifyLanguage", "identifyPossibleLanguages"
+)
+
+/** Content-capture and translation words beside the previous audit set. (v0.1.380 capture audit). */
+internal val GROOVY_CAPTURE_WORDS = GROOVY_NOTIFLISTENER_WORDS + setOf(
+    "ContentCaptureManager", "ContentCaptureSession", "ContentCaptureContext", "ContentCaptureCondition",
+    "ContentCaptureService", "ContentCaptureEvent", "DataRemovalRequest", "DataShareRequest",
+    "DataShareRequestAdapter", "TranslationManager", "Translator", "TranslationContext",
+    "TranslationRequest", "TranslationResponse", "TranslationSpec", "TranslationCapability",
+    "TranslationResponseValue", "UiTranslationStateCallback", "ViewTranslationCallback", "ViewTranslationRequest",
+    "ViewTranslationResponse", "getMainContentCaptureSession", "createContentCaptureSession", "isContentCaptureEnabled",
+    "setContentCaptureEnabled", "getContentCaptureConditions", "setContentCaptureConditions", "getContentCaptureContext",
+    "setContentCaptureContext", "notifyViewAppeared", "notifyViewDisappeared", "notifyViewTextChanged",
+    "notifyContentCaptureEvent", "onCreateContentCaptureSession", "onDestroyContentCaptureSession", "onContentCaptureEvent",
+    "onDataRemovalRequest", "onDataShareRequest", "forLocusId", "isForEverything",
+    "addLocusId", "getBlob", "setBlob", "createOnDeviceTranslator",
+    "getOnDeviceTranslationCapabilities", "addOnDeviceTranslationCapabilityChangedListener", "removeOnDeviceTranslationCapabilityChangedListener", "onUiTranslationStateChanged",
+    "DATA_FORMAT_TEXT", "TranslatorOptions", "TranslateLanguage", "LanguageIdentification",
+    "LanguageIdentifier", "IdentifiedLanguage", "RemoteModelManager", "TranslateRemoteModel",
+    "downloadModelIfNeeded", "setSourceLanguage", "setTargetLanguage", "getSourceLanguage",
+    "getTargetLanguage", "identifyLanguage", "identifyPossibleLanguages"
+)
