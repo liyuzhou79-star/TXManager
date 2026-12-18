@@ -2303,3 +2303,110 @@ internal val OBJECTIVE_C_TELEPHONY_WORDS = OBJECTIVE_C_BACKUP_WORDS + setOf(
     "CXCallEndedReasonUnanswered", "MFMessageComposeResultCancelled", "MFMessageComposeResultSent", "MFMessageComposeResultFailed",
     "CTCallStateDialing", "CTCallStateIncoming", "CTCallStateConnected", "CTCallStateDisconnected"
 )
+
+/** Nearby sharing and wifi direct words beside the previous audit set. (v0.1.369 nearby audit). */
+internal val KOTLIN_NEARBY_WORDS = KOTLIN_TELEPHONY_WORDS + setOf(
+    "Nearby", "NearbyConnections", "ConnectionsClient", "AdvertisingOptions",
+    "DiscoveryOptions", "EndpointDiscoveryCallback", "ConnectionLifecycleCallback", "PayloadCallback",
+    "Payload", "ConnectionInfo", "ConnectionResolution", "DiscoveredEndpointInfo",
+    "PayloadTransferUpdate", "WifiP2pDeviceList", "WifiP2pWfdInfo", "LocalOnlyHotspotReservation",
+    "WifiRttManager", "RangingRequest", "RangingResult", "getConnectionsClient",
+    "discoverPeers", "createGroup", "removeGroup", "requestPeers",
+    "requestConnectionInfo", "requestGroupInfo", "cancelConnect", "stopPeerDiscovery",
+    "setDeviceName", "startAdvertising", "startDiscovery", "stopAdvertising",
+    "stopDiscovery", "requestConnection", "acceptConnection", "rejectConnection",
+    "sendPayload", "disconnectFromEndpoint", "stopAllEndpoints", "registerService",
+    "discoverServices", "resolveService", "unregisterService", "stopServiceDiscovery",
+    "startLocalOnlyHotspot", "addNetworkSuggestions", "removeNetworkSuggestions", "getConfiguredNetworks",
+    "is5GHzBandSupported", "isWifiAwareSupported", "WIFI_P2P_STATE_CHANGED_ACTION", "WIFI_P2P_PEERS_CHANGED_ACTION",
+    "WIFI_P2P_CONNECTION_CHANGED_ACTION", "WIFI_P2P_THIS_DEVICE_CHANGED_ACTION", "EXTRA_WIFI_P2P_INFO", "EXTRA_WIFI_P2P_GROUP",
+    "EXTRA_P2P_DEVICE_LIST", "ACTION_WIFI_NETWORK_SUGGESTION_POST_CONNECTION"
+)
+
+/** Nearby sharing and wifi direct words beside the previous audit set. (v0.1.369 nearby audit). */
+internal val JAVA_NEARBY_WORDS = JAVA_TELEPHONY_WORDS + setOf(
+    "Nearby", "NearbyConnections", "ConnectionsClient", "AdvertisingOptions",
+    "DiscoveryOptions", "EndpointDiscoveryCallback", "ConnectionLifecycleCallback", "PayloadCallback",
+    "Payload", "ConnectionInfo", "ConnectionResolution", "DiscoveredEndpointInfo",
+    "PayloadTransferUpdate", "WifiP2pDeviceList", "WifiP2pWfdInfo", "LocalOnlyHotspotReservation",
+    "WifiRttManager", "RangingRequest", "RangingResult", "getConnectionsClient",
+    "discoverPeers", "createGroup", "removeGroup", "requestPeers",
+    "requestConnectionInfo", "requestGroupInfo", "cancelConnect", "stopPeerDiscovery",
+    "setDeviceName", "startAdvertising", "startDiscovery", "stopAdvertising",
+    "stopDiscovery", "requestConnection", "acceptConnection", "rejectConnection",
+    "sendPayload", "disconnectFromEndpoint", "stopAllEndpoints", "registerService",
+    "discoverServices", "resolveService", "unregisterService", "stopServiceDiscovery",
+    "startLocalOnlyHotspot", "addNetworkSuggestions", "removeNetworkSuggestions", "getConfiguredNetworks",
+    "is5GHzBandSupported", "isWifiAwareSupported", "WIFI_P2P_STATE_CHANGED_ACTION", "WIFI_P2P_PEERS_CHANGED_ACTION",
+    "WIFI_P2P_CONNECTION_CHANGED_ACTION", "WIFI_P2P_THIS_DEVICE_CHANGED_ACTION", "EXTRA_WIFI_P2P_INFO", "EXTRA_WIFI_P2P_GROUP",
+    "EXTRA_P2P_DEVICE_LIST", "ACTION_WIFI_NETWORK_SUGGESTION_POST_CONNECTION"
+)
+
+/** Nearby sharing and wifi direct words beside the previous audit set. (v0.1.369 nearby audit). */
+internal val SWIFT_NEARBY_WORDS = SWIFT_TELEPHONY_WORDS + setOf(
+    "MCNearbyServiceAdvertiser", "MCNearbyServiceBrowser", "MCSession", "MCPeerID",
+    "MCSessionState", "MCAdvertiserAssistant", "MCBrowserViewController", "MCEncryptionPreference",
+    "NEHotspotConfigurationManager", "NEHotspotConfiguration", "NEHotspotNetwork", "NEHotspotHelper",
+    "NEHotspotEAPSettings", "NEHotspotHS20Settings", "NEHotspotHelperCommand", "NEHotspotHelperResponse",
+    "startAdvertisingPeer", "stopAdvertisingPeer", "startBrowsingForPeers", "stopBrowsingForPeers",
+    "invitePeer", "connectedPeers", "myPeerID", "discoveryInfo",
+    "maximumNumberOfPeers", "encryptionPreference", "getConfiguredSSIDs", "fetchCurrent",
+    "removeConfiguration", "didReceiveInvitationFromPeer", "foundPeer", "lostPeer",
+    "browserViewControllerDidFinish", "browserViewControllerWasCancelled", "MCSessionStateNotConnected", "MCSessionStateConnecting",
+    "MCSessionStateConnected", "MCEncryptionNone", "MCEncryptionOptional", "MCEncryptionRequired"
+)
+
+/** Nearby sharing and wifi direct words beside the previous audit set. (v0.1.369 nearby audit). */
+internal val SCALA_NEARBY_WORDS = SCALA_TELEPHONY_WORDS + setOf(
+    "Nearby", "NearbyConnections", "ConnectionsClient", "AdvertisingOptions",
+    "DiscoveryOptions", "EndpointDiscoveryCallback", "ConnectionLifecycleCallback", "PayloadCallback",
+    "Payload", "ConnectionInfo", "ConnectionResolution", "DiscoveredEndpointInfo",
+    "PayloadTransferUpdate", "WifiP2pDeviceList", "WifiP2pWfdInfo", "LocalOnlyHotspotReservation",
+    "WifiRttManager", "RangingRequest", "RangingResult", "getConnectionsClient",
+    "discoverPeers", "createGroup", "removeGroup", "requestPeers",
+    "requestConnectionInfo", "requestGroupInfo", "cancelConnect", "stopPeerDiscovery",
+    "setDeviceName", "startAdvertising", "startDiscovery", "stopAdvertising",
+    "stopDiscovery", "requestConnection", "acceptConnection", "rejectConnection",
+    "sendPayload", "disconnectFromEndpoint", "stopAllEndpoints", "registerService",
+    "discoverServices", "resolveService", "unregisterService", "stopServiceDiscovery",
+    "startLocalOnlyHotspot", "addNetworkSuggestions", "removeNetworkSuggestions", "getConfiguredNetworks",
+    "is5GHzBandSupported", "isWifiAwareSupported", "WIFI_P2P_STATE_CHANGED_ACTION", "WIFI_P2P_PEERS_CHANGED_ACTION",
+    "WIFI_P2P_CONNECTION_CHANGED_ACTION", "WIFI_P2P_THIS_DEVICE_CHANGED_ACTION", "EXTRA_WIFI_P2P_INFO", "EXTRA_WIFI_P2P_GROUP",
+    "EXTRA_P2P_DEVICE_LIST", "ACTION_WIFI_NETWORK_SUGGESTION_POST_CONNECTION"
+)
+
+/** Nearby sharing and wifi direct words beside the previous audit set. (v0.1.369 nearby audit). */
+internal val GROOVY_NEARBY_WORDS = GROOVY_TELEPHONY_WORDS + setOf(
+    "Nearby", "NearbyConnections", "ConnectionsClient", "AdvertisingOptions",
+    "DiscoveryOptions", "EndpointDiscoveryCallback", "ConnectionLifecycleCallback", "PayloadCallback",
+    "Payload", "ConnectionInfo", "ConnectionResolution", "DiscoveredEndpointInfo",
+    "PayloadTransferUpdate", "WifiP2pDeviceList", "WifiP2pWfdInfo", "LocalOnlyHotspotReservation",
+    "WifiRttManager", "RangingRequest", "RangingResult", "getConnectionsClient",
+    "discoverPeers", "createGroup", "removeGroup", "requestPeers",
+    "requestConnectionInfo", "requestGroupInfo", "cancelConnect", "stopPeerDiscovery",
+    "setDeviceName", "startAdvertising", "startDiscovery", "stopAdvertising",
+    "stopDiscovery", "requestConnection", "acceptConnection", "rejectConnection",
+    "sendPayload", "disconnectFromEndpoint", "stopAllEndpoints", "registerService",
+    "discoverServices", "resolveService", "unregisterService", "stopServiceDiscovery",
+    "startLocalOnlyHotspot", "addNetworkSuggestions", "removeNetworkSuggestions", "getConfiguredNetworks",
+    "is5GHzBandSupported", "isWifiAwareSupported", "WIFI_P2P_STATE_CHANGED_ACTION", "WIFI_P2P_PEERS_CHANGED_ACTION",
+    "WIFI_P2P_CONNECTION_CHANGED_ACTION", "WIFI_P2P_THIS_DEVICE_CHANGED_ACTION", "EXTRA_WIFI_P2P_INFO", "EXTRA_WIFI_P2P_GROUP",
+    "EXTRA_P2P_DEVICE_LIST", "ACTION_WIFI_NETWORK_SUGGESTION_POST_CONNECTION"
+)
+
+/** Nearby sharing and wifi direct words beside the previous audit set. (v0.1.369 nearby audit). */
+internal val OBJECTIVE_C_NEARBY_WORDS = OBJECTIVE_C_TELEPHONY_WORDS + setOf(
+    "MCNearbyServiceAdvertiser", "MCNearbyServiceBrowser", "MCSession", "MCPeerID",
+    "MCSessionState", "MCAdvertiserAssistant", "MCBrowserViewController", "MCEncryptionPreference",
+    "NEHotspotConfigurationManager", "NEHotspotConfiguration", "NEHotspotNetwork", "NEHotspotHelper",
+    "NEHotspotEAPSettings", "NEHotspotHS20Settings", "NEHotspotHelperCommand", "NEHotspotHelperResponse",
+    "startAdvertisingPeer", "stopAdvertisingPeer", "startBrowsingForPeers", "stopBrowsingForPeers",
+    "invitePeer", "connectedPeers", "myPeerID", "discoveryInfo",
+    "maximumNumberOfPeers", "encryptionPreference", "initWithPeer", "initWithDisplayName",
+    "initWithServiceType", "sendDataToPeers", "applyConfiguration", "removeConfigurationForSSID",
+    "getConfiguredSSIDsWithCompletionHandler", "fetchCurrentWithCompletionHandler", "initWithSSID", "initWithSSIDAndPassphrase",
+    "initWithEAPSettings", "initWithHS20Settings", "didReceiveInvitationFromPeer", "foundPeer",
+    "lostPeer", "browserViewControllerDidFinish", "browserViewControllerWasCancelled", "MCSessionStateNotConnected",
+    "MCSessionStateConnecting", "MCSessionStateConnected", "MCEncryptionNone", "MCEncryptionOptional",
+    "MCEncryptionRequired"
+)
