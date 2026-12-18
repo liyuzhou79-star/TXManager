@@ -1300,3 +1300,99 @@ internal val GROOVY_DEVICEADMIN_WORDS = GROOVY_TELECOM_WORDS + setOf(
     "getMtePolicy", "setNearbyStreamingPolicy", "getNearbyStreamingPolicy", "setContentProtectionPolicy",
     "getContentProtectionPolicy", "setDefaultSmsApplication"
 )
+
+/** Screen-saver and ambient-mode words beside the previous audit set. (v0.1.378 dream audit). */
+internal val KOTLIN_DREAM_WORDS = KOTLIN_DEVICEADMIN_WORDS + setOf(
+    "DreamService", "DreamManager", "DreamOverlayService", "IDreamManager",
+    "IDreamOverlay", "IDreamOverlayCallback", "IDreamOverlayClient", "IDreamOverlayClientCallback",
+    "AmbientCallbackProvider", "AmbientLifecycleObserver", "AmbientLifecycleCallback", "AmbientDetails",
+    "AmbientMode", "AmbientModeManager", "LocalAmbientModeManager", "onDreamingStarted",
+    "onDreamingStopped", "onWakeUp", "setInteractive", "setFullscreen",
+    "isFullscreen", "setScreenBright", "isScreenBright", "getAmbientCallback",
+    "attachAmbientSupport", "setAmbientOffloadEnabled", "setAutoResumeEnabled", "burnInProtectionRequired",
+    "deviceHasLowBitAmbient", "getBurnInProtectionRequired", "getDeviceHasLowBitAmbient", "currentAmbientMode",
+    "rememberAmbientModeManager", "AmbientTickEffect", "withAmbientTick", "isLowBitAmbientSupported",
+    "isBurnInProtectionRequired", "isScreensaverEnabled", "setScreensaverEnabled", "areDreamsSupported",
+    "setActiveDream", "setSystemDreamComponent", "setDreamOverlay", "isDreaming",
+    "startDream", "stopDream", "getDreamComponents", "setDreamComponents",
+    "getDefaultDreamComponent", "DREAM_META_DATA", "BIND_DREAM_SERVICE", "ACTION_DREAM_SETTINGS",
+    "ACTION_DREAMING_STARTED", "ACTION_DREAMING_STOPPED", "SCREENSAVER_ENABLED", "SCREENSAVER_COMPONENTS",
+    "SCREENSAVER_ACTIVATE_ON_DOCK", "SCREENSAVER_ACTIVATE_ON_SLEEP", "SCREENSAVER_DEFAULT_COMPONENT", "EXTRA_BURN_IN_PROTECTION",
+    "EXTRA_LOWBIT_AMBIENT", "READ_DREAM_STATE", "WRITE_DREAM_STATE", "showClockAndComplications",
+    "DreamController", "DreamManagerService", "DreamBackend", "DreamInfo",
+    "getDreamInfos", "getActiveDream", "createOverlayConnection", "DreamOverlayConnectionHandler",
+    "onExitRequested", "onWakeUpComplete", "requestExitDream", "EXTRA_DREAM_OVERLAY_COMPONENT",
+    "DREAM_SERVICE"
+)
+
+/** Screen-saver and ambient-mode words beside the previous audit set. (v0.1.378 dream audit). */
+internal val JAVA_DREAM_WORDS = JAVA_DEVICEADMIN_WORDS + setOf(
+    "DreamService", "DreamManager", "DreamOverlayService", "IDreamManager",
+    "IDreamOverlay", "IDreamOverlayCallback", "IDreamOverlayClient", "IDreamOverlayClientCallback",
+    "AmbientCallbackProvider", "AmbientLifecycleObserver", "AmbientLifecycleCallback", "AmbientDetails",
+    "AmbientMode", "AmbientModeManager", "LocalAmbientModeManager", "onDreamingStarted",
+    "onDreamingStopped", "onWakeUp", "setInteractive", "setFullscreen",
+    "isFullscreen", "setScreenBright", "isScreenBright", "getAmbientCallback",
+    "attachAmbientSupport", "setAmbientOffloadEnabled", "setAutoResumeEnabled", "burnInProtectionRequired",
+    "deviceHasLowBitAmbient", "getBurnInProtectionRequired", "getDeviceHasLowBitAmbient", "currentAmbientMode",
+    "rememberAmbientModeManager", "AmbientTickEffect", "withAmbientTick", "isLowBitAmbientSupported",
+    "isBurnInProtectionRequired", "isScreensaverEnabled", "setScreensaverEnabled", "areDreamsSupported",
+    "setActiveDream", "setSystemDreamComponent", "setDreamOverlay", "isDreaming",
+    "startDream", "stopDream", "getDreamComponents", "setDreamComponents",
+    "getDefaultDreamComponent", "DREAM_META_DATA", "BIND_DREAM_SERVICE", "ACTION_DREAM_SETTINGS",
+    "ACTION_DREAMING_STARTED", "ACTION_DREAMING_STOPPED", "SCREENSAVER_ENABLED", "SCREENSAVER_COMPONENTS",
+    "SCREENSAVER_ACTIVATE_ON_DOCK", "SCREENSAVER_ACTIVATE_ON_SLEEP", "SCREENSAVER_DEFAULT_COMPONENT", "EXTRA_BURN_IN_PROTECTION",
+    "EXTRA_LOWBIT_AMBIENT", "READ_DREAM_STATE", "WRITE_DREAM_STATE", "showClockAndComplications",
+    "DreamController", "DreamManagerService", "DreamBackend", "DreamInfo",
+    "getDreamInfos", "getActiveDream", "createOverlayConnection", "DreamOverlayConnectionHandler",
+    "onExitRequested", "onWakeUpComplete", "requestExitDream", "EXTRA_DREAM_OVERLAY_COMPONENT",
+    "DREAM_SERVICE"
+)
+
+/** Screen-saver and ambient-mode words beside the previous audit set. (v0.1.378 dream audit). */
+internal val SCALA_DREAM_WORDS = SCALA_DEVICEADMIN_WORDS + setOf(
+    "DreamService", "DreamManager", "DreamOverlayService", "IDreamManager",
+    "IDreamOverlay", "IDreamOverlayCallback", "IDreamOverlayClient", "IDreamOverlayClientCallback",
+    "AmbientCallbackProvider", "AmbientLifecycleObserver", "AmbientLifecycleCallback", "AmbientDetails",
+    "AmbientMode", "AmbientModeManager", "LocalAmbientModeManager", "onDreamingStarted",
+    "onDreamingStopped", "onWakeUp", "setInteractive", "setFullscreen",
+    "isFullscreen", "setScreenBright", "isScreenBright", "getAmbientCallback",
+    "attachAmbientSupport", "setAmbientOffloadEnabled", "setAutoResumeEnabled", "burnInProtectionRequired",
+    "deviceHasLowBitAmbient", "getBurnInProtectionRequired", "getDeviceHasLowBitAmbient", "currentAmbientMode",
+    "rememberAmbientModeManager", "AmbientTickEffect", "withAmbientTick", "isLowBitAmbientSupported",
+    "isBurnInProtectionRequired", "isScreensaverEnabled", "setScreensaverEnabled", "areDreamsSupported",
+    "setActiveDream", "setSystemDreamComponent", "setDreamOverlay", "isDreaming",
+    "startDream", "stopDream", "getDreamComponents", "setDreamComponents",
+    "getDefaultDreamComponent", "DREAM_META_DATA", "BIND_DREAM_SERVICE", "ACTION_DREAM_SETTINGS",
+    "ACTION_DREAMING_STARTED", "ACTION_DREAMING_STOPPED", "SCREENSAVER_ENABLED", "SCREENSAVER_COMPONENTS",
+    "SCREENSAVER_ACTIVATE_ON_DOCK", "SCREENSAVER_ACTIVATE_ON_SLEEP", "SCREENSAVER_DEFAULT_COMPONENT", "EXTRA_BURN_IN_PROTECTION",
+    "EXTRA_LOWBIT_AMBIENT", "READ_DREAM_STATE", "WRITE_DREAM_STATE", "showClockAndComplications",
+    "DreamController", "DreamManagerService", "DreamBackend", "DreamInfo",
+    "getDreamInfos", "getActiveDream", "createOverlayConnection", "DreamOverlayConnectionHandler",
+    "onExitRequested", "onWakeUpComplete", "requestExitDream", "EXTRA_DREAM_OVERLAY_COMPONENT",
+    "DREAM_SERVICE"
+)
+
+/** Screen-saver and ambient-mode words beside the previous audit set. (v0.1.378 dream audit). */
+internal val GROOVY_DREAM_WORDS = GROOVY_DEVICEADMIN_WORDS + setOf(
+    "DreamService", "DreamManager", "DreamOverlayService", "IDreamManager",
+    "IDreamOverlay", "IDreamOverlayCallback", "IDreamOverlayClient", "IDreamOverlayClientCallback",
+    "AmbientCallbackProvider", "AmbientLifecycleObserver", "AmbientLifecycleCallback", "AmbientDetails",
+    "AmbientMode", "AmbientModeManager", "LocalAmbientModeManager", "onDreamingStarted",
+    "onDreamingStopped", "onWakeUp", "setInteractive", "setFullscreen",
+    "isFullscreen", "setScreenBright", "isScreenBright", "getAmbientCallback",
+    "attachAmbientSupport", "setAmbientOffloadEnabled", "setAutoResumeEnabled", "burnInProtectionRequired",
+    "deviceHasLowBitAmbient", "getBurnInProtectionRequired", "getDeviceHasLowBitAmbient", "currentAmbientMode",
+    "rememberAmbientModeManager", "AmbientTickEffect", "withAmbientTick", "isLowBitAmbientSupported",
+    "isBurnInProtectionRequired", "isScreensaverEnabled", "setScreensaverEnabled", "areDreamsSupported",
+    "setActiveDream", "setSystemDreamComponent", "setDreamOverlay", "isDreaming",
+    "startDream", "stopDream", "getDreamComponents", "setDreamComponents",
+    "getDefaultDreamComponent", "DREAM_META_DATA", "BIND_DREAM_SERVICE", "ACTION_DREAM_SETTINGS",
+    "ACTION_DREAMING_STARTED", "ACTION_DREAMING_STOPPED", "SCREENSAVER_ENABLED", "SCREENSAVER_COMPONENTS",
+    "SCREENSAVER_ACTIVATE_ON_DOCK", "SCREENSAVER_ACTIVATE_ON_SLEEP", "SCREENSAVER_DEFAULT_COMPONENT", "EXTRA_BURN_IN_PROTECTION",
+    "EXTRA_LOWBIT_AMBIENT", "READ_DREAM_STATE", "WRITE_DREAM_STATE", "showClockAndComplications",
+    "DreamController", "DreamManagerService", "DreamBackend", "DreamInfo",
+    "getDreamInfos", "getActiveDream", "createOverlayConnection", "DreamOverlayConnectionHandler",
+    "onExitRequested", "onWakeUpComplete", "requestExitDream", "EXTRA_DREAM_OVERLAY_COMPONENT",
+    "DREAM_SERVICE"
+)
