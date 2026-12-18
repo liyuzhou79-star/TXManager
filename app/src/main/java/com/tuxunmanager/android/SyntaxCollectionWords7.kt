@@ -280,3 +280,102 @@ internal val OBJECTIVE_C_GEOFENCE_WORDS = OBJECTIVE_C_INPUT_WORDS + setOf(
     "queryActivityStartingFromDate", "startActivityUpdatesToQueue", "stopActivityUpdates", "isActivityAvailable",
     "isMonitoringAvailable", "deferredLocationUpdatesAvailable", "locationManagerDidChangeAuthorization"
 )
+
+/** VPN service words beside the previous audit set. (v0.1.374 vpn audit). */
+internal val KOTLIN_VPN_WORDS = KOTLIN_GEOFENCE_WORDS + setOf(
+    "VpnManager", "VpnProfileState", "PlatformVpnProfile", "Ikev2VpnProfile",
+    "setUnderlyingNetworks", "isAlwaysOn", "isLockdownEnabled", "getAlwaysOnVpnPackage",
+    "onRevoke", "setSession", "setMtu", "addAddress",
+    "addRoute", "addDnsServer", "addSearchDomain", "addAllowedApplication",
+    "addDisallowedApplication", "allowFamily", "allowBypass", "setBlocking",
+    "setConfigureIntent", "setMetered", "excludeRoute", "startVpnProfile",
+    "stopVpnProfile", "provisionVpnProfile", "deleteVpnProfile", "getProvisionedVpnProfileState",
+    "setAppExclusionList", "getAppExclusionList", "BIND_VPN_SERVICE", "TYPE_IKEV2_IPSEC_USER_PASS",
+    "TYPE_IKEV2_IPSEC_PSK", "TYPE_IKEV2_IPSEC_RSA", "EXTRA_VPN_PROFILE_NAME", "getActiveVpnInfo",
+    "VpnInfo"
+)
+
+/** VPN service words beside the previous audit set. (v0.1.374 vpn audit). */
+internal val JAVA_VPN_WORDS = JAVA_GEOFENCE_WORDS + setOf(
+    "VpnManager", "VpnProfileState", "PlatformVpnProfile", "Ikev2VpnProfile",
+    "setUnderlyingNetworks", "isAlwaysOn", "isLockdownEnabled", "getAlwaysOnVpnPackage",
+    "onRevoke", "setSession", "setMtu", "addAddress",
+    "addRoute", "addDnsServer", "addSearchDomain", "addAllowedApplication",
+    "addDisallowedApplication", "allowFamily", "allowBypass", "setBlocking",
+    "setConfigureIntent", "setMetered", "excludeRoute", "startVpnProfile",
+    "stopVpnProfile", "provisionVpnProfile", "deleteVpnProfile", "getProvisionedVpnProfileState",
+    "setAppExclusionList", "getAppExclusionList", "BIND_VPN_SERVICE", "TYPE_IKEV2_IPSEC_USER_PASS",
+    "TYPE_IKEV2_IPSEC_PSK", "TYPE_IKEV2_IPSEC_RSA", "EXTRA_VPN_PROFILE_NAME", "getActiveVpnInfo",
+    "VpnInfo"
+)
+
+/** VPN service words beside the previous audit set. (v0.1.374 vpn audit). */
+internal val SWIFT_VPN_WORDS = SWIFT_GEOFENCE_WORDS + setOf(
+    "NEVPNManager", "NETunnelProviderManager", "NEPacketTunnelProvider", "NEAppProxyProvider",
+    "NEFilterDataProvider", "NEDNSProxyProvider", "NEVPNProtocol", "NEVPNProtocolIKEv2",
+    "NEVPNProtocolIPSec", "NETunnelProviderProtocol", "NEAppProxyProviderManager", "NEDNSProxyManager",
+    "NEFilterManager", "NEVPNConnection", "NEVPNStatus", "NEOnDemandRule",
+    "NEOnDemandRuleConnect", "NEOnDemandRuleDisconnect", "NEOnDemandRuleIgnore", "NEOnDemandRuleEvaluateConnection",
+    "NEVPNError", "NEPacketTunnelFlow", "NEPacketTunnelNetworkSettings", "NEIPv4Settings",
+    "NEIPv6Settings", "NEDNSSettings", "NEProxySettings", "NETunnelNetworkSettings",
+    "NEProvider", "NEProviderStopReason", "NETunnelProvider", "NEAppProxyFlow",
+    "NEFilterFlow", "NEFilterProvider", "loadFromPreferences", "saveToPreferences",
+    "removeFromPreferences", "loadAllFromPreferences", "startVPNTunnel", "stopVPNTunnel",
+    "sendProviderMessage", "setTunnelNetworkSettings", "readPackets", "writePackets",
+    "handleAppMessage", "startTunnel", "stopTunnel", "protocolConfiguration",
+    "localizedDescription", "onDemandRules", "isOnDemandEnabled", "connectedDate",
+    "lastDisconnectError", "providerBundleIdentifier", "NEOnDemandRuleEvaluateConnectionMatch", "NEAppRule",
+    "NETrafficRule", "NEFilterPacketProvider", "NEFilterSocketFlow", "NEAppProxyTCPFlow",
+    "NEAppProxyUDPFlow", "NEPacket", "NEFlowMetaData", "NEVPNIKEv2SecurityAssociationParameters",
+    "NEVPNIKEv2EncryptionAlgorithm", "NEVPNIKEv2IntegrityAlgorithm"
+)
+
+/** VPN service words beside the previous audit set. (v0.1.374 vpn audit). */
+internal val SCALA_VPN_WORDS = SCALA_GEOFENCE_WORDS + setOf(
+    "VpnManager", "VpnProfileState", "PlatformVpnProfile", "Ikev2VpnProfile",
+    "setUnderlyingNetworks", "isAlwaysOn", "isLockdownEnabled", "getAlwaysOnVpnPackage",
+    "onRevoke", "setSession", "setMtu", "addAddress",
+    "addRoute", "addDnsServer", "addSearchDomain", "addAllowedApplication",
+    "addDisallowedApplication", "allowFamily", "allowBypass", "setBlocking",
+    "setConfigureIntent", "setMetered", "excludeRoute", "startVpnProfile",
+    "stopVpnProfile", "provisionVpnProfile", "deleteVpnProfile", "getProvisionedVpnProfileState",
+    "setAppExclusionList", "getAppExclusionList", "BIND_VPN_SERVICE", "TYPE_IKEV2_IPSEC_USER_PASS",
+    "TYPE_IKEV2_IPSEC_PSK", "TYPE_IKEV2_IPSEC_RSA", "EXTRA_VPN_PROFILE_NAME", "getActiveVpnInfo",
+    "VpnInfo"
+)
+
+/** VPN service words beside the previous audit set. (v0.1.374 vpn audit). */
+internal val GROOVY_VPN_WORDS = GROOVY_GEOFENCE_WORDS + setOf(
+    "VpnManager", "VpnProfileState", "PlatformVpnProfile", "Ikev2VpnProfile",
+    "setUnderlyingNetworks", "isAlwaysOn", "isLockdownEnabled", "getAlwaysOnVpnPackage",
+    "onRevoke", "setSession", "setMtu", "addAddress",
+    "addRoute", "addDnsServer", "addSearchDomain", "addAllowedApplication",
+    "addDisallowedApplication", "allowFamily", "allowBypass", "setBlocking",
+    "setConfigureIntent", "setMetered", "excludeRoute", "startVpnProfile",
+    "stopVpnProfile", "provisionVpnProfile", "deleteVpnProfile", "getProvisionedVpnProfileState",
+    "setAppExclusionList", "getAppExclusionList", "BIND_VPN_SERVICE", "TYPE_IKEV2_IPSEC_USER_PASS",
+    "TYPE_IKEV2_IPSEC_PSK", "TYPE_IKEV2_IPSEC_RSA", "EXTRA_VPN_PROFILE_NAME", "getActiveVpnInfo",
+    "VpnInfo"
+)
+
+/** VPN service words beside the previous audit set. (v0.1.374 vpn audit). */
+internal val OBJECTIVE_C_VPN_WORDS = OBJECTIVE_C_GEOFENCE_WORDS + setOf(
+    "NEVPNManager", "NETunnelProviderManager", "NEPacketTunnelProvider", "NEAppProxyProvider",
+    "NEFilterDataProvider", "NEDNSProxyProvider", "NEVPNProtocol", "NEVPNProtocolIKEv2",
+    "NEVPNProtocolIPSec", "NETunnelProviderProtocol", "NEAppProxyProviderManager", "NEDNSProxyManager",
+    "NEFilterManager", "NEVPNConnection", "NEVPNStatus", "NEOnDemandRule",
+    "NEOnDemandRuleConnect", "NEOnDemandRuleDisconnect", "NEOnDemandRuleIgnore", "NEOnDemandRuleEvaluateConnection",
+    "NEVPNError", "NEPacketTunnelFlow", "NEPacketTunnelNetworkSettings", "NEIPv4Settings",
+    "NEIPv6Settings", "NEDNSSettings", "NEProxySettings", "NETunnelNetworkSettings",
+    "NEProvider", "NEProviderStopReason", "NETunnelProvider", "NEAppProxyFlow",
+    "NEFilterFlow", "NEFilterProvider", "loadFromPreferencesWithCompletionHandler", "saveToPreferencesWithCompletionHandler",
+    "removeFromPreferencesWithCompletionHandler", "loadAllFromPreferencesWithCompletionHandler", "startVPNTunnelWithOptions", "stopVPNTunnel",
+    "sendProviderMessage", "setTunnelNetworkSettings", "readPacketsWithCompletionHandler", "writePackets",
+    "handleAppMessage", "startTunnelWithOptions", "stopTunnelWithReason", "sleepWithCompletionHandler",
+    "protocolConfiguration", "localizedDescription", "onDemandRules", "isOnDemandEnabled",
+    "connectedDate", "lastDisconnectError", "providerBundleIdentifier", "NEOnDemandRuleEvaluateConnectionMatch",
+    "NEAppRule", "NETrafficRule", "NEFilterPacketProvider", "NEFilterSocketFlow",
+    "NEAppProxyTCPFlow", "NEAppProxyUDPFlow", "NEPacket", "NEFlowMetaData",
+    "NEVPNIKEv2SecurityAssociationParameters", "NEVPNStatusInvalid", "NEVPNStatusDisconnected", "NEVPNStatusConnecting",
+    "NEVPNStatusConnected", "NEVPNStatusReasserting", "NEVPNStatusDisconnecting"
+)
