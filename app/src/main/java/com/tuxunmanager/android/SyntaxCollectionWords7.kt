@@ -1730,3 +1730,51 @@ internal val GROOVY_COMPANION_WORDS = GROOVY_ROLE_WORDS + setOf(
     "getBleDevice", "getBluetoothDevice", "getWifiDevice", "notifyDeviceAppeared",
     "notifyDeviceDisappeared"
 )
+
+/** Media-projection words beside the previous audit set. (v0.1.383 projection audit). */
+internal val KOTLIN_PROJECTION_WORDS = KOTLIN_COMPANION_WORDS + setOf(
+    "getState", "isValid", "getMode", "onPaused",
+    "onResumed", "onStopped", "DISPLAY_SERVICE", "DISPLAY_CATEGORY_PRESENTATION",
+    "DEFAULT_DISPLAY", "INVALID_DISPLAY", "FLAG_PRIVATE", "FLAG_PRESENTATION",
+    "FLAG_ROUND", "DeviceProductInfo", "getDeviceProductInfo", "getSupportedColorSpaces",
+    "getPreferredWideColorGamutColorSpace", "getWideColorGamut", "getPhysicalWidth", "getPhysicalHeight",
+    "getAlternativeRefreshRates", "getModeId", "FLAG_SUPPORTS_PROTECTED_BUFFERS", "FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD",
+    "FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS", "FLAG_TRUSTED", "FLAG_OWN_DISPLAY_GROUP", "FLAG_ALWAYS_UNLOCKED",
+    "FLAG_TOUCH_FEEDBACK_DISABLED", "STATE_VR", "DISPLAY_CATEGORY_ALL_INCLUDING_DISABLED", "FOREGROUND_SERVICE_MEDIA_PROJECTION"
+)
+
+/** Media-projection words beside the previous audit set. (v0.1.383 projection audit). */
+internal val JAVA_PROJECTION_WORDS = JAVA_COMPANION_WORDS + setOf(
+    "getState", "isValid", "getMode", "onPaused",
+    "onResumed", "onStopped", "DISPLAY_SERVICE", "DISPLAY_CATEGORY_PRESENTATION",
+    "DEFAULT_DISPLAY", "INVALID_DISPLAY", "FLAG_PRIVATE", "FLAG_PRESENTATION",
+    "FLAG_ROUND", "DeviceProductInfo", "getDeviceProductInfo", "getSupportedColorSpaces",
+    "getPreferredWideColorGamutColorSpace", "getWideColorGamut", "getPhysicalWidth", "getPhysicalHeight",
+    "getAlternativeRefreshRates", "getModeId", "FLAG_SUPPORTS_PROTECTED_BUFFERS", "FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD",
+    "FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS", "FLAG_TRUSTED", "FLAG_OWN_DISPLAY_GROUP", "FLAG_ALWAYS_UNLOCKED",
+    "FLAG_TOUCH_FEEDBACK_DISABLED", "STATE_VR", "DISPLAY_CATEGORY_ALL_INCLUDING_DISABLED", "FOREGROUND_SERVICE_MEDIA_PROJECTION"
+)
+
+/** Media-projection words beside the previous audit set. (v0.1.383 projection audit). */
+internal val SCALA_PROJECTION_WORDS = SCALA_COMPANION_WORDS + setOf(
+    "getState", "isValid", "getMode", "onPaused",
+    "onResumed", "onStopped", "DISPLAY_SERVICE", "DISPLAY_CATEGORY_PRESENTATION",
+    "DEFAULT_DISPLAY", "INVALID_DISPLAY", "FLAG_PRIVATE", "FLAG_PRESENTATION",
+    "FLAG_ROUND", "DeviceProductInfo", "getDeviceProductInfo", "getSupportedColorSpaces",
+    "getPreferredWideColorGamutColorSpace", "getWideColorGamut", "getPhysicalWidth", "getPhysicalHeight",
+    "getAlternativeRefreshRates", "getModeId", "FLAG_SUPPORTS_PROTECTED_BUFFERS", "FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD",
+    "FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS", "FLAG_TRUSTED", "FLAG_OWN_DISPLAY_GROUP", "FLAG_ALWAYS_UNLOCKED",
+    "FLAG_TOUCH_FEEDBACK_DISABLED", "STATE_VR", "DISPLAY_CATEGORY_ALL_INCLUDING_DISABLED", "FOREGROUND_SERVICE_MEDIA_PROJECTION"
+)
+
+/** Media-projection words beside the previous audit set. (v0.1.383 projection audit). */
+internal val GROOVY_PROJECTION_WORDS = GROOVY_COMPANION_WORDS + setOf(
+    "getState", "isValid", "getMode", "onPaused",
+    "onResumed", "onStopped", "DISPLAY_SERVICE", "DISPLAY_CATEGORY_PRESENTATION",
+    "DEFAULT_DISPLAY", "INVALID_DISPLAY", "FLAG_PRIVATE", "FLAG_PRESENTATION",
+    "FLAG_ROUND", "DeviceProductInfo", "getDeviceProductInfo", "getSupportedColorSpaces",
+    "getPreferredWideColorGamutColorSpace", "getWideColorGamut", "getPhysicalWidth", "getPhysicalHeight",
+    "getAlternativeRefreshRates", "getModeId", "FLAG_SUPPORTS_PROTECTED_BUFFERS", "FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD",
+    "FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS", "FLAG_TRUSTED", "FLAG_OWN_DISPLAY_GROUP", "FLAG_ALWAYS_UNLOCKED",
+    "FLAG_TOUCH_FEEDBACK_DISABLED", "STATE_VR", "DISPLAY_CATEGORY_ALL_INCLUDING_DISABLED", "FOREGROUND_SERVICE_MEDIA_PROJECTION"
+)
