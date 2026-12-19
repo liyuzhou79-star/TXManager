@@ -1654,3 +1654,79 @@ internal val GROOVY_ROLE_WORDS = GROOVY_CAPTURE_WORDS + setOf(
     "isApplicationVisibleForRole", "isRoleVisible", "grantDefaultRoles", "onAddRoleHolder",
     "onRemoveRoleHolder", "onClearRoleHolders"
 )
+
+/** Companion-device words beside the previous audit set. (v0.1.382 companion audit). */
+internal val KOTLIN_COMPANION_WORDS = KOTLIN_ROLE_WORDS + setOf(
+    "BluetoothLeDeviceFilter", "getAssociations", "getMyAssociations", "disassociate",
+    "hasNotificationAccess", "requestNotificationAccess", "startObservingDevicePresence", "stopObservingDevicePresence",
+    "onDeviceAppeared", "onDeviceDisappeared", "onAssociationCreated", "onAssociationPending",
+    "onAssociationRemoved", "onDeviceFound", "DEVICE_PROFILE_WATCH", "DEVICE_PROFILE_APP_STREAMING",
+    "DEVICE_PROFILE_AUTOMOTIVE_PROJECTION", "DEVICE_PROFILE_COMPUTER", "COMPANION_DEVICE_SERVICE", "EXTRA_DEVICE",
+    "EXTRA_ASSOCIATION", "REQUEST_COMPANION_PROFILE_WATCH", "REQUEST_COMPANION_RUN_IN_BACKGROUND", "REQUEST_COMPANION_USE_DATA_IN_BACKGROUND",
+    "REQUEST_COMPANION_SELF_MANAGED", "FEATURE_COMPANION_DEVICE_SETUP", "setDeviceFilter", "setSingleDevice",
+    "setDisplayName", "setDeviceProfile", "getDeviceMacAddress", "isSelfManaged",
+    "getAssociatedDevice", "getDeviceProfile", "REQUEST_COMPANION_PROFILE_APP_STREAMING", "REQUEST_COMPANION_PROFILE_AUTOMOTIVE_PROJECTION",
+    "REQUEST_COMPANION_PROFILE_COMPUTER", "REQUEST_COMPANION_PROFILE_GLASSES", "REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND", "MANAGE_COMPANION_DEVICES",
+    "OBSERVE_COMPANION_DEVICE_PRESENCE", "BIND_COMPANION_DEVICE_SERVICE", "DEVICE_PROFILE_GLASSES", "setNamePattern",
+    "addServiceUuid", "setDeviceClass", "setMajorDeviceClass", "setScanFilter",
+    "setBssid", "getLastTimeConnectedMs", "getSystemDataSyncFlags", "isNotifyOnDeviceNearby",
+    "getBleDevice", "getBluetoothDevice", "getWifiDevice", "notifyDeviceAppeared",
+    "notifyDeviceDisappeared"
+)
+
+/** Companion-device words beside the previous audit set. (v0.1.382 companion audit). */
+internal val JAVA_COMPANION_WORDS = JAVA_ROLE_WORDS + setOf(
+    "BluetoothLeDeviceFilter", "getAssociations", "getMyAssociations", "disassociate",
+    "hasNotificationAccess", "requestNotificationAccess", "startObservingDevicePresence", "stopObservingDevicePresence",
+    "onDeviceAppeared", "onDeviceDisappeared", "onAssociationCreated", "onAssociationPending",
+    "onAssociationRemoved", "onDeviceFound", "DEVICE_PROFILE_WATCH", "DEVICE_PROFILE_APP_STREAMING",
+    "DEVICE_PROFILE_AUTOMOTIVE_PROJECTION", "DEVICE_PROFILE_COMPUTER", "COMPANION_DEVICE_SERVICE", "EXTRA_DEVICE",
+    "EXTRA_ASSOCIATION", "REQUEST_COMPANION_PROFILE_WATCH", "REQUEST_COMPANION_RUN_IN_BACKGROUND", "REQUEST_COMPANION_USE_DATA_IN_BACKGROUND",
+    "REQUEST_COMPANION_SELF_MANAGED", "FEATURE_COMPANION_DEVICE_SETUP", "setDeviceFilter", "setSingleDevice",
+    "setDisplayName", "setDeviceProfile", "getDeviceMacAddress", "isSelfManaged",
+    "getAssociatedDevice", "getDeviceProfile", "REQUEST_COMPANION_PROFILE_APP_STREAMING", "REQUEST_COMPANION_PROFILE_AUTOMOTIVE_PROJECTION",
+    "REQUEST_COMPANION_PROFILE_COMPUTER", "REQUEST_COMPANION_PROFILE_GLASSES", "REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND", "MANAGE_COMPANION_DEVICES",
+    "OBSERVE_COMPANION_DEVICE_PRESENCE", "BIND_COMPANION_DEVICE_SERVICE", "DEVICE_PROFILE_GLASSES", "setNamePattern",
+    "addServiceUuid", "setDeviceClass", "setMajorDeviceClass", "setScanFilter",
+    "setBssid", "getLastTimeConnectedMs", "getSystemDataSyncFlags", "isNotifyOnDeviceNearby",
+    "getBleDevice", "getBluetoothDevice", "getWifiDevice", "notifyDeviceAppeared",
+    "notifyDeviceDisappeared"
+)
+
+/** Companion-device words beside the previous audit set. (v0.1.382 companion audit). */
+internal val SCALA_COMPANION_WORDS = SCALA_ROLE_WORDS + setOf(
+    "BluetoothLeDeviceFilter", "getAssociations", "getMyAssociations", "disassociate",
+    "hasNotificationAccess", "requestNotificationAccess", "startObservingDevicePresence", "stopObservingDevicePresence",
+    "onDeviceAppeared", "onDeviceDisappeared", "onAssociationCreated", "onAssociationPending",
+    "onAssociationRemoved", "onDeviceFound", "DEVICE_PROFILE_WATCH", "DEVICE_PROFILE_APP_STREAMING",
+    "DEVICE_PROFILE_AUTOMOTIVE_PROJECTION", "DEVICE_PROFILE_COMPUTER", "COMPANION_DEVICE_SERVICE", "EXTRA_DEVICE",
+    "EXTRA_ASSOCIATION", "REQUEST_COMPANION_PROFILE_WATCH", "REQUEST_COMPANION_RUN_IN_BACKGROUND", "REQUEST_COMPANION_USE_DATA_IN_BACKGROUND",
+    "REQUEST_COMPANION_SELF_MANAGED", "FEATURE_COMPANION_DEVICE_SETUP", "setDeviceFilter", "setSingleDevice",
+    "setDisplayName", "setDeviceProfile", "getDeviceMacAddress", "isSelfManaged",
+    "getAssociatedDevice", "getDeviceProfile", "REQUEST_COMPANION_PROFILE_APP_STREAMING", "REQUEST_COMPANION_PROFILE_AUTOMOTIVE_PROJECTION",
+    "REQUEST_COMPANION_PROFILE_COMPUTER", "REQUEST_COMPANION_PROFILE_GLASSES", "REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND", "MANAGE_COMPANION_DEVICES",
+    "OBSERVE_COMPANION_DEVICE_PRESENCE", "BIND_COMPANION_DEVICE_SERVICE", "DEVICE_PROFILE_GLASSES", "setNamePattern",
+    "addServiceUuid", "setDeviceClass", "setMajorDeviceClass", "setScanFilter",
+    "setBssid", "getLastTimeConnectedMs", "getSystemDataSyncFlags", "isNotifyOnDeviceNearby",
+    "getBleDevice", "getBluetoothDevice", "getWifiDevice", "notifyDeviceAppeared",
+    "notifyDeviceDisappeared"
+)
+
+/** Companion-device words beside the previous audit set. (v0.1.382 companion audit). */
+internal val GROOVY_COMPANION_WORDS = GROOVY_ROLE_WORDS + setOf(
+    "BluetoothLeDeviceFilter", "getAssociations", "getMyAssociations", "disassociate",
+    "hasNotificationAccess", "requestNotificationAccess", "startObservingDevicePresence", "stopObservingDevicePresence",
+    "onDeviceAppeared", "onDeviceDisappeared", "onAssociationCreated", "onAssociationPending",
+    "onAssociationRemoved", "onDeviceFound", "DEVICE_PROFILE_WATCH", "DEVICE_PROFILE_APP_STREAMING",
+    "DEVICE_PROFILE_AUTOMOTIVE_PROJECTION", "DEVICE_PROFILE_COMPUTER", "COMPANION_DEVICE_SERVICE", "EXTRA_DEVICE",
+    "EXTRA_ASSOCIATION", "REQUEST_COMPANION_PROFILE_WATCH", "REQUEST_COMPANION_RUN_IN_BACKGROUND", "REQUEST_COMPANION_USE_DATA_IN_BACKGROUND",
+    "REQUEST_COMPANION_SELF_MANAGED", "FEATURE_COMPANION_DEVICE_SETUP", "setDeviceFilter", "setSingleDevice",
+    "setDisplayName", "setDeviceProfile", "getDeviceMacAddress", "isSelfManaged",
+    "getAssociatedDevice", "getDeviceProfile", "REQUEST_COMPANION_PROFILE_APP_STREAMING", "REQUEST_COMPANION_PROFILE_AUTOMOTIVE_PROJECTION",
+    "REQUEST_COMPANION_PROFILE_COMPUTER", "REQUEST_COMPANION_PROFILE_GLASSES", "REQUEST_COMPANION_START_FOREGROUND_SERVICES_FROM_BACKGROUND", "MANAGE_COMPANION_DEVICES",
+    "OBSERVE_COMPANION_DEVICE_PRESENCE", "BIND_COMPANION_DEVICE_SERVICE", "DEVICE_PROFILE_GLASSES", "setNamePattern",
+    "addServiceUuid", "setDeviceClass", "setMajorDeviceClass", "setScanFilter",
+    "setBssid", "getLastTimeConnectedMs", "getSystemDataSyncFlags", "isNotifyOnDeviceNearby",
+    "getBleDevice", "getBluetoothDevice", "getWifiDevice", "notifyDeviceAppeared",
+    "notifyDeviceDisappeared"
+)
