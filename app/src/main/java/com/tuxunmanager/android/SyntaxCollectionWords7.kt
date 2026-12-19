@@ -2343,3 +2343,147 @@ internal val GROOVY_SAFETY_WORDS = GROOVY_REVIEW_WORDS + setOf(
     "READ_SAFETY_CENTER_STATUS", "SEND_SAFETY_CENTER_UPDATE", "CONTENT_SENSITIVITY_AUTO", "CONTENT_SENSITIVITY_SENSITIVE",
     "CONTENT_SENSITIVITY_NOT_SENSITIVE", "setContentSensitivity", "getContentSensitivity"
 )
+
+/** TextClassifier words beside the previous audit set. (v0.1.389 textclassifier audit). */
+internal val KOTLIN_TEXTCLASSIFIER_WORDS = KOTLIN_SAFETY_WORDS + setOf(
+    "TextClassifier", "TextClassificationManager", "TextClassification", "TextSelection",
+    "TextLinks", "TextLanguage", "TextClassificationContext", "TextClassificationSessionId",
+    "TextClassifierEvent", "ConversationAction", "ConversationActions", "SelectionEvent",
+    "EntityConfig", "TextLink", "TextLinkSpan", "ConversationActionsEvent",
+    "LanguageDetectionEvent", "TextLinkifyEvent", "TextSelectionEvent", "getTextClassifier",
+    "setTextClassifier", "createTextClassificationSession", "setTextClassificationSessionFactory", "classifyText",
+    "suggestSelection", "generateLinks", "detectLanguage", "suggestConversationActions",
+    "onSelectionEvent", "onTextClassifierEvent", "getMaxGenerateLinksTextLength", "isDestroyed",
+    "getEntityCount", "getEntity", "getConfidenceScore", "getSelectionStartIndex",
+    "getSelectionEndIndex", "getTextClassification", "getLocaleHypothesisCount", "getConversationActions",
+    "getTextReply", "setTextReply", "setEntityType", "setIncludedEntityTypes",
+    "setExcludedEntityTypes", "setShouldIncludeTypesFromTextClassifier", "setDefaultLocales", "setReferenceTime",
+    "setIncludeTextClassification", "setMaxSuggestions", "EXTRA_CLASSIFICATION_TIMEOUT_MS", "EXTRA_FROM_TEXT_CLASSIFIER",
+    "EXTRA_OTP_TRUSTED_PACKAGES", "EXTRA_TEXT_ORIGIN_PACKAGE", "HINT_TEXT_IS_EDITABLE", "HINT_TEXT_IS_NOT_EDITABLE",
+    "TIMEOUT_NO_TIMEOUT", "TYPE_ADDRESS", "TYPE_DATE_TIME", "TYPE_EMAIL",
+    "TYPE_FLIGHT_NUMBER", "TYPE_OTP", "TYPE_SMS_RETRIEVER_OTP", "TYPE_SMS_WEB_OTP",
+    "TYPE_URL", "WIDGET_TYPE_CLIPBOARD", "WIDGET_TYPE_CUSTOM_EDITTEXT", "WIDGET_TYPE_CUSTOM_TEXTVIEW",
+    "WIDGET_TYPE_CUSTOM_UNSELECTABLE_TEXTVIEW", "WIDGET_TYPE_EDITTEXT", "WIDGET_TYPE_EDIT_WEBVIEW", "WIDGET_TYPE_NOTIFICATION",
+    "WIDGET_TYPE_TEXTVIEW", "WIDGET_TYPE_UNSELECTABLE_TEXTVIEW", "WIDGET_TYPE_WEBVIEW", "TYPE_TEXT_REPLY",
+    "TYPE_OPEN_URL", "TYPE_SEND_SMS", "TYPE_SEND_EMAIL", "TYPE_CALL_PHONE",
+    "TYPE_VIEW_CALENDAR", "TYPE_VIEW_MAP", "TYPE_TRACK_FLIGHT", "TYPE_CREATE_REMINDER",
+    "TYPE_SHARE_LOCATION", "CATEGORY_CONVERSATION_ACTIONS", "CATEGORY_LANGUAGE_DETECTION", "CATEGORY_LINKIFY",
+    "CATEGORY_SELECTION", "TYPE_ACTIONS_GENERATED", "TYPE_ACTIONS_SHOWN", "TYPE_AUTO_SELECTION",
+    "TYPE_COPY_ACTION", "TYPE_CUT_ACTION", "TYPE_LINKS_GENERATED", "TYPE_LINK_CLICKED",
+    "TYPE_MANUAL_REPLY", "TYPE_OTHER_ACTION", "TYPE_OVERTYPE", "TYPE_PASTE_ACTION",
+    "TYPE_SELECTION_RESET", "TYPE_SELECTION_STARTED", "TEXT_CLASSIFICATION_SERVICE"
+)
+
+/** TextClassifier words beside the previous audit set. (v0.1.389 textclassifier audit). */
+internal val JAVA_TEXTCLASSIFIER_WORDS = JAVA_SAFETY_WORDS + setOf(
+    "TextClassifier", "TextClassificationManager", "TextClassification", "TextSelection",
+    "TextLinks", "TextLanguage", "TextClassificationContext", "TextClassificationSessionId",
+    "TextClassifierEvent", "ConversationAction", "ConversationActions", "SelectionEvent",
+    "EntityConfig", "TextLink", "TextLinkSpan", "ConversationActionsEvent",
+    "LanguageDetectionEvent", "TextLinkifyEvent", "TextSelectionEvent", "getTextClassifier",
+    "setTextClassifier", "createTextClassificationSession", "setTextClassificationSessionFactory", "classifyText",
+    "suggestSelection", "generateLinks", "detectLanguage", "suggestConversationActions",
+    "onSelectionEvent", "onTextClassifierEvent", "getMaxGenerateLinksTextLength", "isDestroyed",
+    "getEntityCount", "getEntity", "getConfidenceScore", "getSelectionStartIndex",
+    "getSelectionEndIndex", "getTextClassification", "getLocaleHypothesisCount", "getConversationActions",
+    "getTextReply", "setTextReply", "setEntityType", "setIncludedEntityTypes",
+    "setExcludedEntityTypes", "setShouldIncludeTypesFromTextClassifier", "setDefaultLocales", "setReferenceTime",
+    "setIncludeTextClassification", "setMaxSuggestions", "EXTRA_CLASSIFICATION_TIMEOUT_MS", "EXTRA_FROM_TEXT_CLASSIFIER",
+    "EXTRA_OTP_TRUSTED_PACKAGES", "EXTRA_TEXT_ORIGIN_PACKAGE", "HINT_TEXT_IS_EDITABLE", "HINT_TEXT_IS_NOT_EDITABLE",
+    "TIMEOUT_NO_TIMEOUT", "TYPE_ADDRESS", "TYPE_DATE_TIME", "TYPE_EMAIL",
+    "TYPE_FLIGHT_NUMBER", "TYPE_OTP", "TYPE_SMS_RETRIEVER_OTP", "TYPE_SMS_WEB_OTP",
+    "TYPE_URL", "WIDGET_TYPE_CLIPBOARD", "WIDGET_TYPE_CUSTOM_EDITTEXT", "WIDGET_TYPE_CUSTOM_TEXTVIEW",
+    "WIDGET_TYPE_CUSTOM_UNSELECTABLE_TEXTVIEW", "WIDGET_TYPE_EDITTEXT", "WIDGET_TYPE_EDIT_WEBVIEW", "WIDGET_TYPE_NOTIFICATION",
+    "WIDGET_TYPE_TEXTVIEW", "WIDGET_TYPE_UNSELECTABLE_TEXTVIEW", "WIDGET_TYPE_WEBVIEW", "TYPE_TEXT_REPLY",
+    "TYPE_OPEN_URL", "TYPE_SEND_SMS", "TYPE_SEND_EMAIL", "TYPE_CALL_PHONE",
+    "TYPE_VIEW_CALENDAR", "TYPE_VIEW_MAP", "TYPE_TRACK_FLIGHT", "TYPE_CREATE_REMINDER",
+    "TYPE_SHARE_LOCATION", "CATEGORY_CONVERSATION_ACTIONS", "CATEGORY_LANGUAGE_DETECTION", "CATEGORY_LINKIFY",
+    "CATEGORY_SELECTION", "TYPE_ACTIONS_GENERATED", "TYPE_ACTIONS_SHOWN", "TYPE_AUTO_SELECTION",
+    "TYPE_COPY_ACTION", "TYPE_CUT_ACTION", "TYPE_LINKS_GENERATED", "TYPE_LINK_CLICKED",
+    "TYPE_MANUAL_REPLY", "TYPE_OTHER_ACTION", "TYPE_OVERTYPE", "TYPE_PASTE_ACTION",
+    "TYPE_SELECTION_RESET", "TYPE_SELECTION_STARTED", "TEXT_CLASSIFICATION_SERVICE"
+)
+
+/** TextClassifier words beside the previous audit set. (v0.1.389 textclassifier audit). */
+internal val SCALA_TEXTCLASSIFIER_WORDS = SCALA_SAFETY_WORDS + setOf(
+    "TextClassifier", "TextClassificationManager", "TextClassification", "TextSelection",
+    "TextLinks", "TextLanguage", "TextClassificationContext", "TextClassificationSessionId",
+    "TextClassifierEvent", "ConversationAction", "ConversationActions", "SelectionEvent",
+    "EntityConfig", "TextLink", "TextLinkSpan", "ConversationActionsEvent",
+    "LanguageDetectionEvent", "TextLinkifyEvent", "TextSelectionEvent", "getTextClassifier",
+    "setTextClassifier", "createTextClassificationSession", "setTextClassificationSessionFactory", "classifyText",
+    "suggestSelection", "generateLinks", "detectLanguage", "suggestConversationActions",
+    "onSelectionEvent", "onTextClassifierEvent", "getMaxGenerateLinksTextLength", "isDestroyed",
+    "getEntityCount", "getEntity", "getConfidenceScore", "getSelectionStartIndex",
+    "getSelectionEndIndex", "getTextClassification", "getLocaleHypothesisCount", "getConversationActions",
+    "getTextReply", "setTextReply", "setEntityType", "setIncludedEntityTypes",
+    "setExcludedEntityTypes", "setShouldIncludeTypesFromTextClassifier", "setDefaultLocales", "setReferenceTime",
+    "setIncludeTextClassification", "setMaxSuggestions", "EXTRA_CLASSIFICATION_TIMEOUT_MS", "EXTRA_FROM_TEXT_CLASSIFIER",
+    "EXTRA_OTP_TRUSTED_PACKAGES", "EXTRA_TEXT_ORIGIN_PACKAGE", "HINT_TEXT_IS_EDITABLE", "HINT_TEXT_IS_NOT_EDITABLE",
+    "TIMEOUT_NO_TIMEOUT", "TYPE_ADDRESS", "TYPE_DATE_TIME", "TYPE_EMAIL",
+    "TYPE_FLIGHT_NUMBER", "TYPE_OTP", "TYPE_SMS_RETRIEVER_OTP", "TYPE_SMS_WEB_OTP",
+    "TYPE_URL", "WIDGET_TYPE_CLIPBOARD", "WIDGET_TYPE_CUSTOM_EDITTEXT", "WIDGET_TYPE_CUSTOM_TEXTVIEW",
+    "WIDGET_TYPE_CUSTOM_UNSELECTABLE_TEXTVIEW", "WIDGET_TYPE_EDITTEXT", "WIDGET_TYPE_EDIT_WEBVIEW", "WIDGET_TYPE_NOTIFICATION",
+    "WIDGET_TYPE_TEXTVIEW", "WIDGET_TYPE_UNSELECTABLE_TEXTVIEW", "WIDGET_TYPE_WEBVIEW", "TYPE_TEXT_REPLY",
+    "TYPE_OPEN_URL", "TYPE_SEND_SMS", "TYPE_SEND_EMAIL", "TYPE_CALL_PHONE",
+    "TYPE_VIEW_CALENDAR", "TYPE_VIEW_MAP", "TYPE_TRACK_FLIGHT", "TYPE_CREATE_REMINDER",
+    "TYPE_SHARE_LOCATION", "CATEGORY_CONVERSATION_ACTIONS", "CATEGORY_LANGUAGE_DETECTION", "CATEGORY_LINKIFY",
+    "CATEGORY_SELECTION", "TYPE_ACTIONS_GENERATED", "TYPE_ACTIONS_SHOWN", "TYPE_AUTO_SELECTION",
+    "TYPE_COPY_ACTION", "TYPE_CUT_ACTION", "TYPE_LINKS_GENERATED", "TYPE_LINK_CLICKED",
+    "TYPE_MANUAL_REPLY", "TYPE_OTHER_ACTION", "TYPE_OVERTYPE", "TYPE_PASTE_ACTION",
+    "TYPE_SELECTION_RESET", "TYPE_SELECTION_STARTED", "TEXT_CLASSIFICATION_SERVICE"
+)
+
+/** TextClassifier words beside the previous audit set. (v0.1.389 textclassifier audit). */
+internal val GROOVY_TEXTCLASSIFIER_WORDS = GROOVY_SAFETY_WORDS + setOf(
+    "TextClassifier", "TextClassificationManager", "TextClassification", "TextSelection",
+    "TextLinks", "TextLanguage", "TextClassificationContext", "TextClassificationSessionId",
+    "TextClassifierEvent", "ConversationAction", "ConversationActions", "SelectionEvent",
+    "EntityConfig", "TextLink", "TextLinkSpan", "ConversationActionsEvent",
+    "LanguageDetectionEvent", "TextLinkifyEvent", "TextSelectionEvent", "getTextClassifier",
+    "setTextClassifier", "createTextClassificationSession", "setTextClassificationSessionFactory", "classifyText",
+    "suggestSelection", "generateLinks", "detectLanguage", "suggestConversationActions",
+    "onSelectionEvent", "onTextClassifierEvent", "getMaxGenerateLinksTextLength", "isDestroyed",
+    "getEntityCount", "getEntity", "getConfidenceScore", "getSelectionStartIndex",
+    "getSelectionEndIndex", "getTextClassification", "getLocaleHypothesisCount", "getConversationActions",
+    "getTextReply", "setTextReply", "setEntityType", "setIncludedEntityTypes",
+    "setExcludedEntityTypes", "setShouldIncludeTypesFromTextClassifier", "setDefaultLocales", "setReferenceTime",
+    "setIncludeTextClassification", "setMaxSuggestions", "EXTRA_CLASSIFICATION_TIMEOUT_MS", "EXTRA_FROM_TEXT_CLASSIFIER",
+    "EXTRA_OTP_TRUSTED_PACKAGES", "EXTRA_TEXT_ORIGIN_PACKAGE", "HINT_TEXT_IS_EDITABLE", "HINT_TEXT_IS_NOT_EDITABLE",
+    "TIMEOUT_NO_TIMEOUT", "TYPE_ADDRESS", "TYPE_DATE_TIME", "TYPE_EMAIL",
+    "TYPE_FLIGHT_NUMBER", "TYPE_OTP", "TYPE_SMS_RETRIEVER_OTP", "TYPE_SMS_WEB_OTP",
+    "TYPE_URL", "WIDGET_TYPE_CLIPBOARD", "WIDGET_TYPE_CUSTOM_EDITTEXT", "WIDGET_TYPE_CUSTOM_TEXTVIEW",
+    "WIDGET_TYPE_CUSTOM_UNSELECTABLE_TEXTVIEW", "WIDGET_TYPE_EDITTEXT", "WIDGET_TYPE_EDIT_WEBVIEW", "WIDGET_TYPE_NOTIFICATION",
+    "WIDGET_TYPE_TEXTVIEW", "WIDGET_TYPE_UNSELECTABLE_TEXTVIEW", "WIDGET_TYPE_WEBVIEW", "TYPE_TEXT_REPLY",
+    "TYPE_OPEN_URL", "TYPE_SEND_SMS", "TYPE_SEND_EMAIL", "TYPE_CALL_PHONE",
+    "TYPE_VIEW_CALENDAR", "TYPE_VIEW_MAP", "TYPE_TRACK_FLIGHT", "TYPE_CREATE_REMINDER",
+    "TYPE_SHARE_LOCATION", "CATEGORY_CONVERSATION_ACTIONS", "CATEGORY_LANGUAGE_DETECTION", "CATEGORY_LINKIFY",
+    "CATEGORY_SELECTION", "TYPE_ACTIONS_GENERATED", "TYPE_ACTIONS_SHOWN", "TYPE_AUTO_SELECTION",
+    "TYPE_COPY_ACTION", "TYPE_CUT_ACTION", "TYPE_LINKS_GENERATED", "TYPE_LINK_CLICKED",
+    "TYPE_MANUAL_REPLY", "TYPE_OTHER_ACTION", "TYPE_OVERTYPE", "TYPE_PASTE_ACTION",
+    "TYPE_SELECTION_RESET", "TYPE_SELECTION_STARTED", "TEXT_CLASSIFICATION_SERVICE"
+)
+
+/** TextClassifier words beside the previous audit set. (v0.1.389 textclassifier audit). */
+internal val SWIFT_TEXTCLASSIFIER_WORDS = SWIFT_REVIEW_WORDS + setOf(
+    "NLLanguageRecognizer", "NLTagger", "NLLanguage", "NLTag",
+    "NLTagScheme", "NLTokenizer", "NLTokenUnit", "NLEmbedding",
+    "NLModel", "dominantLanguage", "languageHypotheses", "languageConstraints",
+    "languageHints", "processString", "enumerateTags", "tagSchemes",
+    "availableTagSchemes", "wordEmbedding", "sentenceEmbedding", "lexicalClass",
+    "nameType", "nameTypeOrLexicalClass", "lemma", "sentimentScore",
+    "personalName", "placeName", "organizationName", "omitPunctuation",
+    "omitWhitespace"
+)
+
+/** TextClassifier words beside the previous audit set. (v0.1.389 textclassifier audit). */
+internal val OBJECTIVE_C_TEXTCLASSIFIER_WORDS = OBJECTIVE_C_REVIEW_WORDS + setOf(
+    "NLLanguageRecognizer", "NLTagger", "NLLanguage", "NLTag",
+    "NLTagScheme", "NLTokenizer", "NLTokenUnit", "NLEmbedding",
+    "NLModel", "dominantLanguage", "languageHypotheses", "languageConstraints",
+    "languageHints", "processString", "enumerateTags", "tagSchemes",
+    "availableTagSchemes", "wordEmbedding", "sentenceEmbedding", "lexicalClass",
+    "nameType", "nameTypeOrLexicalClass", "lemma", "sentimentScore",
+    "personalName", "placeName", "organizationName", "omitPunctuation",
+    "omitWhitespace"
+)
