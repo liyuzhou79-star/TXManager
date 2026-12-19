@@ -2543,3 +2543,87 @@ internal val GROOVY_KEYGUARD_WORDS = GROOVY_TEXTCLASSIFIER_WORDS + setOf(
     "KEYGUARD_SERVICE", "KEYGUARD_DISABLE_SECURE_CAMERA", "KEYGUARD_DISABLE_SECURE_NOTIFICATIONS", "LOCK_TASK_FEATURE_IN_CALL",
     "LOCK_TASK_MODE_NONE", "LOCK_TASK_MODE_LOCKED", "LOCK_TASK_MODE_PINNED", "SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE"
 )
+
+/** Storagevolume words beside the previous audit set. (v0.1.391 storagevolume audit). */
+internal val KOTLIN_STORAGEVOLUME_WORDS = KOTLIN_KEYGUARD_WORDS + setOf(
+    "DiskInfo", "VolumeInfo", "VolumeRecord", "StorageVolumeCallback",
+    "StorageStatsCallback", "OnObbStateChangeListener", "ObbInfo", "IStorageManager",
+    "IStorageStatsManager", "StorageManagerService", "ExternalStorageService", "StorageEventListener",
+    "MountService", "getStorageVolume", "registerStorageVolumeCallback", "unregisterStorageVolumeCallback",
+    "isEncrypted", "isFileEncrypted", "mountObb", "unmountObb",
+    "isObbMounted", "getMountedObbPath", "findPathForUuid", "findUuidForPath",
+    "getBestVolumeDescription", "getVolumeState", "getPathFile", "getFsUuid",
+    "getFsLabel", "getMediaStoreVolumeName", "createAccessIntent", "createOpenDocumentTreeIntent",
+    "allowMassStorage", "getMaxFileSize", "isVisibleForWrite", "queryStatsForUser",
+    "registerStorageStatsCallback", "unregisterStorageStatsCallback", "getAudioBytes", "getVideoBytes",
+    "getImageBytes", "isDefaultPrimary", "getSysPath", "getMountFlags",
+    "getMountUserId", "isMountedReadable", "isMountedWritable", "STORAGE_SERVICE",
+    "STORAGE_STATS_SERVICE", "ACTION_MANAGE_STORAGE", "ACTION_CLEAR_APP_CACHE", "ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+    "MEDIA_EJECTING", "MEDIA_MOUNTED_READ_ONLY", "TYPE_PUBLIC", "TYPE_PRIVATE",
+    "TYPE_EMULATED", "TYPE_ASEC", "STATE_UNMOUNTED", "STATE_CHECKING",
+    "STATE_MOUNTED", "STATE_MOUNTED_READ_ONLY", "STATE_FORMATTING", "STATE_EJECTING",
+    "STATE_UNMOUNTABLE", "STATE_REMOVED", "STATE_BAD_REMOVAL"
+)
+
+/** Storagevolume words beside the previous audit set. (v0.1.391 storagevolume audit). */
+internal val JAVA_STORAGEVOLUME_WORDS = JAVA_KEYGUARD_WORDS + setOf(
+    "DiskInfo", "VolumeInfo", "VolumeRecord", "StorageVolumeCallback",
+    "StorageStatsCallback", "OnObbStateChangeListener", "ObbInfo", "IStorageManager",
+    "IStorageStatsManager", "StorageManagerService", "ExternalStorageService", "StorageEventListener",
+    "MountService", "getStorageVolume", "registerStorageVolumeCallback", "unregisterStorageVolumeCallback",
+    "isEncrypted", "isFileEncrypted", "mountObb", "unmountObb",
+    "isObbMounted", "getMountedObbPath", "findPathForUuid", "findUuidForPath",
+    "getBestVolumeDescription", "getVolumeState", "getPathFile", "getFsUuid",
+    "getFsLabel", "getMediaStoreVolumeName", "createAccessIntent", "createOpenDocumentTreeIntent",
+    "allowMassStorage", "getMaxFileSize", "isVisibleForWrite", "queryStatsForUser",
+    "registerStorageStatsCallback", "unregisterStorageStatsCallback", "getAudioBytes", "getVideoBytes",
+    "getImageBytes", "isDefaultPrimary", "getSysPath", "getMountFlags",
+    "getMountUserId", "isMountedReadable", "isMountedWritable", "STORAGE_SERVICE",
+    "STORAGE_STATS_SERVICE", "ACTION_MANAGE_STORAGE", "ACTION_CLEAR_APP_CACHE", "ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+    "MEDIA_EJECTING", "MEDIA_MOUNTED_READ_ONLY", "TYPE_PUBLIC", "TYPE_PRIVATE",
+    "TYPE_EMULATED", "TYPE_ASEC", "STATE_UNMOUNTED", "STATE_CHECKING",
+    "STATE_MOUNTED", "STATE_MOUNTED_READ_ONLY", "STATE_FORMATTING", "STATE_EJECTING",
+    "STATE_UNMOUNTABLE", "STATE_REMOVED", "STATE_BAD_REMOVAL"
+)
+
+/** Storagevolume words beside the previous audit set. (v0.1.391 storagevolume audit). */
+internal val SCALA_STORAGEVOLUME_WORDS = SCALA_KEYGUARD_WORDS + setOf(
+    "DiskInfo", "VolumeInfo", "VolumeRecord", "StorageVolumeCallback",
+    "StorageStatsCallback", "OnObbStateChangeListener", "ObbInfo", "IStorageManager",
+    "IStorageStatsManager", "StorageManagerService", "ExternalStorageService", "StorageEventListener",
+    "MountService", "getStorageVolume", "registerStorageVolumeCallback", "unregisterStorageVolumeCallback",
+    "isEncrypted", "isFileEncrypted", "mountObb", "unmountObb",
+    "isObbMounted", "getMountedObbPath", "findPathForUuid", "findUuidForPath",
+    "getBestVolumeDescription", "getVolumeState", "getPathFile", "getFsUuid",
+    "getFsLabel", "getMediaStoreVolumeName", "createAccessIntent", "createOpenDocumentTreeIntent",
+    "allowMassStorage", "getMaxFileSize", "isVisibleForWrite", "queryStatsForUser",
+    "registerStorageStatsCallback", "unregisterStorageStatsCallback", "getAudioBytes", "getVideoBytes",
+    "getImageBytes", "isDefaultPrimary", "getSysPath", "getMountFlags",
+    "getMountUserId", "isMountedReadable", "isMountedWritable", "STORAGE_SERVICE",
+    "STORAGE_STATS_SERVICE", "ACTION_MANAGE_STORAGE", "ACTION_CLEAR_APP_CACHE", "ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+    "MEDIA_EJECTING", "MEDIA_MOUNTED_READ_ONLY", "TYPE_PUBLIC", "TYPE_PRIVATE",
+    "TYPE_EMULATED", "TYPE_ASEC", "STATE_UNMOUNTED", "STATE_CHECKING",
+    "STATE_MOUNTED", "STATE_MOUNTED_READ_ONLY", "STATE_FORMATTING", "STATE_EJECTING",
+    "STATE_UNMOUNTABLE", "STATE_REMOVED", "STATE_BAD_REMOVAL"
+)
+
+/** Storagevolume words beside the previous audit set. (v0.1.391 storagevolume audit). */
+internal val GROOVY_STORAGEVOLUME_WORDS = GROOVY_KEYGUARD_WORDS + setOf(
+    "DiskInfo", "VolumeInfo", "VolumeRecord", "StorageVolumeCallback",
+    "StorageStatsCallback", "OnObbStateChangeListener", "ObbInfo", "IStorageManager",
+    "IStorageStatsManager", "StorageManagerService", "ExternalStorageService", "StorageEventListener",
+    "MountService", "getStorageVolume", "registerStorageVolumeCallback", "unregisterStorageVolumeCallback",
+    "isEncrypted", "isFileEncrypted", "mountObb", "unmountObb",
+    "isObbMounted", "getMountedObbPath", "findPathForUuid", "findUuidForPath",
+    "getBestVolumeDescription", "getVolumeState", "getPathFile", "getFsUuid",
+    "getFsLabel", "getMediaStoreVolumeName", "createAccessIntent", "createOpenDocumentTreeIntent",
+    "allowMassStorage", "getMaxFileSize", "isVisibleForWrite", "queryStatsForUser",
+    "registerStorageStatsCallback", "unregisterStorageStatsCallback", "getAudioBytes", "getVideoBytes",
+    "getImageBytes", "isDefaultPrimary", "getSysPath", "getMountFlags",
+    "getMountUserId", "isMountedReadable", "isMountedWritable", "STORAGE_SERVICE",
+    "STORAGE_STATS_SERVICE", "ACTION_MANAGE_STORAGE", "ACTION_CLEAR_APP_CACHE", "ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+    "MEDIA_EJECTING", "MEDIA_MOUNTED_READ_ONLY", "TYPE_PUBLIC", "TYPE_PRIVATE",
+    "TYPE_EMULATED", "TYPE_ASEC", "STATE_UNMOUNTED", "STATE_CHECKING",
+    "STATE_MOUNTED", "STATE_MOUNTED_READ_ONLY", "STATE_FORMATTING", "STATE_EJECTING",
+    "STATE_UNMOUNTABLE", "STATE_REMOVED", "STATE_BAD_REMOVAL"
+)
