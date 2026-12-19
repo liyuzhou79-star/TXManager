@@ -2487,3 +2487,59 @@ internal val OBJECTIVE_C_TEXTCLASSIFIER_WORDS = OBJECTIVE_C_REVIEW_WORDS + setOf
     "personalName", "placeName", "organizationName", "omitPunctuation",
     "omitWhitespace"
 )
+
+/** Keyguard words beside the previous audit set. (v0.1.390 keyguard audit). */
+internal val KOTLIN_KEYGUARD_WORDS = KOTLIN_TEXTCLASSIFIER_WORDS + setOf(
+    "DeviceLockManager", "OnKeyguardExitResult", "KeyguardLock", "TrustAgentService",
+    "KeyguardLockedStateListener", "DeviceLockedStateListener", "isKeyguardLocked", "isKeyguardSecure",
+    "isDeviceLocked", "isDeviceSecure", "createConfirmDeviceCredentialIntent", "requestDismissKeyguard",
+    "exitKeyguardSecurely", "inKeyguardRestrictedInputMode", "onDismissSucceeded", "onDismissError",
+    "onDismissCancelled", "onKeyguardExitResult", "startLockTask", "stopLockTask",
+    "isInLockTaskMode", "addKeyguardLockedStateListener", "removeKeyguardLockedStateListener", "addDeviceLockedStateListener",
+    "removeDeviceLockedStateListener", "onKeyguardLockedStateChanged", "onDeviceLockedStateChanged", "newKeyguardLock",
+    "disableKeyguard", "reenableKeyguard", "showWhenLocked", "turnScreenOn",
+    "KEYGUARD_SERVICE", "KEYGUARD_DISABLE_SECURE_CAMERA", "KEYGUARD_DISABLE_SECURE_NOTIFICATIONS", "LOCK_TASK_FEATURE_IN_CALL",
+    "LOCK_TASK_MODE_NONE", "LOCK_TASK_MODE_LOCKED", "LOCK_TASK_MODE_PINNED", "SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE"
+)
+
+/** Keyguard words beside the previous audit set. (v0.1.390 keyguard audit). */
+internal val JAVA_KEYGUARD_WORDS = JAVA_TEXTCLASSIFIER_WORDS + setOf(
+    "DeviceLockManager", "OnKeyguardExitResult", "KeyguardLock", "TrustAgentService",
+    "KeyguardLockedStateListener", "DeviceLockedStateListener", "isKeyguardLocked", "isKeyguardSecure",
+    "isDeviceLocked", "isDeviceSecure", "createConfirmDeviceCredentialIntent", "requestDismissKeyguard",
+    "exitKeyguardSecurely", "inKeyguardRestrictedInputMode", "onDismissSucceeded", "onDismissError",
+    "onDismissCancelled", "onKeyguardExitResult", "startLockTask", "stopLockTask",
+    "isInLockTaskMode", "addKeyguardLockedStateListener", "removeKeyguardLockedStateListener", "addDeviceLockedStateListener",
+    "removeDeviceLockedStateListener", "onKeyguardLockedStateChanged", "onDeviceLockedStateChanged", "newKeyguardLock",
+    "disableKeyguard", "reenableKeyguard", "showWhenLocked", "turnScreenOn",
+    "KEYGUARD_SERVICE", "KEYGUARD_DISABLE_SECURE_CAMERA", "KEYGUARD_DISABLE_SECURE_NOTIFICATIONS", "LOCK_TASK_FEATURE_IN_CALL",
+    "LOCK_TASK_MODE_NONE", "LOCK_TASK_MODE_LOCKED", "LOCK_TASK_MODE_PINNED", "SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE"
+)
+
+/** Keyguard words beside the previous audit set. (v0.1.390 keyguard audit). */
+internal val SCALA_KEYGUARD_WORDS = SCALA_TEXTCLASSIFIER_WORDS + setOf(
+    "DeviceLockManager", "OnKeyguardExitResult", "KeyguardLock", "TrustAgentService",
+    "KeyguardLockedStateListener", "DeviceLockedStateListener", "isKeyguardLocked", "isKeyguardSecure",
+    "isDeviceLocked", "isDeviceSecure", "createConfirmDeviceCredentialIntent", "requestDismissKeyguard",
+    "exitKeyguardSecurely", "inKeyguardRestrictedInputMode", "onDismissSucceeded", "onDismissError",
+    "onDismissCancelled", "onKeyguardExitResult", "startLockTask", "stopLockTask",
+    "isInLockTaskMode", "addKeyguardLockedStateListener", "removeKeyguardLockedStateListener", "addDeviceLockedStateListener",
+    "removeDeviceLockedStateListener", "onKeyguardLockedStateChanged", "onDeviceLockedStateChanged", "newKeyguardLock",
+    "disableKeyguard", "reenableKeyguard", "showWhenLocked", "turnScreenOn",
+    "KEYGUARD_SERVICE", "KEYGUARD_DISABLE_SECURE_CAMERA", "KEYGUARD_DISABLE_SECURE_NOTIFICATIONS", "LOCK_TASK_FEATURE_IN_CALL",
+    "LOCK_TASK_MODE_NONE", "LOCK_TASK_MODE_LOCKED", "LOCK_TASK_MODE_PINNED", "SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE"
+)
+
+/** Keyguard words beside the previous audit set. (v0.1.390 keyguard audit). */
+internal val GROOVY_KEYGUARD_WORDS = GROOVY_TEXTCLASSIFIER_WORDS + setOf(
+    "DeviceLockManager", "OnKeyguardExitResult", "KeyguardLock", "TrustAgentService",
+    "KeyguardLockedStateListener", "DeviceLockedStateListener", "isKeyguardLocked", "isKeyguardSecure",
+    "isDeviceLocked", "isDeviceSecure", "createConfirmDeviceCredentialIntent", "requestDismissKeyguard",
+    "exitKeyguardSecurely", "inKeyguardRestrictedInputMode", "onDismissSucceeded", "onDismissError",
+    "onDismissCancelled", "onKeyguardExitResult", "startLockTask", "stopLockTask",
+    "isInLockTaskMode", "addKeyguardLockedStateListener", "removeKeyguardLockedStateListener", "addDeviceLockedStateListener",
+    "removeDeviceLockedStateListener", "onKeyguardLockedStateChanged", "onDeviceLockedStateChanged", "newKeyguardLock",
+    "disableKeyguard", "reenableKeyguard", "showWhenLocked", "turnScreenOn",
+    "KEYGUARD_SERVICE", "KEYGUARD_DISABLE_SECURE_CAMERA", "KEYGUARD_DISABLE_SECURE_NOTIFICATIONS", "LOCK_TASK_FEATURE_IN_CALL",
+    "LOCK_TASK_MODE_NONE", "LOCK_TASK_MODE_LOCKED", "LOCK_TASK_MODE_PINNED", "SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE"
+)
