@@ -114,7 +114,7 @@ class SyntaxLanguageCaptureTest {
             strings("let a0: Translator = x; let a1: createTranslator = x; let a2: canTranslate = x; let a3: ContentCaptureManager = x; let a4: TranslationSession = x; let a5: capture = x; let a6: translation = x; let a7: window = x; let a8: navigator = x; const y: boolean = true;", SyntaxLanguage.TYPESCRIPT)
         )
         assertEquals(
-            listOf("var", "TranslationSession", "var", "LanguageAvailability", "var", "translationTask", "var", "translationPresentation", "var", "prepareTranslation", "var", "var", "var", "var", "Configuration", "var", "var", "var", "var", "var", "var", "var", "let", "true"),
+            listOf("var", "TranslationSession", "var", "LanguageAvailability", "var", "translationTask", "var", "translationPresentation", "var", "prepareTranslation", "var", "var", "supportedLanguages", "var", "var", "Configuration", "var", "var", "var", "var", "var", "var", "var", "let", "true"),
             keywords("var a0: TranslationSession = x; var a1: LanguageAvailability = x; var a2: translationTask = x; var a3: translationPresentation = x; var a4: prepareTranslation = x; var a5: translate = x; var a6: supportedLanguages = x; var a7: status = x; var a8: Configuration = x; var a9: Response = x; var a10: Request = x; var a11: ContentCaptureManager = x; var a12: Translator = x; var a13: capture = x; var a14: translation = x; var a15: uikit = x; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
@@ -122,7 +122,7 @@ class SyntaxLanguageCaptureTest {
             strings("var a0: TranslationSession = x; var a1: LanguageAvailability = x; var a2: translationTask = x; var a3: translationPresentation = x; var a4: prepareTranslation = x; var a5: translate = x; var a6: supportedLanguages = x; var a7: status = x; var a8: Configuration = x; var a9: Response = x; var a10: Request = x; var a11: ContentCaptureManager = x; var a12: Translator = x; var a13: capture = x; var a14: translation = x; var a15: uikit = x; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(
-            listOf("var", "TranslationSession", "var", "LanguageAvailability", "var", "translationTask", "var", "prepareTranslation", "var", "var", "var", "var", "var", "let", "true"),
+            listOf("var", "TranslationSession", "var", "LanguageAvailability", "var", "translationTask", "var", "prepareTranslation", "var", "supportedLanguages", "var", "var", "var", "var", "let", "true"),
             keywords("var a0: TranslationSession = x; var a1: LanguageAvailability = x; var a2: translationTask = x; var a3: prepareTranslation = x; var a4: supportedLanguages = x; var a5: ContentCaptureManager = x; var a6: capture = x; var a7: translation = x; var a8: uikit = x; let y = true", SyntaxLanguage.SWIFT)
         )
         assertEquals(

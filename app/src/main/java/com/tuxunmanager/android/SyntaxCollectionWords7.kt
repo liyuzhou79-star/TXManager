@@ -2014,3 +2014,113 @@ internal val GROOVY_IDENTITY_WORDS = GROOVY_APPSEARCH_WORDS + setOf(
     "RegistryManager", "OpenId4VpRegistry", "SdJwtEntry", "MdocEntry",
     "RegisterCreationOptionsRequest", "PendingIntentHandler"
 )
+
+/** On-device AI words beside the previous audit set. (v0.1.386 ondeviceai audit). */
+internal val KOTLIN_ONDEVICEAI_WORDS = KOTLIN_IDENTITY_WORDS + setOf(
+    "OnDeviceIntelligenceManager", "AppFunctionTools", "CachedContext", "CreateCachedContextRequest",
+    "GenerateContentRequest", "GenerateTypedContentRequest", "GenerateTypedContentResponse", "ModelConfig",
+    "PromptPrefix", "SystemInstruction", "TypedCandidate", "ModelPreference",
+    "ModelReleaseStage", "ExperimentalGenAiApi", "Generable", "FeatureStatus",
+    "DownloadStatus", "DownloadCallback", "StreamingCallback", "GenAiException",
+    "Summarizer", "Summarization", "SummarizerOptions", "SummarizationRequest",
+    "SummarizationResult", "Proofreader", "Proofreading", "ProofreaderOptions",
+    "ProofreadingRequest", "ProofreadingResult", "ProofreadingSuggestion", "Rewriter",
+    "Rewriting", "RewriterOptions", "RewritingRequest", "RewritingResult",
+    "RewritingSuggestion", "ImageDescriber", "ImageDescription", "ImageDescriberOptions",
+    "ImageDescriptionRequest", "ImageDescriptionResult", "GenerativeModelFutures", "GenerativeBackend",
+    "OnDeviceConfig", "InferenceMode", "HarmBlockThreshold", "HarmBlockMethod",
+    "HarmProbability", "HarmSeverity", "ImagenSafetySettings", "CountTokensResponse",
+    "generateContent", "generateContentStream", "generateContentRequest", "generateTypedContentRequest",
+    "generationConfig", "modelConfig", "createCachedContextRequest", "countTokens",
+    "clearImplicitCaches", "checkStatus", "checkFeatureStatus", "downloadFeature",
+    "runInference", "prepareInferenceEngine", "getBaseModelName", "onDownloadStarted",
+    "onDownloadProgress", "onDownloadCompleted", "onDownloadFailed", "setInputType",
+    "setOutputType", "setLongInputAutoTruncationEnabled", "getSummary", "isStructuredOutputFeatureAvailable",
+    "ONE_BULLET", "TWO_BULLETS", "THREE_BULLETS", "PREFER_ON_DEVICE",
+    "ONLY_ON_DEVICE", "PREFER_IN_CLOUD"
+)
+
+/** On-device AI words beside the previous audit set. (v0.1.386 ondeviceai audit). */
+internal val JAVA_ONDEVICEAI_WORDS = JAVA_IDENTITY_WORDS + setOf(
+    "OnDeviceIntelligenceManager", "AppFunctionTools", "CachedContext", "CreateCachedContextRequest",
+    "GenerateContentRequest", "GenerateTypedContentRequest", "GenerateTypedContentResponse", "ModelConfig",
+    "PromptPrefix", "SystemInstruction", "TypedCandidate", "ModelPreference",
+    "ModelReleaseStage", "ExperimentalGenAiApi", "Generable", "FeatureStatus",
+    "DownloadStatus", "DownloadCallback", "StreamingCallback", "GenAiException",
+    "Summarizer", "Summarization", "SummarizerOptions", "SummarizationRequest",
+    "SummarizationResult", "Proofreader", "Proofreading", "ProofreaderOptions",
+    "ProofreadingRequest", "ProofreadingResult", "ProofreadingSuggestion", "Rewriter",
+    "Rewriting", "RewriterOptions", "RewritingRequest", "RewritingResult",
+    "RewritingSuggestion", "ImageDescriber", "ImageDescription", "ImageDescriberOptions",
+    "ImageDescriptionRequest", "ImageDescriptionResult", "GenerativeModelFutures", "GenerativeBackend",
+    "OnDeviceConfig", "InferenceMode", "HarmBlockThreshold", "HarmBlockMethod",
+    "HarmProbability", "HarmSeverity", "ImagenSafetySettings", "CountTokensResponse",
+    "generateContent", "generateContentStream", "generateContentRequest", "generateTypedContentRequest",
+    "generationConfig", "modelConfig", "createCachedContextRequest", "countTokens",
+    "clearImplicitCaches", "checkStatus", "checkFeatureStatus", "downloadFeature",
+    "runInference", "prepareInferenceEngine", "getBaseModelName", "onDownloadStarted",
+    "onDownloadProgress", "onDownloadCompleted", "onDownloadFailed", "setInputType",
+    "setOutputType", "setLongInputAutoTruncationEnabled", "getSummary", "isStructuredOutputFeatureAvailable",
+    "ONE_BULLET", "TWO_BULLETS", "THREE_BULLETS", "PREFER_ON_DEVICE",
+    "ONLY_ON_DEVICE", "PREFER_IN_CLOUD"
+)
+
+/** On-device AI words beside the previous audit set. (v0.1.386 ondeviceai audit). */
+internal val SCALA_ONDEVICEAI_WORDS = SCALA_IDENTITY_WORDS + setOf(
+    "OnDeviceIntelligenceManager", "AppFunctionTools", "CachedContext", "CreateCachedContextRequest",
+    "GenerateContentRequest", "GenerateTypedContentRequest", "GenerateTypedContentResponse", "ModelConfig",
+    "PromptPrefix", "SystemInstruction", "TypedCandidate", "ModelPreference",
+    "ModelReleaseStage", "ExperimentalGenAiApi", "Generable", "FeatureStatus",
+    "DownloadStatus", "DownloadCallback", "StreamingCallback", "GenAiException",
+    "Summarizer", "Summarization", "SummarizerOptions", "SummarizationRequest",
+    "SummarizationResult", "Proofreader", "Proofreading", "ProofreaderOptions",
+    "ProofreadingRequest", "ProofreadingResult", "ProofreadingSuggestion", "Rewriter",
+    "Rewriting", "RewriterOptions", "RewritingRequest", "RewritingResult",
+    "RewritingSuggestion", "ImageDescriber", "ImageDescription", "ImageDescriberOptions",
+    "ImageDescriptionRequest", "ImageDescriptionResult", "GenerativeModelFutures", "GenerativeBackend",
+    "OnDeviceConfig", "InferenceMode", "HarmBlockThreshold", "HarmBlockMethod",
+    "HarmProbability", "HarmSeverity", "ImagenSafetySettings", "CountTokensResponse",
+    "generateContent", "generateContentStream", "generateContentRequest", "generateTypedContentRequest",
+    "generationConfig", "modelConfig", "createCachedContextRequest", "countTokens",
+    "clearImplicitCaches", "checkStatus", "checkFeatureStatus", "downloadFeature",
+    "runInference", "prepareInferenceEngine", "getBaseModelName", "onDownloadStarted",
+    "onDownloadProgress", "onDownloadCompleted", "onDownloadFailed", "setInputType",
+    "setOutputType", "setLongInputAutoTruncationEnabled", "getSummary", "isStructuredOutputFeatureAvailable",
+    "ONE_BULLET", "TWO_BULLETS", "THREE_BULLETS", "PREFER_ON_DEVICE",
+    "ONLY_ON_DEVICE", "PREFER_IN_CLOUD"
+)
+
+/** On-device AI words beside the previous audit set. (v0.1.386 ondeviceai audit). */
+internal val GROOVY_ONDEVICEAI_WORDS = GROOVY_IDENTITY_WORDS + setOf(
+    "OnDeviceIntelligenceManager", "AppFunctionTools", "CachedContext", "CreateCachedContextRequest",
+    "GenerateContentRequest", "GenerateTypedContentRequest", "GenerateTypedContentResponse", "ModelConfig",
+    "PromptPrefix", "SystemInstruction", "TypedCandidate", "ModelPreference",
+    "ModelReleaseStage", "ExperimentalGenAiApi", "Generable", "FeatureStatus",
+    "DownloadStatus", "DownloadCallback", "StreamingCallback", "GenAiException",
+    "Summarizer", "Summarization", "SummarizerOptions", "SummarizationRequest",
+    "SummarizationResult", "Proofreader", "Proofreading", "ProofreaderOptions",
+    "ProofreadingRequest", "ProofreadingResult", "ProofreadingSuggestion", "Rewriter",
+    "Rewriting", "RewriterOptions", "RewritingRequest", "RewritingResult",
+    "RewritingSuggestion", "ImageDescriber", "ImageDescription", "ImageDescriberOptions",
+    "ImageDescriptionRequest", "ImageDescriptionResult", "GenerativeModelFutures", "GenerativeBackend",
+    "OnDeviceConfig", "InferenceMode", "HarmBlockThreshold", "HarmBlockMethod",
+    "HarmProbability", "HarmSeverity", "ImagenSafetySettings", "CountTokensResponse",
+    "generateContent", "generateContentStream", "generateContentRequest", "generateTypedContentRequest",
+    "generationConfig", "modelConfig", "createCachedContextRequest", "countTokens",
+    "clearImplicitCaches", "checkStatus", "checkFeatureStatus", "downloadFeature",
+    "runInference", "prepareInferenceEngine", "getBaseModelName", "onDownloadStarted",
+    "onDownloadProgress", "onDownloadCompleted", "onDownloadFailed", "setInputType",
+    "setOutputType", "setLongInputAutoTruncationEnabled", "getSummary", "isStructuredOutputFeatureAvailable",
+    "ONE_BULLET", "TWO_BULLETS", "THREE_BULLETS", "PREFER_ON_DEVICE",
+    "ONLY_ON_DEVICE", "PREFER_IN_CLOUD"
+)
+
+/** On-device AI words beside the previous audit set. (v0.1.386 ondeviceai audit). */
+internal val SWIFT_ONDEVICEAI_WORDS = SWIFT_CAPTURE_WORDS + setOf(
+    "LanguageModelSession", "SystemLanguageModel", "LanguageModel", "PrivateCloudComputeLanguageModel",
+    "GenerationOptions", "Generable", "GeneratedContent", "GenerationSchema",
+    "DynamicGenerationSchema", "LanguageModelFeedback", "ToolOutput", "PromptRepresentable",
+    "ConvertibleFromGeneratedContent", "InstructionsBuilder", "PromptBuilder", "ResponseStream",
+    "LanguageModelError", "LanguageModelCapabilities", "LanguageModelExecutor", "ContextOptions",
+    "ToolCallError", "streamResponse", "supportedLanguages"
+)
