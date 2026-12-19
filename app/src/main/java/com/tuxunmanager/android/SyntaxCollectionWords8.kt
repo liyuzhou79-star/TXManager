@@ -151,3 +151,95 @@ internal val GROOVY_USERMANAGER_WORDS = GROOVY_STORAGEVOLUME_WORDS + setOf(
     "USER_SYSTEM", "USER_OWNER", "USER_NULL", "SWITCHABILITY_STATUS_OK",
     "SWITCHABILITY_STATUS_USER_SWITCH_DISALLOWED", "SWITCHABILITY_STATUS_SYSTEM_USER_LOCKED", "SWITCHABILITY_STATUS_INSUFFICIENT_PERMISSIONS"
 )
+
+/** Privatespace words beside the previous audit set. (v0.1.393 privatespace audit). */
+internal val KOTLIN_PRIVATESPACE_WORDS = KOTLIN_USERMANAGER_WORDS + setOf(
+    "PrivateSpace", "PrivateProfile", "CloneProfile", "AppClone",
+    "DualApp", "TwinApp", "SecondSpace", "AppLock",
+    "AppLocker", "ApplicationLock", "PrivateSpaceManager", "CloneManager",
+    "DualAppManager", "AppLockManager", "ParallelSpace", "DualSpace",
+    "AppTwin", "CloneUser", "PrivateUser", "PrivateProfileManager",
+    "CloneProfileManager", "AppLockInfo", "CloneAppInfo", "DualAppInfo",
+    "PrivateSpaceSettings", "AppLockSettings", "isPrivateSpace", "getPrivateProfile",
+    "createPrivateProfile", "createCloneProfile", "getCloneProfile", "isCloneUser",
+    "isPrivateUser", "canAddPrivateProfile", "hasPrivateProfile", "hasCloneProfile",
+    "canAddCloneProfile", "getLauncherUserInfo", "canAuthenticate", "isAppClone",
+    "isClonedApp", "getClonedApps", "cloneApp", "lockApp",
+    "unlockApp", "isAppLocked", "setAppLocked", "enableAppLock",
+    "disableAppLock", "setQuietModeEnabled", "isPrivateSpaceEnabled", "enablePrivateSpace",
+    "disablePrivateSpace", "lockPrivateSpace", "unlockPrivateSpace", "isPrivateSpaceLocked",
+    "getCloneUserId", "isCloneApp", "installCloneApp", "uninstallCloneApp",
+    "isDualApp", "getDualApps", "setAppLockEnabled", "isAppLockEnabled",
+    "getLockedApps", "addLockedApp", "removeLockedApp", "ACTION_PRIVATE_SPACE_SETTINGS",
+    "PRIVATE_SPACE_SETTINGS", "DISALLOW_ADD_CLONE_PROFILE", "DISALLOW_ADD_PRIVATE_PROFILE", "ACTION_CLONE_PROFILE_ADDED",
+    "ACTION_PRIVATE_PROFILE_ADDED", "EXTRA_PRIVATE_PROFILE", "EXTRA_CLONE_PROFILE"
+)
+
+/** Privatespace words beside the previous audit set. (v0.1.393 privatespace audit). */
+internal val JAVA_PRIVATESPACE_WORDS = JAVA_USERMANAGER_WORDS + setOf(
+    "PrivateSpace", "PrivateProfile", "CloneProfile", "AppClone",
+    "DualApp", "TwinApp", "SecondSpace", "AppLock",
+    "AppLocker", "ApplicationLock", "PrivateSpaceManager", "CloneManager",
+    "DualAppManager", "AppLockManager", "ParallelSpace", "DualSpace",
+    "AppTwin", "CloneUser", "PrivateUser", "PrivateProfileManager",
+    "CloneProfileManager", "AppLockInfo", "CloneAppInfo", "DualAppInfo",
+    "PrivateSpaceSettings", "AppLockSettings", "isPrivateSpace", "getPrivateProfile",
+    "createPrivateProfile", "createCloneProfile", "getCloneProfile", "isCloneUser",
+    "isPrivateUser", "canAddPrivateProfile", "hasPrivateProfile", "hasCloneProfile",
+    "canAddCloneProfile", "getLauncherUserInfo", "canAuthenticate", "isAppClone",
+    "isClonedApp", "getClonedApps", "cloneApp", "lockApp",
+    "unlockApp", "isAppLocked", "setAppLocked", "enableAppLock",
+    "disableAppLock", "setQuietModeEnabled", "isPrivateSpaceEnabled", "enablePrivateSpace",
+    "disablePrivateSpace", "lockPrivateSpace", "unlockPrivateSpace", "isPrivateSpaceLocked",
+    "getCloneUserId", "isCloneApp", "installCloneApp", "uninstallCloneApp",
+    "isDualApp", "getDualApps", "setAppLockEnabled", "isAppLockEnabled",
+    "getLockedApps", "addLockedApp", "removeLockedApp", "ACTION_PRIVATE_SPACE_SETTINGS",
+    "PRIVATE_SPACE_SETTINGS", "DISALLOW_ADD_CLONE_PROFILE", "DISALLOW_ADD_PRIVATE_PROFILE", "ACTION_CLONE_PROFILE_ADDED",
+    "ACTION_PRIVATE_PROFILE_ADDED", "EXTRA_PRIVATE_PROFILE", "EXTRA_CLONE_PROFILE"
+)
+
+/** Privatespace words beside the previous audit set. (v0.1.393 privatespace audit). */
+internal val SCALA_PRIVATESPACE_WORDS = SCALA_USERMANAGER_WORDS + setOf(
+    "PrivateSpace", "PrivateProfile", "CloneProfile", "AppClone",
+    "DualApp", "TwinApp", "SecondSpace", "AppLock",
+    "AppLocker", "ApplicationLock", "PrivateSpaceManager", "CloneManager",
+    "DualAppManager", "AppLockManager", "ParallelSpace", "DualSpace",
+    "AppTwin", "CloneUser", "PrivateUser", "PrivateProfileManager",
+    "CloneProfileManager", "AppLockInfo", "CloneAppInfo", "DualAppInfo",
+    "PrivateSpaceSettings", "AppLockSettings", "isPrivateSpace", "getPrivateProfile",
+    "createPrivateProfile", "createCloneProfile", "getCloneProfile", "isCloneUser",
+    "isPrivateUser", "canAddPrivateProfile", "hasPrivateProfile", "hasCloneProfile",
+    "canAddCloneProfile", "getLauncherUserInfo", "canAuthenticate", "isAppClone",
+    "isClonedApp", "getClonedApps", "cloneApp", "lockApp",
+    "unlockApp", "isAppLocked", "setAppLocked", "enableAppLock",
+    "disableAppLock", "setQuietModeEnabled", "isPrivateSpaceEnabled", "enablePrivateSpace",
+    "disablePrivateSpace", "lockPrivateSpace", "unlockPrivateSpace", "isPrivateSpaceLocked",
+    "getCloneUserId", "isCloneApp", "installCloneApp", "uninstallCloneApp",
+    "isDualApp", "getDualApps", "setAppLockEnabled", "isAppLockEnabled",
+    "getLockedApps", "addLockedApp", "removeLockedApp", "ACTION_PRIVATE_SPACE_SETTINGS",
+    "PRIVATE_SPACE_SETTINGS", "DISALLOW_ADD_CLONE_PROFILE", "DISALLOW_ADD_PRIVATE_PROFILE", "ACTION_CLONE_PROFILE_ADDED",
+    "ACTION_PRIVATE_PROFILE_ADDED", "EXTRA_PRIVATE_PROFILE", "EXTRA_CLONE_PROFILE"
+)
+
+/** Privatespace words beside the previous audit set. (v0.1.393 privatespace audit). */
+internal val GROOVY_PRIVATESPACE_WORDS = GROOVY_USERMANAGER_WORDS + setOf(
+    "PrivateSpace", "PrivateProfile", "CloneProfile", "AppClone",
+    "DualApp", "TwinApp", "SecondSpace", "AppLock",
+    "AppLocker", "ApplicationLock", "PrivateSpaceManager", "CloneManager",
+    "DualAppManager", "AppLockManager", "ParallelSpace", "DualSpace",
+    "AppTwin", "CloneUser", "PrivateUser", "PrivateProfileManager",
+    "CloneProfileManager", "AppLockInfo", "CloneAppInfo", "DualAppInfo",
+    "PrivateSpaceSettings", "AppLockSettings", "isPrivateSpace", "getPrivateProfile",
+    "createPrivateProfile", "createCloneProfile", "getCloneProfile", "isCloneUser",
+    "isPrivateUser", "canAddPrivateProfile", "hasPrivateProfile", "hasCloneProfile",
+    "canAddCloneProfile", "getLauncherUserInfo", "canAuthenticate", "isAppClone",
+    "isClonedApp", "getClonedApps", "cloneApp", "lockApp",
+    "unlockApp", "isAppLocked", "setAppLocked", "enableAppLock",
+    "disableAppLock", "setQuietModeEnabled", "isPrivateSpaceEnabled", "enablePrivateSpace",
+    "disablePrivateSpace", "lockPrivateSpace", "unlockPrivateSpace", "isPrivateSpaceLocked",
+    "getCloneUserId", "isCloneApp", "installCloneApp", "uninstallCloneApp",
+    "isDualApp", "getDualApps", "setAppLockEnabled", "isAppLockEnabled",
+    "getLockedApps", "addLockedApp", "removeLockedApp", "ACTION_PRIVATE_SPACE_SETTINGS",
+    "PRIVATE_SPACE_SETTINGS", "DISALLOW_ADD_CLONE_PROFILE", "DISALLOW_ADD_PRIVATE_PROFILE", "ACTION_CLONE_PROFILE_ADDED",
+    "ACTION_PRIVATE_PROFILE_ADDED", "EXTRA_PRIVATE_PROFILE", "EXTRA_CLONE_PROFILE"
+)
