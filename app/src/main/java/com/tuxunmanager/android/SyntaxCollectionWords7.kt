@@ -2124,3 +2124,98 @@ internal val SWIFT_ONDEVICEAI_WORDS = SWIFT_CAPTURE_WORDS + setOf(
     "LanguageModelError", "LanguageModelCapabilities", "LanguageModelExecutor", "ContextOptions",
     "ToolCallError", "streamResponse", "supportedLanguages"
 )
+
+/** Review words beside the previous audit set. (v0.1.387 review audit). */
+internal val KOTLIN_REVIEW_WORDS = KOTLIN_ONDEVICEAI_WORDS + setOf(
+    "ReviewException", "ReviewErrorCode", "IntegrityManager", "IntegrityManagerFactory",
+    "IntegrityTokenRequest", "IntegrityTokenResponse", "StandardIntegrityManager", "StandardIntegrityTokenProvider",
+    "PrepareIntegrityTokenRequest", "StandardIntegrityTokenRequest", "StandardIntegrityToken", "IntegrityDialogRequest",
+    "IntegrityServiceException", "StandardIntegrityException", "IntegrityErrorCode", "StandardIntegrityErrorCode",
+    "requestReviewFlow", "launchReviewFlow", "requestReview", "launchReview",
+    "getErrorCode", "getAppUpdateInfo", "startUpdateFlow", "startUpdateFlowForResult",
+    "completeUpdate", "updateAvailability", "isUpdateTypeAllowed", "availableVersionCode",
+    "clientVersionStalenessDays", "updatePriority", "installStatus", "bytesDownloaded",
+    "totalBytesToDownload", "onStateUpdate", "requestIntegrityToken", "prepareIntegrityToken",
+    "createStandard", "setCloudProjectNumber", "setNonce", "setRequestHash",
+    "getPackStates", "removePack", "getPackLocation", "showConfirmationDialog",
+    "showCellularDataConfirmation", "transferProgressPercentage", "startInstall", "cancelInstall",
+    "deferredInstall", "deferredUninstall", "getSessionState", "getSessionStates",
+    "getInstalledModules", "moduleNames", "resolutionIntent", "PLAY_STORE_NOT_FOUND",
+    "UPDATE_AVAILABLE", "UPDATE_NOT_AVAILABLE", "DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS", "PLAY_SERVICES_NOT_FOUND",
+    "APP_UID_MISMATCH", "TOO_MANY_REQUESTS", "CANNOT_BIND_TO_SERVICE", "GOOGLE_SERVER_UNAVAILABLE",
+    "INTEGRITY_TOKEN_PROVIDER_INVALID", "REQUIRES_UI_INTENT"
+)
+
+/** Review words beside the previous audit set. (v0.1.387 review audit). */
+internal val JAVA_REVIEW_WORDS = JAVA_ONDEVICEAI_WORDS + setOf(
+    "ReviewException", "ReviewErrorCode", "IntegrityManager", "IntegrityManagerFactory",
+    "IntegrityTokenRequest", "IntegrityTokenResponse", "StandardIntegrityManager", "StandardIntegrityTokenProvider",
+    "PrepareIntegrityTokenRequest", "StandardIntegrityTokenRequest", "StandardIntegrityToken", "IntegrityDialogRequest",
+    "IntegrityServiceException", "StandardIntegrityException", "IntegrityErrorCode", "StandardIntegrityErrorCode",
+    "requestReviewFlow", "launchReviewFlow", "requestReview", "launchReview",
+    "getErrorCode", "getAppUpdateInfo", "startUpdateFlow", "startUpdateFlowForResult",
+    "completeUpdate", "updateAvailability", "isUpdateTypeAllowed", "availableVersionCode",
+    "clientVersionStalenessDays", "updatePriority", "installStatus", "bytesDownloaded",
+    "totalBytesToDownload", "onStateUpdate", "requestIntegrityToken", "prepareIntegrityToken",
+    "createStandard", "setCloudProjectNumber", "setNonce", "setRequestHash",
+    "getPackStates", "removePack", "getPackLocation", "showConfirmationDialog",
+    "showCellularDataConfirmation", "transferProgressPercentage", "startInstall", "cancelInstall",
+    "deferredInstall", "deferredUninstall", "getSessionState", "getSessionStates",
+    "getInstalledModules", "moduleNames", "resolutionIntent", "PLAY_STORE_NOT_FOUND",
+    "UPDATE_AVAILABLE", "UPDATE_NOT_AVAILABLE", "DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS", "PLAY_SERVICES_NOT_FOUND",
+    "APP_UID_MISMATCH", "TOO_MANY_REQUESTS", "CANNOT_BIND_TO_SERVICE", "GOOGLE_SERVER_UNAVAILABLE",
+    "INTEGRITY_TOKEN_PROVIDER_INVALID", "REQUIRES_UI_INTENT"
+)
+
+/** Review words beside the previous audit set. (v0.1.387 review audit). */
+internal val SCALA_REVIEW_WORDS = SCALA_ONDEVICEAI_WORDS + setOf(
+    "ReviewException", "ReviewErrorCode", "IntegrityManager", "IntegrityManagerFactory",
+    "IntegrityTokenRequest", "IntegrityTokenResponse", "StandardIntegrityManager", "StandardIntegrityTokenProvider",
+    "PrepareIntegrityTokenRequest", "StandardIntegrityTokenRequest", "StandardIntegrityToken", "IntegrityDialogRequest",
+    "IntegrityServiceException", "StandardIntegrityException", "IntegrityErrorCode", "StandardIntegrityErrorCode",
+    "requestReviewFlow", "launchReviewFlow", "requestReview", "launchReview",
+    "getErrorCode", "getAppUpdateInfo", "startUpdateFlow", "startUpdateFlowForResult",
+    "completeUpdate", "updateAvailability", "isUpdateTypeAllowed", "availableVersionCode",
+    "clientVersionStalenessDays", "updatePriority", "installStatus", "bytesDownloaded",
+    "totalBytesToDownload", "onStateUpdate", "requestIntegrityToken", "prepareIntegrityToken",
+    "createStandard", "setCloudProjectNumber", "setNonce", "setRequestHash",
+    "getPackStates", "removePack", "getPackLocation", "showConfirmationDialog",
+    "showCellularDataConfirmation", "transferProgressPercentage", "startInstall", "cancelInstall",
+    "deferredInstall", "deferredUninstall", "getSessionState", "getSessionStates",
+    "getInstalledModules", "moduleNames", "resolutionIntent", "PLAY_STORE_NOT_FOUND",
+    "UPDATE_AVAILABLE", "UPDATE_NOT_AVAILABLE", "DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS", "PLAY_SERVICES_NOT_FOUND",
+    "APP_UID_MISMATCH", "TOO_MANY_REQUESTS", "CANNOT_BIND_TO_SERVICE", "GOOGLE_SERVER_UNAVAILABLE",
+    "INTEGRITY_TOKEN_PROVIDER_INVALID", "REQUIRES_UI_INTENT"
+)
+
+/** Review words beside the previous audit set. (v0.1.387 review audit). */
+internal val GROOVY_REVIEW_WORDS = GROOVY_ONDEVICEAI_WORDS + setOf(
+    "ReviewException", "ReviewErrorCode", "IntegrityManager", "IntegrityManagerFactory",
+    "IntegrityTokenRequest", "IntegrityTokenResponse", "StandardIntegrityManager", "StandardIntegrityTokenProvider",
+    "PrepareIntegrityTokenRequest", "StandardIntegrityTokenRequest", "StandardIntegrityToken", "IntegrityDialogRequest",
+    "IntegrityServiceException", "StandardIntegrityException", "IntegrityErrorCode", "StandardIntegrityErrorCode",
+    "requestReviewFlow", "launchReviewFlow", "requestReview", "launchReview",
+    "getErrorCode", "getAppUpdateInfo", "startUpdateFlow", "startUpdateFlowForResult",
+    "completeUpdate", "updateAvailability", "isUpdateTypeAllowed", "availableVersionCode",
+    "clientVersionStalenessDays", "updatePriority", "installStatus", "bytesDownloaded",
+    "totalBytesToDownload", "onStateUpdate", "requestIntegrityToken", "prepareIntegrityToken",
+    "createStandard", "setCloudProjectNumber", "setNonce", "setRequestHash",
+    "getPackStates", "removePack", "getPackLocation", "showConfirmationDialog",
+    "showCellularDataConfirmation", "transferProgressPercentage", "startInstall", "cancelInstall",
+    "deferredInstall", "deferredUninstall", "getSessionState", "getSessionStates",
+    "getInstalledModules", "moduleNames", "resolutionIntent", "PLAY_STORE_NOT_FOUND",
+    "UPDATE_AVAILABLE", "UPDATE_NOT_AVAILABLE", "DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS", "PLAY_SERVICES_NOT_FOUND",
+    "APP_UID_MISMATCH", "TOO_MANY_REQUESTS", "CANNOT_BIND_TO_SERVICE", "GOOGLE_SERVER_UNAVAILABLE",
+    "INTEGRITY_TOKEN_PROVIDER_INVALID", "REQUIRES_UI_INTENT"
+)
+
+/** Review words beside the previous audit set. (v0.1.387 review audit). */
+internal val SWIFT_REVIEW_WORDS = SWIFT_ONDEVICEAI_WORDS + setOf(
+    "RequestReviewAction", "InAppReview", "requestReview"
+)
+
+/** Review words beside the previous audit set. (v0.1.387 review audit). */
+internal val OBJECTIVE_C_REVIEW_WORDS = OBJECTIVE_C_TELECOM_WORDS + setOf(
+    "RequestReviewAction", "AppStore", "InAppReview", "requestReview",
+    "requestReviewInScene"
+)
