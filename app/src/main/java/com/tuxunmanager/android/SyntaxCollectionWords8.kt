@@ -683,3 +683,39 @@ internal val GROOVY_BACKGESTURE_WORDS = GROOVY_SPLASH_WORDS + setOf(
     "touchY", "swipeEdge", "popBackStack", "popBackStackImmediate",
     "getBackStackEntryCount", "BackStackEntry"
 )
+
+/** App locale words beside the previous audit set. (v0.1.399 applocale audit). */
+internal val KOTLIN_APPLOCALE_WORDS = KOTLIN_BACKGESTURE_WORDS + setOf(
+    "AppLocalesMetadataHolderService", "getOverrideLocaleConfig", "setOverrideLocaleConfig", "getSupportedLocales",
+    "getDefaultLocale", "autoStoreLocales", "localeConfig", "forLanguageTags",
+    "toLanguageTags", "getEmptyLocaleList", "getAdjustedDefault", "getFirstMatch",
+    "applicationLocales", "systemLocales", "supportedLocales", "defaultLocale",
+    "overrideLocaleConfig", "LOCALE_SERVICE", "ACTION_LOCALE_CHANGED", "setLocale"
+)
+
+/** App locale words beside the previous audit set. (v0.1.399 applocale audit). */
+internal val JAVA_APPLOCALE_WORDS = JAVA_BACKGESTURE_WORDS + setOf(
+    "AppLocalesMetadataHolderService", "getOverrideLocaleConfig", "setOverrideLocaleConfig", "getSupportedLocales",
+    "getDefaultLocale", "autoStoreLocales", "localeConfig", "forLanguageTags",
+    "toLanguageTags", "getEmptyLocaleList", "getAdjustedDefault", "getFirstMatch",
+    "applicationLocales", "systemLocales", "supportedLocales", "defaultLocale",
+    "overrideLocaleConfig", "LOCALE_SERVICE", "ACTION_LOCALE_CHANGED", "setLocale"
+)
+
+/** App locale words beside the previous audit set. (v0.1.399 applocale audit). */
+internal val SCALA_APPLOCALE_WORDS = SCALA_BACKGESTURE_WORDS + setOf(
+    "AppLocalesMetadataHolderService", "getOverrideLocaleConfig", "setOverrideLocaleConfig", "getSupportedLocales",
+    "getDefaultLocale", "autoStoreLocales", "localeConfig", "forLanguageTags",
+    "toLanguageTags", "getEmptyLocaleList", "getAdjustedDefault", "getFirstMatch",
+    "applicationLocales", "systemLocales", "supportedLocales", "defaultLocale",
+    "overrideLocaleConfig", "LOCALE_SERVICE", "ACTION_LOCALE_CHANGED", "setLocale"
+)
+
+/** App locale words beside the previous audit set. (v0.1.399 applocale audit). */
+internal val GROOVY_APPLOCALE_WORDS = GROOVY_BACKGESTURE_WORDS + setOf(
+    "AppLocalesMetadataHolderService", "getOverrideLocaleConfig", "setOverrideLocaleConfig", "getSupportedLocales",
+    "getDefaultLocale", "autoStoreLocales", "localeConfig", "forLanguageTags",
+    "toLanguageTags", "getEmptyLocaleList", "getAdjustedDefault", "getFirstMatch",
+    "applicationLocales", "systemLocales", "supportedLocales", "defaultLocale",
+    "overrideLocaleConfig", "LOCALE_SERVICE", "ACTION_LOCALE_CHANGED", "setLocale"
+)
