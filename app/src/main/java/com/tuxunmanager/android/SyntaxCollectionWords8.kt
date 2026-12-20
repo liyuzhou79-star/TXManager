@@ -471,3 +471,91 @@ internal val GROOVY_QUICKTILE_WORDS = GROOVY_PASSKEY_WORDS + setOf(
     "DISABLE_NOTIFICATION_ALERTS", "DISABLE_SYSTEM_INFO", "DISABLE_HOME", "DISABLE_BACK",
     "DISABLE_RECENT", "DISABLE_CLOCK", "DISABLE_SEARCH"
 )
+
+/** Standby words beside the previous audit set. (v0.1.396 standby audit). */
+internal val KOTLIN_STANDBY_WORDS = KOTLIN_QUICKTILE_WORDS + setOf(
+    "AppStandbyInfo", "StandbyBuckets", "ArchivedPackageInfo", "ArchivedActivityInfo",
+    "UnarchivalState", "ArchiveCompatibilityParams", "UnusedAppRestrictionsConstants", "PackageManagerCompat",
+    "UnusedAppRestrictionsBackportService", "UnusedAppRestrictionsBackportCallback", "AppHibernationService", "AppHibernationJobService",
+    "setAppStandbyBucket", "requestArchive", "requestUnarchive", "installPackageArchived",
+    "reportUnarchivalState", "reportUnarchivalStatus", "createGenericErrorState", "createInsufficientStorageState",
+    "createNoConnectivityState", "createOkState", "createUserActionRequiredState", "isAppArchivable",
+    "getArchivedPackage", "isArchived", "setArchiveCompatibility", "setEnableIconOverlay",
+    "setEnableUnarchivalConfirmation", "getLauncherActivities", "setLauncherActivities", "getUnusedAppRestrictionsStatus",
+    "createManageUnusedAppRestrictionsIntent", "isAutoRevokeWhitelisted", "setAutoRevokeWhitelisted", "isPermissionRevocationEnabled",
+    "STANDBY_BUCKET_EXEMPTED", "ACTION_AUTO_REVOKE_PERMISSIONS", "ACTION_UNARCHIVE_PACKAGE", "EXTRA_UNARCHIVE_ALL_USERS",
+    "EXTRA_UNARCHIVE_ID", "EXTRA_UNARCHIVE_PACKAGE_NAME", "EXTRA_UNARCHIVE_STATUS", "UNARCHIVAL_OK",
+    "UNARCHIVAL_GENERIC_ERROR", "UNARCHIVAL_ERROR_USER_ACTION_NEEDED", "UNARCHIVAL_ERROR_INSUFFICIENT_STORAGE", "UNARCHIVAL_ERROR_NO_CONNECTIVITY",
+    "UNARCHIVAL_ERROR_INSTALLER_DISABLED", "UNARCHIVAL_ERROR_INSTALLER_UNINSTALLED", "MATCH_ARCHIVED_PACKAGES", "DELETE_ARCHIVE",
+    "ACTION_PERMISSION_REVOCATION_SETTINGS", "ACTION_UNUSED_APP_RESTRICTIONS_BACKPORT_CONNECTION", "FEATURE_NOT_AVAILABLE", "API_30_BACKPORT",
+    "WHITELIST_AUTO_REVOKE_PERMISSIONS", "getComponentName", "getMonochromeIcon", "setMonochromeIcon",
+    "getDefaultToDeviceProtectedStorage", "setDefaultToDeviceProtectedStorage", "getRequestLegacyExternalStorage", "setRequestLegacyExternalStorage",
+    "getUserDataFragile", "setUserDataFragile", "getSigningInfo", "setSigningInfo",
+    "getTargetSdkVersion", "setTargetSdkVersion", "getVersionCodeMajor", "setVersionCodeMajor"
+)
+
+/** Standby words beside the previous audit set. (v0.1.396 standby audit). */
+internal val JAVA_STANDBY_WORDS = JAVA_QUICKTILE_WORDS + setOf(
+    "AppStandbyInfo", "StandbyBuckets", "ArchivedPackageInfo", "ArchivedActivityInfo",
+    "UnarchivalState", "ArchiveCompatibilityParams", "UnusedAppRestrictionsConstants", "PackageManagerCompat",
+    "UnusedAppRestrictionsBackportService", "UnusedAppRestrictionsBackportCallback", "AppHibernationService", "AppHibernationJobService",
+    "setAppStandbyBucket", "requestArchive", "requestUnarchive", "installPackageArchived",
+    "reportUnarchivalState", "reportUnarchivalStatus", "createGenericErrorState", "createInsufficientStorageState",
+    "createNoConnectivityState", "createOkState", "createUserActionRequiredState", "isAppArchivable",
+    "getArchivedPackage", "isArchived", "setArchiveCompatibility", "setEnableIconOverlay",
+    "setEnableUnarchivalConfirmation", "getLauncherActivities", "setLauncherActivities", "getUnusedAppRestrictionsStatus",
+    "createManageUnusedAppRestrictionsIntent", "isAutoRevokeWhitelisted", "setAutoRevokeWhitelisted", "isPermissionRevocationEnabled",
+    "STANDBY_BUCKET_EXEMPTED", "ACTION_AUTO_REVOKE_PERMISSIONS", "ACTION_UNARCHIVE_PACKAGE", "EXTRA_UNARCHIVE_ALL_USERS",
+    "EXTRA_UNARCHIVE_ID", "EXTRA_UNARCHIVE_PACKAGE_NAME", "EXTRA_UNARCHIVE_STATUS", "UNARCHIVAL_OK",
+    "UNARCHIVAL_GENERIC_ERROR", "UNARCHIVAL_ERROR_USER_ACTION_NEEDED", "UNARCHIVAL_ERROR_INSUFFICIENT_STORAGE", "UNARCHIVAL_ERROR_NO_CONNECTIVITY",
+    "UNARCHIVAL_ERROR_INSTALLER_DISABLED", "UNARCHIVAL_ERROR_INSTALLER_UNINSTALLED", "MATCH_ARCHIVED_PACKAGES", "DELETE_ARCHIVE",
+    "ACTION_PERMISSION_REVOCATION_SETTINGS", "ACTION_UNUSED_APP_RESTRICTIONS_BACKPORT_CONNECTION", "FEATURE_NOT_AVAILABLE", "API_30_BACKPORT",
+    "WHITELIST_AUTO_REVOKE_PERMISSIONS", "getComponentName", "getMonochromeIcon", "setMonochromeIcon",
+    "getDefaultToDeviceProtectedStorage", "setDefaultToDeviceProtectedStorage", "getRequestLegacyExternalStorage", "setRequestLegacyExternalStorage",
+    "getUserDataFragile", "setUserDataFragile", "getSigningInfo", "setSigningInfo",
+    "getTargetSdkVersion", "setTargetSdkVersion", "getVersionCodeMajor", "setVersionCodeMajor"
+)
+
+/** Standby words beside the previous audit set. (v0.1.396 standby audit). */
+internal val SCALA_STANDBY_WORDS = SCALA_QUICKTILE_WORDS + setOf(
+    "AppStandbyInfo", "StandbyBuckets", "ArchivedPackageInfo", "ArchivedActivityInfo",
+    "UnarchivalState", "ArchiveCompatibilityParams", "UnusedAppRestrictionsConstants", "PackageManagerCompat",
+    "UnusedAppRestrictionsBackportService", "UnusedAppRestrictionsBackportCallback", "AppHibernationService", "AppHibernationJobService",
+    "setAppStandbyBucket", "requestArchive", "requestUnarchive", "installPackageArchived",
+    "reportUnarchivalState", "reportUnarchivalStatus", "createGenericErrorState", "createInsufficientStorageState",
+    "createNoConnectivityState", "createOkState", "createUserActionRequiredState", "isAppArchivable",
+    "getArchivedPackage", "isArchived", "setArchiveCompatibility", "setEnableIconOverlay",
+    "setEnableUnarchivalConfirmation", "getLauncherActivities", "setLauncherActivities", "getUnusedAppRestrictionsStatus",
+    "createManageUnusedAppRestrictionsIntent", "isAutoRevokeWhitelisted", "setAutoRevokeWhitelisted", "isPermissionRevocationEnabled",
+    "STANDBY_BUCKET_EXEMPTED", "ACTION_AUTO_REVOKE_PERMISSIONS", "ACTION_UNARCHIVE_PACKAGE", "EXTRA_UNARCHIVE_ALL_USERS",
+    "EXTRA_UNARCHIVE_ID", "EXTRA_UNARCHIVE_PACKAGE_NAME", "EXTRA_UNARCHIVE_STATUS", "UNARCHIVAL_OK",
+    "UNARCHIVAL_GENERIC_ERROR", "UNARCHIVAL_ERROR_USER_ACTION_NEEDED", "UNARCHIVAL_ERROR_INSUFFICIENT_STORAGE", "UNARCHIVAL_ERROR_NO_CONNECTIVITY",
+    "UNARCHIVAL_ERROR_INSTALLER_DISABLED", "UNARCHIVAL_ERROR_INSTALLER_UNINSTALLED", "MATCH_ARCHIVED_PACKAGES", "DELETE_ARCHIVE",
+    "ACTION_PERMISSION_REVOCATION_SETTINGS", "ACTION_UNUSED_APP_RESTRICTIONS_BACKPORT_CONNECTION", "FEATURE_NOT_AVAILABLE", "API_30_BACKPORT",
+    "WHITELIST_AUTO_REVOKE_PERMISSIONS", "getComponentName", "getMonochromeIcon", "setMonochromeIcon",
+    "getDefaultToDeviceProtectedStorage", "setDefaultToDeviceProtectedStorage", "getRequestLegacyExternalStorage", "setRequestLegacyExternalStorage",
+    "getUserDataFragile", "setUserDataFragile", "getSigningInfo", "setSigningInfo",
+    "getTargetSdkVersion", "setTargetSdkVersion", "getVersionCodeMajor", "setVersionCodeMajor"
+)
+
+/** Standby words beside the previous audit set. (v0.1.396 standby audit). */
+internal val GROOVY_STANDBY_WORDS = GROOVY_QUICKTILE_WORDS + setOf(
+    "AppStandbyInfo", "StandbyBuckets", "ArchivedPackageInfo", "ArchivedActivityInfo",
+    "UnarchivalState", "ArchiveCompatibilityParams", "UnusedAppRestrictionsConstants", "PackageManagerCompat",
+    "UnusedAppRestrictionsBackportService", "UnusedAppRestrictionsBackportCallback", "AppHibernationService", "AppHibernationJobService",
+    "setAppStandbyBucket", "requestArchive", "requestUnarchive", "installPackageArchived",
+    "reportUnarchivalState", "reportUnarchivalStatus", "createGenericErrorState", "createInsufficientStorageState",
+    "createNoConnectivityState", "createOkState", "createUserActionRequiredState", "isAppArchivable",
+    "getArchivedPackage", "isArchived", "setArchiveCompatibility", "setEnableIconOverlay",
+    "setEnableUnarchivalConfirmation", "getLauncherActivities", "setLauncherActivities", "getUnusedAppRestrictionsStatus",
+    "createManageUnusedAppRestrictionsIntent", "isAutoRevokeWhitelisted", "setAutoRevokeWhitelisted", "isPermissionRevocationEnabled",
+    "STANDBY_BUCKET_EXEMPTED", "ACTION_AUTO_REVOKE_PERMISSIONS", "ACTION_UNARCHIVE_PACKAGE", "EXTRA_UNARCHIVE_ALL_USERS",
+    "EXTRA_UNARCHIVE_ID", "EXTRA_UNARCHIVE_PACKAGE_NAME", "EXTRA_UNARCHIVE_STATUS", "UNARCHIVAL_OK",
+    "UNARCHIVAL_GENERIC_ERROR", "UNARCHIVAL_ERROR_USER_ACTION_NEEDED", "UNARCHIVAL_ERROR_INSUFFICIENT_STORAGE", "UNARCHIVAL_ERROR_NO_CONNECTIVITY",
+    "UNARCHIVAL_ERROR_INSTALLER_DISABLED", "UNARCHIVAL_ERROR_INSTALLER_UNINSTALLED", "MATCH_ARCHIVED_PACKAGES", "DELETE_ARCHIVE",
+    "ACTION_PERMISSION_REVOCATION_SETTINGS", "ACTION_UNUSED_APP_RESTRICTIONS_BACKPORT_CONNECTION", "FEATURE_NOT_AVAILABLE", "API_30_BACKPORT",
+    "WHITELIST_AUTO_REVOKE_PERMISSIONS", "getComponentName", "getMonochromeIcon", "setMonochromeIcon",
+    "getDefaultToDeviceProtectedStorage", "setDefaultToDeviceProtectedStorage", "getRequestLegacyExternalStorage", "setRequestLegacyExternalStorage",
+    "getUserDataFragile", "setUserDataFragile", "getSigningInfo", "setSigningInfo",
+    "getTargetSdkVersion", "setTargetSdkVersion", "getVersionCodeMajor", "setVersionCodeMajor"
+)
