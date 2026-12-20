@@ -559,3 +559,75 @@ internal val GROOVY_STANDBY_WORDS = GROOVY_QUICKTILE_WORDS + setOf(
     "getUserDataFragile", "setUserDataFragile", "getSigningInfo", "setSigningInfo",
     "getTargetSdkVersion", "setTargetSdkVersion", "getVersionCodeMajor", "setVersionCodeMajor"
 )
+
+/** Splash words beside the previous audit set. (v0.1.397 splash audit). */
+internal val KOTLIN_SPLASH_WORDS = KOTLIN_STANDBY_WORDS + setOf(
+    "SplashScreen", "SplashScreenViewProvider", "KeepOnScreenCondition", "OnExitAnimationListener",
+    "Initializer", "FullyDrawnReporter", "FullyDrawnReporterOwner", "BaselineProfileRule",
+    "StartupMode", "StartupTimingMetric", "CompilationMode", "MacrobenchmarkScope",
+    "ProfileInstaller", "ProfileVerifier", "installSplashScreen", "getSplashScreen",
+    "setKeepOnScreenCondition", "setOnExitAnimationListener", "clearOnExitAnimationListener", "onSplashScreenExit",
+    "getIconView", "getIconAnimationStartMillis", "getIconAnimationDurationMillis", "getIconAnimationStart",
+    "getIconAnimationDuration", "setSplashScreenTheme", "reportFullyDrawn", "discoverAndInitialize",
+    "initializeComponent", "isEagerlyInitialized", "writeProfile", "registerForProfileWritten",
+    "getCompilationStatus", "splashScreen", "iconView", "iconAnimationStartMillis",
+    "iconAnimationDurationMillis", "windowSplashScreenBackground", "windowSplashScreenAnimatedIcon", "windowSplashScreenAnimationDuration",
+    "windowSplashScreenIconBackgroundColor", "windowSplashScreenBrandingImage", "windowSplashScreenBehavior", "postSplashScreenTheme",
+    "FrameTimingMetric", "MemoryUsageMetric", "PowerMetric", "TraceSectionMetric",
+    "addReporter", "removeReporter", "isFullyDrawnReported", "fullyDrawnReported",
+    "enableEdgeToEdge"
+)
+
+/** Splash words beside the previous audit set. (v0.1.397 splash audit). */
+internal val JAVA_SPLASH_WORDS = JAVA_STANDBY_WORDS + setOf(
+    "SplashScreen", "SplashScreenViewProvider", "KeepOnScreenCondition", "OnExitAnimationListener",
+    "Initializer", "FullyDrawnReporter", "FullyDrawnReporterOwner", "BaselineProfileRule",
+    "StartupMode", "StartupTimingMetric", "CompilationMode", "MacrobenchmarkScope",
+    "ProfileInstaller", "ProfileVerifier", "installSplashScreen", "getSplashScreen",
+    "setKeepOnScreenCondition", "setOnExitAnimationListener", "clearOnExitAnimationListener", "onSplashScreenExit",
+    "getIconView", "getIconAnimationStartMillis", "getIconAnimationDurationMillis", "getIconAnimationStart",
+    "getIconAnimationDuration", "setSplashScreenTheme", "reportFullyDrawn", "discoverAndInitialize",
+    "initializeComponent", "isEagerlyInitialized", "writeProfile", "registerForProfileWritten",
+    "getCompilationStatus", "splashScreen", "iconView", "iconAnimationStartMillis",
+    "iconAnimationDurationMillis", "windowSplashScreenBackground", "windowSplashScreenAnimatedIcon", "windowSplashScreenAnimationDuration",
+    "windowSplashScreenIconBackgroundColor", "windowSplashScreenBrandingImage", "windowSplashScreenBehavior", "postSplashScreenTheme",
+    "FrameTimingMetric", "MemoryUsageMetric", "PowerMetric", "TraceSectionMetric",
+    "addReporter", "removeReporter", "isFullyDrawnReported", "fullyDrawnReported",
+    "enableEdgeToEdge"
+)
+
+/** Splash words beside the previous audit set. (v0.1.397 splash audit). */
+internal val SCALA_SPLASH_WORDS = SCALA_STANDBY_WORDS + setOf(
+    "SplashScreen", "SplashScreenViewProvider", "KeepOnScreenCondition", "OnExitAnimationListener",
+    "Initializer", "FullyDrawnReporter", "FullyDrawnReporterOwner", "BaselineProfileRule",
+    "StartupMode", "StartupTimingMetric", "CompilationMode", "MacrobenchmarkScope",
+    "ProfileInstaller", "ProfileVerifier", "installSplashScreen", "getSplashScreen",
+    "setKeepOnScreenCondition", "setOnExitAnimationListener", "clearOnExitAnimationListener", "onSplashScreenExit",
+    "getIconView", "getIconAnimationStartMillis", "getIconAnimationDurationMillis", "getIconAnimationStart",
+    "getIconAnimationDuration", "setSplashScreenTheme", "reportFullyDrawn", "discoverAndInitialize",
+    "initializeComponent", "isEagerlyInitialized", "writeProfile", "registerForProfileWritten",
+    "getCompilationStatus", "splashScreen", "iconView", "iconAnimationStartMillis",
+    "iconAnimationDurationMillis", "windowSplashScreenBackground", "windowSplashScreenAnimatedIcon", "windowSplashScreenAnimationDuration",
+    "windowSplashScreenIconBackgroundColor", "windowSplashScreenBrandingImage", "windowSplashScreenBehavior", "postSplashScreenTheme",
+    "FrameTimingMetric", "MemoryUsageMetric", "PowerMetric", "TraceSectionMetric",
+    "addReporter", "removeReporter", "isFullyDrawnReported", "fullyDrawnReported",
+    "enableEdgeToEdge"
+)
+
+/** Splash words beside the previous audit set. (v0.1.397 splash audit). */
+internal val GROOVY_SPLASH_WORDS = GROOVY_STANDBY_WORDS + setOf(
+    "SplashScreen", "SplashScreenViewProvider", "KeepOnScreenCondition", "OnExitAnimationListener",
+    "Initializer", "FullyDrawnReporter", "FullyDrawnReporterOwner", "BaselineProfileRule",
+    "StartupMode", "StartupTimingMetric", "CompilationMode", "MacrobenchmarkScope",
+    "ProfileInstaller", "ProfileVerifier", "installSplashScreen", "getSplashScreen",
+    "setKeepOnScreenCondition", "setOnExitAnimationListener", "clearOnExitAnimationListener", "onSplashScreenExit",
+    "getIconView", "getIconAnimationStartMillis", "getIconAnimationDurationMillis", "getIconAnimationStart",
+    "getIconAnimationDuration", "setSplashScreenTheme", "reportFullyDrawn", "discoverAndInitialize",
+    "initializeComponent", "isEagerlyInitialized", "writeProfile", "registerForProfileWritten",
+    "getCompilationStatus", "splashScreen", "iconView", "iconAnimationStartMillis",
+    "iconAnimationDurationMillis", "windowSplashScreenBackground", "windowSplashScreenAnimatedIcon", "windowSplashScreenAnimationDuration",
+    "windowSplashScreenIconBackgroundColor", "windowSplashScreenBrandingImage", "windowSplashScreenBehavior", "postSplashScreenTheme",
+    "FrameTimingMetric", "MemoryUsageMetric", "PowerMetric", "TraceSectionMetric",
+    "addReporter", "removeReporter", "isFullyDrawnReported", "fullyDrawnReported",
+    "enableEdgeToEdge"
+)
