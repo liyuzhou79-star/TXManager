@@ -719,3 +719,63 @@ internal val GROOVY_APPLOCALE_WORDS = GROOVY_BACKGESTURE_WORDS + setOf(
     "applicationLocales", "systemLocales", "supportedLocales", "defaultLocale",
     "overrideLocaleConfig", "LOCALE_SERVICE", "ACTION_LOCALE_CHANGED", "setLocale"
 )
+
+/** Photo picker words beside the previous audit set. (v0.1.400 photopicker audit). */
+internal val KOTLIN_PHOTOPICKER_WORDS = KOTLIN_APPLOCALE_WORDS + setOf(
+    "READ_MEDIA_VISUAL_USER_SELECTED", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "isPhotoPickerAvailable",
+    "ACTION_PICK_IMAGES", "EXTRA_PICK_IMAGES_MAX", "EXTRA_PICK_IMAGES_IN_ORDER", "EXTRA_PICK_IMAGES_LAUNCH_TAB",
+    "EXTRA_PICK_IMAGES_ACCENT_COLOR", "PICK_IMAGES_TAB_ALBUMS", "PICK_IMAGES_TAB_IMAGES", "EXTRA_MEDIA_CAPABILITIES",
+    "ApplicationMediaCapabilities", "PickerMediaColumns", "getPickImagesMaxLimit", "DefaultTab",
+    "PhotosTab", "AlbumsTab", "MediaCapabilities", "setMediaType",
+    "setOrderedSelection", "setDefaultTab", "setAccentColor", "getMaxItems",
+    "isOrderedSelection", "getMediaType", "getDefaultTab", "ACTION_SYSTEM_FALLBACK_PICK_IMAGES",
+    "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_MAX", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_IN_ORDER", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_LAUNCH_TAB", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_ACCENT_COLOR",
+    "setMediaCapabilitiesForTranscoding", "getMediaCapabilitiesForTranscoding", "isCustomAccentColorApplied", "getAccentColor",
+    "EXTRA_PICKER_PRE_SELECTION_URIS", "EXTRA_PICK_IMAGES_HIGHLIGHT_ALBUM", "HighlightAlbumParams", "setHighlightAlbumParams",
+    "QUERY_ARG_LATEST_SELECTION_ONLY"
+)
+
+/** Photo picker words beside the previous audit set. (v0.1.400 photopicker audit). */
+internal val JAVA_PHOTOPICKER_WORDS = JAVA_APPLOCALE_WORDS + setOf(
+    "READ_MEDIA_VISUAL_USER_SELECTED", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "isPhotoPickerAvailable",
+    "ACTION_PICK_IMAGES", "EXTRA_PICK_IMAGES_MAX", "EXTRA_PICK_IMAGES_IN_ORDER", "EXTRA_PICK_IMAGES_LAUNCH_TAB",
+    "EXTRA_PICK_IMAGES_ACCENT_COLOR", "PICK_IMAGES_TAB_ALBUMS", "PICK_IMAGES_TAB_IMAGES", "EXTRA_MEDIA_CAPABILITIES",
+    "ApplicationMediaCapabilities", "PickerMediaColumns", "getPickImagesMaxLimit", "DefaultTab",
+    "PhotosTab", "AlbumsTab", "MediaCapabilities", "setMediaType",
+    "setOrderedSelection", "setDefaultTab", "setAccentColor", "getMaxItems",
+    "isOrderedSelection", "getMediaType", "getDefaultTab", "ACTION_SYSTEM_FALLBACK_PICK_IMAGES",
+    "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_MAX", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_IN_ORDER", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_LAUNCH_TAB", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_ACCENT_COLOR",
+    "setMediaCapabilitiesForTranscoding", "getMediaCapabilitiesForTranscoding", "isCustomAccentColorApplied", "getAccentColor",
+    "EXTRA_PICKER_PRE_SELECTION_URIS", "EXTRA_PICK_IMAGES_HIGHLIGHT_ALBUM", "HighlightAlbumParams", "setHighlightAlbumParams",
+    "QUERY_ARG_LATEST_SELECTION_ONLY"
+)
+
+/** Photo picker words beside the previous audit set. (v0.1.400 photopicker audit). */
+internal val SCALA_PHOTOPICKER_WORDS = SCALA_APPLOCALE_WORDS + setOf(
+    "READ_MEDIA_VISUAL_USER_SELECTED", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "isPhotoPickerAvailable",
+    "ACTION_PICK_IMAGES", "EXTRA_PICK_IMAGES_MAX", "EXTRA_PICK_IMAGES_IN_ORDER", "EXTRA_PICK_IMAGES_LAUNCH_TAB",
+    "EXTRA_PICK_IMAGES_ACCENT_COLOR", "PICK_IMAGES_TAB_ALBUMS", "PICK_IMAGES_TAB_IMAGES", "EXTRA_MEDIA_CAPABILITIES",
+    "ApplicationMediaCapabilities", "PickerMediaColumns", "getPickImagesMaxLimit", "DefaultTab",
+    "PhotosTab", "AlbumsTab", "MediaCapabilities", "setMediaType",
+    "setOrderedSelection", "setDefaultTab", "setAccentColor", "getMaxItems",
+    "isOrderedSelection", "getMediaType", "getDefaultTab", "ACTION_SYSTEM_FALLBACK_PICK_IMAGES",
+    "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_MAX", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_IN_ORDER", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_LAUNCH_TAB", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_ACCENT_COLOR",
+    "setMediaCapabilitiesForTranscoding", "getMediaCapabilitiesForTranscoding", "isCustomAccentColorApplied", "getAccentColor",
+    "EXTRA_PICKER_PRE_SELECTION_URIS", "EXTRA_PICK_IMAGES_HIGHLIGHT_ALBUM", "HighlightAlbumParams", "setHighlightAlbumParams",
+    "QUERY_ARG_LATEST_SELECTION_ONLY"
+)
+
+/** Photo picker words beside the previous audit set. (v0.1.400 photopicker audit). */
+internal val GROOVY_PHOTOPICKER_WORDS = GROOVY_APPLOCALE_WORDS + setOf(
+    "READ_MEDIA_VISUAL_USER_SELECTED", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "isPhotoPickerAvailable",
+    "ACTION_PICK_IMAGES", "EXTRA_PICK_IMAGES_MAX", "EXTRA_PICK_IMAGES_IN_ORDER", "EXTRA_PICK_IMAGES_LAUNCH_TAB",
+    "EXTRA_PICK_IMAGES_ACCENT_COLOR", "PICK_IMAGES_TAB_ALBUMS", "PICK_IMAGES_TAB_IMAGES", "EXTRA_MEDIA_CAPABILITIES",
+    "ApplicationMediaCapabilities", "PickerMediaColumns", "getPickImagesMaxLimit", "DefaultTab",
+    "PhotosTab", "AlbumsTab", "MediaCapabilities", "setMediaType",
+    "setOrderedSelection", "setDefaultTab", "setAccentColor", "getMaxItems",
+    "isOrderedSelection", "getMediaType", "getDefaultTab", "ACTION_SYSTEM_FALLBACK_PICK_IMAGES",
+    "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_MAX", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_IN_ORDER", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_LAUNCH_TAB", "EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_ACCENT_COLOR",
+    "setMediaCapabilitiesForTranscoding", "getMediaCapabilitiesForTranscoding", "isCustomAccentColorApplied", "getAccentColor",
+    "EXTRA_PICKER_PRE_SELECTION_URIS", "EXTRA_PICK_IMAGES_HIGHLIGHT_ALBUM", "HighlightAlbumParams", "setHighlightAlbumParams",
+    "QUERY_ARG_LATEST_SELECTION_ONLY"
+)
