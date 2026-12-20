@@ -243,3 +243,99 @@ internal val GROOVY_PRIVATESPACE_WORDS = GROOVY_USERMANAGER_WORDS + setOf(
     "PRIVATE_SPACE_SETTINGS", "DISALLOW_ADD_CLONE_PROFILE", "DISALLOW_ADD_PRIVATE_PROFILE", "ACTION_CLONE_PROFILE_ADDED",
     "ACTION_PRIVATE_PROFILE_ADDED", "EXTRA_PRIVATE_PROFILE", "EXTRA_CLONE_PROFILE"
 )
+
+/** Passkey words beside the previous audit set. (v0.1.394 passkey audit). */
+internal val KOTLIN_PASSKEY_WORDS = KOTLIN_PRIVATESPACE_WORDS + setOf(
+    "PasskeyManager", "PasskeyCredential", "PasskeyProvider", "CredentialStore",
+    "WebAuthnClient", "Fido2Credential", "Fido2PrivilegedApiClient", "Fido2PendingIntent",
+    "COSEAlgorithmIdentifier", "EC2Algorithm", "RSAAlgorithm", "FidoAppIdExtension",
+    "GoogleKeyHandle", "AuthenticationExtensions", "AuthenticationExtensionsLargeBlobInputs", "AuthenticationExtensionsLargeBlobOutputs",
+    "AuthenticationExtensionsPRFInputs", "AuthenticationExtensionsPRFOutputs", "AuthenticationExtensionsPRFValues", "AuthenticationExtensionsCredPropsOutputs",
+    "CredentialPropertiesOutput", "AuthenticationExtensionsAppIDInputs", "AuthenticationExtensionsAppIDExcludeInputs", "PublicKeyCredentialClientCapabilities",
+    "CredentialProviderInfo", "SignalCredentialStateRequest", "DomException", "AbortError",
+    "ConstraintError", "EncodingError", "InvalidStateError", "NetworkError",
+    "NotAllowedError", "NotReadableError", "SecurityError", "UnknownError",
+    "TimeoutError", "getCredential", "clearCredentialState", "prepareGetCredential",
+    "signalCredentialState", "isSupportedCredential", "setCredentialOptions", "addCredentialOption",
+    "setPreferImmediatelyAvailableCredentials", "setRequestJson", "setOrigin", "setClientDataHash",
+    "setIsConditional", "isConditionalMediationAvailable", "isUserVerifyingPlatformAuthenticatorAvailable", "parseCreationOptionsFromJSON",
+    "parseRequestOptionsFromJSON", "getClientCapabilities", "signalAllAcceptedCredentials", "signalCurrentUserDetails",
+    "signalUnknownCredential", "getAuthenticationResponseJson", "getRegistrationResponseJson", "getClientExtensionResults",
+    "getAuthenticatorAttachment", "getCredentialEntries", "getAuthenticationActions", "getCallingAppInfo",
+    "getCredentialOptions", "getCandidateQueryData", "getAllowedProviders", "isSystemProviderRequired",
+    "getRequestData", "getCredentialRetrievalData", "TYPE_PUBLIC_KEY_CREDENTIAL", "TYPE_PASSWORD_CREDENTIAL",
+    "TYPE_CUSTOM_CREDENTIAL", "CREDENTIAL_TYPE_PUBLIC_KEY", "CREDENTIAL_TYPE_PASSWORD", "FEATURE_CREDENTIAL_MANAGER",
+    "FEATURE_PASSKEY", "PROVIDER_TYPE_CREDENTIAL"
+)
+
+/** Passkey words beside the previous audit set. (v0.1.394 passkey audit). */
+internal val JAVA_PASSKEY_WORDS = JAVA_PRIVATESPACE_WORDS + setOf(
+    "PasskeyManager", "PasskeyCredential", "PasskeyProvider", "CredentialStore",
+    "WebAuthnClient", "Fido2Credential", "Fido2PrivilegedApiClient", "Fido2PendingIntent",
+    "COSEAlgorithmIdentifier", "EC2Algorithm", "RSAAlgorithm", "FidoAppIdExtension",
+    "GoogleKeyHandle", "AuthenticationExtensions", "AuthenticationExtensionsLargeBlobInputs", "AuthenticationExtensionsLargeBlobOutputs",
+    "AuthenticationExtensionsPRFInputs", "AuthenticationExtensionsPRFOutputs", "AuthenticationExtensionsPRFValues", "AuthenticationExtensionsCredPropsOutputs",
+    "CredentialPropertiesOutput", "AuthenticationExtensionsAppIDInputs", "AuthenticationExtensionsAppIDExcludeInputs", "PublicKeyCredentialClientCapabilities",
+    "CredentialProviderInfo", "SignalCredentialStateRequest", "DomException", "AbortError",
+    "ConstraintError", "EncodingError", "InvalidStateError", "NetworkError",
+    "NotAllowedError", "NotReadableError", "SecurityError", "UnknownError",
+    "TimeoutError", "getCredential", "clearCredentialState", "prepareGetCredential",
+    "signalCredentialState", "isSupportedCredential", "setCredentialOptions", "addCredentialOption",
+    "setPreferImmediatelyAvailableCredentials", "setRequestJson", "setOrigin", "setClientDataHash",
+    "setIsConditional", "isConditionalMediationAvailable", "isUserVerifyingPlatformAuthenticatorAvailable", "parseCreationOptionsFromJSON",
+    "parseRequestOptionsFromJSON", "getClientCapabilities", "signalAllAcceptedCredentials", "signalCurrentUserDetails",
+    "signalUnknownCredential", "getAuthenticationResponseJson", "getRegistrationResponseJson", "getClientExtensionResults",
+    "getAuthenticatorAttachment", "getCredentialEntries", "getAuthenticationActions", "getCallingAppInfo",
+    "getCredentialOptions", "getCandidateQueryData", "getAllowedProviders", "isSystemProviderRequired",
+    "getRequestData", "getCredentialRetrievalData", "TYPE_PUBLIC_KEY_CREDENTIAL", "TYPE_PASSWORD_CREDENTIAL",
+    "TYPE_CUSTOM_CREDENTIAL", "CREDENTIAL_TYPE_PUBLIC_KEY", "CREDENTIAL_TYPE_PASSWORD", "FEATURE_CREDENTIAL_MANAGER",
+    "FEATURE_PASSKEY", "PROVIDER_TYPE_CREDENTIAL"
+)
+
+/** Passkey words beside the previous audit set. (v0.1.394 passkey audit). */
+internal val SCALA_PASSKEY_WORDS = SCALA_PRIVATESPACE_WORDS + setOf(
+    "PasskeyManager", "PasskeyCredential", "PasskeyProvider", "CredentialStore",
+    "WebAuthnClient", "Fido2Credential", "Fido2PrivilegedApiClient", "Fido2PendingIntent",
+    "COSEAlgorithmIdentifier", "EC2Algorithm", "RSAAlgorithm", "FidoAppIdExtension",
+    "GoogleKeyHandle", "AuthenticationExtensions", "AuthenticationExtensionsLargeBlobInputs", "AuthenticationExtensionsLargeBlobOutputs",
+    "AuthenticationExtensionsPRFInputs", "AuthenticationExtensionsPRFOutputs", "AuthenticationExtensionsPRFValues", "AuthenticationExtensionsCredPropsOutputs",
+    "CredentialPropertiesOutput", "AuthenticationExtensionsAppIDInputs", "AuthenticationExtensionsAppIDExcludeInputs", "PublicKeyCredentialClientCapabilities",
+    "CredentialProviderInfo", "SignalCredentialStateRequest", "DomException", "AbortError",
+    "ConstraintError", "EncodingError", "InvalidStateError", "NetworkError",
+    "NotAllowedError", "NotReadableError", "SecurityError", "UnknownError",
+    "TimeoutError", "getCredential", "clearCredentialState", "prepareGetCredential",
+    "signalCredentialState", "isSupportedCredential", "setCredentialOptions", "addCredentialOption",
+    "setPreferImmediatelyAvailableCredentials", "setRequestJson", "setOrigin", "setClientDataHash",
+    "setIsConditional", "isConditionalMediationAvailable", "isUserVerifyingPlatformAuthenticatorAvailable", "parseCreationOptionsFromJSON",
+    "parseRequestOptionsFromJSON", "getClientCapabilities", "signalAllAcceptedCredentials", "signalCurrentUserDetails",
+    "signalUnknownCredential", "getAuthenticationResponseJson", "getRegistrationResponseJson", "getClientExtensionResults",
+    "getAuthenticatorAttachment", "getCredentialEntries", "getAuthenticationActions", "getCallingAppInfo",
+    "getCredentialOptions", "getCandidateQueryData", "getAllowedProviders", "isSystemProviderRequired",
+    "getRequestData", "getCredentialRetrievalData", "TYPE_PUBLIC_KEY_CREDENTIAL", "TYPE_PASSWORD_CREDENTIAL",
+    "TYPE_CUSTOM_CREDENTIAL", "CREDENTIAL_TYPE_PUBLIC_KEY", "CREDENTIAL_TYPE_PASSWORD", "FEATURE_CREDENTIAL_MANAGER",
+    "FEATURE_PASSKEY", "PROVIDER_TYPE_CREDENTIAL"
+)
+
+/** Passkey words beside the previous audit set. (v0.1.394 passkey audit). */
+internal val GROOVY_PASSKEY_WORDS = GROOVY_PRIVATESPACE_WORDS + setOf(
+    "PasskeyManager", "PasskeyCredential", "PasskeyProvider", "CredentialStore",
+    "WebAuthnClient", "Fido2Credential", "Fido2PrivilegedApiClient", "Fido2PendingIntent",
+    "COSEAlgorithmIdentifier", "EC2Algorithm", "RSAAlgorithm", "FidoAppIdExtension",
+    "GoogleKeyHandle", "AuthenticationExtensions", "AuthenticationExtensionsLargeBlobInputs", "AuthenticationExtensionsLargeBlobOutputs",
+    "AuthenticationExtensionsPRFInputs", "AuthenticationExtensionsPRFOutputs", "AuthenticationExtensionsPRFValues", "AuthenticationExtensionsCredPropsOutputs",
+    "CredentialPropertiesOutput", "AuthenticationExtensionsAppIDInputs", "AuthenticationExtensionsAppIDExcludeInputs", "PublicKeyCredentialClientCapabilities",
+    "CredentialProviderInfo", "SignalCredentialStateRequest", "DomException", "AbortError",
+    "ConstraintError", "EncodingError", "InvalidStateError", "NetworkError",
+    "NotAllowedError", "NotReadableError", "SecurityError", "UnknownError",
+    "TimeoutError", "getCredential", "clearCredentialState", "prepareGetCredential",
+    "signalCredentialState", "isSupportedCredential", "setCredentialOptions", "addCredentialOption",
+    "setPreferImmediatelyAvailableCredentials", "setRequestJson", "setOrigin", "setClientDataHash",
+    "setIsConditional", "isConditionalMediationAvailable", "isUserVerifyingPlatformAuthenticatorAvailable", "parseCreationOptionsFromJSON",
+    "parseRequestOptionsFromJSON", "getClientCapabilities", "signalAllAcceptedCredentials", "signalCurrentUserDetails",
+    "signalUnknownCredential", "getAuthenticationResponseJson", "getRegistrationResponseJson", "getClientExtensionResults",
+    "getAuthenticatorAttachment", "getCredentialEntries", "getAuthenticationActions", "getCallingAppInfo",
+    "getCredentialOptions", "getCandidateQueryData", "getAllowedProviders", "isSystemProviderRequired",
+    "getRequestData", "getCredentialRetrievalData", "TYPE_PUBLIC_KEY_CREDENTIAL", "TYPE_PASSWORD_CREDENTIAL",
+    "TYPE_CUSTOM_CREDENTIAL", "CREDENTIAL_TYPE_PUBLIC_KEY", "CREDENTIAL_TYPE_PASSWORD", "FEATURE_CREDENTIAL_MANAGER",
+    "FEATURE_PASSKEY", "PROVIDER_TYPE_CREDENTIAL"
+)
