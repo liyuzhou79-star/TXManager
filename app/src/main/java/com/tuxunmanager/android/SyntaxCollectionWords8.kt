@@ -827,3 +827,107 @@ internal val GROOVY_LOCKTASK_WORDS = GROOVY_PHOTOPICKER_WORDS + setOf(
     "addPersistentPreferredActivity", "clearPackagePersistentPreferredActivities", "DevicePolicyIdentifiers", "LOCK_TASK_POLICY",
     "MANAGE_DEVICE_POLICY_LOCK_TASK"
 )
+
+/** Uwb words beside the previous audit set. (v0.1.402 uwb audit). */
+internal val KOTLIN_UWB_WORDS = KOTLIN_LOCKTASK_WORDS + setOf(
+    "UwbManager", "RangingSession", "RangingParameters", "RangingPosition",
+    "RangingMeasurement", "RangingResultPosition", "RangingResultPeerDisconnected", "RangingResultFailure",
+    "RangingResultInitialized", "RangingCapabilities", "RangingControleeParameters", "UwbAddress",
+    "UwbComplexChannel", "UwbDevice", "UwbRangeDataNtfConfig", "UwbClientSessionScope",
+    "UwbControleeSessionScope", "UwbControllerSessionScope", "UwbAvailabilityCallback", "SensorFusionParameters",
+    "SensorFusionResult", "UwbRangingParams", "RangingManager", "RangingDevice",
+    "RangingData", "RangingPreference", "RangingConfig", "SessionConfig",
+    "SensorFusionParams", "DataNotificationConfig", "OobInitiatorRangingConfig", "RawInitiatorRangingConfig",
+    "UwbRangingCapabilities", "AdapterStateCallback", "RangingCapabilitiesCallback", "UwbRangingParameters",
+    "RangingSessionCallback", "UwbAvailabilityObserver", "UwbStatusCodes", "controllerSessionScope",
+    "controleeSessionScope", "clientSessionScope", "prepareSession", "localAddress",
+    "uwbComplexChannel", "getLocalAddress", "getRangingCapabilities", "reconfigureRangeDataNtf",
+    "createForAddress", "createRangingSession", "registerCapabilitiesCallback", "unregisterCapabilitiesCallback",
+    "registerAdapterStateCallback", "unregisterAdapterStateCallback", "openRangingSession", "getSpecificationInfo",
+    "startRanging", "stopRanging", "rangingResultsFlowable", "CONFIG_UNICAST_DS_TWR",
+    "CONFIG_MULTICAST_DS_TWR", "CONFIG_PROVISIONED_UNICAST_DS_TWR", "CONFIG_PROVISIONED_MULTICAST_DS_TWR", "CONFIG_PROVISIONED_INDIVIDUAL_MULTICAST_DS_TWR",
+    "CONFIG_PROVISIONED_UNICAST_DS_TWR_VERY_FAST", "RANGING_UPDATE_RATE_AUTOMATIC", "RANGING_UPDATE_RATE_FREQUENT", "RANGING_UPDATE_RATE_INFREQUENT",
+    "SESSION_ID_UNSET", "SUB_SESSION_UNDEFINED", "FEATURE_UWB", "UWB_RANGING",
+    "UWB_SERVICE", "DEVICE_ROLE_INITIATOR", "DEVICE_ROLE_RESPONDER", "RANGING_SESSION_OOB",
+    "RANGING_SESSION_RAW", "uwbConfigType", "sessionKeyInfo", "subSessionKeyInfo",
+    "complexChannel", "peerDevices", "updateRateType", "uwbRangeDataNtfConfig",
+    "slotDurationMillis", "isAoaDisabled", "preambleIndex"
+)
+
+/** Uwb words beside the previous audit set. (v0.1.402 uwb audit). */
+internal val JAVA_UWB_WORDS = JAVA_LOCKTASK_WORDS + setOf(
+    "UwbManager", "RangingSession", "RangingParameters", "RangingPosition",
+    "RangingMeasurement", "RangingResultPosition", "RangingResultPeerDisconnected", "RangingResultFailure",
+    "RangingResultInitialized", "RangingCapabilities", "RangingControleeParameters", "UwbAddress",
+    "UwbComplexChannel", "UwbDevice", "UwbRangeDataNtfConfig", "UwbClientSessionScope",
+    "UwbControleeSessionScope", "UwbControllerSessionScope", "UwbAvailabilityCallback", "SensorFusionParameters",
+    "SensorFusionResult", "UwbRangingParams", "RangingManager", "RangingDevice",
+    "RangingData", "RangingPreference", "RangingConfig", "SessionConfig",
+    "SensorFusionParams", "DataNotificationConfig", "OobInitiatorRangingConfig", "RawInitiatorRangingConfig",
+    "UwbRangingCapabilities", "AdapterStateCallback", "RangingCapabilitiesCallback", "UwbRangingParameters",
+    "RangingSessionCallback", "UwbAvailabilityObserver", "UwbStatusCodes", "controllerSessionScope",
+    "controleeSessionScope", "clientSessionScope", "prepareSession", "localAddress",
+    "uwbComplexChannel", "getLocalAddress", "getRangingCapabilities", "reconfigureRangeDataNtf",
+    "createForAddress", "createRangingSession", "registerCapabilitiesCallback", "unregisterCapabilitiesCallback",
+    "registerAdapterStateCallback", "unregisterAdapterStateCallback", "openRangingSession", "getSpecificationInfo",
+    "startRanging", "stopRanging", "rangingResultsFlowable", "CONFIG_UNICAST_DS_TWR",
+    "CONFIG_MULTICAST_DS_TWR", "CONFIG_PROVISIONED_UNICAST_DS_TWR", "CONFIG_PROVISIONED_MULTICAST_DS_TWR", "CONFIG_PROVISIONED_INDIVIDUAL_MULTICAST_DS_TWR",
+    "CONFIG_PROVISIONED_UNICAST_DS_TWR_VERY_FAST", "RANGING_UPDATE_RATE_AUTOMATIC", "RANGING_UPDATE_RATE_FREQUENT", "RANGING_UPDATE_RATE_INFREQUENT",
+    "SESSION_ID_UNSET", "SUB_SESSION_UNDEFINED", "FEATURE_UWB", "UWB_RANGING",
+    "UWB_SERVICE", "DEVICE_ROLE_INITIATOR", "DEVICE_ROLE_RESPONDER", "RANGING_SESSION_OOB",
+    "RANGING_SESSION_RAW", "uwbConfigType", "sessionKeyInfo", "subSessionKeyInfo",
+    "complexChannel", "peerDevices", "updateRateType", "uwbRangeDataNtfConfig",
+    "slotDurationMillis", "isAoaDisabled", "preambleIndex"
+)
+
+/** Uwb words beside the previous audit set. (v0.1.402 uwb audit). */
+internal val SCALA_UWB_WORDS = SCALA_LOCKTASK_WORDS + setOf(
+    "UwbManager", "RangingSession", "RangingParameters", "RangingPosition",
+    "RangingMeasurement", "RangingResultPosition", "RangingResultPeerDisconnected", "RangingResultFailure",
+    "RangingResultInitialized", "RangingCapabilities", "RangingControleeParameters", "UwbAddress",
+    "UwbComplexChannel", "UwbDevice", "UwbRangeDataNtfConfig", "UwbClientSessionScope",
+    "UwbControleeSessionScope", "UwbControllerSessionScope", "UwbAvailabilityCallback", "SensorFusionParameters",
+    "SensorFusionResult", "UwbRangingParams", "RangingManager", "RangingDevice",
+    "RangingData", "RangingPreference", "RangingConfig", "SessionConfig",
+    "SensorFusionParams", "DataNotificationConfig", "OobInitiatorRangingConfig", "RawInitiatorRangingConfig",
+    "UwbRangingCapabilities", "AdapterStateCallback", "RangingCapabilitiesCallback", "UwbRangingParameters",
+    "RangingSessionCallback", "UwbAvailabilityObserver", "UwbStatusCodes", "controllerSessionScope",
+    "controleeSessionScope", "clientSessionScope", "prepareSession", "localAddress",
+    "uwbComplexChannel", "getLocalAddress", "getRangingCapabilities", "reconfigureRangeDataNtf",
+    "createForAddress", "createRangingSession", "registerCapabilitiesCallback", "unregisterCapabilitiesCallback",
+    "registerAdapterStateCallback", "unregisterAdapterStateCallback", "openRangingSession", "getSpecificationInfo",
+    "startRanging", "stopRanging", "rangingResultsFlowable", "CONFIG_UNICAST_DS_TWR",
+    "CONFIG_MULTICAST_DS_TWR", "CONFIG_PROVISIONED_UNICAST_DS_TWR", "CONFIG_PROVISIONED_MULTICAST_DS_TWR", "CONFIG_PROVISIONED_INDIVIDUAL_MULTICAST_DS_TWR",
+    "CONFIG_PROVISIONED_UNICAST_DS_TWR_VERY_FAST", "RANGING_UPDATE_RATE_AUTOMATIC", "RANGING_UPDATE_RATE_FREQUENT", "RANGING_UPDATE_RATE_INFREQUENT",
+    "SESSION_ID_UNSET", "SUB_SESSION_UNDEFINED", "FEATURE_UWB", "UWB_RANGING",
+    "UWB_SERVICE", "DEVICE_ROLE_INITIATOR", "DEVICE_ROLE_RESPONDER", "RANGING_SESSION_OOB",
+    "RANGING_SESSION_RAW", "uwbConfigType", "sessionKeyInfo", "subSessionKeyInfo",
+    "complexChannel", "peerDevices", "updateRateType", "uwbRangeDataNtfConfig",
+    "slotDurationMillis", "isAoaDisabled", "preambleIndex"
+)
+
+/** Uwb words beside the previous audit set. (v0.1.402 uwb audit). */
+internal val GROOVY_UWB_WORDS = GROOVY_LOCKTASK_WORDS + setOf(
+    "UwbManager", "RangingSession", "RangingParameters", "RangingPosition",
+    "RangingMeasurement", "RangingResultPosition", "RangingResultPeerDisconnected", "RangingResultFailure",
+    "RangingResultInitialized", "RangingCapabilities", "RangingControleeParameters", "UwbAddress",
+    "UwbComplexChannel", "UwbDevice", "UwbRangeDataNtfConfig", "UwbClientSessionScope",
+    "UwbControleeSessionScope", "UwbControllerSessionScope", "UwbAvailabilityCallback", "SensorFusionParameters",
+    "SensorFusionResult", "UwbRangingParams", "RangingManager", "RangingDevice",
+    "RangingData", "RangingPreference", "RangingConfig", "SessionConfig",
+    "SensorFusionParams", "DataNotificationConfig", "OobInitiatorRangingConfig", "RawInitiatorRangingConfig",
+    "UwbRangingCapabilities", "AdapterStateCallback", "RangingCapabilitiesCallback", "UwbRangingParameters",
+    "RangingSessionCallback", "UwbAvailabilityObserver", "UwbStatusCodes", "controllerSessionScope",
+    "controleeSessionScope", "clientSessionScope", "prepareSession", "localAddress",
+    "uwbComplexChannel", "getLocalAddress", "getRangingCapabilities", "reconfigureRangeDataNtf",
+    "createForAddress", "createRangingSession", "registerCapabilitiesCallback", "unregisterCapabilitiesCallback",
+    "registerAdapterStateCallback", "unregisterAdapterStateCallback", "openRangingSession", "getSpecificationInfo",
+    "startRanging", "stopRanging", "rangingResultsFlowable", "CONFIG_UNICAST_DS_TWR",
+    "CONFIG_MULTICAST_DS_TWR", "CONFIG_PROVISIONED_UNICAST_DS_TWR", "CONFIG_PROVISIONED_MULTICAST_DS_TWR", "CONFIG_PROVISIONED_INDIVIDUAL_MULTICAST_DS_TWR",
+    "CONFIG_PROVISIONED_UNICAST_DS_TWR_VERY_FAST", "RANGING_UPDATE_RATE_AUTOMATIC", "RANGING_UPDATE_RATE_FREQUENT", "RANGING_UPDATE_RATE_INFREQUENT",
+    "SESSION_ID_UNSET", "SUB_SESSION_UNDEFINED", "FEATURE_UWB", "UWB_RANGING",
+    "UWB_SERVICE", "DEVICE_ROLE_INITIATOR", "DEVICE_ROLE_RESPONDER", "RANGING_SESSION_OOB",
+    "RANGING_SESSION_RAW", "uwbConfigType", "sessionKeyInfo", "subSessionKeyInfo",
+    "complexChannel", "peerDevices", "updateRateType", "uwbRangeDataNtfConfig",
+    "slotDurationMillis", "isAoaDisabled", "preambleIndex"
+)
