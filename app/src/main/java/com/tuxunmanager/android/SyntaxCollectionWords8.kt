@@ -931,3 +931,99 @@ internal val GROOVY_UWB_WORDS = GROOVY_LOCKTASK_WORDS + setOf(
     "complexChannel", "peerDevices", "updateRateType", "uwbRangeDataNtfConfig",
     "slotDurationMillis", "isAoaDisabled", "preambleIndex"
 )
+
+/** WifiAware words beside the previous audit set. (v0.1.403 wifiaware audit). */
+internal val KOTLIN_WIFIAWARE_WORDS = KOTLIN_UWB_WORDS + setOf(
+    "PublishConfig", "SubscribeConfig", "DiscoverySession", "DiscoverySessionCallback",
+    "AttachCallback", "IdentityChangedListener", "WifiAwareNetworkSpecifier", "AwareResources",
+    "onAttached", "onAttachFailed", "onIdentityChanged", "onPublishStarted",
+    "onSubscribeStarted", "onSessionConfigFailed", "onSessionConfigUpdated", "onSessionTerminated",
+    "onMessageSendFailed", "onMessageSendSucceeded", "onServiceDiscovered", "onServiceDiscoveredWithinRange",
+    "onServiceLost", "updatePublish", "updateSubscribe", "createNetworkSpecifierOpen",
+    "createNetworkSpecifierPassphrase", "getAvailableAwareResources", "getCharacteristics", "isDeviceAttached",
+    "isInstantCommunicationModeEnabled", "setInstantCommunicationModeEnabled", "setServiceName", "setServiceSpecificInfo",
+    "setMatchFilter", "setRangingEnabled", "setTerminateNotificationEnabled", "setMinDistanceMm",
+    "setMaxDistanceMm", "setPskPassphrase", "setTransportProtocol", "setChannelFrequencyInMhz",
+    "getServiceSpecificInfo", "getMatchFilter", "getMinDistanceMm", "getMaxDistanceMm",
+    "createTxtRecordMap", "createTxtRecordTlvBuffer", "initiatePairingRequest", "acceptPairingRequest",
+    "getPairedDevices", "removePairedDevice", "resetPairedDevices", "setOpportunisticModeEnabled",
+    "isOpportunisticModeEnabled", "isSetChannelOnDataPathSupported", "getMaxServiceNameLength", "getMaxServiceSpecificInfoLength",
+    "getMaxMatchFilterLength", "getSupportedCipherSuites", "ACTION_WIFI_AWARE_STATE_CHANGED", "ACTION_WIFI_AWARE_RESOURCE_CHANGED",
+    "EXTRA_AWARE_RESOURCES", "WIFI_AWARE_DATA_PATH_ROLE_INITIATOR", "WIFI_AWARE_DATA_PATH_ROLE_RESPONDER", "WIFI_AWARE_DISCOVERY_LOST_REASON_PEER_NOT_VISIBLE",
+    "WIFI_AWARE_DISCOVERY_LOST_REASON_UNKNOWN", "FEATURE_WIFI_AWARE", "WIFI_AWARE_SERVICE", "PUBLISH_TYPE_UNSOLICITED",
+    "PUBLISH_TYPE_SOLICITED", "SUBSCRIBE_TYPE_PASSIVE", "SUBSCRIBE_TYPE_ACTIVE", "serviceName",
+    "serviceSpecificInfo", "matchFilter", "rangingEnabled", "terminateNotificationEnabled",
+    "minDistanceMm", "maxDistanceMm", "instantCommunicationModeEnabled"
+)
+
+/** WifiAware words beside the previous audit set. (v0.1.403 wifiaware audit). */
+internal val JAVA_WIFIAWARE_WORDS = JAVA_UWB_WORDS + setOf(
+    "PublishConfig", "SubscribeConfig", "DiscoverySession", "DiscoverySessionCallback",
+    "AttachCallback", "IdentityChangedListener", "WifiAwareNetworkSpecifier", "AwareResources",
+    "onAttached", "onAttachFailed", "onIdentityChanged", "onPublishStarted",
+    "onSubscribeStarted", "onSessionConfigFailed", "onSessionConfigUpdated", "onSessionTerminated",
+    "onMessageSendFailed", "onMessageSendSucceeded", "onServiceDiscovered", "onServiceDiscoveredWithinRange",
+    "onServiceLost", "updatePublish", "updateSubscribe", "createNetworkSpecifierOpen",
+    "createNetworkSpecifierPassphrase", "getAvailableAwareResources", "getCharacteristics", "isDeviceAttached",
+    "isInstantCommunicationModeEnabled", "setInstantCommunicationModeEnabled", "setServiceName", "setServiceSpecificInfo",
+    "setMatchFilter", "setRangingEnabled", "setTerminateNotificationEnabled", "setMinDistanceMm",
+    "setMaxDistanceMm", "setPskPassphrase", "setTransportProtocol", "setChannelFrequencyInMhz",
+    "getServiceSpecificInfo", "getMatchFilter", "getMinDistanceMm", "getMaxDistanceMm",
+    "createTxtRecordMap", "createTxtRecordTlvBuffer", "initiatePairingRequest", "acceptPairingRequest",
+    "getPairedDevices", "removePairedDevice", "resetPairedDevices", "setOpportunisticModeEnabled",
+    "isOpportunisticModeEnabled", "isSetChannelOnDataPathSupported", "getMaxServiceNameLength", "getMaxServiceSpecificInfoLength",
+    "getMaxMatchFilterLength", "getSupportedCipherSuites", "ACTION_WIFI_AWARE_STATE_CHANGED", "ACTION_WIFI_AWARE_RESOURCE_CHANGED",
+    "EXTRA_AWARE_RESOURCES", "WIFI_AWARE_DATA_PATH_ROLE_INITIATOR", "WIFI_AWARE_DATA_PATH_ROLE_RESPONDER", "WIFI_AWARE_DISCOVERY_LOST_REASON_PEER_NOT_VISIBLE",
+    "WIFI_AWARE_DISCOVERY_LOST_REASON_UNKNOWN", "FEATURE_WIFI_AWARE", "WIFI_AWARE_SERVICE", "PUBLISH_TYPE_UNSOLICITED",
+    "PUBLISH_TYPE_SOLICITED", "SUBSCRIBE_TYPE_PASSIVE", "SUBSCRIBE_TYPE_ACTIVE", "serviceName",
+    "serviceSpecificInfo", "matchFilter", "rangingEnabled", "terminateNotificationEnabled",
+    "minDistanceMm", "maxDistanceMm", "instantCommunicationModeEnabled"
+)
+
+/** WifiAware words beside the previous audit set. (v0.1.403 wifiaware audit). */
+internal val SCALA_WIFIAWARE_WORDS = SCALA_UWB_WORDS + setOf(
+    "PublishConfig", "SubscribeConfig", "DiscoverySession", "DiscoverySessionCallback",
+    "AttachCallback", "IdentityChangedListener", "WifiAwareNetworkSpecifier", "AwareResources",
+    "onAttached", "onAttachFailed", "onIdentityChanged", "onPublishStarted",
+    "onSubscribeStarted", "onSessionConfigFailed", "onSessionConfigUpdated", "onSessionTerminated",
+    "onMessageSendFailed", "onMessageSendSucceeded", "onServiceDiscovered", "onServiceDiscoveredWithinRange",
+    "onServiceLost", "updatePublish", "updateSubscribe", "createNetworkSpecifierOpen",
+    "createNetworkSpecifierPassphrase", "getAvailableAwareResources", "getCharacteristics", "isDeviceAttached",
+    "isInstantCommunicationModeEnabled", "setInstantCommunicationModeEnabled", "setServiceName", "setServiceSpecificInfo",
+    "setMatchFilter", "setRangingEnabled", "setTerminateNotificationEnabled", "setMinDistanceMm",
+    "setMaxDistanceMm", "setPskPassphrase", "setTransportProtocol", "setChannelFrequencyInMhz",
+    "getServiceSpecificInfo", "getMatchFilter", "getMinDistanceMm", "getMaxDistanceMm",
+    "createTxtRecordMap", "createTxtRecordTlvBuffer", "initiatePairingRequest", "acceptPairingRequest",
+    "getPairedDevices", "removePairedDevice", "resetPairedDevices", "setOpportunisticModeEnabled",
+    "isOpportunisticModeEnabled", "isSetChannelOnDataPathSupported", "getMaxServiceNameLength", "getMaxServiceSpecificInfoLength",
+    "getMaxMatchFilterLength", "getSupportedCipherSuites", "ACTION_WIFI_AWARE_STATE_CHANGED", "ACTION_WIFI_AWARE_RESOURCE_CHANGED",
+    "EXTRA_AWARE_RESOURCES", "WIFI_AWARE_DATA_PATH_ROLE_INITIATOR", "WIFI_AWARE_DATA_PATH_ROLE_RESPONDER", "WIFI_AWARE_DISCOVERY_LOST_REASON_PEER_NOT_VISIBLE",
+    "WIFI_AWARE_DISCOVERY_LOST_REASON_UNKNOWN", "FEATURE_WIFI_AWARE", "WIFI_AWARE_SERVICE", "PUBLISH_TYPE_UNSOLICITED",
+    "PUBLISH_TYPE_SOLICITED", "SUBSCRIBE_TYPE_PASSIVE", "SUBSCRIBE_TYPE_ACTIVE", "serviceName",
+    "serviceSpecificInfo", "matchFilter", "rangingEnabled", "terminateNotificationEnabled",
+    "minDistanceMm", "maxDistanceMm", "instantCommunicationModeEnabled"
+)
+
+/** WifiAware words beside the previous audit set. (v0.1.403 wifiaware audit). */
+internal val GROOVY_WIFIAWARE_WORDS = GROOVY_UWB_WORDS + setOf(
+    "PublishConfig", "SubscribeConfig", "DiscoverySession", "DiscoverySessionCallback",
+    "AttachCallback", "IdentityChangedListener", "WifiAwareNetworkSpecifier", "AwareResources",
+    "onAttached", "onAttachFailed", "onIdentityChanged", "onPublishStarted",
+    "onSubscribeStarted", "onSessionConfigFailed", "onSessionConfigUpdated", "onSessionTerminated",
+    "onMessageSendFailed", "onMessageSendSucceeded", "onServiceDiscovered", "onServiceDiscoveredWithinRange",
+    "onServiceLost", "updatePublish", "updateSubscribe", "createNetworkSpecifierOpen",
+    "createNetworkSpecifierPassphrase", "getAvailableAwareResources", "getCharacteristics", "isDeviceAttached",
+    "isInstantCommunicationModeEnabled", "setInstantCommunicationModeEnabled", "setServiceName", "setServiceSpecificInfo",
+    "setMatchFilter", "setRangingEnabled", "setTerminateNotificationEnabled", "setMinDistanceMm",
+    "setMaxDistanceMm", "setPskPassphrase", "setTransportProtocol", "setChannelFrequencyInMhz",
+    "getServiceSpecificInfo", "getMatchFilter", "getMinDistanceMm", "getMaxDistanceMm",
+    "createTxtRecordMap", "createTxtRecordTlvBuffer", "initiatePairingRequest", "acceptPairingRequest",
+    "getPairedDevices", "removePairedDevice", "resetPairedDevices", "setOpportunisticModeEnabled",
+    "isOpportunisticModeEnabled", "isSetChannelOnDataPathSupported", "getMaxServiceNameLength", "getMaxServiceSpecificInfoLength",
+    "getMaxMatchFilterLength", "getSupportedCipherSuites", "ACTION_WIFI_AWARE_STATE_CHANGED", "ACTION_WIFI_AWARE_RESOURCE_CHANGED",
+    "EXTRA_AWARE_RESOURCES", "WIFI_AWARE_DATA_PATH_ROLE_INITIATOR", "WIFI_AWARE_DATA_PATH_ROLE_RESPONDER", "WIFI_AWARE_DISCOVERY_LOST_REASON_PEER_NOT_VISIBLE",
+    "WIFI_AWARE_DISCOVERY_LOST_REASON_UNKNOWN", "FEATURE_WIFI_AWARE", "WIFI_AWARE_SERVICE", "PUBLISH_TYPE_UNSOLICITED",
+    "PUBLISH_TYPE_SOLICITED", "SUBSCRIBE_TYPE_PASSIVE", "SUBSCRIBE_TYPE_ACTIVE", "serviceName",
+    "serviceSpecificInfo", "matchFilter", "rangingEnabled", "terminateNotificationEnabled",
+    "minDistanceMm", "maxDistanceMm", "instantCommunicationModeEnabled"
+)
