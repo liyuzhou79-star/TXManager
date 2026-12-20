@@ -631,3 +631,55 @@ internal val GROOVY_SPLASH_WORDS = GROOVY_STANDBY_WORDS + setOf(
     "addReporter", "removeReporter", "isFullyDrawnReported", "fullyDrawnReported",
     "enableEdgeToEdge"
 )
+
+/** Back gesture words beside the previous audit set. (v0.1.398 backgesture audit). */
+internal val KOTLIN_BACKGESTURE_WORDS = KOTLIN_SPLASH_WORDS + setOf(
+    "OnBackInvokedDispatcher", "OnBackPressedDispatcher", "OnBackPressedCallback", "BackEventCompat",
+    "BackEvent", "PredictiveBackHandler", "BackHandler", "OnBackPressedDispatcherOwner",
+    "ViewTreeOnBackPressedDispatcherOwner", "LocalOnBackPressedDispatcherOwner", "enableOnBackInvokedCallback", "onBackInvoked",
+    "onBackStarted", "onBackProgressed", "onBackCancelled", "handleOnBackPressed",
+    "getOnBackInvokedDispatcher", "getOnBackPressedDispatcher", "registerOnBackInvokedCallback", "unregisterOnBackInvokedCallback",
+    "hasEnabledCallbacks", "PRIORITY_DEFAULT", "PRIORITY_OVERLAY", "getTouchX",
+    "getTouchY", "getProgress", "getSwipeEdge", "touchX",
+    "touchY", "swipeEdge", "popBackStack", "popBackStackImmediate",
+    "getBackStackEntryCount", "BackStackEntry"
+)
+
+/** Back gesture words beside the previous audit set. (v0.1.398 backgesture audit). */
+internal val JAVA_BACKGESTURE_WORDS = JAVA_SPLASH_WORDS + setOf(
+    "OnBackInvokedDispatcher", "OnBackPressedDispatcher", "OnBackPressedCallback", "BackEventCompat",
+    "BackEvent", "PredictiveBackHandler", "BackHandler", "OnBackPressedDispatcherOwner",
+    "ViewTreeOnBackPressedDispatcherOwner", "LocalOnBackPressedDispatcherOwner", "enableOnBackInvokedCallback", "onBackInvoked",
+    "onBackStarted", "onBackProgressed", "onBackCancelled", "handleOnBackPressed",
+    "getOnBackInvokedDispatcher", "getOnBackPressedDispatcher", "registerOnBackInvokedCallback", "unregisterOnBackInvokedCallback",
+    "hasEnabledCallbacks", "PRIORITY_DEFAULT", "PRIORITY_OVERLAY", "getTouchX",
+    "getTouchY", "getProgress", "getSwipeEdge", "touchX",
+    "touchY", "swipeEdge", "popBackStack", "popBackStackImmediate",
+    "getBackStackEntryCount", "BackStackEntry"
+)
+
+/** Back gesture words beside the previous audit set. (v0.1.398 backgesture audit). */
+internal val SCALA_BACKGESTURE_WORDS = SCALA_SPLASH_WORDS + setOf(
+    "OnBackInvokedDispatcher", "OnBackPressedDispatcher", "OnBackPressedCallback", "BackEventCompat",
+    "BackEvent", "PredictiveBackHandler", "BackHandler", "OnBackPressedDispatcherOwner",
+    "ViewTreeOnBackPressedDispatcherOwner", "LocalOnBackPressedDispatcherOwner", "enableOnBackInvokedCallback", "onBackInvoked",
+    "onBackStarted", "onBackProgressed", "onBackCancelled", "handleOnBackPressed",
+    "getOnBackInvokedDispatcher", "getOnBackPressedDispatcher", "registerOnBackInvokedCallback", "unregisterOnBackInvokedCallback",
+    "hasEnabledCallbacks", "PRIORITY_DEFAULT", "PRIORITY_OVERLAY", "getTouchX",
+    "getTouchY", "getProgress", "getSwipeEdge", "touchX",
+    "touchY", "swipeEdge", "popBackStack", "popBackStackImmediate",
+    "getBackStackEntryCount", "BackStackEntry"
+)
+
+/** Back gesture words beside the previous audit set. (v0.1.398 backgesture audit). */
+internal val GROOVY_BACKGESTURE_WORDS = GROOVY_SPLASH_WORDS + setOf(
+    "OnBackInvokedDispatcher", "OnBackPressedDispatcher", "OnBackPressedCallback", "BackEventCompat",
+    "BackEvent", "PredictiveBackHandler", "BackHandler", "OnBackPressedDispatcherOwner",
+    "ViewTreeOnBackPressedDispatcherOwner", "LocalOnBackPressedDispatcherOwner", "enableOnBackInvokedCallback", "onBackInvoked",
+    "onBackStarted", "onBackProgressed", "onBackCancelled", "handleOnBackPressed",
+    "getOnBackInvokedDispatcher", "getOnBackPressedDispatcher", "registerOnBackInvokedCallback", "unregisterOnBackInvokedCallback",
+    "hasEnabledCallbacks", "PRIORITY_DEFAULT", "PRIORITY_OVERLAY", "getTouchX",
+    "getTouchY", "getProgress", "getSwipeEdge", "touchX",
+    "touchY", "swipeEdge", "popBackStack", "popBackStackImmediate",
+    "getBackStackEntryCount", "BackStackEntry"
+)
