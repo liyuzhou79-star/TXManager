@@ -779,3 +779,51 @@ internal val GROOVY_PHOTOPICKER_WORDS = GROOVY_APPLOCALE_WORDS + setOf(
     "EXTRA_PICKER_PRE_SELECTION_URIS", "EXTRA_PICK_IMAGES_HIGHLIGHT_ALBUM", "HighlightAlbumParams", "setHighlightAlbumParams",
     "QUERY_ARG_LATEST_SELECTION_ONLY"
 )
+
+/** Lock task words beside the previous audit set. (v0.1.401 locktask audit). */
+internal val KOTLIN_LOCKTASK_WORDS = KOTLIN_PHOTOPICKER_WORDS + setOf(
+    "onLockTaskModeEntering", "onLockTaskModeExiting", "ACTION_LOCK_TASK_ENTERING", "ACTION_LOCK_TASK_EXITING",
+    "EXTRA_LOCK_TASK_PACKAGE", "getLockTaskModeState", "lockTaskModeState", "setLockTaskEnabled",
+    "getLockTaskMode", "lockTaskMode", "lockTaskLaunchMode", "LOCK_TASK_LAUNCH_MODE_DEFAULT",
+    "LOCK_TASK_LAUNCH_MODE_NEVER", "LOCK_TASK_LAUNCH_MODE_ALWAYS", "LOCK_TASK_LAUNCH_MODE_IF_WHITELISTED", "LOCK_TASK_LAUNCH_MODE_IF_ALLOWLISTED",
+    "if_whitelisted", "DISALLOW_CREATE_WINDOWS", "DISALLOW_FACTORY_RESET", "DISALLOW_SAFE_BOOT",
+    "DISALLOW_MOUNT_PHYSICAL_MEDIA", "DISALLOW_ADJUST_VOLUME", "DISALLOW_SYSTEM_ERROR_DIALOGS", "addUserRestriction",
+    "addPersistentPreferredActivity", "clearPackagePersistentPreferredActivities", "DevicePolicyIdentifiers", "LOCK_TASK_POLICY",
+    "MANAGE_DEVICE_POLICY_LOCK_TASK"
+)
+
+/** Lock task words beside the previous audit set. (v0.1.401 locktask audit). */
+internal val JAVA_LOCKTASK_WORDS = JAVA_PHOTOPICKER_WORDS + setOf(
+    "onLockTaskModeEntering", "onLockTaskModeExiting", "ACTION_LOCK_TASK_ENTERING", "ACTION_LOCK_TASK_EXITING",
+    "EXTRA_LOCK_TASK_PACKAGE", "getLockTaskModeState", "lockTaskModeState", "setLockTaskEnabled",
+    "getLockTaskMode", "lockTaskMode", "lockTaskLaunchMode", "LOCK_TASK_LAUNCH_MODE_DEFAULT",
+    "LOCK_TASK_LAUNCH_MODE_NEVER", "LOCK_TASK_LAUNCH_MODE_ALWAYS", "LOCK_TASK_LAUNCH_MODE_IF_WHITELISTED", "LOCK_TASK_LAUNCH_MODE_IF_ALLOWLISTED",
+    "if_whitelisted", "DISALLOW_CREATE_WINDOWS", "DISALLOW_FACTORY_RESET", "DISALLOW_SAFE_BOOT",
+    "DISALLOW_MOUNT_PHYSICAL_MEDIA", "DISALLOW_ADJUST_VOLUME", "DISALLOW_SYSTEM_ERROR_DIALOGS", "addUserRestriction",
+    "addPersistentPreferredActivity", "clearPackagePersistentPreferredActivities", "DevicePolicyIdentifiers", "LOCK_TASK_POLICY",
+    "MANAGE_DEVICE_POLICY_LOCK_TASK"
+)
+
+/** Lock task words beside the previous audit set. (v0.1.401 locktask audit). */
+internal val SCALA_LOCKTASK_WORDS = SCALA_PHOTOPICKER_WORDS + setOf(
+    "onLockTaskModeEntering", "onLockTaskModeExiting", "ACTION_LOCK_TASK_ENTERING", "ACTION_LOCK_TASK_EXITING",
+    "EXTRA_LOCK_TASK_PACKAGE", "getLockTaskModeState", "lockTaskModeState", "setLockTaskEnabled",
+    "getLockTaskMode", "lockTaskMode", "lockTaskLaunchMode", "LOCK_TASK_LAUNCH_MODE_DEFAULT",
+    "LOCK_TASK_LAUNCH_MODE_NEVER", "LOCK_TASK_LAUNCH_MODE_ALWAYS", "LOCK_TASK_LAUNCH_MODE_IF_WHITELISTED", "LOCK_TASK_LAUNCH_MODE_IF_ALLOWLISTED",
+    "if_whitelisted", "DISALLOW_CREATE_WINDOWS", "DISALLOW_FACTORY_RESET", "DISALLOW_SAFE_BOOT",
+    "DISALLOW_MOUNT_PHYSICAL_MEDIA", "DISALLOW_ADJUST_VOLUME", "DISALLOW_SYSTEM_ERROR_DIALOGS", "addUserRestriction",
+    "addPersistentPreferredActivity", "clearPackagePersistentPreferredActivities", "DevicePolicyIdentifiers", "LOCK_TASK_POLICY",
+    "MANAGE_DEVICE_POLICY_LOCK_TASK"
+)
+
+/** Lock task words beside the previous audit set. (v0.1.401 locktask audit). */
+internal val GROOVY_LOCKTASK_WORDS = GROOVY_PHOTOPICKER_WORDS + setOf(
+    "onLockTaskModeEntering", "onLockTaskModeExiting", "ACTION_LOCK_TASK_ENTERING", "ACTION_LOCK_TASK_EXITING",
+    "EXTRA_LOCK_TASK_PACKAGE", "getLockTaskModeState", "lockTaskModeState", "setLockTaskEnabled",
+    "getLockTaskMode", "lockTaskMode", "lockTaskLaunchMode", "LOCK_TASK_LAUNCH_MODE_DEFAULT",
+    "LOCK_TASK_LAUNCH_MODE_NEVER", "LOCK_TASK_LAUNCH_MODE_ALWAYS", "LOCK_TASK_LAUNCH_MODE_IF_WHITELISTED", "LOCK_TASK_LAUNCH_MODE_IF_ALLOWLISTED",
+    "if_whitelisted", "DISALLOW_CREATE_WINDOWS", "DISALLOW_FACTORY_RESET", "DISALLOW_SAFE_BOOT",
+    "DISALLOW_MOUNT_PHYSICAL_MEDIA", "DISALLOW_ADJUST_VOLUME", "DISALLOW_SYSTEM_ERROR_DIALOGS", "addUserRestriction",
+    "addPersistentPreferredActivity", "clearPackagePersistentPreferredActivities", "DevicePolicyIdentifiers", "LOCK_TASK_POLICY",
+    "MANAGE_DEVICE_POLICY_LOCK_TASK"
+)
