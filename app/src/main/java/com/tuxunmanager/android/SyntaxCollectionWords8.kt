@@ -1119,3 +1119,91 @@ internal val GROOVY_ESIM_WORDS = GROOVY_WIFIAWARE_WORDS + setOf(
     "EUICC_SERVICE", "FEATURE_TELEPHONY_EUICC", "FEATURE_TELEPHONY_EUICC_MEP", "WRITE_EMBEDDED_SUBSCRIPTIONS",
     "encodedActivationCode", "confirmationCode"
 )
+
+/** Satellite words beside the previous audit set. (v0.1.405 satellite audit). */
+internal val KOTLIN_SATELLITE_WORDS = KOTLIN_ESIM_WORDS + setOf(
+    "SatelliteManager", "SatelliteModemStateCallback", "SatelliteProvisionStateCallback", "SatelliteSupportedStateCallback",
+    "SatelliteStateChangeListener", "NtnSignalStrength", "NtnSignalStrengthCallback", "SatelliteException",
+    "registerForModemStateChanged", "unregisterForModemStateChanged", "registerForNtnSignalStrengthChanged", "unregisterForNtnSignalStrengthChanged",
+    "registerForSupportedStateChanged", "unregisterForSupportedStateChanged", "registerForProvisionStateChanged", "unregisterForProvisionStateChanged",
+    "requestIsProvisioned", "isSatelliteAllowedForCurrentLocation", "onSatelliteModemStateChanged", "onNtnSignalStrengthChanged",
+    "registerStateChangeListener", "unregisterStateChangeListener", "onEnabledStateChanged", "SATELLITE_SERVICE",
+    "FEATURE_TELEPHONY_SATELLITE", "PROPERTY_SATELLITE_DATA_OPTIMIZED", "SATELLITE_RESULT_SUCCESS", "SATELLITE_RESULT_ERROR",
+    "SATELLITE_MODEM_STATE_CONNECTED", "SATELLITE_MODEM_STATE_DATAGRAM_RETRYING", "SATELLITE_MODEM_STATE_DATAGRAM_TRANSFERRING", "SATELLITE_MODEM_STATE_IDLE",
+    "SATELLITE_MODEM_STATE_LISTENING", "SATELLITE_MODEM_STATE_NOT_CONNECTED", "SATELLITE_MODEM_STATE_OFF", "SATELLITE_MODEM_STATE_UNAVAILABLE",
+    "SATELLITE_MODEM_STATE_UNKNOWN", "getEmergencyNumberList", "isEmergencyNumber", "isPotentialEmergencyNumber",
+    "isLocalEmergencyNumber", "convertToEmergencyNumber", "getEmergencyCallRouting", "getEmergencyNumberSources",
+    "getEmergencyServiceCategories", "getEmergencyUrns", "isInEmergencyServiceCategories", "notifyOtaEmergencyNumberDbInstalled",
+    "ACTION_EMERGENCY_ASSISTANCE", "ACTION_CALL_EMERGENCY", "ACTION_EMERGENCY_CALLBACK_MODE_CHANGED", "ACTION_EMERGENCY_CALL_STATE_CHANGED",
+    "ACTION_UPDATE_EMERGENCY_NUMBER_DB", "EXTRA_PHONE_IN_ECM_STATE", "EMERGENCY_CALL_ROUTING_EMERGENCY", "EMERGENCY_CALL_ROUTING_NORMAL",
+    "EMERGENCY_CALL_ROUTING_UNKNOWN", "EMERGENCY_NUMBER_SOURCE_DATABASE", "EMERGENCY_NUMBER_SOURCE_DEFAULT", "EMERGENCY_NUMBER_SOURCE_MODEM_CONFIG",
+    "EMERGENCY_NUMBER_SOURCE_NETWORK_SIGNALING", "EMERGENCY_NUMBER_SOURCE_SIM", "EMERGENCY_SERVICE_CATEGORY_AIEC", "EMERGENCY_SERVICE_CATEGORY_AMBULANCE",
+    "EMERGENCY_SERVICE_CATEGORY_FIRE_BRIGADE", "EMERGENCY_SERVICE_CATEGORY_MARINE_GUARD", "EMERGENCY_SERVICE_CATEGORY_MIEC", "EMERGENCY_SERVICE_CATEGORY_MOUNTAIN_RESCUE",
+    "EMERGENCY_SERVICE_CATEGORY_POLICE", "EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED", "STATE_EMERGENCY_ONLY"
+)
+
+/** Satellite words beside the previous audit set. (v0.1.405 satellite audit). */
+internal val JAVA_SATELLITE_WORDS = JAVA_ESIM_WORDS + setOf(
+    "SatelliteManager", "SatelliteModemStateCallback", "SatelliteProvisionStateCallback", "SatelliteSupportedStateCallback",
+    "SatelliteStateChangeListener", "NtnSignalStrength", "NtnSignalStrengthCallback", "SatelliteException",
+    "registerForModemStateChanged", "unregisterForModemStateChanged", "registerForNtnSignalStrengthChanged", "unregisterForNtnSignalStrengthChanged",
+    "registerForSupportedStateChanged", "unregisterForSupportedStateChanged", "registerForProvisionStateChanged", "unregisterForProvisionStateChanged",
+    "requestIsProvisioned", "isSatelliteAllowedForCurrentLocation", "onSatelliteModemStateChanged", "onNtnSignalStrengthChanged",
+    "registerStateChangeListener", "unregisterStateChangeListener", "onEnabledStateChanged", "SATELLITE_SERVICE",
+    "FEATURE_TELEPHONY_SATELLITE", "PROPERTY_SATELLITE_DATA_OPTIMIZED", "SATELLITE_RESULT_SUCCESS", "SATELLITE_RESULT_ERROR",
+    "SATELLITE_MODEM_STATE_CONNECTED", "SATELLITE_MODEM_STATE_DATAGRAM_RETRYING", "SATELLITE_MODEM_STATE_DATAGRAM_TRANSFERRING", "SATELLITE_MODEM_STATE_IDLE",
+    "SATELLITE_MODEM_STATE_LISTENING", "SATELLITE_MODEM_STATE_NOT_CONNECTED", "SATELLITE_MODEM_STATE_OFF", "SATELLITE_MODEM_STATE_UNAVAILABLE",
+    "SATELLITE_MODEM_STATE_UNKNOWN", "getEmergencyNumberList", "isEmergencyNumber", "isPotentialEmergencyNumber",
+    "isLocalEmergencyNumber", "convertToEmergencyNumber", "getEmergencyCallRouting", "getEmergencyNumberSources",
+    "getEmergencyServiceCategories", "getEmergencyUrns", "isInEmergencyServiceCategories", "notifyOtaEmergencyNumberDbInstalled",
+    "ACTION_EMERGENCY_ASSISTANCE", "ACTION_CALL_EMERGENCY", "ACTION_EMERGENCY_CALLBACK_MODE_CHANGED", "ACTION_EMERGENCY_CALL_STATE_CHANGED",
+    "ACTION_UPDATE_EMERGENCY_NUMBER_DB", "EXTRA_PHONE_IN_ECM_STATE", "EMERGENCY_CALL_ROUTING_EMERGENCY", "EMERGENCY_CALL_ROUTING_NORMAL",
+    "EMERGENCY_CALL_ROUTING_UNKNOWN", "EMERGENCY_NUMBER_SOURCE_DATABASE", "EMERGENCY_NUMBER_SOURCE_DEFAULT", "EMERGENCY_NUMBER_SOURCE_MODEM_CONFIG",
+    "EMERGENCY_NUMBER_SOURCE_NETWORK_SIGNALING", "EMERGENCY_NUMBER_SOURCE_SIM", "EMERGENCY_SERVICE_CATEGORY_AIEC", "EMERGENCY_SERVICE_CATEGORY_AMBULANCE",
+    "EMERGENCY_SERVICE_CATEGORY_FIRE_BRIGADE", "EMERGENCY_SERVICE_CATEGORY_MARINE_GUARD", "EMERGENCY_SERVICE_CATEGORY_MIEC", "EMERGENCY_SERVICE_CATEGORY_MOUNTAIN_RESCUE",
+    "EMERGENCY_SERVICE_CATEGORY_POLICE", "EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED", "STATE_EMERGENCY_ONLY"
+)
+
+/** Satellite words beside the previous audit set. (v0.1.405 satellite audit). */
+internal val SCALA_SATELLITE_WORDS = SCALA_ESIM_WORDS + setOf(
+    "SatelliteManager", "SatelliteModemStateCallback", "SatelliteProvisionStateCallback", "SatelliteSupportedStateCallback",
+    "SatelliteStateChangeListener", "NtnSignalStrength", "NtnSignalStrengthCallback", "SatelliteException",
+    "registerForModemStateChanged", "unregisterForModemStateChanged", "registerForNtnSignalStrengthChanged", "unregisterForNtnSignalStrengthChanged",
+    "registerForSupportedStateChanged", "unregisterForSupportedStateChanged", "registerForProvisionStateChanged", "unregisterForProvisionStateChanged",
+    "requestIsProvisioned", "isSatelliteAllowedForCurrentLocation", "onSatelliteModemStateChanged", "onNtnSignalStrengthChanged",
+    "registerStateChangeListener", "unregisterStateChangeListener", "onEnabledStateChanged", "SATELLITE_SERVICE",
+    "FEATURE_TELEPHONY_SATELLITE", "PROPERTY_SATELLITE_DATA_OPTIMIZED", "SATELLITE_RESULT_SUCCESS", "SATELLITE_RESULT_ERROR",
+    "SATELLITE_MODEM_STATE_CONNECTED", "SATELLITE_MODEM_STATE_DATAGRAM_RETRYING", "SATELLITE_MODEM_STATE_DATAGRAM_TRANSFERRING", "SATELLITE_MODEM_STATE_IDLE",
+    "SATELLITE_MODEM_STATE_LISTENING", "SATELLITE_MODEM_STATE_NOT_CONNECTED", "SATELLITE_MODEM_STATE_OFF", "SATELLITE_MODEM_STATE_UNAVAILABLE",
+    "SATELLITE_MODEM_STATE_UNKNOWN", "getEmergencyNumberList", "isEmergencyNumber", "isPotentialEmergencyNumber",
+    "isLocalEmergencyNumber", "convertToEmergencyNumber", "getEmergencyCallRouting", "getEmergencyNumberSources",
+    "getEmergencyServiceCategories", "getEmergencyUrns", "isInEmergencyServiceCategories", "notifyOtaEmergencyNumberDbInstalled",
+    "ACTION_EMERGENCY_ASSISTANCE", "ACTION_CALL_EMERGENCY", "ACTION_EMERGENCY_CALLBACK_MODE_CHANGED", "ACTION_EMERGENCY_CALL_STATE_CHANGED",
+    "ACTION_UPDATE_EMERGENCY_NUMBER_DB", "EXTRA_PHONE_IN_ECM_STATE", "EMERGENCY_CALL_ROUTING_EMERGENCY", "EMERGENCY_CALL_ROUTING_NORMAL",
+    "EMERGENCY_CALL_ROUTING_UNKNOWN", "EMERGENCY_NUMBER_SOURCE_DATABASE", "EMERGENCY_NUMBER_SOURCE_DEFAULT", "EMERGENCY_NUMBER_SOURCE_MODEM_CONFIG",
+    "EMERGENCY_NUMBER_SOURCE_NETWORK_SIGNALING", "EMERGENCY_NUMBER_SOURCE_SIM", "EMERGENCY_SERVICE_CATEGORY_AIEC", "EMERGENCY_SERVICE_CATEGORY_AMBULANCE",
+    "EMERGENCY_SERVICE_CATEGORY_FIRE_BRIGADE", "EMERGENCY_SERVICE_CATEGORY_MARINE_GUARD", "EMERGENCY_SERVICE_CATEGORY_MIEC", "EMERGENCY_SERVICE_CATEGORY_MOUNTAIN_RESCUE",
+    "EMERGENCY_SERVICE_CATEGORY_POLICE", "EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED", "STATE_EMERGENCY_ONLY"
+)
+
+/** Satellite words beside the previous audit set. (v0.1.405 satellite audit). */
+internal val GROOVY_SATELLITE_WORDS = GROOVY_ESIM_WORDS + setOf(
+    "SatelliteManager", "SatelliteModemStateCallback", "SatelliteProvisionStateCallback", "SatelliteSupportedStateCallback",
+    "SatelliteStateChangeListener", "NtnSignalStrength", "NtnSignalStrengthCallback", "SatelliteException",
+    "registerForModemStateChanged", "unregisterForModemStateChanged", "registerForNtnSignalStrengthChanged", "unregisterForNtnSignalStrengthChanged",
+    "registerForSupportedStateChanged", "unregisterForSupportedStateChanged", "registerForProvisionStateChanged", "unregisterForProvisionStateChanged",
+    "requestIsProvisioned", "isSatelliteAllowedForCurrentLocation", "onSatelliteModemStateChanged", "onNtnSignalStrengthChanged",
+    "registerStateChangeListener", "unregisterStateChangeListener", "onEnabledStateChanged", "SATELLITE_SERVICE",
+    "FEATURE_TELEPHONY_SATELLITE", "PROPERTY_SATELLITE_DATA_OPTIMIZED", "SATELLITE_RESULT_SUCCESS", "SATELLITE_RESULT_ERROR",
+    "SATELLITE_MODEM_STATE_CONNECTED", "SATELLITE_MODEM_STATE_DATAGRAM_RETRYING", "SATELLITE_MODEM_STATE_DATAGRAM_TRANSFERRING", "SATELLITE_MODEM_STATE_IDLE",
+    "SATELLITE_MODEM_STATE_LISTENING", "SATELLITE_MODEM_STATE_NOT_CONNECTED", "SATELLITE_MODEM_STATE_OFF", "SATELLITE_MODEM_STATE_UNAVAILABLE",
+    "SATELLITE_MODEM_STATE_UNKNOWN", "getEmergencyNumberList", "isEmergencyNumber", "isPotentialEmergencyNumber",
+    "isLocalEmergencyNumber", "convertToEmergencyNumber", "getEmergencyCallRouting", "getEmergencyNumberSources",
+    "getEmergencyServiceCategories", "getEmergencyUrns", "isInEmergencyServiceCategories", "notifyOtaEmergencyNumberDbInstalled",
+    "ACTION_EMERGENCY_ASSISTANCE", "ACTION_CALL_EMERGENCY", "ACTION_EMERGENCY_CALLBACK_MODE_CHANGED", "ACTION_EMERGENCY_CALL_STATE_CHANGED",
+    "ACTION_UPDATE_EMERGENCY_NUMBER_DB", "EXTRA_PHONE_IN_ECM_STATE", "EMERGENCY_CALL_ROUTING_EMERGENCY", "EMERGENCY_CALL_ROUTING_NORMAL",
+    "EMERGENCY_CALL_ROUTING_UNKNOWN", "EMERGENCY_NUMBER_SOURCE_DATABASE", "EMERGENCY_NUMBER_SOURCE_DEFAULT", "EMERGENCY_NUMBER_SOURCE_MODEM_CONFIG",
+    "EMERGENCY_NUMBER_SOURCE_NETWORK_SIGNALING", "EMERGENCY_NUMBER_SOURCE_SIM", "EMERGENCY_SERVICE_CATEGORY_AIEC", "EMERGENCY_SERVICE_CATEGORY_AMBULANCE",
+    "EMERGENCY_SERVICE_CATEGORY_FIRE_BRIGADE", "EMERGENCY_SERVICE_CATEGORY_MARINE_GUARD", "EMERGENCY_SERVICE_CATEGORY_MIEC", "EMERGENCY_SERVICE_CATEGORY_MOUNTAIN_RESCUE",
+    "EMERGENCY_SERVICE_CATEGORY_POLICE", "EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED", "STATE_EMERGENCY_ONLY"
+)
