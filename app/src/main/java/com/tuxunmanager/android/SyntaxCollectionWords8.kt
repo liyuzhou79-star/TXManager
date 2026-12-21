@@ -2011,3 +2011,95 @@ internal val GROOVY_GAMEMODE_WORDS = GROOVY_DIGITALKEY_WORDS + setOf(
     "GameOptimizationWidget", "GameModeWidget", "GameDashboardWidget", "setGameModeConfig",
     "getGameState", "setGameDashboard", "isGameDashboardSupported"
 )
+
+/** Picture-in-picture words beside the previous audit set. (v0.1.416 picture-in-picture audit). */
+internal val KOTLIN_PIP_WORDS = KOTLIN_GAMEMODE_WORDS + setOf(
+    "PictureInPictureParamsCompat", "PictureInPictureDelegate", "BasicPictureInPicture", "VideoPlaybackPictureInPicture",
+    "PictureInPictureProvider", "PictureInPictureModeChangedInfo", "OnPictureInPictureModeChangedProvider", "OnPictureInPictureUiStateChangedProvider",
+    "OnPictureInPictureEventListener", "OnMultiWindowModeChangedProvider", "addOnPictureInPictureModeChangedListener", "removeOnPictureInPictureModeChangedListener",
+    "addOnPictureInPictureUiStateChangedListener", "removeOnPictureInPictureUiStateChangedListener", "addOnMultiWindowModeChangedListener", "removeOnMultiWindowModeChangedListener",
+    "addOnPictureInPictureEventListener", "removeOnPictureInPictureEventListener", "onPictureInPictureEvent", "onPictureInPictureUiStateChanged",
+    "isStashed", "setActions", "getActions", "getAspectRatio",
+    "getCloseAction", "getExpandedAspectRatio", "isAutoEnterEnabled", "isSeamlessResizeEnabled",
+    "getSourceRectHint", "config_isDesktopModeSupported", "setShouldShowIcon", "shouldShowIcon",
+    "getActionIntent", "getContentDescription", "FEATURE_PICTURE_IN_PICTURE", "FEATURE_FREEFORM_WINDOW_MANAGEMENT",
+    "FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS", "resizeableActivity", "maxAspectRatio", "minAspectRatio",
+    "resizeMode", "RESIZE_MODE_RESIZEABLE", "RESIZE_MODE_UNRESIZEABLE", "RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION",
+    "FLAG_ACTIVITY_LAUNCH_ADJACENT", "getLaunchWindowingMode", "setLaunchDisplayId", "getLaunchDisplayId",
+    "getMaxNumPictureInPictureActions", "launchDisplayId", "windowConfiguration", "getWindowingMode",
+    "setWindowingMode", "windowingMode", "getDisplayWindowingMode", "setDisplayWindowingMode",
+    "displayWindowingMode", "WINDOWING_MODE_SPLIT_SCREEN_PRIMARY", "WINDOWING_MODE_SPLIT_SCREEN_SECONDARY", "WINDOWING_MODE_FULLSCREEN_OR_SPLIT_SCREEN_SECONDARY",
+    "ACTIVITY_TYPE_UNDEFINED", "ACTIVITY_TYPE_ASSISTANT", "ACTIVITY_TYPE_DREAM", "getAppBounds",
+    "setAppBounds", "getMaxBounds", "setMaxBounds", "pictureInPictureParamsBuilder",
+    "aspectRatio", "sourceRectHint", "closeAction", "expandedAspectRatio",
+    "subTitle", "setOverlayActions", "PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+)
+
+/** Picture-in-picture words beside the previous audit set. (v0.1.416 picture-in-picture audit). */
+internal val JAVA_PIP_WORDS = JAVA_GAMEMODE_WORDS + setOf(
+    "PictureInPictureParamsCompat", "PictureInPictureDelegate", "BasicPictureInPicture", "VideoPlaybackPictureInPicture",
+    "PictureInPictureProvider", "PictureInPictureModeChangedInfo", "OnPictureInPictureModeChangedProvider", "OnPictureInPictureUiStateChangedProvider",
+    "OnPictureInPictureEventListener", "OnMultiWindowModeChangedProvider", "addOnPictureInPictureModeChangedListener", "removeOnPictureInPictureModeChangedListener",
+    "addOnPictureInPictureUiStateChangedListener", "removeOnPictureInPictureUiStateChangedListener", "addOnMultiWindowModeChangedListener", "removeOnMultiWindowModeChangedListener",
+    "addOnPictureInPictureEventListener", "removeOnPictureInPictureEventListener", "onPictureInPictureEvent", "onPictureInPictureUiStateChanged",
+    "isStashed", "setActions", "getActions", "getAspectRatio",
+    "getCloseAction", "getExpandedAspectRatio", "isAutoEnterEnabled", "isSeamlessResizeEnabled",
+    "getSourceRectHint", "config_isDesktopModeSupported", "setShouldShowIcon", "shouldShowIcon",
+    "getActionIntent", "getContentDescription", "FEATURE_PICTURE_IN_PICTURE", "FEATURE_FREEFORM_WINDOW_MANAGEMENT",
+    "FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS", "resizeableActivity", "maxAspectRatio", "minAspectRatio",
+    "resizeMode", "RESIZE_MODE_RESIZEABLE", "RESIZE_MODE_UNRESIZEABLE", "RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION",
+    "FLAG_ACTIVITY_LAUNCH_ADJACENT", "getLaunchWindowingMode", "setLaunchDisplayId", "getLaunchDisplayId",
+    "getMaxNumPictureInPictureActions", "launchDisplayId", "windowConfiguration", "getWindowingMode",
+    "setWindowingMode", "windowingMode", "getDisplayWindowingMode", "setDisplayWindowingMode",
+    "displayWindowingMode", "WINDOWING_MODE_SPLIT_SCREEN_PRIMARY", "WINDOWING_MODE_SPLIT_SCREEN_SECONDARY", "WINDOWING_MODE_FULLSCREEN_OR_SPLIT_SCREEN_SECONDARY",
+    "ACTIVITY_TYPE_UNDEFINED", "ACTIVITY_TYPE_ASSISTANT", "ACTIVITY_TYPE_DREAM", "getAppBounds",
+    "setAppBounds", "getMaxBounds", "setMaxBounds", "pictureInPictureParamsBuilder",
+    "aspectRatio", "sourceRectHint", "closeAction", "expandedAspectRatio",
+    "subTitle", "setOverlayActions", "PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+)
+
+/** Picture-in-picture words beside the previous audit set. (v0.1.416 picture-in-picture audit). */
+internal val SCALA_PIP_WORDS = SCALA_GAMEMODE_WORDS + setOf(
+    "PictureInPictureParamsCompat", "PictureInPictureDelegate", "BasicPictureInPicture", "VideoPlaybackPictureInPicture",
+    "PictureInPictureProvider", "PictureInPictureModeChangedInfo", "OnPictureInPictureModeChangedProvider", "OnPictureInPictureUiStateChangedProvider",
+    "OnPictureInPictureEventListener", "OnMultiWindowModeChangedProvider", "addOnPictureInPictureModeChangedListener", "removeOnPictureInPictureModeChangedListener",
+    "addOnPictureInPictureUiStateChangedListener", "removeOnPictureInPictureUiStateChangedListener", "addOnMultiWindowModeChangedListener", "removeOnMultiWindowModeChangedListener",
+    "addOnPictureInPictureEventListener", "removeOnPictureInPictureEventListener", "onPictureInPictureEvent", "onPictureInPictureUiStateChanged",
+    "isStashed", "setActions", "getActions", "getAspectRatio",
+    "getCloseAction", "getExpandedAspectRatio", "isAutoEnterEnabled", "isSeamlessResizeEnabled",
+    "getSourceRectHint", "config_isDesktopModeSupported", "setShouldShowIcon", "shouldShowIcon",
+    "getActionIntent", "getContentDescription", "FEATURE_PICTURE_IN_PICTURE", "FEATURE_FREEFORM_WINDOW_MANAGEMENT",
+    "FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS", "resizeableActivity", "maxAspectRatio", "minAspectRatio",
+    "resizeMode", "RESIZE_MODE_RESIZEABLE", "RESIZE_MODE_UNRESIZEABLE", "RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION",
+    "FLAG_ACTIVITY_LAUNCH_ADJACENT", "getLaunchWindowingMode", "setLaunchDisplayId", "getLaunchDisplayId",
+    "getMaxNumPictureInPictureActions", "launchDisplayId", "windowConfiguration", "getWindowingMode",
+    "setWindowingMode", "windowingMode", "getDisplayWindowingMode", "setDisplayWindowingMode",
+    "displayWindowingMode", "WINDOWING_MODE_SPLIT_SCREEN_PRIMARY", "WINDOWING_MODE_SPLIT_SCREEN_SECONDARY", "WINDOWING_MODE_FULLSCREEN_OR_SPLIT_SCREEN_SECONDARY",
+    "ACTIVITY_TYPE_UNDEFINED", "ACTIVITY_TYPE_ASSISTANT", "ACTIVITY_TYPE_DREAM", "getAppBounds",
+    "setAppBounds", "getMaxBounds", "setMaxBounds", "pictureInPictureParamsBuilder",
+    "aspectRatio", "sourceRectHint", "closeAction", "expandedAspectRatio",
+    "subTitle", "setOverlayActions", "PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+)
+
+/** Picture-in-picture words beside the previous audit set. (v0.1.416 picture-in-picture audit). */
+internal val GROOVY_PIP_WORDS = GROOVY_GAMEMODE_WORDS + setOf(
+    "PictureInPictureParamsCompat", "PictureInPictureDelegate", "BasicPictureInPicture", "VideoPlaybackPictureInPicture",
+    "PictureInPictureProvider", "PictureInPictureModeChangedInfo", "OnPictureInPictureModeChangedProvider", "OnPictureInPictureUiStateChangedProvider",
+    "OnPictureInPictureEventListener", "OnMultiWindowModeChangedProvider", "addOnPictureInPictureModeChangedListener", "removeOnPictureInPictureModeChangedListener",
+    "addOnPictureInPictureUiStateChangedListener", "removeOnPictureInPictureUiStateChangedListener", "addOnMultiWindowModeChangedListener", "removeOnMultiWindowModeChangedListener",
+    "addOnPictureInPictureEventListener", "removeOnPictureInPictureEventListener", "onPictureInPictureEvent", "onPictureInPictureUiStateChanged",
+    "isStashed", "setActions", "getActions", "getAspectRatio",
+    "getCloseAction", "getExpandedAspectRatio", "isAutoEnterEnabled", "isSeamlessResizeEnabled",
+    "getSourceRectHint", "config_isDesktopModeSupported", "setShouldShowIcon", "shouldShowIcon",
+    "getActionIntent", "getContentDescription", "FEATURE_PICTURE_IN_PICTURE", "FEATURE_FREEFORM_WINDOW_MANAGEMENT",
+    "FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS", "resizeableActivity", "maxAspectRatio", "minAspectRatio",
+    "resizeMode", "RESIZE_MODE_RESIZEABLE", "RESIZE_MODE_UNRESIZEABLE", "RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION",
+    "FLAG_ACTIVITY_LAUNCH_ADJACENT", "getLaunchWindowingMode", "setLaunchDisplayId", "getLaunchDisplayId",
+    "getMaxNumPictureInPictureActions", "launchDisplayId", "windowConfiguration", "getWindowingMode",
+    "setWindowingMode", "windowingMode", "getDisplayWindowingMode", "setDisplayWindowingMode",
+    "displayWindowingMode", "WINDOWING_MODE_SPLIT_SCREEN_PRIMARY", "WINDOWING_MODE_SPLIT_SCREEN_SECONDARY", "WINDOWING_MODE_FULLSCREEN_OR_SPLIT_SCREEN_SECONDARY",
+    "ACTIVITY_TYPE_UNDEFINED", "ACTIVITY_TYPE_ASSISTANT", "ACTIVITY_TYPE_DREAM", "getAppBounds",
+    "setAppBounds", "getMaxBounds", "setMaxBounds", "pictureInPictureParamsBuilder",
+    "aspectRatio", "sourceRectHint", "closeAction", "expandedAspectRatio",
+    "subTitle", "setOverlayActions", "PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
+)
