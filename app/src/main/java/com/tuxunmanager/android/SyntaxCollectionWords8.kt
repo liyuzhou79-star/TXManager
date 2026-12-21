@@ -1651,3 +1651,91 @@ internal val GROOVY_VOICEMAIL_WORDS = GROOVY_RCS_WORDS + setOf(
     "QUOTA_OCCUPIED", "QUOTA_TOTAL", "QUOTA_UNAVAILABLE", "VOICEMAIL_ACCESS_URI",
     "BIND_VISUAL_VOICEMAIL_SERVICE", "DESTINATION_PORT_ANY", "DESTINATION_PORT_DATA_SMS"
 )
+
+/** Call recording words beside the previous audit set. (v0.1.412 call recording audit). */
+internal val KOTLIN_CALLRECORD_WORDS = KOTLIN_VOICEMAIL_WORDS + setOf(
+    "CallRecording", "CallRecorder", "CallRecordingStartedEvent", "CallRecordingStoppedEvent",
+    "CallRecordingReadyEvent", "CallRecordingFailedEvent", "isCallRecordingEnabled", "startRecording",
+    "stopRecording", "VOICE_CALL", "VOICE_COMMUNICATION", "VOICE_UPLINK",
+    "VOICE_DOWNLINK", "VOICE_RECOGNITION", "VOICE_PERFORMANCE", "REMOTE_SUBMIX",
+    "UNPROCESSED", "CAMCORDER", "RECORD_AUDIO", "CAPTURE_AUDIO_HOTWORD",
+    "MODIFY_AUDIO_SETTINGS", "MODIFY_AUDIO_ROUTING", "MANAGE_ONGOING_CALLS", "ANSWER_PHONE_CALLS",
+    "FOREGROUND_SERVICE_MICROPHONE", "FOREGROUND_SERVICE_PHONE_CALL", "MODE_IN_CALL", "MODE_IN_COMMUNICATION",
+    "MODE_RINGTONE", "MODE_CALL_SCREENING", "MODE_CALL_REDIRECT", "USAGE_VOICE_COMMUNICATION",
+    "USAGE_VOICE_COMMUNICATION_SIGNALLING", "STREAM_VOICE_CALL", "STREAM_BLUETOOTH_SCO", "CHANNEL_IN_VOICE_UPLINK",
+    "CHANNEL_IN_VOICE_DNLINK", "CHANNEL_IN_MONO", "CHANNEL_IN_STEREO", "AudioRecordingCallback",
+    "AudioRecordingMonitor", "getActiveRecordingConfigurations", "getActiveRecordingConfiguration", "registerAudioRecordingCallback",
+    "unregisterAudioRecordingCallback", "onRecordingConfigChanged", "AudioPlaybackCaptureConfiguration", "ALLOW_CAPTURE_BY_ALL",
+    "ALLOW_CAPTURE_BY_SYSTEM", "ALLOW_CAPTURE_BY_NONE", "getRecordingState", "RECORDSTATE_RECORDING",
+    "RECORDSTATE_STOPPED", "getMinBufferSize", "OnRecordPositionUpdateListener", "setAudioEncoder",
+    "setOutputFormat", "setAudioChannels", "setAudioSamplingRate", "setAudioEncodingBitRate",
+    "isMicrophoneMute", "setMicrophoneMute", "isSpeakerphoneOn", "setSpeakerphoneOn",
+    "startBluetoothSco", "stopBluetoothSco", "isBluetoothScoOn", "setCommunicationDevice",
+    "clearCommunicationDevice", "getAvailableCommunicationDevices"
+)
+
+/** Call recording words beside the previous audit set. (v0.1.412 call recording audit). */
+internal val JAVA_CALLRECORD_WORDS = JAVA_VOICEMAIL_WORDS + setOf(
+    "CallRecording", "CallRecorder", "CallRecordingStartedEvent", "CallRecordingStoppedEvent",
+    "CallRecordingReadyEvent", "CallRecordingFailedEvent", "isCallRecordingEnabled", "startRecording",
+    "stopRecording", "VOICE_CALL", "VOICE_COMMUNICATION", "VOICE_UPLINK",
+    "VOICE_DOWNLINK", "VOICE_RECOGNITION", "VOICE_PERFORMANCE", "REMOTE_SUBMIX",
+    "UNPROCESSED", "CAMCORDER", "RECORD_AUDIO", "CAPTURE_AUDIO_HOTWORD",
+    "MODIFY_AUDIO_SETTINGS", "MODIFY_AUDIO_ROUTING", "MANAGE_ONGOING_CALLS", "ANSWER_PHONE_CALLS",
+    "FOREGROUND_SERVICE_MICROPHONE", "FOREGROUND_SERVICE_PHONE_CALL", "MODE_IN_CALL", "MODE_IN_COMMUNICATION",
+    "MODE_RINGTONE", "MODE_CALL_SCREENING", "MODE_CALL_REDIRECT", "USAGE_VOICE_COMMUNICATION",
+    "USAGE_VOICE_COMMUNICATION_SIGNALLING", "STREAM_VOICE_CALL", "STREAM_BLUETOOTH_SCO", "CHANNEL_IN_VOICE_UPLINK",
+    "CHANNEL_IN_VOICE_DNLINK", "CHANNEL_IN_MONO", "CHANNEL_IN_STEREO", "AudioRecordingCallback",
+    "AudioRecordingMonitor", "getActiveRecordingConfigurations", "getActiveRecordingConfiguration", "registerAudioRecordingCallback",
+    "unregisterAudioRecordingCallback", "onRecordingConfigChanged", "AudioPlaybackCaptureConfiguration", "ALLOW_CAPTURE_BY_ALL",
+    "ALLOW_CAPTURE_BY_SYSTEM", "ALLOW_CAPTURE_BY_NONE", "getRecordingState", "RECORDSTATE_RECORDING",
+    "RECORDSTATE_STOPPED", "getMinBufferSize", "OnRecordPositionUpdateListener", "setAudioEncoder",
+    "setOutputFormat", "setAudioChannels", "setAudioSamplingRate", "setAudioEncodingBitRate",
+    "isMicrophoneMute", "setMicrophoneMute", "isSpeakerphoneOn", "setSpeakerphoneOn",
+    "startBluetoothSco", "stopBluetoothSco", "isBluetoothScoOn", "setCommunicationDevice",
+    "clearCommunicationDevice", "getAvailableCommunicationDevices"
+)
+
+/** Call recording words beside the previous audit set. (v0.1.412 call recording audit). */
+internal val SCALA_CALLRECORD_WORDS = SCALA_VOICEMAIL_WORDS + setOf(
+    "CallRecording", "CallRecorder", "CallRecordingStartedEvent", "CallRecordingStoppedEvent",
+    "CallRecordingReadyEvent", "CallRecordingFailedEvent", "isCallRecordingEnabled", "startRecording",
+    "stopRecording", "VOICE_CALL", "VOICE_COMMUNICATION", "VOICE_UPLINK",
+    "VOICE_DOWNLINK", "VOICE_RECOGNITION", "VOICE_PERFORMANCE", "REMOTE_SUBMIX",
+    "UNPROCESSED", "CAMCORDER", "RECORD_AUDIO", "CAPTURE_AUDIO_HOTWORD",
+    "MODIFY_AUDIO_SETTINGS", "MODIFY_AUDIO_ROUTING", "MANAGE_ONGOING_CALLS", "ANSWER_PHONE_CALLS",
+    "FOREGROUND_SERVICE_MICROPHONE", "FOREGROUND_SERVICE_PHONE_CALL", "MODE_IN_CALL", "MODE_IN_COMMUNICATION",
+    "MODE_RINGTONE", "MODE_CALL_SCREENING", "MODE_CALL_REDIRECT", "USAGE_VOICE_COMMUNICATION",
+    "USAGE_VOICE_COMMUNICATION_SIGNALLING", "STREAM_VOICE_CALL", "STREAM_BLUETOOTH_SCO", "CHANNEL_IN_VOICE_UPLINK",
+    "CHANNEL_IN_VOICE_DNLINK", "CHANNEL_IN_MONO", "CHANNEL_IN_STEREO", "AudioRecordingCallback",
+    "AudioRecordingMonitor", "getActiveRecordingConfigurations", "getActiveRecordingConfiguration", "registerAudioRecordingCallback",
+    "unregisterAudioRecordingCallback", "onRecordingConfigChanged", "AudioPlaybackCaptureConfiguration", "ALLOW_CAPTURE_BY_ALL",
+    "ALLOW_CAPTURE_BY_SYSTEM", "ALLOW_CAPTURE_BY_NONE", "getRecordingState", "RECORDSTATE_RECORDING",
+    "RECORDSTATE_STOPPED", "getMinBufferSize", "OnRecordPositionUpdateListener", "setAudioEncoder",
+    "setOutputFormat", "setAudioChannels", "setAudioSamplingRate", "setAudioEncodingBitRate",
+    "isMicrophoneMute", "setMicrophoneMute", "isSpeakerphoneOn", "setSpeakerphoneOn",
+    "startBluetoothSco", "stopBluetoothSco", "isBluetoothScoOn", "setCommunicationDevice",
+    "clearCommunicationDevice", "getAvailableCommunicationDevices"
+)
+
+/** Call recording words beside the previous audit set. (v0.1.412 call recording audit). */
+internal val GROOVY_CALLRECORD_WORDS = GROOVY_VOICEMAIL_WORDS + setOf(
+    "CallRecording", "CallRecorder", "CallRecordingStartedEvent", "CallRecordingStoppedEvent",
+    "CallRecordingReadyEvent", "CallRecordingFailedEvent", "isCallRecordingEnabled", "startRecording",
+    "stopRecording", "VOICE_CALL", "VOICE_COMMUNICATION", "VOICE_UPLINK",
+    "VOICE_DOWNLINK", "VOICE_RECOGNITION", "VOICE_PERFORMANCE", "REMOTE_SUBMIX",
+    "UNPROCESSED", "CAMCORDER", "RECORD_AUDIO", "CAPTURE_AUDIO_HOTWORD",
+    "MODIFY_AUDIO_SETTINGS", "MODIFY_AUDIO_ROUTING", "MANAGE_ONGOING_CALLS", "ANSWER_PHONE_CALLS",
+    "FOREGROUND_SERVICE_MICROPHONE", "FOREGROUND_SERVICE_PHONE_CALL", "MODE_IN_CALL", "MODE_IN_COMMUNICATION",
+    "MODE_RINGTONE", "MODE_CALL_SCREENING", "MODE_CALL_REDIRECT", "USAGE_VOICE_COMMUNICATION",
+    "USAGE_VOICE_COMMUNICATION_SIGNALLING", "STREAM_VOICE_CALL", "STREAM_BLUETOOTH_SCO", "CHANNEL_IN_VOICE_UPLINK",
+    "CHANNEL_IN_VOICE_DNLINK", "CHANNEL_IN_MONO", "CHANNEL_IN_STEREO", "AudioRecordingCallback",
+    "AudioRecordingMonitor", "getActiveRecordingConfigurations", "getActiveRecordingConfiguration", "registerAudioRecordingCallback",
+    "unregisterAudioRecordingCallback", "onRecordingConfigChanged", "AudioPlaybackCaptureConfiguration", "ALLOW_CAPTURE_BY_ALL",
+    "ALLOW_CAPTURE_BY_SYSTEM", "ALLOW_CAPTURE_BY_NONE", "getRecordingState", "RECORDSTATE_RECORDING",
+    "RECORDSTATE_STOPPED", "getMinBufferSize", "OnRecordPositionUpdateListener", "setAudioEncoder",
+    "setOutputFormat", "setAudioChannels", "setAudioSamplingRate", "setAudioEncodingBitRate",
+    "isMicrophoneMute", "setMicrophoneMute", "isSpeakerphoneOn", "setSpeakerphoneOn",
+    "startBluetoothSco", "stopBluetoothSco", "isBluetoothScoOn", "setCommunicationDevice",
+    "clearCommunicationDevice", "getAvailableCommunicationDevices"
+)
