@@ -1739,3 +1739,91 @@ internal val GROOVY_CALLRECORD_WORDS = GROOVY_VOICEMAIL_WORDS + setOf(
     "startBluetoothSco", "stopBluetoothSco", "isBluetoothScoOn", "setCommunicationDevice",
     "clearCommunicationDevice", "getAvailableCommunicationDevices"
 )
+
+/** Split install words beside the previous audit set. (v0.1.413 split install audit). */
+internal val KOTLIN_SPLITINSTALL_WORDS = KOTLIN_CALLRECORD_WORDS + setOf(
+    "SplitInstallHelper", "SplitCompatApplication", "AssetLocation", "AssetPackException",
+    "AssetPackStorageMethod", "MissingSplitsDetectingApplication", "DeferredComponentManager", "PlayStoreDeferredComponentManager",
+    "FlutterPlayStoreSplitApplication", "PlayStoreDynamicFeatureManager", "SplitInstallManagerPreLollipopExtensions", "registerListener",
+    "unregisterListener", "addModule", "addLanguage", "deferredLanguageInstall",
+    "deferredLanguageUninstall", "startConfirmationDialogForResult", "requestInstall", "requestDeferredInstall",
+    "requestDeferredLanguageInstall", "requestCancelInstall", "requestSessionState", "requestSessionStates",
+    "requestProgressFlow", "loadLibrary", "updateAppInfo", "getSplitApkPath",
+    "installActivity", "packStates", "totalBytes", "assetsPath",
+    "packSize", "sessionId", "errorCode", "PENDING",
+    "DOWNLOADING", "DOWNLOADED", "INSTALLING", "INSTALLED",
+    "FAILED", "CANCELED", "CANCELING", "REQUIRES_USER_CONFIRMATION",
+    "TRANSFERRING", "COMPLETED", "WAITING_FOR_WIFI", "NOT_INSTALLED",
+    "NO_ERROR", "ACTIVE_SESSIONS_LIMIT_EXCEEDED", "MODULE_UNAVAILABLE", "INVALID_REQUEST",
+    "SESSION_NOT_FOUND", "ACCESS_DENIED", "INCOMPATIBLE_WITH_EXISTING_SESSION", "SERVICE_DIED",
+    "INSUFFICIENT_STORAGE", "SPLITCOMPAT_EMULATION_ERROR", "SPLITCOMPAT_VERIFICATION_ERROR", "SPLITCOMPAT_COPY_ERROR",
+    "INTERNAL_ERROR", "APP_UNAVAILABLE", "UNAVAILABLE", "DOWNLOAD_NOT_FOUND",
+    "NETWORK_UNRESTRICTED", "APP_NOT_OWNED", "CONFIRMATION_NOT_REQUIRED", "UNRECOGNIZED_INSTALLATION",
+    "STORAGE_FILES", "APK_ASSETS"
+)
+
+/** Split install words beside the previous audit set. (v0.1.413 split install audit). */
+internal val JAVA_SPLITINSTALL_WORDS = JAVA_CALLRECORD_WORDS + setOf(
+    "SplitInstallHelper", "SplitCompatApplication", "AssetLocation", "AssetPackException",
+    "AssetPackStorageMethod", "MissingSplitsDetectingApplication", "DeferredComponentManager", "PlayStoreDeferredComponentManager",
+    "FlutterPlayStoreSplitApplication", "PlayStoreDynamicFeatureManager", "SplitInstallManagerPreLollipopExtensions", "registerListener",
+    "unregisterListener", "addModule", "addLanguage", "deferredLanguageInstall",
+    "deferredLanguageUninstall", "startConfirmationDialogForResult", "requestInstall", "requestDeferredInstall",
+    "requestDeferredLanguageInstall", "requestCancelInstall", "requestSessionState", "requestSessionStates",
+    "requestProgressFlow", "loadLibrary", "updateAppInfo", "getSplitApkPath",
+    "installActivity", "packStates", "totalBytes", "assetsPath",
+    "packSize", "sessionId", "errorCode", "PENDING",
+    "DOWNLOADING", "DOWNLOADED", "INSTALLING", "INSTALLED",
+    "FAILED", "CANCELED", "CANCELING", "REQUIRES_USER_CONFIRMATION",
+    "TRANSFERRING", "COMPLETED", "WAITING_FOR_WIFI", "NOT_INSTALLED",
+    "NO_ERROR", "ACTIVE_SESSIONS_LIMIT_EXCEEDED", "MODULE_UNAVAILABLE", "INVALID_REQUEST",
+    "SESSION_NOT_FOUND", "ACCESS_DENIED", "INCOMPATIBLE_WITH_EXISTING_SESSION", "SERVICE_DIED",
+    "INSUFFICIENT_STORAGE", "SPLITCOMPAT_EMULATION_ERROR", "SPLITCOMPAT_VERIFICATION_ERROR", "SPLITCOMPAT_COPY_ERROR",
+    "INTERNAL_ERROR", "APP_UNAVAILABLE", "UNAVAILABLE", "DOWNLOAD_NOT_FOUND",
+    "NETWORK_UNRESTRICTED", "APP_NOT_OWNED", "CONFIRMATION_NOT_REQUIRED", "UNRECOGNIZED_INSTALLATION",
+    "STORAGE_FILES", "APK_ASSETS"
+)
+
+/** Split install words beside the previous audit set. (v0.1.413 split install audit). */
+internal val SCALA_SPLITINSTALL_WORDS = SCALA_CALLRECORD_WORDS + setOf(
+    "SplitInstallHelper", "SplitCompatApplication", "AssetLocation", "AssetPackException",
+    "AssetPackStorageMethod", "MissingSplitsDetectingApplication", "DeferredComponentManager", "PlayStoreDeferredComponentManager",
+    "FlutterPlayStoreSplitApplication", "PlayStoreDynamicFeatureManager", "SplitInstallManagerPreLollipopExtensions", "registerListener",
+    "unregisterListener", "addModule", "addLanguage", "deferredLanguageInstall",
+    "deferredLanguageUninstall", "startConfirmationDialogForResult", "requestInstall", "requestDeferredInstall",
+    "requestDeferredLanguageInstall", "requestCancelInstall", "requestSessionState", "requestSessionStates",
+    "requestProgressFlow", "loadLibrary", "updateAppInfo", "getSplitApkPath",
+    "installActivity", "packStates", "totalBytes", "assetsPath",
+    "packSize", "sessionId", "errorCode", "PENDING",
+    "DOWNLOADING", "DOWNLOADED", "INSTALLING", "INSTALLED",
+    "FAILED", "CANCELED", "CANCELING", "REQUIRES_USER_CONFIRMATION",
+    "TRANSFERRING", "COMPLETED", "WAITING_FOR_WIFI", "NOT_INSTALLED",
+    "NO_ERROR", "ACTIVE_SESSIONS_LIMIT_EXCEEDED", "MODULE_UNAVAILABLE", "INVALID_REQUEST",
+    "SESSION_NOT_FOUND", "ACCESS_DENIED", "INCOMPATIBLE_WITH_EXISTING_SESSION", "SERVICE_DIED",
+    "INSUFFICIENT_STORAGE", "SPLITCOMPAT_EMULATION_ERROR", "SPLITCOMPAT_VERIFICATION_ERROR", "SPLITCOMPAT_COPY_ERROR",
+    "INTERNAL_ERROR", "APP_UNAVAILABLE", "UNAVAILABLE", "DOWNLOAD_NOT_FOUND",
+    "NETWORK_UNRESTRICTED", "APP_NOT_OWNED", "CONFIRMATION_NOT_REQUIRED", "UNRECOGNIZED_INSTALLATION",
+    "STORAGE_FILES", "APK_ASSETS"
+)
+
+/** Split install words beside the previous audit set. (v0.1.413 split install audit). */
+internal val GROOVY_SPLITINSTALL_WORDS = GROOVY_CALLRECORD_WORDS + setOf(
+    "SplitInstallHelper", "SplitCompatApplication", "AssetLocation", "AssetPackException",
+    "AssetPackStorageMethod", "MissingSplitsDetectingApplication", "DeferredComponentManager", "PlayStoreDeferredComponentManager",
+    "FlutterPlayStoreSplitApplication", "PlayStoreDynamicFeatureManager", "SplitInstallManagerPreLollipopExtensions", "registerListener",
+    "unregisterListener", "addModule", "addLanguage", "deferredLanguageInstall",
+    "deferredLanguageUninstall", "startConfirmationDialogForResult", "requestInstall", "requestDeferredInstall",
+    "requestDeferredLanguageInstall", "requestCancelInstall", "requestSessionState", "requestSessionStates",
+    "requestProgressFlow", "loadLibrary", "updateAppInfo", "getSplitApkPath",
+    "installActivity", "packStates", "totalBytes", "assetsPath",
+    "packSize", "sessionId", "errorCode", "PENDING",
+    "DOWNLOADING", "DOWNLOADED", "INSTALLING", "INSTALLED",
+    "FAILED", "CANCELED", "CANCELING", "REQUIRES_USER_CONFIRMATION",
+    "TRANSFERRING", "COMPLETED", "WAITING_FOR_WIFI", "NOT_INSTALLED",
+    "NO_ERROR", "ACTIVE_SESSIONS_LIMIT_EXCEEDED", "MODULE_UNAVAILABLE", "INVALID_REQUEST",
+    "SESSION_NOT_FOUND", "ACCESS_DENIED", "INCOMPATIBLE_WITH_EXISTING_SESSION", "SERVICE_DIED",
+    "INSUFFICIENT_STORAGE", "SPLITCOMPAT_EMULATION_ERROR", "SPLITCOMPAT_VERIFICATION_ERROR", "SPLITCOMPAT_COPY_ERROR",
+    "INTERNAL_ERROR", "APP_UNAVAILABLE", "UNAVAILABLE", "DOWNLOAD_NOT_FOUND",
+    "NETWORK_UNRESTRICTED", "APP_NOT_OWNED", "CONFIRMATION_NOT_REQUIRED", "UNRECOGNIZED_INSTALLATION",
+    "STORAGE_FILES", "APK_ASSETS"
+)
