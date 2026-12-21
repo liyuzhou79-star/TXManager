@@ -1503,3 +1503,87 @@ internal val GROOVY_INTEGRITY_WORDS = GROOVY_HCE_WORDS + setOf(
     "DIALOG_FAILED", "DIALOG_UNAVAILABLE", "KeyAttestation", "DeviceAttestation",
     "appIntegrity", "deviceIntegrity", "accountDetails", "environmentDetails"
 )
+
+/** Rcs words beside the previous audit set. (v0.1.410 rcs audit). */
+internal val KOTLIN_RCS_WORDS = KOTLIN_INTEGRITY_WORDS + setOf(
+    "RcsUceAdapter", "ImsManager", "ImsMmTelManager", "ImsRcsManager",
+    "SipManager", "SipProfile", "SipAudioCall", "SipSession",
+    "SipErrorCode", "SipException", "MmTelFeature", "RcsFeature",
+    "ImsFeature", "ImsService", "ProvisioningManager", "RcsContactUceCapability",
+    "RcsContactPresenceTuple", "SipDetails", "SipTransport", "FeatureTagState",
+    "ImsStateCallback", "ImsRegistrationAttributes", "ImsException", "ImsReasonInfo",
+    "ImsCallProfile", "ImsStreamMediaProfile", "CapabilityChangeRequest", "RegistrationManager",
+    "getUceAdapter", "registerImsStateCallback", "unregisterImsStateCallback", "isVoWiFiSettingEnabled",
+    "setVoWiFiSettingEnabled", "isCrossSimCallingEnabled", "setCrossSimCallingEnabled", "getRegistrationState",
+    "requestCapabilities", "publishCapabilities", "makeAudioCall", "takeAudioCall",
+    "createSipSession", "isVoipSupported", "isApiSupported", "isSipWifiOnly",
+    "isImsRegistered", "getImsRegistrationTech", "isRcsProvisionedOnDevice", "getProvisioningIntValue",
+    "FEATURE_TELEPHONY_IMS", "FEATURE_TELEPHONY_SIP", "FEATURE_TELEPHONY_SIP_VOIP", "CAPABILITY_TYPE_VOICE",
+    "CAPABILITY_TYPE_VIDEO", "CAPABILITY_TYPE_UT", "CAPABILITY_TYPE_SMS", "CAPABILITY_TYPE_PRESENCE_UCE",
+    "CAPABILITY_TYPE_OPTIONS_UCE", "IMS_REGISTRATION_TECH_LTE", "IMS_REGISTRATION_TECH_IWLAN", "IMS_REGISTRATION_TECH_NR",
+    "WIFI_MODE_WIFI_ONLY", "WIFI_MODE_CELLULAR_PREFERRED", "WIFI_MODE_WIFI_PREFERRED", "ACTION_SIP_INCOMING_CALL",
+    "FEATURE_TAG_MMTEL", "FEATURE_TAG_CHAT_IM", "FEATURE_TAG_FILE_TRANSFER", "FEATURE_TAG_GEOLOCATION_PUSH"
+)
+
+/** Rcs words beside the previous audit set. (v0.1.410 rcs audit). */
+internal val JAVA_RCS_WORDS = JAVA_INTEGRITY_WORDS + setOf(
+    "RcsUceAdapter", "ImsManager", "ImsMmTelManager", "ImsRcsManager",
+    "SipManager", "SipProfile", "SipAudioCall", "SipSession",
+    "SipErrorCode", "SipException", "MmTelFeature", "RcsFeature",
+    "ImsFeature", "ImsService", "ProvisioningManager", "RcsContactUceCapability",
+    "RcsContactPresenceTuple", "SipDetails", "SipTransport", "FeatureTagState",
+    "ImsStateCallback", "ImsRegistrationAttributes", "ImsException", "ImsReasonInfo",
+    "ImsCallProfile", "ImsStreamMediaProfile", "CapabilityChangeRequest", "RegistrationManager",
+    "getUceAdapter", "registerImsStateCallback", "unregisterImsStateCallback", "isVoWiFiSettingEnabled",
+    "setVoWiFiSettingEnabled", "isCrossSimCallingEnabled", "setCrossSimCallingEnabled", "getRegistrationState",
+    "requestCapabilities", "publishCapabilities", "makeAudioCall", "takeAudioCall",
+    "createSipSession", "isVoipSupported", "isApiSupported", "isSipWifiOnly",
+    "isImsRegistered", "getImsRegistrationTech", "isRcsProvisionedOnDevice", "getProvisioningIntValue",
+    "FEATURE_TELEPHONY_IMS", "FEATURE_TELEPHONY_SIP", "FEATURE_TELEPHONY_SIP_VOIP", "CAPABILITY_TYPE_VOICE",
+    "CAPABILITY_TYPE_VIDEO", "CAPABILITY_TYPE_UT", "CAPABILITY_TYPE_SMS", "CAPABILITY_TYPE_PRESENCE_UCE",
+    "CAPABILITY_TYPE_OPTIONS_UCE", "IMS_REGISTRATION_TECH_LTE", "IMS_REGISTRATION_TECH_IWLAN", "IMS_REGISTRATION_TECH_NR",
+    "WIFI_MODE_WIFI_ONLY", "WIFI_MODE_CELLULAR_PREFERRED", "WIFI_MODE_WIFI_PREFERRED", "ACTION_SIP_INCOMING_CALL",
+    "FEATURE_TAG_MMTEL", "FEATURE_TAG_CHAT_IM", "FEATURE_TAG_FILE_TRANSFER", "FEATURE_TAG_GEOLOCATION_PUSH"
+)
+
+/** Rcs words beside the previous audit set. (v0.1.410 rcs audit). */
+internal val SCALA_RCS_WORDS = SCALA_INTEGRITY_WORDS + setOf(
+    "RcsUceAdapter", "ImsManager", "ImsMmTelManager", "ImsRcsManager",
+    "SipManager", "SipProfile", "SipAudioCall", "SipSession",
+    "SipErrorCode", "SipException", "MmTelFeature", "RcsFeature",
+    "ImsFeature", "ImsService", "ProvisioningManager", "RcsContactUceCapability",
+    "RcsContactPresenceTuple", "SipDetails", "SipTransport", "FeatureTagState",
+    "ImsStateCallback", "ImsRegistrationAttributes", "ImsException", "ImsReasonInfo",
+    "ImsCallProfile", "ImsStreamMediaProfile", "CapabilityChangeRequest", "RegistrationManager",
+    "getUceAdapter", "registerImsStateCallback", "unregisterImsStateCallback", "isVoWiFiSettingEnabled",
+    "setVoWiFiSettingEnabled", "isCrossSimCallingEnabled", "setCrossSimCallingEnabled", "getRegistrationState",
+    "requestCapabilities", "publishCapabilities", "makeAudioCall", "takeAudioCall",
+    "createSipSession", "isVoipSupported", "isApiSupported", "isSipWifiOnly",
+    "isImsRegistered", "getImsRegistrationTech", "isRcsProvisionedOnDevice", "getProvisioningIntValue",
+    "FEATURE_TELEPHONY_IMS", "FEATURE_TELEPHONY_SIP", "FEATURE_TELEPHONY_SIP_VOIP", "CAPABILITY_TYPE_VOICE",
+    "CAPABILITY_TYPE_VIDEO", "CAPABILITY_TYPE_UT", "CAPABILITY_TYPE_SMS", "CAPABILITY_TYPE_PRESENCE_UCE",
+    "CAPABILITY_TYPE_OPTIONS_UCE", "IMS_REGISTRATION_TECH_LTE", "IMS_REGISTRATION_TECH_IWLAN", "IMS_REGISTRATION_TECH_NR",
+    "WIFI_MODE_WIFI_ONLY", "WIFI_MODE_CELLULAR_PREFERRED", "WIFI_MODE_WIFI_PREFERRED", "ACTION_SIP_INCOMING_CALL",
+    "FEATURE_TAG_MMTEL", "FEATURE_TAG_CHAT_IM", "FEATURE_TAG_FILE_TRANSFER", "FEATURE_TAG_GEOLOCATION_PUSH"
+)
+
+/** Rcs words beside the previous audit set. (v0.1.410 rcs audit). */
+internal val GROOVY_RCS_WORDS = GROOVY_INTEGRITY_WORDS + setOf(
+    "RcsUceAdapter", "ImsManager", "ImsMmTelManager", "ImsRcsManager",
+    "SipManager", "SipProfile", "SipAudioCall", "SipSession",
+    "SipErrorCode", "SipException", "MmTelFeature", "RcsFeature",
+    "ImsFeature", "ImsService", "ProvisioningManager", "RcsContactUceCapability",
+    "RcsContactPresenceTuple", "SipDetails", "SipTransport", "FeatureTagState",
+    "ImsStateCallback", "ImsRegistrationAttributes", "ImsException", "ImsReasonInfo",
+    "ImsCallProfile", "ImsStreamMediaProfile", "CapabilityChangeRequest", "RegistrationManager",
+    "getUceAdapter", "registerImsStateCallback", "unregisterImsStateCallback", "isVoWiFiSettingEnabled",
+    "setVoWiFiSettingEnabled", "isCrossSimCallingEnabled", "setCrossSimCallingEnabled", "getRegistrationState",
+    "requestCapabilities", "publishCapabilities", "makeAudioCall", "takeAudioCall",
+    "createSipSession", "isVoipSupported", "isApiSupported", "isSipWifiOnly",
+    "isImsRegistered", "getImsRegistrationTech", "isRcsProvisionedOnDevice", "getProvisioningIntValue",
+    "FEATURE_TELEPHONY_IMS", "FEATURE_TELEPHONY_SIP", "FEATURE_TELEPHONY_SIP_VOIP", "CAPABILITY_TYPE_VOICE",
+    "CAPABILITY_TYPE_VIDEO", "CAPABILITY_TYPE_UT", "CAPABILITY_TYPE_SMS", "CAPABILITY_TYPE_PRESENCE_UCE",
+    "CAPABILITY_TYPE_OPTIONS_UCE", "IMS_REGISTRATION_TECH_LTE", "IMS_REGISTRATION_TECH_IWLAN", "IMS_REGISTRATION_TECH_NR",
+    "WIFI_MODE_WIFI_ONLY", "WIFI_MODE_CELLULAR_PREFERRED", "WIFI_MODE_WIFI_PREFERRED", "ACTION_SIP_INCOMING_CALL",
+    "FEATURE_TAG_MMTEL", "FEATURE_TAG_CHAT_IM", "FEATURE_TAG_FILE_TRANSFER", "FEATURE_TAG_GEOLOCATION_PUSH"
+)
