@@ -1827,3 +1827,95 @@ internal val GROOVY_SPLITINSTALL_WORDS = GROOVY_CALLRECORD_WORDS + setOf(
     "NETWORK_UNRESTRICTED", "APP_NOT_OWNED", "CONFIRMATION_NOT_REQUIRED", "UNRECOGNIZED_INSTALLATION",
     "STORAGE_FILES", "APK_ASSETS"
 )
+
+/** Digital key words beside the previous audit set. (v0.1.414 digital key audit). */
+internal val KOTLIN_DIGITALKEY_WORDS = KOTLIN_SPLITINSTALL_WORDS + setOf(
+    "DigitalKey", "CarKey", "DigitalCarKey", "VehicleKey",
+    "HomeKey", "HotelKey", "AccessKey", "AccessCard",
+    "DoorKey", "KeyFob", "ScooterKey", "CorporateBadge",
+    "CampusId", "DigitalKeyProfile", "EntitlementProfile", "OwnerDevice",
+    "FriendDevice", "CarAnchor", "DigitalKeyApplet", "AccessCredential",
+    "AccessDocument", "RevocationDocument", "CredentialIssuer", "AccessManager",
+    "SecureElementPass", "SharingInvitation", "KeyTrackingServer", "PresentmentModel",
+    "PresentmentSource", "SimplePresentmentSource", "PresentmentMechanism", "CredentialPresentmentData",
+    "CredentialPresentmentSelection", "DocumentStore", "DocumentTypeRepository", "MdocCredential",
+    "SdJwtVcCredential", "CredentialManagerPresentmentActivity", "PresentmentCanceled", "PresentmentTimeout",
+    "Aliro", "SetAliroReaderConfig", "ClearAliroReaderConfig", "lockVehicle",
+    "unlockVehicle", "startVehicle", "shareCarKey", "revokeKey",
+    "suspendDigitalKey", "terminateDigitalKey", "provisionDigitalKey", "pairVehicle",
+    "ownerPairing", "passiveEntry", "passiveStart", "keySharing",
+    "createDigitalKey", "addCarKey", "getDigitalKey", "deleteDigitalKey",
+    "isDigitalKeySupported", "hasDigitalKey", "unlockDoor", "lockDoor",
+    "openTrunk", "remoteUnlock", "revokeDigitalKey", "presentCredential",
+    "startPresentment", "digitalCredentialsPresentment", "DIGITAL_KEY", "CAR_KEY",
+    "HOME_KEY", "HOTEL_KEY", "ACCESS_KEY"
+)
+
+/** Digital key words beside the previous audit set. (v0.1.414 digital key audit). */
+internal val JAVA_DIGITALKEY_WORDS = JAVA_SPLITINSTALL_WORDS + setOf(
+    "DigitalKey", "CarKey", "DigitalCarKey", "VehicleKey",
+    "HomeKey", "HotelKey", "AccessKey", "AccessCard",
+    "DoorKey", "KeyFob", "ScooterKey", "CorporateBadge",
+    "CampusId", "DigitalKeyProfile", "EntitlementProfile", "OwnerDevice",
+    "FriendDevice", "CarAnchor", "DigitalKeyApplet", "AccessCredential",
+    "AccessDocument", "RevocationDocument", "CredentialIssuer", "AccessManager",
+    "SecureElementPass", "SharingInvitation", "KeyTrackingServer", "PresentmentModel",
+    "PresentmentSource", "SimplePresentmentSource", "PresentmentMechanism", "CredentialPresentmentData",
+    "CredentialPresentmentSelection", "DocumentStore", "DocumentTypeRepository", "MdocCredential",
+    "SdJwtVcCredential", "CredentialManagerPresentmentActivity", "PresentmentCanceled", "PresentmentTimeout",
+    "Aliro", "SetAliroReaderConfig", "ClearAliroReaderConfig", "lockVehicle",
+    "unlockVehicle", "startVehicle", "shareCarKey", "revokeKey",
+    "suspendDigitalKey", "terminateDigitalKey", "provisionDigitalKey", "pairVehicle",
+    "ownerPairing", "passiveEntry", "passiveStart", "keySharing",
+    "createDigitalKey", "addCarKey", "getDigitalKey", "deleteDigitalKey",
+    "isDigitalKeySupported", "hasDigitalKey", "unlockDoor", "lockDoor",
+    "openTrunk", "remoteUnlock", "revokeDigitalKey", "presentCredential",
+    "startPresentment", "digitalCredentialsPresentment", "DIGITAL_KEY", "CAR_KEY",
+    "HOME_KEY", "HOTEL_KEY", "ACCESS_KEY"
+)
+
+/** Digital key words beside the previous audit set. (v0.1.414 digital key audit). */
+internal val SCALA_DIGITALKEY_WORDS = SCALA_SPLITINSTALL_WORDS + setOf(
+    "DigitalKey", "CarKey", "DigitalCarKey", "VehicleKey",
+    "HomeKey", "HotelKey", "AccessKey", "AccessCard",
+    "DoorKey", "KeyFob", "ScooterKey", "CorporateBadge",
+    "CampusId", "DigitalKeyProfile", "EntitlementProfile", "OwnerDevice",
+    "FriendDevice", "CarAnchor", "DigitalKeyApplet", "AccessCredential",
+    "AccessDocument", "RevocationDocument", "CredentialIssuer", "AccessManager",
+    "SecureElementPass", "SharingInvitation", "KeyTrackingServer", "PresentmentModel",
+    "PresentmentSource", "SimplePresentmentSource", "PresentmentMechanism", "CredentialPresentmentData",
+    "CredentialPresentmentSelection", "DocumentStore", "DocumentTypeRepository", "MdocCredential",
+    "SdJwtVcCredential", "CredentialManagerPresentmentActivity", "PresentmentCanceled", "PresentmentTimeout",
+    "Aliro", "SetAliroReaderConfig", "ClearAliroReaderConfig", "lockVehicle",
+    "unlockVehicle", "startVehicle", "shareCarKey", "revokeKey",
+    "suspendDigitalKey", "terminateDigitalKey", "provisionDigitalKey", "pairVehicle",
+    "ownerPairing", "passiveEntry", "passiveStart", "keySharing",
+    "createDigitalKey", "addCarKey", "getDigitalKey", "deleteDigitalKey",
+    "isDigitalKeySupported", "hasDigitalKey", "unlockDoor", "lockDoor",
+    "openTrunk", "remoteUnlock", "revokeDigitalKey", "presentCredential",
+    "startPresentment", "digitalCredentialsPresentment", "DIGITAL_KEY", "CAR_KEY",
+    "HOME_KEY", "HOTEL_KEY", "ACCESS_KEY"
+)
+
+/** Digital key words beside the previous audit set. (v0.1.414 digital key audit). */
+internal val GROOVY_DIGITALKEY_WORDS = GROOVY_SPLITINSTALL_WORDS + setOf(
+    "DigitalKey", "CarKey", "DigitalCarKey", "VehicleKey",
+    "HomeKey", "HotelKey", "AccessKey", "AccessCard",
+    "DoorKey", "KeyFob", "ScooterKey", "CorporateBadge",
+    "CampusId", "DigitalKeyProfile", "EntitlementProfile", "OwnerDevice",
+    "FriendDevice", "CarAnchor", "DigitalKeyApplet", "AccessCredential",
+    "AccessDocument", "RevocationDocument", "CredentialIssuer", "AccessManager",
+    "SecureElementPass", "SharingInvitation", "KeyTrackingServer", "PresentmentModel",
+    "PresentmentSource", "SimplePresentmentSource", "PresentmentMechanism", "CredentialPresentmentData",
+    "CredentialPresentmentSelection", "DocumentStore", "DocumentTypeRepository", "MdocCredential",
+    "SdJwtVcCredential", "CredentialManagerPresentmentActivity", "PresentmentCanceled", "PresentmentTimeout",
+    "Aliro", "SetAliroReaderConfig", "ClearAliroReaderConfig", "lockVehicle",
+    "unlockVehicle", "startVehicle", "shareCarKey", "revokeKey",
+    "suspendDigitalKey", "terminateDigitalKey", "provisionDigitalKey", "pairVehicle",
+    "ownerPairing", "passiveEntry", "passiveStart", "keySharing",
+    "createDigitalKey", "addCarKey", "getDigitalKey", "deleteDigitalKey",
+    "isDigitalKeySupported", "hasDigitalKey", "unlockDoor", "lockDoor",
+    "openTrunk", "remoteUnlock", "revokeDigitalKey", "presentCredential",
+    "startPresentment", "digitalCredentialsPresentment", "DIGITAL_KEY", "CAR_KEY",
+    "HOME_KEY", "HOTEL_KEY", "ACCESS_KEY"
+)
