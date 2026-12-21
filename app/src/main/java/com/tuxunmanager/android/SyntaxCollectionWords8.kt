@@ -1287,3 +1287,83 @@ internal val GROOVY_FINDDEVICE_WORDS = GROOVY_SATELLITE_WORDS + setOf(
     "STOP_LOST_MODE", "FEATURE_FIND_MY_DEVICE", "FIND_MY_DEVICE_SERVICE", "ACTION_RESET_PROTECTION_POLICY_CHANGED",
     "MANAGE_FACTORY_RESET_PROTECTION"
 )
+
+/** Sensitive-notif words beside the previous audit set. (v0.1.407 sensitive-notif audit). */
+internal val KOTLIN_SENSITIVENOTIF_WORDS = KOTLIN_FINDDEVICE_WORDS + setOf(
+    "SensitiveNotification", "SensitiveNotifications", "NotificationPrivacy", "PrivateNotification",
+    "SecretNotification", "NotificationVisibility", "LockscreenNotification", "LockScreenNotification",
+    "NotificationRedaction", "SensitiveContent", "RedactedNotification", "NotificationPreview",
+    "PrivateNotifications", "SecretNotifications", "PublicNotification", "SensitiveNotificationContent",
+    "NotificationSensitiveContent", "LockscreenPrivacy", "LockScreenPrivacy", "NotificationPrivacyManager",
+    "setPublicVersion", "publicVersion", "setLockscreenVisibility", "getLockscreenVisibility",
+    "lockscreenVisibility", "setSensitiveContent", "sensitiveContent", "isSensitiveContent",
+    "sensitiveNotification", "redactSensitive", "redactSensitiveNotifications", "setRedactSensitiveNotifications",
+    "isRedactSensitiveNotifications", "hideSensitiveContent", "setNotificationVisibility", "getNotificationVisibility",
+    "notificationVisibility", "showOnLockscreen", "setShowOnLockscreen", "hideOnLockscreen",
+    "allowPrivateNotifications", "setAllowPrivateNotifications", "hidePrivateNotifications", "markAsSensitive",
+    "FLAG_SENSITIVE", "FLAG_SECRET", "FLAG_REDACTED", "VISIBILITY_HIDDEN",
+    "LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS", "LOCK_SCREEN_SHOW_NOTIFICATIONS", "LOCK_SCREEN_SHOW_SENSITIVE_NOTIFICATIONS", "SHOW_SENSITIVE_NOTIFICATIONS",
+    "HIDE_SENSITIVE_NOTIFICATIONS", "ACTION_NOTIFICATION_PRIVACY_SETTINGS", "EXTRA_SENSITIVE_NOTIFICATION", "MANAGE_SENSITIVE_NOTIFICATIONS",
+    "ACTION_SENSITIVE_NOTIFICATION_SETTINGS", "EXTRA_NOTIFICATION_VISIBILITY", "FEATURE_SENSITIVE_NOTIFICATIONS", "NOTIFICATION_PRIVACY_SERVICE",
+    "SENSITIVE_NOTIFICATION_SERVICE"
+)
+
+/** Sensitive-notif words beside the previous audit set. (v0.1.407 sensitive-notif audit). */
+internal val JAVA_SENSITIVENOTIF_WORDS = JAVA_FINDDEVICE_WORDS + setOf(
+    "SensitiveNotification", "SensitiveNotifications", "NotificationPrivacy", "PrivateNotification",
+    "SecretNotification", "NotificationVisibility", "LockscreenNotification", "LockScreenNotification",
+    "NotificationRedaction", "SensitiveContent", "RedactedNotification", "NotificationPreview",
+    "PrivateNotifications", "SecretNotifications", "PublicNotification", "SensitiveNotificationContent",
+    "NotificationSensitiveContent", "LockscreenPrivacy", "LockScreenPrivacy", "NotificationPrivacyManager",
+    "setPublicVersion", "publicVersion", "setLockscreenVisibility", "getLockscreenVisibility",
+    "lockscreenVisibility", "setSensitiveContent", "sensitiveContent", "isSensitiveContent",
+    "sensitiveNotification", "redactSensitive", "redactSensitiveNotifications", "setRedactSensitiveNotifications",
+    "isRedactSensitiveNotifications", "hideSensitiveContent", "setNotificationVisibility", "getNotificationVisibility",
+    "notificationVisibility", "showOnLockscreen", "setShowOnLockscreen", "hideOnLockscreen",
+    "allowPrivateNotifications", "setAllowPrivateNotifications", "hidePrivateNotifications", "markAsSensitive",
+    "FLAG_SENSITIVE", "FLAG_SECRET", "FLAG_REDACTED", "VISIBILITY_HIDDEN",
+    "LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS", "LOCK_SCREEN_SHOW_NOTIFICATIONS", "LOCK_SCREEN_SHOW_SENSITIVE_NOTIFICATIONS", "SHOW_SENSITIVE_NOTIFICATIONS",
+    "HIDE_SENSITIVE_NOTIFICATIONS", "ACTION_NOTIFICATION_PRIVACY_SETTINGS", "EXTRA_SENSITIVE_NOTIFICATION", "MANAGE_SENSITIVE_NOTIFICATIONS",
+    "ACTION_SENSITIVE_NOTIFICATION_SETTINGS", "EXTRA_NOTIFICATION_VISIBILITY", "FEATURE_SENSITIVE_NOTIFICATIONS", "NOTIFICATION_PRIVACY_SERVICE",
+    "SENSITIVE_NOTIFICATION_SERVICE"
+)
+
+/** Sensitive-notif words beside the previous audit set. (v0.1.407 sensitive-notif audit). */
+internal val SCALA_SENSITIVENOTIF_WORDS = SCALA_FINDDEVICE_WORDS + setOf(
+    "SensitiveNotification", "SensitiveNotifications", "NotificationPrivacy", "PrivateNotification",
+    "SecretNotification", "NotificationVisibility", "LockscreenNotification", "LockScreenNotification",
+    "NotificationRedaction", "SensitiveContent", "RedactedNotification", "NotificationPreview",
+    "PrivateNotifications", "SecretNotifications", "PublicNotification", "SensitiveNotificationContent",
+    "NotificationSensitiveContent", "LockscreenPrivacy", "LockScreenPrivacy", "NotificationPrivacyManager",
+    "setPublicVersion", "publicVersion", "setLockscreenVisibility", "getLockscreenVisibility",
+    "lockscreenVisibility", "setSensitiveContent", "sensitiveContent", "isSensitiveContent",
+    "sensitiveNotification", "redactSensitive", "redactSensitiveNotifications", "setRedactSensitiveNotifications",
+    "isRedactSensitiveNotifications", "hideSensitiveContent", "setNotificationVisibility", "getNotificationVisibility",
+    "notificationVisibility", "showOnLockscreen", "setShowOnLockscreen", "hideOnLockscreen",
+    "allowPrivateNotifications", "setAllowPrivateNotifications", "hidePrivateNotifications", "markAsSensitive",
+    "FLAG_SENSITIVE", "FLAG_SECRET", "FLAG_REDACTED", "VISIBILITY_HIDDEN",
+    "LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS", "LOCK_SCREEN_SHOW_NOTIFICATIONS", "LOCK_SCREEN_SHOW_SENSITIVE_NOTIFICATIONS", "SHOW_SENSITIVE_NOTIFICATIONS",
+    "HIDE_SENSITIVE_NOTIFICATIONS", "ACTION_NOTIFICATION_PRIVACY_SETTINGS", "EXTRA_SENSITIVE_NOTIFICATION", "MANAGE_SENSITIVE_NOTIFICATIONS",
+    "ACTION_SENSITIVE_NOTIFICATION_SETTINGS", "EXTRA_NOTIFICATION_VISIBILITY", "FEATURE_SENSITIVE_NOTIFICATIONS", "NOTIFICATION_PRIVACY_SERVICE",
+    "SENSITIVE_NOTIFICATION_SERVICE"
+)
+
+/** Sensitive-notif words beside the previous audit set. (v0.1.407 sensitive-notif audit). */
+internal val GROOVY_SENSITIVENOTIF_WORDS = GROOVY_FINDDEVICE_WORDS + setOf(
+    "SensitiveNotification", "SensitiveNotifications", "NotificationPrivacy", "PrivateNotification",
+    "SecretNotification", "NotificationVisibility", "LockscreenNotification", "LockScreenNotification",
+    "NotificationRedaction", "SensitiveContent", "RedactedNotification", "NotificationPreview",
+    "PrivateNotifications", "SecretNotifications", "PublicNotification", "SensitiveNotificationContent",
+    "NotificationSensitiveContent", "LockscreenPrivacy", "LockScreenPrivacy", "NotificationPrivacyManager",
+    "setPublicVersion", "publicVersion", "setLockscreenVisibility", "getLockscreenVisibility",
+    "lockscreenVisibility", "setSensitiveContent", "sensitiveContent", "isSensitiveContent",
+    "sensitiveNotification", "redactSensitive", "redactSensitiveNotifications", "setRedactSensitiveNotifications",
+    "isRedactSensitiveNotifications", "hideSensitiveContent", "setNotificationVisibility", "getNotificationVisibility",
+    "notificationVisibility", "showOnLockscreen", "setShowOnLockscreen", "hideOnLockscreen",
+    "allowPrivateNotifications", "setAllowPrivateNotifications", "hidePrivateNotifications", "markAsSensitive",
+    "FLAG_SENSITIVE", "FLAG_SECRET", "FLAG_REDACTED", "VISIBILITY_HIDDEN",
+    "LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS", "LOCK_SCREEN_SHOW_NOTIFICATIONS", "LOCK_SCREEN_SHOW_SENSITIVE_NOTIFICATIONS", "SHOW_SENSITIVE_NOTIFICATIONS",
+    "HIDE_SENSITIVE_NOTIFICATIONS", "ACTION_NOTIFICATION_PRIVACY_SETTINGS", "EXTRA_SENSITIVE_NOTIFICATION", "MANAGE_SENSITIVE_NOTIFICATIONS",
+    "ACTION_SENSITIVE_NOTIFICATION_SETTINGS", "EXTRA_NOTIFICATION_VISIBILITY", "FEATURE_SENSITIVE_NOTIFICATIONS", "NOTIFICATION_PRIVACY_SERVICE",
+    "SENSITIVE_NOTIFICATION_SERVICE"
+)
