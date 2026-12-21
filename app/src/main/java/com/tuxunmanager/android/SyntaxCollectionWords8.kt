@@ -1919,3 +1919,95 @@ internal val GROOVY_DIGITALKEY_WORDS = GROOVY_SPLITINSTALL_WORDS + setOf(
     "startPresentment", "digitalCredentialsPresentment", "DIGITAL_KEY", "CAR_KEY",
     "HOME_KEY", "HOTEL_KEY", "ACCESS_KEY"
 )
+
+/** Game mode words beside the previous audit set. (v0.1.415 game mode audit). */
+internal val KOTLIN_GAMEMODE_WORDS = KOTLIN_DIGITALKEY_WORDS + setOf(
+    "GameManager", "GameState", "GameMode", "GameModeInfo",
+    "GameModeConfiguration", "GameModeIntervention", "GameDashboard", "GameOverlay",
+    "GameTool", "GameTools", "GameSession", "GameService",
+    "GamesService", "GameStateListener", "GameModeListener", "GameModeCallback",
+    "GameDashboardOverlay", "GameOptimization", "GamePerformance", "GameBatteryMode",
+    "GamePerformanceMode", "GameStandardMode", "GameCustomMode", "GameModeConfig",
+    "GameInterventionConfig", "GameModeSettings", "GameDashboardSettings", "GameOverlayService",
+    "GameManagerService", "AndroidGame", "getGameMode", "setGameMode",
+    "setGameState", "getGameModeInfo", "updateGameModeConfiguration", "getGameModeConfiguration",
+    "isGameModeEnabled", "setGameModeEnabled", "supportsBatteryGameMode", "supportsPerformanceGameMode",
+    "supportsCustomGameMode", "isGame", "gameMode", "gameState",
+    "selectedGameMode", "downscaleFactor", "fpsThrottle", "isGameDashboardEnabled",
+    "openGameDashboard", "showGameDashboard", "hideGameDashboard", "gameDashboard",
+    "gameOverlay", "GAME_MODE_UNSUPPORTED", "GAME_MODE_STANDARD", "GAME_MODE_PERFORMANCE",
+    "GAME_MODE_BATTERY", "GAME_MODE_CUSTOM", "GAME_SERVICE", "MANAGE_GAME_MODE",
+    "CATEGORY_GAME", "FLAG_IS_GAME", "MODE_NONE", "MODE_CONTENT",
+    "MODE_GAMEPLAY_INTERRUPTIBLE", "MODE_GAMEPLAY_UNINTERRUPTIBLE", "GAME_MODE_CONFIG", "GAME_DASHBOARD",
+    "GameOptimizationWidget", "GameModeWidget", "GameDashboardWidget", "setGameModeConfig",
+    "getGameState", "setGameDashboard", "isGameDashboardSupported"
+)
+
+/** Game mode words beside the previous audit set. (v0.1.415 game mode audit). */
+internal val JAVA_GAMEMODE_WORDS = JAVA_DIGITALKEY_WORDS + setOf(
+    "GameManager", "GameState", "GameMode", "GameModeInfo",
+    "GameModeConfiguration", "GameModeIntervention", "GameDashboard", "GameOverlay",
+    "GameTool", "GameTools", "GameSession", "GameService",
+    "GamesService", "GameStateListener", "GameModeListener", "GameModeCallback",
+    "GameDashboardOverlay", "GameOptimization", "GamePerformance", "GameBatteryMode",
+    "GamePerformanceMode", "GameStandardMode", "GameCustomMode", "GameModeConfig",
+    "GameInterventionConfig", "GameModeSettings", "GameDashboardSettings", "GameOverlayService",
+    "GameManagerService", "AndroidGame", "getGameMode", "setGameMode",
+    "setGameState", "getGameModeInfo", "updateGameModeConfiguration", "getGameModeConfiguration",
+    "isGameModeEnabled", "setGameModeEnabled", "supportsBatteryGameMode", "supportsPerformanceGameMode",
+    "supportsCustomGameMode", "isGame", "gameMode", "gameState",
+    "selectedGameMode", "downscaleFactor", "fpsThrottle", "isGameDashboardEnabled",
+    "openGameDashboard", "showGameDashboard", "hideGameDashboard", "gameDashboard",
+    "gameOverlay", "GAME_MODE_UNSUPPORTED", "GAME_MODE_STANDARD", "GAME_MODE_PERFORMANCE",
+    "GAME_MODE_BATTERY", "GAME_MODE_CUSTOM", "GAME_SERVICE", "MANAGE_GAME_MODE",
+    "CATEGORY_GAME", "FLAG_IS_GAME", "MODE_NONE", "MODE_CONTENT",
+    "MODE_GAMEPLAY_INTERRUPTIBLE", "MODE_GAMEPLAY_UNINTERRUPTIBLE", "GAME_MODE_CONFIG", "GAME_DASHBOARD",
+    "GameOptimizationWidget", "GameModeWidget", "GameDashboardWidget", "setGameModeConfig",
+    "getGameState", "setGameDashboard", "isGameDashboardSupported"
+)
+
+/** Game mode words beside the previous audit set. (v0.1.415 game mode audit). */
+internal val SCALA_GAMEMODE_WORDS = SCALA_DIGITALKEY_WORDS + setOf(
+    "GameManager", "GameState", "GameMode", "GameModeInfo",
+    "GameModeConfiguration", "GameModeIntervention", "GameDashboard", "GameOverlay",
+    "GameTool", "GameTools", "GameSession", "GameService",
+    "GamesService", "GameStateListener", "GameModeListener", "GameModeCallback",
+    "GameDashboardOverlay", "GameOptimization", "GamePerformance", "GameBatteryMode",
+    "GamePerformanceMode", "GameStandardMode", "GameCustomMode", "GameModeConfig",
+    "GameInterventionConfig", "GameModeSettings", "GameDashboardSettings", "GameOverlayService",
+    "GameManagerService", "AndroidGame", "getGameMode", "setGameMode",
+    "setGameState", "getGameModeInfo", "updateGameModeConfiguration", "getGameModeConfiguration",
+    "isGameModeEnabled", "setGameModeEnabled", "supportsBatteryGameMode", "supportsPerformanceGameMode",
+    "supportsCustomGameMode", "isGame", "gameMode", "gameState",
+    "selectedGameMode", "downscaleFactor", "fpsThrottle", "isGameDashboardEnabled",
+    "openGameDashboard", "showGameDashboard", "hideGameDashboard", "gameDashboard",
+    "gameOverlay", "GAME_MODE_UNSUPPORTED", "GAME_MODE_STANDARD", "GAME_MODE_PERFORMANCE",
+    "GAME_MODE_BATTERY", "GAME_MODE_CUSTOM", "GAME_SERVICE", "MANAGE_GAME_MODE",
+    "CATEGORY_GAME", "FLAG_IS_GAME", "MODE_NONE", "MODE_CONTENT",
+    "MODE_GAMEPLAY_INTERRUPTIBLE", "MODE_GAMEPLAY_UNINTERRUPTIBLE", "GAME_MODE_CONFIG", "GAME_DASHBOARD",
+    "GameOptimizationWidget", "GameModeWidget", "GameDashboardWidget", "setGameModeConfig",
+    "getGameState", "setGameDashboard", "isGameDashboardSupported"
+)
+
+/** Game mode words beside the previous audit set. (v0.1.415 game mode audit). */
+internal val GROOVY_GAMEMODE_WORDS = GROOVY_DIGITALKEY_WORDS + setOf(
+    "GameManager", "GameState", "GameMode", "GameModeInfo",
+    "GameModeConfiguration", "GameModeIntervention", "GameDashboard", "GameOverlay",
+    "GameTool", "GameTools", "GameSession", "GameService",
+    "GamesService", "GameStateListener", "GameModeListener", "GameModeCallback",
+    "GameDashboardOverlay", "GameOptimization", "GamePerformance", "GameBatteryMode",
+    "GamePerformanceMode", "GameStandardMode", "GameCustomMode", "GameModeConfig",
+    "GameInterventionConfig", "GameModeSettings", "GameDashboardSettings", "GameOverlayService",
+    "GameManagerService", "AndroidGame", "getGameMode", "setGameMode",
+    "setGameState", "getGameModeInfo", "updateGameModeConfiguration", "getGameModeConfiguration",
+    "isGameModeEnabled", "setGameModeEnabled", "supportsBatteryGameMode", "supportsPerformanceGameMode",
+    "supportsCustomGameMode", "isGame", "gameMode", "gameState",
+    "selectedGameMode", "downscaleFactor", "fpsThrottle", "isGameDashboardEnabled",
+    "openGameDashboard", "showGameDashboard", "hideGameDashboard", "gameDashboard",
+    "gameOverlay", "GAME_MODE_UNSUPPORTED", "GAME_MODE_STANDARD", "GAME_MODE_PERFORMANCE",
+    "GAME_MODE_BATTERY", "GAME_MODE_CUSTOM", "GAME_SERVICE", "MANAGE_GAME_MODE",
+    "CATEGORY_GAME", "FLAG_IS_GAME", "MODE_NONE", "MODE_CONTENT",
+    "MODE_GAMEPLAY_INTERRUPTIBLE", "MODE_GAMEPLAY_UNINTERRUPTIBLE", "GAME_MODE_CONFIG", "GAME_DASHBOARD",
+    "GameOptimizationWidget", "GameModeWidget", "GameDashboardWidget", "setGameModeConfig",
+    "getGameState", "setGameDashboard", "isGameDashboardSupported"
+)
