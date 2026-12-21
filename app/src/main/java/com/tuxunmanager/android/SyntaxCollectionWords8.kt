@@ -1207,3 +1207,83 @@ internal val GROOVY_SATELLITE_WORDS = GROOVY_ESIM_WORDS + setOf(
     "EMERGENCY_SERVICE_CATEGORY_FIRE_BRIGADE", "EMERGENCY_SERVICE_CATEGORY_MARINE_GUARD", "EMERGENCY_SERVICE_CATEGORY_MIEC", "EMERGENCY_SERVICE_CATEGORY_MOUNTAIN_RESCUE",
     "EMERGENCY_SERVICE_CATEGORY_POLICE", "EMERGENCY_SERVICE_CATEGORY_UNSPECIFIED", "STATE_EMERGENCY_ONLY"
 )
+
+/** Find-device words beside the previous audit set. (v0.1.406 find-device audit). */
+internal val KOTLIN_FINDDEVICE_WORDS = KOTLIN_SATELLITE_WORDS + setOf(
+    "FindMyDevice", "FindHub", "FinderNetwork", "FindMyDeviceNetwork",
+    "FindHubNetwork", "OfflineFinding", "TheftDetectionLock", "OfflineDeviceLock",
+    "RemoteLock", "LostMode", "TheftProtection", "LostDeviceProtection",
+    "StartLostModeParams", "StartLostModeStatus", "StopLostModeStatus", "PersistentDataBlockManager",
+    "UnknownTrackerAlert", "UnknownTrackerAlerts", "TrackerAlert", "DeviceFinder",
+    "DeviceFinders", "FindMyPhone", "SecureDevice", "MarkAsLost",
+    "remoteLock", "theftDetection", "offlineFinding", "findMyDevice",
+    "markAsLost", "secureDevice", "eraseDevice", "locateDevice",
+    "ringDevice", "isFindMyDeviceEnabled", "setFindMyDeviceEnabled", "isTheftDetectionLockEnabled",
+    "setTheftDetectionLockEnabled", "isRemoteLockEnabled", "isOfflineFindingEnabled", "setOfflineFindingEnabled",
+    "isLostModeEnabled", "startLostMode", "stopLostMode", "isFactoryResetProtectionActive",
+    "isFactoryResetProtectionEnabled", "getFactoryResetProtectionAccounts", "setFactoryResetProtectionAccounts", "setFactoryResetProtectionEnabled",
+    "isFactoryResetProtectionPolicySupported", "ACTION_FIND_MY_DEVICE", "ACTION_FIND_HUB", "ACTION_THEFT_DETECTION_LOCK",
+    "ACTION_REMOTE_LOCK", "ACTION_OFFLINE_DEVICE_LOCK", "ACTION_LOST_MODE", "START_LOST_MODE",
+    "STOP_LOST_MODE", "FEATURE_FIND_MY_DEVICE", "FIND_MY_DEVICE_SERVICE", "ACTION_RESET_PROTECTION_POLICY_CHANGED",
+    "MANAGE_FACTORY_RESET_PROTECTION"
+)
+
+/** Find-device words beside the previous audit set. (v0.1.406 find-device audit). */
+internal val JAVA_FINDDEVICE_WORDS = JAVA_SATELLITE_WORDS + setOf(
+    "FindMyDevice", "FindHub", "FinderNetwork", "FindMyDeviceNetwork",
+    "FindHubNetwork", "OfflineFinding", "TheftDetectionLock", "OfflineDeviceLock",
+    "RemoteLock", "LostMode", "TheftProtection", "LostDeviceProtection",
+    "StartLostModeParams", "StartLostModeStatus", "StopLostModeStatus", "PersistentDataBlockManager",
+    "UnknownTrackerAlert", "UnknownTrackerAlerts", "TrackerAlert", "DeviceFinder",
+    "DeviceFinders", "FindMyPhone", "SecureDevice", "MarkAsLost",
+    "remoteLock", "theftDetection", "offlineFinding", "findMyDevice",
+    "markAsLost", "secureDevice", "eraseDevice", "locateDevice",
+    "ringDevice", "isFindMyDeviceEnabled", "setFindMyDeviceEnabled", "isTheftDetectionLockEnabled",
+    "setTheftDetectionLockEnabled", "isRemoteLockEnabled", "isOfflineFindingEnabled", "setOfflineFindingEnabled",
+    "isLostModeEnabled", "startLostMode", "stopLostMode", "isFactoryResetProtectionActive",
+    "isFactoryResetProtectionEnabled", "getFactoryResetProtectionAccounts", "setFactoryResetProtectionAccounts", "setFactoryResetProtectionEnabled",
+    "isFactoryResetProtectionPolicySupported", "ACTION_FIND_MY_DEVICE", "ACTION_FIND_HUB", "ACTION_THEFT_DETECTION_LOCK",
+    "ACTION_REMOTE_LOCK", "ACTION_OFFLINE_DEVICE_LOCK", "ACTION_LOST_MODE", "START_LOST_MODE",
+    "STOP_LOST_MODE", "FEATURE_FIND_MY_DEVICE", "FIND_MY_DEVICE_SERVICE", "ACTION_RESET_PROTECTION_POLICY_CHANGED",
+    "MANAGE_FACTORY_RESET_PROTECTION"
+)
+
+/** Find-device words beside the previous audit set. (v0.1.406 find-device audit). */
+internal val SCALA_FINDDEVICE_WORDS = SCALA_SATELLITE_WORDS + setOf(
+    "FindMyDevice", "FindHub", "FinderNetwork", "FindMyDeviceNetwork",
+    "FindHubNetwork", "OfflineFinding", "TheftDetectionLock", "OfflineDeviceLock",
+    "RemoteLock", "LostMode", "TheftProtection", "LostDeviceProtection",
+    "StartLostModeParams", "StartLostModeStatus", "StopLostModeStatus", "PersistentDataBlockManager",
+    "UnknownTrackerAlert", "UnknownTrackerAlerts", "TrackerAlert", "DeviceFinder",
+    "DeviceFinders", "FindMyPhone", "SecureDevice", "MarkAsLost",
+    "remoteLock", "theftDetection", "offlineFinding", "findMyDevice",
+    "markAsLost", "secureDevice", "eraseDevice", "locateDevice",
+    "ringDevice", "isFindMyDeviceEnabled", "setFindMyDeviceEnabled", "isTheftDetectionLockEnabled",
+    "setTheftDetectionLockEnabled", "isRemoteLockEnabled", "isOfflineFindingEnabled", "setOfflineFindingEnabled",
+    "isLostModeEnabled", "startLostMode", "stopLostMode", "isFactoryResetProtectionActive",
+    "isFactoryResetProtectionEnabled", "getFactoryResetProtectionAccounts", "setFactoryResetProtectionAccounts", "setFactoryResetProtectionEnabled",
+    "isFactoryResetProtectionPolicySupported", "ACTION_FIND_MY_DEVICE", "ACTION_FIND_HUB", "ACTION_THEFT_DETECTION_LOCK",
+    "ACTION_REMOTE_LOCK", "ACTION_OFFLINE_DEVICE_LOCK", "ACTION_LOST_MODE", "START_LOST_MODE",
+    "STOP_LOST_MODE", "FEATURE_FIND_MY_DEVICE", "FIND_MY_DEVICE_SERVICE", "ACTION_RESET_PROTECTION_POLICY_CHANGED",
+    "MANAGE_FACTORY_RESET_PROTECTION"
+)
+
+/** Find-device words beside the previous audit set. (v0.1.406 find-device audit). */
+internal val GROOVY_FINDDEVICE_WORDS = GROOVY_SATELLITE_WORDS + setOf(
+    "FindMyDevice", "FindHub", "FinderNetwork", "FindMyDeviceNetwork",
+    "FindHubNetwork", "OfflineFinding", "TheftDetectionLock", "OfflineDeviceLock",
+    "RemoteLock", "LostMode", "TheftProtection", "LostDeviceProtection",
+    "StartLostModeParams", "StartLostModeStatus", "StopLostModeStatus", "PersistentDataBlockManager",
+    "UnknownTrackerAlert", "UnknownTrackerAlerts", "TrackerAlert", "DeviceFinder",
+    "DeviceFinders", "FindMyPhone", "SecureDevice", "MarkAsLost",
+    "remoteLock", "theftDetection", "offlineFinding", "findMyDevice",
+    "markAsLost", "secureDevice", "eraseDevice", "locateDevice",
+    "ringDevice", "isFindMyDeviceEnabled", "setFindMyDeviceEnabled", "isTheftDetectionLockEnabled",
+    "setTheftDetectionLockEnabled", "isRemoteLockEnabled", "isOfflineFindingEnabled", "setOfflineFindingEnabled",
+    "isLostModeEnabled", "startLostMode", "stopLostMode", "isFactoryResetProtectionActive",
+    "isFactoryResetProtectionEnabled", "getFactoryResetProtectionAccounts", "setFactoryResetProtectionAccounts", "setFactoryResetProtectionEnabled",
+    "isFactoryResetProtectionPolicySupported", "ACTION_FIND_MY_DEVICE", "ACTION_FIND_HUB", "ACTION_THEFT_DETECTION_LOCK",
+    "ACTION_REMOTE_LOCK", "ACTION_OFFLINE_DEVICE_LOCK", "ACTION_LOST_MODE", "START_LOST_MODE",
+    "STOP_LOST_MODE", "FEATURE_FIND_MY_DEVICE", "FIND_MY_DEVICE_SERVICE", "ACTION_RESET_PROTECTION_POLICY_CHANGED",
+    "MANAGE_FACTORY_RESET_PROTECTION"
+)
