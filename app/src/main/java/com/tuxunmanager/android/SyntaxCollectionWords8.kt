@@ -1435,3 +1435,71 @@ internal val GROOVY_HCE_WORDS = GROOVY_SENSITIVENOTIF_WORDS + setOf(
     "HostCardEmulationService", "ApduService", "ApduCommand", "ApduResponse",
     "CommandApdu", "ResponseApdu", "NfcManager", "onDeactivated"
 )
+
+/** Integrity words beside the previous audit set. (v0.1.409 integrity audit). */
+internal val KOTLIN_INTEGRITY_WORDS = KOTLIN_HCE_WORDS + setOf(
+    "IntegrityDialogTypeCode", "IntegrityDialogResponseCode", "StandardIntegrityDialogRequest", "SafetyNet",
+    "SafetyNetApi", "AttestationResponse", "decodeIntegrityToken", "setIntegrityTokenResponse",
+    "setStandardIntegrityResponse", "getDialogResponseCode", "showDialog", "verifyWithRecaptcha",
+    "appRecognitionVerdict", "deviceRecognitionVerdict", "appLicensingVerdict", "appAccessRiskVerdict",
+    "playProtectVerdict", "certificateSha256Digest", "requestPackageName", "recentDeviceActivity",
+    "deviceActivityLevel", "MEETS_DEVICE_INTEGRITY", "MEETS_BASIC_INTEGRITY", "MEETS_STRONG_INTEGRITY",
+    "MEETS_VIRTUAL_INTEGRITY", "PLAY_RECOGNIZED", "UNRECOGNIZED_VERSION", "UNLICENSED",
+    "API_NOT_AVAILABLE", "NETWORK_ERROR", "PLAY_STORE_ACCOUNT_NOT_FOUND", "APP_NOT_INSTALLED",
+    "PLAY_STORE_VERSION_OUTDATED", "PLAY_SERVICES_VERSION_OUTDATED", "CLOUD_PROJECT_NUMBER_IS_INVALID", "NONCE_TOO_SHORT",
+    "NONCE_TOO_LONG", "NONCE_IS_NOT_BASE64", "CLIENT_TRANSIENT_ERROR", "REQUEST_HASH_TOO_LONG",
+    "GET_LICENSED", "GET_INTEGRITY", "DIALOG_SUCCESSFUL", "DIALOG_CANCELLED",
+    "DIALOG_FAILED", "DIALOG_UNAVAILABLE", "KeyAttestation", "DeviceAttestation",
+    "appIntegrity", "deviceIntegrity", "accountDetails", "environmentDetails"
+)
+
+/** Integrity words beside the previous audit set. (v0.1.409 integrity audit). */
+internal val JAVA_INTEGRITY_WORDS = JAVA_HCE_WORDS + setOf(
+    "IntegrityDialogTypeCode", "IntegrityDialogResponseCode", "StandardIntegrityDialogRequest", "SafetyNet",
+    "SafetyNetApi", "AttestationResponse", "decodeIntegrityToken", "setIntegrityTokenResponse",
+    "setStandardIntegrityResponse", "getDialogResponseCode", "showDialog", "verifyWithRecaptcha",
+    "appRecognitionVerdict", "deviceRecognitionVerdict", "appLicensingVerdict", "appAccessRiskVerdict",
+    "playProtectVerdict", "certificateSha256Digest", "requestPackageName", "recentDeviceActivity",
+    "deviceActivityLevel", "MEETS_DEVICE_INTEGRITY", "MEETS_BASIC_INTEGRITY", "MEETS_STRONG_INTEGRITY",
+    "MEETS_VIRTUAL_INTEGRITY", "PLAY_RECOGNIZED", "UNRECOGNIZED_VERSION", "UNLICENSED",
+    "API_NOT_AVAILABLE", "NETWORK_ERROR", "PLAY_STORE_ACCOUNT_NOT_FOUND", "APP_NOT_INSTALLED",
+    "PLAY_STORE_VERSION_OUTDATED", "PLAY_SERVICES_VERSION_OUTDATED", "CLOUD_PROJECT_NUMBER_IS_INVALID", "NONCE_TOO_SHORT",
+    "NONCE_TOO_LONG", "NONCE_IS_NOT_BASE64", "CLIENT_TRANSIENT_ERROR", "REQUEST_HASH_TOO_LONG",
+    "GET_LICENSED", "GET_INTEGRITY", "DIALOG_SUCCESSFUL", "DIALOG_CANCELLED",
+    "DIALOG_FAILED", "DIALOG_UNAVAILABLE", "KeyAttestation", "DeviceAttestation",
+    "appIntegrity", "deviceIntegrity", "accountDetails", "environmentDetails"
+)
+
+/** Integrity words beside the previous audit set. (v0.1.409 integrity audit). */
+internal val SCALA_INTEGRITY_WORDS = SCALA_HCE_WORDS + setOf(
+    "IntegrityDialogTypeCode", "IntegrityDialogResponseCode", "StandardIntegrityDialogRequest", "SafetyNet",
+    "SafetyNetApi", "AttestationResponse", "decodeIntegrityToken", "setIntegrityTokenResponse",
+    "setStandardIntegrityResponse", "getDialogResponseCode", "showDialog", "verifyWithRecaptcha",
+    "appRecognitionVerdict", "deviceRecognitionVerdict", "appLicensingVerdict", "appAccessRiskVerdict",
+    "playProtectVerdict", "certificateSha256Digest", "requestPackageName", "recentDeviceActivity",
+    "deviceActivityLevel", "MEETS_DEVICE_INTEGRITY", "MEETS_BASIC_INTEGRITY", "MEETS_STRONG_INTEGRITY",
+    "MEETS_VIRTUAL_INTEGRITY", "PLAY_RECOGNIZED", "UNRECOGNIZED_VERSION", "UNLICENSED",
+    "API_NOT_AVAILABLE", "NETWORK_ERROR", "PLAY_STORE_ACCOUNT_NOT_FOUND", "APP_NOT_INSTALLED",
+    "PLAY_STORE_VERSION_OUTDATED", "PLAY_SERVICES_VERSION_OUTDATED", "CLOUD_PROJECT_NUMBER_IS_INVALID", "NONCE_TOO_SHORT",
+    "NONCE_TOO_LONG", "NONCE_IS_NOT_BASE64", "CLIENT_TRANSIENT_ERROR", "REQUEST_HASH_TOO_LONG",
+    "GET_LICENSED", "GET_INTEGRITY", "DIALOG_SUCCESSFUL", "DIALOG_CANCELLED",
+    "DIALOG_FAILED", "DIALOG_UNAVAILABLE", "KeyAttestation", "DeviceAttestation",
+    "appIntegrity", "deviceIntegrity", "accountDetails", "environmentDetails"
+)
+
+/** Integrity words beside the previous audit set. (v0.1.409 integrity audit). */
+internal val GROOVY_INTEGRITY_WORDS = GROOVY_HCE_WORDS + setOf(
+    "IntegrityDialogTypeCode", "IntegrityDialogResponseCode", "StandardIntegrityDialogRequest", "SafetyNet",
+    "SafetyNetApi", "AttestationResponse", "decodeIntegrityToken", "setIntegrityTokenResponse",
+    "setStandardIntegrityResponse", "getDialogResponseCode", "showDialog", "verifyWithRecaptcha",
+    "appRecognitionVerdict", "deviceRecognitionVerdict", "appLicensingVerdict", "appAccessRiskVerdict",
+    "playProtectVerdict", "certificateSha256Digest", "requestPackageName", "recentDeviceActivity",
+    "deviceActivityLevel", "MEETS_DEVICE_INTEGRITY", "MEETS_BASIC_INTEGRITY", "MEETS_STRONG_INTEGRITY",
+    "MEETS_VIRTUAL_INTEGRITY", "PLAY_RECOGNIZED", "UNRECOGNIZED_VERSION", "UNLICENSED",
+    "API_NOT_AVAILABLE", "NETWORK_ERROR", "PLAY_STORE_ACCOUNT_NOT_FOUND", "APP_NOT_INSTALLED",
+    "PLAY_STORE_VERSION_OUTDATED", "PLAY_SERVICES_VERSION_OUTDATED", "CLOUD_PROJECT_NUMBER_IS_INVALID", "NONCE_TOO_SHORT",
+    "NONCE_TOO_LONG", "NONCE_IS_NOT_BASE64", "CLIENT_TRANSIENT_ERROR", "REQUEST_HASH_TOO_LONG",
+    "GET_LICENSED", "GET_INTEGRITY", "DIALOG_SUCCESSFUL", "DIALOG_CANCELLED",
+    "DIALOG_FAILED", "DIALOG_UNAVAILABLE", "KeyAttestation", "DeviceAttestation",
+    "appIntegrity", "deviceIntegrity", "accountDetails", "environmentDetails"
+)
