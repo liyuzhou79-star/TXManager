@@ -1367,3 +1367,71 @@ internal val GROOVY_SENSITIVENOTIF_WORDS = GROOVY_FINDDEVICE_WORDS + setOf(
     "ACTION_SENSITIVE_NOTIFICATION_SETTINGS", "EXTRA_NOTIFICATION_VISIBILITY", "FEATURE_SENSITIVE_NOTIFICATIONS", "NOTIFICATION_PRIVACY_SERVICE",
     "SENSITIVE_NOTIFICATION_SERVICE"
 )
+
+/** HCE words beside the previous audit set. (v0.1.408 hce audit). */
+internal val KOTLIN_HCE_WORDS = KOTLIN_SENSITIVENOTIF_WORDS + setOf(
+    "HostApduService", "OffHostApduService", "CardEmulation", "NfcFCardEmulation",
+    "AidGroup", "processCommandApdu", "sendResponseApdu", "notifyUnhandled",
+    "isDefaultServiceForCategory", "isDefaultServiceForAid", "setPreferredService", "unsetPreferredService",
+    "getAidsForService", "registerAidsForService", "removeAidsForService", "supportsAidPrefixRegistration",
+    "setOffHostForService", "getOffHostForService", "getSelectionModeForCategory", "isCategorySupported",
+    "getAids", "getCategory", "setCategoryForNextTap", "setNfcid2ForService",
+    "getNfcid2ForService", "registerSystemCodeForService", "unregisterSystemCodeForService", "getSystemCodeForService",
+    "isDefaultServiceForSystemCode", "FEATURE_NFC_HOST_CARD_EMULATION", "FEATURE_NFC_OFF_HOST_CARD_EMULATION", "FEATURE_NFC_HOST_CARD_EMULATION_NFCF",
+    "ACTION_CHANGE_DEFAULT", "ACTION_CHANGE_OFFHOST_DEFAULT", "CATEGORY_PAYMENT", "CATEGORY_OTHER",
+    "EXTRA_CATEGORY", "EXTRA_SERVICE_COMPONENT", "SELECTION_MODE_PREFER_DEFAULT", "SELECTION_MODE_ASK_IF_CONFLICT",
+    "SELECTION_MODE_ALWAYS_ASK", "DEACTIVATION_LINK_LOSS", "DEACTIVATION_DESELECTED", "HostCardEmulation",
+    "HostCardEmulationService", "ApduService", "ApduCommand", "ApduResponse",
+    "CommandApdu", "ResponseApdu", "NfcManager", "onDeactivated"
+)
+
+/** HCE words beside the previous audit set. (v0.1.408 hce audit). */
+internal val JAVA_HCE_WORDS = JAVA_SENSITIVENOTIF_WORDS + setOf(
+    "HostApduService", "OffHostApduService", "CardEmulation", "NfcFCardEmulation",
+    "AidGroup", "processCommandApdu", "sendResponseApdu", "notifyUnhandled",
+    "isDefaultServiceForCategory", "isDefaultServiceForAid", "setPreferredService", "unsetPreferredService",
+    "getAidsForService", "registerAidsForService", "removeAidsForService", "supportsAidPrefixRegistration",
+    "setOffHostForService", "getOffHostForService", "getSelectionModeForCategory", "isCategorySupported",
+    "getAids", "getCategory", "setCategoryForNextTap", "setNfcid2ForService",
+    "getNfcid2ForService", "registerSystemCodeForService", "unregisterSystemCodeForService", "getSystemCodeForService",
+    "isDefaultServiceForSystemCode", "FEATURE_NFC_HOST_CARD_EMULATION", "FEATURE_NFC_OFF_HOST_CARD_EMULATION", "FEATURE_NFC_HOST_CARD_EMULATION_NFCF",
+    "ACTION_CHANGE_DEFAULT", "ACTION_CHANGE_OFFHOST_DEFAULT", "CATEGORY_PAYMENT", "CATEGORY_OTHER",
+    "EXTRA_CATEGORY", "EXTRA_SERVICE_COMPONENT", "SELECTION_MODE_PREFER_DEFAULT", "SELECTION_MODE_ASK_IF_CONFLICT",
+    "SELECTION_MODE_ALWAYS_ASK", "DEACTIVATION_LINK_LOSS", "DEACTIVATION_DESELECTED", "HostCardEmulation",
+    "HostCardEmulationService", "ApduService", "ApduCommand", "ApduResponse",
+    "CommandApdu", "ResponseApdu", "NfcManager", "onDeactivated"
+)
+
+/** HCE words beside the previous audit set. (v0.1.408 hce audit). */
+internal val SCALA_HCE_WORDS = SCALA_SENSITIVENOTIF_WORDS + setOf(
+    "HostApduService", "OffHostApduService", "CardEmulation", "NfcFCardEmulation",
+    "AidGroup", "processCommandApdu", "sendResponseApdu", "notifyUnhandled",
+    "isDefaultServiceForCategory", "isDefaultServiceForAid", "setPreferredService", "unsetPreferredService",
+    "getAidsForService", "registerAidsForService", "removeAidsForService", "supportsAidPrefixRegistration",
+    "setOffHostForService", "getOffHostForService", "getSelectionModeForCategory", "isCategorySupported",
+    "getAids", "getCategory", "setCategoryForNextTap", "setNfcid2ForService",
+    "getNfcid2ForService", "registerSystemCodeForService", "unregisterSystemCodeForService", "getSystemCodeForService",
+    "isDefaultServiceForSystemCode", "FEATURE_NFC_HOST_CARD_EMULATION", "FEATURE_NFC_OFF_HOST_CARD_EMULATION", "FEATURE_NFC_HOST_CARD_EMULATION_NFCF",
+    "ACTION_CHANGE_DEFAULT", "ACTION_CHANGE_OFFHOST_DEFAULT", "CATEGORY_PAYMENT", "CATEGORY_OTHER",
+    "EXTRA_CATEGORY", "EXTRA_SERVICE_COMPONENT", "SELECTION_MODE_PREFER_DEFAULT", "SELECTION_MODE_ASK_IF_CONFLICT",
+    "SELECTION_MODE_ALWAYS_ASK", "DEACTIVATION_LINK_LOSS", "DEACTIVATION_DESELECTED", "HostCardEmulation",
+    "HostCardEmulationService", "ApduService", "ApduCommand", "ApduResponse",
+    "CommandApdu", "ResponseApdu", "NfcManager", "onDeactivated"
+)
+
+/** HCE words beside the previous audit set. (v0.1.408 hce audit). */
+internal val GROOVY_HCE_WORDS = GROOVY_SENSITIVENOTIF_WORDS + setOf(
+    "HostApduService", "OffHostApduService", "CardEmulation", "NfcFCardEmulation",
+    "AidGroup", "processCommandApdu", "sendResponseApdu", "notifyUnhandled",
+    "isDefaultServiceForCategory", "isDefaultServiceForAid", "setPreferredService", "unsetPreferredService",
+    "getAidsForService", "registerAidsForService", "removeAidsForService", "supportsAidPrefixRegistration",
+    "setOffHostForService", "getOffHostForService", "getSelectionModeForCategory", "isCategorySupported",
+    "getAids", "getCategory", "setCategoryForNextTap", "setNfcid2ForService",
+    "getNfcid2ForService", "registerSystemCodeForService", "unregisterSystemCodeForService", "getSystemCodeForService",
+    "isDefaultServiceForSystemCode", "FEATURE_NFC_HOST_CARD_EMULATION", "FEATURE_NFC_OFF_HOST_CARD_EMULATION", "FEATURE_NFC_HOST_CARD_EMULATION_NFCF",
+    "ACTION_CHANGE_DEFAULT", "ACTION_CHANGE_OFFHOST_DEFAULT", "CATEGORY_PAYMENT", "CATEGORY_OTHER",
+    "EXTRA_CATEGORY", "EXTRA_SERVICE_COMPONENT", "SELECTION_MODE_PREFER_DEFAULT", "SELECTION_MODE_ASK_IF_CONFLICT",
+    "SELECTION_MODE_ALWAYS_ASK", "DEACTIVATION_LINK_LOSS", "DEACTIVATION_DESELECTED", "HostCardEmulation",
+    "HostCardEmulationService", "ApduService", "ApduCommand", "ApduResponse",
+    "CommandApdu", "ResponseApdu", "NfcManager", "onDeactivated"
+)
