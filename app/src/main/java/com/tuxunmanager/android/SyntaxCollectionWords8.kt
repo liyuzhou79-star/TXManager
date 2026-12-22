@@ -2103,3 +2103,99 @@ internal val GROOVY_PIP_WORDS = GROOVY_GAMEMODE_WORDS + setOf(
     "aspectRatio", "sourceRectHint", "closeAction", "expandedAspectRatio",
     "subTitle", "setOverlayActions", "PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED"
 )
+
+/** Baseline profile words beside the previous audit set. (v0.1.417 baseline profile audit). */
+internal val KOTLIN_BASELINE_WORDS = KOTLIN_PIP_WORDS + setOf(
+    "MacrobenchmarkRule", "BenchmarkRule", "BenchmarkState", "BaselineProfileMode",
+    "CompilationStatus", "PerfettoTrace", "PerfettoTraceProcessor", "UiDevice",
+    "UiObject", "UiObject2", "UiSelector", "BySelector",
+    "Until", "Configurator", "UiWatcher", "UiScrollable",
+    "UiCollection", "UiObjectNotFoundException", "PowerCategory", "FrameOverrunMetric",
+    "UseIfAvailable", "collectBaselineProfile", "measureRepeated", "measureRepeatedSync",
+    "keepRunning", "waitForIdle", "startActivityAndWait", "pressHome",
+    "pressBack", "pressRecentApps", "killProcess", "isProfileCompiled",
+    "getCompilationStatusAsync", "includeInStartupProfile", "warmupIterations", "stableIterations",
+    "maxIterations", "outputFilePrefix", "filterPredicate", "baselineProfileMode",
+    "compilationMode", "startupMode", "targetPackageName", "findObject",
+    "findObjects", "hasObject", "waitForWindowUpdate", "dumpWindowHierarchy",
+    "takeScreenshot", "registerWatcher", "runWatchers", "removeWatcher",
+    "setCompressedLayoutHierarchy", "getCurrentPackageName", "freezeRotation", "unfreezeRotation",
+    "setOrientationNatural", "setOrientationLeft", "setOrientationRight", "scrollIntoView",
+    "waitForExists", "waitUntilGone", "getVisibleBounds", "getVisibleCenter",
+    "isCheckable", "isClickable", "isLongClickable", "clearTextField",
+    "getResourceName", "textContains", "textStartsWith", "textMatches",
+    "scrollUntil", "swipeUntil", "clickAndWait", "setGestureMargins",
+    "newWindow", "windowTitle", "scrollStateChanged", "enabledChanged"
+)
+
+/** Baseline profile words beside the previous audit set. (v0.1.417 baseline profile audit). */
+internal val JAVA_BASELINE_WORDS = JAVA_PIP_WORDS + setOf(
+    "MacrobenchmarkRule", "BenchmarkRule", "BenchmarkState", "BaselineProfileMode",
+    "CompilationStatus", "PerfettoTrace", "PerfettoTraceProcessor", "UiDevice",
+    "UiObject", "UiObject2", "UiSelector", "BySelector",
+    "Until", "Configurator", "UiWatcher", "UiScrollable",
+    "UiCollection", "UiObjectNotFoundException", "PowerCategory", "FrameOverrunMetric",
+    "UseIfAvailable", "collectBaselineProfile", "measureRepeated", "measureRepeatedSync",
+    "keepRunning", "waitForIdle", "startActivityAndWait", "pressHome",
+    "pressBack", "pressRecentApps", "killProcess", "isProfileCompiled",
+    "getCompilationStatusAsync", "includeInStartupProfile", "warmupIterations", "stableIterations",
+    "maxIterations", "outputFilePrefix", "filterPredicate", "baselineProfileMode",
+    "compilationMode", "startupMode", "targetPackageName", "findObject",
+    "findObjects", "hasObject", "waitForWindowUpdate", "dumpWindowHierarchy",
+    "takeScreenshot", "registerWatcher", "runWatchers", "removeWatcher",
+    "setCompressedLayoutHierarchy", "getCurrentPackageName", "freezeRotation", "unfreezeRotation",
+    "setOrientationNatural", "setOrientationLeft", "setOrientationRight", "scrollIntoView",
+    "waitForExists", "waitUntilGone", "getVisibleBounds", "getVisibleCenter",
+    "isCheckable", "isClickable", "isLongClickable", "clearTextField",
+    "getResourceName", "textContains", "textStartsWith", "textMatches",
+    "scrollUntil", "swipeUntil", "clickAndWait", "setGestureMargins",
+    "newWindow", "windowTitle", "scrollStateChanged", "enabledChanged"
+)
+
+/** Baseline profile words beside the previous audit set. (v0.1.417 baseline profile audit). */
+internal val SCALA_BASELINE_WORDS = SCALA_PIP_WORDS + setOf(
+    "MacrobenchmarkRule", "BenchmarkRule", "BenchmarkState", "BaselineProfileMode",
+    "CompilationStatus", "PerfettoTrace", "PerfettoTraceProcessor", "UiDevice",
+    "UiObject", "UiObject2", "UiSelector", "BySelector",
+    "Until", "Configurator", "UiWatcher", "UiScrollable",
+    "UiCollection", "UiObjectNotFoundException", "PowerCategory", "FrameOverrunMetric",
+    "UseIfAvailable", "collectBaselineProfile", "measureRepeated", "measureRepeatedSync",
+    "keepRunning", "waitForIdle", "startActivityAndWait", "pressHome",
+    "pressBack", "pressRecentApps", "killProcess", "isProfileCompiled",
+    "getCompilationStatusAsync", "includeInStartupProfile", "warmupIterations", "stableIterations",
+    "maxIterations", "outputFilePrefix", "filterPredicate", "baselineProfileMode",
+    "compilationMode", "startupMode", "targetPackageName", "findObject",
+    "findObjects", "hasObject", "waitForWindowUpdate", "dumpWindowHierarchy",
+    "takeScreenshot", "registerWatcher", "runWatchers", "removeWatcher",
+    "setCompressedLayoutHierarchy", "getCurrentPackageName", "freezeRotation", "unfreezeRotation",
+    "setOrientationNatural", "setOrientationLeft", "setOrientationRight", "scrollIntoView",
+    "waitForExists", "waitUntilGone", "getVisibleBounds", "getVisibleCenter",
+    "isCheckable", "isClickable", "isLongClickable", "clearTextField",
+    "getResourceName", "textContains", "textStartsWith", "textMatches",
+    "scrollUntil", "swipeUntil", "clickAndWait", "setGestureMargins",
+    "newWindow", "windowTitle", "scrollStateChanged", "enabledChanged"
+)
+
+/** Baseline profile words beside the previous audit set. (v0.1.417 baseline profile audit). */
+internal val GROOVY_BASELINE_WORDS = GROOVY_PIP_WORDS + setOf(
+    "MacrobenchmarkRule", "BenchmarkRule", "BenchmarkState", "BaselineProfileMode",
+    "CompilationStatus", "PerfettoTrace", "PerfettoTraceProcessor", "UiDevice",
+    "UiObject", "UiObject2", "UiSelector", "BySelector",
+    "Until", "Configurator", "UiWatcher", "UiScrollable",
+    "UiCollection", "UiObjectNotFoundException", "PowerCategory", "FrameOverrunMetric",
+    "UseIfAvailable", "collectBaselineProfile", "measureRepeated", "measureRepeatedSync",
+    "keepRunning", "waitForIdle", "startActivityAndWait", "pressHome",
+    "pressBack", "pressRecentApps", "killProcess", "isProfileCompiled",
+    "getCompilationStatusAsync", "includeInStartupProfile", "warmupIterations", "stableIterations",
+    "maxIterations", "outputFilePrefix", "filterPredicate", "baselineProfileMode",
+    "compilationMode", "startupMode", "targetPackageName", "findObject",
+    "findObjects", "hasObject", "waitForWindowUpdate", "dumpWindowHierarchy",
+    "takeScreenshot", "registerWatcher", "runWatchers", "removeWatcher",
+    "setCompressedLayoutHierarchy", "getCurrentPackageName", "freezeRotation", "unfreezeRotation",
+    "setOrientationNatural", "setOrientationLeft", "setOrientationRight", "scrollIntoView",
+    "waitForExists", "waitUntilGone", "getVisibleBounds", "getVisibleCenter",
+    "isCheckable", "isClickable", "isLongClickable", "clearTextField",
+    "getResourceName", "textContains", "textStartsWith", "textMatches",
+    "scrollUntil", "swipeUntil", "clickAndWait", "setGestureMargins",
+    "newWindow", "windowTitle", "scrollStateChanged", "enabledChanged"
+)
