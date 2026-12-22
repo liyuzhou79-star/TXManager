@@ -2422,3 +2422,107 @@ internal val GROOVY_LEAUDIO_WORDS = GROOVY_MIDI_WORDS + setOf(
     "getSubgroupSettings", "getContentMetadata", "getCodecSpecificConfig", "getBisIndexes",
     "TYPE_BLE_HEADSET", "TYPE_BLE_SPEAKER", "TYPE_BLE_BROADCAST"
 )
+
+/** Camera extension words beside the previous audit set. (v0.1.420 camera extension audit). */
+internal val KOTLIN_CAMERAEXT_WORDS = KOTLIN_LEAUDIO_WORDS + setOf(
+    "ExtensionsManager", "ExtensionManager", "CameraExtensionCharacteristics", "EXTENSION_NIGHT",
+    "EXTENSION_BOKEH", "EXTENSION_HDR", "EXTENSION_FACE_RETOUCH", "EXTENSION_AUTO",
+    "EXTENSION_NONE", "EXTENSION_MODE_NONE", "EXTENSION_MODE_AUTO", "EXTENSION_MODE_BOKEH",
+    "EXTENSION_MODE_HDR", "EXTENSION_MODE_NIGHT", "EXTENSION_MODE_FACE_RETOUCH", "isExtensionAvailable",
+    "getExtensionStrengthRange", "setExtensionStrength", "getSupportedExtensions", "getExtensionEnabledCameraSelector",
+    "getEstimatedCaptureLatencyRange", "bindToLifecycle", "takePicture", "UltraHdr",
+    "Gainmap", "getGainmap", "setGainmap", "hasGainmap",
+    "isUltraHdr", "setUltraHdr", "getGainmapContents", "setGainmapContents",
+    "getRatioMin", "getRatioMax", "getGamma", "getEpsilonSdr",
+    "getEpsilonHdr", "getDisplayRatioForFullHdr", "getMinDisplayRatioForHdrTransition", "DynamicRange",
+    "DynamicRangeProfiles", "DYNAMIC_RANGE_SDR", "DYNAMIC_RANGE_HDR10", "DYNAMIC_RANGE_HLG10",
+    "DYNAMIC_RANGE_HDR10_PLUS", "DYNAMIC_RANGE_UNSPECIFIED", "getSupportedDynamicRangeProfiles", "setDynamicRangeProfile",
+    "getDynamicRangeProfile", "setDynamicRange", "getDynamicRange", "ENCODING_SDR",
+    "ENCODING_HLG", "ENCODING_HDR10", "ENCODING_HDR10_PLUS", "ENCODING_DOLBY_VISION",
+    "BIT_DEPTH_8_BIT", "BIT_DEPTH_10_BIT", "BIT_DEPTH_UNSPECIFIED", "HLG_10_BIT",
+    "HDR10_10_BIT", "HDR10_PLUS_10_BIT", "DOLBY_VISION_10_BIT", "DOLBY_VISION_8_BIT",
+    "getEncoding", "getBitDepth", "COLOR_MODE_DEFAULT", "COLOR_MODE_WIDE_COLOR_GAMUT",
+    "COLOR_MODE_HDR", "isHdrSdrRatioAvailable", "CONTROL_SCENE_MODE_HDR", "CONTROL_SCENE_MODE_NIGHT",
+    "CONTROL_SCENE_MODE_NIGHT_PORTRAIT", "REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES", "MODE_NIGHT_AUTO", "nightMode",
+    "ExtensionMode", "setExtensionMode", "getExtensionMode", "OUTPUT_FORMAT_JPEG_ULTRA_HDR",
+    "BUFFER_FORMAT_JPEG_ULTRA_HDR", "isJpegUltraHdrSupported", "CAPTURE_MODE_ZERO_SHUTTER_LAG", "OnImageCapturedCallback",
+    "OnImageSavedCallback", "ImageProxy", "OutputFileOptions"
+)
+
+/** Camera extension words beside the previous audit set. (v0.1.420 camera extension audit). */
+internal val JAVA_CAMERAEXT_WORDS = JAVA_LEAUDIO_WORDS + setOf(
+    "ExtensionsManager", "ExtensionManager", "CameraExtensionCharacteristics", "EXTENSION_NIGHT",
+    "EXTENSION_BOKEH", "EXTENSION_HDR", "EXTENSION_FACE_RETOUCH", "EXTENSION_AUTO",
+    "EXTENSION_NONE", "EXTENSION_MODE_NONE", "EXTENSION_MODE_AUTO", "EXTENSION_MODE_BOKEH",
+    "EXTENSION_MODE_HDR", "EXTENSION_MODE_NIGHT", "EXTENSION_MODE_FACE_RETOUCH", "isExtensionAvailable",
+    "getExtensionStrengthRange", "setExtensionStrength", "getSupportedExtensions", "getExtensionEnabledCameraSelector",
+    "getEstimatedCaptureLatencyRange", "bindToLifecycle", "takePicture", "UltraHdr",
+    "Gainmap", "getGainmap", "setGainmap", "hasGainmap",
+    "isUltraHdr", "setUltraHdr", "getGainmapContents", "setGainmapContents",
+    "getRatioMin", "getRatioMax", "getGamma", "getEpsilonSdr",
+    "getEpsilonHdr", "getDisplayRatioForFullHdr", "getMinDisplayRatioForHdrTransition", "DynamicRange",
+    "DynamicRangeProfiles", "DYNAMIC_RANGE_SDR", "DYNAMIC_RANGE_HDR10", "DYNAMIC_RANGE_HLG10",
+    "DYNAMIC_RANGE_HDR10_PLUS", "DYNAMIC_RANGE_UNSPECIFIED", "getSupportedDynamicRangeProfiles", "setDynamicRangeProfile",
+    "getDynamicRangeProfile", "setDynamicRange", "getDynamicRange", "ENCODING_SDR",
+    "ENCODING_HLG", "ENCODING_HDR10", "ENCODING_HDR10_PLUS", "ENCODING_DOLBY_VISION",
+    "BIT_DEPTH_8_BIT", "BIT_DEPTH_10_BIT", "BIT_DEPTH_UNSPECIFIED", "HLG_10_BIT",
+    "HDR10_10_BIT", "HDR10_PLUS_10_BIT", "DOLBY_VISION_10_BIT", "DOLBY_VISION_8_BIT",
+    "getEncoding", "getBitDepth", "COLOR_MODE_DEFAULT", "COLOR_MODE_WIDE_COLOR_GAMUT",
+    "COLOR_MODE_HDR", "isHdrSdrRatioAvailable", "CONTROL_SCENE_MODE_HDR", "CONTROL_SCENE_MODE_NIGHT",
+    "CONTROL_SCENE_MODE_NIGHT_PORTRAIT", "REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES", "MODE_NIGHT_AUTO", "nightMode",
+    "ExtensionMode", "setExtensionMode", "getExtensionMode", "OUTPUT_FORMAT_JPEG_ULTRA_HDR",
+    "BUFFER_FORMAT_JPEG_ULTRA_HDR", "isJpegUltraHdrSupported", "CAPTURE_MODE_ZERO_SHUTTER_LAG", "OnImageCapturedCallback",
+    "OnImageSavedCallback", "ImageProxy", "OutputFileOptions"
+)
+
+/** Camera extension words beside the previous audit set. (v0.1.420 camera extension audit). */
+internal val SCALA_CAMERAEXT_WORDS = SCALA_LEAUDIO_WORDS + setOf(
+    "ExtensionsManager", "ExtensionManager", "CameraExtensionCharacteristics", "EXTENSION_NIGHT",
+    "EXTENSION_BOKEH", "EXTENSION_HDR", "EXTENSION_FACE_RETOUCH", "EXTENSION_AUTO",
+    "EXTENSION_NONE", "EXTENSION_MODE_NONE", "EXTENSION_MODE_AUTO", "EXTENSION_MODE_BOKEH",
+    "EXTENSION_MODE_HDR", "EXTENSION_MODE_NIGHT", "EXTENSION_MODE_FACE_RETOUCH", "isExtensionAvailable",
+    "getExtensionStrengthRange", "setExtensionStrength", "getSupportedExtensions", "getExtensionEnabledCameraSelector",
+    "getEstimatedCaptureLatencyRange", "bindToLifecycle", "takePicture", "UltraHdr",
+    "Gainmap", "getGainmap", "setGainmap", "hasGainmap",
+    "isUltraHdr", "setUltraHdr", "getGainmapContents", "setGainmapContents",
+    "getRatioMin", "getRatioMax", "getGamma", "getEpsilonSdr",
+    "getEpsilonHdr", "getDisplayRatioForFullHdr", "getMinDisplayRatioForHdrTransition", "DynamicRange",
+    "DynamicRangeProfiles", "DYNAMIC_RANGE_SDR", "DYNAMIC_RANGE_HDR10", "DYNAMIC_RANGE_HLG10",
+    "DYNAMIC_RANGE_HDR10_PLUS", "DYNAMIC_RANGE_UNSPECIFIED", "getSupportedDynamicRangeProfiles", "setDynamicRangeProfile",
+    "getDynamicRangeProfile", "setDynamicRange", "getDynamicRange", "ENCODING_SDR",
+    "ENCODING_HLG", "ENCODING_HDR10", "ENCODING_HDR10_PLUS", "ENCODING_DOLBY_VISION",
+    "BIT_DEPTH_8_BIT", "BIT_DEPTH_10_BIT", "BIT_DEPTH_UNSPECIFIED", "HLG_10_BIT",
+    "HDR10_10_BIT", "HDR10_PLUS_10_BIT", "DOLBY_VISION_10_BIT", "DOLBY_VISION_8_BIT",
+    "getEncoding", "getBitDepth", "COLOR_MODE_DEFAULT", "COLOR_MODE_WIDE_COLOR_GAMUT",
+    "COLOR_MODE_HDR", "isHdrSdrRatioAvailable", "CONTROL_SCENE_MODE_HDR", "CONTROL_SCENE_MODE_NIGHT",
+    "CONTROL_SCENE_MODE_NIGHT_PORTRAIT", "REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES", "MODE_NIGHT_AUTO", "nightMode",
+    "ExtensionMode", "setExtensionMode", "getExtensionMode", "OUTPUT_FORMAT_JPEG_ULTRA_HDR",
+    "BUFFER_FORMAT_JPEG_ULTRA_HDR", "isJpegUltraHdrSupported", "CAPTURE_MODE_ZERO_SHUTTER_LAG", "OnImageCapturedCallback",
+    "OnImageSavedCallback", "ImageProxy", "OutputFileOptions"
+)
+
+/** Camera extension words beside the previous audit set. (v0.1.420 camera extension audit). */
+internal val GROOVY_CAMERAEXT_WORDS = GROOVY_LEAUDIO_WORDS + setOf(
+    "ExtensionsManager", "ExtensionManager", "CameraExtensionCharacteristics", "EXTENSION_NIGHT",
+    "EXTENSION_BOKEH", "EXTENSION_HDR", "EXTENSION_FACE_RETOUCH", "EXTENSION_AUTO",
+    "EXTENSION_NONE", "EXTENSION_MODE_NONE", "EXTENSION_MODE_AUTO", "EXTENSION_MODE_BOKEH",
+    "EXTENSION_MODE_HDR", "EXTENSION_MODE_NIGHT", "EXTENSION_MODE_FACE_RETOUCH", "isExtensionAvailable",
+    "getExtensionStrengthRange", "setExtensionStrength", "getSupportedExtensions", "getExtensionEnabledCameraSelector",
+    "getEstimatedCaptureLatencyRange", "bindToLifecycle", "takePicture", "UltraHdr",
+    "Gainmap", "getGainmap", "setGainmap", "hasGainmap",
+    "isUltraHdr", "setUltraHdr", "getGainmapContents", "setGainmapContents",
+    "getRatioMin", "getRatioMax", "getGamma", "getEpsilonSdr",
+    "getEpsilonHdr", "getDisplayRatioForFullHdr", "getMinDisplayRatioForHdrTransition", "DynamicRange",
+    "DynamicRangeProfiles", "DYNAMIC_RANGE_SDR", "DYNAMIC_RANGE_HDR10", "DYNAMIC_RANGE_HLG10",
+    "DYNAMIC_RANGE_HDR10_PLUS", "DYNAMIC_RANGE_UNSPECIFIED", "getSupportedDynamicRangeProfiles", "setDynamicRangeProfile",
+    "getDynamicRangeProfile", "setDynamicRange", "getDynamicRange", "ENCODING_SDR",
+    "ENCODING_HLG", "ENCODING_HDR10", "ENCODING_HDR10_PLUS", "ENCODING_DOLBY_VISION",
+    "BIT_DEPTH_8_BIT", "BIT_DEPTH_10_BIT", "BIT_DEPTH_UNSPECIFIED", "HLG_10_BIT",
+    "HDR10_10_BIT", "HDR10_PLUS_10_BIT", "DOLBY_VISION_10_BIT", "DOLBY_VISION_8_BIT",
+    "getEncoding", "getBitDepth", "COLOR_MODE_DEFAULT", "COLOR_MODE_WIDE_COLOR_GAMUT",
+    "COLOR_MODE_HDR", "isHdrSdrRatioAvailable", "CONTROL_SCENE_MODE_HDR", "CONTROL_SCENE_MODE_NIGHT",
+    "CONTROL_SCENE_MODE_NIGHT_PORTRAIT", "REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES", "MODE_NIGHT_AUTO", "nightMode",
+    "ExtensionMode", "setExtensionMode", "getExtensionMode", "OUTPUT_FORMAT_JPEG_ULTRA_HDR",
+    "BUFFER_FORMAT_JPEG_ULTRA_HDR", "isJpegUltraHdrSupported", "CAPTURE_MODE_ZERO_SHUTTER_LAG", "OnImageCapturedCallback",
+    "OnImageSavedCallback", "ImageProxy", "OutputFileOptions"
+)
