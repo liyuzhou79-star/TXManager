@@ -2199,3 +2199,114 @@ internal val GROOVY_BASELINE_WORDS = GROOVY_PIP_WORDS + setOf(
     "scrollUntil", "swipeUntil", "clickAndWait", "setGestureMargins",
     "newWindow", "windowTitle", "scrollStateChanged", "enabledChanged"
 )
+
+/** MIDI words beside the previous audit set. (v0.1.418 MIDI audit). */
+internal val KOTLIN_MIDI_WORDS = KOTLIN_BASELINE_WORDS + setOf(
+    "MidiManager", "MidiDevice", "MidiDeviceInfo", "MidiInputPort",
+    "MidiOutputPort", "MidiReceiver", "MidiSender", "MidiDeviceService",
+    "MidiUmpDeviceService", "MidiDeviceStatus", "MidiConnection", "PortInfo",
+    "MidiSystem", "MidiChannel", "MidiEvent", "MidiMessage",
+    "ShortMessage", "MetaMessage", "SysexMessage", "Sequencer",
+    "Synthesizer", "Soundbank", "SoundbankResource", "MidiFileFormat",
+    "MidiUnavailableException", "InvalidMidiDataException", "VoiceStatus", "Instrument",
+    "Transmitter", "FEATURE_MIDI", "MIDI_SERVICE", "BIND_MIDI_DEVICE_SERVICE",
+    "TRANSPORT_MIDI_BYTE_STREAM", "TRANSPORT_UNIVERSAL_MIDI_PACKETS", "getDevices", "getDevicesForTransport",
+    "openDevice", "openBluetoothDevice", "registerDeviceCallback", "unregisterDeviceCallback",
+    "onDeviceAdded", "onDeviceRemoved", "onDeviceStatusChanged", "openInputPort",
+    "openOutputPort", "connectPorts", "getInputPortCount", "getOutputPortCount",
+    "getPortNumber", "isInputPortOpen", "getOutputPortOpenCount", "getInputPortReceivers",
+    "onGetInputPortReceivers", "getOutputPortReceivers", "onSend", "getMidiDeviceInfo",
+    "getMidiDevice", "getSequencer", "getSynthesizer", "getSoundbank",
+    "getDefaultSoundbank", "getMidiFileFormat", "getSequence", "getChannels",
+    "loadAllInstruments", "noteOn", "noteOff", "controlChange",
+    "programChange", "setPitchBend", "getPitchBend", "allNotesOff",
+    "allSoundOff", "resetAllControllers", "setTempoInBPM", "getTempoInBPM",
+    "setLoopCount", "getTickPosition", "setTickPosition", "NOTE_ON",
+    "NOTE_OFF", "CONTROL_CHANGE", "PROGRAM_CHANGE", "PITCH_BEND",
+    "CHANNEL_PRESSURE"
+)
+
+/** MIDI words beside the previous audit set. (v0.1.418 MIDI audit). */
+internal val JAVA_MIDI_WORDS = JAVA_BASELINE_WORDS + setOf(
+    "MidiManager", "MidiDevice", "MidiDeviceInfo", "MidiInputPort",
+    "MidiOutputPort", "MidiReceiver", "MidiSender", "MidiDeviceService",
+    "MidiUmpDeviceService", "MidiDeviceStatus", "MidiConnection", "PortInfo",
+    "MidiSystem", "MidiChannel", "MidiEvent", "MidiMessage",
+    "ShortMessage", "MetaMessage", "SysexMessage", "Sequencer",
+    "Synthesizer", "Soundbank", "SoundbankResource", "MidiFileFormat",
+    "MidiUnavailableException", "InvalidMidiDataException", "VoiceStatus", "Instrument",
+    "Transmitter", "FEATURE_MIDI", "MIDI_SERVICE", "BIND_MIDI_DEVICE_SERVICE",
+    "TRANSPORT_MIDI_BYTE_STREAM", "TRANSPORT_UNIVERSAL_MIDI_PACKETS", "getDevices", "getDevicesForTransport",
+    "openDevice", "openBluetoothDevice", "registerDeviceCallback", "unregisterDeviceCallback",
+    "onDeviceAdded", "onDeviceRemoved", "onDeviceStatusChanged", "openInputPort",
+    "openOutputPort", "connectPorts", "getInputPortCount", "getOutputPortCount",
+    "getPortNumber", "isInputPortOpen", "getOutputPortOpenCount", "getInputPortReceivers",
+    "onGetInputPortReceivers", "getOutputPortReceivers", "onSend", "getMidiDeviceInfo",
+    "getMidiDevice", "getSequencer", "getSynthesizer", "getSoundbank",
+    "getDefaultSoundbank", "getMidiFileFormat", "getSequence", "getChannels",
+    "loadAllInstruments", "noteOn", "noteOff", "controlChange",
+    "programChange", "setPitchBend", "getPitchBend", "allNotesOff",
+    "allSoundOff", "resetAllControllers", "setTempoInBPM", "getTempoInBPM",
+    "setLoopCount", "getTickPosition", "setTickPosition", "NOTE_ON",
+    "NOTE_OFF", "CONTROL_CHANGE", "PROGRAM_CHANGE", "PITCH_BEND",
+    "CHANNEL_PRESSURE"
+)
+
+/** MIDI words beside the previous audit set. (v0.1.418 MIDI audit). */
+internal val SCALA_MIDI_WORDS = SCALA_BASELINE_WORDS + setOf(
+    "MidiManager", "MidiDevice", "MidiDeviceInfo", "MidiInputPort",
+    "MidiOutputPort", "MidiReceiver", "MidiSender", "MidiDeviceService",
+    "MidiUmpDeviceService", "MidiDeviceStatus", "MidiConnection", "PortInfo",
+    "MidiSystem", "MidiChannel", "MidiEvent", "MidiMessage",
+    "ShortMessage", "MetaMessage", "SysexMessage", "Sequencer",
+    "Synthesizer", "Soundbank", "SoundbankResource", "MidiFileFormat",
+    "MidiUnavailableException", "InvalidMidiDataException", "VoiceStatus", "Instrument",
+    "Transmitter", "FEATURE_MIDI", "MIDI_SERVICE", "BIND_MIDI_DEVICE_SERVICE",
+    "TRANSPORT_MIDI_BYTE_STREAM", "TRANSPORT_UNIVERSAL_MIDI_PACKETS", "getDevices", "getDevicesForTransport",
+    "openDevice", "openBluetoothDevice", "registerDeviceCallback", "unregisterDeviceCallback",
+    "onDeviceAdded", "onDeviceRemoved", "onDeviceStatusChanged", "openInputPort",
+    "openOutputPort", "connectPorts", "getInputPortCount", "getOutputPortCount",
+    "getPortNumber", "isInputPortOpen", "getOutputPortOpenCount", "getInputPortReceivers",
+    "onGetInputPortReceivers", "getOutputPortReceivers", "onSend", "getMidiDeviceInfo",
+    "getMidiDevice", "getSequencer", "getSynthesizer", "getSoundbank",
+    "getDefaultSoundbank", "getMidiFileFormat", "getSequence", "getChannels",
+    "loadAllInstruments", "noteOn", "noteOff", "controlChange",
+    "programChange", "setPitchBend", "getPitchBend", "allNotesOff",
+    "allSoundOff", "resetAllControllers", "setTempoInBPM", "getTempoInBPM",
+    "setLoopCount", "getTickPosition", "setTickPosition", "NOTE_ON",
+    "NOTE_OFF", "CONTROL_CHANGE", "PROGRAM_CHANGE", "PITCH_BEND",
+    "CHANNEL_PRESSURE"
+)
+
+/** MIDI words beside the previous audit set. (v0.1.418 MIDI audit). */
+internal val GROOVY_MIDI_WORDS = GROOVY_BASELINE_WORDS + setOf(
+    "MidiManager", "MidiDevice", "MidiDeviceInfo", "MidiInputPort",
+    "MidiOutputPort", "MidiReceiver", "MidiSender", "MidiDeviceService",
+    "MidiUmpDeviceService", "MidiDeviceStatus", "MidiConnection", "PortInfo",
+    "MidiSystem", "MidiChannel", "MidiEvent", "MidiMessage",
+    "ShortMessage", "MetaMessage", "SysexMessage", "Sequencer",
+    "Synthesizer", "Soundbank", "SoundbankResource", "MidiFileFormat",
+    "MidiUnavailableException", "InvalidMidiDataException", "VoiceStatus", "Instrument",
+    "Transmitter", "FEATURE_MIDI", "MIDI_SERVICE", "BIND_MIDI_DEVICE_SERVICE",
+    "TRANSPORT_MIDI_BYTE_STREAM", "TRANSPORT_UNIVERSAL_MIDI_PACKETS", "getDevices", "getDevicesForTransport",
+    "openDevice", "openBluetoothDevice", "registerDeviceCallback", "unregisterDeviceCallback",
+    "onDeviceAdded", "onDeviceRemoved", "onDeviceStatusChanged", "openInputPort",
+    "openOutputPort", "connectPorts", "getInputPortCount", "getOutputPortCount",
+    "getPortNumber", "isInputPortOpen", "getOutputPortOpenCount", "getInputPortReceivers",
+    "onGetInputPortReceivers", "getOutputPortReceivers", "onSend", "getMidiDeviceInfo",
+    "getMidiDevice", "getSequencer", "getSynthesizer", "getSoundbank",
+    "getDefaultSoundbank", "getMidiFileFormat", "getSequence", "getChannels",
+    "loadAllInstruments", "noteOn", "noteOff", "controlChange",
+    "programChange", "setPitchBend", "getPitchBend", "allNotesOff",
+    "allSoundOff", "resetAllControllers", "setTempoInBPM", "getTempoInBPM",
+    "setLoopCount", "getTickPosition", "setTickPosition", "NOTE_ON",
+    "NOTE_OFF", "CONTROL_CHANGE", "PROGRAM_CHANGE", "PITCH_BEND",
+    "CHANNEL_PRESSURE"
+)
+
+/** MIDI words beside the previous audit set. (v0.1.418 MIDI audit). */
+internal val JAVASCRIPT_MIDI_WORDS = JAVASCRIPT_INPUT_WORDS + setOf(
+    "requestMIDIAccess", "MIDIAccess", "MIDIInput", "MIDIOutput",
+    "MIDIPort", "MIDIMessageEvent", "MIDIConnectionEvent", "MIDIInputMap",
+    "MIDIOutputMap", "MIDIOptions", "onmidimessage", "sysexEnabled"
+)
