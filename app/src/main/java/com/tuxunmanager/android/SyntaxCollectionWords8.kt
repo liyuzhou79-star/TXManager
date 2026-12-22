@@ -2310,3 +2310,115 @@ internal val JAVASCRIPT_MIDI_WORDS = JAVASCRIPT_INPUT_WORDS + setOf(
     "MIDIPort", "MIDIMessageEvent", "MIDIConnectionEvent", "MIDIInputMap",
     "MIDIOutputMap", "MIDIOptions", "onmidimessage", "sysexEnabled"
 )
+
+/** LE Audio words beside the previous audit set. (v0.1.419 LE Audio audit). */
+internal val KOTLIN_LEAUDIO_WORDS = KOTLIN_MIDI_WORDS + setOf(
+    "BluetoothLeAudio", "BluetoothLeAudioCodecConfig", "BluetoothLeAudioCodecStatus", "BluetoothLeBroadcast",
+    "BluetoothLeBroadcastAssistant", "BluetoothLeBroadcastMetadata", "BluetoothLeBroadcastReceiveState", "BluetoothLeBroadcastSettings",
+    "BluetoothLeBroadcastSubgroup", "BluetoothLeBroadcastSubgroupSettings", "isLeAudioSupported", "isLeAudioBroadcastSourceSupported",
+    "isLeAudioBroadcastAssistantSupported", "getConnectedDevices", "getDevicesMatchingConnectionStates", "getConnectionState",
+    "setConnectionPolicy", "getConnectionPolicy", "CONNECTION_POLICY_ALLOWED", "CONNECTION_POLICY_FORBIDDEN",
+    "CONNECTION_POLICY_UNKNOWN", "LE_AUDIO", "LE_AUDIO_BROADCAST", "LE_AUDIO_BROADCAST_ASSISTANT",
+    "FEATURE_BLUETOOTH_LE", "getCodecType", "getCodecPriority", "getSampleRate",
+    "getBitsPerSample", "getChannelCount", "getFrameDuration", "getOctetsPerFrame",
+    "CODEC_TYPE_LC3", "CODEC_PRIORITY_DISABLED", "CODEC_PRIORITY_DEFAULT", "CODEC_PRIORITY_HIGHEST",
+    "SAMPLE_RATE_16000", "SAMPLE_RATE_24000", "SAMPLE_RATE_48000", "BITS_PER_SAMPLE_16",
+    "BITS_PER_SAMPLE_24", "CHANNEL_COUNT_1", "CHANNEL_COUNT_2", "FRAME_DURATION_7500",
+    "FRAME_DURATION_10000", "getInputCodecConfig", "getOutputCodecConfig", "getCodecsLocalCapabilities",
+    "getCodecsSelectableCapabilities", "onCodecConfigChanged", "onGroupStatusChanged", "onGroupNodeAdded",
+    "onGroupNodeRemoved", "startBroadcast", "stopBroadcast", "updateBroadcast",
+    "getAllBroadcastMetadata", "onBroadcastStarted", "onBroadcastStopped", "onBroadcastUpdated",
+    "onBroadcastMetadataChanged", "onPlaybackStarted", "onPlaybackStopped", "addSource",
+    "removeSource", "modifySource", "getAllSources", "onSearchStarted",
+    "onSearchStopped", "onSourceFound", "onSourceLost", "onSourceAdded",
+    "onSourceModified", "onSourceRemoved", "onReceiveStateChanged", "getBroadcastId",
+    "getSourceDevice", "getBroadcastName", "getBroadcastCode", "getPublicBroadcastMetadata",
+    "getSubgroups", "getPaSyncInterval", "getPresentationDelayMicros", "getSourceId",
+    "getPaSyncState", "getBigSyncState", "getBisSyncState", "isPublicBroadcast",
+    "getSubgroupSettings", "getContentMetadata", "getCodecSpecificConfig", "getBisIndexes",
+    "TYPE_BLE_HEADSET", "TYPE_BLE_SPEAKER", "TYPE_BLE_BROADCAST"
+)
+
+/** LE Audio words beside the previous audit set. (v0.1.419 LE Audio audit). */
+internal val JAVA_LEAUDIO_WORDS = JAVA_MIDI_WORDS + setOf(
+    "BluetoothLeAudio", "BluetoothLeAudioCodecConfig", "BluetoothLeAudioCodecStatus", "BluetoothLeBroadcast",
+    "BluetoothLeBroadcastAssistant", "BluetoothLeBroadcastMetadata", "BluetoothLeBroadcastReceiveState", "BluetoothLeBroadcastSettings",
+    "BluetoothLeBroadcastSubgroup", "BluetoothLeBroadcastSubgroupSettings", "isLeAudioSupported", "isLeAudioBroadcastSourceSupported",
+    "isLeAudioBroadcastAssistantSupported", "getConnectedDevices", "getDevicesMatchingConnectionStates", "getConnectionState",
+    "setConnectionPolicy", "getConnectionPolicy", "CONNECTION_POLICY_ALLOWED", "CONNECTION_POLICY_FORBIDDEN",
+    "CONNECTION_POLICY_UNKNOWN", "LE_AUDIO", "LE_AUDIO_BROADCAST", "LE_AUDIO_BROADCAST_ASSISTANT",
+    "FEATURE_BLUETOOTH_LE", "getCodecType", "getCodecPriority", "getSampleRate",
+    "getBitsPerSample", "getChannelCount", "getFrameDuration", "getOctetsPerFrame",
+    "CODEC_TYPE_LC3", "CODEC_PRIORITY_DISABLED", "CODEC_PRIORITY_DEFAULT", "CODEC_PRIORITY_HIGHEST",
+    "SAMPLE_RATE_16000", "SAMPLE_RATE_24000", "SAMPLE_RATE_48000", "BITS_PER_SAMPLE_16",
+    "BITS_PER_SAMPLE_24", "CHANNEL_COUNT_1", "CHANNEL_COUNT_2", "FRAME_DURATION_7500",
+    "FRAME_DURATION_10000", "getInputCodecConfig", "getOutputCodecConfig", "getCodecsLocalCapabilities",
+    "getCodecsSelectableCapabilities", "onCodecConfigChanged", "onGroupStatusChanged", "onGroupNodeAdded",
+    "onGroupNodeRemoved", "startBroadcast", "stopBroadcast", "updateBroadcast",
+    "getAllBroadcastMetadata", "onBroadcastStarted", "onBroadcastStopped", "onBroadcastUpdated",
+    "onBroadcastMetadataChanged", "onPlaybackStarted", "onPlaybackStopped", "addSource",
+    "removeSource", "modifySource", "getAllSources", "onSearchStarted",
+    "onSearchStopped", "onSourceFound", "onSourceLost", "onSourceAdded",
+    "onSourceModified", "onSourceRemoved", "onReceiveStateChanged", "getBroadcastId",
+    "getSourceDevice", "getBroadcastName", "getBroadcastCode", "getPublicBroadcastMetadata",
+    "getSubgroups", "getPaSyncInterval", "getPresentationDelayMicros", "getSourceId",
+    "getPaSyncState", "getBigSyncState", "getBisSyncState", "isPublicBroadcast",
+    "getSubgroupSettings", "getContentMetadata", "getCodecSpecificConfig", "getBisIndexes",
+    "TYPE_BLE_HEADSET", "TYPE_BLE_SPEAKER", "TYPE_BLE_BROADCAST"
+)
+
+/** LE Audio words beside the previous audit set. (v0.1.419 LE Audio audit). */
+internal val SCALA_LEAUDIO_WORDS = SCALA_MIDI_WORDS + setOf(
+    "BluetoothLeAudio", "BluetoothLeAudioCodecConfig", "BluetoothLeAudioCodecStatus", "BluetoothLeBroadcast",
+    "BluetoothLeBroadcastAssistant", "BluetoothLeBroadcastMetadata", "BluetoothLeBroadcastReceiveState", "BluetoothLeBroadcastSettings",
+    "BluetoothLeBroadcastSubgroup", "BluetoothLeBroadcastSubgroupSettings", "isLeAudioSupported", "isLeAudioBroadcastSourceSupported",
+    "isLeAudioBroadcastAssistantSupported", "getConnectedDevices", "getDevicesMatchingConnectionStates", "getConnectionState",
+    "setConnectionPolicy", "getConnectionPolicy", "CONNECTION_POLICY_ALLOWED", "CONNECTION_POLICY_FORBIDDEN",
+    "CONNECTION_POLICY_UNKNOWN", "LE_AUDIO", "LE_AUDIO_BROADCAST", "LE_AUDIO_BROADCAST_ASSISTANT",
+    "FEATURE_BLUETOOTH_LE", "getCodecType", "getCodecPriority", "getSampleRate",
+    "getBitsPerSample", "getChannelCount", "getFrameDuration", "getOctetsPerFrame",
+    "CODEC_TYPE_LC3", "CODEC_PRIORITY_DISABLED", "CODEC_PRIORITY_DEFAULT", "CODEC_PRIORITY_HIGHEST",
+    "SAMPLE_RATE_16000", "SAMPLE_RATE_24000", "SAMPLE_RATE_48000", "BITS_PER_SAMPLE_16",
+    "BITS_PER_SAMPLE_24", "CHANNEL_COUNT_1", "CHANNEL_COUNT_2", "FRAME_DURATION_7500",
+    "FRAME_DURATION_10000", "getInputCodecConfig", "getOutputCodecConfig", "getCodecsLocalCapabilities",
+    "getCodecsSelectableCapabilities", "onCodecConfigChanged", "onGroupStatusChanged", "onGroupNodeAdded",
+    "onGroupNodeRemoved", "startBroadcast", "stopBroadcast", "updateBroadcast",
+    "getAllBroadcastMetadata", "onBroadcastStarted", "onBroadcastStopped", "onBroadcastUpdated",
+    "onBroadcastMetadataChanged", "onPlaybackStarted", "onPlaybackStopped", "addSource",
+    "removeSource", "modifySource", "getAllSources", "onSearchStarted",
+    "onSearchStopped", "onSourceFound", "onSourceLost", "onSourceAdded",
+    "onSourceModified", "onSourceRemoved", "onReceiveStateChanged", "getBroadcastId",
+    "getSourceDevice", "getBroadcastName", "getBroadcastCode", "getPublicBroadcastMetadata",
+    "getSubgroups", "getPaSyncInterval", "getPresentationDelayMicros", "getSourceId",
+    "getPaSyncState", "getBigSyncState", "getBisSyncState", "isPublicBroadcast",
+    "getSubgroupSettings", "getContentMetadata", "getCodecSpecificConfig", "getBisIndexes",
+    "TYPE_BLE_HEADSET", "TYPE_BLE_SPEAKER", "TYPE_BLE_BROADCAST"
+)
+
+/** LE Audio words beside the previous audit set. (v0.1.419 LE Audio audit). */
+internal val GROOVY_LEAUDIO_WORDS = GROOVY_MIDI_WORDS + setOf(
+    "BluetoothLeAudio", "BluetoothLeAudioCodecConfig", "BluetoothLeAudioCodecStatus", "BluetoothLeBroadcast",
+    "BluetoothLeBroadcastAssistant", "BluetoothLeBroadcastMetadata", "BluetoothLeBroadcastReceiveState", "BluetoothLeBroadcastSettings",
+    "BluetoothLeBroadcastSubgroup", "BluetoothLeBroadcastSubgroupSettings", "isLeAudioSupported", "isLeAudioBroadcastSourceSupported",
+    "isLeAudioBroadcastAssistantSupported", "getConnectedDevices", "getDevicesMatchingConnectionStates", "getConnectionState",
+    "setConnectionPolicy", "getConnectionPolicy", "CONNECTION_POLICY_ALLOWED", "CONNECTION_POLICY_FORBIDDEN",
+    "CONNECTION_POLICY_UNKNOWN", "LE_AUDIO", "LE_AUDIO_BROADCAST", "LE_AUDIO_BROADCAST_ASSISTANT",
+    "FEATURE_BLUETOOTH_LE", "getCodecType", "getCodecPriority", "getSampleRate",
+    "getBitsPerSample", "getChannelCount", "getFrameDuration", "getOctetsPerFrame",
+    "CODEC_TYPE_LC3", "CODEC_PRIORITY_DISABLED", "CODEC_PRIORITY_DEFAULT", "CODEC_PRIORITY_HIGHEST",
+    "SAMPLE_RATE_16000", "SAMPLE_RATE_24000", "SAMPLE_RATE_48000", "BITS_PER_SAMPLE_16",
+    "BITS_PER_SAMPLE_24", "CHANNEL_COUNT_1", "CHANNEL_COUNT_2", "FRAME_DURATION_7500",
+    "FRAME_DURATION_10000", "getInputCodecConfig", "getOutputCodecConfig", "getCodecsLocalCapabilities",
+    "getCodecsSelectableCapabilities", "onCodecConfigChanged", "onGroupStatusChanged", "onGroupNodeAdded",
+    "onGroupNodeRemoved", "startBroadcast", "stopBroadcast", "updateBroadcast",
+    "getAllBroadcastMetadata", "onBroadcastStarted", "onBroadcastStopped", "onBroadcastUpdated",
+    "onBroadcastMetadataChanged", "onPlaybackStarted", "onPlaybackStopped", "addSource",
+    "removeSource", "modifySource", "getAllSources", "onSearchStarted",
+    "onSearchStopped", "onSourceFound", "onSourceLost", "onSourceAdded",
+    "onSourceModified", "onSourceRemoved", "onReceiveStateChanged", "getBroadcastId",
+    "getSourceDevice", "getBroadcastName", "getBroadcastCode", "getPublicBroadcastMetadata",
+    "getSubgroups", "getPaSyncInterval", "getPresentationDelayMicros", "getSourceId",
+    "getPaSyncState", "getBigSyncState", "getBisSyncState", "isPublicBroadcast",
+    "getSubgroupSettings", "getContentMetadata", "getCodecSpecificConfig", "getBisIndexes",
+    "TYPE_BLE_HEADSET", "TYPE_BLE_SPEAKER", "TYPE_BLE_BROADCAST"
+)
