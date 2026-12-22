@@ -163,3 +163,91 @@ internal val GROOVY_FAMILY_WORDS = GROOVY_CAPTION_WORDS + setOf(
     "setBooleanValue", "getRestrictionsPendingIntent", "KEY_RESTRICTIONS_PENDING", "USER_RESTRICTION_SOURCE_SYSTEM",
     "USER_RESTRICTION_SOURCE_PROFILE_OWNER", "USER_RESTRICTION_SOURCE_DEVICE_OWNER"
 )
+
+/** Privacy sandbox words beside the previous audit set. (v0.1.425 privacy audit). */
+internal val KOTLIN_PRIVACY_WORDS = KOTLIN_FAMILY_WORDS + setOf(
+    "PrivacySandbox", "AdServices", "TopicsManager", "getTopics",
+    "GetTopicsRequest", "GetTopicsResponse", "getTopicId", "getTaxonomyVersion",
+    "getModelVersion", "AdSelectionManager", "selectAds", "reportImpression",
+    "reportEvent", "CustomAudienceManager", "joinCustomAudience", "leaveCustomAudience",
+    "CustomAudience", "AdSelectionConfig", "AdSelectionFromOutcomesConfig", "AdTechIdentifier",
+    "AdSelectionOutcome", "AdSelectionSignals", "TrustedBiddingData", "AdData",
+    "getAdSelectionData", "persistAdSelectionData", "updateAdCounterHistogram", "getDailyUpdateUri",
+    "getBiddingLogicUri", "getTrustedBiddingData", "getUserBiddingSignals", "getCustomAudienceBuyer",
+    "getPerBuyerSignals", "getSellerSignals", "getContextualSignals", "getRenderUri",
+    "AttributionManager", "registerSource", "registerTrigger", "MeasurementManager",
+    "deleteRegistrations", "getMeasurementApiStatus", "registerWebSource", "registerWebTrigger",
+    "WebSourceParams", "WebTriggerParams", "MEASUREMENT_API_STATE_ENABLED", "MEASUREMENT_API_STATE_DISABLED",
+    "Fledge", "ProtectedAudience", "AttributionReporting", "PrivacyManifest",
+    "dataSafety", "DataSafety", "privacyLabel", "PrivacyLabel",
+    "AppPrivacy", "trackingTransparency", "AppTrackingTransparency", "AppSetId",
+    "getAppSetIdInfo", "AppSetIdInfo", "AdvertisingIdClient", "getAdvertisingIdInfo",
+    "isLimitAdTrackingEnabled", "AdIdManager", "getAdId", "PrivacyDashboard",
+    "dataAccess", "PermissionUsage", "getPermissionUsages", "PermissionUsages"
+)
+
+/** Privacy sandbox words beside the previous audit set. (v0.1.425 privacy audit). */
+internal val JAVA_PRIVACY_WORDS = JAVA_FAMILY_WORDS + setOf(
+    "PrivacySandbox", "AdServices", "TopicsManager", "getTopics",
+    "GetTopicsRequest", "GetTopicsResponse", "getTopicId", "getTaxonomyVersion",
+    "getModelVersion", "AdSelectionManager", "selectAds", "reportImpression",
+    "reportEvent", "CustomAudienceManager", "joinCustomAudience", "leaveCustomAudience",
+    "CustomAudience", "AdSelectionConfig", "AdSelectionFromOutcomesConfig", "AdTechIdentifier",
+    "AdSelectionOutcome", "AdSelectionSignals", "TrustedBiddingData", "AdData",
+    "getAdSelectionData", "persistAdSelectionData", "updateAdCounterHistogram", "getDailyUpdateUri",
+    "getBiddingLogicUri", "getTrustedBiddingData", "getUserBiddingSignals", "getCustomAudienceBuyer",
+    "getPerBuyerSignals", "getSellerSignals", "getContextualSignals", "getRenderUri",
+    "AttributionManager", "registerSource", "registerTrigger", "MeasurementManager",
+    "deleteRegistrations", "getMeasurementApiStatus", "registerWebSource", "registerWebTrigger",
+    "WebSourceParams", "WebTriggerParams", "MEASUREMENT_API_STATE_ENABLED", "MEASUREMENT_API_STATE_DISABLED",
+    "Fledge", "ProtectedAudience", "AttributionReporting", "PrivacyManifest",
+    "dataSafety", "DataSafety", "privacyLabel", "PrivacyLabel",
+    "AppPrivacy", "trackingTransparency", "AppTrackingTransparency", "AppSetId",
+    "getAppSetIdInfo", "AppSetIdInfo", "AdvertisingIdClient", "getAdvertisingIdInfo",
+    "isLimitAdTrackingEnabled", "AdIdManager", "getAdId", "PrivacyDashboard",
+    "dataAccess", "PermissionUsage", "getPermissionUsages", "PermissionUsages"
+)
+
+/** Privacy sandbox words beside the previous audit set. (v0.1.425 privacy audit). */
+internal val SCALA_PRIVACY_WORDS = SCALA_FAMILY_WORDS + setOf(
+    "PrivacySandbox", "AdServices", "TopicsManager", "getTopics",
+    "GetTopicsRequest", "GetTopicsResponse", "getTopicId", "getTaxonomyVersion",
+    "getModelVersion", "AdSelectionManager", "selectAds", "reportImpression",
+    "reportEvent", "CustomAudienceManager", "joinCustomAudience", "leaveCustomAudience",
+    "CustomAudience", "AdSelectionConfig", "AdSelectionFromOutcomesConfig", "AdTechIdentifier",
+    "AdSelectionOutcome", "AdSelectionSignals", "TrustedBiddingData", "AdData",
+    "getAdSelectionData", "persistAdSelectionData", "updateAdCounterHistogram", "getDailyUpdateUri",
+    "getBiddingLogicUri", "getTrustedBiddingData", "getUserBiddingSignals", "getCustomAudienceBuyer",
+    "getPerBuyerSignals", "getSellerSignals", "getContextualSignals", "getRenderUri",
+    "AttributionManager", "registerSource", "registerTrigger", "MeasurementManager",
+    "deleteRegistrations", "getMeasurementApiStatus", "registerWebSource", "registerWebTrigger",
+    "WebSourceParams", "WebTriggerParams", "MEASUREMENT_API_STATE_ENABLED", "MEASUREMENT_API_STATE_DISABLED",
+    "Fledge", "ProtectedAudience", "AttributionReporting", "PrivacyManifest",
+    "dataSafety", "DataSafety", "privacyLabel", "PrivacyLabel",
+    "AppPrivacy", "trackingTransparency", "AppTrackingTransparency", "AppSetId",
+    "getAppSetIdInfo", "AppSetIdInfo", "AdvertisingIdClient", "getAdvertisingIdInfo",
+    "isLimitAdTrackingEnabled", "AdIdManager", "getAdId", "PrivacyDashboard",
+    "dataAccess", "PermissionUsage", "getPermissionUsages", "PermissionUsages"
+)
+
+/** Privacy sandbox words beside the previous audit set. (v0.1.425 privacy audit). */
+internal val GROOVY_PRIVACY_WORDS = GROOVY_FAMILY_WORDS + setOf(
+    "PrivacySandbox", "AdServices", "TopicsManager", "getTopics",
+    "GetTopicsRequest", "GetTopicsResponse", "getTopicId", "getTaxonomyVersion",
+    "getModelVersion", "AdSelectionManager", "selectAds", "reportImpression",
+    "reportEvent", "CustomAudienceManager", "joinCustomAudience", "leaveCustomAudience",
+    "CustomAudience", "AdSelectionConfig", "AdSelectionFromOutcomesConfig", "AdTechIdentifier",
+    "AdSelectionOutcome", "AdSelectionSignals", "TrustedBiddingData", "AdData",
+    "getAdSelectionData", "persistAdSelectionData", "updateAdCounterHistogram", "getDailyUpdateUri",
+    "getBiddingLogicUri", "getTrustedBiddingData", "getUserBiddingSignals", "getCustomAudienceBuyer",
+    "getPerBuyerSignals", "getSellerSignals", "getContextualSignals", "getRenderUri",
+    "AttributionManager", "registerSource", "registerTrigger", "MeasurementManager",
+    "deleteRegistrations", "getMeasurementApiStatus", "registerWebSource", "registerWebTrigger",
+    "WebSourceParams", "WebTriggerParams", "MEASUREMENT_API_STATE_ENABLED", "MEASUREMENT_API_STATE_DISABLED",
+    "Fledge", "ProtectedAudience", "AttributionReporting", "PrivacyManifest",
+    "dataSafety", "DataSafety", "privacyLabel", "PrivacyLabel",
+    "AppPrivacy", "trackingTransparency", "AppTrackingTransparency", "AppSetId",
+    "getAppSetIdInfo", "AppSetIdInfo", "AdvertisingIdClient", "getAdvertisingIdInfo",
+    "isLimitAdTrackingEnabled", "AdIdManager", "getAdId", "PrivacyDashboard",
+    "dataAccess", "PermissionUsage", "getPermissionUsages", "PermissionUsages"
+)
