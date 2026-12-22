@@ -251,3 +251,91 @@ internal val GROOVY_PRIVACY_WORDS = GROOVY_FAMILY_WORDS + setOf(
     "isLimitAdTrackingEnabled", "AdIdManager", "getAdId", "PrivacyDashboard",
     "dataAccess", "PermissionUsage", "getPermissionUsages", "PermissionUsages"
 )
+
+/** Play Games services words beside the previous audit set. (v0.1.426 playgames audit). */
+internal val KOTLIN_PLAYGAMES_WORDS = KOTLIN_PRIVACY_WORDS + setOf(
+    "PlayGames", "PlayGamesSdk", "GamesSignInClient", "isAuthenticated",
+    "signIn", "requestServerSideAccess", "getGamesSignInClient", "getAchievementsClient",
+    "getLeaderboardsClient", "getSnapshotsClient", "getPlayersClient", "getEventsClient",
+    "getVideosClient", "getRecallClient", "AchievementsClient", "unlock",
+    "unlockImmediate", "increment", "incrementImmediate", "reveal",
+    "revealImmediate", "setSteps", "setStepsImmediate", "getAchievementsIntent",
+    "loadAchievements", "Achievement", "AchievementBuffer", "STATE_UNLOCKED",
+    "STATE_HIDDEN", "STATE_REVEALED", "TYPE_INCREMENTAL", "TYPE_STANDARD",
+    "LeaderboardsClient", "submitScore", "submitScoreImmediate", "getLeaderboardIntent",
+    "getAllLeaderboardsIntent", "loadCurrentPlayerLeaderboardScore", "loadTopScores", "loadPlayerCenteredScores",
+    "Leaderboard", "LeaderboardScore", "LeaderboardVariant", "TIME_SPAN_DAILY",
+    "TIME_SPAN_WEEKLY", "TIME_SPAN_ALL_TIME", "COLLECTION_PUBLIC", "COLLECTION_SOCIAL",
+    "SnapshotsClient", "commitAndClose", "discardAndClose", "getSelectSnapshotIntent",
+    "Snapshot", "SnapshotMetadataChange", "SnapshotContents", "readFully",
+    "writeBytes", "STATUS_SNAPSHOT_CONFLICT", "STATUS_SNAPSHOT_FOLDER_UNAVAILABLE", "STATUS_SNAPSHOT_NOT_FOUND",
+    "PlayersClient", "getCurrentPlayer", "loadFriends", "PlayerBuffer",
+    "EventsClient", "incrementEvent", "loadEvents", "VideosClient",
+    "getCaptureState", "isCaptureAvailable", "RecallClient", "requestRecallAccess"
+)
+
+/** Play Games services words beside the previous audit set. (v0.1.426 playgames audit). */
+internal val JAVA_PLAYGAMES_WORDS = JAVA_PRIVACY_WORDS + setOf(
+    "PlayGames", "PlayGamesSdk", "GamesSignInClient", "isAuthenticated",
+    "signIn", "requestServerSideAccess", "getGamesSignInClient", "getAchievementsClient",
+    "getLeaderboardsClient", "getSnapshotsClient", "getPlayersClient", "getEventsClient",
+    "getVideosClient", "getRecallClient", "AchievementsClient", "unlock",
+    "unlockImmediate", "increment", "incrementImmediate", "reveal",
+    "revealImmediate", "setSteps", "setStepsImmediate", "getAchievementsIntent",
+    "loadAchievements", "Achievement", "AchievementBuffer", "STATE_UNLOCKED",
+    "STATE_HIDDEN", "STATE_REVEALED", "TYPE_INCREMENTAL", "TYPE_STANDARD",
+    "LeaderboardsClient", "submitScore", "submitScoreImmediate", "getLeaderboardIntent",
+    "getAllLeaderboardsIntent", "loadCurrentPlayerLeaderboardScore", "loadTopScores", "loadPlayerCenteredScores",
+    "Leaderboard", "LeaderboardScore", "LeaderboardVariant", "TIME_SPAN_DAILY",
+    "TIME_SPAN_WEEKLY", "TIME_SPAN_ALL_TIME", "COLLECTION_PUBLIC", "COLLECTION_SOCIAL",
+    "SnapshotsClient", "commitAndClose", "discardAndClose", "getSelectSnapshotIntent",
+    "Snapshot", "SnapshotMetadataChange", "SnapshotContents", "readFully",
+    "writeBytes", "STATUS_SNAPSHOT_CONFLICT", "STATUS_SNAPSHOT_FOLDER_UNAVAILABLE", "STATUS_SNAPSHOT_NOT_FOUND",
+    "PlayersClient", "getCurrentPlayer", "loadFriends", "PlayerBuffer",
+    "EventsClient", "incrementEvent", "loadEvents", "VideosClient",
+    "getCaptureState", "isCaptureAvailable", "RecallClient", "requestRecallAccess"
+)
+
+/** Play Games services words beside the previous audit set. (v0.1.426 playgames audit). */
+internal val SCALA_PLAYGAMES_WORDS = SCALA_PRIVACY_WORDS + setOf(
+    "PlayGames", "PlayGamesSdk", "GamesSignInClient", "isAuthenticated",
+    "signIn", "requestServerSideAccess", "getGamesSignInClient", "getAchievementsClient",
+    "getLeaderboardsClient", "getSnapshotsClient", "getPlayersClient", "getEventsClient",
+    "getVideosClient", "getRecallClient", "AchievementsClient", "unlock",
+    "unlockImmediate", "increment", "incrementImmediate", "reveal",
+    "revealImmediate", "setSteps", "setStepsImmediate", "getAchievementsIntent",
+    "loadAchievements", "Achievement", "AchievementBuffer", "STATE_UNLOCKED",
+    "STATE_HIDDEN", "STATE_REVEALED", "TYPE_INCREMENTAL", "TYPE_STANDARD",
+    "LeaderboardsClient", "submitScore", "submitScoreImmediate", "getLeaderboardIntent",
+    "getAllLeaderboardsIntent", "loadCurrentPlayerLeaderboardScore", "loadTopScores", "loadPlayerCenteredScores",
+    "Leaderboard", "LeaderboardScore", "LeaderboardVariant", "TIME_SPAN_DAILY",
+    "TIME_SPAN_WEEKLY", "TIME_SPAN_ALL_TIME", "COLLECTION_PUBLIC", "COLLECTION_SOCIAL",
+    "SnapshotsClient", "commitAndClose", "discardAndClose", "getSelectSnapshotIntent",
+    "Snapshot", "SnapshotMetadataChange", "SnapshotContents", "readFully",
+    "writeBytes", "STATUS_SNAPSHOT_CONFLICT", "STATUS_SNAPSHOT_FOLDER_UNAVAILABLE", "STATUS_SNAPSHOT_NOT_FOUND",
+    "PlayersClient", "getCurrentPlayer", "loadFriends", "PlayerBuffer",
+    "EventsClient", "incrementEvent", "loadEvents", "VideosClient",
+    "getCaptureState", "isCaptureAvailable", "RecallClient", "requestRecallAccess"
+)
+
+/** Play Games services words beside the previous audit set. (v0.1.426 playgames audit). */
+internal val GROOVY_PLAYGAMES_WORDS = GROOVY_PRIVACY_WORDS + setOf(
+    "PlayGames", "PlayGamesSdk", "GamesSignInClient", "isAuthenticated",
+    "signIn", "requestServerSideAccess", "getGamesSignInClient", "getAchievementsClient",
+    "getLeaderboardsClient", "getSnapshotsClient", "getPlayersClient", "getEventsClient",
+    "getVideosClient", "getRecallClient", "AchievementsClient", "unlock",
+    "unlockImmediate", "increment", "incrementImmediate", "reveal",
+    "revealImmediate", "setSteps", "setStepsImmediate", "getAchievementsIntent",
+    "loadAchievements", "Achievement", "AchievementBuffer", "STATE_UNLOCKED",
+    "STATE_HIDDEN", "STATE_REVEALED", "TYPE_INCREMENTAL", "TYPE_STANDARD",
+    "LeaderboardsClient", "submitScore", "submitScoreImmediate", "getLeaderboardIntent",
+    "getAllLeaderboardsIntent", "loadCurrentPlayerLeaderboardScore", "loadTopScores", "loadPlayerCenteredScores",
+    "Leaderboard", "LeaderboardScore", "LeaderboardVariant", "TIME_SPAN_DAILY",
+    "TIME_SPAN_WEEKLY", "TIME_SPAN_ALL_TIME", "COLLECTION_PUBLIC", "COLLECTION_SOCIAL",
+    "SnapshotsClient", "commitAndClose", "discardAndClose", "getSelectSnapshotIntent",
+    "Snapshot", "SnapshotMetadataChange", "SnapshotContents", "readFully",
+    "writeBytes", "STATUS_SNAPSHOT_CONFLICT", "STATUS_SNAPSHOT_FOLDER_UNAVAILABLE", "STATUS_SNAPSHOT_NOT_FOUND",
+    "PlayersClient", "getCurrentPlayer", "loadFriends", "PlayerBuffer",
+    "EventsClient", "incrementEvent", "loadEvents", "VideosClient",
+    "getCaptureState", "isCaptureAvailable", "RecallClient", "requestRecallAccess"
+)
