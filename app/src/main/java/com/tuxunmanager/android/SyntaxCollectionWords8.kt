@@ -2670,3 +2670,107 @@ internal val GROOVY_CODEC_WORDS = GROOVY_CAMERAEXT_WORDS + setOf(
     "REGULAR_CODECS", "ALL_CODECS", "VideoDecoder", "VideoEncoder",
     "AudioDecoder", "AudioEncoder"
 )
+
+/** Spatial audio words beside the previous audit set. (v0.1.422 spatial audit). */
+internal val KOTLIN_SPATIAL_WORDS = KOTLIN_CODEC_WORDS + setOf(
+    "Spatializer", "getSpatializer", "OnSpatializerStateChangedListener", "OnHeadTrackerAvailableListener",
+    "canBeSpatialized", "getImmersiveAudioLevel", "immersiveAudioLevel", "getSpatializedChannelMasks",
+    "isHeadTrackerAvailable", "addOnSpatializerStateChangedListener", "removeOnSpatializerStateChangedListener", "addOnHeadTrackerAvailableListener",
+    "removeOnHeadTrackerAvailableListener", "onSpatializerAvailableChanged", "onSpatializerEnabledChanged", "onHeadTrackerAvailableChanged",
+    "SPATIALIZER_IMMERSIVE_LEVEL_NONE", "SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL", "SPATIALIZER_IMMERSIVE_LEVEL_OTHER", "setSpatializationBehavior",
+    "getSpatializationBehavior", "spatializationBehavior", "SPATIALIZATION_BEHAVIOR_AUTO", "SPATIALIZATION_BEHAVIOR_NEVER",
+    "setIsContentSpatialized", "isContentSpatialized", "setUsage", "setContentType",
+    "setAllowedCapturePolicy", "getAllowedCapturePolicy", "CHANNEL_OUT_MONO", "CHANNEL_OUT_STEREO",
+    "CHANNEL_OUT_QUAD", "CHANNEL_OUT_5POINT1", "CHANNEL_OUT_7POINT1_SURROUND", "CHANNEL_OUT_5POINT1POINT2",
+    "CHANNEL_OUT_5POINT1POINT4", "CHANNEL_OUT_7POINT1POINT2", "CHANNEL_OUT_7POINT1POINT4", "CHANNEL_OUT_9POINT1POINT4",
+    "CHANNEL_OUT_9POINT1POINT6", "CHANNEL_OUT_FRONT_LEFT", "CHANNEL_OUT_FRONT_RIGHT", "CHANNEL_OUT_FRONT_CENTER",
+    "CHANNEL_OUT_LOW_FREQUENCY", "CHANNEL_OUT_BACK_LEFT", "CHANNEL_OUT_BACK_RIGHT", "CHANNEL_OUT_BACK_CENTER",
+    "CHANNEL_OUT_SIDE_LEFT", "CHANNEL_OUT_SIDE_RIGHT", "CHANNEL_OUT_FRONT_LEFT_OF_CENTER", "CHANNEL_OUT_FRONT_RIGHT_OF_CENTER",
+    "CHANNEL_OUT_TOP_FRONT_LEFT", "CHANNEL_OUT_TOP_FRONT_CENTER", "CHANNEL_OUT_TOP_FRONT_RIGHT", "CHANNEL_OUT_TOP_BACK_LEFT",
+    "CHANNEL_OUT_TOP_BACK_CENTER", "CHANNEL_OUT_TOP_BACK_RIGHT", "CHANNEL_OUT_TOP_SIDE_LEFT", "CHANNEL_OUT_TOP_SIDE_RIGHT",
+    "CHANNEL_OUT_BOTTOM_FRONT_LEFT", "CHANNEL_OUT_BOTTOM_FRONT_CENTER", "CHANNEL_OUT_BOTTOM_FRONT_RIGHT", "CHANNEL_OUT_LOW_FREQUENCY_2",
+    "CHANNEL_OUT_FRONT_WIDE_LEFT", "CHANNEL_OUT_FRONT_WIDE_RIGHT", "ENCODING_E_AC3_JOC", "ENCODING_AC4",
+    "ENCODING_DOLBY_TRUEHD", "ENCODING_DTS_HD", "ENCODING_DTS_UHD", "ENCODING_IEC61937",
+    "setAudioFormat", "setBufferSizeInBytes", "setTransferMode", "setPerformanceMode",
+    "setOffloadedPlayback", "PERFORMANCE_MODE_LOW_LATENCY", "PERFORMANCE_MODE_POWER_SAVING", "PERFORMANCE_MODE_NONE",
+    "TRANSFER_STREAM", "TRANSFER_STATIC", "AudioProfile", "getAudioProfiles",
+    "getDirectPlaybackSupport", "isDirectPlaybackSupported", "USAGE_GAME", "setAudioAttributes"
+)
+
+/** Spatial audio words beside the previous audit set. (v0.1.422 spatial audit). */
+internal val JAVA_SPATIAL_WORDS = JAVA_CODEC_WORDS + setOf(
+    "Spatializer", "getSpatializer", "OnSpatializerStateChangedListener", "OnHeadTrackerAvailableListener",
+    "canBeSpatialized", "getImmersiveAudioLevel", "immersiveAudioLevel", "getSpatializedChannelMasks",
+    "isHeadTrackerAvailable", "addOnSpatializerStateChangedListener", "removeOnSpatializerStateChangedListener", "addOnHeadTrackerAvailableListener",
+    "removeOnHeadTrackerAvailableListener", "onSpatializerAvailableChanged", "onSpatializerEnabledChanged", "onHeadTrackerAvailableChanged",
+    "SPATIALIZER_IMMERSIVE_LEVEL_NONE", "SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL", "SPATIALIZER_IMMERSIVE_LEVEL_OTHER", "setSpatializationBehavior",
+    "getSpatializationBehavior", "spatializationBehavior", "SPATIALIZATION_BEHAVIOR_AUTO", "SPATIALIZATION_BEHAVIOR_NEVER",
+    "setIsContentSpatialized", "isContentSpatialized", "setUsage", "setContentType",
+    "setAllowedCapturePolicy", "getAllowedCapturePolicy", "CHANNEL_OUT_MONO", "CHANNEL_OUT_STEREO",
+    "CHANNEL_OUT_QUAD", "CHANNEL_OUT_5POINT1", "CHANNEL_OUT_7POINT1_SURROUND", "CHANNEL_OUT_5POINT1POINT2",
+    "CHANNEL_OUT_5POINT1POINT4", "CHANNEL_OUT_7POINT1POINT2", "CHANNEL_OUT_7POINT1POINT4", "CHANNEL_OUT_9POINT1POINT4",
+    "CHANNEL_OUT_9POINT1POINT6", "CHANNEL_OUT_FRONT_LEFT", "CHANNEL_OUT_FRONT_RIGHT", "CHANNEL_OUT_FRONT_CENTER",
+    "CHANNEL_OUT_LOW_FREQUENCY", "CHANNEL_OUT_BACK_LEFT", "CHANNEL_OUT_BACK_RIGHT", "CHANNEL_OUT_BACK_CENTER",
+    "CHANNEL_OUT_SIDE_LEFT", "CHANNEL_OUT_SIDE_RIGHT", "CHANNEL_OUT_FRONT_LEFT_OF_CENTER", "CHANNEL_OUT_FRONT_RIGHT_OF_CENTER",
+    "CHANNEL_OUT_TOP_FRONT_LEFT", "CHANNEL_OUT_TOP_FRONT_CENTER", "CHANNEL_OUT_TOP_FRONT_RIGHT", "CHANNEL_OUT_TOP_BACK_LEFT",
+    "CHANNEL_OUT_TOP_BACK_CENTER", "CHANNEL_OUT_TOP_BACK_RIGHT", "CHANNEL_OUT_TOP_SIDE_LEFT", "CHANNEL_OUT_TOP_SIDE_RIGHT",
+    "CHANNEL_OUT_BOTTOM_FRONT_LEFT", "CHANNEL_OUT_BOTTOM_FRONT_CENTER", "CHANNEL_OUT_BOTTOM_FRONT_RIGHT", "CHANNEL_OUT_LOW_FREQUENCY_2",
+    "CHANNEL_OUT_FRONT_WIDE_LEFT", "CHANNEL_OUT_FRONT_WIDE_RIGHT", "ENCODING_E_AC3_JOC", "ENCODING_AC4",
+    "ENCODING_DOLBY_TRUEHD", "ENCODING_DTS_HD", "ENCODING_DTS_UHD", "ENCODING_IEC61937",
+    "setAudioFormat", "setBufferSizeInBytes", "setTransferMode", "setPerformanceMode",
+    "setOffloadedPlayback", "PERFORMANCE_MODE_LOW_LATENCY", "PERFORMANCE_MODE_POWER_SAVING", "PERFORMANCE_MODE_NONE",
+    "TRANSFER_STREAM", "TRANSFER_STATIC", "AudioProfile", "getAudioProfiles",
+    "getDirectPlaybackSupport", "isDirectPlaybackSupported", "USAGE_GAME", "setAudioAttributes"
+)
+
+/** Spatial audio words beside the previous audit set. (v0.1.422 spatial audit). */
+internal val SCALA_SPATIAL_WORDS = SCALA_CODEC_WORDS + setOf(
+    "Spatializer", "getSpatializer", "OnSpatializerStateChangedListener", "OnHeadTrackerAvailableListener",
+    "canBeSpatialized", "getImmersiveAudioLevel", "immersiveAudioLevel", "getSpatializedChannelMasks",
+    "isHeadTrackerAvailable", "addOnSpatializerStateChangedListener", "removeOnSpatializerStateChangedListener", "addOnHeadTrackerAvailableListener",
+    "removeOnHeadTrackerAvailableListener", "onSpatializerAvailableChanged", "onSpatializerEnabledChanged", "onHeadTrackerAvailableChanged",
+    "SPATIALIZER_IMMERSIVE_LEVEL_NONE", "SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL", "SPATIALIZER_IMMERSIVE_LEVEL_OTHER", "setSpatializationBehavior",
+    "getSpatializationBehavior", "spatializationBehavior", "SPATIALIZATION_BEHAVIOR_AUTO", "SPATIALIZATION_BEHAVIOR_NEVER",
+    "setIsContentSpatialized", "isContentSpatialized", "setUsage", "setContentType",
+    "setAllowedCapturePolicy", "getAllowedCapturePolicy", "CHANNEL_OUT_MONO", "CHANNEL_OUT_STEREO",
+    "CHANNEL_OUT_QUAD", "CHANNEL_OUT_5POINT1", "CHANNEL_OUT_7POINT1_SURROUND", "CHANNEL_OUT_5POINT1POINT2",
+    "CHANNEL_OUT_5POINT1POINT4", "CHANNEL_OUT_7POINT1POINT2", "CHANNEL_OUT_7POINT1POINT4", "CHANNEL_OUT_9POINT1POINT4",
+    "CHANNEL_OUT_9POINT1POINT6", "CHANNEL_OUT_FRONT_LEFT", "CHANNEL_OUT_FRONT_RIGHT", "CHANNEL_OUT_FRONT_CENTER",
+    "CHANNEL_OUT_LOW_FREQUENCY", "CHANNEL_OUT_BACK_LEFT", "CHANNEL_OUT_BACK_RIGHT", "CHANNEL_OUT_BACK_CENTER",
+    "CHANNEL_OUT_SIDE_LEFT", "CHANNEL_OUT_SIDE_RIGHT", "CHANNEL_OUT_FRONT_LEFT_OF_CENTER", "CHANNEL_OUT_FRONT_RIGHT_OF_CENTER",
+    "CHANNEL_OUT_TOP_FRONT_LEFT", "CHANNEL_OUT_TOP_FRONT_CENTER", "CHANNEL_OUT_TOP_FRONT_RIGHT", "CHANNEL_OUT_TOP_BACK_LEFT",
+    "CHANNEL_OUT_TOP_BACK_CENTER", "CHANNEL_OUT_TOP_BACK_RIGHT", "CHANNEL_OUT_TOP_SIDE_LEFT", "CHANNEL_OUT_TOP_SIDE_RIGHT",
+    "CHANNEL_OUT_BOTTOM_FRONT_LEFT", "CHANNEL_OUT_BOTTOM_FRONT_CENTER", "CHANNEL_OUT_BOTTOM_FRONT_RIGHT", "CHANNEL_OUT_LOW_FREQUENCY_2",
+    "CHANNEL_OUT_FRONT_WIDE_LEFT", "CHANNEL_OUT_FRONT_WIDE_RIGHT", "ENCODING_E_AC3_JOC", "ENCODING_AC4",
+    "ENCODING_DOLBY_TRUEHD", "ENCODING_DTS_HD", "ENCODING_DTS_UHD", "ENCODING_IEC61937",
+    "setAudioFormat", "setBufferSizeInBytes", "setTransferMode", "setPerformanceMode",
+    "setOffloadedPlayback", "PERFORMANCE_MODE_LOW_LATENCY", "PERFORMANCE_MODE_POWER_SAVING", "PERFORMANCE_MODE_NONE",
+    "TRANSFER_STREAM", "TRANSFER_STATIC", "AudioProfile", "getAudioProfiles",
+    "getDirectPlaybackSupport", "isDirectPlaybackSupported", "USAGE_GAME", "setAudioAttributes"
+)
+
+/** Spatial audio words beside the previous audit set. (v0.1.422 spatial audit). */
+internal val GROOVY_SPATIAL_WORDS = GROOVY_CODEC_WORDS + setOf(
+    "Spatializer", "getSpatializer", "OnSpatializerStateChangedListener", "OnHeadTrackerAvailableListener",
+    "canBeSpatialized", "getImmersiveAudioLevel", "immersiveAudioLevel", "getSpatializedChannelMasks",
+    "isHeadTrackerAvailable", "addOnSpatializerStateChangedListener", "removeOnSpatializerStateChangedListener", "addOnHeadTrackerAvailableListener",
+    "removeOnHeadTrackerAvailableListener", "onSpatializerAvailableChanged", "onSpatializerEnabledChanged", "onHeadTrackerAvailableChanged",
+    "SPATIALIZER_IMMERSIVE_LEVEL_NONE", "SPATIALIZER_IMMERSIVE_LEVEL_MULTICHANNEL", "SPATIALIZER_IMMERSIVE_LEVEL_OTHER", "setSpatializationBehavior",
+    "getSpatializationBehavior", "spatializationBehavior", "SPATIALIZATION_BEHAVIOR_AUTO", "SPATIALIZATION_BEHAVIOR_NEVER",
+    "setIsContentSpatialized", "isContentSpatialized", "setUsage", "setContentType",
+    "setAllowedCapturePolicy", "getAllowedCapturePolicy", "CHANNEL_OUT_MONO", "CHANNEL_OUT_STEREO",
+    "CHANNEL_OUT_QUAD", "CHANNEL_OUT_5POINT1", "CHANNEL_OUT_7POINT1_SURROUND", "CHANNEL_OUT_5POINT1POINT2",
+    "CHANNEL_OUT_5POINT1POINT4", "CHANNEL_OUT_7POINT1POINT2", "CHANNEL_OUT_7POINT1POINT4", "CHANNEL_OUT_9POINT1POINT4",
+    "CHANNEL_OUT_9POINT1POINT6", "CHANNEL_OUT_FRONT_LEFT", "CHANNEL_OUT_FRONT_RIGHT", "CHANNEL_OUT_FRONT_CENTER",
+    "CHANNEL_OUT_LOW_FREQUENCY", "CHANNEL_OUT_BACK_LEFT", "CHANNEL_OUT_BACK_RIGHT", "CHANNEL_OUT_BACK_CENTER",
+    "CHANNEL_OUT_SIDE_LEFT", "CHANNEL_OUT_SIDE_RIGHT", "CHANNEL_OUT_FRONT_LEFT_OF_CENTER", "CHANNEL_OUT_FRONT_RIGHT_OF_CENTER",
+    "CHANNEL_OUT_TOP_FRONT_LEFT", "CHANNEL_OUT_TOP_FRONT_CENTER", "CHANNEL_OUT_TOP_FRONT_RIGHT", "CHANNEL_OUT_TOP_BACK_LEFT",
+    "CHANNEL_OUT_TOP_BACK_CENTER", "CHANNEL_OUT_TOP_BACK_RIGHT", "CHANNEL_OUT_TOP_SIDE_LEFT", "CHANNEL_OUT_TOP_SIDE_RIGHT",
+    "CHANNEL_OUT_BOTTOM_FRONT_LEFT", "CHANNEL_OUT_BOTTOM_FRONT_CENTER", "CHANNEL_OUT_BOTTOM_FRONT_RIGHT", "CHANNEL_OUT_LOW_FREQUENCY_2",
+    "CHANNEL_OUT_FRONT_WIDE_LEFT", "CHANNEL_OUT_FRONT_WIDE_RIGHT", "ENCODING_E_AC3_JOC", "ENCODING_AC4",
+    "ENCODING_DOLBY_TRUEHD", "ENCODING_DTS_HD", "ENCODING_DTS_UHD", "ENCODING_IEC61937",
+    "setAudioFormat", "setBufferSizeInBytes", "setTransferMode", "setPerformanceMode",
+    "setOffloadedPlayback", "PERFORMANCE_MODE_LOW_LATENCY", "PERFORMANCE_MODE_POWER_SAVING", "PERFORMANCE_MODE_NONE",
+    "TRANSFER_STREAM", "TRANSFER_STATIC", "AudioProfile", "getAudioProfiles",
+    "getDirectPlaybackSupport", "isDirectPlaybackSupported", "USAGE_GAME", "setAudioAttributes"
+)
