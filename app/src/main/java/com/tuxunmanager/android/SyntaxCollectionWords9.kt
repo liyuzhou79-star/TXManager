@@ -515,3 +515,91 @@ internal val GROOVY_BILLING_WORDS = GROOVY_HEALTHCONNECT_WORDS + setOf(
     "DEVELOPER_ERROR", "ITEM_ALREADY_OWNED", "ITEM_NOT_OWNED", "FEATURE_NOT_SUPPORTED",
     "SERVICE_DISCONNECTED", "INAPP", "SUBS", "PURCHASED"
 )
+
+/** Firebase core words beside the previous audit set. (v0.1.429 firebase audit). */
+internal val KOTLIN_FIREBASE_WORDS = KOTLIN_BILLING_WORDS + setOf(
+    "FirebaseApp", "FirebaseInstallations", "FirebaseAppCheck", "FirebaseFunctions",
+    "FirebaseInAppMessaging", "FirebaseNetworkException", "FirebaseTooManyRequestsException", "FirebaseApiNotAvailableException",
+    "FirebaseFirestoreException", "MetadataChanges", "AggregateField", "VectorValue",
+    "HttpsCallableReference", "HttpsCallableResult", "FirebaseFunctionsException", "AppCheckProvider",
+    "PlayIntegrityAppCheckProviderFactory", "DebugAppCheckProviderFactory", "InstallationTokenResult", "OnCompleteListener",
+    "OnSuccessListener", "OnFailureListener", "TaskCompletionSource", "FirebaseInAppMessagingDisplay",
+    "initializeApp", "getApps", "setDataCollectionDefaultEnabled", "isDataCollectionDefaultEnabled",
+    "getApplicationId", "getApiKey", "getProjectId", "getStorageBucket",
+    "getDatabaseUrl", "getToken", "onNewToken", "deleteToken",
+    "subscribeToTopic", "unsubscribeFromTopic", "logEvent", "setUserProperty",
+    "setAnalyticsCollectionEnabled", "setSessionTimeoutDuration", "setDefaultEventParameters", "getAppInstanceId",
+    "resetAnalyticsData", "getCurrentUser", "addAuthStateListener", "removeAuthStateListener",
+    "useEmulator", "addSnapshotListener", "whereEqualTo", "whereGreaterThan",
+    "whereLessThan", "whereArrayContains", "recordException", "setCustomKey",
+    "setUserIdentifier", "setCrashlyticsCollectionEnabled", "didCrashOnPreviousExecution", "sendUnsentReports",
+    "fetchAndActivate", "setDefaultsAsync", "setConfigSettingsAsync", "getReference",
+    "putFile", "putBytes", "getDownloadUrl", "goOnline",
+    "goOffline", "setPersistenceEnabled", "getHttpsCallable", "triggerEvent"
+)
+
+/** Firebase core words beside the previous audit set. (v0.1.429 firebase audit). */
+internal val JAVA_FIREBASE_WORDS = JAVA_BILLING_WORDS + setOf(
+    "FirebaseApp", "FirebaseInstallations", "FirebaseAppCheck", "FirebaseFunctions",
+    "FirebaseInAppMessaging", "FirebaseNetworkException", "FirebaseTooManyRequestsException", "FirebaseApiNotAvailableException",
+    "FirebaseFirestoreException", "MetadataChanges", "AggregateField", "VectorValue",
+    "HttpsCallableReference", "HttpsCallableResult", "FirebaseFunctionsException", "AppCheckProvider",
+    "PlayIntegrityAppCheckProviderFactory", "DebugAppCheckProviderFactory", "InstallationTokenResult", "OnCompleteListener",
+    "OnSuccessListener", "OnFailureListener", "TaskCompletionSource", "FirebaseInAppMessagingDisplay",
+    "initializeApp", "getApps", "setDataCollectionDefaultEnabled", "isDataCollectionDefaultEnabled",
+    "getApplicationId", "getApiKey", "getProjectId", "getStorageBucket",
+    "getDatabaseUrl", "getToken", "onNewToken", "deleteToken",
+    "subscribeToTopic", "unsubscribeFromTopic", "logEvent", "setUserProperty",
+    "setAnalyticsCollectionEnabled", "setSessionTimeoutDuration", "setDefaultEventParameters", "getAppInstanceId",
+    "resetAnalyticsData", "getCurrentUser", "addAuthStateListener", "removeAuthStateListener",
+    "useEmulator", "addSnapshotListener", "whereEqualTo", "whereGreaterThan",
+    "whereLessThan", "whereArrayContains", "recordException", "setCustomKey",
+    "setUserIdentifier", "setCrashlyticsCollectionEnabled", "didCrashOnPreviousExecution", "sendUnsentReports",
+    "fetchAndActivate", "setDefaultsAsync", "setConfigSettingsAsync", "getReference",
+    "putFile", "putBytes", "getDownloadUrl", "goOnline",
+    "goOffline", "setPersistenceEnabled", "getHttpsCallable", "triggerEvent"
+)
+
+/** Firebase core words beside the previous audit set. (v0.1.429 firebase audit). */
+internal val SCALA_FIREBASE_WORDS = SCALA_BILLING_WORDS + setOf(
+    "FirebaseApp", "FirebaseInstallations", "FirebaseAppCheck", "FirebaseFunctions",
+    "FirebaseInAppMessaging", "FirebaseNetworkException", "FirebaseTooManyRequestsException", "FirebaseApiNotAvailableException",
+    "FirebaseFirestoreException", "MetadataChanges", "AggregateField", "VectorValue",
+    "HttpsCallableReference", "HttpsCallableResult", "FirebaseFunctionsException", "AppCheckProvider",
+    "PlayIntegrityAppCheckProviderFactory", "DebugAppCheckProviderFactory", "InstallationTokenResult", "OnCompleteListener",
+    "OnSuccessListener", "OnFailureListener", "TaskCompletionSource", "FirebaseInAppMessagingDisplay",
+    "initializeApp", "getApps", "setDataCollectionDefaultEnabled", "isDataCollectionDefaultEnabled",
+    "getApplicationId", "getApiKey", "getProjectId", "getStorageBucket",
+    "getDatabaseUrl", "getToken", "onNewToken", "deleteToken",
+    "subscribeToTopic", "unsubscribeFromTopic", "logEvent", "setUserProperty",
+    "setAnalyticsCollectionEnabled", "setSessionTimeoutDuration", "setDefaultEventParameters", "getAppInstanceId",
+    "resetAnalyticsData", "getCurrentUser", "addAuthStateListener", "removeAuthStateListener",
+    "useEmulator", "addSnapshotListener", "whereEqualTo", "whereGreaterThan",
+    "whereLessThan", "whereArrayContains", "recordException", "setCustomKey",
+    "setUserIdentifier", "setCrashlyticsCollectionEnabled", "didCrashOnPreviousExecution", "sendUnsentReports",
+    "fetchAndActivate", "setDefaultsAsync", "setConfigSettingsAsync", "getReference",
+    "putFile", "putBytes", "getDownloadUrl", "goOnline",
+    "goOffline", "setPersistenceEnabled", "getHttpsCallable", "triggerEvent"
+)
+
+/** Firebase core words beside the previous audit set. (v0.1.429 firebase audit). */
+internal val GROOVY_FIREBASE_WORDS = GROOVY_BILLING_WORDS + setOf(
+    "FirebaseApp", "FirebaseInstallations", "FirebaseAppCheck", "FirebaseFunctions",
+    "FirebaseInAppMessaging", "FirebaseNetworkException", "FirebaseTooManyRequestsException", "FirebaseApiNotAvailableException",
+    "FirebaseFirestoreException", "MetadataChanges", "AggregateField", "VectorValue",
+    "HttpsCallableReference", "HttpsCallableResult", "FirebaseFunctionsException", "AppCheckProvider",
+    "PlayIntegrityAppCheckProviderFactory", "DebugAppCheckProviderFactory", "InstallationTokenResult", "OnCompleteListener",
+    "OnSuccessListener", "OnFailureListener", "TaskCompletionSource", "FirebaseInAppMessagingDisplay",
+    "initializeApp", "getApps", "setDataCollectionDefaultEnabled", "isDataCollectionDefaultEnabled",
+    "getApplicationId", "getApiKey", "getProjectId", "getStorageBucket",
+    "getDatabaseUrl", "getToken", "onNewToken", "deleteToken",
+    "subscribeToTopic", "unsubscribeFromTopic", "logEvent", "setUserProperty",
+    "setAnalyticsCollectionEnabled", "setSessionTimeoutDuration", "setDefaultEventParameters", "getAppInstanceId",
+    "resetAnalyticsData", "getCurrentUser", "addAuthStateListener", "removeAuthStateListener",
+    "useEmulator", "addSnapshotListener", "whereEqualTo", "whereGreaterThan",
+    "whereLessThan", "whereArrayContains", "recordException", "setCustomKey",
+    "setUserIdentifier", "setCrashlyticsCollectionEnabled", "didCrashOnPreviousExecution", "sendUnsentReports",
+    "fetchAndActivate", "setDefaultsAsync", "setConfigSettingsAsync", "getReference",
+    "putFile", "putBytes", "getDownloadUrl", "goOnline",
+    "goOffline", "setPersistenceEnabled", "getHttpsCallable", "triggerEvent"
+)
