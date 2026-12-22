@@ -427,3 +427,91 @@ internal val GROOVY_HEALTHCONNECT_WORDS = GROOVY_PLAYGAMES_WORDS + setOf(
     "MEAL_TYPE_BREAKFAST", "MEAL_TYPE_LUNCH", "MEAL_TYPE_DINNER", "MEAL_TYPE_SNACK",
     "EXERCISE_TYPE_RUNNING", "EXERCISE_TYPE_WALKING", "EXERCISE_TYPE_BIKING", "EXERCISE_TYPE_YOGA"
 )
+
+/** Play Billing deepening words beside the previous audit set. (v0.1.428 billing audit). */
+internal val KOTLIN_BILLING_WORDS = KOTLIN_HEALTHCONNECT_WORDS + setOf(
+    "SubscriptionOfferDetails", "OneTimePurchaseOfferDetails", "PricingPhases", "PricingPhase",
+    "InstallmentPlanDetails", "PrepaidPlanDetails", "ProductDetailsParams", "SubscriptionUpdateParams",
+    "AccountIdentifiers", "InAppMessageParams", "InAppMessageResult", "InAppMessagesUpdatedListener",
+    "QueryProductDetailsResult", "FeatureType", "ProductType", "BillingResponseCode",
+    "SkuType", "PurchaseState", "ReplacementMode", "RecurrenceMode",
+    "launchBillingFlow", "queryProductDetailsAsync", "queryPurchasesAsync", "acknowledgePurchase",
+    "consumeAsync", "startConnection", "endConnection", "showInAppMessages",
+    "getBillingConfigAsync", "showAlternativeBillingOnlyInformationDialog", "createAlternativeBillingOnlyReportingDetailsAsync", "showExternalOfferInformationDialog",
+    "createExternalOfferReportingDetailsAsync", "enablePendingPurchases", "enableAutoServiceReconnection", "setProductDetailsParamsList",
+    "setSubscriptionUpdateParams", "setObfuscatedAccountId", "setObfuscatedProfileId", "setIsOfferPersonalized",
+    "getSubscriptionOfferDetails", "getOneTimePurchaseOfferDetails", "getPricingPhases", "getPricingPhaseList",
+    "getFormattedPrice", "getPriceAmountMicros", "getPriceCurrencyCode", "getBillingPeriod",
+    "getBillingCycleCount", "getRecurrenceMode", "getOfferToken", "getBasePlanId",
+    "getOfferTags", "getPurchaseToken", "getPurchaseTime", "isAcknowledged",
+    "isAutoRenewing", "getAccountIdentifiers", "getObfuscatedAccountId", "getObfuscatedProfileId",
+    "USER_CANCELED", "SERVICE_UNAVAILABLE", "BILLING_UNAVAILABLE", "ITEM_UNAVAILABLE",
+    "DEVELOPER_ERROR", "ITEM_ALREADY_OWNED", "ITEM_NOT_OWNED", "FEATURE_NOT_SUPPORTED",
+    "SERVICE_DISCONNECTED", "INAPP", "SUBS", "PURCHASED"
+)
+
+/** Play Billing deepening words beside the previous audit set. (v0.1.428 billing audit). */
+internal val JAVA_BILLING_WORDS = JAVA_HEALTHCONNECT_WORDS + setOf(
+    "SubscriptionOfferDetails", "OneTimePurchaseOfferDetails", "PricingPhases", "PricingPhase",
+    "InstallmentPlanDetails", "PrepaidPlanDetails", "ProductDetailsParams", "SubscriptionUpdateParams",
+    "AccountIdentifiers", "InAppMessageParams", "InAppMessageResult", "InAppMessagesUpdatedListener",
+    "QueryProductDetailsResult", "FeatureType", "ProductType", "BillingResponseCode",
+    "SkuType", "PurchaseState", "ReplacementMode", "RecurrenceMode",
+    "launchBillingFlow", "queryProductDetailsAsync", "queryPurchasesAsync", "acknowledgePurchase",
+    "consumeAsync", "startConnection", "endConnection", "showInAppMessages",
+    "getBillingConfigAsync", "showAlternativeBillingOnlyInformationDialog", "createAlternativeBillingOnlyReportingDetailsAsync", "showExternalOfferInformationDialog",
+    "createExternalOfferReportingDetailsAsync", "enablePendingPurchases", "enableAutoServiceReconnection", "setProductDetailsParamsList",
+    "setSubscriptionUpdateParams", "setObfuscatedAccountId", "setObfuscatedProfileId", "setIsOfferPersonalized",
+    "getSubscriptionOfferDetails", "getOneTimePurchaseOfferDetails", "getPricingPhases", "getPricingPhaseList",
+    "getFormattedPrice", "getPriceAmountMicros", "getPriceCurrencyCode", "getBillingPeriod",
+    "getBillingCycleCount", "getRecurrenceMode", "getOfferToken", "getBasePlanId",
+    "getOfferTags", "getPurchaseToken", "getPurchaseTime", "isAcknowledged",
+    "isAutoRenewing", "getAccountIdentifiers", "getObfuscatedAccountId", "getObfuscatedProfileId",
+    "USER_CANCELED", "SERVICE_UNAVAILABLE", "BILLING_UNAVAILABLE", "ITEM_UNAVAILABLE",
+    "DEVELOPER_ERROR", "ITEM_ALREADY_OWNED", "ITEM_NOT_OWNED", "FEATURE_NOT_SUPPORTED",
+    "SERVICE_DISCONNECTED", "INAPP", "SUBS", "PURCHASED"
+)
+
+/** Play Billing deepening words beside the previous audit set. (v0.1.428 billing audit). */
+internal val SCALA_BILLING_WORDS = SCALA_HEALTHCONNECT_WORDS + setOf(
+    "SubscriptionOfferDetails", "OneTimePurchaseOfferDetails", "PricingPhases", "PricingPhase",
+    "InstallmentPlanDetails", "PrepaidPlanDetails", "ProductDetailsParams", "SubscriptionUpdateParams",
+    "AccountIdentifiers", "InAppMessageParams", "InAppMessageResult", "InAppMessagesUpdatedListener",
+    "QueryProductDetailsResult", "FeatureType", "ProductType", "BillingResponseCode",
+    "SkuType", "PurchaseState", "ReplacementMode", "RecurrenceMode",
+    "launchBillingFlow", "queryProductDetailsAsync", "queryPurchasesAsync", "acknowledgePurchase",
+    "consumeAsync", "startConnection", "endConnection", "showInAppMessages",
+    "getBillingConfigAsync", "showAlternativeBillingOnlyInformationDialog", "createAlternativeBillingOnlyReportingDetailsAsync", "showExternalOfferInformationDialog",
+    "createExternalOfferReportingDetailsAsync", "enablePendingPurchases", "enableAutoServiceReconnection", "setProductDetailsParamsList",
+    "setSubscriptionUpdateParams", "setObfuscatedAccountId", "setObfuscatedProfileId", "setIsOfferPersonalized",
+    "getSubscriptionOfferDetails", "getOneTimePurchaseOfferDetails", "getPricingPhases", "getPricingPhaseList",
+    "getFormattedPrice", "getPriceAmountMicros", "getPriceCurrencyCode", "getBillingPeriod",
+    "getBillingCycleCount", "getRecurrenceMode", "getOfferToken", "getBasePlanId",
+    "getOfferTags", "getPurchaseToken", "getPurchaseTime", "isAcknowledged",
+    "isAutoRenewing", "getAccountIdentifiers", "getObfuscatedAccountId", "getObfuscatedProfileId",
+    "USER_CANCELED", "SERVICE_UNAVAILABLE", "BILLING_UNAVAILABLE", "ITEM_UNAVAILABLE",
+    "DEVELOPER_ERROR", "ITEM_ALREADY_OWNED", "ITEM_NOT_OWNED", "FEATURE_NOT_SUPPORTED",
+    "SERVICE_DISCONNECTED", "INAPP", "SUBS", "PURCHASED"
+)
+
+/** Play Billing deepening words beside the previous audit set. (v0.1.428 billing audit). */
+internal val GROOVY_BILLING_WORDS = GROOVY_HEALTHCONNECT_WORDS + setOf(
+    "SubscriptionOfferDetails", "OneTimePurchaseOfferDetails", "PricingPhases", "PricingPhase",
+    "InstallmentPlanDetails", "PrepaidPlanDetails", "ProductDetailsParams", "SubscriptionUpdateParams",
+    "AccountIdentifiers", "InAppMessageParams", "InAppMessageResult", "InAppMessagesUpdatedListener",
+    "QueryProductDetailsResult", "FeatureType", "ProductType", "BillingResponseCode",
+    "SkuType", "PurchaseState", "ReplacementMode", "RecurrenceMode",
+    "launchBillingFlow", "queryProductDetailsAsync", "queryPurchasesAsync", "acknowledgePurchase",
+    "consumeAsync", "startConnection", "endConnection", "showInAppMessages",
+    "getBillingConfigAsync", "showAlternativeBillingOnlyInformationDialog", "createAlternativeBillingOnlyReportingDetailsAsync", "showExternalOfferInformationDialog",
+    "createExternalOfferReportingDetailsAsync", "enablePendingPurchases", "enableAutoServiceReconnection", "setProductDetailsParamsList",
+    "setSubscriptionUpdateParams", "setObfuscatedAccountId", "setObfuscatedProfileId", "setIsOfferPersonalized",
+    "getSubscriptionOfferDetails", "getOneTimePurchaseOfferDetails", "getPricingPhases", "getPricingPhaseList",
+    "getFormattedPrice", "getPriceAmountMicros", "getPriceCurrencyCode", "getBillingPeriod",
+    "getBillingCycleCount", "getRecurrenceMode", "getOfferToken", "getBasePlanId",
+    "getOfferTags", "getPurchaseToken", "getPurchaseTime", "isAcknowledged",
+    "isAutoRenewing", "getAccountIdentifiers", "getObfuscatedAccountId", "getObfuscatedProfileId",
+    "USER_CANCELED", "SERVICE_UNAVAILABLE", "BILLING_UNAVAILABLE", "ITEM_UNAVAILABLE",
+    "DEVELOPER_ERROR", "ITEM_ALREADY_OWNED", "ITEM_NOT_OWNED", "FEATURE_NOT_SUPPORTED",
+    "SERVICE_DISCONNECTED", "INAPP", "SUBS", "PURCHASED"
+)
