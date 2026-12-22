@@ -603,3 +603,91 @@ internal val GROOVY_FIREBASE_WORDS = GROOVY_BILLING_WORDS + setOf(
     "putFile", "putBytes", "getDownloadUrl", "goOnline",
     "goOffline", "setPersistenceEnabled", "getHttpsCallable", "triggerEvent"
 )
+
+/** CameraX deep words beside the previous audit set. (v0.1.430 camerax audit). */
+internal val KOTLIN_CAMERAX_WORDS = KOTLIN_FIREBASE_WORDS + setOf(
+    "CameraControl", "Camera2CameraInfo", "Camera2CameraControl", "Camera2Interop",
+    "MlKitAnalyzer", "ResolutionSelector", "ResolutionStrategy", "AspectRatioStrategy",
+    "ViewPort", "UseCaseGroup", "CaptureConfig", "ImageOutputConfig",
+    "CameraState", "ZoomState", "TorchState", "FocusMeteringAction",
+    "MeteringPointFactory", "SurfaceOrientedMeteringPointFactory", "DisplayOrientedMeteringPointFactory", "PendingRecording",
+    "QualitySelector", "FallbackStrategy", "VideoEncoderConfig", "AudioConfig",
+    "StreamState", "LifecycleCamera", "CameraEffect", "SurfaceProcessor",
+    "SurfaceOutput", "SurfaceRequest", "Camera2Config", "CameraXConfig",
+    "LifecycleCameraController", "CaptureRequestOptions", "MeteringPoint", "FocusMeteringResult",
+    "TagBundle", "ResolutionFilter", "CameraFilter", "SurfaceProvider",
+    "RecordingStats", "AudioStats", "OutputResults", "ImageCaptureException",
+    "unbindAll", "getAvailableCameraInfos", "setAnalyzer", "clearAnalyzer",
+    "setTargetRotation", "setBackpressureStrategy", "setOutputImageFormat", "setResolutionSelector",
+    "setQualitySelector", "enableTorch", "setZoomRatio", "setLinearZoom",
+    "startFocusAndMetering", "cancelFocusAndMetering", "getCameraControl", "getZoomState",
+    "getTorchState", "setCaptureRequestOption", "clearCaptureRequestOptions", "setSessionCaptureCallback",
+    "setDeviceStateCallback", "requireLensFacing", "addCameraFilter", "createSurfaceProvider",
+    "getMeteringPointFactory", "withAudioEnabled", "withEventListener", "StreamInfo"
+)
+
+/** CameraX deep words beside the previous audit set. (v0.1.430 camerax audit). */
+internal val JAVA_CAMERAX_WORDS = JAVA_FIREBASE_WORDS + setOf(
+    "CameraControl", "Camera2CameraInfo", "Camera2CameraControl", "Camera2Interop",
+    "MlKitAnalyzer", "ResolutionSelector", "ResolutionStrategy", "AspectRatioStrategy",
+    "ViewPort", "UseCaseGroup", "CaptureConfig", "ImageOutputConfig",
+    "CameraState", "ZoomState", "TorchState", "FocusMeteringAction",
+    "MeteringPointFactory", "SurfaceOrientedMeteringPointFactory", "DisplayOrientedMeteringPointFactory", "PendingRecording",
+    "QualitySelector", "FallbackStrategy", "VideoEncoderConfig", "AudioConfig",
+    "StreamState", "LifecycleCamera", "CameraEffect", "SurfaceProcessor",
+    "SurfaceOutput", "SurfaceRequest", "Camera2Config", "CameraXConfig",
+    "LifecycleCameraController", "CaptureRequestOptions", "MeteringPoint", "FocusMeteringResult",
+    "TagBundle", "ResolutionFilter", "CameraFilter", "SurfaceProvider",
+    "RecordingStats", "AudioStats", "OutputResults", "ImageCaptureException",
+    "unbindAll", "getAvailableCameraInfos", "setAnalyzer", "clearAnalyzer",
+    "setTargetRotation", "setBackpressureStrategy", "setOutputImageFormat", "setResolutionSelector",
+    "setQualitySelector", "enableTorch", "setZoomRatio", "setLinearZoom",
+    "startFocusAndMetering", "cancelFocusAndMetering", "getCameraControl", "getZoomState",
+    "getTorchState", "setCaptureRequestOption", "clearCaptureRequestOptions", "setSessionCaptureCallback",
+    "setDeviceStateCallback", "requireLensFacing", "addCameraFilter", "createSurfaceProvider",
+    "getMeteringPointFactory", "withAudioEnabled", "withEventListener", "StreamInfo"
+)
+
+/** CameraX deep words beside the previous audit set. (v0.1.430 camerax audit). */
+internal val SCALA_CAMERAX_WORDS = SCALA_FIREBASE_WORDS + setOf(
+    "CameraControl", "Camera2CameraInfo", "Camera2CameraControl", "Camera2Interop",
+    "MlKitAnalyzer", "ResolutionSelector", "ResolutionStrategy", "AspectRatioStrategy",
+    "ViewPort", "UseCaseGroup", "CaptureConfig", "ImageOutputConfig",
+    "CameraState", "ZoomState", "TorchState", "FocusMeteringAction",
+    "MeteringPointFactory", "SurfaceOrientedMeteringPointFactory", "DisplayOrientedMeteringPointFactory", "PendingRecording",
+    "QualitySelector", "FallbackStrategy", "VideoEncoderConfig", "AudioConfig",
+    "StreamState", "LifecycleCamera", "CameraEffect", "SurfaceProcessor",
+    "SurfaceOutput", "SurfaceRequest", "Camera2Config", "CameraXConfig",
+    "LifecycleCameraController", "CaptureRequestOptions", "MeteringPoint", "FocusMeteringResult",
+    "TagBundle", "ResolutionFilter", "CameraFilter", "SurfaceProvider",
+    "RecordingStats", "AudioStats", "OutputResults", "ImageCaptureException",
+    "unbindAll", "getAvailableCameraInfos", "setAnalyzer", "clearAnalyzer",
+    "setTargetRotation", "setBackpressureStrategy", "setOutputImageFormat", "setResolutionSelector",
+    "setQualitySelector", "enableTorch", "setZoomRatio", "setLinearZoom",
+    "startFocusAndMetering", "cancelFocusAndMetering", "getCameraControl", "getZoomState",
+    "getTorchState", "setCaptureRequestOption", "clearCaptureRequestOptions", "setSessionCaptureCallback",
+    "setDeviceStateCallback", "requireLensFacing", "addCameraFilter", "createSurfaceProvider",
+    "getMeteringPointFactory", "withAudioEnabled", "withEventListener", "StreamInfo"
+)
+
+/** CameraX deep words beside the previous audit set. (v0.1.430 camerax audit). */
+internal val GROOVY_CAMERAX_WORDS = GROOVY_FIREBASE_WORDS + setOf(
+    "CameraControl", "Camera2CameraInfo", "Camera2CameraControl", "Camera2Interop",
+    "MlKitAnalyzer", "ResolutionSelector", "ResolutionStrategy", "AspectRatioStrategy",
+    "ViewPort", "UseCaseGroup", "CaptureConfig", "ImageOutputConfig",
+    "CameraState", "ZoomState", "TorchState", "FocusMeteringAction",
+    "MeteringPointFactory", "SurfaceOrientedMeteringPointFactory", "DisplayOrientedMeteringPointFactory", "PendingRecording",
+    "QualitySelector", "FallbackStrategy", "VideoEncoderConfig", "AudioConfig",
+    "StreamState", "LifecycleCamera", "CameraEffect", "SurfaceProcessor",
+    "SurfaceOutput", "SurfaceRequest", "Camera2Config", "CameraXConfig",
+    "LifecycleCameraController", "CaptureRequestOptions", "MeteringPoint", "FocusMeteringResult",
+    "TagBundle", "ResolutionFilter", "CameraFilter", "SurfaceProvider",
+    "RecordingStats", "AudioStats", "OutputResults", "ImageCaptureException",
+    "unbindAll", "getAvailableCameraInfos", "setAnalyzer", "clearAnalyzer",
+    "setTargetRotation", "setBackpressureStrategy", "setOutputImageFormat", "setResolutionSelector",
+    "setQualitySelector", "enableTorch", "setZoomRatio", "setLinearZoom",
+    "startFocusAndMetering", "cancelFocusAndMetering", "getCameraControl", "getZoomState",
+    "getTorchState", "setCaptureRequestOption", "clearCaptureRequestOptions", "setSessionCaptureCallback",
+    "setDeviceStateCallback", "requireLensFacing", "addCameraFilter", "createSurfaceProvider",
+    "getMeteringPointFactory", "withAudioEnabled", "withEventListener", "StreamInfo"
+)
