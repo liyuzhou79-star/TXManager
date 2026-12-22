@@ -339,3 +339,91 @@ internal val GROOVY_PLAYGAMES_WORDS = GROOVY_PRIVACY_WORDS + setOf(
     "EventsClient", "incrementEvent", "loadEvents", "VideosClient",
     "getCaptureState", "isCaptureAvailable", "RecallClient", "requestRecallAccess"
 )
+
+/** Health Connect deepening words beside the previous audit set. (v0.1.427 healthconnect audit). */
+internal val KOTLIN_HEALTHCONNECT_WORDS = KOTLIN_PLAYGAMES_WORDS + setOf(
+    "ChangesTokenRequest", "HealthConnectFeatures", "PermissionController", "BasalBodyTemperatureRecord",
+    "BasalMetabolicRateRecord", "PlannedExerciseSessionRecord", "MindfulnessSessionRecord", "ActivityIntensityRecord",
+    "Length", "Mass", "Energy", "Power",
+    "Temperature", "Volume", "Percentage", "Pressure",
+    "BloodGlucose", "TemperatureDelta", "MedicalResource", "FhirResource",
+    "FhirVersion", "MedicalDataSource", "ExerciseType", "MealType",
+    "insertRecords", "updateRecords", "deleteRecords", "readRecord",
+    "readRecords", "aggregate", "aggregateGroupByDuration", "aggregateGroupByPeriod",
+    "getChangesToken", "getChanges", "getGrantedPermissions", "revokeAllPermissions",
+    "getSdkStatus", "getReadPermission", "getWritePermission", "createRequestPermissionResultContract",
+    "SDK_AVAILABLE", "SDK_UNAVAILABLE", "SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED", "DEFAULT_PROVIDER_PACKAGE_NAME",
+    "PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND", "PERMISSION_READ_HEALTH_DATA_HISTORY", "PERMISSION_WRITE_EXERCISE_ROUTE", "PERMISSION_READ_EXERCISE_ROUTE",
+    "COUNT_TOTAL", "DISTANCE_TOTAL", "ENERGY_TOTAL", "ACTIVE_CALORIES_TOTAL",
+    "BPM_AVG", "BPM_MIN", "BPM_MAX", "MEASUREMENTS_COUNT",
+    "STAGE_TYPE_AWAKE", "STAGE_TYPE_SLEEPING", "STAGE_TYPE_OUT_OF_BED", "STAGE_TYPE_LIGHT",
+    "STAGE_TYPE_DEEP", "STAGE_TYPE_REM", "STAGE_TYPE_AWAKE_IN_BED", "STAGE_TYPE_UNKNOWN",
+    "MEAL_TYPE_BREAKFAST", "MEAL_TYPE_LUNCH", "MEAL_TYPE_DINNER", "MEAL_TYPE_SNACK",
+    "EXERCISE_TYPE_RUNNING", "EXERCISE_TYPE_WALKING", "EXERCISE_TYPE_BIKING", "EXERCISE_TYPE_YOGA"
+)
+
+/** Health Connect deepening words beside the previous audit set. (v0.1.427 healthconnect audit). */
+internal val JAVA_HEALTHCONNECT_WORDS = JAVA_PLAYGAMES_WORDS + setOf(
+    "ChangesTokenRequest", "HealthConnectFeatures", "PermissionController", "BasalBodyTemperatureRecord",
+    "BasalMetabolicRateRecord", "PlannedExerciseSessionRecord", "MindfulnessSessionRecord", "ActivityIntensityRecord",
+    "Length", "Mass", "Energy", "Power",
+    "Temperature", "Volume", "Percentage", "Pressure",
+    "BloodGlucose", "TemperatureDelta", "MedicalResource", "FhirResource",
+    "FhirVersion", "MedicalDataSource", "ExerciseType", "MealType",
+    "insertRecords", "updateRecords", "deleteRecords", "readRecord",
+    "readRecords", "aggregate", "aggregateGroupByDuration", "aggregateGroupByPeriod",
+    "getChangesToken", "getChanges", "getGrantedPermissions", "revokeAllPermissions",
+    "getSdkStatus", "getReadPermission", "getWritePermission", "createRequestPermissionResultContract",
+    "SDK_AVAILABLE", "SDK_UNAVAILABLE", "SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED", "DEFAULT_PROVIDER_PACKAGE_NAME",
+    "PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND", "PERMISSION_READ_HEALTH_DATA_HISTORY", "PERMISSION_WRITE_EXERCISE_ROUTE", "PERMISSION_READ_EXERCISE_ROUTE",
+    "COUNT_TOTAL", "DISTANCE_TOTAL", "ENERGY_TOTAL", "ACTIVE_CALORIES_TOTAL",
+    "BPM_AVG", "BPM_MIN", "BPM_MAX", "MEASUREMENTS_COUNT",
+    "STAGE_TYPE_AWAKE", "STAGE_TYPE_SLEEPING", "STAGE_TYPE_OUT_OF_BED", "STAGE_TYPE_LIGHT",
+    "STAGE_TYPE_DEEP", "STAGE_TYPE_REM", "STAGE_TYPE_AWAKE_IN_BED", "STAGE_TYPE_UNKNOWN",
+    "MEAL_TYPE_BREAKFAST", "MEAL_TYPE_LUNCH", "MEAL_TYPE_DINNER", "MEAL_TYPE_SNACK",
+    "EXERCISE_TYPE_RUNNING", "EXERCISE_TYPE_WALKING", "EXERCISE_TYPE_BIKING", "EXERCISE_TYPE_YOGA"
+)
+
+/** Health Connect deepening words beside the previous audit set. (v0.1.427 healthconnect audit). */
+internal val SCALA_HEALTHCONNECT_WORDS = SCALA_PLAYGAMES_WORDS + setOf(
+    "ChangesTokenRequest", "HealthConnectFeatures", "PermissionController", "BasalBodyTemperatureRecord",
+    "BasalMetabolicRateRecord", "PlannedExerciseSessionRecord", "MindfulnessSessionRecord", "ActivityIntensityRecord",
+    "Length", "Mass", "Energy", "Power",
+    "Temperature", "Volume", "Percentage", "Pressure",
+    "BloodGlucose", "TemperatureDelta", "MedicalResource", "FhirResource",
+    "FhirVersion", "MedicalDataSource", "ExerciseType", "MealType",
+    "insertRecords", "updateRecords", "deleteRecords", "readRecord",
+    "readRecords", "aggregate", "aggregateGroupByDuration", "aggregateGroupByPeriod",
+    "getChangesToken", "getChanges", "getGrantedPermissions", "revokeAllPermissions",
+    "getSdkStatus", "getReadPermission", "getWritePermission", "createRequestPermissionResultContract",
+    "SDK_AVAILABLE", "SDK_UNAVAILABLE", "SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED", "DEFAULT_PROVIDER_PACKAGE_NAME",
+    "PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND", "PERMISSION_READ_HEALTH_DATA_HISTORY", "PERMISSION_WRITE_EXERCISE_ROUTE", "PERMISSION_READ_EXERCISE_ROUTE",
+    "COUNT_TOTAL", "DISTANCE_TOTAL", "ENERGY_TOTAL", "ACTIVE_CALORIES_TOTAL",
+    "BPM_AVG", "BPM_MIN", "BPM_MAX", "MEASUREMENTS_COUNT",
+    "STAGE_TYPE_AWAKE", "STAGE_TYPE_SLEEPING", "STAGE_TYPE_OUT_OF_BED", "STAGE_TYPE_LIGHT",
+    "STAGE_TYPE_DEEP", "STAGE_TYPE_REM", "STAGE_TYPE_AWAKE_IN_BED", "STAGE_TYPE_UNKNOWN",
+    "MEAL_TYPE_BREAKFAST", "MEAL_TYPE_LUNCH", "MEAL_TYPE_DINNER", "MEAL_TYPE_SNACK",
+    "EXERCISE_TYPE_RUNNING", "EXERCISE_TYPE_WALKING", "EXERCISE_TYPE_BIKING", "EXERCISE_TYPE_YOGA"
+)
+
+/** Health Connect deepening words beside the previous audit set. (v0.1.427 healthconnect audit). */
+internal val GROOVY_HEALTHCONNECT_WORDS = GROOVY_PLAYGAMES_WORDS + setOf(
+    "ChangesTokenRequest", "HealthConnectFeatures", "PermissionController", "BasalBodyTemperatureRecord",
+    "BasalMetabolicRateRecord", "PlannedExerciseSessionRecord", "MindfulnessSessionRecord", "ActivityIntensityRecord",
+    "Length", "Mass", "Energy", "Power",
+    "Temperature", "Volume", "Percentage", "Pressure",
+    "BloodGlucose", "TemperatureDelta", "MedicalResource", "FhirResource",
+    "FhirVersion", "MedicalDataSource", "ExerciseType", "MealType",
+    "insertRecords", "updateRecords", "deleteRecords", "readRecord",
+    "readRecords", "aggregate", "aggregateGroupByDuration", "aggregateGroupByPeriod",
+    "getChangesToken", "getChanges", "getGrantedPermissions", "revokeAllPermissions",
+    "getSdkStatus", "getReadPermission", "getWritePermission", "createRequestPermissionResultContract",
+    "SDK_AVAILABLE", "SDK_UNAVAILABLE", "SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED", "DEFAULT_PROVIDER_PACKAGE_NAME",
+    "PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND", "PERMISSION_READ_HEALTH_DATA_HISTORY", "PERMISSION_WRITE_EXERCISE_ROUTE", "PERMISSION_READ_EXERCISE_ROUTE",
+    "COUNT_TOTAL", "DISTANCE_TOTAL", "ENERGY_TOTAL", "ACTIVE_CALORIES_TOTAL",
+    "BPM_AVG", "BPM_MIN", "BPM_MAX", "MEASUREMENTS_COUNT",
+    "STAGE_TYPE_AWAKE", "STAGE_TYPE_SLEEPING", "STAGE_TYPE_OUT_OF_BED", "STAGE_TYPE_LIGHT",
+    "STAGE_TYPE_DEEP", "STAGE_TYPE_REM", "STAGE_TYPE_AWAKE_IN_BED", "STAGE_TYPE_UNKNOWN",
+    "MEAL_TYPE_BREAKFAST", "MEAL_TYPE_LUNCH", "MEAL_TYPE_DINNER", "MEAL_TYPE_SNACK",
+    "EXERCISE_TYPE_RUNNING", "EXERCISE_TYPE_WALKING", "EXERCISE_TYPE_BIKING", "EXERCISE_TYPE_YOGA"
+)
