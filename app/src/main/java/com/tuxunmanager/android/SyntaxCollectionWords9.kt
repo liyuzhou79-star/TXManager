@@ -1497,3 +1497,95 @@ internal val GROOVY_A11YDEEP_WORDS = GROOVY_LOCDEEP_WORDS + setOf(
     "MOVEMENT_GRANULARITY_CHARACTER", "MOVEMENT_GRANULARITY_WORD", "IMPORTANT_FOR_ACCESSIBILITY_AUTO", "LIVE_REGION_POLITE",
     "LIVE_REGION_ASSERTIVE", "performAction"
 )
+
+/** Input method deep words beside the previous audit set. (v0.1.440 imedeep audit). */
+internal val KOTLIN_IMEDEEP_WORDS = KOTLIN_A11YDEEP_WORDS + setOf(
+    "onEvaluateInputViewShown", "onEvaluateFullscreenMode", "onComputeInsets", "onConfigureWindow",
+    "onWindowShown", "onWindowHidden", "onBindInput", "onUnbindInput",
+    "onShowInputRequested", "onExtractedTextClicked", "onExtractedCursorMovement", "onUpdateExtractedText",
+    "onUpdateExtractingVisibility", "onViewClicked", "onCreateExtractTextView", "requestShowSelf",
+    "requestHideSelf", "sendDownUpKeyEvents", "sendKeyChar", "updateFullscreenMode",
+    "isInputViewShown", "isCandidatesViewShown", "isExtractViewShown", "isFullscreenMode",
+    "setExtractViewShown", "getMaxHeight", "showStatusIcon", "hideStatusIcon",
+    "onCreateInlineSuggestionsRequest", "onInlineSuggestionsResponse", "getSurroundingText", "setSelection",
+    "performSpellCheck", "getInputMethodSubtypeList", "switchInputMethod", "isActive",
+    "isAcceptingText", "isWatchingCursor", "restartInput", "showSoftInputFromInputMethod",
+    "hideSoftInputFromInputMethod", "getInputMethodWindowVisibleHeight", "dispatchKeyEventFromInputMethod", "SentenceSuggestionsInfo",
+    "SuggestionsInfo", "SpellCheckerInfo", "SpellCheckerSessionListener", "getSpellCheckerList",
+    "getCurrentSpellChecker", "isSpellCheckerEnabled", "setSpellCheckerEnabled", "getLanguageTag",
+    "containsExtraValueKey", "isAuxiliary", "getSubtypeId", "makeCompatible",
+    "getNameResId", "getIconResId", "getExtraValue", "BACK_DISPOSITION_DEFAULT",
+    "BACK_DISPOSITION_WILL_NOT_DISMISS", "BACK_DISPOSITION_WILL_DISMISS", "SUBTYPE_MODE_KEYBOARD", "SUBTYPE_MODE_VOICE",
+    "SUBTYPE_MODE_HANDWRITING", "GET_TEXT_WITH_STYLES", "GET_EXTRACTED_TEXT_MONITOR", "INPUT_CONTENT_GRANT_READ_URI_PERMISSION",
+    "CURSOR_UPDATE_IMMEDIATE", "CURSOR_UPDATE_MONITOR", "TYPE_MASK_CLASS", "TYPE_MASK_VARIATION",
+    "TYPE_MASK_FLAGS", "IME_FLAG_NO_PERSONALIZED_LEARNING"
+)
+
+/** Input method deep words beside the previous audit set. (v0.1.440 imedeep audit). */
+internal val JAVA_IMEDEEP_WORDS = JAVA_A11YDEEP_WORDS + setOf(
+    "onEvaluateInputViewShown", "onEvaluateFullscreenMode", "onComputeInsets", "onConfigureWindow",
+    "onWindowShown", "onWindowHidden", "onBindInput", "onUnbindInput",
+    "onShowInputRequested", "onExtractedTextClicked", "onExtractedCursorMovement", "onUpdateExtractedText",
+    "onUpdateExtractingVisibility", "onViewClicked", "onCreateExtractTextView", "requestShowSelf",
+    "requestHideSelf", "sendDownUpKeyEvents", "sendKeyChar", "updateFullscreenMode",
+    "isInputViewShown", "isCandidatesViewShown", "isExtractViewShown", "isFullscreenMode",
+    "setExtractViewShown", "getMaxHeight", "showStatusIcon", "hideStatusIcon",
+    "onCreateInlineSuggestionsRequest", "onInlineSuggestionsResponse", "getSurroundingText", "setSelection",
+    "performSpellCheck", "getInputMethodSubtypeList", "switchInputMethod", "isActive",
+    "isAcceptingText", "isWatchingCursor", "restartInput", "showSoftInputFromInputMethod",
+    "hideSoftInputFromInputMethod", "getInputMethodWindowVisibleHeight", "dispatchKeyEventFromInputMethod", "SentenceSuggestionsInfo",
+    "SuggestionsInfo", "SpellCheckerInfo", "SpellCheckerSessionListener", "getSpellCheckerList",
+    "getCurrentSpellChecker", "isSpellCheckerEnabled", "setSpellCheckerEnabled", "getLanguageTag",
+    "containsExtraValueKey", "isAuxiliary", "getSubtypeId", "makeCompatible",
+    "getNameResId", "getIconResId", "getExtraValue", "BACK_DISPOSITION_DEFAULT",
+    "BACK_DISPOSITION_WILL_NOT_DISMISS", "BACK_DISPOSITION_WILL_DISMISS", "SUBTYPE_MODE_KEYBOARD", "SUBTYPE_MODE_VOICE",
+    "SUBTYPE_MODE_HANDWRITING", "GET_TEXT_WITH_STYLES", "GET_EXTRACTED_TEXT_MONITOR", "INPUT_CONTENT_GRANT_READ_URI_PERMISSION",
+    "CURSOR_UPDATE_IMMEDIATE", "CURSOR_UPDATE_MONITOR", "TYPE_MASK_CLASS", "TYPE_MASK_VARIATION",
+    "TYPE_MASK_FLAGS", "IME_FLAG_NO_PERSONALIZED_LEARNING"
+)
+
+/** Input method deep words beside the previous audit set. (v0.1.440 imedeep audit). */
+internal val SCALA_IMEDEEP_WORDS = SCALA_A11YDEEP_WORDS + setOf(
+    "onEvaluateInputViewShown", "onEvaluateFullscreenMode", "onComputeInsets", "onConfigureWindow",
+    "onWindowShown", "onWindowHidden", "onBindInput", "onUnbindInput",
+    "onShowInputRequested", "onExtractedTextClicked", "onExtractedCursorMovement", "onUpdateExtractedText",
+    "onUpdateExtractingVisibility", "onViewClicked", "onCreateExtractTextView", "requestShowSelf",
+    "requestHideSelf", "sendDownUpKeyEvents", "sendKeyChar", "updateFullscreenMode",
+    "isInputViewShown", "isCandidatesViewShown", "isExtractViewShown", "isFullscreenMode",
+    "setExtractViewShown", "getMaxHeight", "showStatusIcon", "hideStatusIcon",
+    "onCreateInlineSuggestionsRequest", "onInlineSuggestionsResponse", "getSurroundingText", "setSelection",
+    "performSpellCheck", "getInputMethodSubtypeList", "switchInputMethod", "isActive",
+    "isAcceptingText", "isWatchingCursor", "restartInput", "showSoftInputFromInputMethod",
+    "hideSoftInputFromInputMethod", "getInputMethodWindowVisibleHeight", "dispatchKeyEventFromInputMethod", "SentenceSuggestionsInfo",
+    "SuggestionsInfo", "SpellCheckerInfo", "SpellCheckerSessionListener", "getSpellCheckerList",
+    "getCurrentSpellChecker", "isSpellCheckerEnabled", "setSpellCheckerEnabled", "getLanguageTag",
+    "containsExtraValueKey", "isAuxiliary", "getSubtypeId", "makeCompatible",
+    "getNameResId", "getIconResId", "getExtraValue", "BACK_DISPOSITION_DEFAULT",
+    "BACK_DISPOSITION_WILL_NOT_DISMISS", "BACK_DISPOSITION_WILL_DISMISS", "SUBTYPE_MODE_KEYBOARD", "SUBTYPE_MODE_VOICE",
+    "SUBTYPE_MODE_HANDWRITING", "GET_TEXT_WITH_STYLES", "GET_EXTRACTED_TEXT_MONITOR", "INPUT_CONTENT_GRANT_READ_URI_PERMISSION",
+    "CURSOR_UPDATE_IMMEDIATE", "CURSOR_UPDATE_MONITOR", "TYPE_MASK_CLASS", "TYPE_MASK_VARIATION",
+    "TYPE_MASK_FLAGS", "IME_FLAG_NO_PERSONALIZED_LEARNING"
+)
+
+/** Input method deep words beside the previous audit set. (v0.1.440 imedeep audit). */
+internal val GROOVY_IMEDEEP_WORDS = GROOVY_A11YDEEP_WORDS + setOf(
+    "onEvaluateInputViewShown", "onEvaluateFullscreenMode", "onComputeInsets", "onConfigureWindow",
+    "onWindowShown", "onWindowHidden", "onBindInput", "onUnbindInput",
+    "onShowInputRequested", "onExtractedTextClicked", "onExtractedCursorMovement", "onUpdateExtractedText",
+    "onUpdateExtractingVisibility", "onViewClicked", "onCreateExtractTextView", "requestShowSelf",
+    "requestHideSelf", "sendDownUpKeyEvents", "sendKeyChar", "updateFullscreenMode",
+    "isInputViewShown", "isCandidatesViewShown", "isExtractViewShown", "isFullscreenMode",
+    "setExtractViewShown", "getMaxHeight", "showStatusIcon", "hideStatusIcon",
+    "onCreateInlineSuggestionsRequest", "onInlineSuggestionsResponse", "getSurroundingText", "setSelection",
+    "performSpellCheck", "getInputMethodSubtypeList", "switchInputMethod", "isActive",
+    "isAcceptingText", "isWatchingCursor", "restartInput", "showSoftInputFromInputMethod",
+    "hideSoftInputFromInputMethod", "getInputMethodWindowVisibleHeight", "dispatchKeyEventFromInputMethod", "SentenceSuggestionsInfo",
+    "SuggestionsInfo", "SpellCheckerInfo", "SpellCheckerSessionListener", "getSpellCheckerList",
+    "getCurrentSpellChecker", "isSpellCheckerEnabled", "setSpellCheckerEnabled", "getLanguageTag",
+    "containsExtraValueKey", "isAuxiliary", "getSubtypeId", "makeCompatible",
+    "getNameResId", "getIconResId", "getExtraValue", "BACK_DISPOSITION_DEFAULT",
+    "BACK_DISPOSITION_WILL_NOT_DISMISS", "BACK_DISPOSITION_WILL_DISMISS", "SUBTYPE_MODE_KEYBOARD", "SUBTYPE_MODE_VOICE",
+    "SUBTYPE_MODE_HANDWRITING", "GET_TEXT_WITH_STYLES", "GET_EXTRACTED_TEXT_MONITOR", "INPUT_CONTENT_GRANT_READ_URI_PERMISSION",
+    "CURSOR_UPDATE_IMMEDIATE", "CURSOR_UPDATE_MONITOR", "TYPE_MASK_CLASS", "TYPE_MASK_VARIATION",
+    "TYPE_MASK_FLAGS", "IME_FLAG_NO_PERSONALIZED_LEARNING"
+)
