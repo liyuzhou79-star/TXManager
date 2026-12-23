@@ -1043,3 +1043,91 @@ internal val GROOVY_NFCDEEP_WORDS = GROOVY_BTDEEP_WORDS + setOf(
     "UwbRangingCallbacks", "rangingResults", "uwbChannels", "minRangingInterval",
     "isDistanceSupported", "isAzimuthalAngleSupported", "isElevationAngleSupported", "CONFIG_UNICAST_DS_TWR_NO_AOA"
 )
+
+/** Biometric deep words beside the previous audit set. (v0.1.435 biodeep audit). */
+internal val KOTLIN_BIODEEP_WORDS = KOTLIN_NFCDEEP_WORDS + setOf(
+    "BIOMETRIC_STRONG", "BIOMETRIC_WEAK", "DEVICE_CREDENTIAL", "BIOMETRIC_SUCCESS",
+    "BIOMETRIC_ERROR_NO_HARDWARE", "BIOMETRIC_ERROR_HW_UNAVAILABLE", "BIOMETRIC_ERROR_NONE_ENROLLED", "BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED",
+    "BIOMETRIC_ERROR_UNSUPPORTED", "BIOMETRIC_STATUS_UNKNOWN", "setAllowedAuthenticators", "setConfirmationRequired",
+    "setDeviceCredentialAllowed", "setNegativeButtonText", "setDescription", "onAuthenticationSucceeded",
+    "onAuthenticationFailed", "onAuthenticationError", "cancelAuthentication", "authenticate",
+    "ERROR_CANCELED", "ERROR_HW_NOT_PRESENT", "ERROR_HW_UNAVAILABLE", "ERROR_LOCKOUT",
+    "ERROR_LOCKOUT_PERMANENT", "ERROR_NEGATIVE_BUTTON", "ERROR_NO_BIOMETRICS", "ERROR_NO_DEVICE_CREDENTIAL",
+    "ERROR_NO_SPACE", "ERROR_TIMEOUT", "ERROR_UNABLE_TO_PROCESS", "ERROR_USER_CANCELED",
+    "ERROR_VENDOR", "getCryptoObject", "getCipher", "getMac",
+    "getSignature", "getIdentityCredential", "getAuthenticationType", "AUTHENTICATION_RESULT_TYPE_BIOMETRIC",
+    "AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL", "AUTHENTICATION_RESULT_TYPE_UNKNOWN", "getAllowedAuthenticators", "getNegativeButtonText",
+    "isConfirmationRequired", "isDeviceCredentialAllowed", "getTitle", "hasEnrolledFingerprints",
+    "hasEnrolledTemplates", "isHardwareDetected", "getEnrolledFingerprints", "getEnrolledTemplates",
+    "generateChallenge", "revokeChallenge", "getAuthenticatorId", "getFingerId",
+    "ACTION_BIOMETRIC_ENROLL", "EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED", "FEATURE_IRIS", "USE_BIOMETRIC",
+    "USE_FINGERPRINT", "getStrings", "getButtonLabel", "getPromptMessage",
+    "getSettingName", "FingerprintManagerCompat", "onAuthenticationHelp", "onAuthenticationAcquired",
+    "dismissKeyguard", "setLogoText", "setLogoRes", "setUseDefaultSubtitle"
+)
+
+/** Biometric deep words beside the previous audit set. (v0.1.435 biodeep audit). */
+internal val JAVA_BIODEEP_WORDS = JAVA_NFCDEEP_WORDS + setOf(
+    "BIOMETRIC_STRONG", "BIOMETRIC_WEAK", "DEVICE_CREDENTIAL", "BIOMETRIC_SUCCESS",
+    "BIOMETRIC_ERROR_NO_HARDWARE", "BIOMETRIC_ERROR_HW_UNAVAILABLE", "BIOMETRIC_ERROR_NONE_ENROLLED", "BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED",
+    "BIOMETRIC_ERROR_UNSUPPORTED", "BIOMETRIC_STATUS_UNKNOWN", "setAllowedAuthenticators", "setConfirmationRequired",
+    "setDeviceCredentialAllowed", "setNegativeButtonText", "setDescription", "onAuthenticationSucceeded",
+    "onAuthenticationFailed", "onAuthenticationError", "cancelAuthentication", "authenticate",
+    "ERROR_CANCELED", "ERROR_HW_NOT_PRESENT", "ERROR_HW_UNAVAILABLE", "ERROR_LOCKOUT",
+    "ERROR_LOCKOUT_PERMANENT", "ERROR_NEGATIVE_BUTTON", "ERROR_NO_BIOMETRICS", "ERROR_NO_DEVICE_CREDENTIAL",
+    "ERROR_NO_SPACE", "ERROR_TIMEOUT", "ERROR_UNABLE_TO_PROCESS", "ERROR_USER_CANCELED",
+    "ERROR_VENDOR", "getCryptoObject", "getCipher", "getMac",
+    "getSignature", "getIdentityCredential", "getAuthenticationType", "AUTHENTICATION_RESULT_TYPE_BIOMETRIC",
+    "AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL", "AUTHENTICATION_RESULT_TYPE_UNKNOWN", "getAllowedAuthenticators", "getNegativeButtonText",
+    "isConfirmationRequired", "isDeviceCredentialAllowed", "getTitle", "hasEnrolledFingerprints",
+    "hasEnrolledTemplates", "isHardwareDetected", "getEnrolledFingerprints", "getEnrolledTemplates",
+    "generateChallenge", "revokeChallenge", "getAuthenticatorId", "getFingerId",
+    "ACTION_BIOMETRIC_ENROLL", "EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED", "FEATURE_IRIS", "USE_BIOMETRIC",
+    "USE_FINGERPRINT", "getStrings", "getButtonLabel", "getPromptMessage",
+    "getSettingName", "FingerprintManagerCompat", "onAuthenticationHelp", "onAuthenticationAcquired",
+    "dismissKeyguard", "setLogoText", "setLogoRes", "setUseDefaultSubtitle"
+)
+
+/** Biometric deep words beside the previous audit set. (v0.1.435 biodeep audit). */
+internal val SCALA_BIODEEP_WORDS = SCALA_NFCDEEP_WORDS + setOf(
+    "BIOMETRIC_STRONG", "BIOMETRIC_WEAK", "DEVICE_CREDENTIAL", "BIOMETRIC_SUCCESS",
+    "BIOMETRIC_ERROR_NO_HARDWARE", "BIOMETRIC_ERROR_HW_UNAVAILABLE", "BIOMETRIC_ERROR_NONE_ENROLLED", "BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED",
+    "BIOMETRIC_ERROR_UNSUPPORTED", "BIOMETRIC_STATUS_UNKNOWN", "setAllowedAuthenticators", "setConfirmationRequired",
+    "setDeviceCredentialAllowed", "setNegativeButtonText", "setDescription", "onAuthenticationSucceeded",
+    "onAuthenticationFailed", "onAuthenticationError", "cancelAuthentication", "authenticate",
+    "ERROR_CANCELED", "ERROR_HW_NOT_PRESENT", "ERROR_HW_UNAVAILABLE", "ERROR_LOCKOUT",
+    "ERROR_LOCKOUT_PERMANENT", "ERROR_NEGATIVE_BUTTON", "ERROR_NO_BIOMETRICS", "ERROR_NO_DEVICE_CREDENTIAL",
+    "ERROR_NO_SPACE", "ERROR_TIMEOUT", "ERROR_UNABLE_TO_PROCESS", "ERROR_USER_CANCELED",
+    "ERROR_VENDOR", "getCryptoObject", "getCipher", "getMac",
+    "getSignature", "getIdentityCredential", "getAuthenticationType", "AUTHENTICATION_RESULT_TYPE_BIOMETRIC",
+    "AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL", "AUTHENTICATION_RESULT_TYPE_UNKNOWN", "getAllowedAuthenticators", "getNegativeButtonText",
+    "isConfirmationRequired", "isDeviceCredentialAllowed", "getTitle", "hasEnrolledFingerprints",
+    "hasEnrolledTemplates", "isHardwareDetected", "getEnrolledFingerprints", "getEnrolledTemplates",
+    "generateChallenge", "revokeChallenge", "getAuthenticatorId", "getFingerId",
+    "ACTION_BIOMETRIC_ENROLL", "EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED", "FEATURE_IRIS", "USE_BIOMETRIC",
+    "USE_FINGERPRINT", "getStrings", "getButtonLabel", "getPromptMessage",
+    "getSettingName", "FingerprintManagerCompat", "onAuthenticationHelp", "onAuthenticationAcquired",
+    "dismissKeyguard", "setLogoText", "setLogoRes", "setUseDefaultSubtitle"
+)
+
+/** Biometric deep words beside the previous audit set. (v0.1.435 biodeep audit). */
+internal val GROOVY_BIODEEP_WORDS = GROOVY_NFCDEEP_WORDS + setOf(
+    "BIOMETRIC_STRONG", "BIOMETRIC_WEAK", "DEVICE_CREDENTIAL", "BIOMETRIC_SUCCESS",
+    "BIOMETRIC_ERROR_NO_HARDWARE", "BIOMETRIC_ERROR_HW_UNAVAILABLE", "BIOMETRIC_ERROR_NONE_ENROLLED", "BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED",
+    "BIOMETRIC_ERROR_UNSUPPORTED", "BIOMETRIC_STATUS_UNKNOWN", "setAllowedAuthenticators", "setConfirmationRequired",
+    "setDeviceCredentialAllowed", "setNegativeButtonText", "setDescription", "onAuthenticationSucceeded",
+    "onAuthenticationFailed", "onAuthenticationError", "cancelAuthentication", "authenticate",
+    "ERROR_CANCELED", "ERROR_HW_NOT_PRESENT", "ERROR_HW_UNAVAILABLE", "ERROR_LOCKOUT",
+    "ERROR_LOCKOUT_PERMANENT", "ERROR_NEGATIVE_BUTTON", "ERROR_NO_BIOMETRICS", "ERROR_NO_DEVICE_CREDENTIAL",
+    "ERROR_NO_SPACE", "ERROR_TIMEOUT", "ERROR_UNABLE_TO_PROCESS", "ERROR_USER_CANCELED",
+    "ERROR_VENDOR", "getCryptoObject", "getCipher", "getMac",
+    "getSignature", "getIdentityCredential", "getAuthenticationType", "AUTHENTICATION_RESULT_TYPE_BIOMETRIC",
+    "AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL", "AUTHENTICATION_RESULT_TYPE_UNKNOWN", "getAllowedAuthenticators", "getNegativeButtonText",
+    "isConfirmationRequired", "isDeviceCredentialAllowed", "getTitle", "hasEnrolledFingerprints",
+    "hasEnrolledTemplates", "isHardwareDetected", "getEnrolledFingerprints", "getEnrolledTemplates",
+    "generateChallenge", "revokeChallenge", "getAuthenticatorId", "getFingerId",
+    "ACTION_BIOMETRIC_ENROLL", "EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED", "FEATURE_IRIS", "USE_BIOMETRIC",
+    "USE_FINGERPRINT", "getStrings", "getButtonLabel", "getPromptMessage",
+    "getSettingName", "FingerprintManagerCompat", "onAuthenticationHelp", "onAuthenticationAcquired",
+    "dismissKeyguard", "setLogoText", "setLogoRes", "setUseDefaultSubtitle"
+)
