@@ -867,3 +867,91 @@ internal val GROOVY_NOTIFDEEP_WORDS = GROOVY_CREDENTIAL_WORDS + setOf(
     "PRIORITY_LOW", "PRIORITY_MIN", "FLAG_AUTO_CANCEL", "FLAG_ONGOING_EVENT",
     "FLAG_NO_CLEAR", "FLAG_FOREGROUND_SERVICE", "FLAG_GROUP_SUMMARY", "FLAG_ONLY_ALERT_ONCE"
 )
+
+/** Bluetooth deep words beside the previous audit set. (v0.1.433 btdeep audit). */
+internal val KOTLIN_BTDEEP_WORDS = KOTLIN_NOTIFDEEP_WORDS + setOf(
+    "getDefaultAdapter", "cancelDiscovery", "getBondedDevices", "isDiscovering",
+    "getRemoteDevice", "checkBluetoothAddress", "listenUsingRfcommWithServiceRecord", "listenUsingInsecureRfcommWithServiceRecord",
+    "ACTION_STATE_CHANGED", "ACTION_DISCOVERY_STARTED", "ACTION_DISCOVERY_FINISHED", "ACTION_REQUEST_ENABLE",
+    "ACTION_REQUEST_DISCOVERABLE", "STATE_TURNING_ON", "STATE_TURNING_OFF", "SCAN_MODE_CONNECTABLE_DISCOVERABLE",
+    "ACTION_BOND_STATE_CHANGED", "ACTION_ACL_CONNECTED", "ACTION_ACL_DISCONNECTED", "BOND_NONE",
+    "BOND_BONDING", "BOND_BONDED", "DEVICE_TYPE_CLASSIC", "DEVICE_TYPE_LE",
+    "createBond", "removeBond", "getUuids", "fetchUuidsWithSdp",
+    "createRfcommSocketToServiceRecord", "createInsecureRfcommSocketToServiceRecord", "createL2capChannel", "connectGatt",
+    "getBondState", "getBluetoothClass", "GATT_SUCCESS", "GATT_FAILURE",
+    "GATT_READ_NOT_PERMITTED", "GATT_WRITE_NOT_PERMITTED", "readCharacteristic", "writeCharacteristic",
+    "readDescriptor", "writeDescriptor", "setCharacteristicNotification", "requestMtu",
+    "requestConnectionPriority", "notifyCharacteristicChanged", "SCAN_MODE_LOW_POWER", "SCAN_MODE_BALANCED",
+    "SCAN_MODE_LOW_LATENCY", "CALLBACK_TYPE_ALL_MATCHES", "CALLBACK_TYPE_FIRST_MATCH", "CALLBACK_TYPE_MATCH_LOST",
+    "MATCH_MODE_AGGRESSIVE", "MATCH_MODE_STICKY", "ADVERTISE_MODE_LOW_POWER", "ADVERTISE_MODE_LOW_LATENCY",
+    "ADVERTISE_TX_POWER_HIGH", "ADVERTISE_TX_POWER_ULTRA_LOW", "onStartSuccess", "onStartFailure",
+    "onScanResult", "onBatchScanResults", "onScanFailed", "BluetoothHearingAid",
+    "BluetoothCsipSetCoordinator", "BluetoothVolumeControl", "BluetoothStatusCodes", "ERROR_BLUETOOTH_NOT_ENABLED",
+    "ERROR_BLUETOOTH_NOT_ALLOWED", "ERROR_DEVICE_NOT_BONDED", "getProfileProxy", "closeProfileProxy"
+)
+
+/** Bluetooth deep words beside the previous audit set. (v0.1.433 btdeep audit). */
+internal val JAVA_BTDEEP_WORDS = JAVA_NOTIFDEEP_WORDS + setOf(
+    "getDefaultAdapter", "cancelDiscovery", "getBondedDevices", "isDiscovering",
+    "getRemoteDevice", "checkBluetoothAddress", "listenUsingRfcommWithServiceRecord", "listenUsingInsecureRfcommWithServiceRecord",
+    "ACTION_STATE_CHANGED", "ACTION_DISCOVERY_STARTED", "ACTION_DISCOVERY_FINISHED", "ACTION_REQUEST_ENABLE",
+    "ACTION_REQUEST_DISCOVERABLE", "STATE_TURNING_ON", "STATE_TURNING_OFF", "SCAN_MODE_CONNECTABLE_DISCOVERABLE",
+    "ACTION_BOND_STATE_CHANGED", "ACTION_ACL_CONNECTED", "ACTION_ACL_DISCONNECTED", "BOND_NONE",
+    "BOND_BONDING", "BOND_BONDED", "DEVICE_TYPE_CLASSIC", "DEVICE_TYPE_LE",
+    "createBond", "removeBond", "getUuids", "fetchUuidsWithSdp",
+    "createRfcommSocketToServiceRecord", "createInsecureRfcommSocketToServiceRecord", "createL2capChannel", "connectGatt",
+    "getBondState", "getBluetoothClass", "GATT_SUCCESS", "GATT_FAILURE",
+    "GATT_READ_NOT_PERMITTED", "GATT_WRITE_NOT_PERMITTED", "readCharacteristic", "writeCharacteristic",
+    "readDescriptor", "writeDescriptor", "setCharacteristicNotification", "requestMtu",
+    "requestConnectionPriority", "notifyCharacteristicChanged", "SCAN_MODE_LOW_POWER", "SCAN_MODE_BALANCED",
+    "SCAN_MODE_LOW_LATENCY", "CALLBACK_TYPE_ALL_MATCHES", "CALLBACK_TYPE_FIRST_MATCH", "CALLBACK_TYPE_MATCH_LOST",
+    "MATCH_MODE_AGGRESSIVE", "MATCH_MODE_STICKY", "ADVERTISE_MODE_LOW_POWER", "ADVERTISE_MODE_LOW_LATENCY",
+    "ADVERTISE_TX_POWER_HIGH", "ADVERTISE_TX_POWER_ULTRA_LOW", "onStartSuccess", "onStartFailure",
+    "onScanResult", "onBatchScanResults", "onScanFailed", "BluetoothHearingAid",
+    "BluetoothCsipSetCoordinator", "BluetoothVolumeControl", "BluetoothStatusCodes", "ERROR_BLUETOOTH_NOT_ENABLED",
+    "ERROR_BLUETOOTH_NOT_ALLOWED", "ERROR_DEVICE_NOT_BONDED", "getProfileProxy", "closeProfileProxy"
+)
+
+/** Bluetooth deep words beside the previous audit set. (v0.1.433 btdeep audit). */
+internal val SCALA_BTDEEP_WORDS = SCALA_NOTIFDEEP_WORDS + setOf(
+    "getDefaultAdapter", "cancelDiscovery", "getBondedDevices", "isDiscovering",
+    "getRemoteDevice", "checkBluetoothAddress", "listenUsingRfcommWithServiceRecord", "listenUsingInsecureRfcommWithServiceRecord",
+    "ACTION_STATE_CHANGED", "ACTION_DISCOVERY_STARTED", "ACTION_DISCOVERY_FINISHED", "ACTION_REQUEST_ENABLE",
+    "ACTION_REQUEST_DISCOVERABLE", "STATE_TURNING_ON", "STATE_TURNING_OFF", "SCAN_MODE_CONNECTABLE_DISCOVERABLE",
+    "ACTION_BOND_STATE_CHANGED", "ACTION_ACL_CONNECTED", "ACTION_ACL_DISCONNECTED", "BOND_NONE",
+    "BOND_BONDING", "BOND_BONDED", "DEVICE_TYPE_CLASSIC", "DEVICE_TYPE_LE",
+    "createBond", "removeBond", "getUuids", "fetchUuidsWithSdp",
+    "createRfcommSocketToServiceRecord", "createInsecureRfcommSocketToServiceRecord", "createL2capChannel", "connectGatt",
+    "getBondState", "getBluetoothClass", "GATT_SUCCESS", "GATT_FAILURE",
+    "GATT_READ_NOT_PERMITTED", "GATT_WRITE_NOT_PERMITTED", "readCharacteristic", "writeCharacteristic",
+    "readDescriptor", "writeDescriptor", "setCharacteristicNotification", "requestMtu",
+    "requestConnectionPriority", "notifyCharacteristicChanged", "SCAN_MODE_LOW_POWER", "SCAN_MODE_BALANCED",
+    "SCAN_MODE_LOW_LATENCY", "CALLBACK_TYPE_ALL_MATCHES", "CALLBACK_TYPE_FIRST_MATCH", "CALLBACK_TYPE_MATCH_LOST",
+    "MATCH_MODE_AGGRESSIVE", "MATCH_MODE_STICKY", "ADVERTISE_MODE_LOW_POWER", "ADVERTISE_MODE_LOW_LATENCY",
+    "ADVERTISE_TX_POWER_HIGH", "ADVERTISE_TX_POWER_ULTRA_LOW", "onStartSuccess", "onStartFailure",
+    "onScanResult", "onBatchScanResults", "onScanFailed", "BluetoothHearingAid",
+    "BluetoothCsipSetCoordinator", "BluetoothVolumeControl", "BluetoothStatusCodes", "ERROR_BLUETOOTH_NOT_ENABLED",
+    "ERROR_BLUETOOTH_NOT_ALLOWED", "ERROR_DEVICE_NOT_BONDED", "getProfileProxy", "closeProfileProxy"
+)
+
+/** Bluetooth deep words beside the previous audit set. (v0.1.433 btdeep audit). */
+internal val GROOVY_BTDEEP_WORDS = GROOVY_NOTIFDEEP_WORDS + setOf(
+    "getDefaultAdapter", "cancelDiscovery", "getBondedDevices", "isDiscovering",
+    "getRemoteDevice", "checkBluetoothAddress", "listenUsingRfcommWithServiceRecord", "listenUsingInsecureRfcommWithServiceRecord",
+    "ACTION_STATE_CHANGED", "ACTION_DISCOVERY_STARTED", "ACTION_DISCOVERY_FINISHED", "ACTION_REQUEST_ENABLE",
+    "ACTION_REQUEST_DISCOVERABLE", "STATE_TURNING_ON", "STATE_TURNING_OFF", "SCAN_MODE_CONNECTABLE_DISCOVERABLE",
+    "ACTION_BOND_STATE_CHANGED", "ACTION_ACL_CONNECTED", "ACTION_ACL_DISCONNECTED", "BOND_NONE",
+    "BOND_BONDING", "BOND_BONDED", "DEVICE_TYPE_CLASSIC", "DEVICE_TYPE_LE",
+    "createBond", "removeBond", "getUuids", "fetchUuidsWithSdp",
+    "createRfcommSocketToServiceRecord", "createInsecureRfcommSocketToServiceRecord", "createL2capChannel", "connectGatt",
+    "getBondState", "getBluetoothClass", "GATT_SUCCESS", "GATT_FAILURE",
+    "GATT_READ_NOT_PERMITTED", "GATT_WRITE_NOT_PERMITTED", "readCharacteristic", "writeCharacteristic",
+    "readDescriptor", "writeDescriptor", "setCharacteristicNotification", "requestMtu",
+    "requestConnectionPriority", "notifyCharacteristicChanged", "SCAN_MODE_LOW_POWER", "SCAN_MODE_BALANCED",
+    "SCAN_MODE_LOW_LATENCY", "CALLBACK_TYPE_ALL_MATCHES", "CALLBACK_TYPE_FIRST_MATCH", "CALLBACK_TYPE_MATCH_LOST",
+    "MATCH_MODE_AGGRESSIVE", "MATCH_MODE_STICKY", "ADVERTISE_MODE_LOW_POWER", "ADVERTISE_MODE_LOW_LATENCY",
+    "ADVERTISE_TX_POWER_HIGH", "ADVERTISE_TX_POWER_ULTRA_LOW", "onStartSuccess", "onStartFailure",
+    "onScanResult", "onBatchScanResults", "onScanFailed", "BluetoothHearingAid",
+    "BluetoothCsipSetCoordinator", "BluetoothVolumeControl", "BluetoothStatusCodes", "ERROR_BLUETOOTH_NOT_ENABLED",
+    "ERROR_BLUETOOTH_NOT_ALLOWED", "ERROR_DEVICE_NOT_BONDED", "getProfileProxy", "closeProfileProxy"
+)
