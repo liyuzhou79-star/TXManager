@@ -691,3 +691,91 @@ internal val GROOVY_CAMERAX_WORDS = GROOVY_FIREBASE_WORDS + setOf(
     "setDeviceStateCallback", "requireLensFacing", "addCameraFilter", "createSurfaceProvider",
     "getMeteringPointFactory", "withAudioEnabled", "withEventListener", "StreamInfo"
 )
+
+/** Credential deep words beside the previous audit set. (v0.1.431 credential audit). */
+internal val KOTLIN_CREDENTIAL_WORDS = KOTLIN_CAMERAX_WORDS + setOf(
+    "CreateCustomCredentialException", "CreatePublicKeyCredentialDomException", "GetPublicKeyCredentialDomException", "signalAllAcceptedCredentialIds",
+    "SignalAllAcceptedCredentialIdsRequest", "CustomCredentialOption", "setAllowedUserIds", "setPreferIdentityDocUi",
+    "setRequireUserVerification", "setServerClientId", "setFilterByAuthorizedAccounts", "setAutoSelectEnabled",
+    "setUserId", "setAuthenticationResponseJson", "setRegistrationResponseJson", "setCredentialData",
+    "setRequestDisplayName", "setPreferKeyAgreement", "setIsAutoSelectAllowed", "TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+    "TYPE_SIGN_IN_WITH_GOOGLE_CREDENTIAL", "GetCustomCredentialException", "CreateCredentialNoCreateOptionException", "PublicKeyCredentialDomException",
+    "DomError", "NotSupportedError", "setCredentialId", "setAllAcceptedCredentialIds",
+    "setAllowedProviders", "setRequestVerifiedPhoneNumber", "TYPE_DIGITAL_CREDENTIAL", "CreateRestoreCredentialRequest",
+    "GetRestoreCredentialOption", "RestoreCredential", "TYPE_RESTORE_CREDENTIAL", "BeginCreateCustomCredentialRequest",
+    "ProviderClearCredentialStateRequest", "ClearCredentialUnknownException", "ClearCredentialCancellationException", "ClearCredentialInterruptedException",
+    "ClearCredentialProviderConfigurationException", "ClearCredentialUnsupportedException", "ClearCredentialCustomException", "onBeginGetCredentialRequest",
+    "onBeginCreateCredentialRequest", "onClearCredentialStateRequest", "AuthenticationResponseJSON", "RegistrationResponseJSON",
+    "AuthenticatorData", "AttestationObject", "PublicKeyCredentialEntity", "getCredentialId",
+    "SignInWithGoogleCredential", "PendingHandle", "getPendingHandle", "retrieveBeginGetCredentialRequest",
+    "retrieveBeginCreateCredentialRequest", "retrieveProviderClearCredentialStateRequest", "retrieveGetCredentialRequest", "retrieveCreateCredentialRequest",
+    "setGetCredentialResponse", "setCreateCredentialResponse", "setClearCredentialStateResponse", "setGetCredentialException",
+    "setCreateCredentialException", "setClearCredentialStateException", "BeginGetCredentialOption", "SliceHint",
+    "setFillInIntent", "setLastUsedTime", "setTypeDisplayName", "getFamilyName"
+)
+
+/** Credential deep words beside the previous audit set. (v0.1.431 credential audit). */
+internal val JAVA_CREDENTIAL_WORDS = JAVA_CAMERAX_WORDS + setOf(
+    "CreateCustomCredentialException", "CreatePublicKeyCredentialDomException", "GetPublicKeyCredentialDomException", "signalAllAcceptedCredentialIds",
+    "SignalAllAcceptedCredentialIdsRequest", "CustomCredentialOption", "setAllowedUserIds", "setPreferIdentityDocUi",
+    "setRequireUserVerification", "setServerClientId", "setFilterByAuthorizedAccounts", "setAutoSelectEnabled",
+    "setUserId", "setAuthenticationResponseJson", "setRegistrationResponseJson", "setCredentialData",
+    "setRequestDisplayName", "setPreferKeyAgreement", "setIsAutoSelectAllowed", "TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+    "TYPE_SIGN_IN_WITH_GOOGLE_CREDENTIAL", "GetCustomCredentialException", "CreateCredentialNoCreateOptionException", "PublicKeyCredentialDomException",
+    "DomError", "NotSupportedError", "setCredentialId", "setAllAcceptedCredentialIds",
+    "setAllowedProviders", "setRequestVerifiedPhoneNumber", "TYPE_DIGITAL_CREDENTIAL", "CreateRestoreCredentialRequest",
+    "GetRestoreCredentialOption", "RestoreCredential", "TYPE_RESTORE_CREDENTIAL", "BeginCreateCustomCredentialRequest",
+    "ProviderClearCredentialStateRequest", "ClearCredentialUnknownException", "ClearCredentialCancellationException", "ClearCredentialInterruptedException",
+    "ClearCredentialProviderConfigurationException", "ClearCredentialUnsupportedException", "ClearCredentialCustomException", "onBeginGetCredentialRequest",
+    "onBeginCreateCredentialRequest", "onClearCredentialStateRequest", "AuthenticationResponseJSON", "RegistrationResponseJSON",
+    "AuthenticatorData", "AttestationObject", "PublicKeyCredentialEntity", "getCredentialId",
+    "SignInWithGoogleCredential", "PendingHandle", "getPendingHandle", "retrieveBeginGetCredentialRequest",
+    "retrieveBeginCreateCredentialRequest", "retrieveProviderClearCredentialStateRequest", "retrieveGetCredentialRequest", "retrieveCreateCredentialRequest",
+    "setGetCredentialResponse", "setCreateCredentialResponse", "setClearCredentialStateResponse", "setGetCredentialException",
+    "setCreateCredentialException", "setClearCredentialStateException", "BeginGetCredentialOption", "SliceHint",
+    "setFillInIntent", "setLastUsedTime", "setTypeDisplayName", "getFamilyName"
+)
+
+/** Credential deep words beside the previous audit set. (v0.1.431 credential audit). */
+internal val SCALA_CREDENTIAL_WORDS = SCALA_CAMERAX_WORDS + setOf(
+    "CreateCustomCredentialException", "CreatePublicKeyCredentialDomException", "GetPublicKeyCredentialDomException", "signalAllAcceptedCredentialIds",
+    "SignalAllAcceptedCredentialIdsRequest", "CustomCredentialOption", "setAllowedUserIds", "setPreferIdentityDocUi",
+    "setRequireUserVerification", "setServerClientId", "setFilterByAuthorizedAccounts", "setAutoSelectEnabled",
+    "setUserId", "setAuthenticationResponseJson", "setRegistrationResponseJson", "setCredentialData",
+    "setRequestDisplayName", "setPreferKeyAgreement", "setIsAutoSelectAllowed", "TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+    "TYPE_SIGN_IN_WITH_GOOGLE_CREDENTIAL", "GetCustomCredentialException", "CreateCredentialNoCreateOptionException", "PublicKeyCredentialDomException",
+    "DomError", "NotSupportedError", "setCredentialId", "setAllAcceptedCredentialIds",
+    "setAllowedProviders", "setRequestVerifiedPhoneNumber", "TYPE_DIGITAL_CREDENTIAL", "CreateRestoreCredentialRequest",
+    "GetRestoreCredentialOption", "RestoreCredential", "TYPE_RESTORE_CREDENTIAL", "BeginCreateCustomCredentialRequest",
+    "ProviderClearCredentialStateRequest", "ClearCredentialUnknownException", "ClearCredentialCancellationException", "ClearCredentialInterruptedException",
+    "ClearCredentialProviderConfigurationException", "ClearCredentialUnsupportedException", "ClearCredentialCustomException", "onBeginGetCredentialRequest",
+    "onBeginCreateCredentialRequest", "onClearCredentialStateRequest", "AuthenticationResponseJSON", "RegistrationResponseJSON",
+    "AuthenticatorData", "AttestationObject", "PublicKeyCredentialEntity", "getCredentialId",
+    "SignInWithGoogleCredential", "PendingHandle", "getPendingHandle", "retrieveBeginGetCredentialRequest",
+    "retrieveBeginCreateCredentialRequest", "retrieveProviderClearCredentialStateRequest", "retrieveGetCredentialRequest", "retrieveCreateCredentialRequest",
+    "setGetCredentialResponse", "setCreateCredentialResponse", "setClearCredentialStateResponse", "setGetCredentialException",
+    "setCreateCredentialException", "setClearCredentialStateException", "BeginGetCredentialOption", "SliceHint",
+    "setFillInIntent", "setLastUsedTime", "setTypeDisplayName", "getFamilyName"
+)
+
+/** Credential deep words beside the previous audit set. (v0.1.431 credential audit). */
+internal val GROOVY_CREDENTIAL_WORDS = GROOVY_CAMERAX_WORDS + setOf(
+    "CreateCustomCredentialException", "CreatePublicKeyCredentialDomException", "GetPublicKeyCredentialDomException", "signalAllAcceptedCredentialIds",
+    "SignalAllAcceptedCredentialIdsRequest", "CustomCredentialOption", "setAllowedUserIds", "setPreferIdentityDocUi",
+    "setRequireUserVerification", "setServerClientId", "setFilterByAuthorizedAccounts", "setAutoSelectEnabled",
+    "setUserId", "setAuthenticationResponseJson", "setRegistrationResponseJson", "setCredentialData",
+    "setRequestDisplayName", "setPreferKeyAgreement", "setIsAutoSelectAllowed", "TYPE_GOOGLE_ID_TOKEN_CREDENTIAL",
+    "TYPE_SIGN_IN_WITH_GOOGLE_CREDENTIAL", "GetCustomCredentialException", "CreateCredentialNoCreateOptionException", "PublicKeyCredentialDomException",
+    "DomError", "NotSupportedError", "setCredentialId", "setAllAcceptedCredentialIds",
+    "setAllowedProviders", "setRequestVerifiedPhoneNumber", "TYPE_DIGITAL_CREDENTIAL", "CreateRestoreCredentialRequest",
+    "GetRestoreCredentialOption", "RestoreCredential", "TYPE_RESTORE_CREDENTIAL", "BeginCreateCustomCredentialRequest",
+    "ProviderClearCredentialStateRequest", "ClearCredentialUnknownException", "ClearCredentialCancellationException", "ClearCredentialInterruptedException",
+    "ClearCredentialProviderConfigurationException", "ClearCredentialUnsupportedException", "ClearCredentialCustomException", "onBeginGetCredentialRequest",
+    "onBeginCreateCredentialRequest", "onClearCredentialStateRequest", "AuthenticationResponseJSON", "RegistrationResponseJSON",
+    "AuthenticatorData", "AttestationObject", "PublicKeyCredentialEntity", "getCredentialId",
+    "SignInWithGoogleCredential", "PendingHandle", "getPendingHandle", "retrieveBeginGetCredentialRequest",
+    "retrieveBeginCreateCredentialRequest", "retrieveProviderClearCredentialStateRequest", "retrieveGetCredentialRequest", "retrieveCreateCredentialRequest",
+    "setGetCredentialResponse", "setCreateCredentialResponse", "setClearCredentialStateResponse", "setGetCredentialException",
+    "setCreateCredentialException", "setClearCredentialStateException", "BeginGetCredentialOption", "SliceHint",
+    "setFillInIntent", "setLastUsedTime", "setTypeDisplayName", "getFamilyName"
+)
