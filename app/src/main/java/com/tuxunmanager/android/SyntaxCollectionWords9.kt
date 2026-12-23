@@ -1403,3 +1403,97 @@ internal val GROOVY_LOCDEEP_WORDS = GROOVY_ROOMDEEP_WORDS + setOf(
     "PRIORITY_LOW_POWER", "PRIORITY_PASSIVE", "setIntervalMillis", "setMinUpdateIntervalMillis",
     "setMaxUpdateDelayMillis"
 )
+
+/** Accessibility deep words beside the previous audit set. (v0.1.439 a11ydeep audit). */
+internal val KOTLIN_A11YDEEP_WORDS = KOTLIN_LOCDEEP_WORDS + setOf(
+    "AccessibilityManager", "AccessibilityNodeInfo", "AccessibilityEvent", "AccessibilityRecord",
+    "AccessibilityService", "AccessibilityServiceInfo", "AccessibilityWindowInfo", "AccessibilityNodeProvider",
+    "AccessibilityInteractionClient", "AccessibilityDelegate", "performAction", "performGlobalAction",
+    "getRootInActiveWindow", "findAccessibilityNodeInfosByText", "findAccessibilityNodeInfosByViewId", "getViewIdResourceName",
+    "getBoundsInScreen", "getBoundsInParent", "isVisibleToUser", "isAccessibilityFocused",
+    "ACTION_CLICK", "ACTION_LONG_CLICK", "ACTION_SCROLL_FORWARD", "ACTION_SCROLL_BACKWARD",
+    "ACTION_ACCESSIBILITY_FOCUS", "ACTION_CLEAR_ACCESSIBILITY_FOCUS", "ACTION_SET_TEXT", "ACTION_SET_SELECTION",
+    "ACTION_SHOW_ON_SCREEN", "ACTION_SCROLL_TO_POSITION", "TYPE_VIEW_CLICKED", "TYPE_VIEW_LONG_CLICKED",
+    "TYPE_VIEW_TEXT_CHANGED", "TYPE_WINDOW_STATE_CHANGED", "TYPE_NOTIFICATION_STATE_CHANGED", "TYPE_VIEW_HOVER_ENTER",
+    "TYPE_TOUCH_INTERACTION_START", "TYPE_WINDOWS_CHANGED", "TYPE_VIEW_SCROLLED", "TYPE_ANNOUNCEMENT",
+    "TYPE_VIEW_ACCESSIBILITY_FOCUSED", "TYPE_WINDOW_CONTENT_CHANGED", "GLOBAL_ACTION_BACK", "GLOBAL_ACTION_HOME",
+    "GLOBAL_ACTION_RECENTS", "GLOBAL_ACTION_NOTIFICATIONS", "GLOBAL_ACTION_QUICK_SETTINGS", "GLOBAL_ACTION_POWER_DIALOG",
+    "GLOBAL_ACTION_TAKE_SCREENSHOT", "GLOBAL_ACTION_LOCK_SCREEN", "CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT", "CAPABILITY_CAN_REQUEST_TOUCH_EXPLORATION",
+    "CAPABILITY_CAN_PERFORM_GESTURES", "CAPABILITY_CAN_TAKE_SCREENSHOT", "FEEDBACK_SPOKEN", "FEEDBACK_HAPTIC",
+    "FEEDBACK_AUDIBLE", "FLAG_INCLUDE_NOT_IMPORTANT_VIEWS", "FLAG_REQUEST_TOUCH_EXPLORATION_MODE", "FLAG_REPORT_VIEW_IDS",
+    "FLAG_RETRIEVE_INTERACTIVE_WINDOWS", "AccessibilityButtonController", "GestureDescription", "MagnificationController",
+    "SoftKeyboardController", "TakeScreenshotCallback", "AccessibilityNodeInfoCompat", "AccessibilityDelegateCompat",
+    "onAccessibilityEvent", "onInterrupt", "onServiceConnected", "setServiceInfo",
+    "getEnabledAccessibilityServiceList", "isTouchExplorationEnabled", "dispatchGesture", "getWindowsOnAllDisplays",
+    "AccessibilityAction", "getCollectionInfo", "getRangeInfo", "MOVEMENT_GRANULARITY_CHARACTER",
+    "MOVEMENT_GRANULARITY_WORD", "IMPORTANT_FOR_ACCESSIBILITY_AUTO", "LIVE_REGION_POLITE", "LIVE_REGION_ASSERTIVE"
+)
+
+/** Accessibility deep words beside the previous audit set. (v0.1.439 a11ydeep audit). */
+internal val JAVA_A11YDEEP_WORDS = JAVA_LOCDEEP_WORDS + setOf(
+    "performGlobalAction", "getRootInActiveWindow", "findAccessibilityNodeInfosByText", "findAccessibilityNodeInfosByViewId",
+    "getViewIdResourceName", "getBoundsInScreen", "getBoundsInParent", "isVisibleToUser",
+    "isAccessibilityFocused", "ACTION_CLICK", "ACTION_LONG_CLICK", "ACTION_SCROLL_FORWARD",
+    "ACTION_SCROLL_BACKWARD", "ACTION_ACCESSIBILITY_FOCUS", "ACTION_CLEAR_ACCESSIBILITY_FOCUS", "ACTION_SET_TEXT",
+    "ACTION_SET_SELECTION", "ACTION_SHOW_ON_SCREEN", "ACTION_SCROLL_TO_POSITION", "TYPE_VIEW_CLICKED",
+    "TYPE_VIEW_LONG_CLICKED", "TYPE_VIEW_TEXT_CHANGED", "TYPE_WINDOW_STATE_CHANGED", "TYPE_NOTIFICATION_STATE_CHANGED",
+    "TYPE_VIEW_HOVER_ENTER", "TYPE_TOUCH_INTERACTION_START", "TYPE_WINDOWS_CHANGED", "TYPE_VIEW_SCROLLED",
+    "TYPE_ANNOUNCEMENT", "TYPE_VIEW_ACCESSIBILITY_FOCUSED", "TYPE_WINDOW_CONTENT_CHANGED", "GLOBAL_ACTION_BACK",
+    "GLOBAL_ACTION_HOME", "GLOBAL_ACTION_RECENTS", "GLOBAL_ACTION_NOTIFICATIONS", "GLOBAL_ACTION_QUICK_SETTINGS",
+    "GLOBAL_ACTION_POWER_DIALOG", "GLOBAL_ACTION_TAKE_SCREENSHOT", "GLOBAL_ACTION_LOCK_SCREEN", "CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT",
+    "CAPABILITY_CAN_REQUEST_TOUCH_EXPLORATION", "CAPABILITY_CAN_PERFORM_GESTURES", "CAPABILITY_CAN_TAKE_SCREENSHOT", "FEEDBACK_SPOKEN",
+    "FEEDBACK_HAPTIC", "FEEDBACK_AUDIBLE", "FLAG_INCLUDE_NOT_IMPORTANT_VIEWS", "FLAG_REQUEST_TOUCH_EXPLORATION_MODE",
+    "FLAG_REPORT_VIEW_IDS", "FLAG_RETRIEVE_INTERACTIVE_WINDOWS", "AccessibilityButtonController", "GestureDescription",
+    "MagnificationController", "SoftKeyboardController", "TakeScreenshotCallback", "AccessibilityNodeInfoCompat",
+    "AccessibilityDelegateCompat", "onAccessibilityEvent", "onInterrupt", "onServiceConnected",
+    "setServiceInfo", "getEnabledAccessibilityServiceList", "isTouchExplorationEnabled", "dispatchGesture",
+    "getWindowsOnAllDisplays", "AccessibilityAction", "getCollectionInfo", "getRangeInfo",
+    "MOVEMENT_GRANULARITY_CHARACTER", "MOVEMENT_GRANULARITY_WORD", "IMPORTANT_FOR_ACCESSIBILITY_AUTO", "LIVE_REGION_POLITE",
+    "LIVE_REGION_ASSERTIVE", "performAction"
+)
+
+/** Accessibility deep words beside the previous audit set. (v0.1.439 a11ydeep audit). */
+internal val SCALA_A11YDEEP_WORDS = SCALA_LOCDEEP_WORDS + setOf(
+    "performGlobalAction", "getRootInActiveWindow", "findAccessibilityNodeInfosByText", "findAccessibilityNodeInfosByViewId",
+    "getViewIdResourceName", "getBoundsInScreen", "getBoundsInParent", "isVisibleToUser",
+    "isAccessibilityFocused", "ACTION_CLICK", "ACTION_LONG_CLICK", "ACTION_SCROLL_FORWARD",
+    "ACTION_SCROLL_BACKWARD", "ACTION_ACCESSIBILITY_FOCUS", "ACTION_CLEAR_ACCESSIBILITY_FOCUS", "ACTION_SET_TEXT",
+    "ACTION_SET_SELECTION", "ACTION_SHOW_ON_SCREEN", "ACTION_SCROLL_TO_POSITION", "TYPE_VIEW_CLICKED",
+    "TYPE_VIEW_LONG_CLICKED", "TYPE_VIEW_TEXT_CHANGED", "TYPE_WINDOW_STATE_CHANGED", "TYPE_NOTIFICATION_STATE_CHANGED",
+    "TYPE_VIEW_HOVER_ENTER", "TYPE_TOUCH_INTERACTION_START", "TYPE_WINDOWS_CHANGED", "TYPE_VIEW_SCROLLED",
+    "TYPE_ANNOUNCEMENT", "TYPE_VIEW_ACCESSIBILITY_FOCUSED", "TYPE_WINDOW_CONTENT_CHANGED", "GLOBAL_ACTION_BACK",
+    "GLOBAL_ACTION_HOME", "GLOBAL_ACTION_RECENTS", "GLOBAL_ACTION_NOTIFICATIONS", "GLOBAL_ACTION_QUICK_SETTINGS",
+    "GLOBAL_ACTION_POWER_DIALOG", "GLOBAL_ACTION_TAKE_SCREENSHOT", "GLOBAL_ACTION_LOCK_SCREEN", "CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT",
+    "CAPABILITY_CAN_REQUEST_TOUCH_EXPLORATION", "CAPABILITY_CAN_PERFORM_GESTURES", "CAPABILITY_CAN_TAKE_SCREENSHOT", "FEEDBACK_SPOKEN",
+    "FEEDBACK_HAPTIC", "FEEDBACK_AUDIBLE", "FLAG_INCLUDE_NOT_IMPORTANT_VIEWS", "FLAG_REQUEST_TOUCH_EXPLORATION_MODE",
+    "FLAG_REPORT_VIEW_IDS", "FLAG_RETRIEVE_INTERACTIVE_WINDOWS", "AccessibilityButtonController", "GestureDescription",
+    "MagnificationController", "SoftKeyboardController", "TakeScreenshotCallback", "AccessibilityNodeInfoCompat",
+    "AccessibilityDelegateCompat", "onAccessibilityEvent", "onInterrupt", "onServiceConnected",
+    "setServiceInfo", "getEnabledAccessibilityServiceList", "isTouchExplorationEnabled", "dispatchGesture",
+    "getWindowsOnAllDisplays", "AccessibilityAction", "getCollectionInfo", "getRangeInfo",
+    "MOVEMENT_GRANULARITY_CHARACTER", "MOVEMENT_GRANULARITY_WORD", "IMPORTANT_FOR_ACCESSIBILITY_AUTO", "LIVE_REGION_POLITE",
+    "LIVE_REGION_ASSERTIVE", "performAction"
+)
+
+/** Accessibility deep words beside the previous audit set. (v0.1.439 a11ydeep audit). */
+internal val GROOVY_A11YDEEP_WORDS = GROOVY_LOCDEEP_WORDS + setOf(
+    "performGlobalAction", "getRootInActiveWindow", "findAccessibilityNodeInfosByText", "findAccessibilityNodeInfosByViewId",
+    "getViewIdResourceName", "getBoundsInScreen", "getBoundsInParent", "isVisibleToUser",
+    "isAccessibilityFocused", "ACTION_CLICK", "ACTION_LONG_CLICK", "ACTION_SCROLL_FORWARD",
+    "ACTION_SCROLL_BACKWARD", "ACTION_ACCESSIBILITY_FOCUS", "ACTION_CLEAR_ACCESSIBILITY_FOCUS", "ACTION_SET_TEXT",
+    "ACTION_SET_SELECTION", "ACTION_SHOW_ON_SCREEN", "ACTION_SCROLL_TO_POSITION", "TYPE_VIEW_CLICKED",
+    "TYPE_VIEW_LONG_CLICKED", "TYPE_VIEW_TEXT_CHANGED", "TYPE_WINDOW_STATE_CHANGED", "TYPE_NOTIFICATION_STATE_CHANGED",
+    "TYPE_VIEW_HOVER_ENTER", "TYPE_TOUCH_INTERACTION_START", "TYPE_WINDOWS_CHANGED", "TYPE_VIEW_SCROLLED",
+    "TYPE_ANNOUNCEMENT", "TYPE_VIEW_ACCESSIBILITY_FOCUSED", "TYPE_WINDOW_CONTENT_CHANGED", "GLOBAL_ACTION_BACK",
+    "GLOBAL_ACTION_HOME", "GLOBAL_ACTION_RECENTS", "GLOBAL_ACTION_NOTIFICATIONS", "GLOBAL_ACTION_QUICK_SETTINGS",
+    "GLOBAL_ACTION_POWER_DIALOG", "GLOBAL_ACTION_TAKE_SCREENSHOT", "GLOBAL_ACTION_LOCK_SCREEN", "CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT",
+    "CAPABILITY_CAN_REQUEST_TOUCH_EXPLORATION", "CAPABILITY_CAN_PERFORM_GESTURES", "CAPABILITY_CAN_TAKE_SCREENSHOT", "FEEDBACK_SPOKEN",
+    "FEEDBACK_HAPTIC", "FEEDBACK_AUDIBLE", "FLAG_INCLUDE_NOT_IMPORTANT_VIEWS", "FLAG_REQUEST_TOUCH_EXPLORATION_MODE",
+    "FLAG_REPORT_VIEW_IDS", "FLAG_RETRIEVE_INTERACTIVE_WINDOWS", "AccessibilityButtonController", "GestureDescription",
+    "MagnificationController", "SoftKeyboardController", "TakeScreenshotCallback", "AccessibilityNodeInfoCompat",
+    "AccessibilityDelegateCompat", "onAccessibilityEvent", "onInterrupt", "onServiceConnected",
+    "setServiceInfo", "getEnabledAccessibilityServiceList", "isTouchExplorationEnabled", "dispatchGesture",
+    "getWindowsOnAllDisplays", "AccessibilityAction", "getCollectionInfo", "getRangeInfo",
+    "MOVEMENT_GRANULARITY_CHARACTER", "MOVEMENT_GRANULARITY_WORD", "IMPORTANT_FOR_ACCESSIBILITY_AUTO", "LIVE_REGION_POLITE",
+    "LIVE_REGION_ASSERTIVE", "performAction"
+)

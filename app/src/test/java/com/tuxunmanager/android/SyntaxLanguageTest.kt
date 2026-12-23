@@ -61759,7 +61759,7 @@ class SyntaxLanguageTest {
             strings("AccessibilityManager a = null; AccessibilityNodeInfo b = null; AccessibilityEvent c = null; AccessibilityRecord d = null; AccessibilityService e = null; AccessibilityServiceInfo f = null; AccessibilityWindowInfo g = null; AccessibilityNodeProvider h = null; AccessibilityInteractionClient i = null; AccessibilityDelegate j = null; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
-            listOf("null", "boolean", "true"),
+            listOf("AccessibilityDelegateCompat", "null", "boolean", "true"),
             keywords("AccessibilityDelegateCompat a = null; boolean y = true;", SyntaxLanguage.JAVA)
         )
         assertEquals(
