@@ -1677,3 +1677,91 @@ internal val GROOVY_MEDIADEEP_WORDS = GROOVY_IMEDEEP_WORDS + setOf(
     "onSetCustomLayout", "onCustomCommand", "getSessionExtras", "setSessionExtras",
     "updateSessionExtras", "broadcastCustomCommand", "sendCustomCommand", "getPid"
 )
+
+/** Print deep words beside the previous audit set. (v0.1.442 printdeep audit). */
+internal val KOTLIN_PRINTDEEP_WORDS = KOTLIN_MEDIADEEP_WORDS + setOf(
+    "getPrintJobs", "isQueued", "isCancelled", "PrintJobId",
+    "isCancelling", "STATE_QUEUED", "STATE_COMPLETED", "STATE_FAILED",
+    "STATE_CANCELLED", "onWrite", "LayoutResultCallback", "WriteResultCallback",
+    "onLayoutFinished", "onLayoutFailed", "onLayoutCancelled", "onWriteFinished",
+    "onWriteFailed", "onWriteCancelled", "EXTRA_PRINT_PREVIEW", "CONTENT_TYPE_DOCUMENT",
+    "CONTENT_TYPE_PHOTO", "PAGE_COUNT_UNKNOWN", "onPrintJobQueued", "onRequestCancelPrintJob",
+    "onCreatePrinterDiscoverySession", "onCustomPrinterIconLoaded", "onStartPrinterDiscovery", "onStopPrinterDiscovery",
+    "onValidatePrinters", "onStartPrinterStateTracking", "onStopPrinterStateTracking", "addPrinters",
+    "getTrackedPrinters", "STATUS_IDLE", "STATUS_UNAVAILABLE", "getPrinterId",
+    "hasCustomPrinterIcon", "loadCustomPrinterIcon", "getMediaSizes", "COLOR_MODE_COLOR",
+    "COLOR_MODE_MONOCHROME", "DUPLEX_MODE_NONE", "DUPLEX_MODE_LONG_EDGE", "DUPLEX_MODE_SHORT_EDGE",
+    "getMediaSize", "getMinMargins", "getDuplexMode", "Resolution",
+    "Margins", "NO_MARGINS", "getWidthMils", "getHeightMils",
+    "getHorizontalDpi", "getVerticalDpi", "asLandscape", "ISO_A4",
+    "NA_LETTER", "UNKNOWN_LANDSCAPE", "PageRange", "ALL_PAGES",
+    "startPage", "finishPage", "openPage", "RENDER_MODE_FOR_DISPLAY",
+    "RENDER_MODE_FOR_PRINT", "PrintHelper", "printBitmap", "setScaleMode",
+    "SCALE_MODE_FIT", "SCALE_MODE_FILL", "systemSupportsPrint", "OnPrintFinishCallback"
+)
+
+/** Print deep words beside the previous audit set. (v0.1.442 printdeep audit). */
+internal val JAVA_PRINTDEEP_WORDS = JAVA_MEDIADEEP_WORDS + setOf(
+    "getPrintJobs", "isQueued", "isCancelled", "PrintJobId",
+    "isCancelling", "STATE_QUEUED", "STATE_COMPLETED", "STATE_FAILED",
+    "STATE_CANCELLED", "onWrite", "LayoutResultCallback", "WriteResultCallback",
+    "onLayoutFinished", "onLayoutFailed", "onLayoutCancelled", "onWriteFinished",
+    "onWriteFailed", "onWriteCancelled", "EXTRA_PRINT_PREVIEW", "CONTENT_TYPE_DOCUMENT",
+    "CONTENT_TYPE_PHOTO", "PAGE_COUNT_UNKNOWN", "onPrintJobQueued", "onRequestCancelPrintJob",
+    "onCreatePrinterDiscoverySession", "onCustomPrinterIconLoaded", "onStartPrinterDiscovery", "onStopPrinterDiscovery",
+    "onValidatePrinters", "onStartPrinterStateTracking", "onStopPrinterStateTracking", "addPrinters",
+    "getTrackedPrinters", "STATUS_IDLE", "STATUS_UNAVAILABLE", "getPrinterId",
+    "hasCustomPrinterIcon", "loadCustomPrinterIcon", "getMediaSizes", "COLOR_MODE_COLOR",
+    "COLOR_MODE_MONOCHROME", "DUPLEX_MODE_NONE", "DUPLEX_MODE_LONG_EDGE", "DUPLEX_MODE_SHORT_EDGE",
+    "getMediaSize", "getMinMargins", "getDuplexMode", "Resolution",
+    "Margins", "NO_MARGINS", "getWidthMils", "getHeightMils",
+    "getHorizontalDpi", "getVerticalDpi", "asLandscape", "ISO_A4",
+    "NA_LETTER", "UNKNOWN_LANDSCAPE", "PageRange", "ALL_PAGES",
+    "startPage", "finishPage", "openPage", "RENDER_MODE_FOR_DISPLAY",
+    "RENDER_MODE_FOR_PRINT", "PrintHelper", "printBitmap", "setScaleMode",
+    "SCALE_MODE_FIT", "SCALE_MODE_FILL", "systemSupportsPrint", "OnPrintFinishCallback"
+)
+
+/** Print deep words beside the previous audit set. (v0.1.442 printdeep audit). */
+internal val SCALA_PRINTDEEP_WORDS = SCALA_MEDIADEEP_WORDS + setOf(
+    "getPrintJobs", "isQueued", "isCancelled", "PrintJobId",
+    "isCancelling", "STATE_QUEUED", "STATE_COMPLETED", "STATE_FAILED",
+    "STATE_CANCELLED", "onWrite", "LayoutResultCallback", "WriteResultCallback",
+    "onLayoutFinished", "onLayoutFailed", "onLayoutCancelled", "onWriteFinished",
+    "onWriteFailed", "onWriteCancelled", "EXTRA_PRINT_PREVIEW", "CONTENT_TYPE_DOCUMENT",
+    "CONTENT_TYPE_PHOTO", "PAGE_COUNT_UNKNOWN", "onPrintJobQueued", "onRequestCancelPrintJob",
+    "onCreatePrinterDiscoverySession", "onCustomPrinterIconLoaded", "onStartPrinterDiscovery", "onStopPrinterDiscovery",
+    "onValidatePrinters", "onStartPrinterStateTracking", "onStopPrinterStateTracking", "addPrinters",
+    "getTrackedPrinters", "STATUS_IDLE", "STATUS_UNAVAILABLE", "getPrinterId",
+    "hasCustomPrinterIcon", "loadCustomPrinterIcon", "getMediaSizes", "COLOR_MODE_COLOR",
+    "COLOR_MODE_MONOCHROME", "DUPLEX_MODE_NONE", "DUPLEX_MODE_LONG_EDGE", "DUPLEX_MODE_SHORT_EDGE",
+    "getMediaSize", "getMinMargins", "getDuplexMode", "Resolution",
+    "Margins", "NO_MARGINS", "getWidthMils", "getHeightMils",
+    "getHorizontalDpi", "getVerticalDpi", "asLandscape", "ISO_A4",
+    "NA_LETTER", "UNKNOWN_LANDSCAPE", "PageRange", "ALL_PAGES",
+    "startPage", "finishPage", "openPage", "RENDER_MODE_FOR_DISPLAY",
+    "RENDER_MODE_FOR_PRINT", "PrintHelper", "printBitmap", "setScaleMode",
+    "SCALE_MODE_FIT", "SCALE_MODE_FILL", "systemSupportsPrint", "OnPrintFinishCallback"
+)
+
+/** Print deep words beside the previous audit set. (v0.1.442 printdeep audit). */
+internal val GROOVY_PRINTDEEP_WORDS = GROOVY_MEDIADEEP_WORDS + setOf(
+    "getPrintJobs", "isQueued", "isCancelled", "PrintJobId",
+    "isCancelling", "STATE_QUEUED", "STATE_COMPLETED", "STATE_FAILED",
+    "STATE_CANCELLED", "onWrite", "LayoutResultCallback", "WriteResultCallback",
+    "onLayoutFinished", "onLayoutFailed", "onLayoutCancelled", "onWriteFinished",
+    "onWriteFailed", "onWriteCancelled", "EXTRA_PRINT_PREVIEW", "CONTENT_TYPE_DOCUMENT",
+    "CONTENT_TYPE_PHOTO", "PAGE_COUNT_UNKNOWN", "onPrintJobQueued", "onRequestCancelPrintJob",
+    "onCreatePrinterDiscoverySession", "onCustomPrinterIconLoaded", "onStartPrinterDiscovery", "onStopPrinterDiscovery",
+    "onValidatePrinters", "onStartPrinterStateTracking", "onStopPrinterStateTracking", "addPrinters",
+    "getTrackedPrinters", "STATUS_IDLE", "STATUS_UNAVAILABLE", "getPrinterId",
+    "hasCustomPrinterIcon", "loadCustomPrinterIcon", "getMediaSizes", "COLOR_MODE_COLOR",
+    "COLOR_MODE_MONOCHROME", "DUPLEX_MODE_NONE", "DUPLEX_MODE_LONG_EDGE", "DUPLEX_MODE_SHORT_EDGE",
+    "getMediaSize", "getMinMargins", "getDuplexMode", "Resolution",
+    "Margins", "NO_MARGINS", "getWidthMils", "getHeightMils",
+    "getHorizontalDpi", "getVerticalDpi", "asLandscape", "ISO_A4",
+    "NA_LETTER", "UNKNOWN_LANDSCAPE", "PageRange", "ALL_PAGES",
+    "startPage", "finishPage", "openPage", "RENDER_MODE_FOR_DISPLAY",
+    "RENDER_MODE_FOR_PRINT", "PrintHelper", "printBitmap", "setScaleMode",
+    "SCALE_MODE_FIT", "SCALE_MODE_FILL", "systemSupportsPrint", "OnPrintFinishCallback"
+)
