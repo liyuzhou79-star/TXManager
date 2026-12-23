@@ -955,3 +955,91 @@ internal val GROOVY_BTDEEP_WORDS = GROOVY_NOTIFDEEP_WORDS + setOf(
     "BluetoothCsipSetCoordinator", "BluetoothVolumeControl", "BluetoothStatusCodes", "ERROR_BLUETOOTH_NOT_ENABLED",
     "ERROR_BLUETOOTH_NOT_ALLOWED", "ERROR_DEVICE_NOT_BONDED", "getProfileProxy", "closeProfileProxy"
 )
+
+/** NFC and UWB deep words beside the previous audit set. (v0.1.434 nfcdeep audit). */
+internal val KOTLIN_NFCDEEP_WORDS = KOTLIN_BTDEEP_WORDS + setOf(
+    "enableReaderMode", "disableReaderMode", "enableForegroundDispatch", "disableForegroundDispatch",
+    "setNdefPushMessage", "setNdefPushMessageCallback", "isNdefPushEnabled", "NfcAntennaInfo",
+    "AvailableNfcAntenna", "ReaderCallback", "CreateNdefMessageCallback", "OnNdefPushCompleteCallback",
+    "NfcEvent", "ACTION_TAG_DISCOVERED", "ACTION_TECH_DISCOVERED", "ACTION_NDEF_DISCOVERED",
+    "ACTION_TRANSACTION_DETECTED", "ACTION_ADAPTER_STATE_CHANGED", "EXTRA_TAG", "EXTRA_NDEF_MESSAGES",
+    "FLAG_READER_NFC_A", "FLAG_READER_NFC_B", "FLAG_READER_NFC_F", "FLAG_READER_NFC_V",
+    "FLAG_READER_NFC_BARCODE", "FLAG_READER_SKIP_NDEF_CHECK", "FLAG_READER_NO_PLATFORM_SOUNDS", "TNF_EMPTY",
+    "TNF_WELL_KNOWN", "TNF_MIME_MEDIA", "TNF_ABSOLUTE_URI", "TNF_EXTERNAL_TYPE",
+    "TNF_UNKNOWN", "TNF_UNCHANGED", "RTD_TEXT", "RTD_URI",
+    "RTD_SMART_POSTER", "RTD_HANDOVER_REQUEST", "RTD_HANDOVER_SELECT", "createUri",
+    "createMime", "createExternal", "createApplicationRecord", "createTextRecord",
+    "NdefFormatable", "NfcBarcode", "TagTechnology", "getTechList",
+    "TYPE_CLASSIC", "TYPE_PLUS", "KEY_MIFARE_APPLICATION_DIRECTORY", "KEY_NFC_FORUM",
+    "authenticateSectorWithKeyA", "authenticateSectorWithKeyB", "readBlock", "writeBlock",
+    "getSectorCount", "sectorToBlock", "getHiLayerResponse", "getHistoricalBytes",
+    "getMaxTransceiveLength", "transceive", "getAtqa", "getCachedNdefMessage",
+    "UwbRangingCallbacks", "rangingResults", "uwbChannels", "minRangingInterval",
+    "isDistanceSupported", "isAzimuthalAngleSupported", "isElevationAngleSupported", "CONFIG_UNICAST_DS_TWR_NO_AOA"
+)
+
+/** NFC and UWB deep words beside the previous audit set. (v0.1.434 nfcdeep audit). */
+internal val JAVA_NFCDEEP_WORDS = JAVA_BTDEEP_WORDS + setOf(
+    "enableReaderMode", "disableReaderMode", "enableForegroundDispatch", "disableForegroundDispatch",
+    "setNdefPushMessage", "setNdefPushMessageCallback", "isNdefPushEnabled", "NfcAntennaInfo",
+    "AvailableNfcAntenna", "ReaderCallback", "CreateNdefMessageCallback", "OnNdefPushCompleteCallback",
+    "NfcEvent", "ACTION_TAG_DISCOVERED", "ACTION_TECH_DISCOVERED", "ACTION_NDEF_DISCOVERED",
+    "ACTION_TRANSACTION_DETECTED", "ACTION_ADAPTER_STATE_CHANGED", "EXTRA_TAG", "EXTRA_NDEF_MESSAGES",
+    "FLAG_READER_NFC_A", "FLAG_READER_NFC_B", "FLAG_READER_NFC_F", "FLAG_READER_NFC_V",
+    "FLAG_READER_NFC_BARCODE", "FLAG_READER_SKIP_NDEF_CHECK", "FLAG_READER_NO_PLATFORM_SOUNDS", "TNF_EMPTY",
+    "TNF_WELL_KNOWN", "TNF_MIME_MEDIA", "TNF_ABSOLUTE_URI", "TNF_EXTERNAL_TYPE",
+    "TNF_UNKNOWN", "TNF_UNCHANGED", "RTD_TEXT", "RTD_URI",
+    "RTD_SMART_POSTER", "RTD_HANDOVER_REQUEST", "RTD_HANDOVER_SELECT", "createUri",
+    "createMime", "createExternal", "createApplicationRecord", "createTextRecord",
+    "NdefFormatable", "NfcBarcode", "TagTechnology", "getTechList",
+    "TYPE_CLASSIC", "TYPE_PLUS", "KEY_MIFARE_APPLICATION_DIRECTORY", "KEY_NFC_FORUM",
+    "authenticateSectorWithKeyA", "authenticateSectorWithKeyB", "readBlock", "writeBlock",
+    "getSectorCount", "sectorToBlock", "getHiLayerResponse", "getHistoricalBytes",
+    "getMaxTransceiveLength", "transceive", "getAtqa", "getCachedNdefMessage",
+    "UwbRangingCallbacks", "rangingResults", "uwbChannels", "minRangingInterval",
+    "isDistanceSupported", "isAzimuthalAngleSupported", "isElevationAngleSupported", "CONFIG_UNICAST_DS_TWR_NO_AOA"
+)
+
+/** NFC and UWB deep words beside the previous audit set. (v0.1.434 nfcdeep audit). */
+internal val SCALA_NFCDEEP_WORDS = SCALA_BTDEEP_WORDS + setOf(
+    "enableReaderMode", "disableReaderMode", "enableForegroundDispatch", "disableForegroundDispatch",
+    "setNdefPushMessage", "setNdefPushMessageCallback", "isNdefPushEnabled", "NfcAntennaInfo",
+    "AvailableNfcAntenna", "ReaderCallback", "CreateNdefMessageCallback", "OnNdefPushCompleteCallback",
+    "NfcEvent", "ACTION_TAG_DISCOVERED", "ACTION_TECH_DISCOVERED", "ACTION_NDEF_DISCOVERED",
+    "ACTION_TRANSACTION_DETECTED", "ACTION_ADAPTER_STATE_CHANGED", "EXTRA_TAG", "EXTRA_NDEF_MESSAGES",
+    "FLAG_READER_NFC_A", "FLAG_READER_NFC_B", "FLAG_READER_NFC_F", "FLAG_READER_NFC_V",
+    "FLAG_READER_NFC_BARCODE", "FLAG_READER_SKIP_NDEF_CHECK", "FLAG_READER_NO_PLATFORM_SOUNDS", "TNF_EMPTY",
+    "TNF_WELL_KNOWN", "TNF_MIME_MEDIA", "TNF_ABSOLUTE_URI", "TNF_EXTERNAL_TYPE",
+    "TNF_UNKNOWN", "TNF_UNCHANGED", "RTD_TEXT", "RTD_URI",
+    "RTD_SMART_POSTER", "RTD_HANDOVER_REQUEST", "RTD_HANDOVER_SELECT", "createUri",
+    "createMime", "createExternal", "createApplicationRecord", "createTextRecord",
+    "NdefFormatable", "NfcBarcode", "TagTechnology", "getTechList",
+    "TYPE_CLASSIC", "TYPE_PLUS", "KEY_MIFARE_APPLICATION_DIRECTORY", "KEY_NFC_FORUM",
+    "authenticateSectorWithKeyA", "authenticateSectorWithKeyB", "readBlock", "writeBlock",
+    "getSectorCount", "sectorToBlock", "getHiLayerResponse", "getHistoricalBytes",
+    "getMaxTransceiveLength", "transceive", "getAtqa", "getCachedNdefMessage",
+    "UwbRangingCallbacks", "rangingResults", "uwbChannels", "minRangingInterval",
+    "isDistanceSupported", "isAzimuthalAngleSupported", "isElevationAngleSupported", "CONFIG_UNICAST_DS_TWR_NO_AOA"
+)
+
+/** NFC and UWB deep words beside the previous audit set. (v0.1.434 nfcdeep audit). */
+internal val GROOVY_NFCDEEP_WORDS = GROOVY_BTDEEP_WORDS + setOf(
+    "enableReaderMode", "disableReaderMode", "enableForegroundDispatch", "disableForegroundDispatch",
+    "setNdefPushMessage", "setNdefPushMessageCallback", "isNdefPushEnabled", "NfcAntennaInfo",
+    "AvailableNfcAntenna", "ReaderCallback", "CreateNdefMessageCallback", "OnNdefPushCompleteCallback",
+    "NfcEvent", "ACTION_TAG_DISCOVERED", "ACTION_TECH_DISCOVERED", "ACTION_NDEF_DISCOVERED",
+    "ACTION_TRANSACTION_DETECTED", "ACTION_ADAPTER_STATE_CHANGED", "EXTRA_TAG", "EXTRA_NDEF_MESSAGES",
+    "FLAG_READER_NFC_A", "FLAG_READER_NFC_B", "FLAG_READER_NFC_F", "FLAG_READER_NFC_V",
+    "FLAG_READER_NFC_BARCODE", "FLAG_READER_SKIP_NDEF_CHECK", "FLAG_READER_NO_PLATFORM_SOUNDS", "TNF_EMPTY",
+    "TNF_WELL_KNOWN", "TNF_MIME_MEDIA", "TNF_ABSOLUTE_URI", "TNF_EXTERNAL_TYPE",
+    "TNF_UNKNOWN", "TNF_UNCHANGED", "RTD_TEXT", "RTD_URI",
+    "RTD_SMART_POSTER", "RTD_HANDOVER_REQUEST", "RTD_HANDOVER_SELECT", "createUri",
+    "createMime", "createExternal", "createApplicationRecord", "createTextRecord",
+    "NdefFormatable", "NfcBarcode", "TagTechnology", "getTechList",
+    "TYPE_CLASSIC", "TYPE_PLUS", "KEY_MIFARE_APPLICATION_DIRECTORY", "KEY_NFC_FORUM",
+    "authenticateSectorWithKeyA", "authenticateSectorWithKeyB", "readBlock", "writeBlock",
+    "getSectorCount", "sectorToBlock", "getHiLayerResponse", "getHistoricalBytes",
+    "getMaxTransceiveLength", "transceive", "getAtqa", "getCachedNdefMessage",
+    "UwbRangingCallbacks", "rangingResults", "uwbChannels", "minRangingInterval",
+    "isDistanceSupported", "isAzimuthalAngleSupported", "isElevationAngleSupported", "CONFIG_UNICAST_DS_TWR_NO_AOA"
+)
