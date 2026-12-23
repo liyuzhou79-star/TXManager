@@ -1765,3 +1765,91 @@ internal val GROOVY_PRINTDEEP_WORDS = GROOVY_MEDIADEEP_WORDS + setOf(
     "RENDER_MODE_FOR_PRINT", "PrintHelper", "printBitmap", "setScaleMode",
     "SCALE_MODE_FIT", "SCALE_MODE_FILL", "systemSupportsPrint", "OnPrintFinishCallback"
 )
+
+/** Sensor deep words beside the previous audit set. (v0.1.443 sensordeep audit). */
+internal val KOTLIN_SENSORDEEP_WORDS = KOTLIN_PRINTDEEP_WORDS + setOf(
+    "getDefaultSensor", "getSensorList", "getDynamicSensorList", "registerDynamicSensorCallback",
+    "unregisterDynamicSensorCallback", "DynamicSensorCallback", "onDynamicSensorConnected", "onDynamicSensorDisconnected",
+    "createDirectChannel", "configureDirectReport", "SensorDirectChannel", "onSensorChanged",
+    "onAccuracyChanged", "onFlushCompleted", "requestTriggerSensor", "cancelTriggerSensor",
+    "TriggerEvent", "TriggerEventListener", "SensorAdditionalInfo", "onSensorAdditionalInfo",
+    "TYPE_ACCELEROMETER", "TYPE_MAGNETIC_FIELD", "TYPE_GYROSCOPE", "TYPE_PRESSURE",
+    "TYPE_PROXIMITY", "TYPE_GRAVITY", "TYPE_LINEAR_ACCELERATION", "TYPE_ROTATION_VECTOR",
+    "TYPE_RELATIVE_HUMIDITY", "TYPE_AMBIENT_TEMPERATURE", "TYPE_MAGNETIC_FIELD_UNCALIBRATED", "TYPE_GAME_ROTATION_VECTOR",
+    "TYPE_GYROSCOPE_UNCALIBRATED", "TYPE_SIGNIFICANT_MOTION", "TYPE_STEP_COUNTER", "TYPE_GEOMAGNETIC_ROTATION_VECTOR",
+    "TYPE_HEART_RATE", "TYPE_POSE_6DOF", "TYPE_STATIONARY_DETECT", "TYPE_MOTION_DETECT",
+    "TYPE_HEART_BEAT", "TYPE_LOW_LATENCY_OFFBODY_DETECT", "TYPE_ACCELEROMETER_UNCALIBRATED", "TYPE_HINGE_ANGLE",
+    "TYPE_HEAD_TRACKER", "SENSOR_DELAY_NORMAL", "SENSOR_DELAY_UI", "SENSOR_DELAY_GAME",
+    "SENSOR_DELAY_FASTEST", "SENSOR_STATUS_ACCURACY_HIGH", "SENSOR_STATUS_ACCURACY_MEDIUM", "SENSOR_STATUS_ACCURACY_LOW",
+    "SENSOR_STATUS_UNRELIABLE", "SENSOR_STATUS_NO_CONTACT", "getVendor", "getMaximumRange",
+    "getPower", "getMinDelay", "getFifoReservedEventCount", "getFifoMaxEventCount",
+    "getStringType", "getReportingMode", "isWakeUpSensor", "isDynamicSensor",
+    "getHighestDirectReportRateLevel", "isAdditionalInfoSupported", "REPORTING_MODE_CONTINUOUS", "REPORTING_MODE_ON_CHANGE",
+    "REPORTING_MODE_ONE_SHOT", "REPORTING_MODE_SPECIAL_TRIGGER", "GRAVITY_EARTH", "STANDARD_GRAVITY"
+)
+
+/** Sensor deep words beside the previous audit set. (v0.1.443 sensordeep audit). */
+internal val JAVA_SENSORDEEP_WORDS = JAVA_PRINTDEEP_WORDS + setOf(
+    "getDefaultSensor", "getSensorList", "getDynamicSensorList", "registerDynamicSensorCallback",
+    "unregisterDynamicSensorCallback", "DynamicSensorCallback", "onDynamicSensorConnected", "onDynamicSensorDisconnected",
+    "createDirectChannel", "configureDirectReport", "SensorDirectChannel", "onSensorChanged",
+    "onAccuracyChanged", "onFlushCompleted", "requestTriggerSensor", "cancelTriggerSensor",
+    "TriggerEvent", "TriggerEventListener", "SensorAdditionalInfo", "onSensorAdditionalInfo",
+    "TYPE_ACCELEROMETER", "TYPE_MAGNETIC_FIELD", "TYPE_GYROSCOPE", "TYPE_PRESSURE",
+    "TYPE_PROXIMITY", "TYPE_GRAVITY", "TYPE_LINEAR_ACCELERATION", "TYPE_ROTATION_VECTOR",
+    "TYPE_RELATIVE_HUMIDITY", "TYPE_AMBIENT_TEMPERATURE", "TYPE_MAGNETIC_FIELD_UNCALIBRATED", "TYPE_GAME_ROTATION_VECTOR",
+    "TYPE_GYROSCOPE_UNCALIBRATED", "TYPE_SIGNIFICANT_MOTION", "TYPE_STEP_COUNTER", "TYPE_GEOMAGNETIC_ROTATION_VECTOR",
+    "TYPE_HEART_RATE", "TYPE_POSE_6DOF", "TYPE_STATIONARY_DETECT", "TYPE_MOTION_DETECT",
+    "TYPE_HEART_BEAT", "TYPE_LOW_LATENCY_OFFBODY_DETECT", "TYPE_ACCELEROMETER_UNCALIBRATED", "TYPE_HINGE_ANGLE",
+    "TYPE_HEAD_TRACKER", "SENSOR_DELAY_NORMAL", "SENSOR_DELAY_UI", "SENSOR_DELAY_GAME",
+    "SENSOR_DELAY_FASTEST", "SENSOR_STATUS_ACCURACY_HIGH", "SENSOR_STATUS_ACCURACY_MEDIUM", "SENSOR_STATUS_ACCURACY_LOW",
+    "SENSOR_STATUS_UNRELIABLE", "SENSOR_STATUS_NO_CONTACT", "getVendor", "getMaximumRange",
+    "getPower", "getMinDelay", "getFifoReservedEventCount", "getFifoMaxEventCount",
+    "getStringType", "getReportingMode", "isWakeUpSensor", "isDynamicSensor",
+    "getHighestDirectReportRateLevel", "isAdditionalInfoSupported", "REPORTING_MODE_CONTINUOUS", "REPORTING_MODE_ON_CHANGE",
+    "REPORTING_MODE_ONE_SHOT", "REPORTING_MODE_SPECIAL_TRIGGER", "GRAVITY_EARTH", "STANDARD_GRAVITY"
+)
+
+/** Sensor deep words beside the previous audit set. (v0.1.443 sensordeep audit). */
+internal val SCALA_SENSORDEEP_WORDS = SCALA_PRINTDEEP_WORDS + setOf(
+    "getDefaultSensor", "getSensorList", "getDynamicSensorList", "registerDynamicSensorCallback",
+    "unregisterDynamicSensorCallback", "DynamicSensorCallback", "onDynamicSensorConnected", "onDynamicSensorDisconnected",
+    "createDirectChannel", "configureDirectReport", "SensorDirectChannel", "onSensorChanged",
+    "onAccuracyChanged", "onFlushCompleted", "requestTriggerSensor", "cancelTriggerSensor",
+    "TriggerEvent", "TriggerEventListener", "SensorAdditionalInfo", "onSensorAdditionalInfo",
+    "TYPE_ACCELEROMETER", "TYPE_MAGNETIC_FIELD", "TYPE_GYROSCOPE", "TYPE_PRESSURE",
+    "TYPE_PROXIMITY", "TYPE_GRAVITY", "TYPE_LINEAR_ACCELERATION", "TYPE_ROTATION_VECTOR",
+    "TYPE_RELATIVE_HUMIDITY", "TYPE_AMBIENT_TEMPERATURE", "TYPE_MAGNETIC_FIELD_UNCALIBRATED", "TYPE_GAME_ROTATION_VECTOR",
+    "TYPE_GYROSCOPE_UNCALIBRATED", "TYPE_SIGNIFICANT_MOTION", "TYPE_STEP_COUNTER", "TYPE_GEOMAGNETIC_ROTATION_VECTOR",
+    "TYPE_HEART_RATE", "TYPE_POSE_6DOF", "TYPE_STATIONARY_DETECT", "TYPE_MOTION_DETECT",
+    "TYPE_HEART_BEAT", "TYPE_LOW_LATENCY_OFFBODY_DETECT", "TYPE_ACCELEROMETER_UNCALIBRATED", "TYPE_HINGE_ANGLE",
+    "TYPE_HEAD_TRACKER", "SENSOR_DELAY_NORMAL", "SENSOR_DELAY_UI", "SENSOR_DELAY_GAME",
+    "SENSOR_DELAY_FASTEST", "SENSOR_STATUS_ACCURACY_HIGH", "SENSOR_STATUS_ACCURACY_MEDIUM", "SENSOR_STATUS_ACCURACY_LOW",
+    "SENSOR_STATUS_UNRELIABLE", "SENSOR_STATUS_NO_CONTACT", "getVendor", "getMaximumRange",
+    "getPower", "getMinDelay", "getFifoReservedEventCount", "getFifoMaxEventCount",
+    "getStringType", "getReportingMode", "isWakeUpSensor", "isDynamicSensor",
+    "getHighestDirectReportRateLevel", "isAdditionalInfoSupported", "REPORTING_MODE_CONTINUOUS", "REPORTING_MODE_ON_CHANGE",
+    "REPORTING_MODE_ONE_SHOT", "REPORTING_MODE_SPECIAL_TRIGGER", "GRAVITY_EARTH", "STANDARD_GRAVITY"
+)
+
+/** Sensor deep words beside the previous audit set. (v0.1.443 sensordeep audit). */
+internal val GROOVY_SENSORDEEP_WORDS = GROOVY_PRINTDEEP_WORDS + setOf(
+    "getDefaultSensor", "getSensorList", "getDynamicSensorList", "registerDynamicSensorCallback",
+    "unregisterDynamicSensorCallback", "DynamicSensorCallback", "onDynamicSensorConnected", "onDynamicSensorDisconnected",
+    "createDirectChannel", "configureDirectReport", "SensorDirectChannel", "onSensorChanged",
+    "onAccuracyChanged", "onFlushCompleted", "requestTriggerSensor", "cancelTriggerSensor",
+    "TriggerEvent", "TriggerEventListener", "SensorAdditionalInfo", "onSensorAdditionalInfo",
+    "TYPE_ACCELEROMETER", "TYPE_MAGNETIC_FIELD", "TYPE_GYROSCOPE", "TYPE_PRESSURE",
+    "TYPE_PROXIMITY", "TYPE_GRAVITY", "TYPE_LINEAR_ACCELERATION", "TYPE_ROTATION_VECTOR",
+    "TYPE_RELATIVE_HUMIDITY", "TYPE_AMBIENT_TEMPERATURE", "TYPE_MAGNETIC_FIELD_UNCALIBRATED", "TYPE_GAME_ROTATION_VECTOR",
+    "TYPE_GYROSCOPE_UNCALIBRATED", "TYPE_SIGNIFICANT_MOTION", "TYPE_STEP_COUNTER", "TYPE_GEOMAGNETIC_ROTATION_VECTOR",
+    "TYPE_HEART_RATE", "TYPE_POSE_6DOF", "TYPE_STATIONARY_DETECT", "TYPE_MOTION_DETECT",
+    "TYPE_HEART_BEAT", "TYPE_LOW_LATENCY_OFFBODY_DETECT", "TYPE_ACCELEROMETER_UNCALIBRATED", "TYPE_HINGE_ANGLE",
+    "TYPE_HEAD_TRACKER", "SENSOR_DELAY_NORMAL", "SENSOR_DELAY_UI", "SENSOR_DELAY_GAME",
+    "SENSOR_DELAY_FASTEST", "SENSOR_STATUS_ACCURACY_HIGH", "SENSOR_STATUS_ACCURACY_MEDIUM", "SENSOR_STATUS_ACCURACY_LOW",
+    "SENSOR_STATUS_UNRELIABLE", "SENSOR_STATUS_NO_CONTACT", "getVendor", "getMaximumRange",
+    "getPower", "getMinDelay", "getFifoReservedEventCount", "getFifoMaxEventCount",
+    "getStringType", "getReportingMode", "isWakeUpSensor", "isDynamicSensor",
+    "getHighestDirectReportRateLevel", "isAdditionalInfoSupported", "REPORTING_MODE_CONTINUOUS", "REPORTING_MODE_ON_CHANGE",
+    "REPORTING_MODE_ONE_SHOT", "REPORTING_MODE_SPECIAL_TRIGGER", "GRAVITY_EARTH", "STANDARD_GRAVITY"
+)
