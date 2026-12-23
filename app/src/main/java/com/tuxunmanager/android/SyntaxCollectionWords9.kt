@@ -1941,3 +1941,88 @@ internal val GROOVY_POWERDEEP_WORDS = GROOVY_SENSORDEEP_WORDS + setOf(
     "TEMPERATURE_THROTTLING_BELOW_VR_MIN", "TEMPERATURE_THROTTLING_SEVERE", "getDeviceTemperatures", "getCpuUsages",
     "CpuUsageInfo", "userActivity", "userActivityNoChangeListeners", "reboot"
 )
+
+/** Clipboard deep words beside the previous audit set. (v0.1.445 clipdeep audit). */
+internal val KOTLIN_CLIPDEEP_WORDS = KOTLIN_POWERDEEP_WORDS + setOf(
+    "CLIPBOARD_SERVICE", "getPrimaryClip", "setPrimaryClip", "getPrimaryClipDescription",
+    "hasPrimaryClip", "addPrimaryClipChangedListener", "removePrimaryClipChangedListener", "OnPrimaryClipChangedListener",
+    "onPrimaryClipChanged", "clearPrimaryClip", "newPlainText", "newHtmlText",
+    "newRawUri", "newUri", "newIntent", "getItemAt",
+    "getItemCount", "addItem", "coerceToText", "coerceToHtmlText",
+    "getHtmlText", "MIMETYPE_TEXT_PLAIN", "MIMETYPE_TEXT_HTML", "MIMETYPE_TEXT_INTENT",
+    "MIMETYPE_TEXT_URILIST", "hasMimeType", "getMimeType", "getMimeTypeCount",
+    "filterMimeTypes", "compareMimeTypes", "EXTRA_IS_SENSITIVE", "isStyledText",
+    "ClipMetadata", "clipMetadata", "toClipEntry", "getClipEntry",
+    "setClipEntry", "getSystemClipboard", "lostOwnership", "getTransferData",
+    "stringFlavor", "imageFlavor", "javaFileListFlavor", "selectionHtmlFlavor",
+    "fragmentHtmlFlavor", "allHtmlFlavor", "plainTextFlavor", "FlavorListener",
+    "FlavorEvent", "addFlavorListener", "removeFlavorListener", "getAvailableDataFlavors",
+    "isDataFlavorSupported", "getTransferDataFlavors", "setContents", "SystemFlavorMap",
+    "FlavorMap", "getNativesForFlavor", "getFlavorsForNative", "addUnencodedNativeForFlavor",
+    "addFlavorForUnencodedNative", "setNativesForFlavor", "setFlavorsForNative", "UnsupportedFlavorException",
+    "getHumanPresentableName", "isMimeTypeEqual", "OnClipboardChangedListener", "Transferable",
+    "DataFlavor", "StringSelection", "ClipboardOwner", "OnDragListener"
+)
+
+/** Clipboard deep words beside the previous audit set. (v0.1.445 clipdeep audit). */
+internal val JAVA_CLIPDEEP_WORDS = JAVA_POWERDEEP_WORDS + setOf(
+    "CLIPBOARD_SERVICE", "getPrimaryClip", "setPrimaryClip", "getPrimaryClipDescription",
+    "hasPrimaryClip", "addPrimaryClipChangedListener", "removePrimaryClipChangedListener", "OnPrimaryClipChangedListener",
+    "onPrimaryClipChanged", "clearPrimaryClip", "newPlainText", "newHtmlText",
+    "newRawUri", "newUri", "newIntent", "getItemAt",
+    "getItemCount", "addItem", "coerceToText", "coerceToHtmlText",
+    "getHtmlText", "MIMETYPE_TEXT_PLAIN", "MIMETYPE_TEXT_HTML", "MIMETYPE_TEXT_INTENT",
+    "MIMETYPE_TEXT_URILIST", "hasMimeType", "getMimeType", "getMimeTypeCount",
+    "filterMimeTypes", "compareMimeTypes", "EXTRA_IS_SENSITIVE", "isStyledText",
+    "ClipMetadata", "clipMetadata", "toClipEntry", "getClipEntry",
+    "setClipEntry", "getSystemClipboard", "lostOwnership", "getTransferData",
+    "stringFlavor", "imageFlavor", "javaFileListFlavor", "selectionHtmlFlavor",
+    "fragmentHtmlFlavor", "allHtmlFlavor", "plainTextFlavor", "FlavorListener",
+    "FlavorEvent", "addFlavorListener", "removeFlavorListener", "getAvailableDataFlavors",
+    "isDataFlavorSupported", "getTransferDataFlavors", "setContents", "SystemFlavorMap",
+    "FlavorMap", "getNativesForFlavor", "getFlavorsForNative", "addUnencodedNativeForFlavor",
+    "addFlavorForUnencodedNative", "setNativesForFlavor", "setFlavorsForNative", "UnsupportedFlavorException",
+    "getHumanPresentableName", "isMimeTypeEqual", "Clipboard"
+)
+
+/** Clipboard deep words beside the previous audit set. (v0.1.445 clipdeep audit). */
+internal val SCALA_CLIPDEEP_WORDS = SCALA_POWERDEEP_WORDS + setOf(
+    "CLIPBOARD_SERVICE", "getPrimaryClip", "setPrimaryClip", "getPrimaryClipDescription",
+    "hasPrimaryClip", "addPrimaryClipChangedListener", "removePrimaryClipChangedListener", "OnPrimaryClipChangedListener",
+    "onPrimaryClipChanged", "clearPrimaryClip", "newPlainText", "newHtmlText",
+    "newRawUri", "newUri", "newIntent", "getItemAt",
+    "getItemCount", "addItem", "coerceToText", "coerceToHtmlText",
+    "getHtmlText", "MIMETYPE_TEXT_PLAIN", "MIMETYPE_TEXT_HTML", "MIMETYPE_TEXT_INTENT",
+    "MIMETYPE_TEXT_URILIST", "hasMimeType", "getMimeType", "getMimeTypeCount",
+    "filterMimeTypes", "compareMimeTypes", "EXTRA_IS_SENSITIVE", "isStyledText",
+    "ClipMetadata", "clipMetadata", "toClipEntry", "getClipEntry",
+    "setClipEntry", "getSystemClipboard", "lostOwnership", "getTransferData",
+    "stringFlavor", "imageFlavor", "javaFileListFlavor", "selectionHtmlFlavor",
+    "fragmentHtmlFlavor", "allHtmlFlavor", "plainTextFlavor", "FlavorListener",
+    "FlavorEvent", "addFlavorListener", "removeFlavorListener", "getAvailableDataFlavors",
+    "isDataFlavorSupported", "getTransferDataFlavors", "setContents", "SystemFlavorMap",
+    "FlavorMap", "getNativesForFlavor", "getFlavorsForNative", "addUnencodedNativeForFlavor",
+    "addFlavorForUnencodedNative", "setNativesForFlavor", "setFlavorsForNative", "UnsupportedFlavorException",
+    "getHumanPresentableName", "isMimeTypeEqual", "Clipboard"
+)
+
+/** Clipboard deep words beside the previous audit set. (v0.1.445 clipdeep audit). */
+internal val GROOVY_CLIPDEEP_WORDS = GROOVY_POWERDEEP_WORDS + setOf(
+    "CLIPBOARD_SERVICE", "getPrimaryClip", "setPrimaryClip", "getPrimaryClipDescription",
+    "hasPrimaryClip", "addPrimaryClipChangedListener", "removePrimaryClipChangedListener", "OnPrimaryClipChangedListener",
+    "onPrimaryClipChanged", "clearPrimaryClip", "newPlainText", "newHtmlText",
+    "newRawUri", "newUri", "newIntent", "getItemAt",
+    "getItemCount", "addItem", "coerceToText", "coerceToHtmlText",
+    "getHtmlText", "MIMETYPE_TEXT_PLAIN", "MIMETYPE_TEXT_HTML", "MIMETYPE_TEXT_INTENT",
+    "MIMETYPE_TEXT_URILIST", "hasMimeType", "getMimeType", "getMimeTypeCount",
+    "filterMimeTypes", "compareMimeTypes", "EXTRA_IS_SENSITIVE", "isStyledText",
+    "ClipMetadata", "clipMetadata", "toClipEntry", "getClipEntry",
+    "setClipEntry", "getSystemClipboard", "lostOwnership", "getTransferData",
+    "stringFlavor", "imageFlavor", "javaFileListFlavor", "selectionHtmlFlavor",
+    "fragmentHtmlFlavor", "allHtmlFlavor", "plainTextFlavor", "FlavorListener",
+    "FlavorEvent", "addFlavorListener", "removeFlavorListener", "getAvailableDataFlavors",
+    "isDataFlavorSupported", "getTransferDataFlavors", "setContents", "SystemFlavorMap",
+    "FlavorMap", "getNativesForFlavor", "getFlavorsForNative", "addUnencodedNativeForFlavor",
+    "addFlavorForUnencodedNative", "setNativesForFlavor", "setFlavorsForNative", "UnsupportedFlavorException",
+    "getHumanPresentableName", "isMimeTypeEqual", "Clipboard"
+)
