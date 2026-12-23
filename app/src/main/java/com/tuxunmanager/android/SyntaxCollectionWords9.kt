@@ -779,3 +779,91 @@ internal val GROOVY_CREDENTIAL_WORDS = GROOVY_CAMERAX_WORDS + setOf(
     "setCreateCredentialException", "setClearCredentialStateException", "BeginGetCredentialOption", "SliceHint",
     "setFillInIntent", "setLastUsedTime", "setTypeDisplayName", "getFamilyName"
 )
+
+/** Notification deep words beside the previous audit set. (v0.1.432 notifdeep audit). */
+internal val KOTLIN_NOTIFDEEP_WORDS = KOTLIN_CREDENTIAL_WORDS + setOf(
+    "MessagingStyle", "BubbleMetadata", "BigTextStyle", "BigPictureStyle",
+    "InboxStyle", "DecoratedCustomViewStyle", "CallStyle", "CarExtender",
+    "TvExtender", "FLAG_LOCAL_ONLY", "setBubbleMetadata", "setStyle",
+    "addAction", "setContentTitle", "setContentText", "setSmallIcon",
+    "setLargeIcon", "setAutoCancel", "setOngoing", "setPriority",
+    "setCategory", "setVisibility", "setGroupSummary", "setSortKey",
+    "setTimeoutAfter", "setShowWhen", "setBadgeIconType", "setColorized",
+    "setForegroundServiceBehavior", "setSilent", "setOnlyAlertOnce", "setLocalOnly",
+    "setUsesChronometer", "setProgress", "setFullScreenIntent", "setContentIntent",
+    "setDeleteIntent", "setSubText", "setTicker", "setChannelId",
+    "setShortcutId", "addPerson", "setRemoteInputHistory", "setAllowSystemGeneratedContextualActions",
+    "IMPORTANCE_HIGH", "IMPORTANCE_DEFAULT", "IMPORTANCE_LOW", "IMPORTANCE_MIN",
+    "IMPORTANCE_NONE", "IMPORTANCE_UNSPECIFIED", "CATEGORY_MESSAGE", "CATEGORY_CALL",
+    "CATEGORY_EMAIL", "CATEGORY_SOCIAL", "CATEGORY_EVENT", "CATEGORY_PROMO",
+    "CATEGORY_PROGRESS", "CATEGORY_RECOMMENDATION", "CATEGORY_REMINDER", "CATEGORY_MISSED_CALL",
+    "CATEGORY_NAVIGATION", "CATEGORY_WORKOUT", "PRIORITY_MAX", "PRIORITY_HIGH",
+    "PRIORITY_LOW", "PRIORITY_MIN", "FLAG_AUTO_CANCEL", "FLAG_ONGOING_EVENT",
+    "FLAG_NO_CLEAR", "FLAG_FOREGROUND_SERVICE", "FLAG_GROUP_SUMMARY", "FLAG_ONLY_ALERT_ONCE"
+)
+
+/** Notification deep words beside the previous audit set. (v0.1.432 notifdeep audit). */
+internal val JAVA_NOTIFDEEP_WORDS = JAVA_CREDENTIAL_WORDS + setOf(
+    "MessagingStyle", "BubbleMetadata", "BigTextStyle", "BigPictureStyle",
+    "InboxStyle", "DecoratedCustomViewStyle", "CallStyle", "CarExtender",
+    "TvExtender", "FLAG_LOCAL_ONLY", "setBubbleMetadata", "setStyle",
+    "addAction", "setContentTitle", "setContentText", "setSmallIcon",
+    "setLargeIcon", "setAutoCancel", "setOngoing", "setPriority",
+    "setCategory", "setVisibility", "setGroupSummary", "setSortKey",
+    "setTimeoutAfter", "setShowWhen", "setBadgeIconType", "setColorized",
+    "setForegroundServiceBehavior", "setSilent", "setOnlyAlertOnce", "setLocalOnly",
+    "setUsesChronometer", "setProgress", "setFullScreenIntent", "setContentIntent",
+    "setDeleteIntent", "setSubText", "setTicker", "setChannelId",
+    "setShortcutId", "addPerson", "setRemoteInputHistory", "setAllowSystemGeneratedContextualActions",
+    "IMPORTANCE_HIGH", "IMPORTANCE_DEFAULT", "IMPORTANCE_LOW", "IMPORTANCE_MIN",
+    "IMPORTANCE_NONE", "IMPORTANCE_UNSPECIFIED", "CATEGORY_MESSAGE", "CATEGORY_CALL",
+    "CATEGORY_EMAIL", "CATEGORY_SOCIAL", "CATEGORY_EVENT", "CATEGORY_PROMO",
+    "CATEGORY_PROGRESS", "CATEGORY_RECOMMENDATION", "CATEGORY_REMINDER", "CATEGORY_MISSED_CALL",
+    "CATEGORY_NAVIGATION", "CATEGORY_WORKOUT", "PRIORITY_MAX", "PRIORITY_HIGH",
+    "PRIORITY_LOW", "PRIORITY_MIN", "FLAG_AUTO_CANCEL", "FLAG_ONGOING_EVENT",
+    "FLAG_NO_CLEAR", "FLAG_FOREGROUND_SERVICE", "FLAG_GROUP_SUMMARY", "FLAG_ONLY_ALERT_ONCE"
+)
+
+/** Notification deep words beside the previous audit set. (v0.1.432 notifdeep audit). */
+internal val SCALA_NOTIFDEEP_WORDS = SCALA_CREDENTIAL_WORDS + setOf(
+    "MessagingStyle", "BubbleMetadata", "BigTextStyle", "BigPictureStyle",
+    "InboxStyle", "DecoratedCustomViewStyle", "CallStyle", "CarExtender",
+    "TvExtender", "FLAG_LOCAL_ONLY", "setBubbleMetadata", "setStyle",
+    "addAction", "setContentTitle", "setContentText", "setSmallIcon",
+    "setLargeIcon", "setAutoCancel", "setOngoing", "setPriority",
+    "setCategory", "setVisibility", "setGroupSummary", "setSortKey",
+    "setTimeoutAfter", "setShowWhen", "setBadgeIconType", "setColorized",
+    "setForegroundServiceBehavior", "setSilent", "setOnlyAlertOnce", "setLocalOnly",
+    "setUsesChronometer", "setProgress", "setFullScreenIntent", "setContentIntent",
+    "setDeleteIntent", "setSubText", "setTicker", "setChannelId",
+    "setShortcutId", "addPerson", "setRemoteInputHistory", "setAllowSystemGeneratedContextualActions",
+    "IMPORTANCE_HIGH", "IMPORTANCE_DEFAULT", "IMPORTANCE_LOW", "IMPORTANCE_MIN",
+    "IMPORTANCE_NONE", "IMPORTANCE_UNSPECIFIED", "CATEGORY_MESSAGE", "CATEGORY_CALL",
+    "CATEGORY_EMAIL", "CATEGORY_SOCIAL", "CATEGORY_EVENT", "CATEGORY_PROMO",
+    "CATEGORY_PROGRESS", "CATEGORY_RECOMMENDATION", "CATEGORY_REMINDER", "CATEGORY_MISSED_CALL",
+    "CATEGORY_NAVIGATION", "CATEGORY_WORKOUT", "PRIORITY_MAX", "PRIORITY_HIGH",
+    "PRIORITY_LOW", "PRIORITY_MIN", "FLAG_AUTO_CANCEL", "FLAG_ONGOING_EVENT",
+    "FLAG_NO_CLEAR", "FLAG_FOREGROUND_SERVICE", "FLAG_GROUP_SUMMARY", "FLAG_ONLY_ALERT_ONCE"
+)
+
+/** Notification deep words beside the previous audit set. (v0.1.432 notifdeep audit). */
+internal val GROOVY_NOTIFDEEP_WORDS = GROOVY_CREDENTIAL_WORDS + setOf(
+    "MessagingStyle", "BubbleMetadata", "BigTextStyle", "BigPictureStyle",
+    "InboxStyle", "DecoratedCustomViewStyle", "CallStyle", "CarExtender",
+    "TvExtender", "FLAG_LOCAL_ONLY", "setBubbleMetadata", "setStyle",
+    "addAction", "setContentTitle", "setContentText", "setSmallIcon",
+    "setLargeIcon", "setAutoCancel", "setOngoing", "setPriority",
+    "setCategory", "setVisibility", "setGroupSummary", "setSortKey",
+    "setTimeoutAfter", "setShowWhen", "setBadgeIconType", "setColorized",
+    "setForegroundServiceBehavior", "setSilent", "setOnlyAlertOnce", "setLocalOnly",
+    "setUsesChronometer", "setProgress", "setFullScreenIntent", "setContentIntent",
+    "setDeleteIntent", "setSubText", "setTicker", "setChannelId",
+    "setShortcutId", "addPerson", "setRemoteInputHistory", "setAllowSystemGeneratedContextualActions",
+    "IMPORTANCE_HIGH", "IMPORTANCE_DEFAULT", "IMPORTANCE_LOW", "IMPORTANCE_MIN",
+    "IMPORTANCE_NONE", "IMPORTANCE_UNSPECIFIED", "CATEGORY_MESSAGE", "CATEGORY_CALL",
+    "CATEGORY_EMAIL", "CATEGORY_SOCIAL", "CATEGORY_EVENT", "CATEGORY_PROMO",
+    "CATEGORY_PROGRESS", "CATEGORY_RECOMMENDATION", "CATEGORY_REMINDER", "CATEGORY_MISSED_CALL",
+    "CATEGORY_NAVIGATION", "CATEGORY_WORKOUT", "PRIORITY_MAX", "PRIORITY_HIGH",
+    "PRIORITY_LOW", "PRIORITY_MIN", "FLAG_AUTO_CANCEL", "FLAG_ONGOING_EVENT",
+    "FLAG_NO_CLEAR", "FLAG_FOREGROUND_SERVICE", "FLAG_GROUP_SUMMARY", "FLAG_ONLY_ALERT_ONCE"
+)
