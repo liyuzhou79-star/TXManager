@@ -2342,3 +2342,75 @@ internal val GROOVY_VIBRATEDEEP_WORDS = GROOVY_SPEECHDEEP_WORDS + setOf(
     "DRAG_START", "SEGMENT_TICK", "SEGMENT_FREQUENT_TICK", "LONG_PRESS",
     "FLAG_BYPASS_INTERRUPTION_POLICY"
 )
+
+/** Flash deep words beside the previous audit set. (v0.1.450 flashdeep audit). */
+internal val KOTLIN_FLASHDEEP_WORDS = KOTLIN_VIBRATEDEEP_WORDS + setOf(
+    "setTorchMode", "registerTorchCallback", "unregisterTorchCallback", "TorchCallback",
+    "onTorchModeChanged", "onTorchModeUnavailable", "onTorchStrengthLevelChanged", "turnOnTorchWithStrengthLevel",
+    "getTorchStrengthLevel", "FLASH_INFO_AVAILABLE", "FLASH_INFO_STRENGTH_MAXIMUM_LEVEL", "FLASH_INFO_STRENGTH_DEFAULT_LEVEL",
+    "FLASH_MODE", "FLASH_MODE_OFF", "FLASH_MODE_SINGLE", "FLASH_MODE_TORCH",
+    "FLASH_MODE_AUTO", "FLASH_MODE_ON", "FLASH_MODE_RED_EYE", "FLASH_MODE_SCREEN",
+    "FLASH_STATE", "FLASH_STATE_UNAVAILABLE", "FLASH_STATE_CHARGING", "FLASH_STATE_READY",
+    "FLASH_STATE_FIRED", "FLASH_STATE_PARTIAL", "getFlashMode", "setFlashMode",
+    "getSupportedFlashModes", "hasFlashUnit", "ScreenFlash", "ScreenFlashListener",
+    "setScreenFlash", "getScreenFlash", "CONTROL_AE_MODE", "CONTROL_AE_AVAILABLE_MODES",
+    "CONTROL_AE_MODE_ON_AUTO_FLASH", "CONTROL_AE_MODE_ON_ALWAYS_FLASH", "CONTROL_AE_MODE_ON_AUTO_FLASH_REDEYE", "CONTROL_AE_MODE_ON_EXTERNAL_FLASH",
+    "CONTROL_AE_STATE_FLASH_REQUIRED", "FEATURE_CAMERA_FLASH", "FLASHLIGHT", "getCameraIdList",
+    "getCameraCharacteristics", "CameraAccessException", "LENS_FACING", "LENS_FACING_BACK",
+    "LENS_FACING_FRONT", "LENS_FACING_EXTERNAL", "AvailabilityCallback", "registerAvailabilityCallback",
+    "unregisterAvailabilityCallback", "onCameraAvailable", "onCameraUnavailable"
+)
+
+/** Flash deep words beside the previous audit set. (v0.1.450 flashdeep audit). */
+internal val JAVA_FLASHDEEP_WORDS = JAVA_VIBRATEDEEP_WORDS + setOf(
+    "setTorchMode", "registerTorchCallback", "unregisterTorchCallback", "TorchCallback",
+    "onTorchModeChanged", "onTorchModeUnavailable", "onTorchStrengthLevelChanged", "turnOnTorchWithStrengthLevel",
+    "getTorchStrengthLevel", "FLASH_INFO_AVAILABLE", "FLASH_INFO_STRENGTH_MAXIMUM_LEVEL", "FLASH_INFO_STRENGTH_DEFAULT_LEVEL",
+    "FLASH_MODE", "FLASH_MODE_OFF", "FLASH_MODE_SINGLE", "FLASH_MODE_TORCH",
+    "FLASH_MODE_AUTO", "FLASH_MODE_ON", "FLASH_MODE_RED_EYE", "FLASH_MODE_SCREEN",
+    "FLASH_STATE", "FLASH_STATE_UNAVAILABLE", "FLASH_STATE_CHARGING", "FLASH_STATE_READY",
+    "FLASH_STATE_FIRED", "FLASH_STATE_PARTIAL", "getFlashMode", "setFlashMode",
+    "getSupportedFlashModes", "hasFlashUnit", "ScreenFlash", "ScreenFlashListener",
+    "setScreenFlash", "getScreenFlash", "CONTROL_AE_MODE", "CONTROL_AE_AVAILABLE_MODES",
+    "CONTROL_AE_MODE_ON_AUTO_FLASH", "CONTROL_AE_MODE_ON_ALWAYS_FLASH", "CONTROL_AE_MODE_ON_AUTO_FLASH_REDEYE", "CONTROL_AE_MODE_ON_EXTERNAL_FLASH",
+    "CONTROL_AE_STATE_FLASH_REQUIRED", "FEATURE_CAMERA_FLASH", "FLASHLIGHT", "getCameraIdList",
+    "getCameraCharacteristics", "CameraAccessException", "LENS_FACING", "LENS_FACING_BACK",
+    "LENS_FACING_FRONT", "LENS_FACING_EXTERNAL", "AvailabilityCallback", "registerAvailabilityCallback",
+    "unregisterAvailabilityCallback", "onCameraAvailable", "onCameraUnavailable"
+)
+
+/** Flash deep words beside the previous audit set. (v0.1.450 flashdeep audit). */
+internal val SCALA_FLASHDEEP_WORDS = SCALA_VIBRATEDEEP_WORDS + setOf(
+    "setTorchMode", "registerTorchCallback", "unregisterTorchCallback", "TorchCallback",
+    "onTorchModeChanged", "onTorchModeUnavailable", "onTorchStrengthLevelChanged", "turnOnTorchWithStrengthLevel",
+    "getTorchStrengthLevel", "FLASH_INFO_AVAILABLE", "FLASH_INFO_STRENGTH_MAXIMUM_LEVEL", "FLASH_INFO_STRENGTH_DEFAULT_LEVEL",
+    "FLASH_MODE", "FLASH_MODE_OFF", "FLASH_MODE_SINGLE", "FLASH_MODE_TORCH",
+    "FLASH_MODE_AUTO", "FLASH_MODE_ON", "FLASH_MODE_RED_EYE", "FLASH_MODE_SCREEN",
+    "FLASH_STATE", "FLASH_STATE_UNAVAILABLE", "FLASH_STATE_CHARGING", "FLASH_STATE_READY",
+    "FLASH_STATE_FIRED", "FLASH_STATE_PARTIAL", "getFlashMode", "setFlashMode",
+    "getSupportedFlashModes", "hasFlashUnit", "ScreenFlash", "ScreenFlashListener",
+    "setScreenFlash", "getScreenFlash", "CONTROL_AE_MODE", "CONTROL_AE_AVAILABLE_MODES",
+    "CONTROL_AE_MODE_ON_AUTO_FLASH", "CONTROL_AE_MODE_ON_ALWAYS_FLASH", "CONTROL_AE_MODE_ON_AUTO_FLASH_REDEYE", "CONTROL_AE_MODE_ON_EXTERNAL_FLASH",
+    "CONTROL_AE_STATE_FLASH_REQUIRED", "FEATURE_CAMERA_FLASH", "FLASHLIGHT", "getCameraIdList",
+    "getCameraCharacteristics", "CameraAccessException", "LENS_FACING", "LENS_FACING_BACK",
+    "LENS_FACING_FRONT", "LENS_FACING_EXTERNAL", "AvailabilityCallback", "registerAvailabilityCallback",
+    "unregisterAvailabilityCallback", "onCameraAvailable", "onCameraUnavailable"
+)
+
+/** Flash deep words beside the previous audit set. (v0.1.450 flashdeep audit). */
+internal val GROOVY_FLASHDEEP_WORDS = GROOVY_VIBRATEDEEP_WORDS + setOf(
+    "setTorchMode", "registerTorchCallback", "unregisterTorchCallback", "TorchCallback",
+    "onTorchModeChanged", "onTorchModeUnavailable", "onTorchStrengthLevelChanged", "turnOnTorchWithStrengthLevel",
+    "getTorchStrengthLevel", "FLASH_INFO_AVAILABLE", "FLASH_INFO_STRENGTH_MAXIMUM_LEVEL", "FLASH_INFO_STRENGTH_DEFAULT_LEVEL",
+    "FLASH_MODE", "FLASH_MODE_OFF", "FLASH_MODE_SINGLE", "FLASH_MODE_TORCH",
+    "FLASH_MODE_AUTO", "FLASH_MODE_ON", "FLASH_MODE_RED_EYE", "FLASH_MODE_SCREEN",
+    "FLASH_STATE", "FLASH_STATE_UNAVAILABLE", "FLASH_STATE_CHARGING", "FLASH_STATE_READY",
+    "FLASH_STATE_FIRED", "FLASH_STATE_PARTIAL", "getFlashMode", "setFlashMode",
+    "getSupportedFlashModes", "hasFlashUnit", "ScreenFlash", "ScreenFlashListener",
+    "setScreenFlash", "getScreenFlash", "CONTROL_AE_MODE", "CONTROL_AE_AVAILABLE_MODES",
+    "CONTROL_AE_MODE_ON_AUTO_FLASH", "CONTROL_AE_MODE_ON_ALWAYS_FLASH", "CONTROL_AE_MODE_ON_AUTO_FLASH_REDEYE", "CONTROL_AE_MODE_ON_EXTERNAL_FLASH",
+    "CONTROL_AE_STATE_FLASH_REQUIRED", "FEATURE_CAMERA_FLASH", "FLASHLIGHT", "getCameraIdList",
+    "getCameraCharacteristics", "CameraAccessException", "LENS_FACING", "LENS_FACING_BACK",
+    "LENS_FACING_FRONT", "LENS_FACING_EXTERNAL", "AvailabilityCallback", "registerAvailabilityCallback",
+    "unregisterAvailabilityCallback", "onCameraAvailable", "onCameraUnavailable"
+)
