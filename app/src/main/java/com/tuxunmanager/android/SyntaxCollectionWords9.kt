@@ -2026,3 +2026,75 @@ internal val GROOVY_CLIPDEEP_WORDS = GROOVY_POWERDEEP_WORDS + setOf(
     "addFlavorForUnencodedNative", "setNativesForFlavor", "setFlavorsForNative", "UnsupportedFlavorException",
     "getHumanPresentableName", "isMimeTypeEqual", "Clipboard"
 )
+
+/** Wallpaper deep words beside the previous audit set. (v0.1.446 walldeep audit). */
+internal val KOTLIN_WALLDEEP_WORDS = KOTLIN_CLIPDEEP_WORDS + setOf(
+    "setWallpaper", "getAllColors", "setFixedSizeAllowed", "getDisplayContext",
+    "WallpaperPickerActivity", "LiveWallpaperActivity", "SetWallpaperActivity", "loadXmlMetaData",
+    "getXmlMetaData", "setThumbnail", "setContextUri", "setContextDescription",
+    "setShowMetadataInPreview", "getContent", "getThumbnail", "setComponent",
+    "setShowForAllUsers", "getZoom", "getMinimumWidth", "getMinimumHeight",
+    "READ_WALLPAPER_INTERNAL", "MuzeiArtProvider", "MuzeiContract", "IDesktopWallpaper",
+    "SetWallpaper", "GetWallpaper", "GetMonitorDevicePathAt", "GetMonitorDevicePathCount",
+    "GetMonitorRECT", "SetBackgroundColor", "GetBackgroundColor", "SetPosition",
+    "GetPosition", "SetSlideshow", "GetSlideshow", "SetSlideshowOptions",
+    "GetSlideshowOptions", "AdvanceSlideshow", "DESKTOP_WALLPAPER_POSITION", "DWPOS_CENTER",
+    "DWPOS_TILE", "DWPOS_STRETCH", "DWPOS_FIT", "DWPOS_FILL",
+    "DWPOS_SPAN", "DESKTOP_SLIDESHOW_OPTIONS", "DSO_SHUFFLEIMAGES", "DESKTOP_SLIDESHOW_DIRECTION",
+    "DSD_FORWARD", "DSD_BACKWARD", "DESKTOP_SLIDESHOW_STATE", "DSS_ENABLED",
+    "DSS_SLIDESHOW", "DSS_DISABLED_BY_REMOTE_SESSION"
+)
+
+/** Wallpaper deep words beside the previous audit set. (v0.1.446 walldeep audit). */
+internal val JAVA_WALLDEEP_WORDS = JAVA_CLIPDEEP_WORDS + setOf(
+    "setWallpaper", "getAllColors", "setFixedSizeAllowed", "getDisplayContext",
+    "WallpaperPickerActivity", "LiveWallpaperActivity", "SetWallpaperActivity", "loadXmlMetaData",
+    "getXmlMetaData", "setThumbnail", "setContextUri", "setContextDescription",
+    "setShowMetadataInPreview", "getContent", "getThumbnail", "setComponent",
+    "setShowForAllUsers", "getZoom", "getMinimumWidth", "getMinimumHeight",
+    "READ_WALLPAPER_INTERNAL", "MuzeiArtProvider", "MuzeiContract", "IDesktopWallpaper",
+    "SetWallpaper", "GetWallpaper", "GetMonitorDevicePathAt", "GetMonitorDevicePathCount",
+    "GetMonitorRECT", "SetBackgroundColor", "GetBackgroundColor", "SetPosition",
+    "GetPosition", "SetSlideshow", "GetSlideshow", "SetSlideshowOptions",
+    "GetSlideshowOptions", "AdvanceSlideshow", "DESKTOP_WALLPAPER_POSITION", "DWPOS_CENTER",
+    "DWPOS_TILE", "DWPOS_STRETCH", "DWPOS_FIT", "DWPOS_FILL",
+    "DWPOS_SPAN", "DESKTOP_SLIDESHOW_OPTIONS", "DSO_SHUFFLEIMAGES", "DESKTOP_SLIDESHOW_DIRECTION",
+    "DSD_FORWARD", "DSD_BACKWARD", "DESKTOP_SLIDESHOW_STATE", "DSS_ENABLED",
+    "DSS_SLIDESHOW", "DSS_DISABLED_BY_REMOTE_SESSION", "setContent"
+)
+
+/** Wallpaper deep words beside the previous audit set. (v0.1.446 walldeep audit). */
+internal val SCALA_WALLDEEP_WORDS = SCALA_CLIPDEEP_WORDS + setOf(
+    "setWallpaper", "getAllColors", "setFixedSizeAllowed", "getDisplayContext",
+    "WallpaperPickerActivity", "LiveWallpaperActivity", "SetWallpaperActivity", "loadXmlMetaData",
+    "getXmlMetaData", "setThumbnail", "setContextUri", "setContextDescription",
+    "setShowMetadataInPreview", "getContent", "getThumbnail", "setComponent",
+    "setShowForAllUsers", "getZoom", "getMinimumWidth", "getMinimumHeight",
+    "READ_WALLPAPER_INTERNAL", "MuzeiArtProvider", "MuzeiContract", "IDesktopWallpaper",
+    "SetWallpaper", "GetWallpaper", "GetMonitorDevicePathAt", "GetMonitorDevicePathCount",
+    "GetMonitorRECT", "SetBackgroundColor", "GetBackgroundColor", "SetPosition",
+    "GetPosition", "SetSlideshow", "GetSlideshow", "SetSlideshowOptions",
+    "GetSlideshowOptions", "AdvanceSlideshow", "DESKTOP_WALLPAPER_POSITION", "DWPOS_CENTER",
+    "DWPOS_TILE", "DWPOS_STRETCH", "DWPOS_FIT", "DWPOS_FILL",
+    "DWPOS_SPAN", "DESKTOP_SLIDESHOW_OPTIONS", "DSO_SHUFFLEIMAGES", "DESKTOP_SLIDESHOW_DIRECTION",
+    "DSD_FORWARD", "DSD_BACKWARD", "DESKTOP_SLIDESHOW_STATE", "DSS_ENABLED",
+    "DSS_SLIDESHOW", "DSS_DISABLED_BY_REMOTE_SESSION", "setContent"
+)
+
+/** Wallpaper deep words beside the previous audit set. (v0.1.446 walldeep audit). */
+internal val GROOVY_WALLDEEP_WORDS = GROOVY_CLIPDEEP_WORDS + setOf(
+    "setWallpaper", "getAllColors", "setFixedSizeAllowed", "getDisplayContext",
+    "WallpaperPickerActivity", "LiveWallpaperActivity", "SetWallpaperActivity", "loadXmlMetaData",
+    "getXmlMetaData", "setThumbnail", "setContextUri", "setContextDescription",
+    "setShowMetadataInPreview", "getContent", "getThumbnail", "setComponent",
+    "setShowForAllUsers", "getZoom", "getMinimumWidth", "getMinimumHeight",
+    "READ_WALLPAPER_INTERNAL", "MuzeiArtProvider", "MuzeiContract", "IDesktopWallpaper",
+    "SetWallpaper", "GetWallpaper", "GetMonitorDevicePathAt", "GetMonitorDevicePathCount",
+    "GetMonitorRECT", "SetBackgroundColor", "GetBackgroundColor", "SetPosition",
+    "GetPosition", "SetSlideshow", "GetSlideshow", "SetSlideshowOptions",
+    "GetSlideshowOptions", "AdvanceSlideshow", "DESKTOP_WALLPAPER_POSITION", "DWPOS_CENTER",
+    "DWPOS_TILE", "DWPOS_STRETCH", "DWPOS_FIT", "DWPOS_FILL",
+    "DWPOS_SPAN", "DESKTOP_SLIDESHOW_OPTIONS", "DSO_SHUFFLEIMAGES", "DESKTOP_SLIDESHOW_DIRECTION",
+    "DSD_FORWARD", "DSD_BACKWARD", "DESKTOP_SLIDESHOW_STATE", "DSS_ENABLED",
+    "DSS_SLIDESHOW", "DSS_DISABLED_BY_REMOTE_SESSION", "setContent"
+)
