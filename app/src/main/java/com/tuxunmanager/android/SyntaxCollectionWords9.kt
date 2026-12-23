@@ -1131,3 +1131,91 @@ internal val GROOVY_BIODEEP_WORDS = GROOVY_NFCDEEP_WORDS + setOf(
     "getSettingName", "FingerprintManagerCompat", "onAuthenticationHelp", "onAuthenticationAcquired",
     "dismissKeyguard", "setLogoText", "setLogoRes", "setUseDefaultSubtitle"
 )
+
+/** WorkManager deep words beside the previous audit set. (v0.1.436 workdeep audit). */
+internal val KOTLIN_WORKDEEP_WORDS = KOTLIN_BIODEEP_WORDS + setOf(
+    "enqueueUniqueWork", "enqueueUniquePeriodicWork", "beginWith", "beginUniqueWork",
+    "cancelWorkById", "cancelAllWorkByTag", "cancelUniqueWork", "cancelAllWork",
+    "pruneWork", "getWorkInfoById", "getWorkInfosByTag", "getWorkInfosForUniqueWork",
+    "getWorkInfoByIdLiveData", "getWorkInfosByTagLiveData", "getWorkInfosForUniqueWorkLiveData", "getWorkInfos",
+    "getWorkInfosLiveData", "getWorkInfoByIdFlow", "getWorkInfosFlow", "setBackoffCriteria",
+    "setConstraints", "setExpedited", "setInitialDelay", "setInputData",
+    "addTag", "setInputMerger", "setRequiredNetworkType", "setRequiresCharging",
+    "setRequiresDeviceIdle", "setRequiresBatteryNotLow", "setRequiresStorageNotLow", "addContentUriTrigger",
+    "setTriggerContentUpdateDelay", "setTriggerContentMaxDelay", "EXPONENTIAL", "LINEAR",
+    "APPEND", "APPEND_OR_REPLACE", "CANCEL_AND_REENQUEUE", "ENQUEUED",
+    "SUCCEEDED", "BLOCKED", "CANCELLED", "UNMETERED",
+    "NOT_ROAMING", "METERED", "TEMPORARILY_UNMETERED", "NOT_REQUIRED",
+    "RUN_AS_NON_EXPEDITED_WORK_REQUEST", "DROP_WORK_REQUEST", "doWork", "isStopped",
+    "getInputData", "getTags", "getRunAttemptCount", "setProgressAsync",
+    "setForeground", "setForegroundAsync", "getOutputData", "getConstraints",
+    "getInitialDelayMillis", "getPeriodicityInfo", "getStopReason", "MAX_BACKOFF_MILLIS",
+    "MIN_BACKOFF_MILLIS", "DEFAULT_BACKOFF_DELAY_MILLIS", "MIN_PERIODIC_INTERVAL_MILLIS", "MIN_PERIODIC_FLEX_MILLIS",
+    "setMinimumLoggingLevel", "setWorkerFactory", "setTaskExecutor", "setJobSchedulerJobIdRange"
+)
+
+/** WorkManager deep words beside the previous audit set. (v0.1.436 workdeep audit). */
+internal val JAVA_WORKDEEP_WORDS = JAVA_BIODEEP_WORDS + setOf(
+    "enqueueUniqueWork", "enqueueUniquePeriodicWork", "beginWith", "beginUniqueWork",
+    "cancelWorkById", "cancelAllWorkByTag", "cancelUniqueWork", "cancelAllWork",
+    "pruneWork", "getWorkInfoById", "getWorkInfosByTag", "getWorkInfosForUniqueWork",
+    "getWorkInfoByIdLiveData", "getWorkInfosByTagLiveData", "getWorkInfosForUniqueWorkLiveData", "getWorkInfos",
+    "getWorkInfosLiveData", "getWorkInfoByIdFlow", "getWorkInfosFlow", "setBackoffCriteria",
+    "setConstraints", "setExpedited", "setInitialDelay", "setInputData",
+    "addTag", "setInputMerger", "setRequiredNetworkType", "setRequiresCharging",
+    "setRequiresDeviceIdle", "setRequiresBatteryNotLow", "setRequiresStorageNotLow", "addContentUriTrigger",
+    "setTriggerContentUpdateDelay", "setTriggerContentMaxDelay", "EXPONENTIAL", "LINEAR",
+    "APPEND", "APPEND_OR_REPLACE", "CANCEL_AND_REENQUEUE", "ENQUEUED",
+    "SUCCEEDED", "BLOCKED", "CANCELLED", "UNMETERED",
+    "NOT_ROAMING", "METERED", "TEMPORARILY_UNMETERED", "NOT_REQUIRED",
+    "RUN_AS_NON_EXPEDITED_WORK_REQUEST", "DROP_WORK_REQUEST", "doWork", "isStopped",
+    "getInputData", "getTags", "getRunAttemptCount", "setProgressAsync",
+    "setForeground", "setForegroundAsync", "getOutputData", "getConstraints",
+    "getInitialDelayMillis", "getPeriodicityInfo", "getStopReason", "MAX_BACKOFF_MILLIS",
+    "MIN_BACKOFF_MILLIS", "DEFAULT_BACKOFF_DELAY_MILLIS", "MIN_PERIODIC_INTERVAL_MILLIS", "MIN_PERIODIC_FLEX_MILLIS",
+    "setMinimumLoggingLevel", "setWorkerFactory", "setTaskExecutor", "setJobSchedulerJobIdRange"
+)
+
+/** WorkManager deep words beside the previous audit set. (v0.1.436 workdeep audit). */
+internal val SCALA_WORKDEEP_WORDS = SCALA_BIODEEP_WORDS + setOf(
+    "enqueueUniqueWork", "enqueueUniquePeriodicWork", "beginWith", "beginUniqueWork",
+    "cancelWorkById", "cancelAllWorkByTag", "cancelUniqueWork", "cancelAllWork",
+    "pruneWork", "getWorkInfoById", "getWorkInfosByTag", "getWorkInfosForUniqueWork",
+    "getWorkInfoByIdLiveData", "getWorkInfosByTagLiveData", "getWorkInfosForUniqueWorkLiveData", "getWorkInfos",
+    "getWorkInfosLiveData", "getWorkInfoByIdFlow", "getWorkInfosFlow", "setBackoffCriteria",
+    "setConstraints", "setExpedited", "setInitialDelay", "setInputData",
+    "addTag", "setInputMerger", "setRequiredNetworkType", "setRequiresCharging",
+    "setRequiresDeviceIdle", "setRequiresBatteryNotLow", "setRequiresStorageNotLow", "addContentUriTrigger",
+    "setTriggerContentUpdateDelay", "setTriggerContentMaxDelay", "EXPONENTIAL", "LINEAR",
+    "APPEND", "APPEND_OR_REPLACE", "CANCEL_AND_REENQUEUE", "ENQUEUED",
+    "SUCCEEDED", "BLOCKED", "CANCELLED", "UNMETERED",
+    "NOT_ROAMING", "METERED", "TEMPORARILY_UNMETERED", "NOT_REQUIRED",
+    "RUN_AS_NON_EXPEDITED_WORK_REQUEST", "DROP_WORK_REQUEST", "doWork", "isStopped",
+    "getInputData", "getTags", "getRunAttemptCount", "setProgressAsync",
+    "setForeground", "setForegroundAsync", "getOutputData", "getConstraints",
+    "getInitialDelayMillis", "getPeriodicityInfo", "getStopReason", "MAX_BACKOFF_MILLIS",
+    "MIN_BACKOFF_MILLIS", "DEFAULT_BACKOFF_DELAY_MILLIS", "MIN_PERIODIC_INTERVAL_MILLIS", "MIN_PERIODIC_FLEX_MILLIS",
+    "setMinimumLoggingLevel", "setWorkerFactory", "setTaskExecutor", "setJobSchedulerJobIdRange"
+)
+
+/** WorkManager deep words beside the previous audit set. (v0.1.436 workdeep audit). */
+internal val GROOVY_WORKDEEP_WORDS = GROOVY_BIODEEP_WORDS + setOf(
+    "enqueueUniqueWork", "enqueueUniquePeriodicWork", "beginWith", "beginUniqueWork",
+    "cancelWorkById", "cancelAllWorkByTag", "cancelUniqueWork", "cancelAllWork",
+    "pruneWork", "getWorkInfoById", "getWorkInfosByTag", "getWorkInfosForUniqueWork",
+    "getWorkInfoByIdLiveData", "getWorkInfosByTagLiveData", "getWorkInfosForUniqueWorkLiveData", "getWorkInfos",
+    "getWorkInfosLiveData", "getWorkInfoByIdFlow", "getWorkInfosFlow", "setBackoffCriteria",
+    "setConstraints", "setExpedited", "setInitialDelay", "setInputData",
+    "addTag", "setInputMerger", "setRequiredNetworkType", "setRequiresCharging",
+    "setRequiresDeviceIdle", "setRequiresBatteryNotLow", "setRequiresStorageNotLow", "addContentUriTrigger",
+    "setTriggerContentUpdateDelay", "setTriggerContentMaxDelay", "EXPONENTIAL", "LINEAR",
+    "APPEND", "APPEND_OR_REPLACE", "CANCEL_AND_REENQUEUE", "ENQUEUED",
+    "SUCCEEDED", "BLOCKED", "CANCELLED", "UNMETERED",
+    "NOT_ROAMING", "METERED", "TEMPORARILY_UNMETERED", "NOT_REQUIRED",
+    "RUN_AS_NON_EXPEDITED_WORK_REQUEST", "DROP_WORK_REQUEST", "doWork", "isStopped",
+    "getInputData", "getTags", "getRunAttemptCount", "setProgressAsync",
+    "setForeground", "setForegroundAsync", "getOutputData", "getConstraints",
+    "getInitialDelayMillis", "getPeriodicityInfo", "getStopReason", "MAX_BACKOFF_MILLIS",
+    "MIN_BACKOFF_MILLIS", "DEFAULT_BACKOFF_DELAY_MILLIS", "MIN_PERIODIC_INTERVAL_MILLIS", "MIN_PERIODIC_FLEX_MILLIS",
+    "setMinimumLoggingLevel", "setWorkerFactory", "setTaskExecutor", "setJobSchedulerJobIdRange"
+)
