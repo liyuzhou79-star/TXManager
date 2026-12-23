@@ -2098,3 +2098,87 @@ internal val GROOVY_WALLDEEP_WORDS = GROOVY_CLIPDEEP_WORDS + setOf(
     "DSD_FORWARD", "DSD_BACKWARD", "DESKTOP_SLIDESHOW_STATE", "DSS_ENABLED",
     "DSS_SLIDESHOW", "DSS_DISABLED_BY_REMOTE_SESSION", "setContent"
 )
+
+/** Storage deep words beside the previous audit set. (v0.1.447 safdeep audit). */
+internal val KOTLIN_SAFDEEP_WORDS = KOTLIN_WALLDEEP_WORDS + setOf(
+    "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE", "MediaColumns", "ImageColumns",
+    "AudioColumns", "VideoColumns", "DownloadColumns", "getContentUri",
+    "setRequireOriginal", "getOriginalMediaFormatUri", "createWriteRequest", "createTrashRequest",
+    "createDeleteRequest", "createFavoriteRequest", "createPendingSession", "EXTERNAL_CONTENT_URI",
+    "INTERNAL_CONTENT_URI", "getVolumeNames", "getExternalVolumeNames", "VOLUME_EXTERNAL",
+    "VOLUME_EXTERNAL_PRIMARY", "VOLUME_INTERNAL", "RELATIVE_PATH", "IS_PENDING",
+    "IS_TRASHED", "IS_FAVORITE", "DATE_TAKEN", "BUCKET_ID",
+    "BUCKET_DISPLAY_NAME", "MEDIA_TYPE_IMAGE", "MEDIA_TYPE_VIDEO", "MEDIA_TYPE_AUDIO",
+    "MIME_TYPE", "DISPLAY_NAME", "isExternalStorageManager", "MANAGE_EXTERNAL_STORAGE",
+    "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO", "COLUMN_ROOT_ID",
+    "COLUMN_DOCUMENT_ID", "COLUMN_MIME_TYPES", "FLAG_SUPPORTS_CREATE", "FLAG_SUPPORTS_RECENTS",
+    "FLAG_SUPPORTS_SEARCH", "FLAG_SUPPORTS_IS_CHILD", "FLAG_SUPPORTS_EJECT", "FLAG_REMOVABLE_USB",
+    "FLAG_REMOVABLE_SD", "FLAG_SUPPORTS_COPY", "FLAG_SUPPORTS_MOVE", "FLAG_SUPPORTS_REMOVE",
+    "FLAG_SUPPORTS_DELETE", "FLAG_SUPPORTS_WRITE", "FLAG_SUPPORTS_RENAME", "FLAG_SUPPORTS_THUMBNAIL",
+    "FLAG_VIRTUAL_DOCUMENT", "FLAG_SUPPORTS_METADATA", "FLAG_WEB_LINKABLE", "scanFile",
+    "OnScanCompletedListener", "getExternalFilesDir", "getExternalCacheDir", "getExternalMediaDirs",
+    "DIRECTORY_SCREENSHOTS", "DocumentCallback"
+)
+
+/** Storage deep words beside the previous audit set. (v0.1.447 safdeep audit). */
+internal val JAVA_SAFDEEP_WORDS = JAVA_WALLDEEP_WORDS + setOf(
+    "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE", "MediaColumns", "ImageColumns",
+    "AudioColumns", "VideoColumns", "DownloadColumns", "getContentUri",
+    "setRequireOriginal", "getOriginalMediaFormatUri", "createWriteRequest", "createTrashRequest",
+    "createDeleteRequest", "createFavoriteRequest", "createPendingSession", "EXTERNAL_CONTENT_URI",
+    "INTERNAL_CONTENT_URI", "getVolumeNames", "getExternalVolumeNames", "VOLUME_EXTERNAL",
+    "VOLUME_EXTERNAL_PRIMARY", "VOLUME_INTERNAL", "RELATIVE_PATH", "IS_PENDING",
+    "IS_TRASHED", "IS_FAVORITE", "DATE_TAKEN", "BUCKET_ID",
+    "BUCKET_DISPLAY_NAME", "MEDIA_TYPE_IMAGE", "MEDIA_TYPE_VIDEO", "MEDIA_TYPE_AUDIO",
+    "MIME_TYPE", "DISPLAY_NAME", "isExternalStorageManager", "MANAGE_EXTERNAL_STORAGE",
+    "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO", "COLUMN_ROOT_ID",
+    "COLUMN_DOCUMENT_ID", "COLUMN_MIME_TYPES", "FLAG_SUPPORTS_CREATE", "FLAG_SUPPORTS_RECENTS",
+    "FLAG_SUPPORTS_SEARCH", "FLAG_SUPPORTS_IS_CHILD", "FLAG_SUPPORTS_EJECT", "FLAG_REMOVABLE_USB",
+    "FLAG_REMOVABLE_SD", "FLAG_SUPPORTS_COPY", "FLAG_SUPPORTS_MOVE", "FLAG_SUPPORTS_REMOVE",
+    "FLAG_SUPPORTS_DELETE", "FLAG_SUPPORTS_WRITE", "FLAG_SUPPORTS_RENAME", "FLAG_SUPPORTS_THUMBNAIL",
+    "FLAG_VIRTUAL_DOCUMENT", "FLAG_SUPPORTS_METADATA", "FLAG_WEB_LINKABLE", "scanFile",
+    "OnScanCompletedListener", "getExternalFilesDir", "getExternalCacheDir", "getExternalMediaDirs",
+    "DIRECTORY_SCREENSHOTS", "DocumentCallback"
+)
+
+/** Storage deep words beside the previous audit set. (v0.1.447 safdeep audit). */
+internal val SCALA_SAFDEEP_WORDS = SCALA_WALLDEEP_WORDS + setOf(
+    "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE", "MediaColumns", "ImageColumns",
+    "AudioColumns", "VideoColumns", "DownloadColumns", "getContentUri",
+    "setRequireOriginal", "getOriginalMediaFormatUri", "createWriteRequest", "createTrashRequest",
+    "createDeleteRequest", "createFavoriteRequest", "createPendingSession", "EXTERNAL_CONTENT_URI",
+    "INTERNAL_CONTENT_URI", "getVolumeNames", "getExternalVolumeNames", "VOLUME_EXTERNAL",
+    "VOLUME_EXTERNAL_PRIMARY", "VOLUME_INTERNAL", "RELATIVE_PATH", "IS_PENDING",
+    "IS_TRASHED", "IS_FAVORITE", "DATE_TAKEN", "BUCKET_ID",
+    "BUCKET_DISPLAY_NAME", "MEDIA_TYPE_IMAGE", "MEDIA_TYPE_VIDEO", "MEDIA_TYPE_AUDIO",
+    "MIME_TYPE", "DISPLAY_NAME", "isExternalStorageManager", "MANAGE_EXTERNAL_STORAGE",
+    "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO", "COLUMN_ROOT_ID",
+    "COLUMN_DOCUMENT_ID", "COLUMN_MIME_TYPES", "FLAG_SUPPORTS_CREATE", "FLAG_SUPPORTS_RECENTS",
+    "FLAG_SUPPORTS_SEARCH", "FLAG_SUPPORTS_IS_CHILD", "FLAG_SUPPORTS_EJECT", "FLAG_REMOVABLE_USB",
+    "FLAG_REMOVABLE_SD", "FLAG_SUPPORTS_COPY", "FLAG_SUPPORTS_MOVE", "FLAG_SUPPORTS_REMOVE",
+    "FLAG_SUPPORTS_DELETE", "FLAG_SUPPORTS_WRITE", "FLAG_SUPPORTS_RENAME", "FLAG_SUPPORTS_THUMBNAIL",
+    "FLAG_VIRTUAL_DOCUMENT", "FLAG_SUPPORTS_METADATA", "FLAG_WEB_LINKABLE", "scanFile",
+    "OnScanCompletedListener", "getExternalFilesDir", "getExternalCacheDir", "getExternalMediaDirs",
+    "DIRECTORY_SCREENSHOTS", "DocumentCallback"
+)
+
+/** Storage deep words beside the previous audit set. (v0.1.447 safdeep audit). */
+internal val GROOVY_SAFDEEP_WORDS = GROOVY_WALLDEEP_WORDS + setOf(
+    "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE", "MediaColumns", "ImageColumns",
+    "AudioColumns", "VideoColumns", "DownloadColumns", "getContentUri",
+    "setRequireOriginal", "getOriginalMediaFormatUri", "createWriteRequest", "createTrashRequest",
+    "createDeleteRequest", "createFavoriteRequest", "createPendingSession", "EXTERNAL_CONTENT_URI",
+    "INTERNAL_CONTENT_URI", "getVolumeNames", "getExternalVolumeNames", "VOLUME_EXTERNAL",
+    "VOLUME_EXTERNAL_PRIMARY", "VOLUME_INTERNAL", "RELATIVE_PATH", "IS_PENDING",
+    "IS_TRASHED", "IS_FAVORITE", "DATE_TAKEN", "BUCKET_ID",
+    "BUCKET_DISPLAY_NAME", "MEDIA_TYPE_IMAGE", "MEDIA_TYPE_VIDEO", "MEDIA_TYPE_AUDIO",
+    "MIME_TYPE", "DISPLAY_NAME", "isExternalStorageManager", "MANAGE_EXTERNAL_STORAGE",
+    "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO", "COLUMN_ROOT_ID",
+    "COLUMN_DOCUMENT_ID", "COLUMN_MIME_TYPES", "FLAG_SUPPORTS_CREATE", "FLAG_SUPPORTS_RECENTS",
+    "FLAG_SUPPORTS_SEARCH", "FLAG_SUPPORTS_IS_CHILD", "FLAG_SUPPORTS_EJECT", "FLAG_REMOVABLE_USB",
+    "FLAG_REMOVABLE_SD", "FLAG_SUPPORTS_COPY", "FLAG_SUPPORTS_MOVE", "FLAG_SUPPORTS_REMOVE",
+    "FLAG_SUPPORTS_DELETE", "FLAG_SUPPORTS_WRITE", "FLAG_SUPPORTS_RENAME", "FLAG_SUPPORTS_THUMBNAIL",
+    "FLAG_VIRTUAL_DOCUMENT", "FLAG_SUPPORTS_METADATA", "FLAG_WEB_LINKABLE", "scanFile",
+    "OnScanCompletedListener", "getExternalFilesDir", "getExternalCacheDir", "getExternalMediaDirs",
+    "DIRECTORY_SCREENSHOTS", "DocumentCallback"
+)
