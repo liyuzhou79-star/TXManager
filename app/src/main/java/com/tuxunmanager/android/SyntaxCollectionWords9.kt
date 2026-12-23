@@ -2266,3 +2266,79 @@ internal val GROOVY_SPEECHDEEP_WORDS = GROOVY_SAFDEEP_WORDS + setOf(
     "EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES", "EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES", "ERROR_CANNOT_CHECK_SUPPORT", "ERROR_CANNOT_LISTEN_TO_DOWNLOAD_EVENTS",
     "getCharSequenceText", "getVoiceName", "getVoices"
 )
+
+/** Vibrate deep words beside the previous audit set. (v0.1.449 vibratedeep audit). */
+internal val KOTLIN_VIBRATEDEEP_WORDS = KOTLIN_SPEECHDEEP_WORDS + setOf(
+    "createOneShot", "createWaveform", "createPredefined", "createComposition",
+    "hasVibrator", "hasAmplitudeControl", "getVibratorIds", "getDefaultVibrator",
+    "EFFECT_CLICK", "EFFECT_DOUBLE_CLICK", "EFFECT_TICK", "EFFECT_HEAVY_CLICK",
+    "DEFAULT_AMPLITUDE", "USAGE_ALARM", "USAGE_COMMUNICATION_REQUEST", "USAGE_HARDWARE_FEEDBACK",
+    "USAGE_NOTIFICATION", "USAGE_PHYSICAL_EMULATION", "USAGE_RINGTONE", "USAGE_TOUCH",
+    "USAGE_UNKNOWN", "addPrimitive", "PRIMITIVE_CLICK", "PRIMITIVE_THUD",
+    "PRIMITIVE_SPIN", "PRIMITIVE_QUICK_RISE", "PRIMITIVE_SLOW_RISE", "PRIMITIVE_QUICK_FALL",
+    "PRIMITIVE_TICK", "PRIMITIVE_LOW_TICK", "getPrimitiveDurations", "arePrimitivesSupported",
+    "areAllPrimitivesSupported", "areEffectsSupported", "areAllEffectsSupported", "VIBRATOR_SERVICE",
+    "VIBRATOR_MANAGER_SERVICE", "performHapticFeedback", "FLAG_IGNORE_GLOBAL_SETTING", "FLAG_IGNORE_VIEW_SETTING",
+    "CONTEXT_CLICK", "KEYBOARD_TAP", "VIRTUAL_KEY", "VIRTUAL_KEY_RELEASE",
+    "CLOCK_TICK", "TEXT_HANDLE_MOVE", "KEYBOARD_PRESS", "KEYBOARD_RELEASE",
+    "GESTURE_START", "GESTURE_END", "TOGGLE_ON", "TOGGLE_OFF",
+    "DRAG_START", "SEGMENT_TICK", "SEGMENT_FREQUENT_TICK", "LONG_PRESS",
+    "FLAG_BYPASS_INTERRUPTION_POLICY"
+)
+
+/** Vibrate deep words beside the previous audit set. (v0.1.449 vibratedeep audit). */
+internal val JAVA_VIBRATEDEEP_WORDS = JAVA_SPEECHDEEP_WORDS + setOf(
+    "createOneShot", "createWaveform", "createPredefined", "createComposition",
+    "hasVibrator", "hasAmplitudeControl", "getVibratorIds", "getDefaultVibrator",
+    "EFFECT_CLICK", "EFFECT_DOUBLE_CLICK", "EFFECT_TICK", "EFFECT_HEAVY_CLICK",
+    "DEFAULT_AMPLITUDE", "USAGE_ALARM", "USAGE_COMMUNICATION_REQUEST", "USAGE_HARDWARE_FEEDBACK",
+    "USAGE_NOTIFICATION", "USAGE_PHYSICAL_EMULATION", "USAGE_RINGTONE", "USAGE_TOUCH",
+    "USAGE_UNKNOWN", "addPrimitive", "PRIMITIVE_CLICK", "PRIMITIVE_THUD",
+    "PRIMITIVE_SPIN", "PRIMITIVE_QUICK_RISE", "PRIMITIVE_SLOW_RISE", "PRIMITIVE_QUICK_FALL",
+    "PRIMITIVE_TICK", "PRIMITIVE_LOW_TICK", "getPrimitiveDurations", "arePrimitivesSupported",
+    "areAllPrimitivesSupported", "areEffectsSupported", "areAllEffectsSupported", "VIBRATOR_SERVICE",
+    "VIBRATOR_MANAGER_SERVICE", "performHapticFeedback", "FLAG_IGNORE_GLOBAL_SETTING", "FLAG_IGNORE_VIEW_SETTING",
+    "CONTEXT_CLICK", "KEYBOARD_TAP", "VIRTUAL_KEY", "VIRTUAL_KEY_RELEASE",
+    "CLOCK_TICK", "TEXT_HANDLE_MOVE", "KEYBOARD_PRESS", "KEYBOARD_RELEASE",
+    "GESTURE_START", "GESTURE_END", "TOGGLE_ON", "TOGGLE_OFF",
+    "DRAG_START", "SEGMENT_TICK", "SEGMENT_FREQUENT_TICK", "LONG_PRESS",
+    "FLAG_BYPASS_INTERRUPTION_POLICY"
+)
+
+/** Vibrate deep words beside the previous audit set. (v0.1.449 vibratedeep audit). */
+internal val SCALA_VIBRATEDEEP_WORDS = SCALA_SPEECHDEEP_WORDS + setOf(
+    "createOneShot", "createWaveform", "createPredefined", "createComposition",
+    "hasVibrator", "hasAmplitudeControl", "getVibratorIds", "getDefaultVibrator",
+    "EFFECT_CLICK", "EFFECT_DOUBLE_CLICK", "EFFECT_TICK", "EFFECT_HEAVY_CLICK",
+    "DEFAULT_AMPLITUDE", "USAGE_ALARM", "USAGE_COMMUNICATION_REQUEST", "USAGE_HARDWARE_FEEDBACK",
+    "USAGE_NOTIFICATION", "USAGE_PHYSICAL_EMULATION", "USAGE_RINGTONE", "USAGE_TOUCH",
+    "USAGE_UNKNOWN", "addPrimitive", "PRIMITIVE_CLICK", "PRIMITIVE_THUD",
+    "PRIMITIVE_SPIN", "PRIMITIVE_QUICK_RISE", "PRIMITIVE_SLOW_RISE", "PRIMITIVE_QUICK_FALL",
+    "PRIMITIVE_TICK", "PRIMITIVE_LOW_TICK", "getPrimitiveDurations", "arePrimitivesSupported",
+    "areAllPrimitivesSupported", "areEffectsSupported", "areAllEffectsSupported", "VIBRATOR_SERVICE",
+    "VIBRATOR_MANAGER_SERVICE", "performHapticFeedback", "FLAG_IGNORE_GLOBAL_SETTING", "FLAG_IGNORE_VIEW_SETTING",
+    "CONTEXT_CLICK", "KEYBOARD_TAP", "VIRTUAL_KEY", "VIRTUAL_KEY_RELEASE",
+    "CLOCK_TICK", "TEXT_HANDLE_MOVE", "KEYBOARD_PRESS", "KEYBOARD_RELEASE",
+    "GESTURE_START", "GESTURE_END", "TOGGLE_ON", "TOGGLE_OFF",
+    "DRAG_START", "SEGMENT_TICK", "SEGMENT_FREQUENT_TICK", "LONG_PRESS",
+    "FLAG_BYPASS_INTERRUPTION_POLICY"
+)
+
+/** Vibrate deep words beside the previous audit set. (v0.1.449 vibratedeep audit). */
+internal val GROOVY_VIBRATEDEEP_WORDS = GROOVY_SPEECHDEEP_WORDS + setOf(
+    "createOneShot", "createWaveform", "createPredefined", "createComposition",
+    "hasVibrator", "hasAmplitudeControl", "getVibratorIds", "getDefaultVibrator",
+    "EFFECT_CLICK", "EFFECT_DOUBLE_CLICK", "EFFECT_TICK", "EFFECT_HEAVY_CLICK",
+    "DEFAULT_AMPLITUDE", "USAGE_ALARM", "USAGE_COMMUNICATION_REQUEST", "USAGE_HARDWARE_FEEDBACK",
+    "USAGE_NOTIFICATION", "USAGE_PHYSICAL_EMULATION", "USAGE_RINGTONE", "USAGE_TOUCH",
+    "USAGE_UNKNOWN", "addPrimitive", "PRIMITIVE_CLICK", "PRIMITIVE_THUD",
+    "PRIMITIVE_SPIN", "PRIMITIVE_QUICK_RISE", "PRIMITIVE_SLOW_RISE", "PRIMITIVE_QUICK_FALL",
+    "PRIMITIVE_TICK", "PRIMITIVE_LOW_TICK", "getPrimitiveDurations", "arePrimitivesSupported",
+    "areAllPrimitivesSupported", "areEffectsSupported", "areAllEffectsSupported", "VIBRATOR_SERVICE",
+    "VIBRATOR_MANAGER_SERVICE", "performHapticFeedback", "FLAG_IGNORE_GLOBAL_SETTING", "FLAG_IGNORE_VIEW_SETTING",
+    "CONTEXT_CLICK", "KEYBOARD_TAP", "VIRTUAL_KEY", "VIRTUAL_KEY_RELEASE",
+    "CLOCK_TICK", "TEXT_HANDLE_MOVE", "KEYBOARD_PRESS", "KEYBOARD_RELEASE",
+    "GESTURE_START", "GESTURE_END", "TOGGLE_ON", "TOGGLE_OFF",
+    "DRAG_START", "SEGMENT_TICK", "SEGMENT_FREQUENT_TICK", "LONG_PRESS",
+    "FLAG_BYPASS_INTERRUPTION_POLICY"
+)
