@@ -1311,3 +1311,95 @@ internal val GROOVY_ROOMDEEP_WORDS = GROOVY_WORKDEEP_WORDS + setOf(
     "RenameTable", "OnConflictStrategy", "JournalMode", "WRITE_AHEAD_LOGGING",
     "RoomTrackingLiveData"
 )
+
+/** Location deep words beside the previous audit set. (v0.1.438 locdeep audit). */
+internal val KOTLIN_LOCDEEP_WORDS = KOTLIN_ROOMDEEP_WORDS + setOf(
+    "LocationSettingsRequest", "LocationSettingsResponse", "LocationSettingsStates", "CurrentLocationRequest",
+    "LastLocationRequest", "getCurrentLocation", "getLastLocation", "requestLocationUpdates",
+    "removeLocationUpdates", "flushLocations", "setMockMode", "setMockLocation",
+    "LocationAvailability", "getLastKnownLocation", "requestSingleUpdate", "getBestProvider",
+    "isProviderEnabled", "registerGnssStatusCallback", "unregisterGnssStatusCallback", "registerGnssMeasurementsCallback",
+    "getGnssYearOfHardware", "getGnssHardwareModelName", "getGnssCapabilities", "GnssCapabilities",
+    "GnssMeasurement", "GnssClock", "GnssNavigationMessage", "OnNmeaMessageListener",
+    "addNmeaListener", "removeNmeaListener", "LocationProvider", "GpsStatus",
+    "GpsSatellite", "getLatitude", "getLongitude", "getAltitude",
+    "getSpeed", "getBearing", "getAccuracy", "distanceTo",
+    "bearingTo", "getElapsedRealtimeNanos", "getVerticalAccuracyMeters", "getSpeedAccuracyMetersPerSecond",
+    "getBearingAccuracyDegrees", "isMock", "GPS_PROVIDER", "NETWORK_PROVIDER",
+    "PASSIVE_PROVIDER", "FUSED_PROVIDER", "PROVIDERS_CHANGED_ACTION", "MODE_CHANGED_ACTION",
+    "EXTRA_LOCATION_ENABLED", "KEY_LOCATION_CHANGED", "KEY_PROVIDER_ENABLED", "KEY_PROXIMITY_ENTERING",
+    "getFromLocation", "getFromLocationName", "GeocodeListener", "onLocationChanged",
+    "onProviderEnabled", "onProviderDisabled", "onStatusChanged", "onFlushComplete",
+    "onLocationResult", "onLocationAvailability", "PRIORITY_HIGH_ACCURACY", "PRIORITY_BALANCED_POWER_ACCURACY",
+    "PRIORITY_LOW_POWER", "PRIORITY_PASSIVE", "setIntervalMillis", "setMinUpdateIntervalMillis",
+    "setMaxUpdateDelayMillis"
+)
+
+/** Location deep words beside the previous audit set. (v0.1.438 locdeep audit). */
+internal val JAVA_LOCDEEP_WORDS = JAVA_ROOMDEEP_WORDS + setOf(
+    "LocationSettingsRequest", "LocationSettingsResponse", "LocationSettingsStates", "CurrentLocationRequest",
+    "LastLocationRequest", "getCurrentLocation", "getLastLocation", "requestLocationUpdates",
+    "removeLocationUpdates", "flushLocations", "setMockMode", "setMockLocation",
+    "LocationAvailability", "getLastKnownLocation", "requestSingleUpdate", "getBestProvider",
+    "isProviderEnabled", "registerGnssStatusCallback", "unregisterGnssStatusCallback", "registerGnssMeasurementsCallback",
+    "getGnssYearOfHardware", "getGnssHardwareModelName", "getGnssCapabilities", "GnssCapabilities",
+    "GnssMeasurement", "GnssClock", "GnssNavigationMessage", "OnNmeaMessageListener",
+    "addNmeaListener", "removeNmeaListener", "LocationProvider", "GpsStatus",
+    "GpsSatellite", "getLatitude", "getLongitude", "getAltitude",
+    "getSpeed", "getBearing", "getAccuracy", "distanceTo",
+    "bearingTo", "getElapsedRealtimeNanos", "getVerticalAccuracyMeters", "getSpeedAccuracyMetersPerSecond",
+    "getBearingAccuracyDegrees", "isMock", "GPS_PROVIDER", "NETWORK_PROVIDER",
+    "PASSIVE_PROVIDER", "FUSED_PROVIDER", "PROVIDERS_CHANGED_ACTION", "MODE_CHANGED_ACTION",
+    "EXTRA_LOCATION_ENABLED", "KEY_LOCATION_CHANGED", "KEY_PROVIDER_ENABLED", "KEY_PROXIMITY_ENTERING",
+    "getFromLocation", "getFromLocationName", "GeocodeListener", "onLocationChanged",
+    "onProviderEnabled", "onProviderDisabled", "onStatusChanged", "onFlushComplete",
+    "onLocationResult", "onLocationAvailability", "PRIORITY_HIGH_ACCURACY", "PRIORITY_BALANCED_POWER_ACCURACY",
+    "PRIORITY_LOW_POWER", "PRIORITY_PASSIVE", "setIntervalMillis", "setMinUpdateIntervalMillis",
+    "setMaxUpdateDelayMillis"
+)
+
+/** Location deep words beside the previous audit set. (v0.1.438 locdeep audit). */
+internal val SCALA_LOCDEEP_WORDS = SCALA_ROOMDEEP_WORDS + setOf(
+    "LocationSettingsRequest", "LocationSettingsResponse", "LocationSettingsStates", "CurrentLocationRequest",
+    "LastLocationRequest", "getCurrentLocation", "getLastLocation", "requestLocationUpdates",
+    "removeLocationUpdates", "flushLocations", "setMockMode", "setMockLocation",
+    "LocationAvailability", "getLastKnownLocation", "requestSingleUpdate", "getBestProvider",
+    "isProviderEnabled", "registerGnssStatusCallback", "unregisterGnssStatusCallback", "registerGnssMeasurementsCallback",
+    "getGnssYearOfHardware", "getGnssHardwareModelName", "getGnssCapabilities", "GnssCapabilities",
+    "GnssMeasurement", "GnssClock", "GnssNavigationMessage", "OnNmeaMessageListener",
+    "addNmeaListener", "removeNmeaListener", "LocationProvider", "GpsStatus",
+    "GpsSatellite", "getLatitude", "getLongitude", "getAltitude",
+    "getSpeed", "getBearing", "getAccuracy", "distanceTo",
+    "bearingTo", "getElapsedRealtimeNanos", "getVerticalAccuracyMeters", "getSpeedAccuracyMetersPerSecond",
+    "getBearingAccuracyDegrees", "isMock", "GPS_PROVIDER", "NETWORK_PROVIDER",
+    "PASSIVE_PROVIDER", "FUSED_PROVIDER", "PROVIDERS_CHANGED_ACTION", "MODE_CHANGED_ACTION",
+    "EXTRA_LOCATION_ENABLED", "KEY_LOCATION_CHANGED", "KEY_PROVIDER_ENABLED", "KEY_PROXIMITY_ENTERING",
+    "getFromLocation", "getFromLocationName", "GeocodeListener", "onLocationChanged",
+    "onProviderEnabled", "onProviderDisabled", "onStatusChanged", "onFlushComplete",
+    "onLocationResult", "onLocationAvailability", "PRIORITY_HIGH_ACCURACY", "PRIORITY_BALANCED_POWER_ACCURACY",
+    "PRIORITY_LOW_POWER", "PRIORITY_PASSIVE", "setIntervalMillis", "setMinUpdateIntervalMillis",
+    "setMaxUpdateDelayMillis"
+)
+
+/** Location deep words beside the previous audit set. (v0.1.438 locdeep audit). */
+internal val GROOVY_LOCDEEP_WORDS = GROOVY_ROOMDEEP_WORDS + setOf(
+    "LocationSettingsRequest", "LocationSettingsResponse", "LocationSettingsStates", "CurrentLocationRequest",
+    "LastLocationRequest", "getCurrentLocation", "getLastLocation", "requestLocationUpdates",
+    "removeLocationUpdates", "flushLocations", "setMockMode", "setMockLocation",
+    "LocationAvailability", "getLastKnownLocation", "requestSingleUpdate", "getBestProvider",
+    "isProviderEnabled", "registerGnssStatusCallback", "unregisterGnssStatusCallback", "registerGnssMeasurementsCallback",
+    "getGnssYearOfHardware", "getGnssHardwareModelName", "getGnssCapabilities", "GnssCapabilities",
+    "GnssMeasurement", "GnssClock", "GnssNavigationMessage", "OnNmeaMessageListener",
+    "addNmeaListener", "removeNmeaListener", "LocationProvider", "GpsStatus",
+    "GpsSatellite", "getLatitude", "getLongitude", "getAltitude",
+    "getSpeed", "getBearing", "getAccuracy", "distanceTo",
+    "bearingTo", "getElapsedRealtimeNanos", "getVerticalAccuracyMeters", "getSpeedAccuracyMetersPerSecond",
+    "getBearingAccuracyDegrees", "isMock", "GPS_PROVIDER", "NETWORK_PROVIDER",
+    "PASSIVE_PROVIDER", "FUSED_PROVIDER", "PROVIDERS_CHANGED_ACTION", "MODE_CHANGED_ACTION",
+    "EXTRA_LOCATION_ENABLED", "KEY_LOCATION_CHANGED", "KEY_PROVIDER_ENABLED", "KEY_PROXIMITY_ENTERING",
+    "getFromLocation", "getFromLocationName", "GeocodeListener", "onLocationChanged",
+    "onProviderEnabled", "onProviderDisabled", "onStatusChanged", "onFlushComplete",
+    "onLocationResult", "onLocationAvailability", "PRIORITY_HIGH_ACCURACY", "PRIORITY_BALANCED_POWER_ACCURACY",
+    "PRIORITY_LOW_POWER", "PRIORITY_PASSIVE", "setIntervalMillis", "setMinUpdateIntervalMillis",
+    "setMaxUpdateDelayMillis"
+)
