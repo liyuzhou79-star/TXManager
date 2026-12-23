@@ -1219,3 +1219,95 @@ internal val GROOVY_WORKDEEP_WORDS = GROOVY_BIODEEP_WORDS + setOf(
     "MIN_BACKOFF_MILLIS", "DEFAULT_BACKOFF_DELAY_MILLIS", "MIN_PERIODIC_INTERVAL_MILLIS", "MIN_PERIODIC_FLEX_MILLIS",
     "setMinimumLoggingLevel", "setWorkerFactory", "setTaskExecutor", "setJobSchedulerJobIdRange"
 )
+
+/** Room deep words beside the previous audit set. (v0.1.437 roomdeep audit). */
+internal val KOTLIN_ROOMDEEP_WORDS = KOTLIN_WORKDEEP_WORDS + setOf(
+    "Room", "Migration", "Entity", "Dao",
+    "Insert", "Update", "Delete", "Index",
+    "PrimaryKey", "ForeignKey", "ColumnInfo", "Embedded",
+    "Relation", "Junction", "Fts4", "Fts3",
+    "DatabaseView", "RawQuery", "Upsert", "MapInfo",
+    "ProvidedTypeConverter", "RewriteQueriesToDropUnusedColumns", "SkipQueryVerification", "databaseBuilder",
+    "inMemoryDatabaseBuilder", "addMigrations", "addAutoMigrations", "fallbackToDestructiveMigration",
+    "fallbackToDestructiveMigrationOnDowngrade", "fallbackToDestructiveMigrationFrom", "allowMainThreadQueries", "setJournalMode",
+    "setQueryExecutor", "setTransactionExecutor", "enableMultiInstanceInvalidation", "createFromAsset",
+    "createFromFile", "createFromInputStream", "addCallback", "setDriver",
+    "setQueryCoroutineContext", "getOpenHelper", "getInvalidationTracker", "runInTransaction",
+    "compileStatement", "beginTransaction", "endTransaction", "setTransactionSuccessful",
+    "inTransaction", "execSQL", "onDestructiveMigration", "onPostMigrate",
+    "refreshVersionsAsync", "SupportSQLiteDatabase", "SupportSQLiteOpenHelper", "SupportSQLiteQuery",
+    "SupportSQLiteStatement", "SupportSQLiteQueryBuilder", "FrameworkSQLiteOpenHelperFactory", "SimpleSQLiteQuery",
+    "SupportSQLiteOpenHelperFactory", "RoomOpenHelper", "RoomSQLiteQuery", "InvalidationTracker",
+    "FtsOptions", "DeleteColumn", "DeleteTable", "RenameColumn",
+    "RenameTable", "OnConflictStrategy", "JournalMode", "WRITE_AHEAD_LOGGING",
+    "RoomTrackingLiveData"
+)
+
+/** Room deep words beside the previous audit set. (v0.1.437 roomdeep audit). */
+internal val JAVA_ROOMDEEP_WORDS = JAVA_WORKDEEP_WORDS + setOf(
+    "Room", "Migration", "Entity", "Dao",
+    "Insert", "Update", "Delete", "Index",
+    "PrimaryKey", "ForeignKey", "ColumnInfo", "Embedded",
+    "Relation", "Junction", "Fts4", "Fts3",
+    "DatabaseView", "RawQuery", "Upsert", "MapInfo",
+    "ProvidedTypeConverter", "RewriteQueriesToDropUnusedColumns", "SkipQueryVerification", "databaseBuilder",
+    "inMemoryDatabaseBuilder", "addMigrations", "addAutoMigrations", "fallbackToDestructiveMigration",
+    "fallbackToDestructiveMigrationOnDowngrade", "fallbackToDestructiveMigrationFrom", "allowMainThreadQueries", "setJournalMode",
+    "setQueryExecutor", "setTransactionExecutor", "enableMultiInstanceInvalidation", "createFromAsset",
+    "createFromFile", "createFromInputStream", "addCallback", "setDriver",
+    "setQueryCoroutineContext", "getOpenHelper", "getInvalidationTracker", "runInTransaction",
+    "compileStatement", "beginTransaction", "endTransaction", "setTransactionSuccessful",
+    "inTransaction", "execSQL", "onDestructiveMigration", "onPostMigrate",
+    "refreshVersionsAsync", "SupportSQLiteDatabase", "SupportSQLiteOpenHelper", "SupportSQLiteQuery",
+    "SupportSQLiteStatement", "SupportSQLiteQueryBuilder", "FrameworkSQLiteOpenHelperFactory", "SimpleSQLiteQuery",
+    "SupportSQLiteOpenHelperFactory", "RoomOpenHelper", "RoomSQLiteQuery", "InvalidationTracker",
+    "FtsOptions", "DeleteColumn", "DeleteTable", "RenameColumn",
+    "RenameTable", "OnConflictStrategy", "JournalMode", "WRITE_AHEAD_LOGGING",
+    "RoomTrackingLiveData"
+)
+
+/** Room deep words beside the previous audit set. (v0.1.437 roomdeep audit). */
+internal val SCALA_ROOMDEEP_WORDS = SCALA_WORKDEEP_WORDS + setOf(
+    "Room", "Migration", "Entity", "Dao",
+    "Insert", "Update", "Delete", "Index",
+    "PrimaryKey", "ForeignKey", "ColumnInfo", "Embedded",
+    "Relation", "Junction", "Fts4", "Fts3",
+    "DatabaseView", "RawQuery", "Upsert", "MapInfo",
+    "ProvidedTypeConverter", "RewriteQueriesToDropUnusedColumns", "SkipQueryVerification", "databaseBuilder",
+    "inMemoryDatabaseBuilder", "addMigrations", "addAutoMigrations", "fallbackToDestructiveMigration",
+    "fallbackToDestructiveMigrationOnDowngrade", "fallbackToDestructiveMigrationFrom", "allowMainThreadQueries", "setJournalMode",
+    "setQueryExecutor", "setTransactionExecutor", "enableMultiInstanceInvalidation", "createFromAsset",
+    "createFromFile", "createFromInputStream", "addCallback", "setDriver",
+    "setQueryCoroutineContext", "getOpenHelper", "getInvalidationTracker", "runInTransaction",
+    "compileStatement", "beginTransaction", "endTransaction", "setTransactionSuccessful",
+    "inTransaction", "execSQL", "onDestructiveMigration", "onPostMigrate",
+    "refreshVersionsAsync", "SupportSQLiteDatabase", "SupportSQLiteOpenHelper", "SupportSQLiteQuery",
+    "SupportSQLiteStatement", "SupportSQLiteQueryBuilder", "FrameworkSQLiteOpenHelperFactory", "SimpleSQLiteQuery",
+    "SupportSQLiteOpenHelperFactory", "RoomOpenHelper", "RoomSQLiteQuery", "InvalidationTracker",
+    "FtsOptions", "DeleteColumn", "DeleteTable", "RenameColumn",
+    "RenameTable", "OnConflictStrategy", "JournalMode", "WRITE_AHEAD_LOGGING",
+    "RoomTrackingLiveData"
+)
+
+/** Room deep words beside the previous audit set. (v0.1.437 roomdeep audit). */
+internal val GROOVY_ROOMDEEP_WORDS = GROOVY_WORKDEEP_WORDS + setOf(
+    "Room", "Migration", "Entity", "Dao",
+    "Insert", "Update", "Delete", "Index",
+    "PrimaryKey", "ForeignKey", "ColumnInfo", "Embedded",
+    "Relation", "Junction", "Fts4", "Fts3",
+    "DatabaseView", "RawQuery", "Upsert", "MapInfo",
+    "ProvidedTypeConverter", "RewriteQueriesToDropUnusedColumns", "SkipQueryVerification", "databaseBuilder",
+    "inMemoryDatabaseBuilder", "addMigrations", "addAutoMigrations", "fallbackToDestructiveMigration",
+    "fallbackToDestructiveMigrationOnDowngrade", "fallbackToDestructiveMigrationFrom", "allowMainThreadQueries", "setJournalMode",
+    "setQueryExecutor", "setTransactionExecutor", "enableMultiInstanceInvalidation", "createFromAsset",
+    "createFromFile", "createFromInputStream", "addCallback", "setDriver",
+    "setQueryCoroutineContext", "getOpenHelper", "getInvalidationTracker", "runInTransaction",
+    "compileStatement", "beginTransaction", "endTransaction", "setTransactionSuccessful",
+    "inTransaction", "execSQL", "onDestructiveMigration", "onPostMigrate",
+    "refreshVersionsAsync", "SupportSQLiteDatabase", "SupportSQLiteOpenHelper", "SupportSQLiteQuery",
+    "SupportSQLiteStatement", "SupportSQLiteQueryBuilder", "FrameworkSQLiteOpenHelperFactory", "SimpleSQLiteQuery",
+    "SupportSQLiteOpenHelperFactory", "RoomOpenHelper", "RoomSQLiteQuery", "InvalidationTracker",
+    "FtsOptions", "DeleteColumn", "DeleteTable", "RenameColumn",
+    "RenameTable", "OnConflictStrategy", "JournalMode", "WRITE_AHEAD_LOGGING",
+    "RoomTrackingLiveData"
+)
