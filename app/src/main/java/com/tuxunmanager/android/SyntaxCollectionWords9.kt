@@ -1589,3 +1589,91 @@ internal val GROOVY_IMEDEEP_WORDS = GROOVY_A11YDEEP_WORDS + setOf(
     "CURSOR_UPDATE_IMMEDIATE", "CURSOR_UPDATE_MONITOR", "TYPE_MASK_CLASS", "TYPE_MASK_VARIATION",
     "TYPE_MASK_FLAGS", "IME_FLAG_NO_PERSONALIZED_LEARNING"
 )
+
+/** Media session deep words beside the previous audit set. (v0.1.441 mediadeep audit). */
+internal val KOTLIN_MEDIADEEP_WORDS = KOTLIN_IMEDEEP_WORDS + setOf(
+    "onSkipToQueueItem", "onSessionEvent", "getSessionActivity", "getCurrentControllerInfo",
+    "isTrustedForMediaControl", "OnActiveSessionsChangedListener", "ConnectionCallback", "SubscriptionCallback",
+    "ItemCallback", "onConnected", "onConnectionSuspended", "onConnectionFailed",
+    "onChildrenLoaded", "onItemLoaded", "onSearchResultLoaded", "onGetRoot",
+    "onLoadChildren", "onLoadItem", "notifyChildrenChanged", "getCurrentBrowserInfo",
+    "detach", "sendResult", "sendError", "addCustomAction",
+    "setActiveQueueItemId", "getBufferedPosition", "PLAYBACK_POSITION_UNKNOWN", "ERROR_CODE_NOT_SUPPORTED",
+    "ERROR_CODE_UNKNOWN_ERROR", "ERROR_CODE_APP_ERROR", "ERROR_CODE_AUTHENTICATION_EXPIRED", "ERROR_CODE_PREMIUM_ACCOUNT_REQUIRED",
+    "ERROR_CODE_CONCURRENT_STREAM_LIMIT", "ERROR_CODE_PARENTAL_CONTROL_RESTRICTED", "ERROR_CODE_NOT_AVAILABLE_IN_REGION", "ERROR_CODE_SKIP_LIMIT_REACHED",
+    "ERROR_CODE_ACTION_ABORTED", "ERROR_CODE_END_OF_QUEUE", "putText", "containsKey",
+    "keySet", "METADATA_KEY_DISPLAY_ICON_URI", "METADATA_KEY_BROWSABLE", "METADATA_KEY_PLAYABLE",
+    "newHeartRating", "newThumbRating", "newStarRating", "newPercentageRating",
+    "newUnratedRating", "getQueueId", "CustomAction", "onGetSession",
+    "onGetLibraryRoot", "onGetSearchResult", "onSubscribe", "onUnsubscribe",
+    "onAddMediaItems", "LibraryParams", "SessionError", "onDisconnected",
+    "onPostConnect", "getConnectedControllers", "setCustomLayout", "setMediaButtonPreferences",
+    "onSetCustomLayout", "onCustomCommand", "getSessionExtras", "setSessionExtras",
+    "updateSessionExtras", "broadcastCustomCommand", "sendCustomCommand", "getPid"
+)
+
+/** Media session deep words beside the previous audit set. (v0.1.441 mediadeep audit). */
+internal val JAVA_MEDIADEEP_WORDS = JAVA_IMEDEEP_WORDS + setOf(
+    "onSkipToQueueItem", "onSessionEvent", "getSessionActivity", "getCurrentControllerInfo",
+    "isTrustedForMediaControl", "OnActiveSessionsChangedListener", "ConnectionCallback", "SubscriptionCallback",
+    "ItemCallback", "onConnected", "onConnectionSuspended", "onConnectionFailed",
+    "onChildrenLoaded", "onItemLoaded", "onSearchResultLoaded", "onGetRoot",
+    "onLoadChildren", "onLoadItem", "notifyChildrenChanged", "getCurrentBrowserInfo",
+    "detach", "sendResult", "sendError", "addCustomAction",
+    "setActiveQueueItemId", "getBufferedPosition", "PLAYBACK_POSITION_UNKNOWN", "ERROR_CODE_NOT_SUPPORTED",
+    "ERROR_CODE_UNKNOWN_ERROR", "ERROR_CODE_APP_ERROR", "ERROR_CODE_AUTHENTICATION_EXPIRED", "ERROR_CODE_PREMIUM_ACCOUNT_REQUIRED",
+    "ERROR_CODE_CONCURRENT_STREAM_LIMIT", "ERROR_CODE_PARENTAL_CONTROL_RESTRICTED", "ERROR_CODE_NOT_AVAILABLE_IN_REGION", "ERROR_CODE_SKIP_LIMIT_REACHED",
+    "ERROR_CODE_ACTION_ABORTED", "ERROR_CODE_END_OF_QUEUE", "putText", "containsKey",
+    "keySet", "METADATA_KEY_DISPLAY_ICON_URI", "METADATA_KEY_BROWSABLE", "METADATA_KEY_PLAYABLE",
+    "newHeartRating", "newThumbRating", "newStarRating", "newPercentageRating",
+    "newUnratedRating", "getQueueId", "CustomAction", "onGetSession",
+    "onGetLibraryRoot", "onGetSearchResult", "onSubscribe", "onUnsubscribe",
+    "onAddMediaItems", "LibraryParams", "SessionError", "onDisconnected",
+    "onPostConnect", "getConnectedControllers", "setCustomLayout", "setMediaButtonPreferences",
+    "onSetCustomLayout", "onCustomCommand", "getSessionExtras", "setSessionExtras",
+    "updateSessionExtras", "broadcastCustomCommand", "sendCustomCommand", "getPid"
+)
+
+/** Media session deep words beside the previous audit set. (v0.1.441 mediadeep audit). */
+internal val SCALA_MEDIADEEP_WORDS = SCALA_IMEDEEP_WORDS + setOf(
+    "onSkipToQueueItem", "onSessionEvent", "getSessionActivity", "getCurrentControllerInfo",
+    "isTrustedForMediaControl", "OnActiveSessionsChangedListener", "ConnectionCallback", "SubscriptionCallback",
+    "ItemCallback", "onConnected", "onConnectionSuspended", "onConnectionFailed",
+    "onChildrenLoaded", "onItemLoaded", "onSearchResultLoaded", "onGetRoot",
+    "onLoadChildren", "onLoadItem", "notifyChildrenChanged", "getCurrentBrowserInfo",
+    "detach", "sendResult", "sendError", "addCustomAction",
+    "setActiveQueueItemId", "getBufferedPosition", "PLAYBACK_POSITION_UNKNOWN", "ERROR_CODE_NOT_SUPPORTED",
+    "ERROR_CODE_UNKNOWN_ERROR", "ERROR_CODE_APP_ERROR", "ERROR_CODE_AUTHENTICATION_EXPIRED", "ERROR_CODE_PREMIUM_ACCOUNT_REQUIRED",
+    "ERROR_CODE_CONCURRENT_STREAM_LIMIT", "ERROR_CODE_PARENTAL_CONTROL_RESTRICTED", "ERROR_CODE_NOT_AVAILABLE_IN_REGION", "ERROR_CODE_SKIP_LIMIT_REACHED",
+    "ERROR_CODE_ACTION_ABORTED", "ERROR_CODE_END_OF_QUEUE", "putText", "containsKey",
+    "keySet", "METADATA_KEY_DISPLAY_ICON_URI", "METADATA_KEY_BROWSABLE", "METADATA_KEY_PLAYABLE",
+    "newHeartRating", "newThumbRating", "newStarRating", "newPercentageRating",
+    "newUnratedRating", "getQueueId", "CustomAction", "onGetSession",
+    "onGetLibraryRoot", "onGetSearchResult", "onSubscribe", "onUnsubscribe",
+    "onAddMediaItems", "LibraryParams", "SessionError", "onDisconnected",
+    "onPostConnect", "getConnectedControllers", "setCustomLayout", "setMediaButtonPreferences",
+    "onSetCustomLayout", "onCustomCommand", "getSessionExtras", "setSessionExtras",
+    "updateSessionExtras", "broadcastCustomCommand", "sendCustomCommand", "getPid"
+)
+
+/** Media session deep words beside the previous audit set. (v0.1.441 mediadeep audit). */
+internal val GROOVY_MEDIADEEP_WORDS = GROOVY_IMEDEEP_WORDS + setOf(
+    "onSkipToQueueItem", "onSessionEvent", "getSessionActivity", "getCurrentControllerInfo",
+    "isTrustedForMediaControl", "OnActiveSessionsChangedListener", "ConnectionCallback", "SubscriptionCallback",
+    "ItemCallback", "onConnected", "onConnectionSuspended", "onConnectionFailed",
+    "onChildrenLoaded", "onItemLoaded", "onSearchResultLoaded", "onGetRoot",
+    "onLoadChildren", "onLoadItem", "notifyChildrenChanged", "getCurrentBrowserInfo",
+    "detach", "sendResult", "sendError", "addCustomAction",
+    "setActiveQueueItemId", "getBufferedPosition", "PLAYBACK_POSITION_UNKNOWN", "ERROR_CODE_NOT_SUPPORTED",
+    "ERROR_CODE_UNKNOWN_ERROR", "ERROR_CODE_APP_ERROR", "ERROR_CODE_AUTHENTICATION_EXPIRED", "ERROR_CODE_PREMIUM_ACCOUNT_REQUIRED",
+    "ERROR_CODE_CONCURRENT_STREAM_LIMIT", "ERROR_CODE_PARENTAL_CONTROL_RESTRICTED", "ERROR_CODE_NOT_AVAILABLE_IN_REGION", "ERROR_CODE_SKIP_LIMIT_REACHED",
+    "ERROR_CODE_ACTION_ABORTED", "ERROR_CODE_END_OF_QUEUE", "putText", "containsKey",
+    "keySet", "METADATA_KEY_DISPLAY_ICON_URI", "METADATA_KEY_BROWSABLE", "METADATA_KEY_PLAYABLE",
+    "newHeartRating", "newThumbRating", "newStarRating", "newPercentageRating",
+    "newUnratedRating", "getQueueId", "CustomAction", "onGetSession",
+    "onGetLibraryRoot", "onGetSearchResult", "onSubscribe", "onUnsubscribe",
+    "onAddMediaItems", "LibraryParams", "SessionError", "onDisconnected",
+    "onPostConnect", "getConnectedControllers", "setCustomLayout", "setMediaButtonPreferences",
+    "onSetCustomLayout", "onCustomCommand", "getSessionExtras", "setSessionExtras",
+    "updateSessionExtras", "broadcastCustomCommand", "sendCustomCommand", "getPid"
+)
