@@ -1,7 +1,7 @@
 package com.tuxunmanager.android
 
 /** Audio deep words beside the previous audit set. (v0.1.456 audiodeep audit). */
-internal val KOTLIN_AUDIODEEP_WORDS = KOTLIN_USBDEEP_WORDS + setOf(
+internal val KOTLIN_AUDIODEEP_WORDS: Set<String> = KOTLIN_USBDEEP_WORDS + setOf(
     "getStreamVolume", "adjustStreamVolume", "adjustSuggestedStreamVolume", "getStreamMaxVolume",
     "getStreamMinVolume", "isStreamMute", "registerAudioDeviceCallback", "unregisterAudioDeviceCallback",
     "getDevicesForAttributes", "isMusicActive", "getRingerMode", "setRingerMode",
@@ -21,7 +21,7 @@ internal val KOTLIN_AUDIODEEP_WORDS = KOTLIN_USBDEEP_WORDS + setOf(
 )
 
 /** Audio deep words beside the previous audit set. (v0.1.456 audiodeep audit). */
-internal val JAVA_AUDIODEEP_WORDS = JAVA_USBDEEP_WORDS + setOf(
+internal val JAVA_AUDIODEEP_WORDS: Set<String> = JAVA_USBDEEP_WORDS + setOf(
     "getStreamVolume", "adjustStreamVolume", "adjustSuggestedStreamVolume", "getStreamMaxVolume",
     "getStreamMinVolume", "isStreamMute", "registerAudioDeviceCallback", "unregisterAudioDeviceCallback",
     "getDevicesForAttributes", "isMusicActive", "getRingerMode", "setRingerMode",
@@ -41,7 +41,7 @@ internal val JAVA_AUDIODEEP_WORDS = JAVA_USBDEEP_WORDS + setOf(
 )
 
 /** Audio deep words beside the previous audit set. (v0.1.456 audiodeep audit). */
-internal val SCALA_AUDIODEEP_WORDS = SCALA_USBDEEP_WORDS + setOf(
+internal val SCALA_AUDIODEEP_WORDS: Set<String> = SCALA_USBDEEP_WORDS + setOf(
     "getStreamVolume", "adjustStreamVolume", "adjustSuggestedStreamVolume", "getStreamMaxVolume",
     "getStreamMinVolume", "isStreamMute", "registerAudioDeviceCallback", "unregisterAudioDeviceCallback",
     "getDevicesForAttributes", "isMusicActive", "getRingerMode", "setRingerMode",
@@ -61,7 +61,7 @@ internal val SCALA_AUDIODEEP_WORDS = SCALA_USBDEEP_WORDS + setOf(
 )
 
 /** Audio deep words beside the previous audit set. (v0.1.456 audiodeep audit). */
-internal val GROOVY_AUDIODEEP_WORDS = GROOVY_USBDEEP_WORDS + setOf(
+internal val GROOVY_AUDIODEEP_WORDS: Set<String> = GROOVY_USBDEEP_WORDS + setOf(
     "getStreamVolume", "adjustStreamVolume", "adjustSuggestedStreamVolume", "getStreamMaxVolume",
     "getStreamMinVolume", "isStreamMute", "registerAudioDeviceCallback", "unregisterAudioDeviceCallback",
     "getDevicesForAttributes", "isMusicActive", "getRingerMode", "setRingerMode",
