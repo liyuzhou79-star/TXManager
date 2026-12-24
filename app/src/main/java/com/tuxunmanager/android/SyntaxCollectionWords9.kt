@@ -2654,3 +2654,83 @@ internal val GROOVY_ACCOUNTDEEP_WORDS = GROOVY_JOBDEEP_WORDS + setOf(
     "EXTRA_ACCOUNT", "ERROR_CODE_BAD_ARGUMENTS", "ERROR_CODE_BAD_AUTHENTICATION", "ERROR_CODE_BAD_REQUEST",
     "ERROR_CODE_CANCELED", "ERROR_CODE_INVALID_RESPONSE", "ERROR_CODE_NETWORK_ERROR", "ERROR_CODE_REMOTE_EXCEPTION"
 )
+
+/** Telephony deep words beside the previous audit set. (v0.1.454 telephonydeep audit). */
+internal val KOTLIN_TELEPHONYDEEP_WORDS = KOTLIN_ACCOUNTDEEP_WORDS + setOf(
+    "CellIdentity", "CellSignalStrengthGsm", "CellSignalStrengthLte", "CellSignalStrengthNr",
+    "CellSignalStrengthCdma", "CellSignalStrengthWcdma", "CellSignalStrengthTdscdma", "PhysicalChannelConfig",
+    "BarringInfo", "PreciseDataConnectionState", "ImsCallDisconnectCause", "RegistrationFailedInfo",
+    "CallStateListener", "CellInfoListener", "SignalStrengthsListener", "ServiceStateListener",
+    "DisplayInfoListener", "DataConnectionStateListener", "CallForwardingIndicatorListener", "MessageWaitingIndicatorListener",
+    "EmergencyNumberListListener", "BarringInfoListener", "PhysicalChannelConfigListener", "ActiveDataSubscriptionIdListener",
+    "DataActivationStateListener", "CarrierNetworkListener", "OutgoingEmergencyCallListener", "PreciseDataConnectionStateListener",
+    "getAllCellInfo", "requestCellInfoUpdate", "getNeighboringCellInfo", "getSimCountryIso",
+    "getNetworkCountryIso", "getSimOperator", "isDataEnabled", "getDataActivity",
+    "getDataState", "getForbiddenPlmns", "getNetworkSelectionMode", "setNetworkSelectionModeAutomatic",
+    "onDisplayInfoChanged", "onEmergencyNumberListChanged", "onBarringInfoChanged", "onPhysicalChannelConfigChanged",
+    "PHONE_TYPE_NONE", "DATA_ACTIVITY_IN", "DATA_ACTIVITY_OUT", "DATA_ACTIVITY_INOUT",
+    "DATA_ACTIVITY_DORMANT", "DATA_ACTIVITY_NONE", "SIM_STATE_UNKNOWN", "SIM_STATE_PIN_REQUIRED",
+    "SIM_STATE_PUK_REQUIRED", "SIM_STATE_NETWORK_LOCKED", "SIM_STATE_NOT_READY", "SIM_STATE_PERM_DISABLED",
+    "SIM_STATE_CARD_IO_ERROR", "SIM_STATE_CARD_RESTRICTED", "NETWORK_TYPE_UNKNOWN", "NETWORK_TYPE_HSDPA",
+    "NETWORK_TYPE_HSUPA", "NETWORK_TYPE_EHRPD", "NETWORK_TYPE_IWLAN", "NETWORK_TYPE_TD_SCDMA"
+)
+
+/** Telephony deep words beside the previous audit set. (v0.1.454 telephonydeep audit). */
+internal val JAVA_TELEPHONYDEEP_WORDS = JAVA_ACCOUNTDEEP_WORDS + setOf(
+    "CellIdentity", "CellSignalStrengthGsm", "CellSignalStrengthLte", "CellSignalStrengthNr",
+    "CellSignalStrengthCdma", "CellSignalStrengthWcdma", "CellSignalStrengthTdscdma", "PhysicalChannelConfig",
+    "BarringInfo", "PreciseDataConnectionState", "ImsCallDisconnectCause", "RegistrationFailedInfo",
+    "CallStateListener", "CellInfoListener", "SignalStrengthsListener", "ServiceStateListener",
+    "DisplayInfoListener", "DataConnectionStateListener", "CallForwardingIndicatorListener", "MessageWaitingIndicatorListener",
+    "EmergencyNumberListListener", "BarringInfoListener", "PhysicalChannelConfigListener", "ActiveDataSubscriptionIdListener",
+    "DataActivationStateListener", "CarrierNetworkListener", "OutgoingEmergencyCallListener", "PreciseDataConnectionStateListener",
+    "getAllCellInfo", "requestCellInfoUpdate", "getNeighboringCellInfo", "getSimCountryIso",
+    "getNetworkCountryIso", "getSimOperator", "isDataEnabled", "getDataActivity",
+    "getDataState", "getForbiddenPlmns", "getNetworkSelectionMode", "setNetworkSelectionModeAutomatic",
+    "onDisplayInfoChanged", "onEmergencyNumberListChanged", "onBarringInfoChanged", "onPhysicalChannelConfigChanged",
+    "PHONE_TYPE_NONE", "DATA_ACTIVITY_IN", "DATA_ACTIVITY_OUT", "DATA_ACTIVITY_INOUT",
+    "DATA_ACTIVITY_DORMANT", "DATA_ACTIVITY_NONE", "SIM_STATE_UNKNOWN", "SIM_STATE_PIN_REQUIRED",
+    "SIM_STATE_PUK_REQUIRED", "SIM_STATE_NETWORK_LOCKED", "SIM_STATE_NOT_READY", "SIM_STATE_PERM_DISABLED",
+    "SIM_STATE_CARD_IO_ERROR", "SIM_STATE_CARD_RESTRICTED", "NETWORK_TYPE_UNKNOWN", "NETWORK_TYPE_HSDPA",
+    "NETWORK_TYPE_HSUPA", "NETWORK_TYPE_EHRPD", "NETWORK_TYPE_IWLAN", "NETWORK_TYPE_TD_SCDMA"
+)
+
+/** Telephony deep words beside the previous audit set. (v0.1.454 telephonydeep audit). */
+internal val SCALA_TELEPHONYDEEP_WORDS = SCALA_ACCOUNTDEEP_WORDS + setOf(
+    "CellIdentity", "CellSignalStrengthGsm", "CellSignalStrengthLte", "CellSignalStrengthNr",
+    "CellSignalStrengthCdma", "CellSignalStrengthWcdma", "CellSignalStrengthTdscdma", "PhysicalChannelConfig",
+    "BarringInfo", "PreciseDataConnectionState", "ImsCallDisconnectCause", "RegistrationFailedInfo",
+    "CallStateListener", "CellInfoListener", "SignalStrengthsListener", "ServiceStateListener",
+    "DisplayInfoListener", "DataConnectionStateListener", "CallForwardingIndicatorListener", "MessageWaitingIndicatorListener",
+    "EmergencyNumberListListener", "BarringInfoListener", "PhysicalChannelConfigListener", "ActiveDataSubscriptionIdListener",
+    "DataActivationStateListener", "CarrierNetworkListener", "OutgoingEmergencyCallListener", "PreciseDataConnectionStateListener",
+    "getAllCellInfo", "requestCellInfoUpdate", "getNeighboringCellInfo", "getSimCountryIso",
+    "getNetworkCountryIso", "getSimOperator", "isDataEnabled", "getDataActivity",
+    "getDataState", "getForbiddenPlmns", "getNetworkSelectionMode", "setNetworkSelectionModeAutomatic",
+    "onDisplayInfoChanged", "onEmergencyNumberListChanged", "onBarringInfoChanged", "onPhysicalChannelConfigChanged",
+    "PHONE_TYPE_NONE", "DATA_ACTIVITY_IN", "DATA_ACTIVITY_OUT", "DATA_ACTIVITY_INOUT",
+    "DATA_ACTIVITY_DORMANT", "DATA_ACTIVITY_NONE", "SIM_STATE_UNKNOWN", "SIM_STATE_PIN_REQUIRED",
+    "SIM_STATE_PUK_REQUIRED", "SIM_STATE_NETWORK_LOCKED", "SIM_STATE_NOT_READY", "SIM_STATE_PERM_DISABLED",
+    "SIM_STATE_CARD_IO_ERROR", "SIM_STATE_CARD_RESTRICTED", "NETWORK_TYPE_UNKNOWN", "NETWORK_TYPE_HSDPA",
+    "NETWORK_TYPE_HSUPA", "NETWORK_TYPE_EHRPD", "NETWORK_TYPE_IWLAN", "NETWORK_TYPE_TD_SCDMA"
+)
+
+/** Telephony deep words beside the previous audit set. (v0.1.454 telephonydeep audit). */
+internal val GROOVY_TELEPHONYDEEP_WORDS = GROOVY_ACCOUNTDEEP_WORDS + setOf(
+    "CellIdentity", "CellSignalStrengthGsm", "CellSignalStrengthLte", "CellSignalStrengthNr",
+    "CellSignalStrengthCdma", "CellSignalStrengthWcdma", "CellSignalStrengthTdscdma", "PhysicalChannelConfig",
+    "BarringInfo", "PreciseDataConnectionState", "ImsCallDisconnectCause", "RegistrationFailedInfo",
+    "CallStateListener", "CellInfoListener", "SignalStrengthsListener", "ServiceStateListener",
+    "DisplayInfoListener", "DataConnectionStateListener", "CallForwardingIndicatorListener", "MessageWaitingIndicatorListener",
+    "EmergencyNumberListListener", "BarringInfoListener", "PhysicalChannelConfigListener", "ActiveDataSubscriptionIdListener",
+    "DataActivationStateListener", "CarrierNetworkListener", "OutgoingEmergencyCallListener", "PreciseDataConnectionStateListener",
+    "getAllCellInfo", "requestCellInfoUpdate", "getNeighboringCellInfo", "getSimCountryIso",
+    "getNetworkCountryIso", "getSimOperator", "isDataEnabled", "getDataActivity",
+    "getDataState", "getForbiddenPlmns", "getNetworkSelectionMode", "setNetworkSelectionModeAutomatic",
+    "onDisplayInfoChanged", "onEmergencyNumberListChanged", "onBarringInfoChanged", "onPhysicalChannelConfigChanged",
+    "PHONE_TYPE_NONE", "DATA_ACTIVITY_IN", "DATA_ACTIVITY_OUT", "DATA_ACTIVITY_INOUT",
+    "DATA_ACTIVITY_DORMANT", "DATA_ACTIVITY_NONE", "SIM_STATE_UNKNOWN", "SIM_STATE_PIN_REQUIRED",
+    "SIM_STATE_PUK_REQUIRED", "SIM_STATE_NETWORK_LOCKED", "SIM_STATE_NOT_READY", "SIM_STATE_PERM_DISABLED",
+    "SIM_STATE_CARD_IO_ERROR", "SIM_STATE_CARD_RESTRICTED", "NETWORK_TYPE_UNKNOWN", "NETWORK_TYPE_HSDPA",
+    "NETWORK_TYPE_HSUPA", "NETWORK_TYPE_EHRPD", "NETWORK_TYPE_IWLAN", "NETWORK_TYPE_TD_SCDMA"
+)
