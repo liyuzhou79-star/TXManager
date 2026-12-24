@@ -2494,3 +2494,83 @@ internal val GROOVY_DOWNLOADDEEP_WORDS = GROOVY_FLASHDEEP_WORDS + setOf(
     "ERROR_UNKNOWN", "PAUSED_QUEUED_FOR_WIFI", "PAUSED_UNKNOWN", "PAUSED_WAITING_FOR_NETWORK",
     "PAUSED_WAITING_TO_RETRY"
 )
+
+/** Job deep words beside the previous audit set. (v0.1.452 jobdeep audit). */
+internal val KOTLIN_JOBDEEP_WORDS = KOTLIN_DOWNLOADDEEP_WORDS + setOf(
+    "cancelAll", "getAllPendingJobs", "getPendingJob", "canRunUserInitiatedJobs",
+    "getPendingJobReasons", "setMinimumLatency", "setOverrideDeadline", "setRequiredNetwork",
+    "setPeriodic", "setPersisted", "setTransientExtras", "setTriggerContentUris",
+    "setImportantWhileForeground", "setPrefetch", "setUserInitiated", "setEstimatedNetworkBytes",
+    "setMinimumNetworkChunkBytes", "getTransientExtras", "getClipGrantFlags", "getIntervalMillis",
+    "getFlexMillis", "getMinLatencyMillis", "getMaxExecutionDelayMillis", "getRequiredNetwork",
+    "isRequireCharging", "isRequireDeviceIdle", "isRequireBatteryNotLow", "isRequireStorageNotLow",
+    "getBackoffPolicy", "getInitialBackoffMillis", "getTriggerContentUris", "getTriggerContentUpdateDelay",
+    "getTriggerContentMaxDelay", "isImportantWhileForeground", "isUserInitiated", "getEstimatedNetworkDownloadBytes",
+    "getEstimatedNetworkUploadBytes", "getMinimumNetworkChunkBytes", "NETWORK_TYPE_NONE", "NETWORK_TYPE_ANY",
+    "NETWORK_TYPE_UNMETERED", "NETWORK_TYPE_NOT_ROAMING", "NETWORK_TYPE_CELLULAR", "BACKOFF_POLICY_LINEAR",
+    "BACKOFF_POLICY_EXPONENTIAL", "RESULT_FAILURE", "onStartJob", "onStopJob",
+    "jobFinished", "dequeueWork", "completeWork", "JOB_END_NOTIFICATION_POLICY_REMOVE",
+    "JOB_END_NOTIFICATION_POLICY_DETAIN", "getJobId", "getTriggeredContentAuthorities", "getTriggeredContentUris",
+    "isOverrideDeadlineExpired", "STOP_REASON_CANCELLED_BY_APP", "STOP_REASON_CONSTRAINT_CONNECTIVITY", "STOP_REASON_BACKGROUND_RESTRICTION",
+    "STOP_REASON_APP_STANDBY", "getDeliveryCount", "FLAG_NOTIFY_FOR_DESCENDANTS", "BIND_JOB_SERVICE"
+)
+
+/** Job deep words beside the previous audit set. (v0.1.452 jobdeep audit). */
+internal val JAVA_JOBDEEP_WORDS = JAVA_DOWNLOADDEEP_WORDS + setOf(
+    "cancelAll", "getAllPendingJobs", "getPendingJob", "canRunUserInitiatedJobs",
+    "getPendingJobReasons", "setMinimumLatency", "setOverrideDeadline", "setRequiredNetwork",
+    "setPeriodic", "setPersisted", "setTransientExtras", "setTriggerContentUris",
+    "setImportantWhileForeground", "setPrefetch", "setUserInitiated", "setEstimatedNetworkBytes",
+    "setMinimumNetworkChunkBytes", "getTransientExtras", "getClipGrantFlags", "getIntervalMillis",
+    "getFlexMillis", "getMinLatencyMillis", "getMaxExecutionDelayMillis", "getRequiredNetwork",
+    "isRequireCharging", "isRequireDeviceIdle", "isRequireBatteryNotLow", "isRequireStorageNotLow",
+    "getBackoffPolicy", "getInitialBackoffMillis", "getTriggerContentUris", "getTriggerContentUpdateDelay",
+    "getTriggerContentMaxDelay", "isImportantWhileForeground", "isUserInitiated", "getEstimatedNetworkDownloadBytes",
+    "getEstimatedNetworkUploadBytes", "getMinimumNetworkChunkBytes", "NETWORK_TYPE_NONE", "NETWORK_TYPE_ANY",
+    "NETWORK_TYPE_UNMETERED", "NETWORK_TYPE_NOT_ROAMING", "NETWORK_TYPE_CELLULAR", "BACKOFF_POLICY_LINEAR",
+    "BACKOFF_POLICY_EXPONENTIAL", "RESULT_FAILURE", "onStartJob", "onStopJob",
+    "jobFinished", "dequeueWork", "completeWork", "JOB_END_NOTIFICATION_POLICY_REMOVE",
+    "JOB_END_NOTIFICATION_POLICY_DETAIN", "getJobId", "getTriggeredContentAuthorities", "getTriggeredContentUris",
+    "isOverrideDeadlineExpired", "STOP_REASON_CANCELLED_BY_APP", "STOP_REASON_CONSTRAINT_CONNECTIVITY", "STOP_REASON_BACKGROUND_RESTRICTION",
+    "STOP_REASON_APP_STANDBY", "getDeliveryCount", "FLAG_NOTIFY_FOR_DESCENDANTS", "BIND_JOB_SERVICE"
+)
+
+/** Job deep words beside the previous audit set. (v0.1.452 jobdeep audit). */
+internal val SCALA_JOBDEEP_WORDS = SCALA_DOWNLOADDEEP_WORDS + setOf(
+    "cancelAll", "getAllPendingJobs", "getPendingJob", "canRunUserInitiatedJobs",
+    "getPendingJobReasons", "setMinimumLatency", "setOverrideDeadline", "setRequiredNetwork",
+    "setPeriodic", "setPersisted", "setTransientExtras", "setTriggerContentUris",
+    "setImportantWhileForeground", "setPrefetch", "setUserInitiated", "setEstimatedNetworkBytes",
+    "setMinimumNetworkChunkBytes", "getTransientExtras", "getClipGrantFlags", "getIntervalMillis",
+    "getFlexMillis", "getMinLatencyMillis", "getMaxExecutionDelayMillis", "getRequiredNetwork",
+    "isRequireCharging", "isRequireDeviceIdle", "isRequireBatteryNotLow", "isRequireStorageNotLow",
+    "getBackoffPolicy", "getInitialBackoffMillis", "getTriggerContentUris", "getTriggerContentUpdateDelay",
+    "getTriggerContentMaxDelay", "isImportantWhileForeground", "isUserInitiated", "getEstimatedNetworkDownloadBytes",
+    "getEstimatedNetworkUploadBytes", "getMinimumNetworkChunkBytes", "NETWORK_TYPE_NONE", "NETWORK_TYPE_ANY",
+    "NETWORK_TYPE_UNMETERED", "NETWORK_TYPE_NOT_ROAMING", "NETWORK_TYPE_CELLULAR", "BACKOFF_POLICY_LINEAR",
+    "BACKOFF_POLICY_EXPONENTIAL", "RESULT_FAILURE", "onStartJob", "onStopJob",
+    "jobFinished", "dequeueWork", "completeWork", "JOB_END_NOTIFICATION_POLICY_REMOVE",
+    "JOB_END_NOTIFICATION_POLICY_DETAIN", "getJobId", "getTriggeredContentAuthorities", "getTriggeredContentUris",
+    "isOverrideDeadlineExpired", "STOP_REASON_CANCELLED_BY_APP", "STOP_REASON_CONSTRAINT_CONNECTIVITY", "STOP_REASON_BACKGROUND_RESTRICTION",
+    "STOP_REASON_APP_STANDBY", "getDeliveryCount", "FLAG_NOTIFY_FOR_DESCENDANTS", "BIND_JOB_SERVICE"
+)
+
+/** Job deep words beside the previous audit set. (v0.1.452 jobdeep audit). */
+internal val GROOVY_JOBDEEP_WORDS = GROOVY_DOWNLOADDEEP_WORDS + setOf(
+    "cancelAll", "getAllPendingJobs", "getPendingJob", "canRunUserInitiatedJobs",
+    "getPendingJobReasons", "setMinimumLatency", "setOverrideDeadline", "setRequiredNetwork",
+    "setPeriodic", "setPersisted", "setTransientExtras", "setTriggerContentUris",
+    "setImportantWhileForeground", "setPrefetch", "setUserInitiated", "setEstimatedNetworkBytes",
+    "setMinimumNetworkChunkBytes", "getTransientExtras", "getClipGrantFlags", "getIntervalMillis",
+    "getFlexMillis", "getMinLatencyMillis", "getMaxExecutionDelayMillis", "getRequiredNetwork",
+    "isRequireCharging", "isRequireDeviceIdle", "isRequireBatteryNotLow", "isRequireStorageNotLow",
+    "getBackoffPolicy", "getInitialBackoffMillis", "getTriggerContentUris", "getTriggerContentUpdateDelay",
+    "getTriggerContentMaxDelay", "isImportantWhileForeground", "isUserInitiated", "getEstimatedNetworkDownloadBytes",
+    "getEstimatedNetworkUploadBytes", "getMinimumNetworkChunkBytes", "NETWORK_TYPE_NONE", "NETWORK_TYPE_ANY",
+    "NETWORK_TYPE_UNMETERED", "NETWORK_TYPE_NOT_ROAMING", "NETWORK_TYPE_CELLULAR", "BACKOFF_POLICY_LINEAR",
+    "BACKOFF_POLICY_EXPONENTIAL", "RESULT_FAILURE", "onStartJob", "onStopJob",
+    "jobFinished", "dequeueWork", "completeWork", "JOB_END_NOTIFICATION_POLICY_REMOVE",
+    "JOB_END_NOTIFICATION_POLICY_DETAIN", "getJobId", "getTriggeredContentAuthorities", "getTriggeredContentUris",
+    "isOverrideDeadlineExpired", "STOP_REASON_CANCELLED_BY_APP", "STOP_REASON_CONSTRAINT_CONNECTIVITY", "STOP_REASON_BACKGROUND_RESTRICTION",
+    "STOP_REASON_APP_STANDBY", "getDeliveryCount", "FLAG_NOTIFY_FOR_DESCENDANTS", "BIND_JOB_SERVICE"
+)
