@@ -2574,3 +2574,83 @@ internal val GROOVY_JOBDEEP_WORDS = GROOVY_DOWNLOADDEEP_WORDS + setOf(
     "isOverrideDeadlineExpired", "STOP_REASON_CANCELLED_BY_APP", "STOP_REASON_CONSTRAINT_CONNECTIVITY", "STOP_REASON_BACKGROUND_RESTRICTION",
     "STOP_REASON_APP_STANDBY", "getDeliveryCount", "FLAG_NOTIFY_FOR_DESCENDANTS", "BIND_JOB_SERVICE"
 )
+
+/** Account deep words beside the previous audit set. (v0.1.453 accountdeep audit). */
+internal val KOTLIN_ACCOUNTDEEP_WORDS = KOTLIN_JOBDEEP_WORDS + setOf(
+    "AuthenticatorException", "OperationCanceledException", "NetworkErrorException", "OnAccountsUpdatedListener",
+    "getAccounts", "getAccountsByType", "getAccountsByTypeAndFeatures", "addAccount",
+    "addAccountExplicitly", "removeAccount", "removeAccountExplicitly", "clearPassword",
+    "setPassword", "setUserData", "getUserData", "getPassword",
+    "peekAuthToken", "invalidateAuthToken", "setAuthToken", "getAuthToken",
+    "getAuthTokenByFeatures", "confirmCredentials", "updateCredentials", "editProperties",
+    "getAuthenticatorTypes", "hasFeatures", "renameAccount", "getPreviousName",
+    "startAddAccountSession", "startUpdateCredentialsSession", "isAccountRemovalAllowed", "addOnAccountsUpdatedListener",
+    "removeOnAccountsUpdatedListener", "newChooseAccountIntent", "getAccountVisibility", "setAccountVisibility",
+    "setAccountVisibilityForPackage", "getAccountsAndVisibilityForPackage", "getPackagesAndVisibilityForAccount", "getAuthTokenLabel",
+    "KEY_ACCOUNT_NAME", "KEY_ACCOUNT_TYPE", "KEY_AUTHTOKEN", "KEY_PASSWORD",
+    "KEY_BOOLEAN_RESULT", "KEY_ERROR_CODE", "KEY_ERROR_MESSAGE", "KEY_INTENT",
+    "KEY_AUTHENTICATOR_TYPES", "KEY_ACCOUNT_AUTHENTICATOR_RESPONSE", "KEY_CALLER_PID", "KEY_CALLER_UID",
+    "KEY_CUSTOM_TOKEN", "KEY_AUTH_FAILED_MESSAGE", "LOGIN_ACCOUNTS_CHANGED_ACTION", "ACTION_ACCOUNT_REMOVED",
+    "EXTRA_ACCOUNT", "ERROR_CODE_BAD_ARGUMENTS", "ERROR_CODE_BAD_AUTHENTICATION", "ERROR_CODE_BAD_REQUEST",
+    "ERROR_CODE_CANCELED", "ERROR_CODE_INVALID_RESPONSE", "ERROR_CODE_NETWORK_ERROR", "ERROR_CODE_REMOTE_EXCEPTION"
+)
+
+/** Account deep words beside the previous audit set. (v0.1.453 accountdeep audit). */
+internal val JAVA_ACCOUNTDEEP_WORDS = JAVA_JOBDEEP_WORDS + setOf(
+    "AuthenticatorException", "OperationCanceledException", "NetworkErrorException", "OnAccountsUpdatedListener",
+    "getAccounts", "getAccountsByType", "getAccountsByTypeAndFeatures", "addAccount",
+    "addAccountExplicitly", "removeAccount", "removeAccountExplicitly", "clearPassword",
+    "setPassword", "setUserData", "getUserData", "getPassword",
+    "peekAuthToken", "invalidateAuthToken", "setAuthToken", "getAuthToken",
+    "getAuthTokenByFeatures", "confirmCredentials", "updateCredentials", "editProperties",
+    "getAuthenticatorTypes", "hasFeatures", "renameAccount", "getPreviousName",
+    "startAddAccountSession", "startUpdateCredentialsSession", "isAccountRemovalAllowed", "addOnAccountsUpdatedListener",
+    "removeOnAccountsUpdatedListener", "newChooseAccountIntent", "getAccountVisibility", "setAccountVisibility",
+    "setAccountVisibilityForPackage", "getAccountsAndVisibilityForPackage", "getPackagesAndVisibilityForAccount", "getAuthTokenLabel",
+    "KEY_ACCOUNT_NAME", "KEY_ACCOUNT_TYPE", "KEY_AUTHTOKEN", "KEY_PASSWORD",
+    "KEY_BOOLEAN_RESULT", "KEY_ERROR_CODE", "KEY_ERROR_MESSAGE", "KEY_INTENT",
+    "KEY_AUTHENTICATOR_TYPES", "KEY_ACCOUNT_AUTHENTICATOR_RESPONSE", "KEY_CALLER_PID", "KEY_CALLER_UID",
+    "KEY_CUSTOM_TOKEN", "KEY_AUTH_FAILED_MESSAGE", "LOGIN_ACCOUNTS_CHANGED_ACTION", "ACTION_ACCOUNT_REMOVED",
+    "EXTRA_ACCOUNT", "ERROR_CODE_BAD_ARGUMENTS", "ERROR_CODE_BAD_AUTHENTICATION", "ERROR_CODE_BAD_REQUEST",
+    "ERROR_CODE_CANCELED", "ERROR_CODE_INVALID_RESPONSE", "ERROR_CODE_NETWORK_ERROR", "ERROR_CODE_REMOTE_EXCEPTION"
+)
+
+/** Account deep words beside the previous audit set. (v0.1.453 accountdeep audit). */
+internal val SCALA_ACCOUNTDEEP_WORDS = SCALA_JOBDEEP_WORDS + setOf(
+    "AuthenticatorException", "OperationCanceledException", "NetworkErrorException", "OnAccountsUpdatedListener",
+    "getAccounts", "getAccountsByType", "getAccountsByTypeAndFeatures", "addAccount",
+    "addAccountExplicitly", "removeAccount", "removeAccountExplicitly", "clearPassword",
+    "setPassword", "setUserData", "getUserData", "getPassword",
+    "peekAuthToken", "invalidateAuthToken", "setAuthToken", "getAuthToken",
+    "getAuthTokenByFeatures", "confirmCredentials", "updateCredentials", "editProperties",
+    "getAuthenticatorTypes", "hasFeatures", "renameAccount", "getPreviousName",
+    "startAddAccountSession", "startUpdateCredentialsSession", "isAccountRemovalAllowed", "addOnAccountsUpdatedListener",
+    "removeOnAccountsUpdatedListener", "newChooseAccountIntent", "getAccountVisibility", "setAccountVisibility",
+    "setAccountVisibilityForPackage", "getAccountsAndVisibilityForPackage", "getPackagesAndVisibilityForAccount", "getAuthTokenLabel",
+    "KEY_ACCOUNT_NAME", "KEY_ACCOUNT_TYPE", "KEY_AUTHTOKEN", "KEY_PASSWORD",
+    "KEY_BOOLEAN_RESULT", "KEY_ERROR_CODE", "KEY_ERROR_MESSAGE", "KEY_INTENT",
+    "KEY_AUTHENTICATOR_TYPES", "KEY_ACCOUNT_AUTHENTICATOR_RESPONSE", "KEY_CALLER_PID", "KEY_CALLER_UID",
+    "KEY_CUSTOM_TOKEN", "KEY_AUTH_FAILED_MESSAGE", "LOGIN_ACCOUNTS_CHANGED_ACTION", "ACTION_ACCOUNT_REMOVED",
+    "EXTRA_ACCOUNT", "ERROR_CODE_BAD_ARGUMENTS", "ERROR_CODE_BAD_AUTHENTICATION", "ERROR_CODE_BAD_REQUEST",
+    "ERROR_CODE_CANCELED", "ERROR_CODE_INVALID_RESPONSE", "ERROR_CODE_NETWORK_ERROR", "ERROR_CODE_REMOTE_EXCEPTION"
+)
+
+/** Account deep words beside the previous audit set. (v0.1.453 accountdeep audit). */
+internal val GROOVY_ACCOUNTDEEP_WORDS = GROOVY_JOBDEEP_WORDS + setOf(
+    "AuthenticatorException", "OperationCanceledException", "NetworkErrorException", "OnAccountsUpdatedListener",
+    "getAccounts", "getAccountsByType", "getAccountsByTypeAndFeatures", "addAccount",
+    "addAccountExplicitly", "removeAccount", "removeAccountExplicitly", "clearPassword",
+    "setPassword", "setUserData", "getUserData", "getPassword",
+    "peekAuthToken", "invalidateAuthToken", "setAuthToken", "getAuthToken",
+    "getAuthTokenByFeatures", "confirmCredentials", "updateCredentials", "editProperties",
+    "getAuthenticatorTypes", "hasFeatures", "renameAccount", "getPreviousName",
+    "startAddAccountSession", "startUpdateCredentialsSession", "isAccountRemovalAllowed", "addOnAccountsUpdatedListener",
+    "removeOnAccountsUpdatedListener", "newChooseAccountIntent", "getAccountVisibility", "setAccountVisibility",
+    "setAccountVisibilityForPackage", "getAccountsAndVisibilityForPackage", "getPackagesAndVisibilityForAccount", "getAuthTokenLabel",
+    "KEY_ACCOUNT_NAME", "KEY_ACCOUNT_TYPE", "KEY_AUTHTOKEN", "KEY_PASSWORD",
+    "KEY_BOOLEAN_RESULT", "KEY_ERROR_CODE", "KEY_ERROR_MESSAGE", "KEY_INTENT",
+    "KEY_AUTHENTICATOR_TYPES", "KEY_ACCOUNT_AUTHENTICATOR_RESPONSE", "KEY_CALLER_PID", "KEY_CALLER_UID",
+    "KEY_CUSTOM_TOKEN", "KEY_AUTH_FAILED_MESSAGE", "LOGIN_ACCOUNTS_CHANGED_ACTION", "ACTION_ACCOUNT_REMOVED",
+    "EXTRA_ACCOUNT", "ERROR_CODE_BAD_ARGUMENTS", "ERROR_CODE_BAD_AUTHENTICATION", "ERROR_CODE_BAD_REQUEST",
+    "ERROR_CODE_CANCELED", "ERROR_CODE_INVALID_RESPONSE", "ERROR_CODE_NETWORK_ERROR", "ERROR_CODE_REMOTE_EXCEPTION"
+)
