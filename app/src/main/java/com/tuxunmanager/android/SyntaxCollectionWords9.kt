@@ -2414,3 +2414,83 @@ internal val GROOVY_FLASHDEEP_WORDS = GROOVY_VIBRATEDEEP_WORDS + setOf(
     "LENS_FACING_FRONT", "LENS_FACING_EXTERNAL", "AvailabilityCallback", "registerAvailabilityCallback",
     "unregisterAvailabilityCallback", "onCameraAvailable", "onCameraUnavailable"
 )
+
+/** Download deep words beside the previous audit set. (v0.1.451 downloaddeep audit). */
+internal val KOTLIN_DOWNLOADDEEP_WORDS = KOTLIN_FLASHDEEP_WORDS + setOf(
+    "ACTION_DOWNLOAD_COMPLETE", "ACTION_NOTIFICATION_CLICKED", "ACTION_VIEW_DOWNLOADS", "EXTRA_DOWNLOAD_ID",
+    "EXTRA_NOTIFICATION_CLICK_DOWNLOAD_IDS", "INTENT_EXTRAS_SORT_BY_SIZE", "setAllowedNetworkTypes", "setAllowedOverMetered",
+    "setAllowedOverRoaming", "setDestinationInExternalFilesDir", "setDestinationInExternalPublicDir", "setDestinationUri",
+    "setMimeType", "addRequestHeader", "setVisibleInDownloadsUi", "setShowRunningNotification",
+    "allowScanningByMediaScanner", "NETWORK_MOBILE", "NETWORK_WIFI", "VISIBILITY_VISIBLE",
+    "VISIBILITY_VISIBLE_NOTIFY_COMPLETED", "VISIBILITY_VISIBLE_NOTIFY_ONLY_COMPLETION", "setFilterById", "setFilterByStatus",
+    "COLUMN_ID", "COLUMN_TITLE", "COLUMN_DESCRIPTION", "COLUMN_URI",
+    "COLUMN_LOCAL_URI", "COLUMN_LOCAL_FILENAME", "COLUMN_MEDIA_TYPE", "COLUMN_TOTAL_SIZE_BYTES",
+    "COLUMN_BYTES_DOWNLOADED_SO_FAR", "COLUMN_LAST_MODIFIED_TIMESTAMP", "COLUMN_STATUS", "COLUMN_REASON",
+    "COLUMN_MEDIAPROVIDER_URI", "getUriForDownloadedFile", "getMimeTypeForDownloadedFile", "openDownloadedFile",
+    "addCompletedDownload", "getMaxBytesOverMobile", "getRecommendedMaxBytesOverMobile", "STATUS_PENDING",
+    "STATUS_RUNNING", "STATUS_PAUSED", "STATUS_SUCCESSFUL", "STATUS_FAILED",
+    "ERROR_CANNOT_RESUME", "ERROR_DEVICE_NOT_FOUND", "ERROR_FILE_ALREADY_EXISTS", "ERROR_FILE_ERROR",
+    "ERROR_HTTP_DATA_ERROR", "ERROR_INSUFFICIENT_SPACE", "ERROR_TOO_MANY_REDIRECTS", "ERROR_UNHANDLED_HTTP_CODE",
+    "ERROR_UNKNOWN", "PAUSED_QUEUED_FOR_WIFI", "PAUSED_UNKNOWN", "PAUSED_WAITING_FOR_NETWORK",
+    "PAUSED_WAITING_TO_RETRY"
+)
+
+/** Download deep words beside the previous audit set. (v0.1.451 downloaddeep audit). */
+internal val JAVA_DOWNLOADDEEP_WORDS = JAVA_FLASHDEEP_WORDS + setOf(
+    "ACTION_DOWNLOAD_COMPLETE", "ACTION_NOTIFICATION_CLICKED", "ACTION_VIEW_DOWNLOADS", "EXTRA_DOWNLOAD_ID",
+    "EXTRA_NOTIFICATION_CLICK_DOWNLOAD_IDS", "INTENT_EXTRAS_SORT_BY_SIZE", "setAllowedNetworkTypes", "setAllowedOverMetered",
+    "setAllowedOverRoaming", "setDestinationInExternalFilesDir", "setDestinationInExternalPublicDir", "setDestinationUri",
+    "setMimeType", "addRequestHeader", "setVisibleInDownloadsUi", "setShowRunningNotification",
+    "allowScanningByMediaScanner", "NETWORK_MOBILE", "NETWORK_WIFI", "VISIBILITY_VISIBLE",
+    "VISIBILITY_VISIBLE_NOTIFY_COMPLETED", "VISIBILITY_VISIBLE_NOTIFY_ONLY_COMPLETION", "setFilterById", "setFilterByStatus",
+    "COLUMN_ID", "COLUMN_TITLE", "COLUMN_DESCRIPTION", "COLUMN_URI",
+    "COLUMN_LOCAL_URI", "COLUMN_LOCAL_FILENAME", "COLUMN_MEDIA_TYPE", "COLUMN_TOTAL_SIZE_BYTES",
+    "COLUMN_BYTES_DOWNLOADED_SO_FAR", "COLUMN_LAST_MODIFIED_TIMESTAMP", "COLUMN_STATUS", "COLUMN_REASON",
+    "COLUMN_MEDIAPROVIDER_URI", "getUriForDownloadedFile", "getMimeTypeForDownloadedFile", "openDownloadedFile",
+    "addCompletedDownload", "getMaxBytesOverMobile", "getRecommendedMaxBytesOverMobile", "STATUS_PENDING",
+    "STATUS_RUNNING", "STATUS_PAUSED", "STATUS_SUCCESSFUL", "STATUS_FAILED",
+    "ERROR_CANNOT_RESUME", "ERROR_DEVICE_NOT_FOUND", "ERROR_FILE_ALREADY_EXISTS", "ERROR_FILE_ERROR",
+    "ERROR_HTTP_DATA_ERROR", "ERROR_INSUFFICIENT_SPACE", "ERROR_TOO_MANY_REDIRECTS", "ERROR_UNHANDLED_HTTP_CODE",
+    "ERROR_UNKNOWN", "PAUSED_QUEUED_FOR_WIFI", "PAUSED_UNKNOWN", "PAUSED_WAITING_FOR_NETWORK",
+    "PAUSED_WAITING_TO_RETRY"
+)
+
+/** Download deep words beside the previous audit set. (v0.1.451 downloaddeep audit). */
+internal val SCALA_DOWNLOADDEEP_WORDS = SCALA_FLASHDEEP_WORDS + setOf(
+    "ACTION_DOWNLOAD_COMPLETE", "ACTION_NOTIFICATION_CLICKED", "ACTION_VIEW_DOWNLOADS", "EXTRA_DOWNLOAD_ID",
+    "EXTRA_NOTIFICATION_CLICK_DOWNLOAD_IDS", "INTENT_EXTRAS_SORT_BY_SIZE", "setAllowedNetworkTypes", "setAllowedOverMetered",
+    "setAllowedOverRoaming", "setDestinationInExternalFilesDir", "setDestinationInExternalPublicDir", "setDestinationUri",
+    "setMimeType", "addRequestHeader", "setVisibleInDownloadsUi", "setShowRunningNotification",
+    "allowScanningByMediaScanner", "NETWORK_MOBILE", "NETWORK_WIFI", "VISIBILITY_VISIBLE",
+    "VISIBILITY_VISIBLE_NOTIFY_COMPLETED", "VISIBILITY_VISIBLE_NOTIFY_ONLY_COMPLETION", "setFilterById", "setFilterByStatus",
+    "COLUMN_ID", "COLUMN_TITLE", "COLUMN_DESCRIPTION", "COLUMN_URI",
+    "COLUMN_LOCAL_URI", "COLUMN_LOCAL_FILENAME", "COLUMN_MEDIA_TYPE", "COLUMN_TOTAL_SIZE_BYTES",
+    "COLUMN_BYTES_DOWNLOADED_SO_FAR", "COLUMN_LAST_MODIFIED_TIMESTAMP", "COLUMN_STATUS", "COLUMN_REASON",
+    "COLUMN_MEDIAPROVIDER_URI", "getUriForDownloadedFile", "getMimeTypeForDownloadedFile", "openDownloadedFile",
+    "addCompletedDownload", "getMaxBytesOverMobile", "getRecommendedMaxBytesOverMobile", "STATUS_PENDING",
+    "STATUS_RUNNING", "STATUS_PAUSED", "STATUS_SUCCESSFUL", "STATUS_FAILED",
+    "ERROR_CANNOT_RESUME", "ERROR_DEVICE_NOT_FOUND", "ERROR_FILE_ALREADY_EXISTS", "ERROR_FILE_ERROR",
+    "ERROR_HTTP_DATA_ERROR", "ERROR_INSUFFICIENT_SPACE", "ERROR_TOO_MANY_REDIRECTS", "ERROR_UNHANDLED_HTTP_CODE",
+    "ERROR_UNKNOWN", "PAUSED_QUEUED_FOR_WIFI", "PAUSED_UNKNOWN", "PAUSED_WAITING_FOR_NETWORK",
+    "PAUSED_WAITING_TO_RETRY"
+)
+
+/** Download deep words beside the previous audit set. (v0.1.451 downloaddeep audit). */
+internal val GROOVY_DOWNLOADDEEP_WORDS = GROOVY_FLASHDEEP_WORDS + setOf(
+    "ACTION_DOWNLOAD_COMPLETE", "ACTION_NOTIFICATION_CLICKED", "ACTION_VIEW_DOWNLOADS", "EXTRA_DOWNLOAD_ID",
+    "EXTRA_NOTIFICATION_CLICK_DOWNLOAD_IDS", "INTENT_EXTRAS_SORT_BY_SIZE", "setAllowedNetworkTypes", "setAllowedOverMetered",
+    "setAllowedOverRoaming", "setDestinationInExternalFilesDir", "setDestinationInExternalPublicDir", "setDestinationUri",
+    "setMimeType", "addRequestHeader", "setVisibleInDownloadsUi", "setShowRunningNotification",
+    "allowScanningByMediaScanner", "NETWORK_MOBILE", "NETWORK_WIFI", "VISIBILITY_VISIBLE",
+    "VISIBILITY_VISIBLE_NOTIFY_COMPLETED", "VISIBILITY_VISIBLE_NOTIFY_ONLY_COMPLETION", "setFilterById", "setFilterByStatus",
+    "COLUMN_ID", "COLUMN_TITLE", "COLUMN_DESCRIPTION", "COLUMN_URI",
+    "COLUMN_LOCAL_URI", "COLUMN_LOCAL_FILENAME", "COLUMN_MEDIA_TYPE", "COLUMN_TOTAL_SIZE_BYTES",
+    "COLUMN_BYTES_DOWNLOADED_SO_FAR", "COLUMN_LAST_MODIFIED_TIMESTAMP", "COLUMN_STATUS", "COLUMN_REASON",
+    "COLUMN_MEDIAPROVIDER_URI", "getUriForDownloadedFile", "getMimeTypeForDownloadedFile", "openDownloadedFile",
+    "addCompletedDownload", "getMaxBytesOverMobile", "getRecommendedMaxBytesOverMobile", "STATUS_PENDING",
+    "STATUS_RUNNING", "STATUS_PAUSED", "STATUS_SUCCESSFUL", "STATUS_FAILED",
+    "ERROR_CANNOT_RESUME", "ERROR_DEVICE_NOT_FOUND", "ERROR_FILE_ALREADY_EXISTS", "ERROR_FILE_ERROR",
+    "ERROR_HTTP_DATA_ERROR", "ERROR_INSUFFICIENT_SPACE", "ERROR_TOO_MANY_REDIRECTS", "ERROR_UNHANDLED_HTTP_CODE",
+    "ERROR_UNKNOWN", "PAUSED_QUEUED_FOR_WIFI", "PAUSED_UNKNOWN", "PAUSED_WAITING_FOR_NETWORK",
+    "PAUSED_WAITING_TO_RETRY"
+)
