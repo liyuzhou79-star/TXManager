@@ -2734,3 +2734,83 @@ internal val GROOVY_TELEPHONYDEEP_WORDS = GROOVY_ACCOUNTDEEP_WORDS + setOf(
     "SIM_STATE_CARD_IO_ERROR", "SIM_STATE_CARD_RESTRICTED", "NETWORK_TYPE_UNKNOWN", "NETWORK_TYPE_HSDPA",
     "NETWORK_TYPE_HSUPA", "NETWORK_TYPE_EHRPD", "NETWORK_TYPE_IWLAN", "NETWORK_TYPE_TD_SCDMA"
 )
+
+/** Usb deep words beside the previous audit set. (v0.1.455 usbdeep audit). */
+internal val KOTLIN_USBDEEP_WORDS = KOTLIN_TELEPHONYDEEP_WORDS + setOf(
+    "UsbConfiguration", "UsbConstants", "UsbPortStatus", "claimInterface",
+    "releaseInterface", "bulkTransfer", "controlTransfer", "getRawDescriptors",
+    "getFileDescriptor", "setConfiguration", "setInterface", "getDeviceList",
+    "getAccessoryList", "openAccessory", "ACTION_USB_DEVICE_ATTACHED", "ACTION_USB_DEVICE_DETACHED",
+    "ACTION_USB_ACCESSORY_ATTACHED", "ACTION_USB_ACCESSORY_DETACHED", "EXTRA_PERMISSION_GRANTED", "EXTRA_ACCESSORY",
+    "getDeviceClass", "getDeviceSubclass", "getDeviceProtocol", "getInterfaceCount",
+    "getConfigurationCount", "getManufacturerName", "getProductName", "getSerialNumber",
+    "getDeviceName", "getAlternateSetting", "getEndpointCount", "getMaxPacketSize",
+    "USB_DIR_IN", "USB_DIR_OUT", "USB_ENDPOINT_XFER_BULK", "USB_ENDPOINT_XFER_CONTROL",
+    "USB_ENDPOINT_XFER_INT", "USB_ENDPOINT_XFER_ISOC", "USB_CLASS_AUDIO", "USB_CLASS_COMM",
+    "USB_CLASS_HID", "USB_CLASS_HUB", "USB_CLASS_MASS_STORAGE", "USB_CLASS_VIDEO",
+    "USB_CLASS_VENDOR_SPEC", "USB_CLASS_PRINTER", "USB_CLASS_IMAGE", "USB_CLASS_PER_INTERFACE",
+    "USB_ENDPOINT_DIR_MASK", "USB_RECIP_DEVICE", "USB_TYPE_STANDARD", "USB_TYPE_CLASS",
+    "USB_TYPE_VENDOR", "getClientData", "setClientData", "requestWait",
+    "getCurrentPowerRole", "getCurrentDataRole", "MODE_DFP", "MODE_UFP",
+    "POWER_ROLE_SOURCE", "POWER_ROLE_SINK", "DATA_ROLE_HOST", "DATA_ROLE_DEVICE"
+)
+
+/** Usb deep words beside the previous audit set. (v0.1.455 usbdeep audit). */
+internal val JAVA_USBDEEP_WORDS = JAVA_TELEPHONYDEEP_WORDS + setOf(
+    "UsbConfiguration", "UsbConstants", "UsbPortStatus", "claimInterface",
+    "releaseInterface", "bulkTransfer", "controlTransfer", "getRawDescriptors",
+    "getFileDescriptor", "setConfiguration", "setInterface", "getDeviceList",
+    "getAccessoryList", "openAccessory", "ACTION_USB_DEVICE_ATTACHED", "ACTION_USB_DEVICE_DETACHED",
+    "ACTION_USB_ACCESSORY_ATTACHED", "ACTION_USB_ACCESSORY_DETACHED", "EXTRA_PERMISSION_GRANTED", "EXTRA_ACCESSORY",
+    "getDeviceClass", "getDeviceSubclass", "getDeviceProtocol", "getInterfaceCount",
+    "getConfigurationCount", "getManufacturerName", "getProductName", "getSerialNumber",
+    "getDeviceName", "getAlternateSetting", "getEndpointCount", "getMaxPacketSize",
+    "USB_DIR_IN", "USB_DIR_OUT", "USB_ENDPOINT_XFER_BULK", "USB_ENDPOINT_XFER_CONTROL",
+    "USB_ENDPOINT_XFER_INT", "USB_ENDPOINT_XFER_ISOC", "USB_CLASS_AUDIO", "USB_CLASS_COMM",
+    "USB_CLASS_HID", "USB_CLASS_HUB", "USB_CLASS_MASS_STORAGE", "USB_CLASS_VIDEO",
+    "USB_CLASS_VENDOR_SPEC", "USB_CLASS_PRINTER", "USB_CLASS_IMAGE", "USB_CLASS_PER_INTERFACE",
+    "USB_ENDPOINT_DIR_MASK", "USB_RECIP_DEVICE", "USB_TYPE_STANDARD", "USB_TYPE_CLASS",
+    "USB_TYPE_VENDOR", "getClientData", "setClientData", "requestWait",
+    "getCurrentPowerRole", "getCurrentDataRole", "MODE_DFP", "MODE_UFP",
+    "POWER_ROLE_SOURCE", "POWER_ROLE_SINK", "DATA_ROLE_HOST", "DATA_ROLE_DEVICE"
+)
+
+/** Usb deep words beside the previous audit set. (v0.1.455 usbdeep audit). */
+internal val SCALA_USBDEEP_WORDS = SCALA_TELEPHONYDEEP_WORDS + setOf(
+    "UsbConfiguration", "UsbConstants", "UsbPortStatus", "claimInterface",
+    "releaseInterface", "bulkTransfer", "controlTransfer", "getRawDescriptors",
+    "getFileDescriptor", "setConfiguration", "setInterface", "getDeviceList",
+    "getAccessoryList", "openAccessory", "ACTION_USB_DEVICE_ATTACHED", "ACTION_USB_DEVICE_DETACHED",
+    "ACTION_USB_ACCESSORY_ATTACHED", "ACTION_USB_ACCESSORY_DETACHED", "EXTRA_PERMISSION_GRANTED", "EXTRA_ACCESSORY",
+    "getDeviceClass", "getDeviceSubclass", "getDeviceProtocol", "getInterfaceCount",
+    "getConfigurationCount", "getManufacturerName", "getProductName", "getSerialNumber",
+    "getDeviceName", "getAlternateSetting", "getEndpointCount", "getMaxPacketSize",
+    "USB_DIR_IN", "USB_DIR_OUT", "USB_ENDPOINT_XFER_BULK", "USB_ENDPOINT_XFER_CONTROL",
+    "USB_ENDPOINT_XFER_INT", "USB_ENDPOINT_XFER_ISOC", "USB_CLASS_AUDIO", "USB_CLASS_COMM",
+    "USB_CLASS_HID", "USB_CLASS_HUB", "USB_CLASS_MASS_STORAGE", "USB_CLASS_VIDEO",
+    "USB_CLASS_VENDOR_SPEC", "USB_CLASS_PRINTER", "USB_CLASS_IMAGE", "USB_CLASS_PER_INTERFACE",
+    "USB_ENDPOINT_DIR_MASK", "USB_RECIP_DEVICE", "USB_TYPE_STANDARD", "USB_TYPE_CLASS",
+    "USB_TYPE_VENDOR", "getClientData", "setClientData", "requestWait",
+    "getCurrentPowerRole", "getCurrentDataRole", "MODE_DFP", "MODE_UFP",
+    "POWER_ROLE_SOURCE", "POWER_ROLE_SINK", "DATA_ROLE_HOST", "DATA_ROLE_DEVICE"
+)
+
+/** Usb deep words beside the previous audit set. (v0.1.455 usbdeep audit). */
+internal val GROOVY_USBDEEP_WORDS = GROOVY_TELEPHONYDEEP_WORDS + setOf(
+    "UsbConfiguration", "UsbConstants", "UsbPortStatus", "claimInterface",
+    "releaseInterface", "bulkTransfer", "controlTransfer", "getRawDescriptors",
+    "getFileDescriptor", "setConfiguration", "setInterface", "getDeviceList",
+    "getAccessoryList", "openAccessory", "ACTION_USB_DEVICE_ATTACHED", "ACTION_USB_DEVICE_DETACHED",
+    "ACTION_USB_ACCESSORY_ATTACHED", "ACTION_USB_ACCESSORY_DETACHED", "EXTRA_PERMISSION_GRANTED", "EXTRA_ACCESSORY",
+    "getDeviceClass", "getDeviceSubclass", "getDeviceProtocol", "getInterfaceCount",
+    "getConfigurationCount", "getManufacturerName", "getProductName", "getSerialNumber",
+    "getDeviceName", "getAlternateSetting", "getEndpointCount", "getMaxPacketSize",
+    "USB_DIR_IN", "USB_DIR_OUT", "USB_ENDPOINT_XFER_BULK", "USB_ENDPOINT_XFER_CONTROL",
+    "USB_ENDPOINT_XFER_INT", "USB_ENDPOINT_XFER_ISOC", "USB_CLASS_AUDIO", "USB_CLASS_COMM",
+    "USB_CLASS_HID", "USB_CLASS_HUB", "USB_CLASS_MASS_STORAGE", "USB_CLASS_VIDEO",
+    "USB_CLASS_VENDOR_SPEC", "USB_CLASS_PRINTER", "USB_CLASS_IMAGE", "USB_CLASS_PER_INTERFACE",
+    "USB_ENDPOINT_DIR_MASK", "USB_RECIP_DEVICE", "USB_TYPE_STANDARD", "USB_TYPE_CLASS",
+    "USB_TYPE_VENDOR", "getClientData", "setClientData", "requestWait",
+    "getCurrentPowerRole", "getCurrentDataRole", "MODE_DFP", "MODE_UFP",
+    "POWER_ROLE_SOURCE", "POWER_ROLE_SINK", "DATA_ROLE_HOST", "DATA_ROLE_DEVICE"
+)
